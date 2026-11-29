@@ -1,108 +1,99 @@
-import { Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { toHours, toPercent } from '../../../formatters';
-import { BENCH_TARGETS, kpiTone } from '../../../scorecard';
 import type { RankedLabItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';
-import { KpiValue, ScoreValue } from './KpiCells';
+import { Metric, ScoreValue } from './KpiCells';
 
-const { Text } = Typography;
+const byNumber = (pick: (r: RankedLabItem) => number | null | undefined) =>
+  (a: RankedLabItem, b: RankedLabItem) => (pick(a) ?? -1) - (pick(b) ?? -1);
 
 export const labColumns: ColumnsType<RankedLabItem> = [
   {
-    title: 'Rank',
+    title: '#',
     dataIndex: 'rank',
     key: 'rank',
-    width: 70,
+    width: 56,
     align: 'center',
-    sorter: (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
-    render: (rank: number) => <Text strong style={{ color: 'var(--lm-text-tertiary)' }}>#{rank}</Text>,
+    sorter: byNumber((r) => r.rank),
+    render: (rank: number) => <span style={{ color: 'var(--lm-text-tertiary)' }}>{rank}</span>,
   },
   {
-    title: 'Lab Name',
+    title: 'Bench',
     dataIndex: 'lab_name',
     key: 'lab_name',
     sorter: (a, b) => (a.lab_name || '').localeCompare(b.lab_name || ''),
-    render: (name: string) => <Text>{name}</Text>,
+    render: (name: string) => <span style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{name}</span>,
   },
   {
-    title: <HeaderHint label="Score" hint="Scorecard score 0–100: average progress to target of Availability, Utilization, Booking Occupancy, Reserved Unused and Session Hours. — means under 20 available hours in the period." />,
+    title: <HeaderHint label="Score" hint="0–100: average progress to target of Availability, Utilization, Occupancy, Reserved unused and Session hours. — means under 20 available hours." />,
     dataIndex: 'score',
     key: 'score',
     width: 80,
-    align: 'center',
-    sorter: (a, b) => (a.score ?? -1) - (b.score ?? -1),
+    align: 'right',
+    sorter: byNumber((r) => r.score),
     render: (score: number | null) => <ScoreValue score={score} />,
   },
   {
-    title: <HeaderHint label="Availability" hint="Availability: share of the period without recorded downtime. Target ≥ 95%." />,
+    title: <HeaderHint label="Availability" hint="Share of the period without recorded downtime. Target 95%." />,
     dataIndex: 'availability',
     key: 'availability',
     width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.availability ?? -1) - (b.availability ?? -1),
+    align: 'right',
+    sorter: byNumber((r) => r.availability),
     render: (v: number | null, r) => (
-      <KpiValue
-        text={toPercent(v, 0)}
-        tone={kpiTone(v, BENCH_TARGETS.availability)}
-        hint={r.downtime_hours > 0 ? `${toHours(r.downtime_hours)} downtime` : 'No recorded downtime'}
-      />
+      <Metric value={toPercent(v, 0)} sub={r.downtime_hours > 0 ? `${toHours(r.downtime_hours)} down` : undefined} />
     ),
   },
   {
-    title: <HeaderHint label="Utilization" hint="Utilization: time with at least one session against available hours (8 h per weekday less downtime). Target ≥ 60%." />,
+    title: <HeaderHint label="Utilization" hint="Time with a session, against available hours (8 h per weekday less downtime). Target 60%." />,
     dataIndex: 'utilization_rate',
     key: 'utilization_rate',
     width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.utilization_rate ?? -1) - (b.utilization_rate ?? -1),
-    render: (v: number | null) => <KpiValue text={toPercent(v, 0)} tone={kpiTone(v, BENCH_TARGETS.utilization_rate)} />,
+    align: 'right',
+    sorter: byNumber((r) => r.utilization_rate),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Occupancy" hint="Booking Occupancy: time held by bookings (until completed) against available hours. Target ≥ 50%." />,
+    title: <HeaderHint label="Occupancy" hint="Booking Occupancy: time held by bookings, against available hours. Target 50%." />,
     dataIndex: 'booking_fill',
     key: 'booking_fill',
     width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.booking_fill ?? -1) - (b.booking_fill ?? -1),
-    render: (v: number | null) => <KpiValue text={toPercent(v, 0)} tone={kpiTone(v, BENCH_TARGETS.booking_fill)} />,
+    align: 'right',
+    sorter: byNumber((r) => r.booking_fill),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Reserved Unused" hint="Reserved Unused Hours: booked time with no session (no-shows and unreleased time). Target ≤ 10% of held time." />,
+    title: <HeaderHint label="Reserved unused" hint="Booked time with no session (no-shows and unreleased time). Target: at most 10% of held time." />,
     dataIndex: 'reserved_unused_minutes',
     key: 'reserved_unused_minutes',
     width: 130,
-    align: 'center',
-    sorter: (a, b) => (a.reserved_unused_minutes ?? 0) - (b.reserved_unused_minutes ?? 0),
+    align: 'right',
+    sorter: byNumber((r) => r.reserved_unused_minutes),
     render: (v: number, r) => (
-      <KpiValue
-        text={r.reserved_unused_rate == null ? '—' : toHours(v / 60)}
-        tone={kpiTone(r.reserved_unused_rate, BENCH_TARGETS.reserved_unused_rate)}
-        hint={r.reserved_unused_rate == null ? 'No bookings' : `${toPercent(r.reserved_unused_rate, 0)} of held time`}
+      <Metric
+        value={r.reserved_unused_rate == null ? '—' : toHours(v / 60)}
+        sub={r.reserved_unused_rate == null ? undefined : `${toPercent(r.reserved_unused_rate, 0)} of held`}
       />
     ),
   },
   {
-    title: <HeaderHint label="Session Hours" hint="Session Hours: time in sessions on the bench; concurrent sessions by different members each count. Target: the lab target for the period (default: median bench)." />,
+    title: <HeaderHint label="Session hours" hint="Time in sessions on the bench; overlapping sessions of different members each count. Target: the lab target, by default the median bench." />,
     dataIndex: 'session_hours',
     key: 'session_hours',
     width: 120,
-    align: 'center',
-    sorter: (a, b) => (a.session_hours ?? 0) - (b.session_hours ?? 0),
+    align: 'right',
+    sorter: byNumber((r) => r.session_hours),
     render: (v: number, r) => (
-      <KpiValue
-        text={toHours(v)}
-        tone={r.session_hours_target ? kpiTone(v, { target: r.session_hours_target, unit: 'hours' }) : 'none'}
-        hint={r.session_hours_target ? `Target ${toHours(r.session_hours_target)}` : undefined}
-      />
+      <Metric value={toHours(v)} sub={r.session_hours_target ? `target ${toHours(r.session_hours_target)}` : undefined} />
     ),
   },
   {
-    title: <HeaderHint label="Users" hint="Distinct members with sessions on the bench. Context only, not scored." />,
+    title: <HeaderHint label="Users" hint="Distinct members with sessions on the bench. Not scored." />,
     dataIndex: 'active_users',
     key: 'active_users',
-    width: 90,
-    align: 'center',
-    sorter: (a, b) => (a.active_users ?? 0) - (b.active_users ?? 0),
+    width: 80,
+    align: 'right',
+    sorter: byNumber((r) => r.active_users),
+    render: (v: number) => <Metric value={String(v ?? 0)} />,
   },
 ];

@@ -1,11 +1,7 @@
-import {
-  ClockCircleOutlined, DesktopOutlined, EnvironmentOutlined,
-  FieldTimeOutlined, RadarChartOutlined,
-  TeamOutlined, UserOutlined,
-} from '@ant-design/icons';
+import { DesktopOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Modal, Segmented, Skeleton, Typography } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import type {
   LeaderboardFilter, RankedLabItem,
@@ -20,6 +16,7 @@ import {
   toDateTime, toHours, toNumber, toPercent,
 } from '../../formatters';
 import { TopProjectsBar } from '../charts/TopProjectsBar';
+import { AccessBreakdown } from '../charts/AccessBreakdown';
 import { WeeklyUsageHeatmap } from '../charts/WeeklyUsageHeatmap';
 import { useAppSelector } from '@/app/store';
 import { AssessmentReport } from '../assessment/AssessmentView';
@@ -37,17 +34,25 @@ interface Props {
   onClose: () => void;
 }
 
-interface MetricRowProps { icon: ReactNode; title: string; value: string; }
+interface Fact { label: string; value: string; sub?: string; }
+interface FactGroup { title: string; facts: Fact[]; }
 
-function MetricRow({ icon, title, value }: MetricRowProps) {
+function FactList({ group }: { group: FactGroup }) {
   return (
-    <div className={styles.metricCard}>
-      <div className={styles.metricCardIcon}>{icon}</div>
-      <div className={styles.metricCardContent}>
-        <div className={styles.metricCardLabel}>{title}</div>
-        <div className={styles.metricCardValue}>{value}</div>
-      </div>
-    </div>
+    <section className={styles.factGroup}>
+      <h4 className={styles.factTitle}>{group.title}</h4>
+      <dl className={styles.factList}>
+        {group.facts.map((f) => (
+          <div key={f.label} className={styles.factRow}>
+            <dt>{f.label}</dt>
+            <dd>
+              <span className={styles.factValue}>{f.value}</span>
+              {f.sub && <span className={styles.factSub}>{f.sub}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -110,31 +115,37 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
 
   const minutesAsHours = (v: number | null | undefined) => toHours(v != null ? v / 60 : undefined);
   // Headline KPIs first (scored), then context (not scored).
-  const personaMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: userRow ? `${toPercent(userRow.booking_attendance, 0)} (${userRow.attended_bookings} of ${userRow.resolved_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Booking Utilization', value: toPercent(userRow?.booking_utilization, 0) },
-    { icon: <DesktopOutlined />,     title: 'Release Rate',        value: userRow ? `${toPercent(userRow.early_release_rate, 0)} (${toHours(userRow.released_hours)} released)` : '—' },
-    { icon: <FieldTimeOutlined />,   title: 'Session Hours',       value: userRow ? `${toHours(userRow.session_hours)} (target ${toHours(userRow.session_hours_target)})` : '—' },
-    { icon: <EnvironmentOutlined />, title: 'Access Location',     value: userRow ? `Office ${toPercent(userRow.office_session_rate, 0)} · Home ${toPercent(userRow.home_session_rate, 0)} · Unknown ${toPercent(userRow.unknown_location_rate, 0)}` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Slot Adherence',      value: toPercent(userRow?.slot_adherence, 0) },
-    { icon: <DesktopOutlined />,     title: 'Unbooked Sessions',   value: toPercent(userRow?.ad_hoc_rate, 0) },
-    { icon: <FieldTimeOutlined />,   title: 'After-Hours Share',   value: toPercent(userRow?.extended_hours_rate, 0) },
-    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(userRow?.total_sessions) },
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(userRow?.last_remote) },
+  const personaGroups = useMemo<FactGroup[]>(() => !userRow ? [] : [
+    { title: 'Scorecard', facts: [
+      { label: 'Booking attendance', value: toPercent(userRow.booking_attendance, 0), sub: `${userRow.attended_bookings} of ${userRow.resolved_bookings} finished bookings · target 90%` },
+      { label: 'Booking utilization', value: toPercent(userRow.booking_utilization, 0), sub: 'target 75%' },
+      { label: 'Release rate', value: toPercent(userRow.early_release_rate, 0), sub: `${toHours(userRow.released_hours)} released early · target 80%` },
+      { label: 'Session hours', value: toHours(userRow.session_hours), sub: `target ${toHours(userRow.session_hours_target)}` },
+    ] },
+    { title: 'Activity', facts: [
+      { label: 'Sessions', value: toNumber(userRow.total_sessions), sub: `last ${toDateTime(userRow.last_remote)}` },
+      { label: 'Bookings', value: toNumber(userRow.total_bookings), sub: `${userRow.no_show_bookings} no-show` },
+      { label: 'Slot adherence', value: toPercent(userRow.slot_adherence, 0) },
+      { label: 'Unbooked sessions', value: toPercent(userRow.ad_hoc_rate, 0) },
+      { label: 'After-hours share', value: toPercent(userRow.extended_hours_rate, 0), sub: '20:00–06:00' },
+    ] },
   ], [userRow]);
 
   // The ranking row already carries these figures; the profile endpoint adds only the top projects.
-  const labMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <RadarChartOutlined />,  title: 'Availability',        value: labRow ? `${toPercent(labRow.availability, 0)} (${toHours(labRow.downtime_hours)} downtime)` : '—' },
-    { icon: <RadarChartOutlined />,  title: 'Utilization',         value: toPercent(labRow?.utilization_rate, 0) },
-    { icon: <RadarChartOutlined />,  title: 'Booking Occupancy',   value: toPercent(labRow?.booking_fill, 0) },
-    { icon: <FieldTimeOutlined />,   title: 'Reserved Unused',     value: labRow ? `${minutesAsHours(labRow.reserved_unused_minutes)} (${toPercent(labRow.reserved_unused_rate, 0)} of held time)` : '—' },
-    { icon: <FieldTimeOutlined />,   title: 'Session Hours',       value: labRow ? `${toHours(labRow.session_hours)} (target ${toHours(labRow.session_hours_target)})` : '—' },
-    { icon: <UserOutlined />,        title: 'Users Served',        value: toNumber(labRow?.active_users) },
-    { icon: <DesktopOutlined />,     title: 'Bookings (no-shows)', value: labRow ? `${labRow.total_bookings} (${labRow.no_show_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: toPercent(labRow?.booking_attendance, 0) },
-    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(labRow?.total_sessions) },
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(labRow?.last_remote) },
+  const labGroups = useMemo<FactGroup[]>(() => !labRow ? [] : [
+    { title: 'Scorecard', facts: [
+      { label: 'Availability', value: toPercent(labRow.availability, 0), sub: `${toHours(labRow.downtime_hours)} downtime · target 95%` },
+      { label: 'Utilization', value: toPercent(labRow.utilization_rate, 0), sub: 'target 60%' },
+      { label: 'Booking occupancy', value: toPercent(labRow.booking_fill, 0), sub: 'target 50%' },
+      { label: 'Reserved unused', value: minutesAsHours(labRow.reserved_unused_minutes), sub: `${toPercent(labRow.reserved_unused_rate, 0)} of held time · target ≤ 10%` },
+      { label: 'Session hours', value: toHours(labRow.session_hours), sub: `target ${toHours(labRow.session_hours_target)}` },
+    ] },
+    { title: 'Activity', facts: [
+      { label: 'Users served', value: toNumber(labRow.active_users) },
+      { label: 'Sessions', value: toNumber(labRow.total_sessions), sub: `last ${toDateTime(labRow.last_remote)}` },
+      { label: 'Bookings', value: toNumber(labRow.total_bookings), sub: `${labRow.no_show_bookings} no-show` },
+      { label: 'Booking attendance', value: toPercent(labRow.booking_attendance, 0) },
+    ] },
   ], [labRow]);
 
   // Holders of assessment.read_any (lab operators) see every assessment; a user sees their own. The API enforces the same rule.
@@ -153,7 +164,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const benchAssessment = useGetBenchAssessmentQuery(assessmentArg, { skip: !showAssessment || type !== 'lab' });
   const assessmentQuery = type === 'persona' ? userAssessment : benchAssessment;
 
-  const metrics = type === 'persona' ? personaMetrics : labMetrics;
+  const groups = type === 'persona' ? personaGroups : labGroups;
 
   return (
     <Modal open={open} title={type === 'persona' ? 'User Profile' : 'Lab Profile'}
@@ -211,10 +222,21 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
           {isLoading ? (
             <Skeleton active paragraph={{ rows: type === 'persona' ? 7 : 6 }} />
           ) : !error && (
-            <div className={styles.metricsGrid}>
-              {metrics.map((m) => <MetricRow key={m.title} {...m} />)}
+            <div className={styles.overview}>
+              {groups.slice(0, 1).map((g) => <FactList key={g.title} group={g} />)}
+              {type === 'persona' && userRow && (
+                <section className={styles.factGroup}>
+                  <h4 className={styles.factTitle}>Access location</h4>
+                  <AccessBreakdown
+                    office={userRow.office_session_rate}
+                    home={userRow.home_session_rate}
+                    unknown={userRow.unknown_location_rate}
+                  />
+                </section>
+              )}
+              {groups.slice(1).map((g) => <FactList key={g.title} group={g} />)}
               {topProjects.length > 0 && (
-                <div className={styles.metricsGridFull}><TopProjectsBar data={topProjects} /></div>
+                <TopProjectsBar data={topProjects} />
               )}
             </div>
           )}

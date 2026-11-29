@@ -1,46 +1,40 @@
-import { Tooltip } from 'antd';
+import { Avatar } from 'antd';
+import { getAvatarUrl } from '@/shared/utils/avatar';
 import { toPercent } from '../../../formatters';
-import { scoreTone, type KpiTone } from '../../../scorecard';
 import type { AccessLocation } from '../../../types';
 import styles from './KpiCells.module.css';
 
-const TONE_CLASS: Record<KpiTone, string> = {
-  met: styles.met,
-  near: styles.near,
-  below: styles.below,
-  none: styles.none,
-};
-
-const TONE_LABEL: Record<KpiTone, string> = {
-  met: 'On target',
-  near: 'Near target',
-  below: 'Below target',
-  none: 'Not applicable',
-};
-
-/** A KPI figure coloured by its status against the target; the status is also in the tooltip. */
-export function KpiValue({ text, tone, hint }: { text: string; tone: KpiTone; hint?: string }) {
-  const title = tone === 'none' ? (hint ?? TONE_LABEL.none) : hint ? `${TONE_LABEL[tone]} · ${hint}` : TONE_LABEL[tone];
+/** A figure with an optional muted second line (the count or target behind it). */
+export function Metric({ value, sub }: { value: string; sub?: string }) {
   return (
-    <Tooltip title={title}>
-      <span className={`${styles.value} ${TONE_CLASS[tone]}`}>
-        {tone !== 'none' && <span className={styles.dot} aria-hidden />}
-        {text}
-      </span>
-    </Tooltip>
+    <span className={styles.metric}>
+      <span className={styles.metricValue}>{value}</span>
+      {sub && <span className={styles.metricSub}>{sub}</span>}
+    </span>
   );
 }
 
 export function ScoreValue({ score }: { score: number | null }) {
-  const tone = scoreTone(score);
-  if (score == null) {
-    return (
-      <Tooltip title="Insufficient data in the period for a score">
-        <span className={`${styles.score} ${styles.none}`}>—</span>
-      </Tooltip>
-    );
-  }
-  return <span className={`${styles.score} ${TONE_CLASS[tone]}`}>{score}</span>;
+  return score == null
+    ? <span className={styles.scoreNone} title="Not enough activity in the period for a score">—</span>
+    : <span className={styles.score}>{score}</span>;
+}
+
+function initials(name: string): string {
+  return name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+}
+
+export function MemberCell({ name, username, avatar }: { name: string; username: string; avatar: string | null }) {
+  const src = getAvatarUrl(avatar, username) ?? undefined;
+  return (
+    <span className={styles.member}>
+      <Avatar size={32} src={src} className={styles.memberAvatar}>{initials(name)}</Avatar>
+      <span className={styles.memberText}>
+        <span className={styles.memberName}>{name}</span>
+        {username !== name && <span className={styles.metricSub}>{username}</span>}
+      </span>
+    </span>
+  );
 }
 
 const LOCATION_LABEL: Record<AccessLocation, string> = { office: 'Office', home: 'Home', unknown: 'Unknown' };
@@ -54,27 +48,27 @@ interface AccessMixProps {
 
 /** Main origin of the member's sessions, with the office / home / unknown split as a bar. */
 export function AccessMix({ main, office, home, unknown }: AccessMixProps) {
-  if (office == null && home == null && unknown == null) return <span className={styles.none}>—</span>;
+  if (office == null && home == null && unknown == null) return <span className={styles.scoreNone}>—</span>;
   const parts = [
-    { key: 'office', value: office ?? 0, className: styles.office },
-    { key: 'home', value: home ?? 0, className: styles.home },
-    { key: 'unknown', value: unknown ?? 0, className: styles.unknown },
+    { key: 'office', label: 'Office', value: office ?? 0, className: styles.office },
+    { key: 'home', label: 'Home', value: home ?? 0, className: styles.home },
+    { key: 'unknown', label: 'Unknown', value: unknown ?? 0, className: styles.unknown },
   ];
   const share = main === 'office' ? office : main === 'home' ? home : unknown;
   return (
-    <Tooltip
-      title={`Office ${toPercent(office, 0)} · Home ${toPercent(home, 0)} · Unknown ${toPercent(unknown, 0)} of sessions`}
+    <span
+      className={styles.access}
+      title={parts.map((p) => `${p.label} ${toPercent(p.value, 0)}`).join(' · ')}
     >
-      <span className={styles.access}>
-        <span className={styles.accessLabel}>
-          {LOCATION_LABEL[main]} <span className={styles.accessShare}>{toPercent(share, 0)}</span>
-        </span>
-        <span className={styles.accessBar} aria-hidden>
-          {parts.map((p) => p.value > 0 && (
-            <span key={p.key} className={p.className} style={{ width: `${p.value * 100}%` }} />
-          ))}
-        </span>
+      <span className={styles.accessLabel}>
+        <span className={`${styles.swatch} ${styles[main]}`} aria-hidden />
+        {LOCATION_LABEL[main]} <span className={styles.metricSub}>{toPercent(share, 0)}</span>
       </span>
-    </Tooltip>
+      <span className={styles.accessBar} aria-hidden>
+        {parts.map((p) => p.value > 0 && (
+          <span key={p.key} className={p.className} style={{ width: `${p.value * 100}%` }} />
+        ))}
+      </span>
+    </span>
   );
 }
