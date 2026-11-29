@@ -10,11 +10,8 @@
   text-transform: uppercase;
   background: var(--lm-surface);
   border-bottom: 1px solid var(--lm-border);
-  white-space: nowrap;
-}
-
-.table :global(.ant-table-column-title) {
-  white-space: nowrap;
+  line-height: 1.35;
+  vertical-align: bottom;
 }
 
 .table :global(.ant-table-column-sorter-up.active),

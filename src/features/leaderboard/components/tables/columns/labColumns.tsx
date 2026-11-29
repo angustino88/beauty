@@ -9,10 +9,10 @@ const byNumber = (pick: (r: RankedLabItem) => number | null | undefined) =>
 
 export const labColumns: ColumnsType<RankedLabItem> = [
   {
-    title: '#',
+    title: 'Rank',
     dataIndex: 'rank',
     key: 'rank',
-    width: 56,
+    width: 72,
     align: 'center',
     sorter: byNumber((r) => r.rank),
     render: (rank: number) => <span style={{ color: 'var(--lm-text-tertiary)' }}>{rank}</span>,
@@ -25,7 +25,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (name: string) => <span style={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{name}</span>,
   },
   {
-    title: <HeaderHint label="Score" hint="0–100: average progress to target of Availability, Utilization, Occupancy, Reserved unused and Session hours. — means under 20 available hours." />,
+    title: <HeaderHint label="Score" hint="KPI score 0–100: average attainment of Availability, Utilization, Booking Occupancy, Unused Booking Rate and Session Hours. Shown as — with under 20 available hours in the period." />,
     dataIndex: 'score',
     key: 'score',
     width: 80,
@@ -43,7 +43,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Utilization" hint="Time with a session, against available hours (8 h per weekday less downtime). Target 60%." />,
+    title: <HeaderHint label="Utilization" hint="Share of available hours with at least one active session (8 h per weekday less downtime). Target 60%." />,
     dataIndex: 'utilization_rate',
     key: 'utilization_rate',
     width: 110,
@@ -52,7 +52,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Occupancy" hint="Booking Occupancy: time held by bookings, against available hours. Target 50%." />,
+    title: <HeaderHint label="Booking Occupancy" hint="Share of available hours reserved by bookings. Target 50%." />,
     dataIndex: 'booking_fill',
     key: 'booking_fill',
     width: 110,
@@ -61,7 +61,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Reserved unused" hint="Share of held booking time with no session (no-shows and unreleased time). Target: at most 10%." />,
+    title: <HeaderHint label="Unused Booking Rate" hint="Share of booked time with no session: no-shows and time not released. Target 10% or less." />,
     dataIndex: 'reserved_unused_rate',
     key: 'reserved_unused_rate',
     width: 130,
@@ -70,7 +70,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Session hours" hint="Time in sessions on the bench; overlapping sessions of different members each count. Target: the lab target, by default the median bench." />,
+    title: <HeaderHint label="Session Hours" hint="Total session time on the bench; concurrent sessions of different members each count. Target: the lab target for the period (default: median bench)." />,
     dataIndex: 'session_hours',
     key: 'session_hours',
     width: 120,
@@ -79,7 +79,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
-    title: <HeaderHint label="Users" hint="Distinct members with sessions on the bench. Not scored." />,
+    title: <HeaderHint label="Active Users" hint="Distinct members with sessions on the bench. Not scored." />,
     dataIndex: 'active_users',
     key: 'active_users',
     width: 80,

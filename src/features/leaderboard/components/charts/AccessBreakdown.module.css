@@ -8,6 +8,14 @@
   border-radius: 10px;
 }
 
+.title {
+  font-size: 11px;
+  color: var(--lm-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  line-height: 1;
+}
+
 .bar {
   display: flex;
   height: 8px;

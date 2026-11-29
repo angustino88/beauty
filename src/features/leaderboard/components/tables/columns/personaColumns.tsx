@@ -9,10 +9,10 @@ const byNumber = (pick: (r: RankedPersonaItem) => number | null | undefined) =>
 
 export const personaColumns: ColumnsType<RankedPersonaItem> = [
   {
-    title: '#',
+    title: 'Rank',
     dataIndex: 'rank',
     key: 'rank',
-    width: 56,
+    width: 72,
     align: 'center',
     sorter: byNumber((r) => r.rank),
     render: (rank: number) => <span style={{ color: 'var(--lm-text-tertiary)' }}>{rank}</span>,
@@ -25,7 +25,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (_: string, r) => <MemberCell name={r.display_name || r.username} username={r.username} avatar={r.avatar} />,
   },
   {
-    title: <HeaderHint label="Score" hint="0–100: average progress to target of Attendance, Booking Utilization, Release Rate and Session Hours. — means fewer than 5 finished bookings in the period." />,
+    title: <HeaderHint label="Score" hint="KPI score 0–100: average attainment of Booking Attendance, Booking Utilization, Release Rate and Session Hours. Shown as — with fewer than 5 finished bookings in the period." />,
     dataIndex: 'score',
     key: 'score',
     width: 80,
@@ -34,7 +34,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (score: number | null) => <ScoreValue score={score} />,
   },
   {
-    title: <HeaderHint label="Attendance" hint="Finished bookings used inside the slot. Target 90%." />,
+    title: <HeaderHint label="Booking Attendance" hint="Share of finished bookings used within the booked slot. Target 90%." />,
     dataIndex: 'booking_attendance',
     key: 'booking_attendance',
     width: 110,
@@ -43,7 +43,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Booking use" hint="Booking Utilization: booked time actually used. Target 75%." />,
+    title: <HeaderHint label="Booking Utilization" hint="Share of booked time used by sessions. Target 75%." />,
     dataIndex: 'booking_utilization',
     key: 'booking_utilization',
     width: 110,
@@ -52,7 +52,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Release" hint="Release Rate: unused booked time released early by completing the booking. Target 80%." />,
+    title: <HeaderHint label="Release Rate" hint="Share of unused booked time returned to the calendar by completing the booking early. Target 80%." />,
     dataIndex: 'early_release_rate',
     key: 'early_release_rate',
     width: 110,
@@ -61,7 +61,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Session hours" hint="Time in remote sessions (overlapping sessions once). Target: the lab target for the period, by default the lab median." />,
+    title: <HeaderHint label="Session Hours" hint="Total time in remote sessions; overlapping sessions count once. Target: the lab target for the period (default: lab median)." />,
     dataIndex: 'session_hours',
     key: 'session_hours',
     width: 120,
@@ -70,7 +70,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
-    title: <HeaderHint label="Access location" hint="Where the sessions came from, by client network: office, home (VPN or internet) or unknown. Not scored." />,
+    title: <HeaderHint label="Access Location" hint="Main origin of the sessions by client network: office, home (VPN or internet) or unknown. Not scored." />,
     dataIndex: 'access_location',
     key: 'access_location',
     width: 150,

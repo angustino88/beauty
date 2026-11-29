@@ -10,7 +10,12 @@ interface Props {
 /** Office / home / unknown split of a member's sessions, as one bar with a legend. */
 export function AccessBreakdown({ office, home, unknown }: Props) {
   if (office == null && home == null && unknown == null) {
-    return <span className={styles.empty}>No sessions in the period</span>;
+    return (
+      <div className={styles.wrap}>
+        <div className={styles.title}>Access Location</div>
+        <span className={styles.empty}>No sessions in the period</span>
+      </div>
+    );
   }
   const parts = [
     { key: 'office', label: 'Office', value: office ?? 0, className: styles.office },
@@ -19,6 +24,7 @@ export function AccessBreakdown({ office, home, unknown }: Props) {
   ];
   return (
     <div className={styles.wrap}>
+      <div className={styles.title}>Access Location</div>
       <div className={styles.bar} role="img" aria-label={parts.map((p) => `${p.label} ${toPercent(p.value, 0)}`).join(', ')}>
         {parts.map((p) => p.value > 0 && <span key={p.key} className={p.className} style={{ width: `${p.value * 100}%` }} />)}
       </div>
