@@ -40,9 +40,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     width: 110,
     align: 'right',
     sorter: byNumber((r) => r.availability),
-    render: (v: number | null, r) => (
-      <Metric value={toPercent(v, 0)} sub={r.downtime_hours > 0 ? `${toHours(r.downtime_hours)} down` : undefined} />
-    ),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
     title: <HeaderHint label="Utilization" hint="Time with a session, against available hours (8 h per weekday less downtime). Target 60%." />,
@@ -63,18 +61,13 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
-    title: <HeaderHint label="Reserved unused" hint="Booked time with no session (no-shows and unreleased time). Target: at most 10% of held time." />,
-    dataIndex: 'reserved_unused_minutes',
-    key: 'reserved_unused_minutes',
+    title: <HeaderHint label="Reserved unused" hint="Share of held booking time with no session (no-shows and unreleased time). Target: at most 10%." />,
+    dataIndex: 'reserved_unused_rate',
+    key: 'reserved_unused_rate',
     width: 130,
     align: 'right',
-    sorter: byNumber((r) => r.reserved_unused_minutes),
-    render: (v: number, r) => (
-      <Metric
-        value={r.reserved_unused_rate == null ? '—' : toHours(v / 60)}
-        sub={r.reserved_unused_rate == null ? undefined : `${toPercent(r.reserved_unused_rate, 0)} of held`}
-      />
-    ),
+    sorter: byNumber((r) => r.reserved_unused_rate),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
     title: <HeaderHint label="Session hours" hint="Time in sessions on the bench; overlapping sessions of different members each count. Target: the lab target, by default the median bench." />,
@@ -83,9 +76,7 @@ export const labColumns: ColumnsType<RankedLabItem> = [
     width: 120,
     align: 'right',
     sorter: byNumber((r) => r.session_hours),
-    render: (v: number, r) => (
-      <Metric value={toHours(v)} sub={r.session_hours_target ? `target ${toHours(r.session_hours_target)}` : undefined} />
-    ),
+    render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
     title: <HeaderHint label="Users" hint="Distinct members with sessions on the bench. Not scored." />,

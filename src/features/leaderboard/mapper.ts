@@ -115,6 +115,7 @@ export function mapLabResponse(response: LabsLeaderboardLabRetrieveApiResponse):
       reserved_unused_rate: rateOrNull(row.reserved_unused_rate),
       reserved_unused_minutes: num(row.reserved_unused_minutes),
       available_minutes: num(row.available_minutes),
+      held_minutes: num(row.held_minutes),
       booking_attendance: rateOrNull(row.booking_attendance),
       total_bookings: (row.total_bookings as number) ?? 0,
       no_show_bookings: (row.no_show_bookings as number) ?? 0,

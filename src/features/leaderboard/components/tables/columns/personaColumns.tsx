@@ -40,9 +40,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     width: 110,
     align: 'right',
     sorter: byNumber((r) => r.booking_attendance),
-    render: (v: number | null, r) => (
-      <Metric value={toPercent(v, 0)} sub={r.resolved_bookings ? `${r.attended_bookings} of ${r.resolved_bookings}` : undefined} />
-    ),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
     title: <HeaderHint label="Booking use" hint="Booking Utilization: booked time actually used. Target 75%." />,
@@ -60,9 +58,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     width: 110,
     align: 'right',
     sorter: byNumber((r) => r.early_release_rate),
-    render: (v: number | null, r) => (
-      <Metric value={toPercent(v, 0)} sub={v != null && r.released_hours > 0 ? `${toHours(r.released_hours)} freed` : undefined} />
-    ),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
   {
     title: <HeaderHint label="Session hours" hint="Time in remote sessions (overlapping sessions once). Target: the lab target for the period, by default the lab median." />,
@@ -71,9 +67,7 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     width: 120,
     align: 'right',
     sorter: byNumber((r) => r.session_hours),
-    render: (v: number, r) => (
-      <Metric value={toHours(v)} sub={r.session_hours_target ? `target ${toHours(r.session_hours_target)}` : undefined} />
-    ),
+    render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
     title: <HeaderHint label="Access location" hint="Where the sessions came from, by client network: office, home (VPN or internet) or unknown. Not scored." />,

@@ -86,6 +86,7 @@ export interface LabItem extends ScoredRow {
   reserved_unused_rate: number | null;
   reserved_unused_minutes: number;
   available_minutes: number;
+  held_minutes: number;
   booking_attendance: number | null;
   total_bookings: number;
   no_show_bookings: number;
