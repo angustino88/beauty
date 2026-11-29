@@ -1,9 +1,11 @@
 import { Avatar, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { getAvatarUrl } from '@/shared/utils/avatar';
-import { toPercent } from '../../../formatters';
+import { toHours, toPercent } from '../../../formatters';
+import { kpiTone, MEMBER_TARGETS } from '../../../scorecard';
 import type { RankedPersonaItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';
+import { AccessMix, KpiValue, ScoreValue } from './KpiCells';
 
 const { Text } = Typography;
 
@@ -62,57 +64,76 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (_name: string, record) => <Text>{record.display_name || record.username}</Text>,
   },
   {
-    title: <HeaderHint label="RFO" hint="RFO rate (Remote from Office): sessions against two per weekday." />,
-    dataIndex: 'wfo_rate',
-    key: 'wfo_rate',
+    title: <HeaderHint label="Score" hint="Scorecard score 0–100: average progress to target of Booking Attendance, Booking Utilization, Release Rate and Session Hours. — means too few finished bookings (under 5) for a score." />,
+    dataIndex: 'score',
+    key: 'score',
     width: 80,
     align: 'center',
-    sorter: (a, b) => (a.wfo_rate ?? 0) - (b.wfo_rate ?? 0),
-    render: (v: number) => toPercent(v),
+    sorter: (a, b) => (a.score ?? -1) - (b.score ?? -1),
+    render: (score: number | null) => <ScoreValue score={score} />,
   },
   {
-    title: <HeaderHint label="RFH" hint="RFH rate (Remote from Home): 100% − RFO rate." />,
-    dataIndex: 'wfh_rate',
-    key: 'wfh_rate',
-    width: 80,
-    align: 'center',
-    sorter: (a, b) => (a.wfh_rate ?? 0) - (b.wfh_rate ?? 0),
-    render: (v: number) => toPercent(v),
-  },
-  {
-    title: <HeaderHint label="Show-up Rate" hint="Show-up Rate: expected bookings with at least one session. A booking with no session is a no-show." />,
-    dataIndex: 'booking_compliance',
-    key: 'booking_compliance',
+    title: <HeaderHint label="Attendance" hint="Booking Attendance: finished bookings used inside the slot. Target ≥ 90%." />,
+    dataIndex: 'booking_attendance',
+    key: 'booking_attendance',
     width: 110,
     align: 'center',
-    sorter: (a, b) => (a.booking_compliance ?? -1) - (b.booking_compliance ?? -1),
-    render: (v: number | null) => toPercent(v),
+    sorter: (a, b) => (a.booking_attendance ?? -1) - (b.booking_attendance ?? -1),
+    render: (v: number | null, r) => (
+      <KpiValue
+        text={toPercent(v, 0)}
+        tone={kpiTone(v, MEMBER_TARGETS.booking_attendance)}
+        hint={`${r.attended_bookings} of ${r.resolved_bookings} finished bookings used`}
+      />
+    ),
   },
   {
-    title: <HeaderHint label="Booking Utilization" hint="Booking Utilization Rate: time covered by the booking's sessions (all sessions merged) inside the slot, against booked time." />,
+    title: <HeaderHint label="Booking Utilization" hint="Booking Utilization: booked time used by sessions (all sessions merged), against booked time. Target ≥ 75%." />,
     dataIndex: 'booking_utilization',
     key: 'booking_utilization',
     width: 120,
     align: 'center',
     sorter: (a, b) => (a.booking_utilization ?? -1) - (b.booking_utilization ?? -1),
-    render: (v: number | null) => toPercent(v),
+    render: (v: number | null) => <KpiValue text={toPercent(v, 0)} tone={kpiTone(v, MEMBER_TARGETS.booking_utilization)} />,
   },
   {
-    title: <HeaderHint label="Workday Utilization" hint="Workday Utilization Rate: active lab time against 8 hours per weekday." />,
-    dataIndex: 'usage_efficiency',
-    key: 'usage_efficiency',
-    width: 140,
+    title: <HeaderHint label="Release Rate" hint="Release Rate: unused booked time after the last session that was released by completing the booking early. Target ≥ 80%." />,
+    dataIndex: 'early_release_rate',
+    key: 'early_release_rate',
+    width: 110,
     align: 'center',
-    sorter: (a, b) => (a.usage_efficiency ?? 0) - (b.usage_efficiency ?? 0),
-    render: (v: number | undefined) => toPercent(v),
+    sorter: (a, b) => (a.early_release_rate ?? -1) - (b.early_release_rate ?? -1),
+    render: (v: number | null, r) => (
+      <KpiValue
+        text={toPercent(v, 0)}
+        tone={kpiTone(v, MEMBER_TARGETS.early_release_rate)}
+        hint={v == null ? 'No unused booked time to release' : `${toHours(r.released_hours)} released`}
+      />
+    ),
   },
   {
-    title: 'Points',
-    dataIndex: 'points',
-    key: 'points',
-    width: 90,
+    title: <HeaderHint label="Session Hours" hint="Session Hours: time in remote sessions, concurrent sessions counted once. Target: the lab target for the period (default: lab median)." />,
+    dataIndex: 'session_hours',
+    key: 'session_hours',
+    width: 120,
     align: 'center',
-    sorter: (a, b) => (a.points ?? 0) - (b.points ?? 0),
-    render: (pts: number) => <Text strong style={{ color: 'var(--lm-primary)' }}>{pts}</Text>,
+    sorter: (a, b) => (a.session_hours ?? 0) - (b.session_hours ?? 0),
+    render: (v: number, r) => (
+      <KpiValue
+        text={toHours(v)}
+        tone={r.session_hours_target ? kpiTone(v, { target: r.session_hours_target, unit: 'hours' }) : 'none'}
+        hint={r.session_hours_target ? `Target ${toHours(r.session_hours_target)}` : undefined}
+      />
+    ),
+  },
+  {
+    title: <HeaderHint label="Access Location" hint="Where the sessions came from, by client network: office, home (VPN or internet) or unknown. Context only, not scored." />,
+    dataIndex: 'access_location',
+    key: 'access_location',
+    width: 130,
+    sorter: (a, b) => (a.office_session_rate ?? -1) - (b.office_session_rate ?? -1),
+    render: (_: string, r) => (
+      <AccessMix main={r.access_location} office={r.office_session_rate} home={r.home_session_rate} unknown={r.unknown_location_rate} />
+    ),
   },
 ];

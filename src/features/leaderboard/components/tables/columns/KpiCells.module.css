@@ -1,0 +1,57 @@
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.met { color: var(--lm-success-fg); }
+.near { color: var(--lm-warning-fg); }
+.below { color: var(--lm-danger-fg); }
+.none { color: var(--lm-text-tertiary); }
+
+.score {
+  display: inline-block;
+  min-width: 36px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.access {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+
+.accessLabel {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.accessShare {
+  color: var(--lm-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.accessBar {
+  display: flex;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--lm-border-subtle);
+}
+
+.office { background: var(--lm-primary); }
+.home { background: var(--lm-success-solid); }
+.unknown { background: var(--lm-neutral-solid); }

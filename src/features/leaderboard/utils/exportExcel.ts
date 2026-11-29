@@ -2,51 +2,57 @@ type Row = Record<string, unknown>;
 type Column = { title: string; value: (row: Row) => string | number };
 
 const text = (v: unknown): string => (v == null ? '' : String(v));
-/** Rates are 0–1; an empty cell means the KPI does not apply (for example no bookings). */
+/** Numbers that can be null; an empty cell means the KPI does not apply (for example no bookings). */
 const rate = (v: unknown): number | string => (typeof v === 'number' ? v : '');
 const projects = (v: unknown): string => (Array.isArray(v) ? v.map((p) => text(typeof p === 'string' ? p : (p as Row)?.name ?? (p as Row)?.project_name)).join(', ') : '');
 
+/** Choice fields arrive as {value, label}. */
+const choice = (v: unknown): string => text(typeof v === 'object' && v ? (v as Row).label ?? (v as Row).value : v);
+
+// Headline KPIs first, then context. Rates are 0–1 fractions.
 export const PERSONA_COLUMNS: Column[] = [
   { title: 'Username', value: (r) => text(r.username) },
   { title: 'Name', value: (r) => text(r.display_name) },
-  { title: 'Points', value: (r) => Number(r.points ?? 0) },
-  { title: 'RFO rate (remote from office)', value: (r) => Number(r.wfo_rate ?? 0) },
-  { title: 'RFH rate (remote from home)', value: (r) => Number(r.wfh_rate ?? 0) },
-  { title: 'Extended-Hours Activity', value: (r) => Number(r.extended_hours_rate ?? 0) },
-  { title: 'Labs accessed', value: (r) => Number(r.labs_accessed ?? 0) },
-  { title: 'Workday Utilization Rate', value: (r) => Number(r.usage_efficiency ?? 0) },
+  { title: 'Score', value: (r) => rate(r.score) },
+  { title: 'Booking Attendance', value: (r) => rate(r.booking_attendance) },
+  { title: 'Attended bookings', value: (r) => Number(r.attended_bookings ?? 0) },
+  { title: 'Finished bookings', value: (r) => Number(r.resolved_bookings ?? 0) },
+  { title: 'Booking Utilization', value: (r) => rate(r.booking_utilization) },
+  { title: 'Release Rate', value: (r) => rate(r.early_release_rate) },
+  { title: 'Hours released', value: (r) => Number(r.released_hours ?? 0) },
+  { title: 'Session Hours', value: (r) => Number(r.session_hours ?? 0) },
+  { title: 'Session Hours target', value: (r) => rate(r.session_hours_target) },
+  { title: 'Access Location', value: (r) => choice(r.access_location) },
+  { title: 'Office sessions', value: (r) => rate(r.office_session_rate) },
+  { title: 'Home sessions', value: (r) => rate(r.home_session_rate) },
+  { title: 'Unknown-origin sessions', value: (r) => rate(r.unknown_location_rate) },
+  { title: 'Slot Adherence', value: (r) => rate(r.slot_adherence) },
+  { title: 'Unbooked Sessions', value: (r) => rate(r.ad_hoc_rate) },
+  { title: 'After-Hours Share', value: (r) => Number(r.extended_hours_rate ?? 0) },
   { title: 'Total bookings', value: (r) => Number(r.total_bookings ?? 0) },
   { title: 'No-show bookings', value: (r) => Number(r.no_show_bookings ?? 0) },
-  { title: 'Show-up Rate', value: (r) => rate(r.booking_compliance) },
-  { title: 'Booking Utilization Rate', value: (r) => rate(r.booking_utilization) },
-  { title: 'Slot Adherence Rate', value: (r) => rate(r.slot_adherence) },
-  { title: 'Early Release Rate', value: (r) => rate(r.early_release_rate) },
-  { title: 'Idle reserved time (min)', value: (r) => Number(r.idle_reserved_minutes ?? 0) },
-  { title: 'Active Time Ratio', value: (r) => rate(r.active_rate) },
-  { title: 'Ad-hoc Session Rate', value: (r) => rate(r.ad_hoc_rate) },
   { title: 'Total sessions', value: (r) => Number(r.total_sessions ?? 0) },
-  { title: 'Total usage (min)', value: (r) => Number(r.total_usage_minutes ?? 0) },
-  { title: 'Active usage (min)', value: (r) => Number(r.active_usage_minutes ?? 0) },
-  { title: 'Avg session (min)', value: (r) => Number(r.avg_session_minutes ?? 0) },
-  { title: 'Longest session (min)', value: (r) => Number(r.longest_session_minutes ?? 0) },
   { title: 'Last remote', value: (r) => text(r.last_remote_at) },
   { title: 'Top projects', value: (r) => projects(r.top_projects) },
 ];
 
 export const LAB_COLUMNS: Column[] = [
   { title: 'Lab', value: (r) => text(r.name) },
-  { title: 'Points', value: (r) => Number(r.points ?? 0) },
-  { title: 'Total sessions', value: (r) => Number(r.total_sessions ?? 0) },
-  { title: 'Active users', value: (r) => Number(r.active_users ?? 0) },
-  { title: 'Active usage (min)', value: (r) => Number(r.total_usage_minutes ?? 0) },
-  { title: 'Bench Utilization Rate', value: (r) => Number(r.utilization_rate ?? 0) },
-  { title: 'Booking Occupancy Rate', value: (r) => Number(r.booking_fill ?? 0) },
+  { title: 'Score', value: (r) => rate(r.score) },
+  { title: 'Availability', value: (r) => rate(r.availability) },
+  { title: 'Downtime (min)', value: (r) => Number(r.downtime_minutes ?? 0) },
+  { title: 'Utilization', value: (r) => rate(r.utilization_rate) },
+  { title: 'Booking Occupancy', value: (r) => rate(r.booking_fill) },
+  { title: 'Reserved Unused (min)', value: (r) => Number(r.reserved_unused_minutes ?? 0) },
+  { title: 'Reserved Unused share', value: (r) => rate(r.reserved_unused_rate) },
+  { title: 'Session Hours', value: (r) => Number(r.session_hours ?? 0) },
+  { title: 'Session Hours target', value: (r) => rate(r.session_hours_target) },
+  { title: 'Available (min)', value: (r) => Number(r.available_minutes ?? 0) },
+  { title: 'Users served', value: (r) => Number(r.active_users ?? 0) },
   { title: 'Total bookings', value: (r) => Number(r.total_bookings ?? 0) },
   { title: 'No-show bookings', value: (r) => Number(r.no_show_bookings ?? 0) },
-  { title: 'Show-up Rate', value: (r) => rate(r.booking_compliance) },
-  { title: 'Booking Utilization Rate', value: (r) => rate(r.booking_utilization) },
-  { title: 'Early Release Rate', value: (r) => rate(r.early_release_rate) },
-  { title: 'Idle reserved time (min)', value: (r) => Number(r.idle_reserved_minutes ?? 0) },
+  { title: 'Booking Attendance', value: (r) => rate(r.booking_attendance) },
+  { title: 'Total sessions', value: (r) => Number(r.total_sessions ?? 0) },
   { title: 'Last remote', value: (r) => text(r.last_remote_at) },
   { title: 'Top projects', value: (r) => projects(r.top_projects) },
 ];

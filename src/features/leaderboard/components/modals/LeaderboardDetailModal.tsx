@@ -1,6 +1,6 @@
 import {
   ClockCircleOutlined, DesktopOutlined, EnvironmentOutlined,
-  FieldTimeOutlined, LineChartOutlined, RadarChartOutlined,
+  FieldTimeOutlined, RadarChartOutlined,
   TeamOutlined, UserOutlined,
 } from '@ant-design/icons';
 import { Avatar, Modal, Segmented, Skeleton, Typography } from 'antd';
@@ -109,40 +109,32 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const avatarSrc = getAvatarUrl(userRow?.avatar ?? null, userRow?.username ?? null) ?? undefined;
 
   const minutesAsHours = (v: number | null | undefined) => toHours(v != null ? v / 60 : undefined);
+  // Headline KPIs first (scored), then context (not scored).
   const personaMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(userRow?.last_remote) },
+    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: userRow ? `${toPercent(userRow.booking_attendance, 0)} (${userRow.attended_bookings} of ${userRow.resolved_bookings})` : '—' },
+    { icon: <DesktopOutlined />,     title: 'Booking Utilization', value: toPercent(userRow?.booking_utilization, 0) },
+    { icon: <DesktopOutlined />,     title: 'Release Rate',        value: userRow ? `${toPercent(userRow.early_release_rate, 0)} (${toHours(userRow.released_hours)} released)` : '—' },
+    { icon: <FieldTimeOutlined />,   title: 'Session Hours',       value: userRow ? `${toHours(userRow.session_hours)} (target ${toHours(userRow.session_hours_target)})` : '—' },
+    { icon: <EnvironmentOutlined />, title: 'Access Location',     value: userRow ? `Office ${toPercent(userRow.office_session_rate, 0)} · Home ${toPercent(userRow.home_session_rate, 0)} · Unknown ${toPercent(userRow.unknown_location_rate, 0)}` : '—' },
+    { icon: <DesktopOutlined />,     title: 'Slot Adherence',      value: toPercent(userRow?.slot_adherence, 0) },
+    { icon: <DesktopOutlined />,     title: 'Unbooked Sessions',   value: toPercent(userRow?.ad_hoc_rate, 0) },
+    { icon: <FieldTimeOutlined />,   title: 'After-Hours Share',   value: toPercent(userRow?.extended_hours_rate, 0) },
     { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(userRow?.total_sessions) },
-    { icon: <LineChartOutlined />,   title: 'RFO Rate (Remote from Office)', value: toPercent(userRow?.wfo_rate) },
-    { icon: <LineChartOutlined />,   title: 'RFH Rate (Remote from Home)',   value: toPercent(userRow?.wfh_rate) },
-    { icon: <FieldTimeOutlined />,   title: 'Total Usage',         value: minutesAsHours(userRow?.total_usage_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Active Usage',        value: minutesAsHours(userRow?.active_usage_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Avg Session',         value: minutesAsHours(userRow?.avg_session_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Longest Session',     value: minutesAsHours(userRow?.longest_session_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Extended-Hours Activity', value: toPercent(userRow?.extended_hours_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Active Time Ratio',   value: toPercent(userRow?.active_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Workday Utilization Rate', value: toPercent(userRow?.usage_efficiency) },
-    { icon: <EnvironmentOutlined />, title: 'Labs Accessed',       value: toNumber(userRow?.labs_accessed) },
-    { icon: <DesktopOutlined />,     title: 'Bookings (no-shows)', value: userRow ? `${userRow.total_bookings} (${userRow.no_show_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Show-up Rate',        value: toPercent(userRow?.booking_compliance) },
-    { icon: <DesktopOutlined />,     title: 'Booking Utilization Rate', value: toPercent(userRow?.booking_utilization) },
-    { icon: <DesktopOutlined />,     title: 'Slot Adherence Rate', value: toPercent(userRow?.slot_adherence) },
-    { icon: <DesktopOutlined />,     title: 'Early Release Rate',  value: toPercent(userRow?.early_release_rate) },
-    { icon: <FieldTimeOutlined />,   title: 'Idle Reserved Time',  value: minutesAsHours(userRow?.idle_reserved_minutes) },
-    { icon: <DesktopOutlined />,     title: 'Ad-hoc Session Rate', value: toPercent(userRow?.ad_hoc_rate) },
+    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(userRow?.last_remote) },
   ], [userRow]);
 
   // The ranking row already carries these figures; the profile endpoint adds only the top projects.
   const labMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(labRow?.last_remote) },
-    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(labRow?.total_sessions) },
-    { icon: <UserOutlined />,        title: 'Active Users',        value: toNumber(labRow?.active_users) },
-    { icon: <FieldTimeOutlined />,   title: 'Active Usage',        value: toHours(labRow?.total_usage_minutes != null ? labRow.total_usage_minutes / 60 : undefined) },
-    { icon: <RadarChartOutlined />,  title: 'Bench Utilization Rate', value: toPercent(labRow?.utilization_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Booking Occupancy Rate', value: toPercent(labRow?.booking_fill) },
+    { icon: <RadarChartOutlined />,  title: 'Availability',        value: labRow ? `${toPercent(labRow.availability, 0)} (${toHours(labRow.downtime_hours)} downtime)` : '—' },
+    { icon: <RadarChartOutlined />,  title: 'Utilization',         value: toPercent(labRow?.utilization_rate, 0) },
+    { icon: <RadarChartOutlined />,  title: 'Booking Occupancy',   value: toPercent(labRow?.booking_fill, 0) },
+    { icon: <FieldTimeOutlined />,   title: 'Reserved Unused',     value: labRow ? `${minutesAsHours(labRow.reserved_unused_minutes)} (${toPercent(labRow.reserved_unused_rate, 0)} of held time)` : '—' },
+    { icon: <FieldTimeOutlined />,   title: 'Session Hours',       value: labRow ? `${toHours(labRow.session_hours)} (target ${toHours(labRow.session_hours_target)})` : '—' },
+    { icon: <UserOutlined />,        title: 'Users Served',        value: toNumber(labRow?.active_users) },
     { icon: <DesktopOutlined />,     title: 'Bookings (no-shows)', value: labRow ? `${labRow.total_bookings} (${labRow.no_show_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Show-up Rate',        value: toPercent(labRow?.booking_compliance) },
-    { icon: <DesktopOutlined />,     title: 'Booking Utilization Rate', value: toPercent(labRow?.booking_utilization) },
-    { icon: <DesktopOutlined />,     title: 'Early Release Rate',  value: toPercent(labRow?.early_release_rate) },
+    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: toPercent(labRow?.booking_attendance, 0) },
+    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(labRow?.total_sessions) },
+    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(labRow?.last_remote) },
   ], [labRow]);
 
   // Holders of assessment.read_any (lab operators) see every assessment; a user sees their own. The API enforces the same rule.
@@ -175,7 +167,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
             <div className={styles.headerSub}><Text>{userRow?.username || '—'}</Text></div>
             <div className={styles.headerMeta}>
               <span className={styles.rankBadge}>#{userRow?.rank ?? '—'}</span>
-              <span className={styles.pointsBadge}>{userRow?.points ?? '—'} pts</span>
+              <span className={styles.pointsBadge}>Score {userRow?.score ?? '—'}</span>
             </div>
           </div>
         </div>
@@ -187,7 +179,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
             {labRow?.computer_name && <div className={styles.headerSub}><Text>{labRow.computer_name}</Text></div>}
             <div className={styles.headerMeta}>
               <span className={styles.rankBadge}>#{labRow?.rank ?? '—'}</span>
-              <span className={styles.pointsBadge}>{labRow?.points ?? '—'} pts</span>
+              <span className={styles.pointsBadge}>Score {labRow?.score ?? '—'}</span>
             </div>
           </div>
         </div>

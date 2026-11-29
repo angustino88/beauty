@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AssessmentKpiResult } from '../types.ts';
-import { attainment, orientKpis, radarData } from './assessmentChart.ts';
+import { attainment, formatKpi, orientKpis, radarData } from './assessmentChart.ts';
 
 const kpi = (value: string, label: string, v: number | null, prev: number | null, target: number, isHigherBetter = true): AssessmentKpiResult => ({
-  kpi: { value, label }, value: v, previous_value: prev, target, is_higher_better: isHigherBetter, weight: 1,
+  kpi: { value, label }, unit: 'ratio', value: v, previous_value: prev, target, attainment: null, is_higher_better: isHigherBetter, weight: 1,
   status: { value: 'met', label: 'On target' },
 });
 
@@ -36,4 +36,13 @@ test('attainment measures progress towards the target the way the server scores 
   assert.equal(attainment(0.05, 0.1, false), 1);
   assert.equal(Math.round((attainment(0.55, 0.1, false) ?? 0) * 100), 50);
   assert.equal(attainment(null, 0.9, true), null);
+});
+
+test('an hours KPI is plotted as progress to its target and shown in hours', () => {
+  const hours: AssessmentKpiResult = { ...kpi('session_hours', 'Session Hours', 20, 50, 40), unit: 'hours', attainment: 0.5 };
+  const [row] = orientKpis([hours]);
+  assert.deepEqual([row.current, row.previous, row.target], [50, 120, 100]);
+  assert.equal(formatKpi(12.34, 'hours'), '12.3 h');
+  assert.equal(formatKpi(0.456, 'ratio'), '46%');
+  assert.equal(attainment(20, null, true), null);
 });
