@@ -17,8 +17,6 @@ export type AccessLocation = 'office' | 'home' | 'unknown';
 interface ScoredRow {
   /** 0–100 average attainment of the headline KPIs; the ranking order. Null: too little evidence. */
   score: number | null;
-  /** Deprecated alias of score (0 without a score). */
-  points: number;
   /** Hours of sessions in the period. */
   session_hours: number;
   /** Session Hours target of the period (configured, else the lab median). */
@@ -40,19 +38,14 @@ export interface PersonaItem extends ScoredRow {
   office_session_rate: number | null;
   home_session_rate: number | null;
   unknown_location_rate: number | null;
-  wfo_rate: number;
-  wfh_rate: number;
   extended_hours_rate: number;
   labs_accessed: number;
-  usage_efficiency: number;
   /** Active time against session time; null without sessions. */
   active_rate: number | null;
   /** Sessions without a verified booking; null without sessions. */
   ad_hoc_rate: number | null;
   total_bookings: number;
   no_show_bookings: number;
-  /** Attended bookings against expected bookings; null without bookings. */
-  booking_compliance: number | null;
   /** Booked time actually used; null without bookings. */
   booking_utilization: number | null;
   /** Share of booked-session time inside the slot; null when no booking was attended. */
@@ -90,7 +83,6 @@ export interface LabItem extends ScoredRow {
   booking_attendance: number | null;
   total_bookings: number;
   no_show_bookings: number;
-  booking_compliance: number | null;
   booking_utilization: number | null;
   early_release_rate: number | null;
   idle_reserved_minutes: number;
@@ -104,39 +96,23 @@ export interface LabItem extends ScoredRow {
 export interface RankedPersonaItem extends PersonaItem { rank: number; }
 export interface RankedLabItem    extends LabItem     { rank: number; }
 
+/** Session minutes on one weekday, 1 (Monday) to 7 (Sunday). */
 export interface WeeklyUsageItem {
   weekday: number;
   total_minutes: number;
-  day?: number;
-  hour?: number;
-  usage?: number;
 }
 
+/** GET .../users/{id}/profile: the figures of the ranking row plus top projects. */
 export interface UserProfile {
-  last_remote: string | null;
-  wfo_rate: number;
-  wfh_rate: number;
-  extended_hours_rate: number;
-  labs_accessed: number;
-  usage_efficiency: number;
-  total_bookings: number;
-  booking_compliance: number;
   total_sessions: number;
-  total_usage_minutes: number;
-  avg_session_minutes: number;
-  longest_session_minutes: number;
+  score: number | null;
   top_projects: TopProjectItem[];
 }
 
+/** GET /benches/{id}/profile. */
 export interface LabProfile {
-  last_remote: string | null;
   total_sessions: number;
   active_users: number;
-  utilization_rate: number;
-  booking_compliance: number;
-  downtime_hours: number;
-  availability: number;
-  total_usage_minutes: number;
   top_projects: TopProjectItem[];
 }
 

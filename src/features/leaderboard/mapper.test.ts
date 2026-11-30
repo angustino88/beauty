@@ -14,7 +14,7 @@ test('mapPersonaResponse transforms persona rows with top projects', () => {
         id: 10,
         username: 'alice',
         display_name: 'Alice Wonder',
-        points: 450,
+        score: 84,
         total_sessions: 32,
         top_projects: ['Project Alpha', 'Project Beta'],
       },
@@ -25,7 +25,7 @@ test('mapPersonaResponse transforms persona rows with top projects', () => {
   assert.equal(res.length, 1);
   assert.equal(res[0].username, 'alice');
   assert.equal(res[0].display_name, 'Alice Wonder');
-  assert.equal(res[0].points, 450);
+  assert.equal(res[0].score, 84);
   assert.equal(res[0].top_projects.length, 2);
   assert.equal(res[0].top_projects[0].project_name, 'Project Alpha');
 });
@@ -36,7 +36,7 @@ test('mapLabResponse transforms lab rows with downtime hours', () => {
       {
         id: 1,
         name: 'Bench Station 1',
-        points: 120,
+        score: 63,
         total_sessions: 15,
         downtime_minutes: 180,
       },
@@ -70,17 +70,17 @@ test('mapUserWeeklyUsageResponse aggregates heatmap day/hour entries into 7 week
 });
 
 test('mapPersonaResponse keeps KPIs that do not apply as null, not 0', () => {
-  const [row] = mapPersonaResponse({ data: [{ id: 1, username: 'a', points: 0, total_sessions: 2, booking_compliance: null, booking_utilization: 0.5, active_rate: 0.8 }] } as never);
-  assert.equal(row.booking_compliance, null);
+  const [row] = mapPersonaResponse({ data: [{ id: 1, username: 'a', total_sessions: 2, booking_attendance: null, booking_utilization: 0.5, active_rate: 0.8 }] } as never);
+  assert.equal(row.booking_attendance, null);
   assert.equal(row.booking_utilization, 0.5);
   assert.equal(row.active_rate, 0.8);
   assert.equal(row.slot_adherence, null);
 });
 
 test('mapLabResponse reads the bench KPIs', () => {
-  const [row] = mapLabResponse({ data: [{ id: 2, name: 'Rig', points: 1, total_sessions: 3, utilization_rate: 0.4, booking_fill: 0.6, total_bookings: 4, no_show_bookings: 1, booking_compliance: 0.75, total_usage_minutes: 90 }] } as never);
+  const [row] = mapLabResponse({ data: [{ id: 2, name: 'Rig', total_sessions: 3, utilization_rate: 0.4, booking_fill: 0.6, total_bookings: 4, no_show_bookings: 1, booking_attendance: 0.75, total_usage_minutes: 90 }] } as never);
   assert.deepEqual(
-    [row.utilization_rate, row.booking_fill, row.total_bookings, row.no_show_bookings, row.booking_compliance, row.total_usage_minutes],
+    [row.utilization_rate, row.booking_fill, row.total_bookings, row.no_show_bookings, row.booking_attendance, row.total_usage_minutes],
     [0.4, 0.6, 4, 1, 0.75, 90],
   );
 });
@@ -109,17 +109,17 @@ test('mapAssessmentResponse maps the scorecard, strengths and development areas'
 });
 
 test('mapPersonaResponse reads Early Release Rate and idle reserved minutes', () => {
-  const [row] = mapPersonaResponse({ data: [{ id: 1, username: 'a', points: 0, total_sessions: 1, early_release_rate: 0, idle_reserved_minutes: 180 }] } as never);
+  const [row] = mapPersonaResponse({ data: [{ id: 1, username: 'a', total_sessions: 1, early_release_rate: 0, idle_reserved_minutes: 180 }] } as never);
   assert.equal(row.early_release_rate, 0);
   assert.equal(row.idle_reserved_minutes, 180);
-  const [none] = mapPersonaResponse({ data: [{ id: 2, username: 'b', points: 0, total_sessions: 1, early_release_rate: null }] } as never);
+  const [none] = mapPersonaResponse({ data: [{ id: 2, username: 'b', total_sessions: 1, early_release_rate: null }] } as never);
   assert.equal(none.early_release_rate, null);
   assert.equal(none.idle_reserved_minutes, 0);
 });
 
 test('mapPersonaResponse reads the score, session hours and access location', () => {
   const [row] = mapPersonaResponse({ data: [{
-    id: 1, username: 'a', score: 84, points: 84, total_sessions: 20, session_hours: 20, session_hours_target: 39,
+    id: 1, username: 'a', score: 84, total_sessions: 20, session_hours: 20, session_hours_target: 39,
     booking_attendance: 0.75, resolved_bookings: 8, attended_bookings: 6, released_hours: 3,
     access_location: { value: 'home', label: 'Home' }, office_session_rate: 0.25, home_session_rate: 0.7, unknown_location_rate: 0.05,
   }] } as never);
