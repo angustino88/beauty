@@ -242,6 +242,8 @@ export const purchaseApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_res, _err, { purchaseItemId }) => [
         { type: 'Purchase', id: `resources-${purchaseItemId}` },
+        // Allocations change per-line and purchase receiving counters and append an audit event.
+        { type: 'Purchase', id: 'LIST' },
       ],
     }),
   }),

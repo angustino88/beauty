@@ -18,9 +18,9 @@ interface FormValues {
   purchase_order_number?: string;
   purchase_date: dayjs.Dayjs;
   currency: string;
-  total_amount: number;
+  total_amount?: number | null;
   notes?: string;
-  items?: { description: string; quantity: number; unit_price: number; notes?: string }[];
+  items?: { description: string; quantity: number; unit_price?: number | null; notes?: string }[];
 }
 
 const CURRENCY_OPTIONS = [
@@ -42,12 +42,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
         purchase_order_number: values.purchase_order_number?.trim() || undefined,
         purchase_date: values.purchase_date.format('YYYY-MM-DD'),
         currency: values.currency,
-        total_amount: Number(values.total_amount).toFixed(2),
+        // Price may be unknown at intake: 0.00 means "not yet known"; revise it once the invoice arrives.
+        total_amount: Number(values.total_amount ?? 0).toFixed(2),
         notes: values.notes?.trim() || undefined,
         items: values.items?.map((item) => ({
           description: item.description.trim(),
           quantity: item.quantity,
-          unit_price: Number(item.unit_price).toFixed(2),
+          unit_price: Number(item.unit_price ?? 0).toFixed(2),
           notes: item.notes?.trim() || undefined,
         })),
       };
@@ -101,7 +102,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
           <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>
             <Select options={CURRENCY_OPTIONS} />
           </Form.Item>
-          <Form.Item name="total_amount" label="Agreed order amount" rules={[{ required: true, message: 'Please enter the agreed amount' }]}>
+          <Form.Item name="total_amount" label="Agreed order amount" extra="Leave 0 if the price is not known yet (e.g. donation or invoice to follow).">
             <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
           </Form.Item>
           <Form.Item className={styles.formFull} name="notes" label="Notes / justification (optional)">
@@ -125,7 +126,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
                     <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Quantity required' }]}>
                       <InputNumber min={1} precision={0} style={{ width: '100%' }} />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'unit_price']} label="Unit price" rules={[{ required: true, message: 'Price required' }]}>
+                    <Form.Item {...restField} name={[name, 'unit_price']} label="Unit price" tooltip="0.00 = price not known yet">
                       <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
                     </Form.Item>
                   </div>

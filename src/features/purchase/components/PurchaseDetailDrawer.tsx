@@ -17,13 +17,22 @@ import {
   LinkOutlined,
   EditOutlined,
   DeleteOutlined,
+  SendOutlined,
+  StopOutlined,
+  CalculatorOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './PurchaseDetail.module.css';
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
-import { getItemEtag } from '../mapper';
+import { getItemEtag, getPurchaseEtag } from '../mapper';
+import { useChangePurchaseStatusMutation } from '../receivingApi';
+import { PurchaseReceiptsPanel } from './PurchaseReceiptsPanel';
+import { PurchaseDocumentsPanel } from './PurchaseDocumentsPanel';
+import { PurchaseAuditTrail } from './PurchaseAuditTrail';
+import { RevisePricesModal } from './RevisePricesModal';
+import { ReasonModal } from './ReasonModal';
 import {
   useDeletePurchaseItemMutation,
   useGetPurchaseByIdQuery,
@@ -139,6 +148,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const [allocatingItem, setAllocatingItem] = useState<IPurchaseItem | null>(null);
   const [editingItem, setEditingItem] = useState<IPurchaseItem | null>(null);
   const [isEditDraftOpen, setIsEditDraftOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isReviseOpen, setIsReviseOpen] = useState(false);
+  const [changeStatus, { isLoading: changingStatus }] = useChangePurchaseStatusMutation();
 
   const purchaseId = purchase?.id ?? 0;
   const { data: freshPurchase } = useGetPurchaseByIdQuery(purchaseId, { skip: !purchaseId || !open });
@@ -173,6 +185,30 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
     : statusLower === 'ordered' ? 'Awaiting delivery'
     : statusLower === 'received' ? 'Delivery confirmed'
     : statusLower === 'cancelled' ? 'Order closed' : 'Order status';
+
+  const isDraft = statusLower === 'draft';
+  const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
+  const canRevisePrices = statusLower === 'ordered' || statusLower === 'received';
+  const receiving = order.receiving;
+
+  const handlePlaceOrder = async () => {
+    try {
+      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'ordered' }).unwrap();
+      notify.success('Order placed', { description: 'Lines are now locked; record goods receipts when deliveries arrive.' });
+    } catch (err) {
+      notify.error('Unable to place the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
+    }
+  };
+
+  const handleCancelOrder = async (reason: string) => {
+    try {
+      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'cancelled', reason }).unwrap();
+      notify.success('Order cancelled');
+      setIsCancelOpen(false);
+    } catch (err) {
+      notify.error('Unable to cancel the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
+    }
+  };
 
   const handleDeleteItem = async (item: IPurchaseItem) => {
     try {
@@ -262,6 +298,20 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       },
     },
     {
+      title: 'Received',
+      key: 'received',
+      width: 110,
+      render: (_: unknown, record: IPurchaseItem) => {
+        const accepted = record.quantity_accepted ?? 0;
+        const color = accepted >= record.quantity ? 'success' : accepted > 0 ? 'processing' : 'default';
+        return (
+          <Tooltip title={record.quantity_rejected ? `${record.quantity_rejected} rejected` : undefined}>
+            <Tag color={color}>{accepted} / {record.quantity}</Tag>
+          </Tooltip>
+        );
+      },
+    },
+    {
       title: 'Linked assets',
       key: 'linked_resource',
       width: 180,
@@ -280,9 +330,10 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       align: 'center' as const,
       render: (_: unknown, record: IPurchaseItem) => (
         <Space size={4}>
-          <Tooltip title="Edit line item">
+          <Tooltip title={isDraft ? 'Edit line item' : 'Only draft lines can be edited'}>
             <Button
               size="small"
+              disabled={!isDraft}
               icon={<EditOutlined />}
               aria-label={`Edit ${record.description}`}
               onClick={() => setEditingItem(record)}
@@ -294,9 +345,10 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             onConfirm={() => handleDeleteItem(record)}
             okText="Delete"
             okButtonProps={{ danger: true }}
+            disabled={!isDraft}
           >
-            <Tooltip title="Delete line item">
-              <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Delete ${record.description}`} />
+            <Tooltip title={isDraft ? 'Delete line item' : 'Only draft lines can be removed'}>
+              <Button size="small" danger disabled={!isDraft} icon={<DeleteOutlined />} aria-label={`Delete ${record.description}`} />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -369,13 +421,36 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             <div className={detailStyles.subtitle}>Order #{order.id} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No order date'}</div>
           </div>
           <div className={detailStyles.actions}>
-            <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>
+            {isDraft && <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>}
+            {allowed.has('ordered') && (
+              <Popconfirm
+                title="Place this order?"
+                description="The supplier commitment is recorded and lines can no longer be changed."
+                okText="Place order"
+                onConfirm={handlePlaceOrder}
+              >
+                <Button type="primary" icon={<SendOutlined />} loading={changingStatus}>Place order</Button>
+              </Popconfirm>
+            )}
+            {canRevisePrices && <Button icon={<CalculatorOutlined />} onClick={() => setIsReviseOpen(true)}>Revise prices</Button>}
+            {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} onClick={() => setIsCancelOpen(true)}>Cancel order</Button>}
           </div>
         </div>
         <div className={detailStyles.statusBar}>
           <div className={detailStyles.statusCopy}>
             <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
             <span className={detailStyles.statusHint}>{statusHint}</span>
+            {receiving && statusLower !== 'draft' && (
+              <Tag color={receiving.outstanding_quantity === 0 ? 'success' : 'processing'}>
+                Received {receiving.accepted_quantity}/{receiving.ordered_quantity} units
+                {receiving.rejected_quantity ? ` · ${receiving.rejected_quantity} rejected` : ''}
+              </Tag>
+            )}
+            {receiving && receiving.pricing_status !== 'priced' && (
+              <Tooltip title="A unit price of 0.00 means the price is not known yet. Use “Revise prices” when the invoice arrives.">
+                <Tag color="warning">{receiving.pricing_status_label}</Tag>
+              </Tooltip>
+            )}
           </div>
         </div>
         <PurchaseLifecycle status={order.status || ''} />
@@ -385,7 +460,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.money}><label>Remaining balance</label><strong>{transactionsLoading ? '—' : formatMoney(outstandingBalance, order.currency)}</strong><small>Agreed value less net payments</small></div>
         </section>
         <section className={detailStyles.panel} aria-label="Order information">
-          <div className={detailStyles.panelHeading}><h3>Order information</h3><Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button></div>
+          <div className={detailStyles.panelHeading}><h3>Order information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
           <dl className={detailStyles.metadata}>
             <div><dt>PO number</dt><dd>{order.purchase_order_number || 'Not assigned'}</dd></div>
             <div><dt>Order date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
@@ -408,14 +483,16 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
-                    <p>Pricing, quantities and linked assets.</p>
-                    <Button
-                      type="primary"
-                      icon={<PlusOutlined />}
-                      onClick={() => setIsAddItemOpen(true)}
-                    >
-                      Add Line Item
-                    </Button>
+                    <p>{isDraft ? 'Pricing, quantities and linked assets.' : 'Lines are locked after ordering. Assets can be linked to received units.'}</p>
+                    {isDraft && (
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => setIsAddItemOpen(true)}
+                      >
+                        Add Line Item
+                      </Button>
+                    )}
                   </div>
                   <Table
                     rowKey="id"
@@ -439,6 +516,23 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
                   />
                 </div>
               ),
+            },
+            {
+              key: 'receipts',
+              label: `Goods receipts${receiving?.active_receipt_count ? ` (${receiving.active_receipt_count})` : ''}`,
+              children: (
+                <PurchaseReceiptsPanel
+                  purchaseId={order.id}
+                  status={statusLower}
+                  ifMatch={getPurchaseEtag(order)}
+                  items={items}
+                />
+              ),
+            },
+            {
+              key: 'documents',
+              label: `Documents${receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}`,
+              children: <PurchaseDocumentsPanel purchaseId={order.id} />,
             },
             {
               key: 'transactions',
@@ -468,6 +562,11 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
                   />
                 </div>
               ),
+            },
+            {
+              key: 'audit',
+              label: 'Audit trail',
+              children: <PurchaseAuditTrail purchaseId={order.id} />,
             },
           ]}
         />
@@ -508,6 +607,23 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         currency={order.currency}
         onClose={() => setEditingItem(null)}
         onSuccess={() => void refetchItems()}
+      />
+
+      <RevisePricesModal
+        open={isReviseOpen}
+        purchase={order}
+        items={items}
+        onClose={() => setIsReviseOpen(false)}
+      />
+
+      <ReasonModal
+        open={isCancelOpen}
+        title="Cancel this order"
+        description="Cancellation is final. The order and its history stay on record."
+        confirmLabel="Cancel order"
+        loading={changingStatus}
+        onCancel={() => setIsCancelOpen(false)}
+        onConfirm={handleCancelOrder}
       />
 
       <EditPurchaseDraftModal

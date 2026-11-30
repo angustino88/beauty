@@ -1,4 +1,5 @@
 import type {
+  IChoice,
   IPurchase,
   IPurchaseItem,
   IPurchaseItemResource,
@@ -9,6 +10,7 @@ import type {
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
+import { mapChoice, mapReceivingSummary } from './receivingMapper.ts';
 
 function extractStatus(status: unknown): { code: string; label: string } {
   if (typeof status === 'string') {
@@ -124,6 +126,10 @@ export function mapPurchase(raw: unknown): IPurchase {
     created_at: typeof p.created_at === 'string' ? p.created_at : '',
     updated_at: typeof p.updated_at === 'string' ? p.updated_at : '',
     items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
+    receiving: mapReceivingSummary(p.receiving),
+    allowed_transitions: Array.isArray(p.allowed_transitions)
+      ? p.allowed_transitions.map(mapChoice).filter((c): c is IChoice => c !== null)
+      : undefined,
   };
 }
 
@@ -215,6 +221,9 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     notes: typeof it.notes === 'string' ? it.notes : '',
     version,
     etag,
+    quantity_accepted: typeof it.quantity_accepted === 'number' ? it.quantity_accepted : undefined,
+    quantity_rejected: typeof it.quantity_rejected === 'number' ? it.quantity_rejected : undefined,
+    allocated_count: typeof it.allocated_count === 'number' ? it.allocated_count : undefined,
     created_at: typeof it.created_at === 'string' ? it.created_at : '',
   };
 }

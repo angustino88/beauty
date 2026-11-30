@@ -22,6 +22,11 @@ export interface IPurchaseItem {
   notes?: string;
   version?: number;
   etag?: string;
+  /** Units accepted on active goods receipts (GRN). */
+  quantity_accepted?: number;
+  quantity_rejected?: number;
+  /** Lab resources registered against this line. */
+  allocated_count?: number;
   created_at: string;
 }
 
@@ -63,6 +68,158 @@ export interface IPurchase {
   created_at: string;
   updated_at: string;
   items?: IPurchaseItem[];
+  receiving?: IPurchaseReceivingSummary;
+  allowed_transitions?: IChoice[];
+}
+
+export interface IChoice {
+  value: string;
+  label: string;
+}
+
+export type PricingStatus = 'priced' | 'partially_priced' | 'unpriced';
+
+export interface IPurchaseReceivingSummary {
+  ordered_quantity: number;
+  accepted_quantity: number;
+  rejected_quantity: number;
+  outstanding_quantity: number;
+  allocated_quantity: number;
+  active_receipt_count: number;
+  voided_receipt_count: number;
+  active_document_count: number;
+  pricing_status: PricingStatus;
+  pricing_status_label: string;
+}
+
+export type PurchaseDocumentType =
+  | 'quotation'
+  | 'purchase_order'
+  | 'order_confirmation'
+  | 'contract'
+  | 'packing_list'
+  | 'delivery_note'
+  | 'goods_receipt'
+  | 'handover_record'
+  | 'inspection_report'
+  | 'photo'
+  | 'invoice'
+  | 'payment_proof'
+  | 'warranty'
+  | 'certificate'
+  | 'correction'
+  | 'other';
+
+export interface IUserRef {
+  id: number;
+  name: string;
+}
+
+export interface IPurchaseDocument {
+  id: number;
+  document_type: PurchaseDocumentType;
+  document_type_label: string;
+  reference_number: string;
+  document_date: string | null;
+  description: string;
+  original_filename: string;
+  content_type: string;
+  size: number;
+  sha256: string;
+  receipt_id: number | null;
+  receipt_number: string | null;
+  uploaded_by: IUserRef | null;
+  uploaded_at: string;
+  is_voided: boolean;
+  voided_at: string | null;
+  voided_by: IUserRef | null;
+  void_reason: string;
+  download_url: string;
+}
+
+export interface IPurchaseReceiptLine {
+  id: number;
+  item_id: number;
+  item_name: string;
+  quantity_accepted: number;
+  quantity_rejected: number;
+  serial_numbers: string[];
+  condition_notes: string;
+}
+
+export interface IPurchaseReceipt {
+  id: number;
+  receipt_number: string;
+  sequence: number;
+  received_at: string;
+  received_by_name: string;
+  carrier: string;
+  delivery_note_number: string;
+  notes: string;
+  recorded_by: IUserRef | null;
+  recorded_at: string;
+  is_voided: boolean;
+  voided_at: string | null;
+  voided_by: IUserRef | null;
+  void_reason: string;
+  lines: IPurchaseReceiptLine[];
+  document_ids: number[];
+}
+
+export interface IPurchaseAuditEvent {
+  id: number;
+  action: string;
+  action_label: string;
+  entity_type: string;
+  entity_id: number | null;
+  item_id: number | null;
+  actor: IUserRef | null;
+  actor_ref: string;
+  reason: string;
+  before: unknown;
+  after: unknown;
+  occurred_at: string;
+  event_hash: string;
+}
+
+export interface IPurchaseAuditIntegrity {
+  is_valid: boolean;
+  event_count: number;
+  hashed_event_count: number;
+  legacy_event_count: number;
+  first_broken_event_id: number | null;
+  head_hash: string;
+}
+
+export interface IRecordGoodsReceiptPayload {
+  received_at: string;
+  received_by_name?: string;
+  carrier?: string;
+  delivery_note_number?: string;
+  notes?: string;
+  lines: {
+    item_id: number;
+    quantity_accepted: number;
+    quantity_rejected?: number;
+    serial_numbers?: string[];
+    condition_notes?: string;
+  }[];
+  document_ids: number[];
+}
+
+export interface IUploadPurchaseDocumentPayload {
+  file: File;
+  document_type: PurchaseDocumentType;
+  reference_number?: string;
+  document_date?: string;
+  description?: string;
+}
+
+export interface IRevisePricesPayload {
+  reason: string;
+  currency: string;
+  total_amount?: string;
+  lines: { item_id: number; unit_price: string }[];
 }
 
 export interface IPurchaseListPagination {
