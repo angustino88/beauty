@@ -16,7 +16,7 @@ export function PurchaseLifecycle({ status }: { status: string }) {
   return (
     <section className={styles.lifecycle} aria-label="Purchase order lifecycle">
       <div className={styles.lifecycleHeading}>
-        <h3>Order lifecycle</h3>
+        <h3>Request lifecycle</h3>
         <span>{cancelled ? 'Cancelled · progression stopped' : currentIndex === -1 ? 'Purchase request workflow' : `Stage ${currentIndex + 1} of ${STAGES.length}`}</span>
       </div>
       <ol className={`${styles.lifecycleTrack} ${cancelled ? styles.lifecycleStopped : ''}`}>

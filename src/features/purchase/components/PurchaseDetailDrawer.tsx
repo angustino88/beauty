@@ -247,17 +247,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
     }
   };
 
-  const totalPaid = transactions
-    .filter((t) => t.transaction_type === 'payment')
-    .reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0);
-
-  const totalRefunded = transactions
-    .filter((t) => t.transaction_type === 'refund')
-    .reduce((sum, t) => sum + parseFloat(t.amount || '0'), 0);
-
-  const netSettled = totalPaid - totalRefunded;
   const agreedTotal = parseFloat(order.total_amount || '0');
-  const outstandingBalance = Math.max(0, agreedTotal - netSettled);
+  // The header total is often unknown in a request (the company quotes it); fall back to the priced lines.
+  const estimatedValue = agreedTotal > 0 ? agreedTotal : parseFloat(order.lines_total || '0');
 
   const itemColumns = [
     {
@@ -425,8 +417,8 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       <Drawer
         title={
           <div className={detailStyles.header}>
-            <small>Purchase order</small>
-            <strong>{order.purchase_order_number || `Order #${order.id}`}</strong>
+            <small>Purchase request</small>
+            <strong>{requestNumber}</strong>
           </div>
         }
         className={detailStyles.drawer}
@@ -474,10 +466,22 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           </div>
         </div>
         <PurchaseLifecycle status={order.status || ''} />
-        <section className={detailStyles.moneyGrid} aria-label="Order financial summary">
-          <div className={detailStyles.money}><label>Agreed order value</label><strong>{formatMoney(agreedTotal, order.currency)}</strong><small>Supplier commitment</small></div>
-          <div className={detailStyles.money}><label>Net paid</label><strong>{transactionsLoading ? '—' : formatMoney(netSettled, order.currency)}</strong><small>Payments less refunds · loaded records</small></div>
-          <div className={detailStyles.money}><label>Remaining balance</label><strong>{transactionsLoading ? '—' : formatMoney(outstandingBalance, order.currency)}</strong><small>Agreed value less net payments</small></div>
+        <section className={detailStyles.moneyGrid} aria-label="Request summary">
+          <div className={detailStyles.money}>
+            <label>Estimated value</label>
+            <strong>{formatMoney(estimatedValue, order.currency)}</strong>
+            <small>{receiving?.pricing_status === 'priced' ? 'Sum of line estimates' : `Sum of priced lines · ${receiving?.pricing_status_label ?? 'some prices unknown'}`}</small>
+          </div>
+          <div className={detailStyles.money}>
+            <label>Received</label>
+            <strong>{receiving ? `${receiving.accepted_quantity} / ${receiving.ordered_quantity}` : '—'}</strong>
+            <small>{receiving ? `Accepted units · ${receiving.rejected_quantity} rejected · ${receiving.allocated_quantity} registered as assets` : 'Units accepted on goods receipts'}</small>
+          </div>
+          <div className={detailStyles.money}>
+            <label>Evidence</label>
+            <strong>{receiving ? `${receiving.active_document_count} docs` : '—'}</strong>
+            <small>{receiving ? `${receiving.active_receipt_count} active goods receipt(s)` : 'Documents attached'}</small>
+          </div>
         </section>
         <section className={detailStyles.panel} aria-label="Order information">
           <div className={detailStyles.panelHeading}><h3>Request information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>

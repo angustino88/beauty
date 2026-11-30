@@ -99,7 +99,7 @@ export const ReceiveGoodsModal: React.FC<{
   };
 
   return (
-    <Modal title="Receive goods (goods receipt note)" open={open} width="min(900px, 100vw)" onCancel={onClose} onOk={() => form.submit()} okText="Record receipt" okButtonProps={{ loading: isLoading }} destroyOnClose>
+    <Modal title="Receive goods (goods receipt note)" open={open} width="min(1180px, 100vw)" onCancel={onClose} onOk={() => form.submit()} okText="Record receipt" okButtonProps={{ loading: isLoading }} destroyOnClose>
       <Form form={form} layout="vertical" onFinish={handleFinish} initialValues={{ received_at: dayjs() }} preserve={false}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0 16px' }}>
           <Form.Item name="received_at" label="Received at" rules={[{ required: true }]}>

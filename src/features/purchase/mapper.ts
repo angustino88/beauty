@@ -128,6 +128,7 @@ export function mapPurchase(raw: unknown): IPurchase {
     items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
     receiving: mapReceivingSummary(p.receiving),
     company_request_number: typeof p.company_request_number === 'string' ? p.company_request_number : '',
+    lines_total: p.lines_total !== undefined ? readWireMoney(p.lines_total).amount : undefined,
     needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
     submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,
     allowed_transitions: Array.isArray(p.allowed_transitions)

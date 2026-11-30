@@ -72,6 +72,8 @@ export interface IPurchase {
   allowed_transitions?: IChoice[];
   /** Reference of this request in the company procurement system. */
   company_request_number?: string;
+  /** Sum of quantity × estimated unit price of the lines. */
+  lines_total?: string;
   needed_by_date?: string | null;
   submitted_at?: string | null;
 }

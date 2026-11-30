@@ -45,7 +45,7 @@
 .lifecycleHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
 .lifecycleHeading h3 { margin: 0; color: var(--lm-text); font-size: 14px; font-weight: 650; }
 .lifecycleHeading > span { color: var(--lm-text-tertiary); font-size: 11px; }
-.lifecycleTrack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; gap: 16px; }
+.lifecycleTrack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; gap: 16px; }
 .lifecycleStage { position: relative; min-width: 0; }
 .lifecycleStage:not(:last-child)::after { position: absolute; content: ''; top: 17px; left: 46px; right: 0; height: 2px; background: var(--lm-surface-muted); }
 .lifecycleNode { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--lm-border); border-radius: 50%; color: var(--lm-text-disabled); background: var(--lm-surface-subtle); font-size: 15px; }

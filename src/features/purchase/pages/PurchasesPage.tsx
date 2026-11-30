@@ -43,7 +43,7 @@ export const PurchasesPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'ordered' | 'received' | 'cancelled'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'cancelled'>('all');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedPurchase, setSelectedPurchase] = useState<IPurchase | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<IPurchase | null>(null);
@@ -93,35 +93,39 @@ export const PurchasesPage: React.FC = () => {
 
   const columns: ColumnsType<IPurchase> = [
     {
-      title: 'PO #',
+      title: 'Request',
       dataIndex: 'purchase_order_number',
       key: 'purchase_order_number',
       render: (val: string, record: IPurchase) => (
         <div>
-          <div className={styles.rowTitle}>{val || `PO-${record.id}`}</div>
-          <div className={styles.rowMeta}>Order #{record.id}</div>
+          <div className={styles.rowTitle}>LM-PR-{String(record.id).padStart(5, '0')}</div>
+          <div className={styles.rowMeta}>
+            {val ? `Company PO ${val}` : record.company_request_number ? `Company PR ${record.company_request_number}` : 'No company reference yet'}
+          </div>
         </div>
       ),
     },
     {
-      title: 'Supplier',
+      title: 'Vendor',
       dataIndex: 'supplier',
       key: 'supplier',
-      render: (text: string) => text || '—',
+      render: (text: string) => text || <span className={styles.rowMeta}>Chosen by company</span>,
     },
     {
-      title: 'Order Date',
+      title: 'Request Date',
       dataIndex: 'purchase_date',
       key: 'purchase_date',
       width: 120,
     },
     {
-      title: 'Total Agreed',
+      title: 'Estimated Total',
       dataIndex: 'total_amount',
       key: 'total_amount',
       align: 'right',
       render: (val: string, record: IPurchase) => (
-        <span className={styles.amount}>{formatMoney(Number(val) || 0, record.currency)}</span>
+        Number(val) > 0
+          ? <span className={styles.amount}>{formatMoney(Number(val), record.currency)}</span>
+          : <span className={styles.rowMeta}>To be quoted</span>
       ),
     },
     {
@@ -177,9 +181,9 @@ export const PurchasesPage: React.FC = () => {
   return (
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
-        eyebrow="Procurement / Order management"
-        title="Purchase orders"
-        description="Manage supplier orders, track commitments and keep every acquisition moving."
+        eyebrow="Procurement / Purchase requests"
+        title="Purchase requests"
+        description="Request equipment from company procurement, track the company order and confirm what the lab received."
         icon={<ShopOutlined />}
         actions={
           <Space>
@@ -187,23 +191,23 @@ export const PurchasesPage: React.FC = () => {
               Refresh
             </Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
-              New Purchase Order
+              New Purchase Request
             </Button>
           </Space>
         }
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Purchase orders" value={totalCount.toLocaleString()} note="Orders in the register" icon={<OrderedListOutlined />} />
-        <MetricCard label="Draft orders" value={kpis.draftCount.toLocaleString()} note="Awaiting submission · current page" icon={<EditOutlined />} accent="#aa7532" tint="#fcf3e6" />
-        <MetricCard label="Order value" value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · not currency-converted" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
-        <MetricCard label="Suppliers" value={kpis.suppliers.toLocaleString()} note={`${kpis.totalItems} line items on this page`} icon={<SafetyCertificateOutlined />} accent="#7a668f" tint="#f2eff7" />
+        <MetricCard label="Purchase requests" value={totalCount.toLocaleString()} note="Requests in the register" icon={<OrderedListOutlined />} />
+        <MetricCard label="Draft requests" value={kpis.draftCount.toLocaleString()} note="Not yet sent to company · current page" icon={<EditOutlined />} accent="#aa7532" tint="#fcf3e6" />
+        <MetricCard label="Estimated value" value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · not currency-converted" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
+        <MetricCard label="Vendors" value={kpis.suppliers.toLocaleString()} note={`${kpis.totalItems} line items on this page`} icon={<SafetyCertificateOutlined />} accent="#7a668f" tint="#f2eff7" />
       </div>
 
       <section className={styles.surface} aria-label="Purchase order register">
         <div className={styles.surfaceHeading}>
-          <div><h2 className={styles.surfaceTitle}>Order register</h2><p className={styles.surfaceDescription}>Review orders and manage their next steps.</p></div>
-          <span className={styles.count}>{totalCount.toLocaleString()} orders</span>
+          <div><h2 className={styles.surfaceTitle}>Request register</h2><p className={styles.surfaceDescription}>Follow each request from the lab to the company and back to delivery.</p></div>
+          <span className={styles.count}>{totalCount.toLocaleString()} requests</span>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.purchaseFilters}>
@@ -211,11 +215,11 @@ export const PurchasesPage: React.FC = () => {
               <Segmented
                 value={statusFilter}
                 onChange={(val) => {
-                  setStatusFilter(val as 'all' | 'draft' | 'ordered' | 'received' | 'cancelled');
+                  setStatusFilter(val as 'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'cancelled');
                   setPage(1);
                 }}
                 options={[
-                  { label: 'All Orders', value: 'all' },
+                  { label: 'All requests', value: 'all' },
                   {
                     label: (
                       <Space size={6}>
@@ -225,14 +229,15 @@ export const PurchasesPage: React.FC = () => {
                     ),
                     value: 'draft',
                   },
-                  { label: 'Ordered', value: 'ordered' },
+                  { label: 'Sent to company', value: 'submitted' },
+                  { label: 'Ordered by company', value: 'ordered' },
                   { label: 'Received', value: 'received' },
                   { label: 'Cancelled', value: 'cancelled' },
                 ]}
               />
             </div>
             <FullTextSearch
-              placeholder="Search by supplier, PO # or notes..."
+              placeholder="Search by vendor, PO # or notes..."
               value={search}
               onSearch={(val) => {
                 setSearch(val);
@@ -257,7 +262,7 @@ export const PurchasesPage: React.FC = () => {
             pageSize,
             total: totalCount,
             showSizeChanger: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} orders`,
+            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
           }}
           onChange={handleTableChange}
           className={`${tableStyles.table} ${styles.tableWrap}`}
