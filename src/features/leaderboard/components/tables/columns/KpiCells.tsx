@@ -2,46 +2,16 @@ import { Avatar } from 'antd';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import styles from './KpiCells.module.css';
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-
-/**
- * A figure with an inline data bar under it, so magnitudes compare down the column at a glance.
- * `bar` is the fill 0–1 (a rate, or a value against the column maximum); omit it for no bar.
- */
-export function Metric({ value, bar }: { value: string; bar?: number | null }) {
-  return (
-    <span className={styles.metric}>
-      <span className={styles.metricValue}>{value}</span>
-      {bar !== undefined && (
-        <span className={styles.track} aria-hidden>
-          {bar != null && <span className={styles.fill} style={{ width: `${clamp01(bar) * 100}%` }} />}
-        </span>
-      )}
-    </span>
-  );
+/** A single right-aligned figure. */
+export function Metric({ value }: { value: string }) {
+  return <span className={styles.metricValue}>{value}</span>;
 }
 
-/** The 0–100 score with a ring that fills to the score. */
+/** The 0–100 score as a compact pill. */
 export function ScoreValue({ score }: { score: number | null }) {
-  if (score == null) {
-    return <span className={styles.scoreNone} title="Not enough activity in the period for a score">—</span>;
-  }
-  const r = 17;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className={styles.score} title={`Score ${score} of 100`}>
-      <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden>
-        <circle cx="21" cy="21" r={r} className={styles.ringTrack} />
-        <circle
-          cx="21" cy="21" r={r}
-          className={styles.ringFill}
-          strokeDasharray={`${(clamp01(score / 100) * c).toFixed(2)} ${c.toFixed(2)}`}
-          transform="rotate(-90 21 21)"
-        />
-      </svg>
-      <span className={styles.scoreValue}>{score}</span>
-    </span>
-  );
+  return score == null
+    ? <span className={styles.scoreNone} title="Not enough activity in the period for a score">—</span>
+    : <span className={styles.score}>{score}</span>;
 }
 
 /** Rank number; the top three get a filled badge. */

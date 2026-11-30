@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Input, Table } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import type { RankedLabItem } from '../../types';
-import { buildLabColumns } from './columns/labColumns';
+import { labColumns } from './columns/labColumns';
 import styles from './LeaderboardTable.module.css';
 
 interface LabTableProps {
@@ -13,7 +13,6 @@ interface LabTableProps {
 
 export function LabTable({ data, loading, onRowClick }: LabTableProps) {
   const [query, setQuery] = useState('');
-  const columns = useMemo(() => buildLabColumns(data), [data]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? data.filter((r) => (r.lab_name ?? '').toLowerCase().includes(q)) : data;
@@ -36,7 +35,7 @@ export function LabTable({ data, loading, onRowClick }: LabTableProps) {
         className={styles.table}
         sticky={{ offsetHeader: 0 }}
         scroll={{ x: 'max-content', y: 'calc(100vh - 300px)' }}
-        columns={columns}
+        columns={labColumns}
         dataSource={rows}
         loading={loading}
         rowKey="id"

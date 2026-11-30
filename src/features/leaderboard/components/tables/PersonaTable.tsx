@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Input, Table } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import type { RankedPersonaItem } from '../../types';
-import { buildPersonaColumns } from './columns/personaColumns';
+import { personaColumns } from './columns/personaColumns';
 import styles from './LeaderboardTable.module.css';
 
 interface PersonaTableProps {
@@ -14,7 +14,6 @@ interface PersonaTableProps {
 
 export function PersonaTable({ data, loading, currentUserId, onRowClick }: PersonaTableProps) {
   const [query, setQuery] = useState('');
-  const columns = useMemo(() => buildPersonaColumns(data), [data]);
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? data.filter((r) => `${r.display_name ?? ''} ${r.username}`.toLowerCase().includes(q)) : data;
@@ -37,7 +36,7 @@ export function PersonaTable({ data, loading, currentUserId, onRowClick }: Perso
         className={styles.table}
         sticky={{ offsetHeader: 0 }}
         scroll={{ x: 'max-content', y: 'calc(100vh - 300px)' }}
-        columns={columns}
+        columns={personaColumns}
         dataSource={rows}
         loading={loading}
         rowKey="id"
