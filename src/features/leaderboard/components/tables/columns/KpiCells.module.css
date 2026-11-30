@@ -56,37 +56,3 @@
   font-weight: 500;
   white-space: nowrap;
 }
-
-.access {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 120px;
-}
-
-.accessLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--lm-text);
-  white-space: nowrap;
-}
-
-.swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex: none;
-}
-
-.accessBar {
-  display: flex;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--lm-border-subtle);
-}
-
-.office { background: #6a1b9a; }
-.home { background: #ba68c8; }
-.unknown { background: #e1bee7; }

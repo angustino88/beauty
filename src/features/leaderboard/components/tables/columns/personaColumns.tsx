@@ -2,7 +2,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { toHours, toPercent } from '../../../formatters';
 import type { RankedPersonaItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';
-import { AccessMix, MemberCell, Metric, ScoreValue } from './KpiCells';
+import { MemberCell, Metric, ScoreValue } from './KpiCells';
 
 const byNumber = (pick: (r: RankedPersonaItem) => number | null | undefined) =>
   (a: RankedPersonaItem, b: RankedPersonaItem) => (pick(a) ?? -1) - (pick(b) ?? -1);
@@ -70,13 +70,21 @@ export const personaColumns: ColumnsType<RankedPersonaItem> = [
     render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
-    title: <HeaderHint label="Access Location" hint="Main origin of the sessions by client network: office, home (VPN or internet) or unknown. Not scored." />,
-    dataIndex: 'access_location',
-    key: 'access_location',
-    width: 150,
+    title: <HeaderHint label="Remote from Office" hint="Share of sessions from an office network. Sessions of unknown origin make up the rest with Remote from Home. Not scored." />,
+    dataIndex: 'office_session_rate',
+    key: 'office_session_rate',
+    width: 110,
+    align: 'right',
     sorter: byNumber((r) => r.office_session_rate),
-    render: (_: string, r) => (
-      <AccessMix main={r.access_location} office={r.office_session_rate} home={r.home_session_rate} unknown={r.unknown_location_rate} />
-    ),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
+  },
+  {
+    title: <HeaderHint label="Remote from Home" hint="Share of sessions from home (VPN or internet). Sessions of unknown origin make up the rest with Remote from Office. Not scored." />,
+    dataIndex: 'home_session_rate',
+    key: 'home_session_rate',
+    width: 110,
+    align: 'right',
+    sorter: byNumber((r) => r.home_session_rate),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
   },
 ];
