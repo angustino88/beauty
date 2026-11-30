@@ -12,6 +12,7 @@ import type { ColumnsType } from 'antd/es/table';
 import React from 'react';
 import { TooltipButton } from '@/components/layout/TooltipButton';
 import type { BenchBookingItem, IProjectOption } from '../types';
+import { actualEnd, endedEarly } from '../utils/bookingTimes';
 import styles from './MyBookingTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
@@ -22,11 +23,6 @@ const statusToneMap: Record<string, StatusTone> = {
   completed: 'success',
   cancelled: 'neutral',
   expired: 'danger',
-  // Fallbacks for any legacy records
-  available: 'reserved',
-  'in-progress': 'info',
-  done: 'success',
-  cancel: 'neutral',
 };
 
 const titleMap: Record<string, string> = {
@@ -35,11 +31,6 @@ const titleMap: Record<string, string> = {
   completed: 'Completed',
   cancelled: 'Cancelled',
   expired: 'Expired',
-  // Fallbacks for any legacy records
-  available: 'Reserved',
-  'in-progress': 'In progress',
-  done: 'Completed',
-  cancel: 'Cancelled',
 };
 
 const approvalToneMap: Record<string, StatusTone> = {
@@ -98,8 +89,10 @@ export interface BuildMyBookingColumnsParams {
     project?: (string | number)[];
   };
   projects?: IProjectOption[];
-  permissionGroups: Record<string, unknown>;
-  isCoordinator: boolean;
+  /** bench_booking.manage_any: sees and edits everyone's bookings. */
+  canSeeAll: boolean;
+  /** bench_booking.approve: approves or rejects bookings that need approval. */
+  canApprove: boolean;
   showAll: boolean;
   onToggleShowAll: (value: boolean) => void;
   onEditBooking: (bookingId: number) => void;
@@ -110,8 +103,8 @@ export interface BuildMyBookingColumnsParams {
 export function buildMyBookingColumns({
   filterParams,
   projects,
-  permissionGroups,
-  isCoordinator,
+  canSeeAll,
+  canApprove: canDecide,
   showAll,
   onToggleShowAll,
   onEditBooking,
@@ -178,7 +171,7 @@ export function buildMyBookingColumns({
       },
     },
     {
-      title: isCoordinator ? (
+      title: canSeeAll ? (
         <Space align="center" size={4}>
           <Typography.Text style={{ fontSize: 'inherit', color: 'inherit' }}>Creator</Typography.Text>
           <Space size={6}>
@@ -315,9 +308,18 @@ export function buildMyBookingColumns({
       showSorterTooltip: { target: 'sorter-icon' },
       width: 140,
       align: 'left',
-      render: (_: unknown, record: BenchBookingItem) => (
-        <DateRenderer value={record.ends_at} />
-      ),
+      // A booking completed early ends when it was completed; the booked end stays visible.
+      render: (_: unknown, record: BenchBookingItem) =>
+        endedEarly(record) ? (
+          <div>
+            <DateRenderer value={actualEnd(record)} />
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
+              Booked until {dayjs(record.ends_at).format('h:mm A')}
+            </Typography.Text>
+          </div>
+        ) : (
+          <DateRenderer value={record.ends_at} />
+        ),
     },
     {
       title: 'Project',
@@ -380,9 +382,9 @@ export function buildMyBookingColumns({
         const canApprove =
           record.approval_status === 'pending' &&
           (record.status === 'reserved' || record.status === 'available') &&
-          (!!permissionGroups['lab-coordinator'] || !!permissionGroups['admin']);
-        const approvalBlockedReason = !(permissionGroups['lab-coordinator'] || permissionGroups['admin'])
-          ? 'Only lab coordinators and admins can approve or reject bookings'
+          canDecide;
+        const approvalBlockedReason = !canDecide
+          ? 'Only lab coordinators and administrators can approve or reject bookings'
           : 'Only pending, upcoming bookings can be approved or rejected';
 
         return (

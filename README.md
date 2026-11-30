@@ -52,10 +52,31 @@ application server). The agent setup dialog puts it in the enroll command; witho
 
 For exact values per environment, use secure internal channels and contact the team lead.
 
+### Direct backend or Router (`VITE_API_MODE`)
+
+The frontend works with one backend directly or with several department backends behind the
+[LabMango Router](https://github.com/angustino88/router). Copy `.env.example` for the full list.
+
+| `VITE_API_MODE` | Use when | Requests go to |
+|---|---|---|
+| `direct` (default) | one backend | `/api/...` on the frontend origin, proxied to the backend |
+| `router` | several department backends | `/t/<prefix_key>/api/...` on the frontend origin, proxied to the Router |
+
+In router mode the sign-in flow is: Microsoft sign-in (MSAL) → `POST /routing/resolve/user` with the ID token →
+`{"data": {"backend_id", "name", "prefix"}}` → sign-in, the API, WebSockets and token refresh use that prefix. The
+chosen backend is kept in localStorage (`labmango.routedBackend`) until sign-out. All backend URLs are built by
+`src/shared/lib/backendTarget.ts`; do not read `VITE_API_URL` anywhere else.
+
+### Docker
+
+nginx serves the build and proxies the API on the same origin; `docker-compose.dev.yml` (ports 30002/3002) and
+`docker-compose.prod.yml` (80/443). Details: [docs/deployment.md](docs/deployment.md).
+
 ## Available Scripts
 
 - `npm run dev` — start local development server
-- `npm run build` — production build to `build/`
+- `npm run build` — regenerate the API client, then production build to `build/`
+- `npm run build:app` — production build to `build/` (used by Docker)
 - `npm run preview` — preview built assets
 - `npm run lint` — run ESLint
 - `npm test` — run Node.js TypeScript unit tests
@@ -82,6 +103,19 @@ The generated RTK Query endpoints and hooks are written to `src/shared/api/gener
 The equipment collection response includes pagination metadata, but the current contract does not declare request parameters for `page` or `page_size`. The inventory currently paginates only the returned rows; confirm backend request support and update the contract before switching to server-side pagination.
 
 The code generator reads the local contract by default. To generate from another contract, set `OPENAPI_SPEC` before running the command.
+
+## Access Control
+
+The backend decides who may do what and sends the signed-in user's permissions in `GET /api/users/me` →
+`effective_permissions.labs` (`{ value, label }` items, for example `bench_booking.approve`). The full list and
+which role holds each one is Lab Mango's `docs/architecture/access-matrix.md`; the codes are mirrored in
+`src/features/auth/permissions.ts`.
+
+- Gate actions with `useCan()` / `usePermission('area.action')`, pages with `<PermissionRoute permission="...">`,
+  and navigation sections with `requires`.
+- Never check a role (`admin`, `coord`, `user`) or a group name: roles are shown for information only
+  (`state.me.roles`). Changing who may do something is a backend change; the UI follows automatically.
+- The server stays authoritative: every action still handles 403.
 
 ## Repository Structure
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, DatePicker, Flex, Form, Tag, Table, message } from "antd";
+import { Button, DatePicker, Flex, Form, Tag, Table } from "antd";
+import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@ant-design/icons";
 import type { TablePaginationConfig } from "antd/es/table";
 import type { Dayjs } from "dayjs";
@@ -27,11 +28,11 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
   const [rowAdded, setRowAdded] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const prevLengthRef = useRef(0);
-  const [period, setPeriod] = useState<{ from_date_time?: string; to_date_time?: string }>({});
+  const [period, setPeriod] = useState<{ from_date?: string; to_date?: string }>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const filter = { lab: benchId, computing_id: computingId, ...period };
+  const filter = { bench_id: benchId, computing_id: computingId, ...period };
   const [fetchExport] = useLazyGetLabMonitoringExportQuery();
   const { data, currentData, isFetching, refetch } = useGetLabMonitoringListQuery({ ...filter, page, page_size: pageSize });
   // Spinner only while the shown rows are for other filters/page; a live or manual refetch swaps rows silently.
@@ -53,7 +54,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
 
   const handleFilterChange = useCallback((_: unknown, allValues: Record<string, unknown>) => {
     const range = allValues?.period as [Dayjs, Dayjs] | undefined;
-    setPeriod({ from_date_time: range?.[0]?.format() ?? undefined, to_date_time: range?.[1]?.format() ?? undefined });
+    setPeriod({ from_date: range?.[0]?.format() ?? undefined, to_date: range?.[1]?.format() ?? undefined });
     setPage(1);
   }, []);
 
@@ -76,9 +77,15 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
     setExportLoading(true);
     try {
       const result = await fetchExport(filter).unwrap();
-      await exportMonitoringExcel(result.value ?? [], "Lab_Monitoring");
-    } catch {
-      message.error("Export failed");
+      const rows = result.value ?? [];
+      await exportMonitoringExcel(rows, "Lab_Monitoring");
+      notify.success("Monitoring events exported", {
+        description: `Exported ${rows.length} ${rows.length === 1 ? "event" : "events"} to Excel.`,
+      });
+    } catch (error) {
+      notify.error("Unable to export monitoring events", {
+        description: getApiErrorMessage(error, "Please try again."),
+      });
     } finally {
       setExportLoading(false);
     }

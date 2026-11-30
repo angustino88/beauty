@@ -1,9 +1,9 @@
 import {
-  ClockCircleOutlined, DesktopOutlined, EnvironmentOutlined,
-  FieldTimeOutlined, LineChartOutlined, RadarChartOutlined,
-  TeamOutlined, UserOutlined,
+  CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DesktopOutlined, FieldTimeOutlined,
+  PieChartOutlined, RadarChartOutlined, SafetyCertificateOutlined, TeamOutlined, UnlockOutlined, UserOutlined,
 } from '@ant-design/icons';
-import { Alert, Avatar, Modal, Skeleton, Tabs, Typography } from 'antd';
+import { Avatar, Modal, Segmented, Skeleton, Typography } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import type {
@@ -19,10 +19,12 @@ import {
   toDateTime, toHours, toNumber, toPercent,
 } from '../../formatters';
 import { TopProjectsBar } from '../charts/TopProjectsBar';
+import { AccessBreakdown } from '../charts/AccessBreakdown';
 import { WeeklyUsageHeatmap } from '../charts/WeeklyUsageHeatmap';
 import { useAppSelector } from '@/app/store';
 import { AssessmentReport } from '../assessment/AssessmentView';
 import styles from './LeaderboardDetailModal.module.css';
+import { usePermission } from '@/features/auth/hooks/useCan';
 
 const { Text } = Typography;
 
@@ -107,45 +109,54 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const avatarSrc = getAvatarUrl(userRow?.avatar ?? null, userRow?.username ?? null) ?? undefined;
 
   const minutesAsHours = (v: number | null | undefined) => toHours(v != null ? v / 60 : undefined);
-  const personaMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(userRow?.last_remote) },
-    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(userRow?.total_sessions) },
-    { icon: <LineChartOutlined />,   title: 'RFO (remote from office)', value: toPercent(userRow?.wfo_rate) },
-    { icon: <LineChartOutlined />,   title: 'RFH (remote from home)',   value: toPercent(userRow?.wfh_rate) },
-    { icon: <FieldTimeOutlined />,   title: 'Total Usage',         value: minutesAsHours(userRow?.total_usage_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Active Usage',        value: minutesAsHours(userRow?.active_usage_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Avg Session',         value: minutesAsHours(userRow?.avg_session_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Longest Session',     value: minutesAsHours(userRow?.longest_session_minutes) },
-    { icon: <FieldTimeOutlined />,   title: 'Work Late',           value: toPercent(userRow?.late_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Active Rate',         value: toPercent(userRow?.active_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Usage Efficiency',    value: toPercent(userRow?.usage_efficiency) },
-    { icon: <EnvironmentOutlined />, title: 'Labs Accessed',       value: toNumber(userRow?.labs_accessed) },
-    { icon: <DesktopOutlined />,     title: 'Bookings (no-shows)', value: userRow ? `${userRow.total_bookings} (${userRow.no_show_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: toPercent(userRow?.booking_compliance) },
-    { icon: <DesktopOutlined />,     title: 'Booked Time Used',    value: toPercent(userRow?.booking_utilization) },
-    { icon: <DesktopOutlined />,     title: 'Slot Adherence',      value: toPercent(userRow?.slot_adherence) },
-    { icon: <DesktopOutlined />,     title: 'Sessions Without Booking', value: toPercent(userRow?.ad_hoc_rate) },
+  // Scored KPIs first, then the other figures of the ranking row; targets live in the Assessment tab.
+  const personaMetrics = useMemo<MetricRowProps[]>(() => !userRow ? [] : [
+    { icon: <CheckCircleOutlined />, title: 'Booking Attendance', value: toPercent(userRow.booking_attendance, 0) },
+    { icon: <PieChartOutlined />, title: 'Booking Utilization', value: toPercent(userRow.booking_utilization, 0) },
+    { icon: <UnlockOutlined />, title: 'Release Rate', value: toPercent(userRow.early_release_rate, 0) },
+    { icon: <FieldTimeOutlined />, title: 'Session Hours', value: toHours(userRow.session_hours) },
+    { icon: <ClockCircleOutlined />, title: 'Last Session', value: toDateTime(userRow.last_remote) },
+    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(userRow.total_sessions) },
+    { icon: <FieldTimeOutlined />, title: 'Average Session', value: minutesAsHours(userRow.avg_session_minutes) },
+    { icon: <FieldTimeOutlined />, title: 'Longest Session', value: minutesAsHours(userRow.longest_session_minutes) },
+    { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(userRow.total_bookings) },
+    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(userRow.no_show_bookings) },
+    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(userRow.active_usage_minutes) },
+    { icon: <RadarChartOutlined />, title: 'Active Time Ratio', value: toPercent(userRow.active_rate, 0) },
+    { icon: <CalendarOutlined />, title: 'Slot Adherence', value: toPercent(userRow.slot_adherence, 0) },
+    { icon: <CalendarOutlined />, title: 'Unbooked Session Rate', value: toPercent(userRow.ad_hoc_rate, 0) },
+    { icon: <UnlockOutlined />, title: 'Released Hours', value: toHours(userRow.released_hours) },
+    { icon: <FieldTimeOutlined />, title: 'Unreleased Booked Time', value: minutesAsHours(userRow.idle_reserved_minutes) },
+    { icon: <ClockCircleOutlined />, title: 'After-Hours Usage', value: toPercent(userRow.extended_hours_rate, 0) },
+    { icon: <DesktopOutlined />, title: 'Computers Used', value: toNumber(userRow.labs_accessed) },
   ], [userRow]);
 
-  // The ranking row already carries these figures; the profile endpoint adds only the top projects.
-  const labMetrics = useMemo<MetricRowProps[]>(() => [
-    { icon: <ClockCircleOutlined />, title: 'Last Remote',         value: toDateTime(labRow?.last_remote) },
-    { icon: <TeamOutlined />,        title: 'Total Sessions',      value: toNumber(labRow?.total_sessions) },
-    { icon: <UserOutlined />,        title: 'Active Users',        value: toNumber(labRow?.active_users) },
-    { icon: <FieldTimeOutlined />,   title: 'Active Usage',        value: toHours(labRow?.total_usage_minutes != null ? labRow.total_usage_minutes / 60 : undefined) },
-    { icon: <RadarChartOutlined />,  title: 'Utilization',         value: toPercent(labRow?.utilization_rate) },
-    { icon: <RadarChartOutlined />,  title: 'Booking Fill',        value: toPercent(labRow?.booking_fill) },
-    { icon: <DesktopOutlined />,     title: 'Bookings (no-shows)', value: labRow ? `${labRow.total_bookings} (${labRow.no_show_bookings})` : '—' },
-    { icon: <DesktopOutlined />,     title: 'Booking Attendance',  value: toPercent(labRow?.booking_compliance) },
-    { icon: <DesktopOutlined />,     title: 'Booked Time Used',    value: toPercent(labRow?.booking_utilization) },
+  // The ranking row already carries these figures; the profile endpoint adds the top projects.
+  const labMetrics = useMemo<MetricRowProps[]>(() => !labRow ? [] : [
+    { icon: <SafetyCertificateOutlined />, title: 'Availability', value: toPercent(labRow.availability, 0) },
+    { icon: <RadarChartOutlined />, title: 'Utilization', value: toPercent(labRow.utilization_rate, 0) },
+    { icon: <CalendarOutlined />, title: 'Booking Occupancy', value: toPercent(labRow.booking_fill, 0) },
+    { icon: <UnlockOutlined />, title: 'Unused Booking Rate', value: toPercent(labRow.reserved_unused_rate, 0) },
+    { icon: <FieldTimeOutlined />, title: 'Session Hours', value: toHours(labRow.session_hours) },
+    { icon: <FieldTimeOutlined />, title: 'Downtime', value: toHours(labRow.downtime_hours) },
+    { icon: <ClockCircleOutlined />, title: 'Last Session', value: toDateTime(labRow.last_remote) },
+    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(labRow.total_sessions) },
+    { icon: <UserOutlined />, title: 'Active Users', value: toNumber(labRow.active_users) },
+    { icon: <CheckCircleOutlined />, title: 'Booking Attendance', value: toPercent(labRow.booking_attendance, 0) },
+    { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(labRow.total_bookings) },
+    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(labRow.no_show_bookings) },
+    { icon: <FieldTimeOutlined />, title: 'Available Hours', value: minutesAsHours(labRow.available_minutes) },
+    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(labRow.total_usage_minutes) },
+    { icon: <PieChartOutlined />, title: 'Booking Utilization', value: toPercent(labRow.booking_utilization, 0) },
+    { icon: <UnlockOutlined />, title: 'Release Rate', value: toPercent(labRow.early_release_rate, 0) },
+    { icon: <FieldTimeOutlined />, title: 'Unreleased Booked Time', value: minutesAsHours(labRow.idle_reserved_minutes) },
   ], [labRow]);
 
-  // Coordinators and admins see every assessment; a user sees their own. The API enforces the same rule.
-  const permissionGroups = useAppSelector((state) => state.me.permissionGroups) as Record<string, unknown> | null;
+  // Holders of assessment.read_any (lab operators) see every assessment; a user sees their own. The API enforces the same rule.
   const myId = useAppSelector((state) => state.me.id);
-  const isStaff = Boolean(permissionGroups?.['admin'] || permissionGroups?.['lab-coordinator']);
+  const canReadAnyAssessment = usePermission('assessment.read_any');
   const isOwn = type === 'persona' && myId != null && userRow?.id === myId;
-  const canSeeAssessment = isStaff || isOwn;
+  const canSeeAssessment = canReadAnyAssessment || isOwn;
   const assessmentArg = { id: selectedId ?? 0, filter };
   // The chosen tab belongs to the subject shown: opening another user or bench starts on Overview.
   const subjectKey = `${type}:${selectedId ?? ''}`;
@@ -158,9 +169,12 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const assessmentQuery = type === 'persona' ? userAssessment : benchAssessment;
 
   const metrics = type === 'persona' ? personaMetrics : labMetrics;
+  // The profile endpoint's projects, else the ranking row's (same source, names only).
+  const rowProjects = (type === 'persona' ? userRow?.top_projects : labRow?.top_projects) ?? [];
+  const shownProjects = topProjects.length > 0 ? topProjects : rowProjects;
 
   return (
-    <Modal open={open} title={type === 'persona' ? 'User Profile' : 'Lab Profile'}
+    <Modal open={open} title={type === 'persona' ? 'Member Profile' : 'Bench Profile'}
       onCancel={onClose} footer={null} destroyOnHidden width={canSeeAssessment ? 880 : 760}>
 
       {type === 'persona' ? (
@@ -171,7 +185,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
             <div className={styles.headerSub}><Text>{userRow?.username || '—'}</Text></div>
             <div className={styles.headerMeta}>
               <span className={styles.rankBadge}>#{userRow?.rank ?? '—'}</span>
-              <span className={styles.pointsBadge}>{userRow?.points ?? '—'} pts</span>
+              <span className={styles.pointsBadge}>Score {userRow?.score ?? '—'}</span>
             </div>
           </div>
         </div>
@@ -183,73 +197,49 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
             {labRow?.computer_name && <div className={styles.headerSub}><Text>{labRow.computer_name}</Text></div>}
             <div className={styles.headerMeta}>
               <span className={styles.rankBadge}>#{labRow?.rank ?? '—'}</span>
-              <span className={styles.pointsBadge}>{labRow?.points ?? '—'} pts</span>
+              <span className={styles.pointsBadge}>Score {labRow?.score ?? '—'}</span>
             </div>
           </div>
         </div>
       )}
 
-      {canSeeAssessment ? (
-        <Tabs
-          className={styles.tabs}
-          activeKey={tab}
-          onChange={(key) => setTab(key as 'overview' | 'assessment')}
-          items={[
-            {
-              key: 'overview',
-              label: 'Overview',
-              children: (
-                <>
-                  {error && <Alert type="error" message={error} style={{ marginBottom: 12 }} />}
-
-
-                  {isLoading ? (
-                    <Skeleton active paragraph={{ rows: type === 'persona' ? 7 : 6 }} />
-                  ) : !error && (
-                    <>
-                      <div className={styles.metricsGrid}>
-                        {metrics.map((m) => <MetricRow key={m.title} {...m} />)}
-                        {topProjects.length > 0 && (
-                          <div className={styles.metricsGridFull}><TopProjectsBar data={topProjects} /></div>
-                        )}
-                      </div>
-                    </>
-                  )}
-
-                  <WeeklyUsageHeatmap data={weeklyUsage} loading={isLoading} />
-                </>
-              ),
-            },
-            {
-              key: 'assessment',
-              label: <span className={styles.tabLabel}><RadarChartOutlined /> {isOwn ? 'My KPI assessment' : 'KPI assessment'}</span>,
-              children: (
-                <AssessmentReport
-                  assessment={assessmentQuery.currentData}
-                  loading={assessmentQuery.isFetching}
-                  error={assessmentQuery.isError}
-                  audience={type === 'lab' ? 'bench' : isOwn ? 'self' : 'user'}
-                />
-              ),
-            },
+      {canSeeAssessment && (
+        <Segmented
+          className={styles.viewSwitch}
+          value={tab}
+          onChange={(value) => setTab(value as 'overview' | 'assessment')}
+          options={[
+            { label: 'Overview', value: 'overview' },
+            { label: 'Assessment', value: 'assessment' },
           ]}
+        />
+      )}
+
+      {tab === 'assessment' ? (
+        <AssessmentReport
+          assessment={assessmentQuery.currentData}
+          loading={assessmentQuery.isFetching}
+          error={assessmentQuery.isError}
+          audience={type === 'lab' ? 'bench' : isOwn ? 'self' : 'user'}
         />
       ) : (
         <>
-          {error && <Alert type="error" message={error} style={{ marginBottom: 12 }} />}
-
+          {error && <InlineAlert variant="error" title={error} style={{ marginBottom: 12 }} />}
 
           {isLoading ? (
             <Skeleton active paragraph={{ rows: type === 'persona' ? 7 : 6 }} />
           ) : !error && (
-            <>
-              <div className={styles.metricsGrid}>
-                {metrics.map((m) => <MetricRow key={m.title} {...m} />)}
-                {topProjects.length > 0 && (
-                  <div className={styles.metricsGridFull}><TopProjectsBar data={topProjects} /></div>
-                )}
-              </div>
-            </>
+            <div className={styles.metricsGrid}>
+              {metrics.map((m) => <MetricRow key={m.title} {...m} />)}
+              {type === 'persona' && userRow && (
+                <AccessBreakdown
+                  office={userRow.office_session_rate}
+                  home={userRow.home_session_rate}
+                  unknown={userRow.unknown_location_rate}
+                />
+              )}
+              {shownProjects.length > 0 && <TopProjectsBar data={shownProjects} />}
+            </div>
           )}
 
           <WeeklyUsageHeatmap data={weeklyUsage} loading={isLoading} />

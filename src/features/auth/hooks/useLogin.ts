@@ -2,10 +2,12 @@ import { useCallback } from "react";
 import { useMsal } from "@azure/msal-react";
 import { AuthError } from "@azure/msal-browser";
 import { useAppDispatch } from "@/app/store";
+import { getApiErrorMessage } from "@/shared/notifications";
 import { authActions } from "../authSlice";
 import { useAadLoginMutation, requestLoginCsrfToken } from "../api";
-import { setCsrfToken } from "../session/csrf";
+import { setCsrfToken } from "@/shared/lib/csrf";
 import { clearLoginCredentials, createLoginNonce, hasLoginNonceSecret, takeLoginCredentials } from "../session/loginNonce";
+import { clearSelectedBackend, isRouterMode, resolveBackendForIdToken, setSelectedBackend } from "@/shared/lib/backendTarget";
 
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI as string;
 
@@ -39,6 +41,11 @@ export function useLogin() {
       dispatch(authActions.setLogging(true));
       dispatch(authActions.setError(null));
       try {
+        // Router mode: ask the Router which department backend owns this user before talking to it.
+        // Every later request (CSRF, aad-login, API, WebSockets) goes to that backend's prefix.
+        if (isRouterMode()) {
+          setSelectedBackend(await resolveBackendForIdToken(idToken));
+        }
         // Fetch a fresh CSRF cookie and token for this backend before POSTing.
         const csrf = await dispatch(requestLoginCsrfToken(undefined, { forceRefetch: true, subscribe: false })).unwrap();
         setCsrfToken(csrf.data.csrf_token);
@@ -52,8 +59,12 @@ export function useLogin() {
         }
         dispatch(authActions.setAccessToken(accessToken));
       } catch (error: unknown) {
-        const problem = (error as { data?: { error?: { message?: string } } })?.data?.error;
-        const message = problem?.message || "Backend authentication failed. Please try again.";
+        // Never keep a backend chosen for a sign-in that did not complete.
+        if (isRouterMode()) clearSelectedBackend();
+        const message = getApiErrorMessage(
+          error,
+          "We could not complete sign-in. Please try again or contact your lab administrator.",
+        );
         dispatch(authActions.setError(message));
         throw error;
       } finally {
@@ -113,9 +124,11 @@ export function useLogin() {
         );
         return;
       }
-      const msg =
-        error instanceof Error ? error.message : JSON.stringify(error);
-      dispatch(authActions.setError(`Login failed: ${msg}`));
+      dispatch(
+        authActions.setError(
+          "Unable to start Microsoft sign-in. Check your connection and try again.",
+        ),
+      );
     }
   }, [dispatch, instance]);
 

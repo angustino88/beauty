@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Alert } from "antd";
+import { InlineAlert } from "@/shared/notifications";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { DashboardSummary } from "../components/DashboardSummary";
 import { BenchTable } from "../components/BenchTable";
+import { UpNextTiles } from "@/features/booking/slot-alerts";
 import { BenchDetailModal } from "../components/modals/BenchDetailModal";
 import NotFound from "@/pages/errors/NotFound";
 import ServerError from "@/pages/errors/ServerError";
@@ -116,12 +117,11 @@ export default function Dashboard() {
         statusCode !== 404 &&
         statusCode !== null &&
         statusCode < 500 && (
-          <Alert
-            type="error"
-            message="Failed to load dashboard data"
-            description="Please check your connection and try refreshing."
-            showIcon
-            action={<a onClick={() => void refetch()}>Retry</a>}
+          <InlineAlert
+            variant="error"
+            title="Unable to load dashboard data"
+            description="Check your network connection and retry."
+            onRetry={() => void refetch()}
           />
         )}
 
@@ -130,6 +130,8 @@ export default function Dashboard() {
         activeSummary={state.summaryStatus}
         onSummaryClick={state.handleSummaryClick}
       />
+
+      <UpNextTiles />
 
       <BenchTable
         data={tableData}

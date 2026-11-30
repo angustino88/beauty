@@ -65,11 +65,11 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
   const { data: bookingHistory } = useGetBenchBookingsQuery(
     {
       view_side: 'my_booking',
-      creator: myUsername,
+      creator_id: myUserId ?? undefined,
       page: 1,
       page_size: 100,
     },
-    { skip: !myUsername },
+    { skip: !myUserId },
   );
 
   const bookingReasonStorageKey = `labmango.booking-reasons.${myUserId ?? myUsername}`;
@@ -87,7 +87,6 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
       statusOptions = [
         { label: 'In progress', value: 'in_progress' },
         { label: 'Completed', value: 'completed' },
-        { label: 'Cancelled', value: 'cancelled' },
       ];
     } else if (currentStatus === 'completed') {
       statusOptions = [{ label: 'Completed', value: 'completed' }];

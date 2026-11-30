@@ -1,18 +1,22 @@
+import { useVisualModelField } from "@/features/interactive-dashboard/models/useVisualModelField";
 import { useGetUsersQuery } from "@/features/lab-equipment/shared";
 import { WorkbookImportButton } from "@/features/data-import";
 import { toResourceOption } from "@/components/inputs/ResourceOption";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { skipToken } from "@reduxjs/toolkit/query";
-import { useLabsRoomsSlotsRetrieveByRoomIdQuery } from "@/shared/api/generated/api";
-import { useSelector } from "react-redux";
-import type { RootState } from "@/app/store";
+import { useLabsRoomsSlotsRetrieveByRoomIdQuery, useLabsStationTypesOptionsRetrieveQuery } from "@/shared/api/generated/api";
 import {
   EquipmentPageLayout,
   EquipmentFormModal,
+  GuardedDeleteModal,
   createActionsRenderer,
   printDeviceLabel,
+  type GuardedDeleteInitialMode,
 } from "@/features/lab-equipment/shared";
 import type { FieldConfig } from "@/features/lab-equipment/shared";
+import { STATION_DETAILS, detailPayload, editableDetails, singleFilterId } from "../../shared/resourceForm";
+import { changedReference, ownershipFormValues, ownershipPayload } from '../../../../shared/utils/resourceReferences.ts';
+import { referenceOptions, useOwnershipFields } from "@/features/lab-equipment/shared/hooks/useOwnershipFields";
 import type { IStation, IStationPayload } from "../types";
 import SpaceOverview from "../../shared/SpaceOverview";
 import { useGetStationHistoryQuery, useGetStationDropdownQuery, useGetStationFiltersQuery } from "../api";
@@ -20,23 +24,25 @@ import { useStationTable } from "../hooks/useStationTable";
 import { useStationForm } from "../hooks/useStationForm";
 import { buildStationColumns } from "../columns/stationColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
-
-const isAdminGroupMap = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { buildRoomSlotOptions, getRoomSlotsHint } from "../../shared/slotOptions";
 
 export default function StationPage() {
-  const permissionGroups = useSelector((state: RootState) => state.me.permissionGroups);
-  const isAdmin =
-    isAdminGroupMap(permissionGroups) && ("admin" in permissionGroups || "lab-coordinator" in permissionGroups);
+  const canManageLabOperations = usePermission("lab_operations.manage");
 
   const table = useStationTable();
   const form = useStationForm();
+  const filteredParentId = singleFilterId(table.filters.room);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingStation, setEditingStation] = useState<IStation | null>(null);
+  const visualModel = useVisualModelField("stations", editingStation?.id ?? null);
+  const [deleteModal, setDeleteModal] = useState<{ item: IStation; mode: GuardedDeleteInitialMode } | null>(null);
   const [historyId, setHistoryId] = useState<number | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(10);
+
+  const ownership = useOwnershipFields(createModalOpen || editingStation !== null, editingStation);
 
   const { data: historyData, isFetching: historyLoading } = useGetStationHistoryQuery(
     historyId === null ? skipToken : { id: historyId, page: historyPage, pageSize: historyPageSize },
@@ -48,45 +54,35 @@ export default function StationPage() {
     return (dropdownData?.rooms ?? []).map((room) => toResourceOption(room));
   }, [dropdownData?.rooms]);
 
-  // The slot list follows the room chosen in whichever form is open; occupied slots are hidden
-  // except the one this station already holds.
+  // The slot list follows the room chosen in whichever form is open; occupied and blocked slots are
+  // disabled with status badges except the slot this station already holds.
   const [formRoomId, setFormRoomId] = useState<number | null>(null);
-  const [formSlotId, setFormSlotId] = useState<number | null>(null);
   // Slots arrive 100 per page; read up to three pages so large rooms stay selectable.
   const roomSlotsPage1 = useLabsRoomsSlotsRetrieveByRoomIdQuery(
     formRoomId == null ? skipToken : { roomId: formRoomId, pageSize: 100, page: 1 },
-    // Slots can be generated from the Rooms page at any time; never trust an older cached list.
-    { refetchOnMountOrArgChange: true },
   );
   const roomSlotsPage2 = useLabsRoomsSlotsRetrieveByRoomIdQuery(
-    formRoomId == null || !roomSlotsPage1.data?.meta.pagination.next ? skipToken : { roomId: formRoomId, pageSize: 100, page: 2 },
+    formRoomId == null || !roomSlotsPage1.currentData?.meta.pagination.next ? skipToken : { roomId: formRoomId, pageSize: 100, page: 2 },
   );
   const roomSlotsPage3 = useLabsRoomsSlotsRetrieveByRoomIdQuery(
-    formRoomId == null || !roomSlotsPage2.data?.meta.pagination.next ? skipToken : { roomId: formRoomId, pageSize: 100, page: 3 },
+    formRoomId == null || !roomSlotsPage2.currentData?.meta.pagination.next ? skipToken : { roomId: formRoomId, pageSize: 100, page: 3 },
   );
   const roomSlots = useMemo(
-    () => [roomSlotsPage1.data, roomSlotsPage2.data, roomSlotsPage3.data].flatMap((page) => page?.data ?? []),
-    [roomSlotsPage1.data, roomSlotsPage2.data, roomSlotsPage3.data],
+    () => [roomSlotsPage1.currentData, roomSlotsPage2.currentData, roomSlotsPage3.currentData].flatMap((page) => page?.data ?? []),
+    [roomSlotsPage1.currentData, roomSlotsPage2.currentData, roomSlotsPage3.currentData],
   );
-  const currentSlotId = editingStation?.slot_id ?? null;
-  const slotOptions = useMemo(
-    () => roomSlots
-      .filter((slot) => !slot.is_occupied || slot.id === currentSlotId || slot.id === formSlotId)
-      .map((slot) => ({ label: slot.slot_code, value: slot.id })),
-    [roomSlots, currentSlotId, formSlotId],
+  const editingRoomId = editingStation ? (editingStation.room?.id ?? editingStation.room_id ?? null) : null;
+  const currentSlotId = editingStation && formRoomId === editingRoomId ? (editingStation.slot_id ?? null) : null;
+  const currentSlotLabel = editingStation && formRoomId === editingRoomId ? (editingStation.slot_code ?? null) : null;
+  const { classified: classifiedSlots, options: slotOptions } = useMemo(
+    () => buildRoomSlotOptions(roomSlots, { currentSlotId, currentSlotLabel }),
+    [roomSlots, currentSlotId, currentSlotLabel],
   );
-  // Why the slot list is empty, in words the user can act on.
-  const roomSlotsHint = formRoomId == null || !roomSlotsPage1.isSuccess
-    ? undefined
-    : roomSlots.length === 0
-      ? "This room has no slots yet. Edit the room, set its layout (rows × columns) and save: one slot is created per cell."
-      : slotOptions.length === 0
-        ? "Every slot in this room already holds a station. Enlarge the room layout or move a station."
-        : undefined;
-  const handleFormValues = useCallback((values: Record<string, unknown>) => {
+  const roomSlotsHint = getRoomSlotsHint(formRoomId != null, roomSlotsPage1.isSuccess, roomSlots, classifiedSlots);
+  const handleFormValues = (values: Record<string, unknown>) => {
+    ownership.setDepartmentId(values.department_id);
     setFormRoomId(values.room_id == null || values.room_id === '' ? null : Number(values.room_id));
-    setFormSlotId(values.slot_id == null || values.slot_id === '' ? null : Number(values.slot_id));
-  }, []);
+  };
 
   const roomFallback = useMemo(() => (dropdownData?.rooms ?? []).map((room) => ({
     text: room.name,
@@ -97,14 +93,22 @@ export default function StationPage() {
   const ownerFallback = useMemo(() => (users ?? []).map((u) => ({ text: u.display_name || u.username || String(u.id), value: String(u.id) })), [users]);
   const ownerFilters = useMemo(() => facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id', 'primary_owner'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? ownerFallback, [facets, ownerFallback]);
 
-  const formFields: FieldConfig[] = useMemo(
-    () => [
+  const [stationTypeSearch, setStationTypeSearch] = useState('');
+  const stationTypes = useLabsStationTypesOptionsRetrieveQuery({
+    q: stationTypeSearch.trim() || undefined,
+    includeIds: editingStation?.station_type ? [editingStation.station_type.id] : undefined,
+  }, { skip: !createModalOpen && !editingStation });
+  const formFields: FieldConfig[] = [
       // The SKU identifies the station and cannot change after creation (the API refuses a changed SKU).
       { name: "sku", label: "SKU", type: "text", required: true, disabledInEdit: true },
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "room_id", label: "Target Room", type: "select", options: roomOptions },
+      { name: "type_id", section: "Classification", apiField: "type", label: "Station Type", type: "select", essential: true,
+        options: referenceOptions(stationTypes.currentData?.data, editingStation?.station_type),
+        onSearch: setStationTypeSearch, loading: stationTypes.isFetching },
+      ...ownership.fields,
+      { name: "room_id", section: "Location", essential: true, label: "Room", type: "select", options: roomOptions },
       {
-        name: "slot_id",
+        name: "slot_id", section: "Location",
         label: "Room Slot",
         type: "select",
         dependsOn: ["room_id"],
@@ -114,30 +118,29 @@ export default function StationPage() {
         searchHint: roomSlotsHint,
         help: roomSlotsHint && !roomSlotsPage1.isFetching ? roomSlotsHint : undefined,
       },
-      { name: "height_mm", label: "Height (mm)", type: "number" },
-      { name: "width_mm", label: "Width (mm)", type: "number" },
-      { name: "depth_mm", label: "Depth (mm)", type: "number" },
-      { name: "power_capacity_w", label: "Power Capacity (W)", type: "number" },
-      { name: "max_load_kg", label: "Max Load (kg)", type: "number" },
-      { name: "network_port_capacity", label: "Network Ports", type: "number" },
+      { name: "label", section: "Location", label: "Position Label", type: "text" },
+      { name: "width_mm", section: "Specifications", label: "Width (mm)", type: "number" },
+      { name: "depth_mm", section: "Specifications", label: "Depth (mm)", type: "number" },
+      { name: "height_mm", section: "Specifications", label: "Height (mm)", type: "number" },
+      { name: "max_load_kg", section: "Specifications", label: "Max Load (kg)", type: "number" },
+      { name: "power_capacity_w", section: "Specifications", label: "Power Capacity (W)", type: "number" },
+      { name: "network_port_capacity", section: "Specifications", label: "Network Ports", type: "number" },
       {
-        name: "bench_capacity",
+        name: "bench_capacity", section: "Specifications",
         label: "Bench Capacity",
         type: "number",
-        help: "How many benches the station holds. Saving creates the bench slots S1, S2, … that benches are placed on.",
+        help: "Saving creates the corresponding bench slots.",
       },
-      { name: "label", label: "Position Label", type: "text" },
-      { name: "remark", label: "Remark", type: "textarea" },
-      { name: "image", label: "Image", type: "image" as const },
-    ],
-    [roomOptions, slotOptions, formRoomId, roomSlotsPage1.isFetching, roomSlotsHint],
-  );
+      ...editableDetails(STATION_DETAILS),
+      { name: "remark", section: "Notes", label: "Remark", type: "textarea" },
+      { name: "image", label: "Image", type: "image" },
+  ];
 
   const actionsRenderer = createActionsRenderer<IStation>({
-    isAdmin,
+    canManageLabOperations,
     onEdit: (id) => setEditingStation(table.rows.find((station) => station.id === id) ?? null),
-    deleting: form.deleting,
-    onDelete: form.deleteById,
+    deleting: form.deleting || form.forceDeleting,
+    onDelete: (_id, record) => setDeleteModal({ item: record, mode: 'standard' }),
     onHistory: (id) => {
       setHistoryPage(1);
       setHistoryPageSize(10);
@@ -147,7 +150,7 @@ export default function StationPage() {
   });
 
   const columns = buildStationColumns({
-    isAdmin,
+    canManageLabOperations,
     activeFilters: table.filters,
     roomFilters,
     ownerFilters,
@@ -179,7 +182,7 @@ export default function StationPage() {
         onSearchChange={table.setSearch}
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
-        showCreate={isAdmin}
+        showCreate={canManageLabOperations}
         createLabel="New Station"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1800}
@@ -199,32 +202,45 @@ export default function StationPage() {
       />
 
       <EquipmentFormModal
+        professionalForm
         open={createModalOpen}
         mode="create"
         title="New Station"
+        initialValues={{ room_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
         onSubmit={async (values, imageFile) => {
           await form.createFromValues(values, imageFile);
           setCreateModalOpen(false);
+          setFormRoomId(null);
           void table.refetch();
         }}
-        onCancel={() => setCreateModalOpen(false)}
+        onCancel={() => {
+          setCreateModalOpen(false);
+          setFormRoomId(null);
+        }}
         loading={form.creating}
       />
       <EquipmentFormModal
+        professionalForm
         open={editingStation !== null}
         mode="edit"
         title="Edit Station"
-        fields={formFields}
+        fields={visualModel.field ? [...formFields, visualModel.field] : formFields}
         onValuesChange={handleFormValues}
         initialValues={editingStation ? {
           ...editingStation,
+          ...ownershipFormValues(editingStation),
+          type_id: editingStation.station_type?.id,
           room_id: editingStation.room?.id ?? editingStation.room_id,
+          visual_model_id: visualModel.value,
         } : undefined}
         onSubmit={async (values, imageFile) => {
           if (!editingStation) return;
           const payload: IStationPayload = {
+            ...ownershipPayload(values, editingStation),
+            ...detailPayload(STATION_DETAILS, values, { ...editingStation }),
+            type_id: changedReference(values.type_id, editingStation.station_type?.id),
             name: String(values.name ?? ''),
             room_id: values.room_id == null ? null : Number(values.room_id),
             slot_id: values.room_id == null || values.slot_id == null ? null : Number(values.slot_id),
@@ -240,13 +256,31 @@ export default function StationPage() {
           };
           await form.updateInline(editingStation.id, payload);
           await form.syncSlots(editingStation.id, values.bench_capacity);
+          await visualModel.save(editingStation.id, values.visual_model_id);
           if (imageFile) await form.updateImage(editingStation.id, imageFile);
           else if (imageFile === null) await form.removeImage(editingStation.id);
           setEditingStation(null);
+          setFormRoomId(null);
           void table.refetch();
         }}
-        onCancel={() => setEditingStation(null)}
+        onCancel={() => {
+          setEditingStation(null);
+          setFormRoomId(null);
+        }}
         loading={form.updating}
+      />
+
+      <GuardedDeleteModal
+        key={deleteModal ? `${deleteModal.item.id}-${deleteModal.mode}` : 'closed'}
+        open={deleteModal !== null}
+        resourceKind="station"
+        item={deleteModal?.item ?? null}
+        initialMode={deleteModal?.mode ?? 'standard'}
+        deleting={form.deleting}
+        forceDeleting={form.forceDeleting}
+        onCancel={() => setDeleteModal(null)}
+        onConfirm={(id) => form.tryDeleteById(id, deleteModal?.item)}
+        onForceDelete={(id, reason) => form.forceDeleteById(id, reason, deleteModal?.item)}
       />
     </>
   );

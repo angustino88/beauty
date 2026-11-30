@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Button,
   Card,
@@ -13,15 +13,19 @@ import {
   Select,
   Space,
   Tag,
-  message,
+  Typography,
 } from "antd";
+import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { useLabsEquipmentOptionsRetrieveQuery } from "@/shared/api/generated/api";
+import { ResourceBadge } from "@/components/display/ResourceBadge";
+import { usePagedOptions } from "@/shared/hooks/usePagedOptions";
 import {
   useAssignEquipmentMutation,
   useUnassignEquipmentMutation,
 } from "../../api";
+import { categoryPath } from "../../columns/mappingColumnRenderers";
+import { useCategoryKeyById } from "../../hooks/useCategoryKeyById";
+import { resolveCategoryKey } from "../../utils/categoryKey";
 import type { MappingEquipmentItem, ResourceMappingRow } from "../../types";
 
 interface EquipmentAssignmentModalProps {
@@ -38,18 +42,21 @@ export function EquipmentAssignmentModal({
   onSuccess,
 }: EquipmentAssignmentModalProps) {
   const [form] = Form.useForm<{ equipmentId: number; role?: string; position?: number }>();
-  const [search, setSearch] = useState("");
-  // The equipment selector is a large catalog: the API rejects it unless `q` is sent, so wait for input.
-  const debouncedSearch = useDebouncedValue(search.trim(), 300);
-
-  const { data: optionsData, isFetching: loadingOptions } = useLabsEquipmentOptionsRetrieveQuery(
-    {
-      assignable: true,
-      assigned: false,
-      q: debouncedSearch || undefined,
-    },
-    { skip: !open || !debouncedSearch },
-  );
+  const keyById = useCategoryKeyById();
+  // Equipment that can go on a bench right now (available = in service, operational, calibrated)
+  // and is not on another bench. The first page loads when the list opens; more load on scroll.
+  const equipment = usePagedOptions({
+    path: "/api/labs/equipment",
+    params: { status: "available", assigned: false },
+    noun: "available equipment",
+    enabled: open,
+    toOption: (item: { id: number; name?: string | null; sku?: string | null }) => ({
+      // SKU only in the control; the name shows on hover. Search is server-side, so name still matches.
+      label: String(item.sku || item.name || item.id),
+      title: item.name ?? undefined,
+      value: item.id,
+    }),
+  });
 
   const [assignEquipment, { isLoading: assigning }] = useAssignEquipmentMutation();
   const [unassignEquipment, { isLoading: unassigning }] = useUnassignEquipmentMutation();
@@ -67,13 +74,13 @@ export function EquipmentAssignmentModal({
         },
       }).unwrap();
 
-      message.success("Equipment assigned successfully");
+      notify.success("Equipment assigned to bench");
       form.resetFields();
       onSuccess();
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { data?: { message?: string } })?.data?.message ?? "Failed to assign equipment";
-      message.error(errorMsg);
+      notify.error("Unable to assign equipment", {
+        description: getApiErrorMessage(err, "Please review the selection and try again."),
+      });
     }
   };
 
@@ -85,22 +92,17 @@ export function EquipmentAssignmentModal({
         benchId: row.id,
       }).unwrap();
 
-      message.success(`Unassigned ${equipment.name || equipment.sku} from bench`);
+      notify.success("Equipment unassigned from bench", {
+        code: equipment.sku || undefined,
+        description: equipment.name || undefined,
+      });
       onSuccess();
     } catch (err: unknown) {
-      const errorMsg =
-        (err as { data?: { message?: string } })?.data?.message ?? "Failed to unassign equipment";
-      message.error(errorMsg);
+      notify.error("Unable to unassign equipment", {
+        description: getApiErrorMessage(err, "Please try again."),
+      });
     }
   };
-
-  const rawEquipmentOptions = Array.isArray(optionsData?.data) ? optionsData.data : [];
-  const equipmentOptions = rawEquipmentOptions.map((item) => ({
-    // SKU only in the control; the name shows on hover. Search is server-side, so name still matches.
-    label: String(item.sku || item.name || item.id),
-    title: item.name ?? undefined,
-    value: item.id,
-  }));
 
   return (
     <Modal
@@ -113,7 +115,7 @@ export function EquipmentAssignmentModal({
         </Button>,
       ]}
       width={680}
-      destroyOnClose
+      destroyOnHidden
     >
       <div style={{ marginTop: 12 }}>
         <h4 style={{ marginBottom: 8, fontSize: 13 }}>Assigned Equipment ({row?.equipment.length ?? 0})</h4>
@@ -127,42 +129,57 @@ export function EquipmentAssignmentModal({
             size="small"
             bordered
             dataSource={row.equipment}
-            renderItem={(item) => (
-              <List.Item
-                actions={[
-                  <Popconfirm
-                    key="unassign"
-                    title={`Unassign ${item.name || item.sku}?`}
-                    description="This will detach the equipment from this bench."
-                    onConfirm={() => handleUnassign(item)}
-                    okText="Unassign"
-                    cancelText="Cancel"
-                  >
-                    <Button
-                      danger
-                      type="text"
-                      icon={<DeleteOutlined />}
-                      size="small"
-                      loading={unassigning}
+            renderItem={(item) => {
+              const categoryKey = resolveCategoryKey(item.category, keyById);
+              const basePath = categoryPath(categoryKey);
+              const targetPath = basePath
+                ? `${basePath}?q=${encodeURIComponent(item.sku || item.name || "")}`
+                : null;
+              return (
+                <List.Item
+                  actions={[
+                    <Popconfirm
+                      key="unassign"
+                      title={`Unassign ${item.name || item.sku}?`}
+                      description="This will detach the equipment from this bench."
+                      onConfirm={() => handleUnassign(item)}
+                      okText="Unassign"
+                      cancelText="Cancel"
                     >
-                      Unassign
-                    </Button>
-                  </Popconfirm>,
-                ]}
-              >
-                <List.Item.Meta
-                  title={
-                    <Space>
-                      <strong>{item.name || item.sku}</strong>
-                      <Tag color="blue">{item.category?.name || "Equipment"}</Tag>
-                      {item.role && <Tag color="default">{item.role}</Tag>}
-                      {item.position != null && <Tag color="default">Pos: {item.position}</Tag>}
-                    </Space>
-                  }
-                  description={`SKU: ${item.sku || "N/A"}`}
-                />
-              </List.Item>
-            )}
+                      <Button
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        size="small"
+                        loading={unassigning}
+                      >
+                        Unassign
+                      </Button>
+                    </Popconfirm>,
+                  ]}
+                >
+                  <List.Item.Meta
+                    title={
+                      <Space wrap size={6}>
+                        {item.sku && <Typography.Text code style={{ fontSize: 12 }}>{item.sku}</Typography.Text>}
+                        {targetPath ? (
+                          <Link to={targetPath} onClick={onClose} style={{ fontWeight: 600 }}>
+                            {item.name || item.sku}
+                          </Link>
+                        ) : (
+                          <strong>{item.name || item.sku}</strong>
+                        )}
+                        <ResourceBadge kind={categoryKey === "sample" ? "sample" : "category"}>
+                          {item.category?.name || "Equipment"}
+                        </ResourceBadge>
+                        {item.role && item.role !== "default" && <Tag color="default">{item.role}</Tag>}
+                        {item.position != null && item.position !== 0 && <Tag color="default">Pos: {item.position}</Tag>}
+                      </Space>
+                    }
+                  />
+                </List.Item>
+              );
+            }}
           />
         )}
 
@@ -176,13 +193,9 @@ export function EquipmentAssignmentModal({
               rules={[{ required: true, message: "Please select equipment to assign" }]}
             >
               <Select
-                showSearch
-                placeholder="Type to search equipment by name or SKU"
-                notFoundContent={debouncedSearch ? undefined : "Type a name or SKU to find equipment"}
-                options={equipmentOptions}
-                loading={loadingOptions}
-                onSearch={setSearch}
-                filterOption={false}
+                {...equipment.selectProps}
+                placeholder="Choose equipment, or type a name or SKU"
+                options={equipment.options}
                 allowClear
               />
             </Form.Item>

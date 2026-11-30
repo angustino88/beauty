@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Input, InputNumber, Modal, Segmented, Select, Switch, message } from 'antd';
+import { Input, InputNumber, Modal, Segmented, Select, Switch } from 'antd';
+import { InlineAlert, normalizeApiError, notify } from '@/shared/notifications';
 import type { LicenseCheckRead, LicenseCheckWrite } from '@/shared/api/generated/api';
 import { useCreateLicenseCheckMutation, useGetLicenseCheckPresetsQuery, useUpdateLicenseCheckMutation } from './api';
 import { TargetPicker } from './TargetPicker';
@@ -18,12 +19,10 @@ const CONFIG_LABELS: Record<ConfigField, string> = {
   carrier: 'Carrier (what holds the licenses)',
 };
 
-/** Field errors of a standard API problem response, as one readable line. */
-function problemMessage(error: unknown, fallback: string): string {
-  const body = (error as { data?: { error?: { message?: string; details?: { field?: string; message?: string }[] } } } | undefined)?.data;
-  const details = body?.error?.details ?? [];
-  const fields = details.map((item) => (item.field ? `${item.field}: ${item.message}` : item.message)).filter(Boolean);
-  return [body?.error?.message, ...fields].filter(Boolean).join(' · ') || fallback;
+function formatCheckError(error: unknown, fallback: string): string {
+  const problem = normalizeApiError(error, fallback);
+  const fields = problem.fields.map((item) => `${item.field}: ${item.message}`);
+  return [problem.message, ...fields].filter(Boolean).join(' · ') || fallback;
 }
 
 function toTargets(check?: LicenseCheckRead): PickedTarget[] {
@@ -40,13 +39,13 @@ interface CheckFormModalProps {
   open: boolean;
   /** Edit this check; create a new one when absent. */
   check?: LicenseCheckRead;
-  isAdmin: boolean;
+  canManageLicenseChecks: boolean;
   onClose: () => void;
 }
 
 /**
  * Create a check (from a preset or from scratch) or change one. What the agent runs (vendor,
- * probe, extraction, carrier) is for administrators; coordinators change name, schedule, targets.
+ * probe, extraction, carrier) needs license_check.manage; without it, only name, schedule and targets change.
  */
 export function CheckFormModal(props: CheckFormModalProps) {
   if (!props.open) return null;
@@ -54,7 +53,7 @@ export function CheckFormModal(props: CheckFormModalProps) {
   return <CheckFormDialog key={props.check?.id ?? 'new'} {...props} />;
 }
 
-function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps) {
+function CheckFormDialog({ open, check, canManageLicenseChecks, onClose }: CheckFormModalProps) {
   const presets = useGetLicenseCheckPresetsQuery(undefined, { skip: !open || Boolean(check) });
   const [create, creating] = useCreateLicenseCheckMutation();
   const [update, updating] = useUpdateLicenseCheckMutation();
@@ -83,7 +82,9 @@ function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps)
       try {
         parsed[field] = JSON.parse(config[field]);
       } catch {
-        message.error(`${CONFIG_LABELS[field]} is not valid JSON`);
+        notify.warning('Invalid JSON configuration', {
+          description: `${CONFIG_LABELS[field]} must be valid JSON.`,
+        });
         return null;
       }
     }
@@ -102,7 +103,7 @@ function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps)
     if (!check && source === 'preset') {
       if (!presetKey) return;
       body = { ...shared, preset_key: presetKey, key: key.trim() || undefined, interval_minutes: undefined };
-    } else if (isAdmin) {
+    } else if (canManageLicenseChecks) {
       const parsed = parsedConfig();
       if (!parsed) return;
       body = { ...shared, ...parsed, vendor: vendor.trim(), key: check ? undefined : key.trim() };
@@ -110,10 +111,12 @@ function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps)
     try {
       if (check) await update({ checkId: check.id, changes: body }).unwrap();
       else await create(body).unwrap();
-      message.success(check ? 'License check saved' : 'License check created');
+      notify.success(check ? 'License check updated' : 'License check created');
       onClose();
     } catch (error) {
-      message.error(problemMessage(error, 'Could not save the license check'));
+      notify.error('Unable to save license check', {
+        description: formatCheckError(error, 'Please review the configuration and try again.'),
+      });
     }
   };
 
@@ -193,7 +196,7 @@ function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps)
           </span>
         </div>
         {!usesPreset && (
-          isAdmin ? (
+          canManageLicenseChecks ? (
             <>
               <div className={styles.field}>
                 <span className={styles.fieldLabel}>Vendor</span>
@@ -217,7 +220,11 @@ function CheckFormDialog({ open, check, isAdmin, onClose }: CheckFormModalProps)
               </span>
             </>
           ) : (
-            <Alert type="info" showIcon title="Only administrators change what agents run (probe, extraction, carrier)." />
+            <InlineAlert
+              variant="info"
+              compact
+              title="Only administrators can change what agents run (probe, extraction, carrier)."
+            />
           )
         )}
       </div>

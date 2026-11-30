@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { message } from "antd";
+import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -8,21 +8,21 @@ import {
   useGetRoomsQuery,
 } from "@/features/spaces/room/api";
 import {
-  useGetStationsQuery as useGetRacksQuery,
-  usePlaceRackMutation,
+  useGetDashboardStationsQuery,
+  usePlaceStationMutation,
 } from "@/features/spaces/station/api";
-import type { IRack } from "@/features/spaces/station/types";
+import type { IStation } from "@/features/spaces/station/types";
 import type { IRoom } from "@/features/spaces/room/types";
 import {
   deriveNotifications,
   toRackData,
   toRoomSlug,
 } from "../utils/rackMapper";
-import { nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
-import type { RackData, SlotAnchor } from "../types";
+import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
+import { withStationInfo } from "../utils/rackMapper";
+import type { FloorSpec, RackData, SlotAnchor } from "../types";
 
 const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
-const RACK_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const PINNED_KEY = "rackPinnedIds";
 
 function loadPinned(): number[] {
@@ -46,7 +46,7 @@ function makeFallbackRack(
   sku: string | null,
   name: string | null,
   room: IRoom | null,
-): IRack {
+): IStation {
   return {
     id,
     sku: sku ?? `RACK-${id}`,
@@ -57,14 +57,12 @@ function makeFallbackRack(
     label: "",
     remark: "",
     primary_owner: null,
-    current_status: null,
     lab_audit: null,
     lifecycle_status: { value: 'in_service', label: 'In service' },
     access_policy: { value: 'open', label: 'Open' },
     condition: { value: 'operational', label: 'Operational' },
     availability: { value: 'available', blocked_by: null, condition: null, reason: null },
     activity_status: { value: 'idle', label: 'Idle' },
-    status: null,
   };
 }
 
@@ -84,12 +82,9 @@ export function useDashboard() {
   const { roomSlug } = useParams<{ roomSlug?: string }>();
   const { data: roomsData, isLoading: roomsLoading } =
     useGetRoomsQuery(ROOM_QUERY);
-  const { data: racksData, isLoading: racksLoading } =
-    useGetRacksQuery(RACK_QUERY);
-  const [placeRack] = usePlaceRackMutation();
+  const [placeRack] = usePlaceStationMutation();
 
   const rooms = useMemo(() => roomsData?.data ?? [], [roomsData?.data]);
-  const allRacks = useMemo(() => racksData?.data ?? [], [racksData?.data]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pinnedIds, setPinnedIds] = useState<number[]>(loadPinned);
@@ -115,26 +110,30 @@ export function useDashboard() {
   }, [currentIndex, navigate, roomSlug, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
+  const { currentData: racksData, isFetching: racksLoading } = useGetDashboardStationsQuery(currentRoom?.id ?? skipToken);
+  const allRacks = useMemo(() => racksData?.data ?? [], [racksData?.data]);
   const {
-    data: layoutData,
+    currentData: layoutData,
     isLoading: layoutLoading,
     refetch: refetchLayout,
   } = useGetRoomDashboardLayoutQuery(currentRoom?.id ?? skipToken);
 
-  const slotAnchors: SlotAnchor[] = useMemo(
+  const floor: FloorSpec = useMemo(
     () =>
-      toSlotAnchors(
+      floorSpec(
+        {
+          rows: layoutData?.room.rows ?? currentRoom?.rows,
+          cols: layoutData?.room.cols ?? currentRoom?.cols,
+          width_m: layoutData?.room.width_m,
+          length_m: layoutData?.room.length_m,
+        },
         layoutData?.slots ?? [],
-        layoutData?.room.rows ?? currentRoom?.rows,
-        layoutData?.room.cols ?? currentRoom?.cols,
       ),
-    [
-      layoutData?.room.cols,
-      layoutData?.room.rows,
-      layoutData?.slots,
-      currentRoom?.cols,
-      currentRoom?.rows,
-    ],
+    [layoutData?.room, layoutData?.slots, currentRoom?.cols, currentRoom?.rows],
+  );
+  const slotAnchors: SlotAnchor[] = useMemo(
+    () => toSlotAnchors(layoutData?.slots ?? [], floor),
+    [layoutData?.slots, floor],
   );
 
   useEffect(() => {
@@ -143,7 +142,7 @@ export function useDashboard() {
       return;
     }
 
-    const rackById = new Map<number, IRack>(
+    const rackById = new Map<number, IStation>(
       allRacks.map((rack) => [rack.id, rack]),
     );
     const slotByCode = new Map(
@@ -162,7 +161,17 @@ export function useDashboard() {
           currentRoom,
         );
       const anchor = slotByCode.get(slot.slot_code);
-      next.push(toRackData(detail, anchor?.position ?? null, slot.slot_code));
+      next.push(
+        withStationInfo(
+          {
+            ...toRackData(detail, anchor?.position ?? null, slot.slot_code, { trueScale: floor.measured }),
+            slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
+            visualModelId: layoutData.station_models?.[detail.id] ?? null,
+          },
+          layoutData.stations?.[detail.id],
+          floor.measured ? anchor?.rotation : undefined,
+        ),
+      );
     }
 
     for (const rack of layoutData.unplaced_racks) {
@@ -173,14 +182,16 @@ export function useDashboard() {
     }
 
     setRackState(next);
-  }, [allRacks, currentRoom, layoutData, slotAnchors]);
+  }, [allRacks, currentRoom, layoutData, slotAnchors, floor.measured]);
 
   const moveRack = useCallback(
     (id: number, position: [number, number, number]) => {
       if (!currentRoom) return;
       const targetSlot = nearestAvailableSlot(position, slotAnchors, id);
       if (!targetSlot) {
-        void message.error("No available slot to place this rack");
+        notify.warning("No available slot", {
+          description: "Free a slot in this room before placing the station.",
+        });
         return;
       }
 
@@ -195,9 +206,13 @@ export function useDashboard() {
         .catch((err: unknown) => {
           const status = (err as { status?: number }).status;
           if (status === 409) {
-            void message.error("Selected slot is occupied");
+            notify.warning("Slot already occupied", {
+              description: "Choose an empty slot and try again.",
+            });
           } else {
-            void message.error("Failed to place rack");
+            notify.error("Unable to place station", {
+              description: getApiErrorMessage(err, "Please try again."),
+            });
           }
           void refetchLayout();
         });
@@ -246,8 +261,10 @@ export function useDashboard() {
         .then(() => {
           void refetchLayout();
         })
-        .catch(() => {
-          void message.error("Failed to unplace rack");
+        .catch((err: unknown) => {
+          notify.error("Unable to remove station from layout", {
+            description: getApiErrorMessage(err, "Please try again."),
+          });
           void refetchLayout();
         });
     },
@@ -280,6 +297,16 @@ export function useDashboard() {
     navigate(`/dashboard/3d/${toRoomSlug(rooms[nextIndex].name)}`);
   }, [currentIndex, navigate, rooms]);
 
+  const selectRoom = useCallback(
+    (roomId: number) => {
+      const target = rooms.find((room) => room.id === roomId);
+      if (target) {
+        navigate(`/dashboard/3d/${toRoomSlug(target.name)}`);
+      }
+    },
+    [navigate, rooms],
+  );
+
   const togglePin = useCallback((id: number) => {
     setPinnedIds((prev) => {
       const next = prev.includes(id)
@@ -299,10 +326,14 @@ export function useDashboard() {
     cancelAdd,
     deleteRack,
     unplacedCount,
+    rooms,
     currentRoom,
+    selectRoom,
     goPrev,
     goNext,
     slotAnchors,
+    floor,
+    roomConditions: layoutData?.room.conditions ?? null,
     pinnedIds,
     togglePin,
   };

@@ -28,6 +28,9 @@ const MyBookings = lazy(() => import("@/features/booking/pages/MyBookings"));
 
 // Spaces: Room, Station, Bench, Mapping
 const Room = lazy(() => import("@/features/spaces/room/pages/Room"));
+const VisualModels = lazy(
+  () => import("@/features/spaces/visual-models/pages/VisualModels"),
+);
 const Station = lazy(() => import("@/features/spaces/station/pages/Station"));
 const Bench = lazy(() => import("@/features/spaces/bench/pages/Bench"));
 const Mapping = lazy(() => import("@/features/spaces/mapping/pages/Mapping"));
@@ -59,11 +62,22 @@ const LabMonitoring = lazy(
 const SupportTickets = lazy(
   () => import("@/features/lab-support/pages/SupportTickets"),
 );
+const SupportWorkLogs = lazy(
+  () => import("@/features/lab-support/pages/SupportWorkLogs"),
+);
 const SupportTicketDetail = lazy(
   () => import("@/features/lab-support/pages/SupportTicketDetail"),
 );
 const Leaderboard = lazy(
   () => import("@/features/leaderboard/pages/Leaderboard"),
+);
+
+// Telemetry (sensors, gateways, device profiles)
+const TelemetryDevicesPage = lazy(
+  () => import("@/features/telemetry/pages/TelemetryDevicesPage"),
+);
+const DeviceProfilesPage = lazy(
+  () => import("@/features/telemetry/pages/DeviceProfilesPage"),
 );
 
 // Finance & Procurement
@@ -77,7 +91,6 @@ const FinanceReportPage = lazy(
   () => import("@/features/finance/pages/FinanceReportPage"),
 );
 
-const COORDINATOR_AND_ADMIN = ["lab-coordinator", "admin"];
 
 export default function AppRoutes() {
   return (
@@ -112,7 +125,7 @@ export default function AppRoutes() {
         <Route
           path="/spaces"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <Mapping />
             </PermissionRoute>
           }
@@ -120,7 +133,7 @@ export default function AppRoutes() {
         <Route
           path="/spaces/mapping"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <Mapping />
             </PermissionRoute>
           }
@@ -128,7 +141,7 @@ export default function AppRoutes() {
         <Route
           path="/spaces/room"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <Room />
             </PermissionRoute>
           }
@@ -136,7 +149,7 @@ export default function AppRoutes() {
         <Route
           path="/spaces/station"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <Station />
             </PermissionRoute>
           }
@@ -144,26 +157,44 @@ export default function AppRoutes() {
         <Route
           path="/spaces/bench"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <Bench />
             </PermissionRoute>
           }
         />
+        <Route
+          path="/spaces/3d-models"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <VisualModels />
+            </PermissionRoute>
+          }
+        />
 
-        {/* Backward-compatible spaces redirects */}
-        <Route path="/lab-equipment" element={<Navigate to="/spaces/mapping" replace />} />
-        <Route path="/lab-equipment/mapping" element={<Navigate to="/spaces/mapping" replace />} />
-        <Route path="/lab-equipment/room" element={<Navigate to="/spaces/room" replace />} />
-        <Route path="/lab-equipment/rack" element={<Navigate to="/spaces/station" replace />} />
-        <Route path="/lab-equipment/station" element={<Navigate to="/spaces/station" replace />} />
-        <Route path="/lab-equipment/lab-info" element={<Navigate to="/spaces/bench" replace />} />
-        <Route path="/lab-equipment/bench" element={<Navigate to="/spaces/bench" replace />} />
+        {/* Telemetry (coordinator + admin; approving profiles is admin-only on the server) */}
+        <Route path="/telemetry" element={<Navigate to="/telemetry/devices" replace />} />
+        <Route
+          path="/telemetry/devices"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <TelemetryDevicesPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/telemetry/profiles"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <DeviceProfilesPage />
+            </PermissionRoute>
+          }
+        />
 
         {/* Licenses */}
         <Route
           path="/lab-equipment/license"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <License />
             </PermissionRoute>
           }
@@ -173,7 +204,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/computing"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <ComputingPage />
             </PermissionRoute>
           }
@@ -181,7 +212,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/display"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <DisplayPage />
             </PermissionRoute>
           }
@@ -189,7 +220,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/debugging"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <DebuggingPage />
             </PermissionRoute>
           }
@@ -197,7 +228,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/networking"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <NetworkingPage />
             </PermissionRoute>
           }
@@ -205,7 +236,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/power"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <PowerPage />
             </PermissionRoute>
           }
@@ -213,7 +244,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/accessory"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <AccessoryPage />
             </PermissionRoute>
           }
@@ -221,7 +252,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/sample"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <SamplePage />
             </PermissionRoute>
           }
@@ -229,7 +260,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/furniture"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <FurniturePage />
             </PermissionRoute>
           }
@@ -237,7 +268,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/instrument"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <InstrumentPage />
             </PermissionRoute>
           }
@@ -245,7 +276,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/laboratory"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <LaboratoryPage />
             </PermissionRoute>
           }
@@ -253,7 +284,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/mechanical"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <MechanicalPage />
             </PermissionRoute>
           }
@@ -261,25 +292,17 @@ export default function AppRoutes() {
         <Route
           path="/lab-equipment/other"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <OtherPage />
             </PermissionRoute>
           }
         />
 
-        {/* Legacy redirect routes */}
-        <Route path="/lab-equipment/computer" element={<Navigate to="/lab-equipment/computing" replace />} />
-        <Route path="/lab-equipment/monitor" element={<Navigate to="/lab-equipment/display" replace />} />
-        <Route path="/lab-equipment/debug-hardware" element={<Navigate to="/lab-equipment/debugging" replace />} />
-        <Route path="/lab-equipment/network-interface" element={<Navigate to="/lab-equipment/networking" replace />} />
-        <Route path="/lab-equipment/power-supply" element={<Navigate to="/lab-equipment/power" replace />} />
-        <Route path="/lab-equipment/accessories" element={<Navigate to="/lab-equipment/accessory" replace />} />
-
         {/* Analytics + Monitoring */}
         <Route
           path="/lab-analytics"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <LabAnalytics />
             </PermissionRoute>
           }
@@ -287,7 +310,7 @@ export default function AppRoutes() {
         <Route
           path="/lab-monitoring"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="lab_operations.manage">
               <LabMonitoring />
             </PermissionRoute>
           }
@@ -297,16 +320,15 @@ export default function AppRoutes() {
         <Route
           path="/purchases"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="finance.manage">
               <PurchasesPage />
             </PermissionRoute>
           }
         />
-        <Route path="/procurement" element={<Navigate to="/purchases" replace />} />
         <Route
           path="/expenses"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="finance.manage">
               <ExpensesPage />
             </PermissionRoute>
           }
@@ -314,17 +336,16 @@ export default function AppRoutes() {
         <Route
           path="/finance-report"
           element={
-            <PermissionRoute groups={COORDINATOR_AND_ADMIN}>
+            <PermissionRoute permission="finance.manage">
               <FinanceReportPage />
             </PermissionRoute>
           }
         />
-        <Route path="/finance" element={<Navigate to="/finance-report" replace />} />
 
         {/* Support Tickets + Leaderboard */}
         <Route path="/support-tickets" element={<SupportTickets />} />
+        <Route path="/support-tickets/work-logs" element={<SupportWorkLogs />} />
         <Route path="/support-tickets/:key" element={<SupportTicketDetail />} />
-        <Route path="/lab-support" element={<Navigate to="/support-tickets" replace />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
       </Route>
 

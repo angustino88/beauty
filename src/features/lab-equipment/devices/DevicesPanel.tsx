@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Input, Segmented, Table, Tag, Tooltip, message } from 'antd';
+import { Button, Input, Segmented, Table, Tag, Tooltip } from 'antd';
+import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useGetComputingAgentsQuery, liveAgentsByEquipment } from '../agents';
@@ -14,7 +15,6 @@ import {
 } from './devicesApi';
 import { clampPage, computingRowSpans, deviceConnectionPresentation, formatObserved } from './devicePresentation';
 import { DeviceDetailDrawer } from './DeviceDetailDrawer';
-import { LegacyDeviceSuggestions } from './LegacyDeviceSuggestions';
 import { DeviceDot, ToneBadge } from './DeviceBits';
 import type { DeviceConnection } from './types';
 import styles from './Devices.module.css';
@@ -92,7 +92,16 @@ function MissingDevices({ benchId, computingId }: { benchId?: number; computingI
             size="small"
             type="link"
             style={{ marginLeft: 'auto' }}
-            onClick={() => remove(row.id).unwrap().then(() => message.success('No longer expected')).catch(() => message.error('Could not update'))}
+            onClick={() =>
+              remove(row.id)
+                .unwrap()
+                .then(() => notify.success('Device expectation removed'))
+                .catch((err) =>
+                  notify.error('Unable to update device expectation', {
+                    description: getApiErrorMessage(err, 'Please try again.'),
+                  }),
+                )
+            }
           >
             Stop expecting
           </Button>
@@ -219,7 +228,6 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <SummaryTiles benchId={benchId} />
       <MissingDevices benchId={benchId} computingId={computingId} />
-      {computingId !== undefined && <LegacyDeviceSuggestions computingId={computingId} />}
       <div className={styles.toolbar}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <Segmented<FilterKey>
@@ -242,12 +250,11 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
         />
       </div>
       {isError && (
-        <Alert
-          type="error"
-          showIcon
-          title="Could not refresh devices"
+        <InlineAlert
+          variant="error"
+          title="Unable to refresh devices"
           description={currentData ? 'Showing the last loaded data; connection state is unconfirmed.' : undefined}
-          action={<Button size="small" onClick={() => void refetch()}>Retry</Button>}
+          onRetry={() => void refetch()}
         />
       )}
       <Table<DeviceConnection>

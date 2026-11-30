@@ -1,17 +1,32 @@
-import { useMemo, useState } from 'react';
-import { Alert, Button, Modal, Radio, Segmented, Space, Steps, Table, Tag, Typography, Upload, message } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Modal, Progress, Radio, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@ant-design/icons';
+import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useApplyWorkbookMutation,
   useCheckWorkbookMutation,
   useDownloadWorkbookExportMutation,
   useDownloadWorkbookTemplateMutation,
+  useLazyGetWorkbookImportProgressQuery,
 } from '../api.ts';
 import { mapApplyErrorDetail, problemsToCsv, sortProblems } from '../mapper.ts';
-import type { ApiErrorDetail, ImportMode, ImportProblem, ImportReport, ImportSheetOutcome } from '../types.ts';
+import type { ApiErrorDetail, ImportMode, ImportProblem, ImportProgress, ImportReport, ImportSheetOutcome } from '../types.ts';
+import styles from './WorkbookImportModal.module.css';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+const PROGRESS_POLL_MS = 500;
+
+function createProgressKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const rand = Math.floor(Math.random() * 16);
+    const value = char === 'x' ? rand : (rand & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
 
 interface Props {
   open: boolean;
@@ -19,8 +34,11 @@ interface Props {
 }
 
 function apiErrorMessage(error: unknown): string {
-  const body = (error as { data?: { error?: { message?: string } } })?.data;
-  return body?.error?.message ?? 'The request failed. Try again.';
+  const status = (error as { status?: unknown })?.status;
+  if (status === 'TIMEOUT_ERROR') {
+    return 'The workbook check or import timed out because the file is very large. Try again or split the workbook into smaller batches.';
+  }
+  return getApiErrorMessage(error, 'We could not process the workbook. Please try again.');
 }
 
 function apiErrorDetails(error: unknown): ApiErrorDetail[] {
@@ -38,7 +56,14 @@ function downloadCsv(problems: ImportProblem[]) {
   setTimeout(() => URL.revokeObjectURL(url), 100);
 }
 
-const count = (color: string) => (value: number) => (value ? <Tag color={color}>{value}</Tag> : 0);
+type BadgeTone = 'success' | 'info' | 'warning' | 'danger';
+
+const count = (tone: BadgeTone) => (value: number) =>
+  value ? (
+    <span className={`${styles.badge} ${styles[tone]}`}>{value.toLocaleString()}</span>
+  ) : (
+    <span className={styles.zeroCount}>0</span>
+  );
 
 function sheetColumns(mode: ImportMode): TableColumnsType<ImportSheetOutcome> {
   return [
@@ -46,10 +71,10 @@ function sheetColumns(mode: ImportMode): TableColumnsType<ImportSheetOutcome> {
     { title: 'Rows', dataIndex: 'rows', width: 80, align: 'right' },
     { title: 'New', dataIndex: 'created', width: 90, align: 'right', render: count('success') },
     ...(mode === 'upsert'
-      ? [{ title: 'Updated', dataIndex: 'updated', width: 100, align: 'right' as const, render: count('processing') }]
+      ? [{ title: 'Updated', dataIndex: 'updated', width: 100, align: 'right' as const, render: count('info') }]
       : []),
     { title: mode === 'upsert' ? 'Unchanged' : 'Already there', dataIndex: 'existing', width: 120, align: 'right' },
-    { title: 'Rows with errors', dataIndex: 'failed', width: 140, align: 'right', render: count('error') },
+    { title: 'Rows with errors', dataIndex: 'failed', width: 140, align: 'right', render: count('danger') },
   ];
 }
 
@@ -59,7 +84,11 @@ const problemColumns: TableColumnsType<ImportProblem> = [
     dataIndex: 'severity',
     width: 90,
     render: (value: ImportProblem['severity']) =>
-      value === 'error' ? <Tag color="error">Error</Tag> : <Tag color="warning">Warning</Tag>,
+      value === 'error' ? (
+        <span className={`${styles.badge} ${styles.danger}`}>Error</span>
+      ) : (
+        <span className={`${styles.badge} ${styles.warning}`}>Warning</span>
+      ),
   },
   { title: 'Sheet', dataIndex: 'sheet', width: 160 },
   { title: 'Row', dataIndex: 'row', width: 70, render: (value: number | null) => value ?? '—' },
@@ -87,11 +116,18 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const [applied, setApplied] = useState<ImportReport | null>(null);
   const [applyProblems, setApplyProblems] = useState<ImportProblem[]>([]);
   const [filter, setFilter] = useState<'all' | 'error' | 'warning'>('all');
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const [activeAction, setActiveAction] = useState<'check' | 'apply' | null>(null);
+  const pollTimerRef = useRef<number | null>(null);
+  const activeKeyRef = useRef<string | null>(null);
+
   const [checkWorkbook, { isLoading: checking }] = useCheckWorkbookMutation();
   const [applyWorkbook, { isLoading: applying }] = useApplyWorkbookMutation();
+  const [fetchProgress] = useLazyGetWorkbookImportProgressQuery();
   const [downloadTemplate, { isLoading: downloadingTemplate }] = useDownloadWorkbookTemplateMutation();
   const [downloadExport, { isLoading: exporting }] = useDownloadWorkbookExportMutation();
 
+  const busy = checking || applying;
   const step = applied ? 2 : report ? 1 : 0;
   const changes = report ? report.summary.created + report.summary.updated : 0;
   const problems = useMemo(() => {
@@ -101,12 +137,66 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   }, [applyProblems, report, filter]);
   const alreadyExists = (report?.problems ?? []).some((problem) => problem.code === 'already_exists');
 
+  const stopPolling = useCallback(() => {
+    activeKeyRef.current = null;
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }, []);
+
+  const startPolling = useCallback(
+    (progressKey: string, action: 'check' | 'apply') => {
+      stopPolling();
+      activeKeyRef.current = progressKey;
+      setActiveAction(action);
+      setProgress({
+        progressKey,
+        status: 'running',
+        phase: 'reading',
+        percent: 1,
+        currentSheet: null,
+        processedRows: 0,
+        totalRows: 0,
+        completedSheets: 0,
+        totalSheets: 0,
+        message: action === 'check' ? 'Uploading workbook for check…' : 'Uploading workbook for import…',
+        updatedAt: new Date().toISOString(),
+      });
+
+      const pollOnce = async () => {
+        if (activeKeyRef.current !== progressKey) return;
+        try {
+          const snapshot = await fetchProgress(progressKey, false).unwrap();
+          if (activeKeyRef.current === progressKey) {
+            setProgress(snapshot);
+          }
+        } catch {
+          // Ignore transient 404s before the server records the first progress snapshot.
+        }
+      };
+
+      pollTimerRef.current = window.setInterval(() => {
+        void pollOnce();
+      }, PROGRESS_POLL_MS);
+      window.setTimeout(() => {
+        void pollOnce();
+      }, 200);
+    },
+    [fetchProgress, stopPolling],
+  );
+
+  useEffect(() => () => stopPolling(), [stopPolling]);
+
   const reset = () => {
+    stopPolling();
     setFile(null);
     setReport(null);
     setApplied(null);
     setApplyProblems([]);
     setFilter('all');
+    setProgress(null);
+    setActiveAction(null);
   };
 
   const close = () => {
@@ -115,14 +205,20 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   };
 
   const runCheck = async (selected: File, selectedMode: ImportMode) => {
+    const progressKey = createProgressKey();
     setFile(selected);
     setApplyProblems([]);
+    startPolling(progressKey, 'check');
     try {
-      setReport(await checkWorkbook({ file: selected, mode: selectedMode }).unwrap());
+      setReport(await checkWorkbook({ file: selected, mode: selectedMode, progressKey }).unwrap());
     } catch (error) {
       setFile(null);
       setReport(null);
-      message.error(apiErrorMessage(error));
+      notify.error('Unable to check workbook', { description: apiErrorMessage(error) });
+    } finally {
+      stopPolling();
+      setActiveAction(null);
+      setProgress(null);
     }
   };
 
@@ -134,16 +230,24 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
   const handleApply = async () => {
     if (!file) return;
+    const progressKey = createProgressKey();
+    startPolling(progressKey, 'apply');
     try {
-      setApplied(await applyWorkbook({ file, mode }).unwrap());
+      setApplied(await applyWorkbook({ file, mode, progressKey }).unwrap());
     } catch (error) {
       const details = apiErrorDetails(error);
       if (details.length) {
         setApplyProblems(details.map(mapApplyErrorDetail));
-        message.error('Nothing was imported: the workbook has errors. Fix them and check again.');
+        notify.error('Workbook import blocked', {
+          description: 'Resolve the highlighted workbook errors and run the check again.',
+        });
       } else {
-        message.error(apiErrorMessage(error));
+        notify.error('Unable to import workbook', { description: apiErrorMessage(error) });
       }
+    } finally {
+      stopPolling();
+      setActiveAction(null);
+      setProgress(null);
     }
   };
 
@@ -151,15 +255,19 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     try {
       await action().unwrap();
     } catch (error) {
-      message.error(apiErrorMessage(error));
+      notify.error('Unable to download workbook', { description: apiErrorMessage(error) });
     }
   };
 
   const beforeUpload = (candidate: UploadFile & File) => {
     if (!candidate.name.toLowerCase().endsWith('.xlsx')) {
-      message.error('Choose an Excel workbook (.xlsx).');
+      notify.warning('Unsupported file format', {
+        description: 'Choose an Excel workbook (.xlsx).',
+      });
     } else if (candidate.size > MAX_BYTES) {
-      message.error('The workbook must not exceed 10 MB.');
+      notify.warning('Workbook exceeds size limit', {
+        description: 'The workbook must not exceed 10 MB.',
+      });
     } else {
       void runCheck(candidate, mode);
     }
@@ -169,7 +277,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const modePicker = (
     <Space direction="vertical" size={4} style={{ width: '100%' }}>
       <Radio.Group value={mode} onChange={(event) => changeMode(event.target.value as ImportMode)}
-        disabled={checking || applying} optionType="button" buttonStyle="solid"
+        disabled={busy} optionType="button" buttonStyle="solid"
         options={[
           { label: 'Create new records', value: 'create' },
           { label: 'Update existing records', value: 'upsert' },
@@ -178,10 +286,41 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     </Space>
   );
 
+  const progressPanel = busy && (
+    <InlineAlert
+      variant="info"
+      title={
+        progress?.phase === 'waiting_lock'
+          ? 'Waiting for another import to finish…'
+          : activeAction === 'apply'
+            ? `Importing ${file?.name ?? 'workbook'}…`
+            : `Checking ${file?.name ?? 'workbook'}…`
+      }
+      description={(
+        <Space direction="vertical" size={4} style={{ width: '100%' }}>
+          <Progress percent={progress?.percent ?? 1} status="active" />
+          <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
+            <Typography.Text type="secondary">
+              {progress?.message || (activeAction === 'apply' ? 'Starting import…' : 'Starting check…')}
+            </Typography.Text>
+            {progress && progress.totalRows > 0 && (
+              <Typography.Text type="secondary">
+                {progress.currentSheet ? `${progress.currentSheet} · ` : ''}
+                Sheet {Math.min(progress.completedSheets + (progress.currentSheet ? 1 : 0), progress.totalSheets)} / {progress.totalSheets}
+                {' · '}
+                {progress.processedRows.toLocaleString()} / {progress.totalRows.toLocaleString()} rows
+              </Typography.Text>
+            )}
+          </Space>
+        </Space>
+      )}
+    />
+  );
+
   const footer = [
     <Button key="close" onClick={close}>{applied ? 'Close' : 'Cancel'}</Button>,
     step === 1 && (
-      <Button key="again" onClick={reset} disabled={applying}>Choose another file</Button>
+      <Button key="again" onClick={reset} disabled={busy}>Choose another file</Button>
     ),
     step === 1 && (
       <Button key="apply" type="primary" loading={applying}
@@ -193,13 +332,15 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   ].filter(Boolean);
 
   return (
-    <Modal open={open} onCancel={close} title="Excel import and export" width={980} footer={footer} destroyOnHidden>
+    <Modal open={open} onCancel={close} maskClosable={!busy} title="Excel import and export" width={980} footer={footer} destroyOnHidden>
       <Steps size="small" current={step} style={{ marginBottom: 16 }}
         items={[{ title: 'Choose file' }, { title: 'Check' }, { title: mode === 'upsert' ? 'Applied' : 'Imported' }]} />
 
       {step === 0 && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Alert type="info" showIcon message="One workbook for reference data, spaces and equipment"
+          <InlineAlert
+            variant="info"
+            title="One workbook for reference data, spaces and equipment"
             description={(
               <>
                 To add records, download the <b>template</b>, fill the sheets from left to right and upload it. To change
@@ -207,7 +348,8 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
                 The check lists every problem and saves nothing; the import then saves every row, or nothing if any row
                 has an error.
               </>
-            )} />
+            )}
+          />
           <Space wrap>
             <Button icon={<DownloadOutlined />} loading={downloadingTemplate} onClick={() => download(downloadTemplate)}>
               Download template
@@ -217,6 +359,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
             </Button>
           </Space>
           {modePicker}
+          {progressPanel}
           <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
             disabled={checking}>
             <p className="ant-upload-drag-icon">{checking ? <FileExcelOutlined /> : <InboxOutlined />}</p>
@@ -229,28 +372,40 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
       {step === 1 && report && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {modePicker}
+          {progressPanel}
           {applyProblems.length > 0 ? (
-            <Alert type="error" showIcon message="Nothing was imported"
-              description="The data changed since the check, or the import found new problems. Fix them and check again." />
+            <InlineAlert
+              variant="error"
+              title="Nothing was imported"
+              description="The data changed since the check, or the import found new problems. Fix them and check again."
+            />
           ) : report.isValid && changes === 0 ? (
-            <Alert type="info" showIcon message="Nothing to change"
-              description="Every row matches the data in the system." />
+            <InlineAlert
+              variant="info"
+              title="Nothing to change"
+              description="Every row matches the data in the system."
+            />
           ) : report.isValid ? (
-            <Alert type="success" showIcon message={`Ready: ${changeSummary(report)}`}
+            <InlineAlert
+              variant="success"
+              title={`Ready: ${changeSummary(report)}`}
               description={`${report.summary.existing} rows match the system and stay as they are.${
-                report.summary.warningCount ? ` ${report.summary.warningCount} warnings: read them before importing.` : ''}`} />
+                report.summary.warningCount ? ` ${report.summary.warningCount} warnings: review them before importing.` : ''}`}
+            />
           ) : (
-            <Alert type="error" showIcon
-              message={`${report.summary.errorCount} problems must be fixed before the import`}
+            <InlineAlert
+              variant="error"
+              title={`${report.summary.errorCount} problems must be fixed before the import`}
               description={alreadyExists && mode === 'create'
                 ? 'Some asset tags already exist. To change those records, choose Update existing records.'
                 : 'Fix them in the workbook and upload it again. Nothing has been saved.'}
               action={alreadyExists && mode === 'create'
                 ? <Button size="small" onClick={() => changeMode('upsert')}>Update existing records</Button>
-                : undefined} />
+                : undefined}
+            />
           )}
           {report.unknownSheets.length > 0 && (
-            <Alert type="warning" showIcon message={`Sheets not read: ${report.unknownSheets.join(', ')}`} />
+            <InlineAlert variant="warning" title={`Sheets not read: ${report.unknownSheets.join(', ')}`} />
           )}
           <Typography.Text type="secondary">File: {file?.name} · template {report.templateVersion ?? 'v1'}</Typography.Text>
           <Table<ImportSheetOutcome> size="small" rowKey="key" pagination={false} columns={sheetColumns(report.mode)}
@@ -277,8 +432,11 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
       {step === 2 && applied && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          <Alert type="success" showIcon message={`Saved: ${changeSummary(applied)}`}
-            description={`${applied.summary.existing} rows matched the system and were left as they are.`} />
+          <InlineAlert
+            variant="success"
+            title={`Saved: ${changeSummary(applied)}`}
+            description={`${applied.summary.existing} rows matched the system and were left as they are.`}
+          />
           <Table<ImportSheetOutcome> size="small" rowKey="key" pagination={false} columns={sheetColumns(applied.mode)}
             dataSource={applied.sheets.filter((sheet) => sheet.rows > 0)} />
         </Space>

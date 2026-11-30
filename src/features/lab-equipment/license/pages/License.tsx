@@ -1,15 +1,17 @@
+import { useOwnershipFields } from '../../shared/hooks/useOwnershipFields';
+import { changedReference } from '@/shared/utils/resourceReferences';
 import { useEquipmentSearchOptions } from '../hooks/useEquipmentSearchOptions';
 import { useMemo, useState } from 'react';
-import { Alert, Badge, Tabs } from 'antd';
+import { Badge, Tabs } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { useSearchParams } from 'react-router-dom';
 import { FoundLicensesPanel, LicenseChecksPanel, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { useSelector } from 'react-redux';
-import type { RootState } from '@/app/store';
 import { useGetLicenseHistoryQuery } from '../api';
 import {
   EquipmentPageLayout,
   EquipmentFormModal,
+  GuardedDeleteModal,
   createActionsRenderer,
   InlineEditActions,
   printDeviceLabel,
@@ -27,24 +29,22 @@ import {
   toLicenseInlineDraft,
   type LicenseInlineDraft,
 } from '../columns/licenseColumns';
+import { usePermission } from '@/features/auth/hooks/useCan';
 
 /** Shown until the user changes View options; every one of these can be hidden there. */
 const LICENSE_DEFAULT_COLUMNS = [
   'id', 'sku', 'name', 'license_product', 'license_vendor', 'license_category', 'license_type', 'license_restriction',
-  'assigned_equipment', 'expiry_date', 'primary_owner', 'status', 'actions',
+  'assigned_equipment', 'license_seats', 'expiry_date', 'primary_owner', 'department', 'group_id', 'status', 'actions',
 ];
 
-const isAdminGroupMap = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function LicenseInventory() {
-  const permissionGroups = useSelector((state: RootState) => state.me.permissionGroups);
-  const isAdmin = isAdminGroupMap(permissionGroups) && ('admin' in permissionGroups || 'lab-coordinator' in permissionGroups);
+  const canManageLabOperations = usePermission('lab_operations.manage');
 
   const table = useLicenseTable();
   const form = useLicenseForm();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [deletingLicense, setDeletingLicense] = useState<ILicense | null>(null);
   const [historyId, setHistoryId] = useState<number | null>(null);
   const [inlineImageFile, setInlineImageFile] = useState<File | null>(null);
 
@@ -62,43 +62,45 @@ function LicenseInventory() {
     historyId ?? skipToken,
   );
 
-  const editingAssigned = table.rows.find((row) => row.id === editingId)?.assigned_equipment;
-  const equipmentSearch = useEquipmentSearchOptions(editingAssigned);
+  const editingLicense = table.rows.find((row) => row.id === editingId) ?? null;
+  const equipmentSearch = useEquipmentSearchOptions(editingLicense?.assigned_equipment);
+  const ownership = useOwnershipFields(modalOpen || editingId !== null, modalOpen ? null : editingLicense, false);
 
   const formFields = useMemo<FieldConfig[]>(
     () => [
       { name: 'sku', label: 'SKU', type: 'text', required: true, disabledInEdit: true },
       { name: 'name', label: 'Name', type: 'text', required: true },
-      { name: 'license_product', label: 'Product', type: 'select', required: true, options: table.productOptions },
-      { name: 'license_vendor', label: 'Vendor', type: 'select', required: true, options: table.vendorOptions },
-      { name: 'maximum_version', label: 'Maximum Version', type: 'text' },
-      { name: 'serial_number', label: 'Serial Number', type: 'text', help: "The vendor's license serial or ID, for example the Vector license ID. Lab computers match the licenses they find by it." },
-      { name: 'license_ID', label: 'License Key (write-only)', type: 'text', help: 'Write-only: stored securely and never shown again. Leave empty to keep the current key; type a new one to replace it.' },
-      { name: 'license_category', label: 'License Category', type: 'select', required: true, options: table.categoryOptions },
-      { name: 'license_type', label: 'License Type', type: 'select', required: true, options: table.typeOptions },
+      { name: 'license_vendor', section: 'Classification', label: 'Vendor', type: 'select', required: true, options: table.vendorOptions },
+      { name: 'license_product', section: 'Classification', label: 'Product', type: 'select', required: true, options: table.productOptions },
+      { name: 'license_category', section: 'Classification', label: 'License Category', type: 'select', required: true, options: table.categoryOptions },
+      { name: 'license_type', section: 'Classification', label: 'License Type', type: 'select', required: true, options: table.typeOptions },
+      { name: 'license_seats', section: 'License terms', essential: true, label: 'Seats', type: 'number' },
+      { name: 'expiry_date', section: 'License terms', label: 'Expiry Date', type: 'date' },
+      { name: 'maximum_version', section: 'License terms', label: 'Maximum Version', type: 'text' },
       {
-        name: 'license_restriction',
+        name: 'license_restriction', section: 'License terms',
         label: 'License Restriction',
         type: 'select',
         options: table.restrictionOptions,
       },
-      { name: 'license_seats', label: 'Seats', type: 'number' },
-      { name: 'expiry_date', label: 'Expiry Date', type: 'date' },
-      { name: 'primary_owner', label: 'Owner', type: 'select', options: table.ownerOptions },
+      { name: 'serial_number', section: 'License terms', label: 'Serial Number', type: 'text', help: "The vendor's license serial or ID, for example the Vector license ID. Lab computers match the licenses they find by it." },
+      { name: 'license_ID', section: 'License terms', label: 'License Key (write-only)', type: 'text', help: 'Write-only: stored securely and never shown again. Leave empty to keep the current key; type a new one to replace it.' },
       {
-        name: 'assigned_equipment_ids',
+        name: 'assigned_equipment_ids', section: 'License terms',
         label: 'License Carrier',
         type: 'multi-select',
         options: equipmentSearch.options,
         onSearch: equipmentSearch.onSearch,
         onOpenChange: equipmentSearch.onOpenChange,
+        onPopupScroll: equipmentSearch.onPopupScroll,
         loading: equipmentSearch.loading,
         popupHint: equipmentSearch.moreHint,
         placeholder: 'Pick equipment, or type a SKU or name',
         searchHint: equipmentSearch.emptyText,
         help: 'Optional. A license can be assigned to as many equipment items as it has seats.',
       },
-      { name: 'remark', label: 'Remark', type: 'textarea' },
+      { name: 'primary_owner', section: 'Ownership', essential: true, label: 'Owner', type: 'select', options: table.ownerOptions },
+      { name: 'remark', section: 'Notes', label: 'Remark', type: 'textarea' },
       { name: 'image', label: 'Image', type: 'image' },
     ],
     [
@@ -111,6 +113,7 @@ function LicenseInventory() {
       equipmentSearch.options,
       equipmentSearch.onSearch,
       equipmentSearch.onOpenChange,
+      equipmentSearch.onPopupScroll,
       equipmentSearch.loading,
       equipmentSearch.moreHint,
       equipmentSearch.emptyText,
@@ -120,6 +123,7 @@ function LicenseInventory() {
   const handleEdit = (id: number) => {
     const record = table.rows.find((row) => row.id === id);
     if (!record) return;
+    ownership.setDepartmentId(record.department?.id);
     startEdit(record, toLicenseInlineDraft);
   };
 
@@ -149,6 +153,9 @@ function LicenseInventory() {
       license_category: editingDraft.license_category,
       license_type: editingDraft.license_type,
       license_restriction: editingDraft.license_restriction,
+      license_seats: editingDraft.license_seats,
+      department_id: changedReference(editingDraft.department_id, editingLicense?.department?.id),
+      group_id: changedReference(editingDraft.group_id, editingLicense?.group?.id),
       expiry_date: editingDraft.expiry_date ? editingDraft.expiry_date.format('YYYY-MM-DD') : null,
       primary_owner: editingDraft.primary_owner,
       remark: editingDraft.remark,
@@ -176,10 +183,10 @@ function LicenseInventory() {
   };
 
   const defaultActionsRenderer = createActionsRenderer<ILicense>({
-    isAdmin,
+    canManageLabOperations,
     deleting: form.deleting,
     onEdit: handleEdit,
-    onDelete: form.deleteById,
+    onDelete: (_id, record) => setDeletingLicense(record),
     onHistory: setHistoryId,
     onPrint: printDeviceLabel,
   });
@@ -212,16 +219,26 @@ function LicenseInventory() {
     typeOptions: table.typeOptions,
     restrictionOptions: table.restrictionOptions,
     ownerOptions: table.ownerOptions,
+    departmentOptions: ownership.departmentOptions,
+    groupOptions: ownership.groupOptions,
+    onDepartmentSearch: ownership.setDepartmentSearch,
+    onGroupSearch: ownership.setGroupSearch,
+    onDepartmentChange: (departmentId) => {
+      ownership.setDepartmentId(departmentId);
+      setEditingDraft((draft) => draft ? { ...draft, department_id: departmentId, group_id: null } : draft);
+    },
     carrierOptions: equipmentSearch.options,
     onCarrierSearch: equipmentSearch.onSearch,
     onCarrierOpenChange: equipmentSearch.onOpenChange,
+    onCarrierPopupScroll: equipmentSearch.onPopupScroll,
+    carrierMoreHint: equipmentSearch.moreHint,
     carrierLoading: equipmentSearch.loading,
     carrierEmptyText: equipmentSearch.emptyText,
     isEditing,
     editingDraft,
     updateDraftField,
     actionsRenderer,
-    onImageChange: isAdmin ? handleImageChange : undefined,
+    onImageChange: canManageLabOperations ? handleImageChange : undefined,
     onStatusChange: handleStatusChange,
   });
 
@@ -231,7 +248,6 @@ function LicenseInventory() {
         professionalTable
         title="License"
         equipmentType="license"
-        isLicense
         itemNoun="license"
         defaultVisibleColumnKeys={LICENSE_DEFAULT_COLUMNS}
         columns={columns}
@@ -250,7 +266,13 @@ function LicenseInventory() {
         filters={table.filters}
         onFiltersChange={table.setFilters}
         customSummary={<>
-          {table.statusSummaryError && <Alert type="warning" showIcon message="License status totals are unavailable" action={<a href="#retry-license-status" onClick={(event) => { event.preventDefault(); void table.refetchStatusSummary(); }}>Try again</a>} />}
+          {table.statusSummaryError && (
+            <InlineAlert
+              variant="warning"
+              title="License status totals are temporarily unavailable"
+              onRetry={() => void table.refetchStatusSummary()}
+            />
+          )}
           <EquipmentInventoryOverview
             total={table.statusSummary?.total_count}
             statuses={table.statusSummary?.statuses.map(({ status, resource_count }) => ({ status, count: resource_count }))}
@@ -271,7 +293,7 @@ function LicenseInventory() {
           />
         </>}
         extraControls={<WorkbookImportButton />}
-        showCreate={isAdmin}
+        showCreate={canManageLabOperations}
         createLabel="New License"
         onCreate={() => setModalOpen(true)}
         scrollX={3200}
@@ -286,10 +308,23 @@ function LicenseInventory() {
         open={modalOpen}
         mode="create"
         title="New License"
-        fields={formFields}
+        professionalForm
+        initialValues={{ license_seats: 1 }}
+        fields={[...ownership.fields, ...formFields]}
+        onValuesChange={(values) => ownership.setDepartmentId(values.department_id)}
         onSubmit={handleCreateSubmit}
         onCancel={() => setModalOpen(false)}
         loading={form.creating}
+      />
+
+      <GuardedDeleteModal
+        key={deletingLicense ? deletingLicense.id : 'closed'}
+        open={deletingLicense !== null}
+        resourceKind="license"
+        item={deletingLicense}
+        deleting={form.deleting}
+        onCancel={() => setDeletingLicense(null)}
+        onConfirm={(id) => form.tryDeleteById(id, deletingLicense ?? undefined)}
       />
     </>
   );
@@ -300,12 +335,11 @@ const LICENSE_TABS: readonly LicenseTab[] = ['inventory', 'checks', 'found'];
 
 /** Licenses: the inventory, the license checks agents run, and what they found on lab hardware. */
 export default function LicensePage() {
-  const permissionGroups = useSelector((state: RootState) => state.me.permissionGroups);
-  const isLabsAdmin = isAdminGroupMap(permissionGroups) && 'admin' in permissionGroups;
-  const isStaff = isAdminGroupMap(permissionGroups) && ('admin' in permissionGroups || 'lab-coordinator' in permissionGroups);
+  const canManageLicenseChecks = usePermission('license_check.manage');
+  const isLabOperator = usePermission('lab_operations.manage');
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('tab') as LicenseTab | null;
-  const tab: LicenseTab = requested && LICENSE_TABS.includes(requested) && (requested === 'inventory' || isStaff) ? requested : 'inventory';
+  const tab: LicenseTab = requested && LICENSE_TABS.includes(requested) && (requested === 'inventory' || isLabOperator) ? requested : 'inventory';
   const checkParam = Number(searchParams.get('check'));
   const checkId = Number.isInteger(checkParam) && checkParam > 0 ? checkParam : undefined;
 
@@ -315,10 +349,10 @@ export default function LicensePage() {
     setSearchParams(next, { replace: true });
   };
 
-  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isStaff, pollingInterval: 300_000 });
+  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isLabOperator, pollingInterval: 300_000 });
   const attentionCount = attention.data?.meta.pagination.count ?? 0;
 
-  if (!isStaff) return <LicenseInventory />;
+  if (!isLabOperator) return <LicenseInventory />;
   return (
     <Tabs
       activeKey={tab}
@@ -332,7 +366,7 @@ export default function LicensePage() {
           label: 'License checks',
           children: (
             <div style={{ padding: 16 }}>
-              <LicenseChecksPanel isAdmin={isLabsAdmin} onShowFound={(id) => update({ tab: 'found', check: String(id) })} />
+              <LicenseChecksPanel canManageLicenseChecks={canManageLicenseChecks} onShowFound={(id) => update({ tab: 'found', check: String(id) })} />
             </div>
           ),
         },

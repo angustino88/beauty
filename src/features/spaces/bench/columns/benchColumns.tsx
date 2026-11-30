@@ -1,32 +1,37 @@
 import type { Key, ReactNode } from "react";
 import type { ColumnsType } from "antd/es/table";
-import { Tag } from "antd";
 import {
   renderImageCell,
   renderOwnerCell,
 } from "@/features/lab-equipment/shared";
 import { pageIcons } from "@/components/layout/pageIcons";
+import { ownershipColumns, specificationColumns } from "@/features/lab-equipment/shared/columns/specificationColumns";
+import { BENCH_DETAILS } from "../../shared/resourceForm";
 import type { IBench } from "../types";
 import { buildStateColumns } from "@/features/spaces/shared/stateColumns";
+import { BenchEquipmentCell } from "./BenchEquipmentCell";
 import { BenchLocationCell } from "./BenchLocationCell";
 
 interface BuildBenchColumnsArgs {
-  isAdmin: boolean;
+  canManageLabOperations: boolean;
   activeFilters: Record<string, Key[] | null>;
   groupFilters: Array<{ text: string; value: string }>;
   typeFilters: Array<{ text: string; value: string }>;
   locationFilters: Array<{ text: string; value: string }>;
   ownerFilters: Array<{ text: string; value: string }>;
   actionsRenderer: (_: unknown, record: IBench) => ReactNode;
+  onManageEquipment: (bench: IBench) => void;
 }
 
 export const buildBenchColumns = ({
+  canManageLabOperations,
   activeFilters,
   groupFilters,
   typeFilters,
   locationFilters,
   ownerFilters,
   actionsRenderer,
+  onManageEquipment,
 }: BuildBenchColumnsArgs): ColumnsType<IBench> => {
   return [
     {
@@ -72,11 +77,11 @@ export const buildBenchColumns = ({
     },
     {
       title: "Bench Group",
-      key: "group",
+      key: "bench_group",
       width: 160,
       filters: groupFilters,
       filterSearch: true,
-      filteredValue: activeFilters.group ?? null,
+      filteredValue: activeFilters.bench_group ?? null,
       render: (_, record) => record.bench_group?.name || "—",
     },
     {
@@ -92,10 +97,14 @@ export const buildBenchColumns = ({
       title: "Assigned Equipment",
       dataIndex: "equipment_count",
       key: "equipment_count",
-      width: 140,
+      width: 150,
       align: "center",
-      render: (count: number) => (
-        <Tag color={count > 0 ? "geekblue" : "default"}>{count} {count === 1 ? "asset" : "assets"}</Tag>
+      render: (_count: number, record) => (
+        <BenchEquipmentCell
+          bench={record}
+          canManageLabOperations={canManageLabOperations}
+          onManageEquipment={onManageEquipment}
+        />
       ),
     },
     {
@@ -108,6 +117,8 @@ export const buildBenchColumns = ({
       render: (_, record) =>
         renderOwnerCell(record.primary_owner),
     },
+    ...ownershipColumns<IBench>(),
+    ...specificationColumns<IBench>(BENCH_DETAILS),
     {
       title: "Remark",
       dataIndex: "remark",

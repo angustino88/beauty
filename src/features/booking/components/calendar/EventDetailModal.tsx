@@ -11,8 +11,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';
 import { formatBenchLabel } from '../../utils/benchChoiceOption';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { BenchBookingEdit } from '../BenchBookingEdit';
+import { FollowBookingButton } from '../../slot-alerts/FollowBookingButton';
 import type { BenchBookingItem } from '../../types';
+import { actualEnd } from '../../utils/bookingTimes';
 
 interface EventDetailModalProps {
   eventId?: string | number;
@@ -29,7 +32,8 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
   refetchBooking,
   listedBooking,
 }) => {
-  const { id: myUserId, permissionGroups } = useAuthState();
+  const { id: myUserId } = useAuthState();
+  const canManageAny = usePermission('bench_booking.manage_any');
   const [fetchBooking, { data: fetchedBooking, isFetching }] = useLazyGetBenchBookingByIdQuery();
   const booking = listedBooking ?? fetchedBooking;
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -44,14 +48,13 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
     () =>
       !!booking &&
       ((myUserId != null && booking.creator?.id === myUserId) ||
-        !!permissionGroups['admin'] ||
-        !!permissionGroups['lab-coordinator']),
-    [booking, myUserId, permissionGroups],
+        canManageAny),
+    [booking, myUserId, canManageAny],
   );
 
   const formatBookingDuration = () => {
     const from = dayjs(booking?.starts_at);
-    const to = dayjs(booking?.ends_at);
+    const to = dayjs(booking ? actualEnd(booking) : undefined);
     return from.isSame(to, 'day')
       ? `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('h:mm A')}`
       : `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('dddd, MMM D, YYYY h:mm A')}`;
@@ -121,6 +124,12 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
                 <UserOutlined /> {booking.creator?.display_name || booking.creator?.username}
               </Typography.Text>
+              {!isMine &&
+                booking.id != null &&
+                ['reserved', 'in_progress'].includes(booking.status || '') &&
+                dayjs(booking.ends_at).isAfter(dayjs()) && (
+                  <FollowBookingButton size="small" type="primary" bookingId={Number(booking.id)} />
+                )}
             </Space>
           </>
         ) : (

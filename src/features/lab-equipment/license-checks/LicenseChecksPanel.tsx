@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Table, Tag, Tooltip, message } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Table, Tag, Tooltip } from 'antd';
+import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import type { LicenseCheckRead } from '@/shared/api/generated/api';
@@ -19,7 +20,14 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
   const { data, isFetching, isError, refetch } = useGetLicenseCheckRunsQuery(check?.id ?? 0, { skip: !check });
   return (
     <Drawer open={Boolean(check)} onClose={onClose} title={check ? `Runs of ${check.name}` : ''} width={720}>
-      {isError && <Alert type="warning" showIcon title="Runs could not be loaded" action={<Button size="small" onClick={() => void refetch()}>Retry</Button>} />}
+      {isError && (
+        <InlineAlert
+          variant="warning"
+          style={{ marginBottom: 12 }}
+          title="Unable to load check runs"
+          onRetry={() => void refetch()}
+        />
+      )}
       <Table
         rowKey="id"
         size="small"
@@ -55,13 +63,13 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
 
 /**
  * License checks configured for the lab's agents: what each runs, where, and what it found.
- * Administrators create and delete checks; coordinators enable them and change their targets.
+ * Creating and deleting checks needs license_check.manage; without it, checks can be enabled and retargeted.
  */
 export function LicenseChecksPanel({
-  isAdmin,
+  canManageLicenseChecks,
   onShowFound,
 }: {
-  isAdmin: boolean;
+  canManageLicenseChecks: boolean;
   onShowFound: (checkId: number) => void;
 }) {
   const [q, setQ] = useState('');
@@ -75,9 +83,11 @@ export function LicenseChecksPanel({
   const toggle = async (check: LicenseCheckRead, isEnabled: boolean) => {
     try {
       await update({ checkId: check.id, changes: { is_enabled: isEnabled } }).unwrap();
-      message.success(isEnabled ? 'Check enabled' : 'Check disabled');
-    } catch {
-      message.error('Could not change the check');
+      notify.success(isEnabled ? 'License check enabled' : 'License check disabled');
+    } catch (error) {
+      notify.error('Unable to update license check', {
+        description: getApiErrorMessage(error, 'Please try again.'),
+      });
     }
   };
 
@@ -154,13 +164,22 @@ export function LicenseChecksPanel({
         <div className={styles.toolbarGroup}>
           <Button size="small" onClick={() => setRunsOf(check)}>Runs</Button>
           <Button size="small" onClick={() => setEditing(check)}>Edit</Button>
-          {isAdmin && (
+          {canManageLicenseChecks && (
             <Popconfirm
               title="Delete this check?"
               description="Agents stop running it, and its runs and found licenses are deleted. Licenses in the inventory stay."
               okText="Delete"
               okButtonProps={{ danger: true }}
-              onConfirm={() => remove(check.id).unwrap().then(() => message.success('Check deleted')).catch(() => message.error('Could not delete'))}
+              onConfirm={() =>
+                remove(check.id)
+                  .unwrap()
+                  .then(() => notify.success('License check deleted'))
+                  .catch((error) =>
+                    notify.error('Unable to delete license check', {
+                      description: getApiErrorMessage(error, 'Please try again.'),
+                    }),
+                  )
+              }
             >
               <Button size="small" danger>Delete</Button>
             </Popconfirm>
@@ -179,9 +198,15 @@ export function LicenseChecksPanel({
       </p>
       <div className={styles.toolbar}>
         <Input.Search allowClear placeholder="Name, key or vendor" onSearch={setQ} style={{ maxWidth: 320 }} aria-label="Search checks" />
-        {isAdmin && <Button type="primary" onClick={() => setCreating(true)}>New check</Button>}
+        {canManageLicenseChecks && <Button type="primary" onClick={() => setCreating(true)}>New check</Button>}
       </div>
-      {isError && <Alert type="warning" showIcon title="License checks could not be loaded" action={<Button size="small" onClick={() => void refetch()}>Retry</Button>} />}
+      {isError && (
+        <InlineAlert
+          variant="warning"
+          title="Unable to load license checks"
+          onRetry={() => void refetch()}
+        />
+      )}
       <Table
         rowKey="id"
         size="middle"
@@ -194,12 +219,12 @@ export function LicenseChecksPanel({
           emptyText: (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={isAdmin ? 'No license check yet. Start from the Vector License Client preset.' : 'No license check yet. An administrator can add one.'}
+              description={canManageLicenseChecks ? 'No license check yet. Start from the Vector License Client preset.' : 'No license check yet. An administrator can add one.'}
             />
           ),
         }}
       />
-      <CheckFormModal open={creating || Boolean(editing)} check={editing ?? undefined} isAdmin={isAdmin} onClose={() => { setCreating(false); setEditing(null); }} />
+      <CheckFormModal open={creating || Boolean(editing)} check={editing ?? undefined} canManageLicenseChecks={canManageLicenseChecks} onClose={() => { setCreating(false); setEditing(null); }} />
       <RunsDrawer check={runsOf} onClose={() => setRunsOf(null)} />
     </div>
   );

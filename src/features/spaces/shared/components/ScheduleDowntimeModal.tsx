@@ -1,20 +1,21 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   Button,
   DatePicker,
   Form,
   Input,
   Radio,
   Select,
-  message,
 } from 'antd';
+import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { ToolOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
+  BOOKING_ACCESS_LABELS,
   CONDITION_LABELS,
   DOWNTIME_REASON_LABELS,
   parseDowntimeBookingConflicts,
+  type DowntimeBookingAccess,
   type DowntimeConflictBooking,
   type DowntimeKind,
   type DowntimeReason,
@@ -55,6 +56,7 @@ interface FormValues {
   starts_at?: Dayjs;
   ends_at?: Dayjs;
   notes?: string;
+  booking_access?: DowntimeBookingAccess;
 }
 
 interface ApiProblemDetail {
@@ -92,6 +94,8 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
   const watchedCondition = Form.useWatch('condition', form) ?? 'in_maintenance';
+  // Lab operators can keep booking the benches of a room, station or bench; equipment windows always close.
+  const supportsBookingAccess = resourceType !== 'equipment';
   const watchedStartsAt = Form.useWatch('starts_at', form);
 
   const resetState = () => {
@@ -138,13 +142,14 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
       ends_at: endsAtIso,
       notes: values.notes ? values.notes.slice(0, 2000) : undefined,
       cancel_conflicting_bookings: false,
+      booking_access: supportsBookingAccess ? values.booking_access ?? 'closed' : 'closed',
     };
 
     setLastPayload(payload);
 
     try {
       await createDowntime(payload).unwrap();
-      message.success('Downtime scheduled successfully');
+      notify.success('Downtime scheduled');
       resetState();
       onSuccess?.();
       onClose();
@@ -164,26 +169,25 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
       }
 
       if (errorCode === 'downtime_overlap') {
-        message.error(
-          errorObj?.message || 'This resource already has downtime in that period.',
-        );
+        notify.warning('Overlapping downtime window', {
+          description: getApiErrorMessage(err, 'This resource already has downtime scheduled in that period.'),
+        });
         return;
       }
 
       if (errorCode === 'downtime_not_allowed') {
-        message.error(
-          errorObj?.message ||
-            'The resource is not in service (planned or retired). Downtime cannot be scheduled.',
-        );
+        notify.error('Downtime not allowed', {
+          description: getApiErrorMessage(
+            err,
+            'This resource is not currently in service and cannot have downtime scheduled.',
+          ),
+        });
         return;
       }
 
-      const fallbackMsg =
-        errorObj?.message ||
-        apiErr.data?.message ||
-        apiErr.data?.detail ||
-        'Failed to schedule downtime.';
-      message.error(fallbackMsg);
+      notify.error('Unable to schedule downtime', {
+        description: getApiErrorMessage(err, 'Please review the downtime window and try again.'),
+      });
     }
   };
 
@@ -194,17 +198,16 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
         ...lastPayload,
         cancel_conflicting_bookings: true,
       }).unwrap();
-      message.success('Downtime scheduled and conflicting bookings cancelled');
+      notify.success('Downtime scheduled', {
+        description: 'Conflicting bookings have been cancelled.',
+      });
       resetState();
       onSuccess?.();
       onClose();
     } catch (err: unknown) {
-      const apiErr = err as ApiErrorResponse;
-      message.error(
-        apiErr.data?.error?.message ||
-          apiErr.data?.message ||
-          'Failed to schedule downtime after confirming cancellation.',
-      );
+      notify.error('Unable to schedule downtime', {
+        description: getApiErrorMessage(err, 'Please try again.'),
+      });
     }
   };
 
@@ -226,6 +229,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
             condition: 'in_maintenance',
             reason: 'maintenance',
             starts_at: dayjs(),
+            booking_access: 'closed',
           }}
           onFinish={handleSubmit}
         >
@@ -289,6 +293,19 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
               <Radio value="unplanned">Unplanned Incident</Radio>
             </Radio.Group>
           </Form.Item>
+
+          {supportsBookingAccess && (
+            <Form.Item
+              name="booking_access"
+              label="Who can still book?"
+              tooltip="Lab operators (Lab Coordinators and Lab Administrators) can keep booking the covered benches, for example to do the maintenance work. Their existing bookings are kept."
+            >
+              <Radio.Group>
+                <Radio value="closed">{BOOKING_ACCESS_LABELS.closed}</Radio>
+                <Radio value="lab_operators">{BOOKING_ACCESS_LABELS.lab_operators}</Radio>
+              </Radio.Group>
+            </Form.Item>
+          )}
 
           <Form.Item
             name="starts_at"
@@ -369,10 +386,9 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
           setConflictMessage('');
         }}
       >
-        <Alert
-          type="warning"
-          showIcon
-          message="Overlapping Bookings Detected"
+        <InlineAlert
+          variant="warning"
+          title="Overlapping bookings detected"
           description={conflictMessage}
         />
         <div style={{ marginTop: 12 }}>

@@ -30,7 +30,20 @@ generatedApi.enhanceEndpoints({
     labsStationsRetrieve: { providesTags: invalidateList(TAG) },
     labsStationsOptionsRetrieve: { providesTags: invalidateList(TAG) },
     labsStationsStatusSummaryRetrieve: { providesTags: invalidateList(TAG) },
-    labsStationsCreate: { invalidatesTags: invalidateList(TAG) },
+    labsStationsCreate: { invalidatesTags: [...invalidateList(TAG), { type: "Room", id: "SLOTS" }] },
+    labsStationsSlotsRetrieveByStationId: {
+      providesTags: (_res, _err, arg) => [
+        { type: TAG, id: "SLOTS" },
+        { type: TAG, id: `slots-${arg.stationId}` },
+      ],
+    },
+    labsStationsSlotsCreateByStationId: {
+      invalidatesTags: (_res, _err, arg) => [
+        { type: TAG, id: "SLOTS" },
+        { type: TAG, id: `slots-${arg.stationId}` },
+        ...generateItemTag(TAG, arg.stationId),
+      ],
+    },
   },
 });
 
@@ -48,6 +61,21 @@ export const stationApi = baseApi.injectEndpoints({
       query: (id) => ({ url: resourceImageUrl("stations", id), method: "DELETE" }),
       invalidatesTags: (_r, _e, id) => [...generateItemTag(TAG, id), ...invalidateList(TAG)],
     }),
+    // Load every page in the selected room so models never depend on a global first page.
+    getDashboardStations: build.query<IStationListResponse, number>({
+      async queryFn(roomId, _api, _extra, fetchWithBQ) {
+        const stations: IStation[] = [];
+        for (let page = 1; ; page++) {
+          const response = await fetchWithBQ({ url: ENDPOINTS.LIST, params: { room_id: roomId, page, page_size: 100, ordering: 'id' } });
+          if (response.error) return { error: response.error };
+          const batch = mapStationListApiResponse(response.data);
+          stations.push(...batch.data);
+          if (!batch.data.length || stations.length >= batch.total_count) break;
+        }
+        return { data: { data: stations, total_count: stations.length } };
+      },
+      providesTags: (result) => generateListTags(TAG, result),
+    }),
     getStations: build.query<IStationListResponse, IStationParams>({
       query: (params) => {
         const queryParams = new URLSearchParams();
@@ -60,7 +88,6 @@ export const stationApi = baseApi.injectEndpoints({
         if (params.condition) queryParams.set("condition", params.condition);
         if (params.activity_status) queryParams.set("activity_status", params.activity_status);
         if (params.lifecycle_status) queryParams.set("lifecycle_status", params.lifecycle_status);
-        if (params.status) queryParams.set("status", params.status);
         const qs = queryParams.toString();
         return { url: `${ENDPOINTS.LIST}${qs ? `?${qs}` : ""}` };
       },
@@ -81,7 +108,7 @@ export const stationApi = baseApi.injectEndpoints({
         body: mapStationWritePayload(body),
       }),
       transformResponse: (res: unknown) => mapStationDetailApiResponse(res),
-      invalidatesTags: invalidateList(TAG),
+      invalidatesTags: [...invalidateList(TAG), { type: "Room", id: "SLOTS" }],
     }),
 
     updateStation: build.mutation<IStation, { id: number; body: IStationPayload }>({
@@ -94,12 +121,37 @@ export const stationApi = baseApi.injectEndpoints({
       invalidatesTags: (_res, _err, { id }) => [
         ...generateItemTag(TAG, id),
         ...invalidateList(TAG),
+        { type: "Room", id: "SLOTS" },
       ],
     }),
 
     deleteStation: build.mutation<void, number>({
       query: (id) => ({ url: ENDPOINTS.DELETE(id), method: "DELETE" }),
-      invalidatesTags: invalidateList(TAG),
+      invalidatesTags: [...invalidateList(TAG), { type: "Room", id: "SLOTS" }],
+    }),
+
+    forceDeleteStation: build.mutation<
+      { id: number; released: { benches: number; equipment: number } },
+      { id: number; reason: string; confirm: true }
+    >({
+      query: ({ id, reason, confirm }) => ({
+        url: `/api/labs/stations/${id}/actions/force-delete`,
+        method: "POST",
+        body: { reason, confirm },
+      }),
+      transformResponse: (res: unknown) => {
+        const envelope = (res ?? {}) as { data?: { id: number; released: { benches: number; equipment: number } } };
+        return envelope.data ?? (res as { id: number; released: { benches: number; equipment: number } });
+      },
+      invalidatesTags: (_r, _e, { id }) => [
+        ...generateItemTag(TAG, id),
+        ...invalidateList(TAG),
+        { type: "Room", id: "LIST" },
+        { type: "Room", id: "SLOTS" },
+        { type: "Bench", id: "LIST" },
+        { type: "ResourceMapping", id: "LIST" },
+        { type: "Equipment", id: "LIST" },
+      ],
     }),
 
     placeStation: build.mutation<
@@ -114,21 +166,7 @@ export const stationApi = baseApi.injectEndpoints({
       invalidatesTags: (_res, _err, { stationId }) => [
         ...generateItemTag(TAG, stationId),
         ...invalidateList(TAG),
-      ],
-    }),
-
-    changeStationStatus: build.mutation<
-      void,
-      { stationId: number; body: { status: string; effective_date?: string; reason?: string } }
-    >({
-      query: ({ stationId, body }) => ({
-        url: `/api/labs/stations/${stationId}/actions/change-status`,
-        method: "POST",
-        body,
-      }),
-      invalidatesTags: (_res, _err, { stationId }) => [
-        ...generateItemTag(TAG, stationId),
-        ...invalidateList(TAG),
+        { type: "Room", id: "SLOTS" },
       ],
     }),
 
@@ -172,8 +210,17 @@ export const stationApi = baseApi.injectEndpoints({
       providesTags: (_res, _err, { id }) => [{ type: "ChangeLog", id }],
     }),
 
-    getStationSlots: build.query<Array<{ id: number; slot_code: string; label?: string }>, number>({
-      query: (stationId) => ({ url: `/api/labs/stations/${stationId}/slots` }),
+    getStationSlots: build.query<
+      Array<{
+        id: number;
+        slot_code: string;
+        label?: string;
+        is_occupied: boolean;
+        service_status?: { value?: string; label?: string } | string | null;
+      }>,
+      number
+    >({
+      query: (stationId) => ({ url: `/api/labs/stations/${stationId}/slots`, params: { page_size: 100 } }),
       transformResponse: (res: unknown) => {
         const envelope = (res as Record<string, unknown>) ?? {};
         const list = Array.isArray(envelope.data) ? envelope.data : [];
@@ -181,8 +228,14 @@ export const stationApi = baseApi.injectEndpoints({
           id: s.id as number,
           slot_code: String(s.slot_code ?? ""),
           label: s.label ? String(s.label) : undefined,
+          is_occupied: Boolean(s.is_occupied),
+          service_status: (s.service_status as { value?: string; label?: string } | string | null | undefined) ?? null,
         }));
       },
+      providesTags: (_res, _err, stationId) => [
+        { type: TAG, id: "SLOTS" },
+        { type: TAG, id: `slots-${stationId}` },
+      ],
     }),
 
     // Reference lists come from the selector endpoints; `/stations/filters` only describes filters.
@@ -218,12 +271,13 @@ export const stationApi = baseApi.injectEndpoints({
 
 export const {
   useGetStationsQuery,
+  useGetDashboardStationsQuery,
   useGetStationByIdQuery,
   useCreateStationMutation,
   useUpdateStationMutation,
   useDeleteStationMutation,
+  useForceDeleteStationMutation,
   usePlaceStationMutation,
-  useChangeStationStatusMutation,
   useChangeStationLifecycleMutation,
   useUpdateStationImageMutation,
   useDeleteStationImageMutation,
@@ -232,11 +286,3 @@ export const {
   useGetStationDropdownQuery,
   useGetStationFiltersQuery,
 } = stationApi;
-
-/** Legacy alias for backwards compatibility during migration */
-export const useGetRacksQuery = useGetStationsQuery;
-export const useGetRackByIdQuery = useGetStationByIdQuery;
-export const useCreateRackMutation = useCreateStationMutation;
-export const useUpdateRackMutation = useUpdateStationMutation;
-export const useDeleteRackMutation = useDeleteStationMutation;
-export const usePlaceRackMutation = usePlaceStationMutation;

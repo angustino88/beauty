@@ -1,78 +1,80 @@
-import { Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { toPercent } from '../../../formatters';
+import { DesktopOutlined } from '@ant-design/icons';
+import { toHours, toPercent } from '../../../formatters';
 import type { RankedLabItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';
+import { Metric, RankBadge, ScoreValue } from './KpiCells';
+import styles from './KpiCells.module.css';
 
-const { Text } = Typography;
+type Row = RankedLabItem;
 
-export const labColumns: ColumnsType<RankedLabItem> = [
+const byNumber = (pick: (r: Row) => number | null | undefined) =>
+  (a: Row, b: Row) => (pick(a) ?? -1) - (pick(b) ?? -1);
+
+function rateColumn(key: keyof Row, label: string, hint: string, width = 116): ColumnsType<Row>[number] {
+  return {
+    title: <HeaderHint label={label} hint={hint} />,
+    dataIndex: key as string,
+    key: key as string,
+    width,
+    align: 'right',
+    sorter: byNumber((r) => r[key] as number | null),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
+  };
+}
+
+/** Columns of the Benches board. */
+export const labColumns: ColumnsType<Row> = [
   {
     title: 'Rank',
     dataIndex: 'rank',
     key: 'rank',
-    width: 70,
+    width: 72,
     align: 'center',
-    sorter: (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
-    render: (rank: number) => <Text strong style={{ color: 'var(--lm-text-tertiary)' }}>#{rank}</Text>,
+    sorter: byNumber((r) => r.rank),
+    render: (rank: number) => <RankBadge rank={rank} />,
   },
   {
-    title: 'Lab Name',
+    title: 'Bench',
     dataIndex: 'lab_name',
     key: 'lab_name',
     sorter: (a, b) => (a.lab_name || '').localeCompare(b.lab_name || ''),
-    render: (name: string) => <Text>{name}</Text>,
+    render: (name: string) => (
+      <span className={styles.member}>
+        <span className={styles.benchIcon}><DesktopOutlined /></span>
+        <span className={styles.memberName}>{name}</span>
+      </span>
+    ),
   },
   {
-    title: 'Active Users',
+    title: <HeaderHint label="Score" hint="KPI score 0–100: average attainment of Availability, Utilization, Booking Occupancy, Unused Booking Rate and Session Hours. Shown as — with under 20 available hours in the period." />,
+    dataIndex: 'score',
+    key: 'score',
+    width: 84,
+    align: 'center',
+    sorter: byNumber((r) => r.score),
+    render: (score: number | null) => <ScoreValue score={score} />,
+  },
+  rateColumn('availability', 'Availability', 'Share of the period without recorded downtime. Target 95%.'),
+  rateColumn('utilization_rate', 'Utilization', 'Share of available hours with at least one active session (8 h per weekday less downtime). Target 60%.'),
+  rateColumn('booking_fill', 'Booking Occupancy', 'Share of available hours reserved by bookings. Target 50%.'),
+  rateColumn('reserved_unused_rate', 'Unused Booking Rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 132),
+  {
+    title: <HeaderHint label="Session Hours" hint="Total session time on the bench; concurrent sessions of different members each count." />,
+    dataIndex: 'session_hours',
+    key: 'session_hours',
+    width: 116,
+    align: 'right',
+    sorter: byNumber((r) => r.session_hours),
+    render: (v: number) => <Metric value={toHours(v)} />,
+  },
+  {
+    title: <HeaderHint label="Active Users" hint="Distinct members with sessions on the bench. Not scored." />,
     dataIndex: 'active_users',
     key: 'active_users',
-    width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.active_users ?? 0) - (b.active_users ?? 0),
-  },
-  {
-    title: 'Sessions',
-    dataIndex: 'total_sessions',
-    key: 'total_sessions',
     width: 100,
-    align: 'center',
-    sorter: (a, b) => (a.total_sessions ?? 0) - (b.total_sessions ?? 0),
-  },
-  {
-    title: <HeaderHint label="Utilization" hint="Active time on the bench against 8 hours per weekday." />,
-    dataIndex: 'utilization_rate',
-    key: 'utilization_rate',
-    width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.utilization_rate ?? 0) - (b.utilization_rate ?? 0),
-    render: (v: number) => toPercent(v),
-  },
-  {
-    title: <HeaderHint label="Booking fill" hint="Booked time against 8 hours per weekday." />,
-    dataIndex: 'booking_fill',
-    key: 'booking_fill',
-    width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.booking_fill ?? 0) - (b.booking_fill ?? 0),
-    render: (v: number) => toPercent(v),
-  },
-  {
-    title: <HeaderHint label="Attendance" hint="Approved bookings on this bench that had a session." />,
-    dataIndex: 'booking_compliance',
-    key: 'booking_compliance',
-    width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.booking_compliance ?? -1) - (b.booking_compliance ?? -1),
-    render: (v: number | null) => toPercent(v),
-  },
-  {
-    title: 'Points',
-    dataIndex: 'points',
-    key: 'points',
-    width: 90,
-    align: 'center',
-    sorter: (a, b) => (a.points ?? 0) - (b.points ?? 0),
-    render: (pts: number) => <Text strong style={{ color: 'var(--lm-primary)' }}>{pts}</Text>,
+    align: 'right',
+    sorter: byNumber((r) => r.active_users),
+    render: (v: number) => <Metric value={String(v ?? 0)} />,
   },
 ];

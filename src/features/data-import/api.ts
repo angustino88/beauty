@@ -1,10 +1,11 @@
 import { baseApi } from '@/shared/lib/api';
-import { mapImportReport } from './mapper.ts';
-import type { ImportMode, ImportReport, ImportReportApi } from './types.ts';
+import { mapImportProgress, mapImportReport } from './mapper.ts';
+import type { ImportMode, ImportProgress, ImportProgressApi, ImportReport, ImportReportApi } from './types.ts';
 
 export interface WorkbookUpload {
   file: File;
   mode: ImportMode;
+  progressKey?: string;
 }
 
 const BASE = '/api/labs/workbook-imports';
@@ -22,10 +23,13 @@ const CHANGED_TAGS = [
   'Downtime' as const,
 ];
 
-function workbookBody({ file, mode }: WorkbookUpload): FormData {
+function workbookBody({ file, mode, progressKey }: WorkbookUpload): FormData {
   const body = new FormData();
   body.append('file', file);
   body.append('mode', mode);
+  if (progressKey) {
+    body.append('progress_key', progressKey);
+  }
   return body;
 }
 
@@ -57,16 +61,37 @@ function saveBlob(blob: Blob, fileName: string) {
   }, 100);
 }
 
+// Multi-sheet workbook check/apply/export can process thousands of rows in a single transaction;
+// give them 3 minutes instead of the default 30-second API timeout.
+const WORKBOOK_TIMEOUT_MS = 180_000;
+
 export const workbookImportApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     checkWorkbook: build.mutation<ImportReport, WorkbookUpload>({
-      query: (upload) => ({ url: `${BASE}/actions/check`, method: 'POST', body: workbookBody(upload) }),
+      query: (upload) => ({
+        url: `${BASE}/actions/check`,
+        method: 'POST',
+        body: workbookBody(upload),
+        timeout: WORKBOOK_TIMEOUT_MS,
+      }),
       transformResponse: (response: { data: ImportReportApi }) => mapImportReport(response.data),
     }),
     applyWorkbook: build.mutation<ImportReport, WorkbookUpload>({
-      query: (upload) => ({ url: `${BASE}/actions/apply`, method: 'POST', body: workbookBody(upload) }),
+      query: (upload) => ({
+        url: `${BASE}/actions/apply`,
+        method: 'POST',
+        body: workbookBody(upload),
+        timeout: WORKBOOK_TIMEOUT_MS,
+      }),
       transformResponse: (response: { data: ImportReportApi }) => mapImportReport(response.data),
       invalidatesTags: CHANGED_TAGS,
+    }),
+    getWorkbookImportProgress: build.query<ImportProgress, string>({
+      query: (progressKey) => ({
+        url: `${BASE}/progress/${progressKey}`,
+        method: 'GET',
+      }),
+      transformResponse: (response: { data: ImportProgressApi }) => mapImportProgress(response.data),
     }),
     /** Downloads the empty template (reference sheets filled in). */
     downloadWorkbookTemplate: build.mutation<null, void>({
@@ -74,7 +99,7 @@ export const workbookImportApi = baseApi.injectEndpoints({
     }),
     /** Downloads the current rooms, stations, slots, benches, equipment and placements in the template layout. */
     downloadWorkbookExport: build.mutation<null, void>({
-      query: () => downloadQuery('export', 'labmango-data-export.xlsx'),
+      query: () => ({ ...downloadQuery('export', 'labmango-data-export.xlsx'), timeout: WORKBOOK_TIMEOUT_MS }),
     }),
   }),
 });
@@ -82,6 +107,7 @@ export const workbookImportApi = baseApi.injectEndpoints({
 export const {
   useCheckWorkbookMutation,
   useApplyWorkbookMutation,
+  useLazyGetWorkbookImportProgressQuery,
   useDownloadWorkbookTemplateMutation,
   useDownloadWorkbookExportMutation,
 } = workbookImportApi;

@@ -1,12 +1,13 @@
+import { specificationColumns } from '../shared/columns/specificationColumns';
 import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tag, Tooltip, message, Popover, Progress, Modal, Form, Select, Input, InputNumber, Button } from 'antd';
+import { Tag, Tooltip, Popover, Progress, Modal, Form, Select, Input, InputNumber, Button } from 'antd';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import type { EquipmentCategoryConfig } from '../categories/registry';
 import type {
   EquipmentItem,
@@ -23,18 +24,20 @@ import {
   useCreateEquipmentMutation,
   useUpdateEquipmentMutation,
   useDeleteEquipmentMutation,
+  useForceDeleteEquipmentMutation,
   useChangeEquipmentConditionMutation,
   useChangeEquipmentLifecycleMutation,
   useUpdateEquipmentImageMutation,
   useDeleteEquipmentImageMutation,
 } from '../api/equipmentApi';
-import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useUsersRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
+import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
 import { useLabsEquipmentStatusChangesRetrieveByEquipmentIdQuery } from '@/shared/api/generated/api';
 import type { EquipmentPlacementWrite } from '@/shared/api/generated/api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import EquipmentPageLayout from '../shared/components/layout/EquipmentPageLayout';
 import EquipmentInventoryOverview from '../shared/components/cards/EquipmentInventoryOverview';
 import tableStyles from '../shared/components/layout/InventoryPresentation.module.css';
+import DeleteEquipmentModal, { type DeleteEquipmentAttemptResult, type DeleteModalMode } from '../shared/components/modals/DeleteEquipmentModal';
 import EquipmentStatusHistoryModal from '../shared/components/modals/EquipmentStatusHistoryModal';
 import EquipmentFormModal, {
   type FieldConfig,
@@ -45,6 +48,7 @@ import {
   renderImageCell,
   renderOwnerCell,
 } from '../shared/columns/sharedColumns';
+import { parseFormApiError } from '../shared/utils/formApiError';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import type { IPrimaryOwner } from '../shared/types/equipment.types';
 import { facetToAntdFilters, getFacetOptions } from '../shared/facets/filterFacets';
@@ -61,6 +65,8 @@ import { equipmentStatusTone } from '../shared/utils/equipmentStatus';
 import { userLabel } from '@/shared/utils/userRef';
 import { AgentHealthCell, ComputingAgentDialog, liveAgentsByEquipment, useGetComputingAgentsQuery, type AgentComputer } from '../agents';
 import MonitoredDevicesPopover from './MonitoredDevicesPopover';
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 
 export interface UnifiedEquipmentPageProps {
   config: EquipmentCategoryConfig;
@@ -72,7 +78,7 @@ const toSelectOptions = (items?: Array<{ id: number; name: string }>) =>
 
 /** Shared equipment category controller; default export is the route entry point. */
 export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ config }) => {
-  const { isCoordinator } = useAuthState();
+  const canManageLabOperations = usePermission('lab_operations.manage');
 
   // Table state: pagination, search, column filters
   const [page, setPage] = useState(1);
@@ -86,9 +92,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
+  const visualModel = useVisualModelField('equipment', editingItem?.id ?? null);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const [statusItem, setStatusItem] = useState<EquipmentItem | null>(null);
+  const [deleteModal, setDeleteModal] = useState<{ item: EquipmentItem; mode: DeleteModalMode } | null>(null);
 
   const [historyId, setHistoryId] = useState<number | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
@@ -99,13 +107,15 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [placementSearch, setPlacementSearch] = useState('');
   const [departmentSearch, setDepartmentSearch] = useState('');
   const [groupSearch, setGroupSearch] = useState('');
-  const [borrowerSearch, setBorrowerSearch] = useState('');
   const [statusLocationSearch, setStatusLocationSearch] = useState('');
 
   // Reference data
   const { data: facets } = useGetEquipmentFiltersQuery(config.key);
   const { data: allReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery({});
-  const categoryId = allReferenceData?.data.categories.find((option) => option.key === config.key)?.id;
+  const category = allReferenceData?.data.categories.find((option) => option.key === config.key);
+  const categoryId = category?.id;
+  const calibratable = category?.capabilities.some(({ value }) => value === 'calibratable') ?? false;
+  const monitored = category?.capabilities.some(({ value }) => value === 'monitored') ?? false;
   const { data: categoryDetail } = useLabsEquipmentCategoriesRetrieveByCategoryIdQuery(categoryId ? { categoryId } : skipToken, { skip: !statusModalOpen });
   const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { category: categoryId } : skipToken);
   const refData = categoryReferenceData?.data ?? allReferenceData?.data;
@@ -115,7 +125,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const groupIncludeIds = formMode === 'edit' && editingItem?.group?.id != null && Number(editingItem.department?.id) === departmentId
     ? [editingItem.group.id]
     : undefined;
-  const { data: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
+  const { currentData: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
   const placementIncludeIds = placementItem?.placement && placementItem.placement.target_type.value === placementTarget
     ? [placementTarget === 'bench' ? placementItem.placement.bench?.id
       : placementTarget === 'station' ? placementItem.placement.station?.id
@@ -129,7 +139,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(statusModalOpen ? statusLocationArgs : placementArgs, { skip: (!placementItem && !statusModalOpen) || (!statusModalOpen && placementTarget !== 'bench') });
-  const { data: borrowerData, isFetching: loadingBorrowers } = useUsersRetrieveQuery({ username: borrowerSearch || undefined }, { skip: !statusModalOpen });
   const placementOptions = placementTarget === 'room' ? roomOptions?.data : placementTarget === 'station' ? stationOptions?.data : benchOptions?.data;
   const normalizedFilters = useMemo(() => Object.fromEntries(
     Object.entries(filters).map(([key, values]) => [key, values?.map((value) => String(value)) ?? null]),
@@ -233,6 +242,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [deleteEquipmentImage] = useDeleteEquipmentImageMutation();
   const [updateEquipment, { isLoading: isUpdating }] = useUpdateEquipmentMutation();
   const [deleteEquipment, { isLoading: isDeleting }] = useDeleteEquipmentMutation();
+  const [forceDeleteEquipment, { isLoading: isForceDeleting }] = useForceDeleteEquipmentMutation();
   const [changeCondition] = useChangeEquipmentConditionMutation();
   const [changeLifecycle] = useChangeEquipmentLifecycleMutation();
 
@@ -273,18 +283,93 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     return result.data;
   }, [refetchStatusRecord]);
 
-  const handleDelete = useCallback(
-    async (id: number) => {
+  const handleOpenDeleteModal = useCallback((_id: number, record: EquipmentItem) => {
+    setDeleteModal({ item: record, mode: 'standard' });
+  }, []);
+
+  const handleStandardDelete = useCallback(
+    async (id: number): Promise<DeleteEquipmentAttemptResult> => {
       try {
         await deleteEquipment({ category: config.key, id }).unwrap();
         const deletedItem = listData?.data?.find((item) => item.id === id);
         notifyEquipmentDeleted(config.singular, deletedItem ?? { id });
+        setDeleteModal(null);
+        return {};
       } catch (err) {
-        const errMsg = (err as { data?: { message?: string } })?.data?.message ?? 'Failed to delete';
-        message.error(errMsg);
+        const apiError = (err as {
+          status?: number;
+          data?: {
+            message?: string;
+            error?: {
+              code?: string;
+              message?: string;
+              details?: Array<{ field?: string; message?: string }> | { blockers?: string[] };
+            };
+          };
+        });
+        const rawDetails = apiError?.data?.error?.details;
+        const blockers = Array.isArray(rawDetails)
+          ? rawDetails
+              .filter(
+                (entry) =>
+                  typeof entry?.field === 'string' &&
+                  entry.field.startsWith('blockers') &&
+                  typeof entry.message === 'string',
+              )
+              .map((entry) => entry.message as string)
+          : Array.isArray(rawDetails?.blockers)
+            ? rawDetails.blockers
+            : [];
+        if (apiError?.status === 409 && apiError?.data?.error?.code === 'equipment_in_use') {
+          return { blocked: blockers.length > 0 ? blockers : ['in_use'] };
+        }
+        const parsed = parseFormApiError(err);
+        const errMsg = parsed?.message ?? getApiErrorMessage(err, 'Failed to delete');
+        return { error: errMsg };
       }
     },
     [config.key, config.singular, deleteEquipment, listData],
+  );
+
+  const handleForceDelete = useCallback(
+    async (id: number, reason: string): Promise<{ error?: string }> => {
+      try {
+        const result = await forceDeleteEquipment({
+          category: config.key,
+          id,
+          reason,
+          confirm: true,
+        }).unwrap();
+        const deletedItem = listData?.data?.find((item) => item.id === id);
+        const label = deletedItem?.sku || deletedItem?.name || `${config.singular} #${id}`;
+        const releasedParts: string[] = [];
+        if (result.released.bench_assignments > 0) releasedParts.push('unassigned bench');
+        if (result.released.loans > 0) releasedParts.push('closed loan');
+        if (result.released.license_assignments > 0) {
+          releasedParts.push(
+            `released ${result.released.license_assignments} license seat${result.released.license_assignments === 1 ? '' : 's'}`,
+          );
+        }
+        if (result.released.bookings > 0) {
+          releasedParts.push(
+            `cancelled ${result.released.bookings} booking${result.released.bookings === 1 ? '' : 's'}`,
+          );
+        }
+        const suffix = releasedParts.length > 0 ? ` (${releasedParts.join(', ')})` : '';
+        notify.success(`${label} force-deleted${suffix}.`);
+        setDeleteModal(null);
+        return {};
+      } catch (err) {
+        const parsed = parseFormApiError(err);
+        const errMsg =
+          parsed?.message ||
+          parsed?.nonFieldErrors[0] ||
+          Object.values(parsed?.fieldErrors ?? {})[0]?.[0] ||
+          'Failed to force-delete equipment.';
+        return { error: errMsg };
+      }
+    },
+    [config.key, config.singular, forceDeleteEquipment, listData],
   );
 
   const handleStatusSave = useCallback(
@@ -322,16 +407,49 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const handleFormSubmit = useCallback(
     async (values: Record<string, unknown>, imageFile?: File | null) => {
         const payload: Record<string, unknown> = { ...values };
+        // Stored through the 3D model endpoint, not the equipment update.
+        delete payload.visual_model_id;
+        const calibration = values.is_calibration_required;
+        payload.is_calibration_required = calibration == null ? undefined : calibration === 'yes';
+        if (editingItem) {
+          delete payload.sku;
+          const relations = {
+            type_id: editingItem.type,
+            manufacturer_id: editingItem.manufacturer,
+            product_model_id: editingItem.product_model,
+            department_id: editingItem.department,
+            group_id: editingItem.group,
+            owner_id: editingItem.owner,
+          };
+          for (const [field, previous] of Object.entries(relations)) {
+            if (previous && values[field] == null) payload[field] = null;
+          }
+          if (editingItem.warranty_end_date) payload.warranty_end_date = values.warranty_end_date ?? null;
+          if (editingItem.replacement_date) payload.replacement_date = values.replacement_date ?? null;
+          if (monitored) {
+            const computing: Record<string, unknown> = {};
+            const technicalUserId = values.technical_user_id ?? null;
+            if (technicalUserId !== (editingItem.technical_user?.id ?? null)) {
+              computing.technical_user_id = technicalUserId;
+            }
+            if (Object.keys(computing).length) payload.computing = computing;
+          }
+        }
 
         if (typeof payload.dimensions === 'string' && payload.dimensions.trim()) {
           try {
             const parsed: unknown = JSON.parse(payload.dimensions);
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !['length_mm', 'width_mm', 'height_mm'].every((key) => typeof (parsed as Record<string, unknown>)[key] === 'number')) {
-              throw new Error('Dimensions must contain numeric length_mm, width_mm and height_mm');
+              throw new Error('Dimensions must contain numeric length_mm, width_mm, and height_mm values.');
             }
             payload.dimensions = parsed;
           } catch (error) {
-            message.error(error instanceof SyntaxError ? 'Enter valid JSON dimensions' : (error as Error).message);
+            notify.warning('Invalid dimensions format', {
+              description:
+                error instanceof SyntaxError
+                  ? 'Enter valid JSON with numeric length_mm, width_mm, and height_mm fields.'
+                  : (error as Error).message,
+            });
             return;
           }
         }
@@ -359,6 +477,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           }).unwrap();
           if (imageFile) await updateEquipmentImage({ id: editingItem.id, image: imageFile }).unwrap();
           else if (imageFile === null) await deleteEquipmentImage(editingItem.id).unwrap();
+          await visualModel.save(editingItem.id, values.visual_model_id);
           notifyEquipmentUpdated(config.singular, updated ?? {}, {
             ...editingItem,
             ...payload,
@@ -368,7 +487,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         setFormOpen(false);
         setEditingItem(null);
     },
-    [createEquipment, updateEquipment, updateEquipmentImage, deleteEquipmentImage, config, formMode, editingItem],
+    [createEquipment, updateEquipment, updateEquipmentImage, deleteEquipmentImage, config, formMode, editingItem, monitored, visualModel],
   );
 
   // History modal title
@@ -381,21 +500,25 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
   // Form Fields Configuration matching the shared EquipmentFormModal with complete field parity
   const formFields = useMemo<FieldConfig[]>(() => buildEquipmentFormFields({
-    config, formMode, refData, departmentOptions: departmentOptions?.data, groupOptions: groupOptions?.data,
+    config, formMode, refData, calibratable, monitored, departmentOptions: departmentOptions?.data, groupOptions: groupOptions?.data,
     kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions,
     onDepartmentSearch: setDepartmentSearch, onGroupSearch: setGroupSearch,
-  }), [config, formMode, refData, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
+  }), [config, formMode, refData, calibratable, monitored, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
 
   // Initial values for editing
   const formInitialValues = useMemo(() => equipmentFormInitialValues(editingItem, config), [editingItem, config]);
+  const editInitialValues = useMemo(
+    () => (formInitialValues ? { ...formInitialValues, visual_model_id: visualModel.value } : formInitialValues),
+    [formInitialValues, visualModel.value],
+  );
 
   // Action button renderer matching the previous UI/UX design
   const actionsRenderer = useMemo(() => {
     return createActionsRenderer<EquipmentItem>({
-      isAdmin: isCoordinator,
-      deleting: isDeleting,
+      canManageLabOperations,
+      deleting: isDeleting || isForceDeleting,
       onEdit: handleOpenEdit,
-      onDelete: handleDelete,
+      onDelete: handleOpenDeleteModal,
       onHistory: (id) => {
         setHistoryPage(1);
         setHistoryPageSize(10);
@@ -435,7 +558,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       ],
     });
-  }, [isCoordinator, isDeleting, handleOpenEdit, handleDelete, handleOpenStatus, placementForm, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
+  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, placementForm, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
 
   // Columns definition matching complete field parity with all equipment fields
   const columns = useMemo<ColumnsType<EquipmentItem>>(() => {
@@ -565,8 +688,31 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       },
     );
 
+    cols.push(...specificationColumns<EquipmentItem>([
+      { name: 'firmware_version', label: 'Firmware Version' },
+      { name: 'power_draw_w', label: 'Power Draw (W)', type: 'number' },
+      { name: 'weight_kg', label: 'Weight (kg)', type: 'number' },
+      { name: 'metadata', label: 'Metadata', type: 'json' },
+    ]));
+    if (calibratable) {
+      cols.push(...specificationColumns<EquipmentItem>([{ name: 'is_calibration_required', label: 'Calibration Required' }]));
+    }
+    cols.push({
+      title: 'Lifecycle',
+      key: 'lifecycle_state',
+      width: 145,
+      render: (_, record) => record.lifecycle_state?.label ?? '—',
+    });
+
     if (config.supportsTelemetry) {
       cols.push(
+      {
+        title: 'Technical User',
+        key: 'technical_user',
+        width: 150,
+        render: (_, record) => record.technical_user?.username ?? '—',
+      },
+      ...specificationColumns<EquipmentItem>([{ name: 'mac_address', label: 'MAC Address' }]),
       {
         title: 'Disk Usage',
         dataIndex: 'disk_usage',
@@ -761,7 +907,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     const priorityKeys = ['id', 'sku', 'name', 'image', 'status', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
     const priorityColumns = priorityKeys.flatMap((key) => cols.filter((column) => column.key === key));
     return [...priorityColumns, ...cols.filter((column) => !priorityKeys.includes(String(column.key)))];
-  }, [config, refData, facets, filters, kindFacetQuery, typeFacetQuery, manufacturerFacetQuery, modelFacetQuery, departmentFacetQuery, groupFacetQuery, actionsRenderer, handleOpenStatus, agentsByEquipment, agentsLoading, agentsData, openAgent]);
+  }, [config, refData, facets, filters, kindFacetQuery, typeFacetQuery, manufacturerFacetQuery, modelFacetQuery, departmentFacetQuery, groupFacetQuery, actionsRenderer, handleOpenStatus, agentsByEquipment, agentsLoading, agentsData, openAgent, calibratable]);
 
   return (
     <>
@@ -776,10 +922,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         rows={rows}
         totalRecords={rows.length}
         clientPagination
-        extraControls={<>
-          <WorkbookImportButton />
-          {(listData?.meta?.pagination?.count ?? rows.length) > rows.length ? <Tag color="warning">Showing {rows.length} of {listData?.meta?.pagination?.count} records returned by this request. Additional pages are unavailable until the backend's paging parameters are confirmed.</Tag> : null}
-        </>}
+        extraControls={<WorkbookImportButton />}
         loading={isListLoading || isListFetching}
         onRefetch={refetchList}
         page={page}
@@ -801,11 +944,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           setFilters(next);
           setPage(1);
         }}
-        showCreate={isCoordinator}
+        showCreate={canManageLabOperations}
         createLabel={`New ${config.singular}`}
         onCreate={handleOpenCreate}
         scrollX={columns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)}
-        onEditRecord={isCoordinator ? handleOpenEdit : undefined}
+        onEditRecord={canManageLabOperations ? handleOpenEdit : undefined}
         searchPlaceholder="Search SKU, name or serial number"
       />
 
@@ -832,8 +975,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             await clearPlacement({ equipmentId: placementItem.id }).unwrap();
             await refetchList();
             setPlacementItem(null);
-            message.success('Placement cleared');
-          } catch { message.error('Unable to clear placement'); }
+            notify.success('Placement cleared', { code: placementItem.sku || undefined });
+          } catch (error) {
+            notify.error('Unable to clear placement', {
+              description: getApiErrorMessage(error, 'Please try again.'),
+            });
+          }
         }}>Clear placement</Button><CancelBtn /><OkBtn /></>}>
         <Form form={placementForm} layout="vertical" onFinish={async (values) => {
           if (!placementItem) return;
@@ -847,9 +994,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             await updatePlacement({ equipmentId: placementItem.id, equipmentPlacementWrite }).unwrap();
             refetchList();
             setPlacementItem(null);
-            message.success('Placement updated');
+            notify.success('Placement updated', { code: placementItem.sku || undefined });
           } catch (error) {
-            message.error((error as { data?: { message?: string } })?.data?.message ?? 'Unable to update placement');
+            notify.error('Unable to update placement', {
+              description: getApiErrorMessage(error, 'Please try again.'),
+            });
           }
         }}>
           <Form.Item name="target" label="Location type" rules={[{ required: true }]}>
@@ -870,8 +1019,8 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         open={formOpen}
         mode={formMode}
         title={formMode === 'create' ? `New ${config.singular}` : `Edit ${config.singular}`}
-        fields={formFields}
-        initialValues={formInitialValues}
+        fields={formMode === 'edit' && visualModel.field ? [...formFields, visualModel.field] : formFields}
+        initialValues={formMode === 'create' ? { lifecycle_state: 'in_service' } : editInitialValues}
         onSubmit={handleFormSubmit}
         onValuesChange={setFormValues}
         onCancel={() => {
@@ -882,7 +1031,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       />
 
       {config.supportsAgent && (
-        <ComputingAgentDialog key={agentComputer?.id ?? 'closed'} computer={agentComputer} canManage={isCoordinator} onClose={() => setAgentComputer(null)} />
+        <ComputingAgentDialog key={agentComputer?.id ?? 'closed'} computer={agentComputer} onClose={() => setAgentComputer(null)} />
       )}
 
       {/* Equipment lifecycle change-status action */}
@@ -896,11 +1045,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           key={statusItem.id}
           capabilities={categoryDetail?.data.capabilities?.map((capability) => capability.value) ?? []}
           benchOptions={benchOptions?.data ?? []}
-          borrowerOptions={borrowerData?.data.map((user) => ({ id: user.id, name: user.display_name || user.username })) ?? []}
           roomOptions={statusRoomOptions?.data ?? []}
           stationOptions={statusStationOptions?.data ?? []}
-          loadingOptions={loadingBenches || loadingBorrowers || loadingStatusRooms || loadingStatusStations}
-          onSearchBorrowers={setBorrowerSearch}
+          loadingOptions={loadingBenches || loadingStatusRooms || loadingStatusStations}
           onSearchLocations={setStatusLocationSearch}
           onCancel={() => {
             setStatusModalOpen(false);
@@ -909,6 +1056,19 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           onSave={handleStatusSave}
         />
       )}
+
+      <DeleteEquipmentModal
+        key={deleteModal ? `${deleteModal.item.id}-${deleteModal.mode}` : 'closed'}
+        open={deleteModal !== null}
+        item={deleteModal?.item ?? null}
+        singularLabel={config.singular}
+        initialMode={deleteModal?.mode ?? 'standard'}
+        deleting={isDeleting}
+        forceDeleting={isForceDeleting}
+        onCancel={() => setDeleteModal(null)}
+        onStandardDelete={handleStandardDelete}
+        onForceDelete={handleForceDelete}
+      />
     </>
   );
 };

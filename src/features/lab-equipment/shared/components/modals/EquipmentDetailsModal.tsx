@@ -1,13 +1,18 @@
 import { LastAuditCell } from '../../columns/sharedColumns';
-import { Alert, Button, Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from 'antd';
+import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button as UiButton } from '@/components/ui/button';
 import { Pencil, Settings2 } from 'lucide-react';
 import { AppstoreOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { useMemo, useState } from 'react';
-import { useAuthState } from '@/features/auth/hooks/useAuthState';
-import { useGetBenchMappingQuery, useGetEquipmentMappingQuery } from '@/features/spaces/mapping/api';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  useGetBenchMappingQuery,
+  useGetEquipmentMappingQuery,
+  useGetRoomMappingQuery,
+  useGetStationMappingQuery,
+} from '@/features/spaces/mapping/api';
 import { MappingVisualization } from '@/features/spaces/mapping/components/MappingVisualization';
 import type { ResourceMappingRow } from '@/features/spaces/mapping/types';
 import { SpaceDetailSummary } from '@/features/spaces/shared/components/SpaceDetailSummary';
@@ -28,6 +33,8 @@ import EquipmentStatus from '../status/EquipmentStatus';
 import { useGetEquipmentDetailQuery } from '../../../api/equipmentApi';
 import presentation from './EquipmentDetailsModal.module.css';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
+import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTelemetryPanel';
+import { usePermission } from '@/features/auth/hooks/useCan';
 
 type EquipmentRecord = Record<string, unknown> & { id: number | string };
 
@@ -85,7 +92,7 @@ const SUMMARY_GROUPS_BY_TYPE: Record<string, SummaryGroup[]> = {
     { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
   ],
   license: [
-    { title: 'License entitlement', fields: ['license_product', 'license_vendor', 'license_type', 'license_category', 'license_restriction', 'license_seats', 'maximum_version', 'license_ID', 'expiry_date', 'acquisition_price'] },
+    { title: 'License entitlement', fields: ['department', 'group', 'license_product', 'license_vendor', 'license_type', 'license_category', 'license_restriction', 'license_seats', 'maximum_version', 'license_ID', 'expiry_date', 'acquisition_price'] },
     { title: 'License assignment', fields: ['serial_number', 'carrier_device'] },
     { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
   ],
@@ -103,7 +110,7 @@ const SUMMARY_GROUPS_BY_TYPE: Record<string, SummaryGroup[]> = {
     { title: 'Record details', fields: ['label', 'remark'] },
   ],
   bench: [
-    { title: 'Placement', fields: ['room', 'station', 'location_name', 'station_slot_id'] },
+    { title: 'Placement', fields: ['room', 'station', 'location_name', 'station_slot_name'] },
     { title: 'Bench configuration', fields: ['bench_group', 'bench_type', 'equipment_count', 'is_favorite'] },
     { title: 'Record details', fields: ['primary_owner', 'remark'] },
   ],
@@ -146,14 +153,11 @@ const FIELD_LABELS: Record<string, string> = {
   os_name: 'Operating System',
   rdp_file: 'RDP File',
   system_info: 'System information',
-  monitored_devices: 'Monitored devices',
-  monitoring: 'Monitored devices',
   lab_equipment_list: 'Assigned labs',
   current_capacity: 'Capacity used',
   setup_capacity: 'Capacity total',
   location_string: 'Location',
   location_info: 'Location details',
-  sys_info: 'System information',
   lab_audit: 'Last audited',
   license_skus: 'License SKUs',
   license_names: 'License names',
@@ -171,6 +175,7 @@ const FIELD_LABELS: Record<string, string> = {
   power_capacity_w: 'Power capacity (W)',
   power_reserved_w: 'Reserved power (W)',
   network_port_count: 'Network ports',
+  station_slot_name: 'Station slot',
   station_slot_id: 'Station slot ID',
   equipment_count: 'Assigned equipment',
   bench_group: 'Bench group',
@@ -532,10 +537,14 @@ export default function EquipmentDetailsModal({
 }: EquipmentDetailsModalProps) {
   const [mappingExpanded, setMappingExpanded] = useState(true);
   const [lifecycleModalOpen, setLifecycleModalOpen] = useState(false);
-  const { permissionGroups } = useAuthState();
-  const isAdmin = Boolean(
-    permissionGroups && (permissionGroups['admin'] || permissionGroups['lab-coordinator']),
-  );
+  // antd overlays opened from inside this sheet (modals, drawers, dropdowns, tooltips) must be mounted
+  // inside the sheet's DOM (so Radix's focus and pointer trap allows interacting with them) but outside
+  // overflow:hidden labels, table cells, and the scrolling body so popups are never clipped.
+  const overlayHost = useRef<HTMLDivElement>(null);
+  const getPopupContainer = useCallback((trigger?: HTMLElement) => (
+    overlayHost.current ?? trigger?.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body
+  ), []);
+  const canManageLabOperations = usePermission('lab_operations.manage');
 
   const isEquipment = ['computing', 'display', 'debugging', 'networking', 'power', 'accessory', 'sample', 'furniture', 'instrument', 'laboratory', 'mechanical', 'other'].includes(equipmentType);
   const selectedId = Number(selectedRecord?.id);
@@ -573,25 +582,61 @@ export default function EquipmentDetailsModal({
     : null;
   const carrierId = Number(carrierDevice?.id);
   const mappingQuery = useGetBenchMappingQuery(recordId, {
-    skip: !open || isEquipment || !Number.isFinite(recordId),
+    skip: !open || normalizedSpaceType !== 'bench' || !Number.isFinite(recordId),
   });
-  const equipmentMappingQuery = useGetEquipmentMappingQuery(recordId, { skip: !open || !isEquipment || !Number.isFinite(recordId) });
+  const stationMappingQuery = useGetStationMappingQuery(recordId, {
+    skip: !open || normalizedSpaceType !== 'station' || !Number.isFinite(recordId),
+  });
+  const roomMappingQuery = useGetRoomMappingQuery(recordId, {
+    skip: !open || normalizedSpaceType !== 'room' || !Number.isFinite(recordId),
+  });
+  const equipmentMappingQuery = useGetEquipmentMappingQuery(
+    summaryType === 'license' ? carrierId : recordId,
+    {
+      skip:
+        !open ||
+        (summaryType === 'license'
+          ? !Number.isFinite(carrierId) || carrierId <= 0
+          : !isEquipment || !Number.isFinite(recordId)),
+    },
+  );
 
   const connectedMappingRows = useMemo(() => {
-    const allRows = isEquipment
-      ? equipmentMappingQuery.currentData ?? []
-      : mappingQuery.currentData ? [mappingQuery.currentData] : [];
     if (!open || !Number.isFinite(recordId)) return [];
-
+    if (normalizedSpaceType === 'station') {
+      return stationMappingQuery.currentData ?? [];
+    }
+    if (normalizedSpaceType === 'bench') {
+      return mappingQuery.currentData ? [mappingQuery.currentData] : [];
+    }
     if (summaryType === 'license') {
       if (!carrierId) return [];
-      return allRows.filter((r: ResourceMappingRow) => r.equipment.some((e) => e.id === carrierId));
+      return (equipmentMappingQuery.currentData ?? []).filter((r: ResourceMappingRow) =>
+        r.equipment.some((e) => e.id === carrierId),
+      );
     }
-    if (summaryType === 'bench' || summaryType === 'lab_info') {
-      return allRows.filter((r: ResourceMappingRow) => r.bench.id === recordId);
-    }
-    return allRows.filter((r: ResourceMappingRow) => r.equipment.some((e) => e.id === recordId));
-  }, [mappingQuery.currentData, equipmentMappingQuery.currentData, isEquipment, open, recordId, summaryType, carrierId]);
+    return (equipmentMappingQuery.currentData ?? []).filter((r: ResourceMappingRow) =>
+      r.equipment.some((e) => e.id === recordId),
+    );
+  }, [
+    mappingQuery.currentData,
+    stationMappingQuery.currentData,
+    equipmentMappingQuery.currentData,
+    normalizedSpaceType,
+    open,
+    recordId,
+    summaryType,
+    carrierId,
+  ]);
+
+  const spaceConnectedLoading =
+    normalizedSpaceType === 'bench'
+      ? mappingQuery.isFetching
+      : normalizedSpaceType === 'station'
+        ? stationMappingQuery.isFetching
+        : normalizedSpaceType === 'room'
+          ? roomMappingQuery.isFetching
+          : false;
 
   if (!record) return null;
 
@@ -642,7 +687,7 @@ export default function EquipmentDetailsModal({
       { title: 'Ownership & location', fields: ['owner', 'department', 'group', 'storage_room', 'technical_user'] },
       { title: 'Lifecycle & acquisition', fields: ['status', 'acquisition_price', 'warranty_end_date', 'replacement_date'] },
       { title: 'Licenses & audit', fields: ['licenses', 'lab_audit'] },
-      { title: 'Computing & telemetry', fields: ['hostname', 'ip_address', 'mac_address', 'os_name', 'rdp_file', 'disk_usage', 'system_info', 'sys_info', 'monitored_devices', 'monitoring', 'activity'] },
+      { title: 'Computing & telemetry', fields: ['hostname', 'ip_address', 'mac_address', 'os_name', 'rdp_file', 'disk_usage', 'system_info', 'activity'] },
       { title: 'Notes & record history', fields: ['information', 'details', 'remark', 'created_at', 'updated_at'] },
     ];
     const usedKeys = new Set(groups.flatMap((group) => group.fields));
@@ -658,12 +703,18 @@ export default function EquipmentDetailsModal({
 
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <SheetContent className={presentation.sheet}>
+      <SheetContent
+        className={presentation.sheet}
+        onEscapeKeyDown={(event) => {
+          // Escape inside a nested antd modal or drawer closes that overlay only, not the whole sheet.
+          if ((event.target as Element | null)?.closest?.('.ant-modal-wrap, .ant-drawer')) event.preventDefault();
+        }}
+      >
         <header className="tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-6 tw:py-5 tw:pr-16">
           <SheetTitle className="tw:m-0 tw:text-base tw:font-semibold">{isEquipment ? 'Equipment details' : `${displayType} summary`}</SheetTitle>
           <SheetDescription className="tw:mt-1 tw:text-xs tw:text-muted-foreground">{name}{sku && name !== sku ? ` · ${sku}` : ''}</SheetDescription>
           <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2">
-          {isAdmin && normalizedSpaceType && (
+          {canManageLabOperations && normalizedSpaceType && (
             <UiButton variant="outline" size="sm" onClick={() => setLifecycleModalOpen(true)}><Settings2 />Change lifecycle</UiButton>
           )}
           {onEdit && (
@@ -671,7 +722,7 @@ export default function EquipmentDetailsModal({
           )}
           </div>
         </header>
-        <ConfigProvider getPopupContainer={(trigger) => trigger?.parentElement ?? document.body}>
+        <ConfigProvider getPopupContainer={getPopupContainer}>
         <div className="tw:min-h-0 tw:flex-1 tw:overflow-y-auto tw:bg-background tw:p-6">
       {!normalizedSpaceType && !isEquipment && (
         <div className={styles.detailsHero}>
@@ -729,6 +780,9 @@ export default function EquipmentDetailsModal({
                     spaceKind={normalizedSpaceType}
                     record={record}
                     connectedRows={connectedMappingRows}
+                    roomStations={normalizedSpaceType === 'room' ? roomMappingQuery.currentData : undefined}
+                    connectedLoading={spaceConnectedLoading}
+                    onNavigate={onClose}
                   />
                 ),
               },
@@ -740,10 +794,16 @@ export default function EquipmentDetailsModal({
                     resourceType={normalizedSpaceType}
                     resourceId={recordId}
                     resourceName={name}
-                    isAdminOrCoordinator={isAdmin}
                   />
                 ),
               },
+              ...(canManageLabOperations && Number.isFinite(recordId)
+                ? [{
+                    key: 'telemetry',
+                    label: 'Telemetry',
+                    children: <TargetTelemetryPanel type={normalizedSpaceType} id={recordId} name={name} />,
+                  }]
+                : []),
             ]}
           />
         ) : isEquipment ? (
@@ -754,16 +814,12 @@ export default function EquipmentDetailsModal({
               </div>
             )}
             {detailQuery.isError && (
-              <Alert
-                type="warning"
-                showIcon
+              <InlineAlert
+                variant="warning"
                 style={{ marginBottom: 12 }}
-                message="Full details could not be loaded. Showing table record."
-                action={
-                  <Button size="small" onClick={() => detailQuery.refetch()}>
-                    Retry
-                  </Button>
-                }
+                title="Full equipment details could not be loaded"
+                description="Showing the summary from the table record."
+                onRetry={() => void detailQuery.refetch()}
               />
             )}
             <EquipmentCompactSummary
@@ -776,20 +832,27 @@ export default function EquipmentDetailsModal({
               onRetryMapping={() => void equipmentMappingQuery.refetch()}
             />
             {equipmentType !== 'computing' && Number.isFinite(recordId) && (
-              <EquipmentHardwareIds equipmentId={recordId} canEdit={isAdmin} />
+              <EquipmentHardwareIds equipmentId={recordId} canEdit={canManageLabOperations} />
             )}
           </>
         ) : (
           <>
             {isEquipment && detailQuery.isFetching && <div className={presentation.feedback}><Spin size="small" /> Loading full equipment details</div>}
-            {isEquipment && detailQuery.isError && <Alert type="warning" showIcon title="Full details could not be loaded. Showing the table record." action={<Button size="small" onClick={() => detailQuery.refetch()}>Retry</Button>} />}
+            {isEquipment && detailQuery.isError && (
+              <InlineAlert
+                variant="warning"
+                title="Full equipment details could not be loaded"
+                description="Showing the summary from the table record."
+                onRetry={() => void detailQuery.refetch()}
+              />
+            )}
             {isEquipment && <section className={styles.detailsSection}>
                     <div className={styles.sectionHeading}>
                 <div className={presentation.sectionTitle}><AppstoreOutlined /><h3>Equipment relationships</h3></div>
                 <span>{connectedMappingRows.length} {connectedMappingRows.length === 1 ? 'assignment' : 'assignments'}</span>
               </div>
               {equipmentMappingQuery.isFetching ? <div className={presentation.feedback}><Spin size="small" /> Loading mapping</div> : equipmentMappingQuery.isError ?
-                <Alert type="warning" title="Equipment mapping could not be loaded" action={<Button size="small" onClick={() => equipmentMappingQuery.refetch()}>Retry</Button>} /> : connectedMappingRows.length === 0 ?
+                <InlineAlert variant="warning" title="Equipment mapping could not be loaded" onRetry={() => void equipmentMappingQuery.refetch()} /> : connectedMappingRows.length === 0 ?
                 <div className={presentation.emptyMapping}>No bench assignment for this equipment.</div> : (
                   <div className={presentation.connectedGraph} role="region" aria-label="Connected equipment relationship graph">
                     <p className={presentation.graphHint}>Room → Station / Bench → Equipment → Licenses. The selected equipment is highlighted.</p>
@@ -859,6 +922,7 @@ export default function EquipmentDetailsModal({
 
         </div>
         </ConfigProvider>
+        <div ref={overlayHost} />
       {normalizedSpaceType && (
         <ChangeLifecycleModal
           open={lifecycleModalOpen}

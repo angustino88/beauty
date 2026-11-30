@@ -1,6 +1,7 @@
 import {
   useCreateStationMutation,
   useDeleteStationMutation,
+  useForceDeleteStationMutation,
   useUpdateStationMutation,
   useUpdateStationImageMutation,
   useDeleteStationImageMutation,
@@ -9,11 +10,14 @@ import {
   notifyEquipmentCreated,
   notifyEquipmentError,
   useEquipmentCrudActions,
+  type GuardedForceDeleteResult,
 } from "@/features/lab-equipment/shared";
-import { message } from "antd";
+import { parseFormApiError } from "@/features/lab-equipment/shared/utils/formApiError";
+import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { useAppDispatch } from "@/app/store";
 import { generatedApi, useLabsStationsSlotsCreateByStationIdMutation } from "@/shared/api/generated/api";
-import { parseFormApiError } from "@/features/lab-equipment/shared/utils/formApiError";
+import { STATION_DETAILS, detailPayload } from "../../shared/resourceForm";
+import { nullableNumber, ownershipPayload } from '../../../../shared/utils/resourceReferences.ts';
 import type { IStationPayload } from "../types";
 
 const toCount = (value: unknown): number | null => {
@@ -22,15 +26,14 @@ const toCount = (value: unknown): number | null => {
   return Number.isInteger(n) && n >= 0 ? n : null;
 };
 
-const errorText = (err: unknown): string => {
-  const parsed = parseFormApiError(err);
-  return parsed?.message || parsed?.nonFieldErrors[0] || Object.values(parsed?.fieldErrors ?? {})[0]?.[0] || "unknown error";
-};
+const errorText = (err: unknown): string =>
+  getApiErrorMessage(err, "The bench slots could not be created.");
 
 export function useStationForm() {
   const [createStation, { isLoading: creating }] = useCreateStationMutation();
   const [updateStation, { isLoading: updating }] = useUpdateStationMutation();
   const [deleteStation, { isLoading: deleting }] = useDeleteStationMutation();
+  const [forceDeleteStation, { isLoading: forceDeleting }] = useForceDeleteStationMutation();
   const [updateStationImage] = useUpdateStationImageMutation();
   const [deleteStationImage] = useDeleteStationImageMutation();
   const [createSlot] = useLabsStationsSlotsCreateByStationIdMutation();
@@ -62,7 +65,9 @@ export function useStationForm() {
         await createSlot({ stationId, stationSlotCreate: { position_index: position, slot_code: code } }).unwrap();
       }
     } catch (err) {
-      message.warning(`Station saved, but its bench slots were not created: ${errorText(err)}.`);
+      notify.warning("Station saved, but bench slots were not created", {
+        description: errorText(err),
+      });
     }
   };
 
@@ -71,19 +76,51 @@ export function useStationForm() {
     deleteMutation: deleteStation,
     updateImageMutation: updateStationImage,
     deleteImageMutation: deleteStationImage,
-    mapStatusBody: (values) => values as unknown as IStationPayload,
     labels: { entityName: "Station", entityNameLower: "station", errorPrefix: "station" },
   });
 
+  const forceDeleteById = async (
+    id: number,
+    reason: string,
+    item?: { sku?: string | null; name?: string | null },
+  ): Promise<GuardedForceDeleteResult> => {
+    try {
+      const result = await forceDeleteStation({ id, reason, confirm: true }).unwrap();
+      const label = item?.sku || item?.name || `Station #${id}`;
+      const parts: string[] = [];
+      if (result?.released?.benches) {
+        parts.push(`detached ${result.released.benches} bench${result.released.benches === 1 ? "" : "es"}`);
+      }
+      if (result?.released?.equipment) {
+        parts.push(`cleared ${result.released.equipment} resting equipment placement${result.released.equipment === 1 ? "" : "s"}`);
+      }
+      notify.success(
+        parts.length > 0 ? `Force-deleted ${label} (${parts.join(", ")}).` : `Force-deleted ${label}.`,
+      );
+      return { ok: true };
+    } catch (err) {
+      const parsed = parseFormApiError(err);
+      const errMsg =
+        parsed?.message ||
+        parsed?.nonFieldErrors[0] ||
+        Object.values(parsed?.fieldErrors ?? {})[0]?.[0] ||
+        "Failed to force-delete station.";
+      return { ok: false, error: errMsg };
+    }
+  };
+
   const createFromValues = async (values: Record<string, unknown>, imageFile?: File | null) => {
     const payload: IStationPayload = {
+      ...ownershipPayload(values),
+      ...detailPayload(STATION_DETAILS, values),
+      type_id: nullableNumber(values.type_id),
       sku: typeof values.sku === "string" ? values.sku : undefined,
       name: typeof values.name === "string" ? values.name : undefined,
       room_id: values.room_id ? Number(values.room_id) : null,
       slot_id: values.slot_id ? Number(values.slot_id) : null,
-      power_capacity_w: values.power_capacity_w ? Number(values.power_capacity_w) : null,
+      power_capacity_w: nullableNumber(values.power_capacity_w),
       max_load_kg: values.max_load_kg ? Number(values.max_load_kg) : null,
-      network_port_capacity: values.network_port_capacity ? Number(values.network_port_capacity) : null,
+      network_port_capacity: nullableNumber(values.network_port_capacity),
       bench_capacity: toCount(values.bench_capacity),
       height_mm: values.height_mm ? Number(values.height_mm) : null,
       width_mm: values.width_mm ? Number(values.width_mm) : null,
@@ -106,9 +143,11 @@ export function useStationForm() {
   return {
     createFromValues,
     syncSlots,
+    forceDeleteById,
     ...actions,
     creating,
     updating,
     deleting,
+    forceDeleting,
   };
 }

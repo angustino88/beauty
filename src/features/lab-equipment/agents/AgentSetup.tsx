@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Radio, Select } from 'antd';
+import { Button, Radio, Select } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { AppleOutlined, LinuxOutlined, WindowsOutlined } from '@ant-design/icons';
 import type { AgentIdentityRead } from '@/shared/api/generated/api';
 import { CodeBlock } from './CodeBlock';
@@ -11,6 +12,7 @@ import {
   type SetupOs,
 } from './agentModel';
 import styles from './ComputingAgent.module.css';
+import { getApiBaseUrl, isRouterMode } from '@/shared/lib/backendTarget';
 
 /** The clear grant, held only in memory for the dialog session that issued it. */
 export interface IssuedGrant {
@@ -51,7 +53,12 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
   const [ttl, setTtl] = useState(15);
   const [showStub, setShowStub] = useState(false);
 
-  const serverUrl = agentServerUrl({ override: env('VITE_AGENT_URL'), isDev: import.meta.env.DEV, apiUrl: env('VITE_API_URL') });
+  const serverUrl = agentServerUrl({
+    override: env('VITE_AGENT_URL'),
+    isDev: import.meta.env.DEV,
+    apiUrl: env('VITE_API_URL'),
+    routedUrl: isRouterMode() ? getApiBaseUrl() : undefined,
+  });
   const sections = useMemo(() => setupScript({
     os,
     arch,
@@ -95,12 +102,11 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
       </div>
 
       {!serverUrl && (
-        <Alert
-          type="warning"
-          showIcon
+        <InlineAlert
+          variant="warning"
           style={{ marginBottom: 12 }}
-          message="The agent server URL is not configured"
-          description="Replace <server-url> with the public Nginx or Router address lab computers use, or set VITE_AGENT_URL for this web app."
+          title="Agent server URL is not configured"
+          description="Replace <server-url> with the public address lab computers use, or configure the agent URL in your environment."
         />
       )}
 
@@ -118,7 +124,12 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
         ) : (
           <div className={styles.generate}>
             {mode === 'recover' && (
-              <Alert type="warning" showIcon message="The current agent stops working until this computer enrolls again." style={{ marginBottom: 12 }} />
+              <InlineAlert
+                variant="warning"
+                compact
+                title="The current agent stops working until this computer enrolls again."
+                style={{ marginBottom: 12 }}
+              />
             )}
             <p className={styles.stepText}>
               {mode === 'setup'
@@ -147,7 +158,7 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
           <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setShowStub((value) => !value)}>
             {showStub ? 'Hide development stub' : 'Testing without the real agent? Use the development stub'}
           </Button>
-          {showStub && <CodeBlock section={stubScript({ serverUrl: serverUrl ?? env('VITE_API_URL') ?? window.location.origin, agentUid: agent.agent_uid, grant: grant.grant })} secret={grant.grant} />}
+          {showStub && <CodeBlock section={stubScript({ serverUrl: serverUrl ?? (getApiBaseUrl() || window.location.origin), agentUid: agent.agent_uid, grant: grant.grant })} secret={grant.grant} />}
         </div>
       )}
     </div>

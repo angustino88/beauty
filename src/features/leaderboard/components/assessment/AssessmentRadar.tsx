@@ -1,7 +1,7 @@
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { ChartLegend, useChartTheme } from '@/shared/charts';
 import type { AssessmentKpiResult } from '../../types';
-import { pct, radarData, type OrientedKpi } from '../../utils/assessmentChart';
+import { formatKpi, radarData, type OrientedKpi } from '../../utils/assessmentChart';
 import styles from './Assessment.module.css';
 
 function RadarTooltip({ active, payload, hasPrevious }: { active?: boolean; payload?: Array<{ payload?: OrientedKpi }>; hasPrevious: boolean }) {
@@ -10,9 +10,9 @@ function RadarTooltip({ active, payload, hasPrevious }: { active?: boolean; payl
   return (
     <div className={styles.chartTooltip}>
       <div className={styles.chartTooltipTitle}>{row.label}</div>
-      <div><span>This period</span><strong>{pct(row.raw)}</strong></div>
-      {hasPrevious && <div><span>Previous period</span><strong>{pct(row.rawPrevious)}</strong></div>}
-      <div><span>Target</span><strong>{row.isHigherBetter ? '≥' : '≤'} {pct(row.rawTarget)}</strong></div>
+      <div><span>This period</span><strong>{formatKpi(row.raw, row.unit)}</strong></div>
+      {hasPrevious && <div><span>Previous period</span><strong>{formatKpi(row.rawPrevious, row.unit)}</strong></div>}
+      <div><span>Target</span><strong>{row.isHigherBetter ? '≥' : '≤'} {formatKpi(row.rawTarget, row.unit)}</strong></div>
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function AssessmentRadar({ kpis }: { kpis: AssessmentKpiResult[] }) {
           </RadarChart>
         </ResponsiveContainer>
       </div>
-      <figcaption className={styles.chartNote}>Further out is better. Lower-is-better KPIs are shown inverted.</figcaption>
+      <figcaption className={styles.chartNote}>Further out is better. Lower-is-better KPIs are shown inverted; hours as progress to their target.</figcaption>
     </figure>
   );
 }

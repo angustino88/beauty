@@ -1,126 +1,387 @@
 import { useMemo, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TablePaginationConfig } from 'antd/es/table';
-import { Card, Col, Row, Segmented, Table, Typography, message } from 'antd';
-import { ExportOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons';
+import { Button, Card, Col, Grid, Row, Segmented, Select, Table, Typography } from 'antd';
+import {
+  AlertOutlined,
+  ClearOutlined,
+  ClockCircleOutlined,
+  ExportOutlined,
+  InboxOutlined,
+  MessageOutlined,
+  PlusOutlined,
+  StarOutlined,
+  TeamOutlined,
+  UndoOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { TooltipButton } from '@/components/layout/TooltipButton';
-import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { fetchSupportTicketsForExport, useGetSupportTicketsQuery } from '../api';
-import { exportLabSupportExcel } from '../utils/export';
-import type { SupportTicket } from '../types';
-import { buildSupportTicketColumns } from '../components/LabSupport.columns';
-import { CreateSupportTicketModal } from '../components/CreateSupportTicketModal';
+import { useAuthState } from '@/features/auth/hooks/useAuthState';
+import { useCan } from '@/features/auth/hooks/useCan';
+import { useSupportTicketsStatsRetrieveQuery } from '@/shared/api/generated/api';
+import { getApiErrorMessage, InlineAlert, notify } from '@/shared/notifications';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import {
+  fetchSupportTicketsForExport,
+  useGetSupportCategoriesQuery,
+  useGetSupportPrioritiesQuery,
+  useGetSupportTicketsQuery,
+} from '../api';
+import { CreateSupportTicketModal } from '../components/CreateSupportTicketModal';
+import FeedbackSupportModal from '../components/FeedbackSupportModal';
+import { buildSupportTicketColumns } from '../components/LabSupport.columns';
+import styles from '../components/SupportTickets.module.css';
+import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
+import type { SupportTicket, SupportTicketQueryParams } from '../types';
+import { exportLabSupportExcel } from '../utils/export';
+
+type OwnershipScope = 'all' | 'mine' | 'unassigned' | 'requested_by_me';
+
+const lifecycleOptions = [
+  { label: 'All tickets', value: 'all' },
+  { label: 'Open', value: 'open' },
+  { label: 'In Progress', value: 'active' },
+  { label: 'Waiting', value: 'waiting' },
+  { label: 'Resolved & Closed', value: 'done' },
+];
+
+const validTicketTypes = new Set<string>(TICKET_TYPE_OPTIONS.map((option) => option.value));
+
+function positiveInteger(value: string | null) {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
 
 export default function SupportTickets() {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [searchInput, setSearchInput] = useState('');
+  const navigate = useNavigate();
+  const compact = !Grid.useBreakpoint().md;
+  const { id: currentUserId } = useAuthState();
+  const can = useCan();
+  const canManage = can('support.handle') || can('support.administer');
+
+  const [params, setParams] = useSearchParams();
+  const { search: queueSearch } = useLocation();
   const [exportLoading, setExportLoading] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>();
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+  const page = positiveInteger(params.get('page')) ?? 1;
+  const size = Number(params.get('page_size'));
+  const pageSize = [5, 10, 25, 50].includes(size) ? size : 10;
+  const searchInput = params.get('q') ?? '';
+  const state = params.get('state');
+  const systemStateFilter = state && ['open', 'active', 'waiting', 'done'].includes(state) ? state : undefined;
+  const rawType = params.get('type');
+  const ticketTypeFilter = rawType && validTicketTypes.has(rawType) ? rawType : undefined;
+  const priorityIdFilter = positiveInteger(params.get('priority'));
+  const categoryIdFilter = positiveInteger(params.get('category'));
+  const owner = params.get('owner');
+  const ownershipScope: OwnershipScope =
+    owner === 'unassigned' || owner === 'mine' || owner === 'requested_by_me' ? owner : 'all';
 
-  const debouncedSearch = useDebouncedValue(searchInput, 500);
+  function updateQueue(changes: Record<string, string | number | undefined>) {
+    const next = new URLSearchParams(params);
+    next.delete('page');
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === undefined || value === '') next.delete(key);
+      else next.set(key, String(value));
+    }
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
 
-  const queryParams = useMemo(
-    () => ({
-      page,
-      page_size: pageSize,
-      search: debouncedSearch || undefined,
-      status: statusFilter,
-    }),
-    [page, pageSize, debouncedSearch, statusFilter],
+  const { data: categoriesData } = useGetSupportCategoriesQuery({});
+  const { data: prioritiesData } = useGetSupportPrioritiesQuery({});
+  const { data: statsData, refetch: refetchStats } = useSupportTicketsStatsRetrieveQuery(
+    {},
+    { skip: !canManage },
   );
 
-  const { data, isFetching, refetch } = useGetSupportTicketsQuery(queryParams);
+  const queryParams = useMemo<SupportTicketQueryParams>(() => {
+    const params: SupportTicketQueryParams = {
+      page,
+      page_size: pageSize,
+      search: searchInput || undefined,
+      system_state: systemStateFilter,
+      ticket_type: ticketTypeFilter,
+      priority_id: priorityIdFilter,
+      category_id: categoryIdFilter,
+    };
+    if (ownershipScope === 'mine' && currentUserId) {
+      params.assignee_id = currentUserId;
+    } else if (ownershipScope === 'unassigned') {
+      params.unassigned = true;
+    } else if (ownershipScope === 'requested_by_me' && currentUserId) {
+      params.requester_id = currentUserId;
+    }
+    return params;
+  }, [
+    page,
+    pageSize,
+    searchInput,
+    systemStateFilter,
+    ticketTypeFilter,
+    priorityIdFilter,
+    categoryIdFilter,
+    ownershipScope,
+    currentUserId,
+  ]);
 
-  const rows = data?.tickets ?? data?.issues ?? [];
+  const { data, isError, isFetching, refetch } = useGetSupportTicketsQuery(queryParams);
+
+  const rows = data?.tickets ?? [];
   const total = data?.total ?? data?.count ?? 0;
-  const columns = useMemo(() => buildSupportTicketColumns(), []);
+  const stats = statsData?.data;
+  const columns = useMemo(() => buildSupportTicketColumns(queueSearch, compact), [queueSearch, compact]);
+
+  const hasActiveFilters = Boolean(
+    searchInput ||
+      systemStateFilter ||
+      ticketTypeFilter ||
+      priorityIdFilter !== undefined ||
+      categoryIdFilter !== undefined ||
+      ownershipScope !== 'all',
+  );
+
+  const clearFilters = () => {
+    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, owner: undefined });
+  };
+
+  const handleRefresh = () => {
+    void refetch();
+    if (canManage) void refetchStats();
+  };
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
     const nextPage = pagination.current ?? 1;
     const nextPageSize = pagination.pageSize ?? 10;
-    if (nextPageSize !== pageSize) {
-      setPage(1);
-      setPageSize(nextPageSize);
-      return;
-    }
-    setPage(nextPage);
-  };
-
-  const handleSearch = (value: string) => {
-    setSearchInput(value);
-    setPage(1);
+    updateQueue({
+      page: nextPageSize === pageSize && nextPage > 1 ? nextPage : undefined,
+      page_size: nextPageSize === 10 ? undefined : nextPageSize,
+    });
   };
 
   const handleExport = async () => {
     try {
       setExportLoading(true);
       const fullData = await fetchSupportTicketsForExport({
+        ...queryParams,
         page: 1,
         page_size: Math.min(total || pageSize, 100),
-        search: debouncedSearch || undefined,
-        status: statusFilter,
       });
-      const allTickets = [...(fullData.tickets ?? fullData.issues ?? [])];
+      const allTickets = [...fullData.tickets];
       let nextPage = 2;
       while (allTickets.length < fullData.total) {
         const nextData = await fetchSupportTicketsForExport({
+          ...queryParams,
           page: nextPage,
           page_size: fullData.page_size || 100,
-          search: debouncedSearch || undefined,
-          status: statusFilter,
         });
         if (nextData.tickets.length === 0) break;
         allTickets.push(...nextData.tickets);
         nextPage += 1;
       }
       await exportLabSupportExcel(allTickets, 'Support Tickets');
+      notify.success('Support tickets exported', {
+        description: `Exported ${allTickets.length} ${allTickets.length === 1 ? 'ticket' : 'tickets'} to Excel.`,
+      });
     } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Unknown export error';
-      void message.error(`Export failed: ${detail}`);
+      notify.error('Unable to export support tickets', {
+        description: getApiErrorMessage(error, 'Please try again.'),
+      });
     } finally {
       setExportLoading(false);
     }
   };
 
+  const priorityOptions = useMemo(
+    () => (prioritiesData?.data ?? []).map((p) => ({ value: p.id, label: p.name })),
+    [prioritiesData],
+  );
+
+  const categoryOptions = useMemo(
+    () => (categoriesData?.data ?? []).map((c) => ({ value: c.id, label: c.name })),
+    [categoriesData],
+  );
+
   return (
     <div className={tableStyles.registerPage}>
-      <PageHeader title="Support tickets" />
+      <PageHeader
+        title="Support tickets"
+        controls={<Button icon={<ClockCircleOutlined />} onClick={() => navigate('/support-tickets/work-logs')}>Work logs</Button>}
+      />
+
+      {canManage && stats && (
+        <div className={styles.queueStatsGrid} role="region" aria-label="Support queue metrics">
+          <div className={styles.statCard}>
+            <div className={styles.statCopy}>
+              <span className={styles.statLabel}>Unresolved tickets</span>
+              <span className={styles.statValue}>{stats.open_total}</span>
+              <span className={styles.statSubtext}>{stats.created} created · {stats.resolved} resolved in {stats.window_days} days</span>
+            </div>
+            <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><InboxOutlined /></span>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statCopy}>
+              <span className={styles.statLabel}>Unassigned</span>
+              <span className={styles.statValue}>{stats.unassigned}</span>
+              <span className={styles.statSubtext}>Unresolved tickets without an owner</span>
+            </div>
+            <span className={`${styles.statIconBox} ${styles.toneWarning}`} aria-hidden="true"><UserSwitchOutlined /></span>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statCopy}>
+              <span className={styles.statLabel}>Assigned to me</span>
+              <span className={styles.statValue}>{stats.mine_open}</span>
+              <span className={styles.statSubtext}>My unresolved tickets</span>
+            </div>
+            <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
+          </div>
+
+          <div className={styles.statCard}>
+            <div className={styles.statCopy}>
+              <span className={styles.statLabel}>Resolution overdue</span>
+              <span className={styles.statValue}>{stats.sla?.overdue_resolution ?? 0}</span>
+              <span className={styles.statSubtext}>
+                {stats.sla?.paused ?? 0} paused · {stats.sla?.resolution_breached ?? 0} resolution breached
+              </span>
+            </div>
+            <span
+              className={`${styles.statIconBox} ${
+                (stats.sla?.overdue_resolution ?? 0) > 0 ? styles.toneDanger : styles.toneNeutral
+              }`}
+              aria-hidden="true"
+            >
+              <AlertOutlined />
+            </span>
+          </div>
+
+          {stats.csat_responses > 0 && (
+            <div className={styles.statCard}>
+              <div className={styles.statCopy}>
+                <span className={styles.statLabel}>Satisfaction (CSAT)</span>
+                <span className={styles.statValue}>
+                  {stats.csat_average !== null ? `${stats.csat_average.toFixed(1)} / 5` : '–'}
+                </span>
+                <span className={styles.statSubtext}>
+                  {stats.csat_responses} {stats.csat_responses === 1 ? 'rating' : 'ratings'} in {stats.window_days} days
+                </span>
+              </div>
+              <span className={`${styles.statIconBox} ${styles.toneSuccess}`} aria-hidden="true">
+                <StarOutlined />
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       <Card className={`${tableStyles.tableCard} ${tableStyles.registerCard}`}>
         <div className={tableStyles.registerHeading}>
           <div>
-            <Typography.Title level={4} style={{ margin: 0 }}>Your support queue</Typography.Title>
-            <Typography.Text type="secondary">Track requests, ownership, and recent updates in one place.</Typography.Text>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              Your support queue
+            </Typography.Title>
+            <Typography.Text type="secondary" role="status">
+              {isError ? 'Queue unavailable' : isFetching ? 'Loading tickets…' : `${total} ${total === 1 ? 'ticket' : 'tickets'}${hasActiveFilters ? ' matching filters' : ''}`}
+            </Typography.Text>
           </div>
-          <Segmented
-            aria-label="Filter tickets by status"
-            value={statusFilter ?? 'all'}
-            onChange={(value) => {
-              setStatusFilter(value === 'all' ? undefined : String(value));
-              setPage(1);
-            }}
-            options={[
-              { label: 'All tickets', value: 'all' },
-              { label: 'Open', value: 'open' },
-              { label: 'In progress', value: 'in_progress' },
-              { label: 'Resolved', value: 'resolved' },
-            ]}
-          />
+          {compact ? (
+            <Select
+              aria-label="Filter tickets by lifecycle state"
+              value={systemStateFilter ?? 'all'}
+              options={lifecycleOptions}
+              onChange={(value) => updateQueue({ state: value === 'all' ? undefined : value })}
+              style={{ width: '100%' }}
+            />
+          ) : (
+            <Segmented
+              aria-label="Filter tickets by lifecycle state"
+              value={systemStateFilter ?? 'all'}
+              onChange={(value) => updateQueue({ state: value === 'all' ? undefined : String(value) })}
+              options={lifecycleOptions}
+            />
+          )}
         </div>
+
         <Row className={tableStyles.toolbar}>
           <Col flex="auto">
-            <FullTextSearch
-              className={tableStyles.search}
-              value={searchInput}
-              onSearch={handleSearch}
-              placeholder="Search tickets by key, subject, requester…"
-            />
+            <div className={styles.filterRow}>
+              <FullTextSearch
+                className={tableStyles.search}
+                value={searchInput}
+                onSearch={(value) => updateQueue({ q: value.trim() })}
+                placeholder="Search tickets by key, subject, description…"
+              />
+              <Select<OwnershipScope>
+                aria-label="Filter by ownership"
+                value={ownershipScope}
+                onChange={(val) => {
+                  updateQueue({ owner: val === 'all' ? undefined : val });
+                }}
+                style={{ width: 165 }}
+                options={[
+                  { value: 'all', label: 'All ownership' },
+                  ...(currentUserId
+                    ? [
+                        { value: 'mine' as const, label: 'Assigned to me' },
+                        { value: 'requested_by_me' as const, label: 'Requested by me' },
+                      ]
+                    : []),
+                  { value: 'unassigned', label: 'Unassigned only' },
+                ]}
+              />
+              <Select<string>
+                aria-label="Filter by type"
+                placeholder="All types"
+                allowClear
+                value={ticketTypeFilter}
+                onChange={(val) => {
+                  updateQueue({ type: val });
+                }}
+                style={{ width: 155 }}
+                options={TICKET_TYPE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              />
+              <Select<number>
+                aria-label="Filter by priority"
+                placeholder="All priorities"
+                allowClear
+                value={priorityIdFilter}
+                onChange={(val) => {
+                  updateQueue({ priority: val });
+                }}
+                style={{ width: 145 }}
+                options={priorityOptions}
+              />
+              <Select<number>
+                aria-label="Filter by category"
+                placeholder="All categories"
+                allowClear
+                value={categoryIdFilter}
+                onChange={(val) => {
+                  updateQueue({ category: val });
+                }}
+                style={{ width: 160 }}
+                options={categoryOptions}
+              />
+              {hasActiveFilters && (
+                <Button
+                  size="small"
+                  icon={<ClearOutlined />}
+                  onClick={clearFilters}
+                  style={{ height: 30 }}
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
           </Col>
-          <Col flex="auto" className={tableStyles.actions}>
-            <TooltipButton responsive tooltip="Reload tickets" icon={<UndoOutlined />} onClick={() => refetch()}>
+          <Col flex="none" className={tableStyles.actions}>
+            <TooltipButton
+              responsive
+              tooltip="Reload tickets"
+              icon={<UndoOutlined />}
+              onClick={handleRefresh}
+            >
               Refresh
             </TooltipButton>
             <TooltipButton
@@ -136,48 +397,77 @@ export default function SupportTickets() {
             </TooltipButton>
             <TooltipButton
               responsive
+              tooltip="Share feedback, report a bug, or request a feature"
+              icon={<MessageOutlined />}
+              onClick={() => setIsFeedbackModalOpen(true)}
+            >
+              Feedback
+            </TooltipButton>
+            <TooltipButton
               tooltip="Open a support ticket"
               type="primary"
               icon={<PlusOutlined />}
               onClick={() => setIsCreateModalOpen(true)}
             >
-              New Ticket
+              New ticket
             </TooltipButton>
           </Col>
         </Row>
 
-        <Table<SupportTicket>
+        {isError && <InlineAlert variant="error" title="Unable to load the support queue" onRetry={() => void refetch()} />}
+        {(!isError || rows.length > 0) && <Table<SupportTicket>
           className={tableStyles.table}
           columns={columns}
           tableLayout="auto"
           dataSource={rows}
           rowKey={(record) => String(record.id ?? record.key)}
-          loading={{ spinning: isFetching, description: 'Loading...' }}
-          locale={{ emptyText: searchInput || statusFilter
-            ? 'No tickets match these filters. Try a broader search or clear the status filter.'
-            : 'No support tickets yet. Create a ticket to get help from the lab support team.' }}
+          loading={{ spinning: isFetching, description: 'Loading tickets...' }}
+          locale={{
+            emptyText: hasActiveFilters
+              ? 'No tickets match these filters. Try a broader search or reset the filters.'
+              : 'No support tickets yet. Create a ticket to get help from the lab support team.',
+          }}
           onChange={handleTableChange}
+          onRow={(record) => ({
+            style: { cursor: record.key ? 'pointer' : undefined },
+            onClick: (event) => {
+              const target = event.target as HTMLElement | null;
+              if (target?.closest('a, button, input, .ant-select')) return;
+              if (record.key) {
+                navigate(`/support-tickets/${encodeURIComponent(record.key)}`, { state: { queueSearch } });
+              }
+            },
+          })}
           sticky={{ offsetHeader: 60 }}
           pagination={{
             total,
             pageSizeOptions: [5, 10, 25, 50],
             pageSize,
-            showQuickJumper: true,
-            showSizeChanger: true,
+            showQuickJumper: !compact,
+            showSizeChanger: !compact,
             defaultPageSize: 10,
             current: page,
             showTotal: (count, range) => `${range[0]}–${range[1]} of ${count} tickets`,
           }}
-          scroll={{ x: 1200 }}
-        />
+          scroll={compact ? undefined : { x: 1200 }}
+        />}
       </Card>
 
       <CreateSupportTicketModal
         open={isCreateModalOpen}
         onCancel={() => setIsCreateModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(key) => {
           setIsCreateModalOpen(false);
-          void refetch();
+          handleRefresh();
+          navigate(`/support-tickets/${encodeURIComponent(key)}`, { state: { queueSearch } });
+        }}
+      />
+
+      <FeedbackSupportModal
+        open={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+        onCreated={() => {
+          handleRefresh();
         }}
       />
     </div>

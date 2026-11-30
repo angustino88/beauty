@@ -1,18 +1,22 @@
+import { useVisualModelField } from "@/features/interactive-dashboard/models/useVisualModelField";
 import { useLabsBenchTypesOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsStationsSlotsRetrieveByStationIdQuery } from "@/shared/api/generated/api";
 import { WorkbookImportButton } from "@/features/data-import";
 import { useGetUsersQuery } from "@/features/lab-equipment/shared";
 import { toResourceOption } from "@/components/inputs/ResourceOption";
 import { useCallback, useMemo, useState } from "react";
-import { useSelector } from "react-redux";
 import { skipToken } from "@reduxjs/toolkit/query";
-import type { RootState } from "@/app/store";
 import {
   EquipmentPageLayout,
   EquipmentFormModal,
+  GuardedDeleteModal,
   createActionsRenderer,
   printDeviceLabel,
+  type GuardedDeleteInitialMode,
 } from "@/features/lab-equipment/shared";
 import type { FieldConfig } from "@/features/lab-equipment/shared";
+import { BENCH_DETAILS, detailPayload, editableDetails, singleFilterId } from "../../shared/resourceForm";
+import { changedReference, ownershipFormValues, ownershipPayload } from '../../../../shared/utils/resourceReferences.ts';
+import { referenceOptions, useOwnershipFields } from "@/features/lab-equipment/shared/hooks/useOwnershipFields";
 import type { IBench, IBenchPayload } from "../types";
 import SpaceOverview from "../../shared/SpaceOverview";
 import { useGetBenchGroupsQuery, useGetBenchFiltersQuery } from "../api";
@@ -20,25 +24,36 @@ import { useBenchTable } from "../hooks/useBenchTable";
 import { useBenchForm } from "../hooks/useBenchForm";
 import { buildBenchColumns } from "../columns/benchColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
-
-const isAdminGroupMap = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
+import { EquipmentAssignmentModal } from "@/features/spaces/mapping/components/modals/EquipmentAssignmentModal";
+import { buildStationSlotOptions, getStationSlotsHint } from "../../shared/slotOptions";
 
 export default function BenchPage() {
-  const permissionGroups = useSelector((state: RootState) => state.me.permissionGroups);
-  const isAdmin =
-    isAdminGroupMap(permissionGroups) && ("admin" in permissionGroups || "lab-coordinator" in permissionGroups);
+  const canManageLabOperations = usePermission("lab_operations.manage");
 
   const table = useBenchTable();
   const form = useBenchForm();
+  const filteredParentId = singleFilterId(table.filters.location);
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingBench, setEditingBench] = useState<IBench | null>(null);
+  const visualModel = useVisualModelField("benches", editingBench?.id ?? null);
+  const [deleteModal, setDeleteModal] = useState<{ item: IBench; mode: GuardedDeleteInitialMode } | null>(null);
+  const [managingBench, setManagingBench] = useState<IBench | null>(null);
+
+  const ownership = useOwnershipFields(createModalOpen || editingBench !== null, editingBench);
+
+  const { data: managingMappingRow, refetch: refetchManagingMapping } = useGetBenchMappingQuery(
+    managingBench ? managingBench.id : skipToken,
+  );
 
   const { data: benchGroups } = useGetBenchGroupsQuery();
   const { data: facets } = useGetBenchFiltersQuery();
 
-  const { data: stationOptionsData } = useLabsStationsOptionsRetrieveQuery({});
+  const { data: stationOptionsData } = useLabsStationsOptionsRetrieveQuery({
+    includeIds: filteredParentId ? [filteredParentId] : undefined,
+  });
   const stationOptions = useMemo(
     () => (stationOptionsData?.data ?? []).map((station) => toResourceOption(station)),
     [stationOptionsData],
@@ -46,35 +61,23 @@ export default function BenchPage() {
 
   // The slot list follows the station chosen in whichever form is open.
   const [formStationId, setFormStationId] = useState<number | null>(null);
-  const { data: slotsData, isFetching: slotsLoading, isSuccess: slotsLoaded } = useLabsStationsSlotsRetrieveByStationIdQuery(
+  const { currentData: slotsData, isFetching: slotsLoading, isSuccess: slotsLoaded } = useLabsStationsSlotsRetrieveByStationIdQuery(
     formStationId == null ? skipToken : { stationId: formStationId, pageSize: 100 },
-    // Slots are created from the Stations page at any time; never trust an older cached list.
-    { refetchOnMountOrArgChange: true },
   );
-  const slotOptions = useMemo(
-    () => (slotsData?.data ?? [])
-      .filter((slot) => slot.is_active !== false)
-      .map((slot) => toResourceOption({ id: slot.id, sku: slot.slot_code, name: slot.label })),
-    [slotsData],
+  const editingStationId = editingBench ? (editingBench.setup_location_id ?? editingBench.station?.id ?? null) : null;
+  const currentSlotId = editingBench && formStationId === editingStationId ? (editingBench.station_slot_id ?? null) : null;
+  const currentSlotLabel = editingBench && formStationId === editingStationId ? (editingBench.station_slot_name ?? null) : null;
+  const { classified: classifiedSlots, options: slotOptions } = useMemo(
+    () => buildStationSlotOptions(slotsData?.data ?? [], { currentSlotId, currentSlotLabel }),
+    [slotsData, currentSlotId, currentSlotLabel],
   );
-  // Why the slot list is empty, in words the user can act on.
-  const slotsHint = formStationId == null || !slotsLoaded
-    ? undefined
-    : (slotsData?.data ?? []).length === 0
-      ? "This station has no bench slots yet. Edit the station, set its Bench Capacity and save: slots S1, S2, … are created."
-      : slotOptions.length === 0
-        ? "All slots of this station are out of service."
-        : undefined;
-  const handleFormValues = useCallback((values: Record<string, unknown>) => {
+  const slotsHint = getStationSlotsHint(formStationId != null, slotsLoaded, slotsData?.data ?? [], classifiedSlots);
+  const handleFormValues = (values: Record<string, unknown>) => {
+    ownership.setDepartmentId(values.department_id);
     setFormStationId(values.setup_location_id == null || values.setup_location_id === '' ? null : Number(values.setup_location_id));
-  }, []);
+  };
 
-  const groupOptions = useMemo(() => {
-    return (benchGroups ?? []).map((g) => ({
-      label: g.name,
-      value: g.id,
-    }));
-  }, [benchGroups]);
+  const groupOptions = referenceOptions(benchGroups, editingBench?.bench_group);
 
   const facetFilters = useCallback((keys: string[], fallback?: Array<{ text: string; value: string }>) =>
     facetToAntdFilters(getFacetOptions(facets, ...keys))?.map(({ text, value }) => ({
@@ -93,15 +96,24 @@ export default function BenchPage() {
   const locationFilters = useMemo(() => facetFilters(['setup_location', 'setup_location_id', 'location', 'room'], stationFallback), [facetFilters, stationFallback]);
   const ownerFilters = useMemo(() => facetFilters(['owner', 'owner_id', 'primary_owner'], ownerFallback), [facetFilters, ownerFallback]);
 
-  const formFields: FieldConfig[] = useMemo(
-    () => [
+  const [benchTypeSearch, setBenchTypeSearch] = useState('');
+  const formBenchTypes = useLabsBenchTypesOptionsRetrieveQuery({
+    q: benchTypeSearch.trim() || undefined,
+    includeIds: editingBench?.bench_type ? [editingBench.bench_type.id] : undefined,
+  }, { skip: !createModalOpen && !editingBench });
+  const formFields: FieldConfig[] = [
       // The SKU identifies the bench and cannot change after creation (the API refuses a changed SKU).
       { name: "sku", label: "SKU", type: "text", required: true, disabledInEdit: true },
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "bench_group_id", label: "Bench Group", type: "select", options: groupOptions },
-      { name: "setup_location_id", label: "Station", type: "select", options: stationOptions },
+      { name: "type_id", section: "Classification", apiField: "type", label: "Bench Type", type: "select", essential: true,
+        options: referenceOptions(formBenchTypes.currentData?.data, editingBench?.bench_type),
+        onSearch: setBenchTypeSearch, loading: formBenchTypes.isFetching },
+      { name: "bench_group_id", section: "Classification", apiField: "bench_group", label: "Bench Group", type: "select", options: groupOptions },
+      ...ownership.fields,
+      { name: "setup_location_id", section: "Location", essential: true, label: "Station", type: "select", options: stationOptions },
       {
-        name: "station_slot_id",
+        name: "station_slot_id", section: "Location",
+        apiField: "station_slot",
         label: "Station Slot",
         type: "select",
         dependsOn: ["setup_location_id"],
@@ -111,29 +123,57 @@ export default function BenchPage() {
         searchHint: slotsHint,
         help: slotsHint && !slotsLoading ? slotsHint : undefined,
       },
-      { name: "remark", label: "Remark", type: "textarea" },
-      { name: "image", label: "Image", type: "image" as const },
-    ],
-    [groupOptions, stationOptions, slotOptions, formStationId, slotsLoading, slotsHint],
-  );
+      ...editableDetails(BENCH_DETAILS),
+      { name: "remark", section: "Notes", label: "Remark", type: "textarea" },
+      { name: "image", label: "Image", type: "image" },
+  ];
 
   const actionsRenderer = createActionsRenderer<IBench>({
-    isAdmin,
+    canManageLabOperations,
     onEdit: (id) => setEditingBench(table.rows.find((bench) => bench.id === id) ?? null),
-    deleting: form.deleting,
-    onDelete: form.deleteById,
+    deleting: form.deleting || form.forceDeleting,
+    onDelete: (_id, record) => setDeleteModal({ item: record, mode: 'standard' }),
     onPrint: (item) => printDeviceLabel({ sku: item.sku, name: item.name }),
   });
 
   const columns = buildBenchColumns({
-    isAdmin,
+    canManageLabOperations,
     activeFilters: table.filters,
     groupFilters,
     typeFilters,
     locationFilters,
     ownerFilters,
     actionsRenderer,
+    onManageEquipment: (bench) => setManagingBench(bench),
   });
+
+  const fallbackMappingRow = useMemo(() => {
+    if (!managingBench) return null;
+    return {
+      id: managingBench.id,
+      bench: {
+        id: managingBench.id,
+        sku: managingBench.sku,
+        name: managingBench.name,
+        setup_location_id: managingBench.setup_location_id ?? null,
+        station_slot_id: managingBench.station_slot_id ?? null,
+      },
+      station: managingBench.station ?? null,
+      station_slot: null,
+      room: managingBench.room ?? null,
+      room_slot: null,
+      equipment: [],
+      licenses: [],
+      status: {
+        state: "needs_equipment" as const,
+        is_fully_mapped: false,
+        has_room: Boolean(managingBench.room),
+        has_station: Boolean(managingBench.station),
+        equipment_count: managingBench.equipment_count ?? 0,
+        license_count: 0,
+      },
+    };
+  }, [managingBench]);
 
   return (
     <>
@@ -160,7 +200,7 @@ export default function BenchPage() {
         onSearchChange={table.setSearch}
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
-        showCreate={isAdmin}
+        showCreate={canManageLabOperations}
         createLabel="New Bench"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1600}
@@ -168,36 +208,49 @@ export default function BenchPage() {
       />
 
       <EquipmentFormModal
+        professionalForm
         open={createModalOpen}
         mode="create"
         title="New Bench"
+        initialValues={{ setup_location_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
         onSubmit={async (values, imageFile) => {
           await form.createFromValues(values, imageFile);
           setCreateModalOpen(false);
+          setFormStationId(null);
           void table.refetch();
         }}
-        onCancel={() => setCreateModalOpen(false)}
+        onCancel={() => {
+          setCreateModalOpen(false);
+          setFormStationId(null);
+        }}
         loading={form.creating}
       />
       <EquipmentFormModal
+        professionalForm
         open={editingBench !== null}
         mode="edit"
         title="Edit Bench"
-        fields={formFields}
+        fields={visualModel.field ? [...formFields, visualModel.field] : formFields}
         onValuesChange={handleFormValues}
         initialValues={editingBench ? {
           ...editingBench,
+          ...ownershipFormValues(editingBench),
           bench_group_id: editingBench.bench_group?.id,
+          type_id: editingBench.bench_type?.id,
           setup_location_id: editingBench.setup_location_id ?? editingBench.station?.id,
           station_slot_id: editingBench.station_slot_id,
+          visual_model_id: visualModel.value,
         } : undefined}
         onSubmit={async (values, imageFile) => {
           if (!editingBench) return;
           const payload: IBenchPayload = {
+            ...ownershipPayload(values, editingBench),
+            ...detailPayload(BENCH_DETAILS, values, { ...editingBench }),
             name: String(values.name ?? ''),
-            bench_group_id: values.bench_group_id == null ? null : Number(values.bench_group_id),
+            bench_group_id: changedReference(values.bench_group_id, editingBench.bench_group?.id),
+            type_id: changedReference(values.type_id, editingBench.bench_type?.id),
             remark: values.remark == null ? (editingBench.remark ?? "") : String(values.remark),
           };
           const nextStation = values.setup_location_id == null ? null : Number(values.setup_location_id);
@@ -209,13 +262,46 @@ export default function BenchPage() {
             payload.station_slot_id = nextSlot;
           }
           await form.updateInline(editingBench.id, payload);
+          await visualModel.save(editingBench.id, values.visual_model_id);
           if (imageFile) await form.updateImage(editingBench.id, imageFile);
           else if (imageFile === null) await form.removeImage(editingBench.id);
           setEditingBench(null);
+          setFormStationId(null);
           void table.refetch();
         }}
-        onCancel={() => setEditingBench(null)}
+        onCancel={() => {
+          setEditingBench(null);
+          setFormStationId(null);
+        }}
         loading={form.updating}
+      />
+
+      <GuardedDeleteModal
+        key={deleteModal ? `${deleteModal.item.id}-${deleteModal.mode}` : 'closed'}
+        open={deleteModal !== null}
+        resourceKind="bench"
+        item={deleteModal?.item ?? null}
+        initialMode={deleteModal?.mode ?? 'standard'}
+        deleting={form.deleting}
+        forceDeleting={form.forceDeleting}
+        onCancel={() => setDeleteModal(null)}
+        onConfirm={(id) => form.tryDeleteById(id, deleteModal?.item)}
+        onForceDelete={(id, reason) => form.forceDeleteById(id, reason, deleteModal?.item)}
+        onManageEquipment={
+          canManageLabOperations && deleteModal
+            ? () => setManagingBench(deleteModal.item)
+            : undefined
+        }
+      />
+
+      <EquipmentAssignmentModal
+        open={managingBench !== null}
+        row={managingMappingRow ?? fallbackMappingRow}
+        onClose={() => setManagingBench(null)}
+        onSuccess={() => {
+          void refetchManagingMapping();
+          void table.refetch();
+        }}
       />
     </>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography, message } from 'antd';
+import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from 'antd';
+import { confirmAction, notify } from '@/shared/notifications';
 import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -7,6 +8,7 @@ import type { EnrollmentGrantRead } from '@/shared/api/generated/api';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { userLabel } from '@/shared/utils/userRef';
 import { useAppDispatch } from '@/app/store';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import {
   agentApi,
   agentErrorMessage,
@@ -49,11 +51,11 @@ interface ActivityItem { key: string; at: string; tone: AgentTone; text: ReactNo
  * activity); the setup view walks through Download, Configure and Verify while the footer reports
  * progress live. Render with `key={computer?.id}` so the in-memory grant is forgotten on close.
  */
-export function ComputingAgentDialog({ computer, canManage, onClose }: {
+export function ComputingAgentDialog({ computer, onClose }: {
   computer: AgentComputer | null;
-  canManage: boolean;
   onClose: () => void;
 }) {
+  const canManageAgents = usePermission('agent.manage');
   const open = computer !== null;
   const [issued, setIssued] = useState<IssuedGrant | null>(null);
   const [view, setView] = useState<'auto' | 'info' | 'setup'>('auto');
@@ -76,7 +78,7 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
   const grant = issued && live && issued.agentUid === live.agent_uid ? issued : null;
   const remaining = useCountdown(grant?.expiresAt);
   const phase = setupPhase(live, { hasGrant: Boolean(grant), grantExpired: Boolean(grant) && remaining === 0 });
-  const resolvedView = view !== 'auto' ? view : state === 'active' || !canManage ? 'info' : 'setup';
+  const resolvedView = view !== 'auto' ? view : state === 'active' || !canManageAgents ? 'info' : 'setup';
   const settingUp = resolvedView === 'setup' && (phase === 'waiting' || phase === 'enrolled');
 
   // A second subscription polls quickly while a setup is in flight, so the footer advances on its
@@ -103,25 +105,32 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
       setRecovering(false);
       setView('setup');
     } catch (error) {
-      message.error(agentErrorMessage(error, 'Unable to issue an enrollment grant'));
+      notify.error('Unable to issue enrollment grant', {
+        description: agentErrorMessage(error, 'Please try again.'),
+      });
     }
   };
 
   const retire = (action: 'revoke' | 'decommission') => {
     if (!live) return;
-    Modal.confirm({
-      title: action === 'revoke' ? `Revoke the agent on ${computer?.sku ?? 'this computer'}?` : `Decommission the agent on ${computer?.sku ?? 'this computer'}?`,
-      content: action === 'revoke'
+    confirmAction({
+      title: action === 'revoke' ? `Revoke agent on ${computer?.sku ?? 'this computer'}?` : `Decommission agent on ${computer?.sku ?? 'this computer'}?`,
+      description: action === 'revoke'
         ? 'Its key stops working at the next request. Use this when the computer or its key may be compromised.'
         : 'Use this when the computer leaves service or the agent is uninstalled.',
-      okText: action === 'revoke' ? 'Revoke agent' : 'Decommission agent',
-      okButtonProps: { danger: true },
-      onOk: async () => {
+      confirmText: action === 'revoke' ? 'Revoke agent' : 'Decommission agent',
+      cancelText: 'Cancel',
+      variant: 'danger',
+      onConfirm: async () => {
         try {
           await retireAgent({ agentId: live.id, action }).unwrap();
-          message.success(action === 'revoke' ? 'Agent revoked' : 'Agent decommissioned');
+          notify.success(action === 'revoke' ? 'Agent revoked' : 'Agent decommissioned', {
+            code: computer?.sku || undefined,
+          });
         } catch (error) {
-          message.error(agentErrorMessage(error, `Unable to ${action} the agent`));
+          notify.error(`Unable to ${action} agent`, {
+            description: agentErrorMessage(error, 'Please try again.'),
+          });
         }
       },
     });
@@ -140,17 +149,20 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
           at: row.created_at,
           tone: 'info',
           text: <>Enrollment grant issued · expires <Ago value={row.expires_at} /></>,
-          action: canManage && live ? (
+          action: canManageAgents && live ? (
             <Popconfirm
               title="Revoke this grant?"
+              okText="Revoke"
               okButtonProps={{ danger: true }}
               onConfirm={async () => {
                 try {
                   await revokeGrant({ agentId: live.id, grantId: row.id }).unwrap();
                   setIssued(null);
-                  message.success('Grant revoked');
+                  notify.success('Enrollment grant revoked');
                 } catch (error) {
-                  message.error(agentErrorMessage(error, 'Unable to revoke the grant'));
+                  notify.error('Unable to revoke grant', {
+                    description: agentErrorMessage(error, 'Please try again.'),
+                  });
                 }
               }}
             >
@@ -167,7 +179,7 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
       text: <>Agent <span className={styles.mono}>{shortUid(row.agent_uid)}</span> {row.state.label.toLowerCase()}</>,
     }));
     return [...grants, ...previous].sort((a, b) => b.at.localeCompare(a.at));
-  }, [grantsQuery.data, agents, agent?.id, canManage, live, revokeGrant]);
+  }, [grantsQuery.data, agents, agent?.id, canManageAgents, live, revokeGrant]);
 
   const status = agentStatus(live);
   const title = computer?.sku || computer?.name || (computer ? `Computer #${computer.id}` : '');
@@ -204,7 +216,7 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
       {!live && !agentsQuery.isLoading && (
         <div className={styles.empty}>
           <p>No agent is installed on this computer.</p>
-          <span>{canManage ? 'Set one up to report health, sessions and booking check-ins.' : 'A lab coordinator can set one up.'}</span>
+          <span>{canManageAgents ? 'Set one up to report health, sessions and booking check-ins.' : 'A lab coordinator can set one up.'}</span>
         </div>
       )}
 
@@ -264,7 +276,7 @@ export function ComputingAgentDialog({ computer, canManage, onClose }: {
         </Button>
       )}
     </div>
-  ) : canManage ? (
+  ) : canManageAgents ? (
     <div className={styles.footer}>
       {live && state === 'active' ? (
         <Dropdown

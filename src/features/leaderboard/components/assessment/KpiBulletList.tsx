@@ -2,7 +2,7 @@ import { Tooltip } from 'antd';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
 import type { AssessmentKpiResult } from '../../types';
-import { attainment, pct } from '../../utils/assessmentChart';
+import { attainment, formatKpi } from '../../utils/assessmentChart';
 import styles from './Assessment.module.css';
 
 const STATUS_TONE: Record<string, StatusTone> = { met: 'success', near: 'warning', below: 'danger', not_applicable: 'neutral' };
@@ -11,13 +11,16 @@ function ChangeChip({ kpi }: { kpi: AssessmentKpiResult }) {
   if (kpi.value == null || kpi.previous_value == null) {
     return <span className={`${styles.change} ${styles.changeNone}`}>No prior data</span>;
   }
-  const delta = Math.round((kpi.value - kpi.previous_value) * 100);
+  const hours = kpi.unit === 'hours';
+  const delta = hours
+    ? Math.round((kpi.value - kpi.previous_value) * 10) / 10
+    : Math.round((kpi.value - kpi.previous_value) * 100);
   if (delta === 0) return <span className={`${styles.change} ${styles.changeFlat}`}>No change</span>;
   const improved = kpi.is_higher_better ? delta > 0 : delta < 0;
   return (
-    <Tooltip title={`Previous period ${pct(kpi.previous_value)}`}>
+    <Tooltip title={`Previous period ${formatKpi(kpi.previous_value, kpi.unit)}`}>
       <span className={`${styles.change} ${improved ? styles.changeUp : styles.changeDown}`}>
-        {delta > 0 ? '+' : '−'}{Math.abs(delta)} pts
+        {delta > 0 ? '+' : '−'}{Math.abs(delta)} {hours ? 'h' : 'pts'}
       </span>
     </Tooltip>
   );
@@ -38,13 +41,13 @@ export function KpiBulletList({ kpis }: { kpis: AssessmentKpiResult[] }) {
         <span role="columnheader">Status</span>
       </div>
       {kpis.map((kpi) => {
-        const progress = attainment(kpi.value, kpi.target, kpi.is_higher_better);
+        const progress = kpi.attainment ?? attainment(kpi.value, kpi.target, kpi.is_higher_better);
         const progressPct = progress == null ? null : Math.round(progress * 100);
         return (
           <div key={kpi.kpi.value} className={styles.scoreRow} role="row">
             <span className={styles.kpiCell} role="cell">
               <span className={styles.kpiName}>{kpi.kpi.label}</span>
-              <span className={styles.kpiTarget}>Target {kpi.is_higher_better ? '≥' : '≤'} {pct(kpi.target)}</span>
+              <span className={styles.kpiTarget}>Target {kpi.is_higher_better ? '≥' : '≤'} {formatKpi(kpi.target, kpi.unit)}</span>
             </span>
             <span className={styles.progressCell} role="cell">
               <Tooltip title={progressPct == null ? 'Not applicable this period' : `${progressPct}% of the way to target`}>
@@ -59,7 +62,7 @@ export function KpiBulletList({ kpis }: { kpis: AssessmentKpiResult[] }) {
               </Tooltip>
               <span className={styles.progressValue}>{progressPct == null ? '—' : `${progressPct}%`}</span>
             </span>
-            <span className={`${styles.resultCell} ${styles.alignEnd}`} role="cell">{pct(kpi.value)}</span>
+            <span className={`${styles.resultCell} ${styles.alignEnd}`} role="cell">{formatKpi(kpi.value, kpi.unit)}</span>
             <span className={styles.alignEnd} role="cell"><ChangeChip kpi={kpi} /></span>
             <span role="cell"><StatusBadge tone={STATUS_TONE[kpi.status.value] ?? 'neutral'} label={kpi.status.label} fit /></span>
           </div>

@@ -10,7 +10,9 @@ import {
   type SupportTicketsCreateApiResponse,
   type SupportTicketsRetrieveApiArg,
   type TicketAttachmentRead,
+  type UsersRetrieveApiResponse,
 } from '@/shared/api/generated/api';
+import { normalizeAvatarUrl } from '@/shared/utils/avatar';
 import type {
   SupportTicketListResponse,
   SupportTicketQueryParams,
@@ -26,8 +28,6 @@ export function useGetSupportTicketsQuery(params: SupportTicketQueryParams) {
     data: data ? mapSupportTicketsResponse(data) : undefined,
   };
 }
-
-export const useGetJiraIssuesQuery = useGetSupportTicketsQuery;
 
 export function useCreateSupportTicketMutation() {
   const [createTicket, mutationState] = useSupportTicketsCreateMutation();
@@ -81,12 +81,30 @@ const supportAttachmentApi = baseApi.injectEndpoints({
         },
       }),
     }),
+    removeSupportWatcher: build.mutation<unknown, { key: string; userId?: number }>({
+      query: ({ key, userId }) => ({
+        url: `/api/support/tickets/${encodeURIComponent(key)}/watchers`,
+        method: 'DELETE',
+        params: userId !== undefined ? { user_id: userId } : undefined,
+      }),
+    }),
+    getSupportUserAvatar: build.query<string | null, string>({
+      query: (username) => ({ url: '/api/users', params: { username } }),
+      transformResponse: (response: UsersRetrieveApiResponse, _meta, username) => {
+        const list = Array.isArray(response?.data) ? response.data : [];
+        const user = list.find((item) => item?.username === username);
+        return normalizeAvatarUrl(user?.avatar_url ?? null);
+      },
+      keepUnusedDataFor: 300,
+    }),
   }),
 });
 
 export const {
   useUploadSupportAttachmentMutation,
   useDownloadSupportAttachmentMutation,
+  useRemoveSupportWatcherMutation,
+  useGetSupportUserAvatarQuery,
 } = supportAttachmentApi;
 
 function saveBlob(blob: Blob, fileName: string) {
@@ -103,15 +121,12 @@ function saveBlob(blob: Blob, fileName: string) {
 }
 
 export const supportTicketApi = baseApi;
-export const labSupportApi = supportTicketApi;
 
 function toGeneratedTicketQuery(params: SupportTicketQueryParams): SupportTicketsRetrieveApiArg {
   return {
     q: params.search || params.q,
-    page: params.page ?? (typeof params.startAt === 'number' && params.maxResults
-      ? Math.floor(params.startAt / params.maxResults) + 1
-      : undefined),
-    pageSize: params.page_size ?? params.maxResults,
+    page: params.page,
+    pageSize: params.page_size,
     assigneeId: params.assignee_id,
     categoryId: params.category_id,
     createdAfter: params.created_after,
@@ -157,5 +172,3 @@ export async function fetchSupportTicketsForExport(
     request.unsubscribe();
   }
 }
-
-export const fetchJiraIssuesForExport = fetchSupportTicketsForExport;
