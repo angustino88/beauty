@@ -11,7 +11,7 @@ import { SeasonDecor } from './SeasonDecor';
 import styleCss from './layout.module.css';
 
 const { Header: AntHeader } = Layout;
-const GameWidget = lazy(() => import('@/features/game-widget/components/GameWidget'));
+const GameLauncher = lazy(() => import('@/features/games/GameLauncher'));
 const FeedbackSupportModal = lazy(() => import('@/features/lab-support/components/FeedbackSupportModal'));
 
 /**
@@ -74,7 +74,7 @@ const AppHeader = () => {
 
       {showGame && (
         <Suspense fallback={null}>
-          <GameWidget onClose={() => setShowGame(false)} />
+          <GameLauncher onClose={() => setShowGame(false)} />
         </Suspense>
       )}
 
