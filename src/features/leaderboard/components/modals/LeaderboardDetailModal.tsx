@@ -115,22 +115,17 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <PieChartOutlined />, title: 'Booking Utilization', value: toPercent(userRow.booking_utilization, 0) },
     { icon: <UnlockOutlined />, title: 'Release Rate', value: toPercent(userRow.early_release_rate, 0) },
     { icon: <FieldTimeOutlined />, title: 'Session Hours', value: toHours(userRow.session_hours) },
-    { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(userRow.total_bookings) },
-    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(userRow.no_show_bookings) },
-    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(userRow.total_sessions) },
     { icon: <ClockCircleOutlined />, title: 'Last Session', value: toDateTime(userRow.last_remote) },
-    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(userRow.active_usage_minutes) },
-    { icon: <RadarChartOutlined />, title: 'Active Time Ratio', value: toPercent(userRow.active_rate, 0) },
+    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(userRow.total_sessions) },
     { icon: <FieldTimeOutlined />, title: 'Average Session', value: minutesAsHours(userRow.avg_session_minutes) },
     { icon: <FieldTimeOutlined />, title: 'Longest Session', value: minutesAsHours(userRow.longest_session_minutes) },
-    { icon: <CalendarOutlined />, title: 'Slot Adherence', value: toPercent(userRow.slot_adherence, 0) },
-    { icon: <CalendarOutlined />, title: 'Unbooked Session Rate', value: toPercent(userRow.ad_hoc_rate, 0) },
-    { icon: <FieldTimeOutlined />, title: 'Unreleased Booked Time', value: minutesAsHours(userRow.idle_reserved_minutes) },
+    { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(userRow.total_bookings) },
+    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(userRow.no_show_bookings) },
     { icon: <ClockCircleOutlined />, title: 'After-Hours Usage', value: toPercent(userRow.extended_hours_rate, 0) },
     { icon: <DesktopOutlined />, title: 'Computers Used', value: toNumber(userRow.labs_accessed) },
   ], [userRow]);
 
-  // The ranking row already carries these figures; the profile endpoint adds only the top projects.
+  // The ranking row already carries these figures; the profile endpoint adds the top projects.
   const labMetrics = useMemo<MetricRowProps[]>(() => !labRow ? [] : [
     { icon: <SafetyCertificateOutlined />, title: 'Availability', value: toPercent(labRow.availability, 0) },
     { icon: <RadarChartOutlined />, title: 'Utilization', value: toPercent(labRow.utilization_rate, 0) },
@@ -138,18 +133,13 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <UnlockOutlined />, title: 'Unused Booking Rate', value: toPercent(labRow.reserved_unused_rate, 0) },
     { icon: <FieldTimeOutlined />, title: 'Session Hours', value: toHours(labRow.session_hours) },
     { icon: <FieldTimeOutlined />, title: 'Downtime', value: toHours(labRow.downtime_hours) },
-    { icon: <FieldTimeOutlined />, title: 'Available Hours', value: minutesAsHours(labRow.available_minutes) },
-    { icon: <FieldTimeOutlined />, title: 'Booked Hours', value: minutesAsHours(labRow.held_minutes) },
-    { icon: <FieldTimeOutlined />, title: 'Unused Booked Hours', value: minutesAsHours(labRow.reserved_unused_minutes) },
-    { icon: <UserOutlined />, title: 'Active Users', value: toNumber(labRow.active_users) },
-    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(labRow.total_sessions) },
     { icon: <ClockCircleOutlined />, title: 'Last Session', value: toDateTime(labRow.last_remote) },
+    { icon: <TeamOutlined />, title: 'Total Sessions', value: toNumber(labRow.total_sessions) },
+    { icon: <UserOutlined />, title: 'Active Users', value: toNumber(labRow.active_users) },
+    { icon: <CheckCircleOutlined />, title: 'Booking Attendance', value: toPercent(labRow.booking_attendance, 0) },
     { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(labRow.total_bookings) },
     { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(labRow.no_show_bookings) },
-    { icon: <CheckCircleOutlined />, title: 'Booking Attendance', value: toPercent(labRow.booking_attendance, 0) },
-    { icon: <PieChartOutlined />, title: 'Booking Utilization', value: toPercent(labRow.booking_utilization, 0) },
-    { icon: <UnlockOutlined />, title: 'Release Rate', value: toPercent(labRow.early_release_rate, 0) },
-    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(labRow.total_usage_minutes) },
+    { icon: <FieldTimeOutlined />, title: 'Available Hours', value: minutesAsHours(labRow.available_minutes) },
   ], [labRow]);
 
   // Holders of assessment.read_any (lab operators) see every assessment; a user sees their own. The API enforces the same rule.
@@ -169,6 +159,9 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const assessmentQuery = type === 'persona' ? userAssessment : benchAssessment;
 
   const metrics = type === 'persona' ? personaMetrics : labMetrics;
+  // The profile endpoint's projects, else the ranking row's (same source, names only).
+  const rowProjects = (type === 'persona' ? userRow?.top_projects : labRow?.top_projects) ?? [];
+  const shownProjects = topProjects.length > 0 ? topProjects : rowProjects;
 
   return (
     <Modal open={open} title={type === 'persona' ? 'Member Profile' : 'Bench Profile'}
@@ -229,17 +222,13 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
             <div className={styles.metricsGrid}>
               {metrics.map((m) => <MetricRow key={m.title} {...m} />)}
               {type === 'persona' && userRow && (
-                <div className={styles.metricsGridFull}>
-                  <AccessBreakdown
-                    office={userRow.office_session_rate}
-                    home={userRow.home_session_rate}
-                    unknown={userRow.unknown_location_rate}
-                  />
-                </div>
+                <AccessBreakdown
+                  office={userRow.office_session_rate}
+                  home={userRow.home_session_rate}
+                  unknown={userRow.unknown_location_rate}
+                />
               )}
-              {topProjects.length > 0 && (
-                <div className={styles.metricsGridFull}><TopProjectsBar data={topProjects} /></div>
-              )}
+              {shownProjects.length > 0 && <TopProjectsBar data={shownProjects} />}
             </div>
           )}
 
