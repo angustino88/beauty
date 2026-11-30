@@ -1,118 +1,66 @@
-import { Avatar, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { getAvatarUrl } from '@/shared/utils/avatar';
-import { toPercent } from '../../../formatters';
+import { toHours, toPercent } from '../../../formatters';
 import type { RankedPersonaItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';
+import { MemberCell, Metric, RankBadge, ScoreValue } from './KpiCells';
 
-const { Text } = Typography;
+type Row = RankedPersonaItem;
 
-function getInitials(name: string): string {
-  const clean = (name || '').trim();
-  if (!clean) return '?';
+const byNumber = (pick: (r: Row) => number | null | undefined) =>
+  (a: Row, b: Row) => (pick(a) ?? -1) - (pick(b) ?? -1);
 
-  return clean
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+/** A rate column: the percentage, right-aligned. */
+function rateColumn(key: keyof Row, label: string, hint: string, width = 116): ColumnsType<Row>[number] {
+  return {
+    title: <HeaderHint label={label} hint={hint} />,
+    dataIndex: key as string,
+    key: key as string,
+    width,
+    align: 'right',
+    sorter: byNumber((r) => r[key] as number | null),
+    render: (v: number | null) => <Metric value={toPercent(v, 0)} />,
+  };
 }
 
-export const personaColumns: ColumnsType<RankedPersonaItem> = [
+/** Columns of the Members board. */
+export const personaColumns: ColumnsType<Row> = [
   {
     title: 'Rank',
     dataIndex: 'rank',
     key: 'rank',
-    width: 70,
+    width: 72,
     align: 'center',
-    sorter: (a, b) => (a.rank ?? 0) - (b.rank ?? 0),
-    render: (rank: number) => <Text strong style={{ color: 'var(--lm-text-tertiary)' }}>#{rank}</Text>,
+    sorter: byNumber((r) => r.rank),
+    render: (rank: number) => <RankBadge rank={rank} />,
   },
   {
-    title: 'Avatar',
-    dataIndex: 'avatar',
-    key: 'avatar',
-    width: 60,
-    align: 'center',
-    render: (avatar: string | null, record) => {
-      const src = getAvatarUrl(avatar, record.username) ?? undefined;
-      return src
-        ? <Avatar size={36} src={src} />
-        : (
-          <Avatar
-            size={36}
-            style={{
-              background: 'linear-gradient(135deg, var(--lm-primary) 0%, var(--lm-primary) 100%)',
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            {getInitials(record.display_name || record.username)}
-          </Avatar>
-        );
-    },
-  },
-  {
-    title: 'Name',
+    title: 'Member',
     dataIndex: 'display_name',
     key: 'display_name',
-    sorter: (a, b) =>
-      (a.display_name || a.username || '').localeCompare(b.display_name || b.username || ''),
-    render: (_name: string, record) => <Text>{record.display_name || record.username}</Text>,
+    sorter: (a, b) => (a.display_name || a.username || '').localeCompare(b.display_name || b.username || ''),
+    render: (_: string, r) => <MemberCell name={r.display_name || r.username} username={r.username} avatar={r.avatar} />,
   },
   {
-    title: <HeaderHint label="RFO" hint="RFO rate (Remote from Office): sessions against two per weekday." />,
-    dataIndex: 'wfo_rate',
-    key: 'wfo_rate',
-    width: 80,
+    title: <HeaderHint label="Score" hint="KPI score 0–100: average attainment of Booking Attendance, Booking Utilization, Release Rate and Session Hours. Shown as — with fewer than 5 finished bookings in the period." />,
+    dataIndex: 'score',
+    key: 'score',
+    width: 84,
     align: 'center',
-    sorter: (a, b) => (a.wfo_rate ?? 0) - (b.wfo_rate ?? 0),
-    render: (v: number) => toPercent(v),
+    sorter: byNumber((r) => r.score),
+    render: (score: number | null) => <ScoreValue score={score} />,
   },
+  rateColumn('booking_attendance', 'Booking Attendance', 'Share of finished bookings used within the booked slot. Target 90%.'),
+  rateColumn('booking_utilization', 'Booking Utilization', 'Share of booked time used by sessions. Target 75%.'),
+  rateColumn('early_release_rate', 'Release Rate', 'Share of unused booked time returned to the calendar by completing the booking early. Target 80%.'),
   {
-    title: <HeaderHint label="RFH" hint="RFH rate (Remote from Home): 100% − RFO rate." />,
-    dataIndex: 'wfh_rate',
-    key: 'wfh_rate',
-    width: 80,
-    align: 'center',
-    sorter: (a, b) => (a.wfh_rate ?? 0) - (b.wfh_rate ?? 0),
-    render: (v: number) => toPercent(v),
+    title: <HeaderHint label="Session Hours" hint="Total time in remote sessions; overlapping sessions count once. Target: the lab target for the period (default: lab median)." />,
+    dataIndex: 'session_hours',
+    key: 'session_hours',
+    width: 116,
+    align: 'right',
+    sorter: byNumber((r) => r.session_hours),
+    render: (v: number) => <Metric value={toHours(v)} />,
   },
-  {
-    title: <HeaderHint label="Show-up Rate" hint="Show-up Rate: expected bookings with at least one session. A booking with no session is a no-show." />,
-    dataIndex: 'booking_compliance',
-    key: 'booking_compliance',
-    width: 110,
-    align: 'center',
-    sorter: (a, b) => (a.booking_compliance ?? -1) - (b.booking_compliance ?? -1),
-    render: (v: number | null) => toPercent(v),
-  },
-  {
-    title: <HeaderHint label="Booking Utilization" hint="Booking Utilization Rate: time covered by the booking's sessions (all sessions merged) inside the slot, against booked time." />,
-    dataIndex: 'booking_utilization',
-    key: 'booking_utilization',
-    width: 120,
-    align: 'center',
-    sorter: (a, b) => (a.booking_utilization ?? -1) - (b.booking_utilization ?? -1),
-    render: (v: number | null) => toPercent(v),
-  },
-  {
-    title: <HeaderHint label="Workday Utilization" hint="Workday Utilization Rate: active lab time against 8 hours per weekday." />,
-    dataIndex: 'usage_efficiency',
-    key: 'usage_efficiency',
-    width: 140,
-    align: 'center',
-    sorter: (a, b) => (a.usage_efficiency ?? 0) - (b.usage_efficiency ?? 0),
-    render: (v: number | undefined) => toPercent(v),
-  },
-  {
-    title: 'Points',
-    dataIndex: 'points',
-    key: 'points',
-    width: 90,
-    align: 'center',
-    sorter: (a, b) => (a.points ?? 0) - (b.points ?? 0),
-    render: (pts: number) => <Text strong style={{ color: 'var(--lm-primary)' }}>{pts}</Text>,
-  },
+  rateColumn('office_session_rate', 'Remote from Office', 'Share of sessions from a named office computer. Sessions of unknown origin make up the rest with Remote from Home. Not scored.', 132),
+  rateColumn('home_session_rate', 'Remote from Home', 'Share of sessions from home: the client computer name is an unresolved VPN address (10.x). Sessions of unknown origin make up the rest with Remote from Office. Not scored.', 132),
 ];

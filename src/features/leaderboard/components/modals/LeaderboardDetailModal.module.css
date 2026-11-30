@@ -82,10 +82,11 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 16px;
 }
 
 .metricsGridFull {
+  grid-column: 1 / -1;
 }
 
 .metricCard {
@@ -133,11 +134,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.points {
-  color: var(--lm-primary-fg);
-  font-weight: 700;
 }
 
 

@@ -1,0 +1,88 @@
+.metricValue {
+  color: var(--lm-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.score {
+  display: inline-block;
+  min-width: 44px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f3e5f5;
+  color: #6a1b9a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreNone {
+  display: inline-block;
+  min-width: 44px;
+  color: var(--lm-text-tertiary);
+  text-align: center;
+}
+
+.rank {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--lm-text-tertiary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank1 { background: #4a148c; color: #fff; box-shadow: 0 2px 8px rgba(74, 20, 140, 0.35); }
+.rank2 { background: #7b1fa2; color: #fff; }
+.rank3 { background: #ba68c8; color: #fff; }
+
+.member {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.memberAvatar {
+  flex: none;
+  background: #f3e5f5;
+  color: #6a1b9a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.memberText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.memberName {
+  color: var(--lm-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.memberSub {
+  color: var(--lm-text-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.benchIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f3e5f5;
+  color: #6a1b9a;
+  font-size: 16px;
+}

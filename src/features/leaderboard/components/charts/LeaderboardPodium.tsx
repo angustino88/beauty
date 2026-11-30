@@ -118,7 +118,7 @@ function PodiumSlot({ item, type }: { item: PodiumItem; type: 'persona' | 'lab' 
               fontWeight: 800,
               lineHeight: 1,
             }}>
-              {item.points.toLocaleString()}
+              {item.score ?? '—'}
             </Text>
           </div>
           <Text style={{
@@ -129,7 +129,7 @@ function PodiumSlot({ item, type }: { item: PodiumItem; type: 'persona' | 'lab' 
             textTransform: 'uppercase',
             display: 'block',
           }}>
-            points
+            score
           </Text>
         </div>
       </div>

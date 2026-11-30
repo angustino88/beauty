@@ -109,7 +109,7 @@ export default function Leaderboard() {
         items={[
           {
             key: 'persona',
-            label: 'Persona',
+            label: 'Members',
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!personaLoading && rankedPersona.length === 0 ? (
@@ -132,7 +132,7 @@ export default function Leaderboard() {
           },
           {
             key: 'lab',
-            label: 'Lab',
+            label: 'Benches',
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!labLoading && rankedLab.length === 0 ? (
