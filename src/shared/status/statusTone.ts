@@ -162,6 +162,11 @@ export function supportTicketPriorityTone(priority: unknown): StatusTone {
  * users already read at a glance: free = green, active (occupied) = red,
  * inactive = yellow, maintaining = blue, offline = grey. Whether a bench is
  * booked is a separate fact and is shown next to the status, not by its colour.
+ *
+ * Free, active, inactive and offline are what the computer's agent reports.
+ * `maintaining` is never reported by an agent: the backend derives it from a
+ * current in-maintenance Downtime window of the computer or its bench, so it
+ * always agrees with the Downtime tab and the `condition` badge.
  */
 const BENCH_ACTIVITY_TONES: Record<string, StatusTone> = {
   free: 'success',
@@ -178,7 +183,7 @@ export const BENCH_ACTIVITY_META: Record<string, { label: string; meaning: strin
   free: { label: 'Free', meaning: 'The computer is online and nobody is logged in.' },
   active: { label: 'Active', meaning: 'Someone is logged in and working.' },
   inactive: { label: 'Inactive', meaning: 'Someone is logged in but has been idle.' },
-  maintaining: { label: 'Maintenance', meaning: 'Being serviced; not for use.' },
+  maintaining: { label: 'Maintenance', meaning: 'In a scheduled maintenance window (Downtime); not for use.' },
   offline: { label: 'Offline', meaning: "The computer isn't reporting: switched off or its agent isn't running." },
   unknown: { label: 'Unknown', meaning: 'No computer on this bench has reported a status yet.' },
 };
