@@ -61,6 +61,6 @@ export const personaColumns: ColumnsType<Row> = [
     sorter: byNumber((r) => r.session_hours),
     render: (v: number) => <Metric value={toHours(v)} />,
   },
-  rateColumn('office_session_rate', 'Remote from Office', 'Share of sessions from an office network. Sessions of unknown origin make up the rest with Remote from Home. Not scored.', 132),
-  rateColumn('home_session_rate', 'Remote from Home', 'Share of sessions from home (VPN or internet). Sessions of unknown origin make up the rest with Remote from Office. Not scored.', 132),
+  rateColumn('office_session_rate', 'Remote from Office', 'Share of sessions from a named office computer. Sessions of unknown origin make up the rest with Remote from Home. Not scored.', 132),
+  rateColumn('home_session_rate', 'Remote from Home', 'Share of sessions from home: the client computer name is an unresolved VPN address (10.x). Sessions of unknown origin make up the rest with Remote from Office. Not scored.', 132),
 ];
