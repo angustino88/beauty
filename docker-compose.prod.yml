@@ -22,7 +22,8 @@ services:
         VITE_APP_URL: ${VITE_APP_URL:-}
         VITE_WS_URL_CHATBOT: ${VITE_WS_URL_CHATBOT:-}
         VITE_AGENT_URL: ${VITE_AGENT_URL:-}
-    image: labmango-frontend:${FRONTEND_VERSION:-latest}
+    # Local build: labmango-frontend:latest. CD sets FRONTEND_IMAGE/FRONTEND_VERSION to the ghcr.io image it pulls.
+    image: ${FRONTEND_IMAGE:-labmango-frontend}:${FRONTEND_VERSION:-latest}
     container_name: labmango_client_nginx
     ports:
       - "80:80"

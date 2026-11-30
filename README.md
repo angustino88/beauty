@@ -70,7 +70,7 @@ chosen backend is kept in localStorage (`labmango.routedBackend`) until sign-out
 ### Docker
 
 nginx serves the build and proxies the API on the same origin; `docker-compose.dev.yml` (ports 30002/3002) and
-`docker-compose.prod.yml` (80/443). Details: [docs/deployment.md](docs/deployment.md).
+`docker-compose.prod.yml` (80/443). Details: [docs/deployment.md](docs/deployment.md). CI/CD (GitHub Actions): [docs/ci-cd.md](docs/ci-cd.md).
 
 ## Available Scripts
 

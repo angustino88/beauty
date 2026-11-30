@@ -1,0 +1,125 @@
+# CD: build the production image, push it to GitHub Container Registry (ghcr.io), then deploy it over SSH
+# to the Docker host that runs docker-compose.prod.yml.
+#
+# Runs on a version tag (v1.2.3) or by hand from the Actions tab. VITE_* values are compiled into the bundle,
+# so the image is built with the values of the GitHub environment it deploys to.
+#
+# One-time setup: see docs/ci-cd.md.
+
+name: CD
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub environment to deploy to
+        type: choice
+        options: [production]
+        default: production
+
+concurrency:
+  group: cd-${{ inputs.environment || 'production' }}
+  cancel-in-progress: false # never cut a deploy off half way
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/labmango-frontend
+
+jobs:
+  image:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: tag
+        name: Image tag
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+            ${{ env.IMAGE }}:${{ inputs.environment || 'production' }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Environment variables (Settings > Environments > production > Variables). Not secrets: they end up
+          # in the public JavaScript bundle anyway.
+          build-args: |
+            VITE_API_MODE=${{ vars.VITE_API_MODE || 'direct' }}
+            VITE_API_URL=${{ vars.VITE_API_URL }}
+            VITE_ROUTER_URL=${{ vars.VITE_ROUTER_URL }}
+            VITE_CLIENT_ID=${{ vars.VITE_CLIENT_ID }}
+            VITE_TENANT_ID=${{ vars.VITE_TENANT_ID }}
+            VITE_REDIRECT_URI=${{ vars.VITE_REDIRECT_URI }}
+            VITE_APP_URL=${{ vars.VITE_APP_URL }}
+            VITE_WS_URL_CHATBOT=${{ vars.VITE_WS_URL_CHATBOT }}
+            VITE_AGENT_URL=${{ vars.VITE_AGENT_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to ${{ inputs.environment || 'production' }}
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read # the job's token is handed to the server for one `docker login`
+    environment:
+      name: ${{ inputs.environment || 'production' }}
+      url: ${{ vars.PUBLIC_URL }}
+    steps:
+      - name: Pull and restart on the server
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          FRONTEND_IMAGE: ${{ env.IMAGE }}
+          FRONTEND_VERSION: ${{ needs.image.outputs.tag }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          envs: FRONTEND_IMAGE,FRONTEND_VERSION,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -eu
+            cd "${{ vars.DEPLOY_PATH || '$HOME/labmango-frontend' }}"
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            export FRONTEND_IMAGE FRONTEND_VERSION
+            docker compose -f docker-compose.prod.yml pull nginx
+            docker compose -f docker-compose.prod.yml up -d --no-build nginx
+            docker logout ghcr.io
+            # wait for the container health check (/healthz) to report healthy
+            for i in $(seq 1 20); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' labmango_client_nginx)
+              [ "$status" = healthy ] && echo "healthy: $FRONTEND_IMAGE:$FRONTEND_VERSION" && exit 0
+              sleep 3
+            done
+            echo "container not healthy (last status: $status)"; docker logs --tail 50 labmango_client_nginx; exit 1
