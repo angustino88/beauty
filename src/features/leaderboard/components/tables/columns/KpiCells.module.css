@@ -87,6 +87,6 @@
   background: var(--lm-border-subtle);
 }
 
-.office { background: var(--lm-primary); }
-.home { background: var(--lm-success-solid); }
-.unknown { background: var(--lm-neutral-solid); }
+.office { background: #6a1b9a; }
+.home { background: #ba68c8; }
+.unknown { background: #e1bee7; }

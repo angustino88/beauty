@@ -121,6 +121,12 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <FieldTimeOutlined />, title: 'Longest Session', value: minutesAsHours(userRow.longest_session_minutes) },
     { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(userRow.total_bookings) },
     { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(userRow.no_show_bookings) },
+    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(userRow.active_usage_minutes) },
+    { icon: <RadarChartOutlined />, title: 'Active Time Ratio', value: toPercent(userRow.active_rate, 0) },
+    { icon: <CalendarOutlined />, title: 'Slot Adherence', value: toPercent(userRow.slot_adherence, 0) },
+    { icon: <CalendarOutlined />, title: 'Unbooked Session Rate', value: toPercent(userRow.ad_hoc_rate, 0) },
+    { icon: <UnlockOutlined />, title: 'Released Hours', value: toHours(userRow.released_hours) },
+    { icon: <FieldTimeOutlined />, title: 'Unreleased Booked Time', value: minutesAsHours(userRow.idle_reserved_minutes) },
     { icon: <ClockCircleOutlined />, title: 'After-Hours Usage', value: toPercent(userRow.extended_hours_rate, 0) },
     { icon: <DesktopOutlined />, title: 'Computers Used', value: toNumber(userRow.labs_accessed) },
   ], [userRow]);
@@ -140,6 +146,10 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <CalendarOutlined />, title: 'Total Bookings', value: toNumber(labRow.total_bookings) },
     { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(labRow.no_show_bookings) },
     { icon: <FieldTimeOutlined />, title: 'Available Hours', value: minutesAsHours(labRow.available_minutes) },
+    { icon: <FieldTimeOutlined />, title: 'Active Hours', value: minutesAsHours(labRow.total_usage_minutes) },
+    { icon: <PieChartOutlined />, title: 'Booking Utilization', value: toPercent(labRow.booking_utilization, 0) },
+    { icon: <UnlockOutlined />, title: 'Release Rate', value: toPercent(labRow.early_release_rate, 0) },
+    { icon: <FieldTimeOutlined />, title: 'Unreleased Booked Time', value: minutesAsHours(labRow.idle_reserved_minutes) },
   ], [labRow]);
 
   // Holders of assessment.read_any (lab operators) see every assessment; a user sees their own. The API enforces the same rule.

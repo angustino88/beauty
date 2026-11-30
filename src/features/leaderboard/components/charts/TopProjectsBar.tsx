@@ -6,12 +6,10 @@ interface TopProjectsBarProps {
   data?: TopProjectItem[];
 }
 
-// Theme-aware ramp: empty cells use the muted surface, then mix toward the chart violet.
-const HEAT_COLORS = [0, 16, 30, 46, 64, 82, 100].map((pct) => (pct === 0
-  ? 'var(--lm-surface-muted)'
-  : `color-mix(in srgb, var(--lm-primary) ${pct}%, var(--lm-surface-muted))`));
-const HEAT_TEXT = ['var(--lm-text-tertiary)', 'var(--lm-text-secondary)', 'var(--lm-text)', '#fff', '#fff', '#fff', '#fff'];
-const HEAT_BORDER = HEAT_COLORS.map((color, index) => (index === 0 ? 'var(--lm-border)' : color));
+// Deep-purple ramp of the original design: the most-used project is solid, the others are light tags.
+const HEAT_COLORS = ['var(--lm-surface)', '#ede7f6', '#d1c4e9', '#b39ddb', '#7e57c2', '#512da8', '#311b92'];
+const HEAT_TEXT = ['var(--lm-text-tertiary)', '#4527a0', '#4527a0', '#311b92', '#fff', '#fff', '#fff'];
+const HEAT_BORDER = ['var(--lm-border)', '#d1c4e9', '#b39ddb', '#9575cd', '#7e57c2', '#512da8', '#311b92'];
 
 function heatIndex(minutes: number, totalMinutes: number): number {
   if (minutes === 0 || totalMinutes === 0) return 0;

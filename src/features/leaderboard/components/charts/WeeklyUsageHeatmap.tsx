@@ -11,12 +11,10 @@ const WEEKDAY_LABELS: Record<number, string> = {
   1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun',
 };
 
-// Theme-aware ramp: empty cells use the muted surface, then mix toward the chart violet.
-const HEAT_COLORS = [0, 16, 30, 46, 64, 82, 100].map((pct) => (pct === 0
-  ? 'var(--lm-surface-muted)'
-  : `color-mix(in srgb, var(--lm-primary) ${pct}%, var(--lm-surface-muted))`));
-const HEAT_TEXT = ['var(--lm-text-tertiary)', 'var(--lm-text-secondary)', 'var(--lm-text)', '#fff', '#fff', '#fff', '#fff'];
-const HEAT_LABEL = ['var(--lm-text-disabled)', 'var(--lm-text-tertiary)', 'var(--lm-text-secondary)', 'rgba(255,255,255,0.82)', 'rgba(255,255,255,0.78)', 'rgba(255,255,255,0.75)', 'rgba(255,255,255,0.7)'];
+// Purple ramp of the original design: lavender for light use up to deep purple for the busiest day.
+const HEAT_COLORS = ['var(--lm-surface-subtle)', '#f3e5f5', '#e1bee7', '#ce93d8', '#ab47bc', '#7b1fa2', '#4a148c'];
+const HEAT_TEXT = ['var(--lm-text-tertiary)', '#7b1fa2', '#6a1b9a', '#4a148c', '#fff', '#fff', '#fff'];
+const HEAT_LABEL = ['var(--lm-text-tertiary)', '#ab47bc', '#8e24aa', '#6a1b9a', 'rgba(255,255,255,0.85)', 'rgba(255,255,255,0.8)', 'rgba(255,255,255,0.8)'];
 
 function heatIndex(hours: number, maxHours: number): number {
   if (hours === 0 || maxHours === 0) return 0;
