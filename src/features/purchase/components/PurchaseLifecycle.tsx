@@ -1,10 +1,11 @@
-import { CheckOutlined, EditOutlined, SendOutlined, InboxOutlined } from '@ant-design/icons';
+import { CheckOutlined, EditOutlined, SendOutlined, InboxOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import styles from './PurchaseDetail.module.css';
 
 const STAGES = [
-  { key: 'draft', title: 'Draft', description: 'Order preparation', icon: <EditOutlined /> },
-  { key: 'ordered', title: 'Ordered', description: 'Issued to supplier', icon: <SendOutlined /> },
-  { key: 'received', title: 'Received', description: 'Delivery confirmed', icon: <InboxOutlined /> },
+  { key: 'draft', title: 'Draft', description: 'Lab prepares the request', icon: <EditOutlined /> },
+  { key: 'submitted', title: 'Sent to company', description: 'Awaiting company procurement', icon: <SendOutlined /> },
+  { key: 'ordered', title: 'Ordered by company', description: 'Company PO issued to vendor', icon: <ShoppingCartOutlined /> },
+  { key: 'received', title: 'Received', description: 'Lab confirmed delivery', icon: <InboxOutlined /> },
 ];
 
 export function PurchaseLifecycle({ status }: { status: string }) {
@@ -16,7 +17,7 @@ export function PurchaseLifecycle({ status }: { status: string }) {
     <section className={styles.lifecycle} aria-label="Purchase order lifecycle">
       <div className={styles.lifecycleHeading}>
         <h3>Order lifecycle</h3>
-        <span>{cancelled ? 'Cancelled · progression stopped' : currentIndex === -1 ? 'Standard order workflow' : `Stage ${currentIndex + 1} of ${STAGES.length}`}</span>
+        <span>{cancelled ? 'Cancelled · progression stopped' : currentIndex === -1 ? 'Purchase request workflow' : `Stage ${currentIndex + 1} of ${STAGES.length}`}</span>
       </div>
       <ol className={`${styles.lifecycleTrack} ${cancelled ? styles.lifecycleStopped : ''}`}>
         {STAGES.map((stage, index) => {

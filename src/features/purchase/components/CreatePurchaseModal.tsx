@@ -14,13 +14,13 @@ interface CreatePurchaseModalProps {
 }
 
 interface FormValues {
-  supplier: string;
-  purchase_order_number?: string;
+  supplier?: string;
+  needed_by_date?: dayjs.Dayjs | null;
   purchase_date: dayjs.Dayjs;
   currency: string;
   total_amount?: number | null;
   notes?: string;
-  items?: { description: string; quantity: number; unit_price?: number | null; notes?: string }[];
+  items?: { description: string; purpose: string; quantity: number; unit_price?: number | null; notes?: string }[];
 }
 
 const CURRENCY_OPTIONS = [
@@ -38,8 +38,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: ICreatePurchasePayload = {
-        supplier: values.supplier.trim(),
-        purchase_order_number: values.purchase_order_number?.trim() || undefined,
+        supplier: values.supplier?.trim() || undefined,
+        needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
         purchase_date: values.purchase_date.format('YYYY-MM-DD'),
         currency: values.currency,
         // Price may be unknown at intake: 0.00 means "not yet known"; revise it once the invoice arrives.
@@ -47,6 +47,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
         notes: values.notes?.trim() || undefined,
         items: values.items?.map((item) => ({
           description: item.description.trim(),
+          purpose: item.purpose.trim(),
           quantity: item.quantity,
           unit_price: Number(item.unit_price ?? 0).toFixed(2),
           notes: item.notes?.trim() || undefined,
@@ -56,7 +57,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       const orderReference = payload.purchase_order_number || (created && typeof created === 'object' && 'id' in created ? `#${String(created.id)}` : undefined);
       notify.success('Purchase order created', {
         code: orderReference,
-        description: `Draft order saved for ${payload.supplier}.`,
+        description: 'Draft request saved. Print the request form and send it to the company when ready.',
       });
       form.resetFields();
       onClose();
@@ -80,7 +81,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
     >
       <div className={styles.formIntro}>
         <strong>Start with a draft</strong>
-        Add the supplier and agreed amount now. Line items are optional; you can add more, link equipment and record payments after saving.
+        Lab Mango drafts the request; the company's procurement buys from the vendor. Supplier and prices are optional — the company quotes them. Every line needs a purpose before the request is sent.
       </div>
       <Form
         form={form}
@@ -90,19 +91,19 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       >
         <div className={styles.formSection}>Order information<small>Details shared with your procurement team.</small></div>
         <div className={styles.formGrid}>
-          <Form.Item className={styles.formFull} name="supplier" label="Supplier / vendor" rules={[{ required: true, whitespace: true, message: 'Please enter the supplier name' }]}>
+          <Form.Item className={styles.formFull} name="supplier" label="Suggested supplier (optional)">
             <Input placeholder="e.g. Keysight Technologies" />
           </Form.Item>
-          <Form.Item name="purchase_order_number" label="PO number (optional)">
-            <Input placeholder="e.g. PO-2026-0881" />
+          <Form.Item name="needed_by_date" label="Needed by (optional)">
+            <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="purchase_date" label="Order date" rules={[{ required: true, message: 'Please select an order date' }]}>
+          <Form.Item name="purchase_date" label="Request date" rules={[{ required: true, message: 'Please select the request date' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>
             <Select options={CURRENCY_OPTIONS} />
           </Form.Item>
-          <Form.Item name="total_amount" label="Agreed order amount" extra="Leave 0 if the price is not known yet (e.g. donation or invoice to follow).">
+          <Form.Item name="total_amount" label="Estimated total" extra="Leave 0 if unknown; the company quotes the price.">
             <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
           </Form.Item>
           <Form.Item className={styles.formFull} name="notes" label="Notes / justification (optional)">
@@ -123,10 +124,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
                     <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item description" rules={[{ required: true, whitespace: true, message: 'Description required' }]}>
                       <Input placeholder="e.g. Lab workstation" />
                     </Form.Item>
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'Purpose required' }]}>
+                      <Input placeholder="Why the lab needs it" maxLength={2000} />
+                    </Form.Item>
                     <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Quantity required' }]}>
                       <InputNumber min={1} precision={0} style={{ width: '100%' }} />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'unit_price']} label="Unit price" tooltip="0.00 = price not known yet">
+                    <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="0.00 = price not known yet">
                       <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
                     </Form.Item>
                   </div>

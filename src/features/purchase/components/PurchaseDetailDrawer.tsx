@@ -20,6 +20,10 @@ import {
   SendOutlined,
   StopOutlined,
   CalculatorOutlined,
+  FilePdfOutlined,
+  RollbackOutlined,
+  ShoppingCartOutlined,
+  TagsOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
@@ -27,7 +31,8 @@ import detailStyles from './PurchaseDetail.module.css';
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
 import { getItemEtag, getPurchaseEtag } from '../mapper';
-import { useChangePurchaseStatusMutation } from '../receivingApi';
+import { useChangePurchaseStatusMutation, useDownloadPurchaseDocumentMutation } from '../receivingApi';
+import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
 import { PurchaseReceiptsPanel } from './PurchaseReceiptsPanel';
 import { PurchaseDocumentsPanel } from './PurchaseDocumentsPanel';
 import { PurchaseAuditTrail } from './PurchaseAuditTrail';
@@ -150,6 +155,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const [isEditDraftOpen, setIsEditDraftOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isReviseOpen, setIsReviseOpen] = useState(false);
+  const [isReturnOpen, setIsReturnOpen] = useState(false);
+  const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
+  const [downloadPdf, { isLoading: printingRequest }] = useDownloadPurchaseDocumentMutation();
   const [changeStatus, { isLoading: changingStatus }] = useChangePurchaseStatusMutation();
 
   const purchaseId = purchase?.id ?? 0;
@@ -184,26 +192,39 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const statusHint = statusLower === 'draft' ? 'In preparation'
     : statusLower === 'ordered' ? 'Awaiting delivery'
     : statusLower === 'received' ? 'Delivery confirmed'
-    : statusLower === 'cancelled' ? 'Order closed' : 'Order status';
+    : statusLower === 'submitted' ? 'Waiting for company procurement'
+    : statusLower === 'cancelled' ? 'Request closed' : 'Request status';
 
   const isDraft = statusLower === 'draft';
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
-  const canRevisePrices = statusLower === 'ordered' || statusLower === 'received';
+  const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
+  const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
+  const requestNumber = `LM-PR-${String(order.id).padStart(5, '0')}`;
   const receiving = order.receiving;
 
-  const handlePlaceOrder = async () => {
+  const handlePrintRequest = async () => {
     try {
-      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'ordered' }).unwrap();
-      notify.success('Order placed', { description: 'Lines are now locked; record goods receipts when deliveries arrive.' });
+      const result = await downloadPdf({ url: `/api/labs/purchases/${order.id}/request-form`, filename: `${requestNumber}.pdf` }).unwrap();
+      if (result !== null) throw result;
     } catch (err) {
-      notify.error('Unable to place the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
+      notify.error('Unable to generate the request form', { description: getApiErrorMessage(err, 'Please try again.') });
+    }
+  };
+
+  const handleReturnToDraft = async (reason: string) => {
+    try {
+      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'draft', reason }).unwrap();
+      notify.success('Request returned to draft');
+      setIsReturnOpen(false);
+    } catch (err) {
+      notify.error('Unable to return the request', { description: getApiErrorMessage(err, 'Reload the request and try again.') });
     }
   };
 
   const handleCancelOrder = async (reason: string) => {
     try {
       await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'cancelled', reason }).unwrap();
-      notify.success('Order cancelled');
+      notify.success('Request cancelled');
       setIsCancelOpen(false);
     } catch (err) {
       notify.error('Unable to cancel the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
@@ -417,23 +438,22 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         <div className={detailStyles.body}>
         <div className={detailStyles.identity}>
           <div>
-            <h2 className={detailStyles.supplier}>{order.supplier || 'Supplier not specified'}</h2>
-            <div className={detailStyles.subtitle}>Order #{order.id} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No order date'}</div>
+            <h2 className={detailStyles.supplier}>{order.supplier || 'Vendor chosen by company'}</h2>
+            <div className={detailStyles.subtitle}>Request {requestNumber} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No request date'}</div>
           </div>
           <div className={detailStyles.actions}>
             {isDraft && <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>}
-            {allowed.has('ordered') && (
-              <Popconfirm
-                title="Place this order?"
-                description="The supplier commitment is recorded and lines can no longer be changed."
-                okText="Place order"
-                onConfirm={handlePlaceOrder}
-              >
-                <Button type="primary" icon={<SendOutlined />} loading={changingStatus}>Place order</Button>
-              </Popconfirm>
+            <Button icon={<FilePdfOutlined />} loading={printingRequest} onClick={() => void handlePrintRequest()}>Request form</Button>
+            {allowed.has('submitted') && (
+              <Button type="primary" icon={<SendOutlined />} onClick={() => setReferencesMode('submit')}>Send to company</Button>
             )}
+            {allowed.has('ordered') && (
+              <Button type="primary" icon={<ShoppingCartOutlined />} onClick={() => setReferencesMode('ordered')}>Ordered by company</Button>
+            )}
+            {allowed.has('draft') && <Button icon={<RollbackOutlined />} onClick={() => setIsReturnOpen(true)}>Returned by company</Button>}
+            {hasCompanyReferences && <Button icon={<TagsOutlined />} onClick={() => setReferencesMode('references')}>Company references</Button>}
             {canRevisePrices && <Button icon={<CalculatorOutlined />} onClick={() => setIsReviseOpen(true)}>Revise prices</Button>}
-            {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} onClick={() => setIsCancelOpen(true)}>Cancel order</Button>}
+            {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} loading={changingStatus} onClick={() => setIsCancelOpen(true)}>Cancel request</Button>}
           </div>
         </div>
         <div className={detailStyles.statusBar}>
@@ -460,10 +480,14 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.money}><label>Remaining balance</label><strong>{transactionsLoading ? '—' : formatMoney(outstandingBalance, order.currency)}</strong><small>Agreed value less net payments</small></div>
         </section>
         <section className={detailStyles.panel} aria-label="Order information">
-          <div className={detailStyles.panelHeading}><h3>Order information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
+          <div className={detailStyles.panelHeading}><h3>Request information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
           <dl className={detailStyles.metadata}>
-            <div><dt>PO number</dt><dd>{order.purchase_order_number || 'Not assigned'}</dd></div>
-            <div><dt>Order date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
+            <div><dt>Lab request no.</dt><dd>{requestNumber}</dd></div>
+            <div><dt>Company request no.</dt><dd>{order.company_request_number || '—'}</dd></div>
+            <div><dt>Company PO no.</dt><dd>{order.purchase_order_number || 'Not reported yet'}</dd></div>
+            <div><dt>Request date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
+            <div><dt>Needed by</dt><dd>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : '—'}</dd></div>
+            <div><dt>Sent to company</dt><dd>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY HH:mm') : '—'}</dd></div>
             <div><dt>Currency</dt><dd>{order.currency}</dd></div>
             <div><dt>Line items</dt><dd>{order.item_count}</dd></div>
             <div><dt>Created</dt><dd>{order.created_at ? dayjs(order.created_at).format('DD MMM YYYY') : '—'}</dd></div>
@@ -483,7 +507,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
-                    <p>{isDraft ? 'Pricing, quantities and linked assets.' : 'Lines are locked after ordering. Assets can be linked to received units.'}</p>
+                    <p>{isDraft ? 'Requested items with purpose, quantity and estimated price. Every line needs a purpose before sending.' : 'Lines are locked once sent to the company. Assets can be linked to received units.'}</p>
                     {isDraft && (
                       <Button
                         type="primary"
@@ -616,9 +640,24 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         onClose={() => setIsReviseOpen(false)}
       />
 
+      {referencesMode && (
+        <CompanyReferencesModal open mode={referencesMode} purchase={order} onClose={() => setReferencesMode(null)} />
+      )}
+
+      <ReasonModal
+        open={isReturnOpen}
+        title="Request returned by the company"
+        description="The request goes back to draft so the lab can change it and send it again."
+        confirmLabel="Return to draft"
+        danger={false}
+        loading={changingStatus}
+        onCancel={() => setIsReturnOpen(false)}
+        onConfirm={handleReturnToDraft}
+      />
+
       <ReasonModal
         open={isCancelOpen}
-        title="Cancel this order"
+        title="Cancel this request"
         description="Cancellation is final. The order and its history stay on record."
         confirmLabel="Cancel order"
         loading={changingStatus}

@@ -35,6 +35,18 @@ function saveBlob(blob: Blob, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
+export type PurchaseTransition = 'submitted' | 'ordered' | 'draft' | 'cancelled';
+
+export interface IPurchaseReferences {
+  company_request_number?: string;
+  purchase_order_number?: string;
+  supplier?: string;
+}
+
+/** Sends only the references the user filled in; omitted keys leave stored values unchanged. */
+const compactReferences = (refs?: IPurchaseReferences) =>
+  Object.fromEntries(Object.entries(refs ?? {}).filter(([, v]) => typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, (v as string).trim()]));
+
 /** Everything a lifecycle/receipt change can affect in the drawer. */
 const purchaseTags = (purchaseId: number) => [
   { type: 'Purchase' as const, id: purchaseId },
@@ -49,13 +61,33 @@ export const purchaseReceivingApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     changePurchaseStatus: build.mutation<
       IPurchase,
-      { purchaseId: number; ifMatch: string; toStatus: 'ordered' | 'cancelled'; reason?: string }
+      {
+        purchaseId: number;
+        ifMatch: string;
+        toStatus: PurchaseTransition;
+        reason?: string;
+        references?: IPurchaseReferences;
+      }
     >({
-      query: ({ purchaseId, ifMatch, toStatus, reason }) => ({
+      query: ({ purchaseId, ifMatch, toStatus, reason, references }) => ({
         url: `/api/labs/purchases/${purchaseId}/actions/change-status`,
         method: 'POST',
         headers: { 'If-Match': ifMatch },
-        body: { to_status: toStatus, reason: reason ?? '' },
+        body: { to_status: toStatus, reason: reason ?? '', ...compactReferences(references) },
+      }),
+      transformResponse: (res: unknown) => mapPurchase(unwrapData(res)),
+      invalidatesTags: (_res, _err, { purchaseId }) => purchaseTags(purchaseId),
+    }),
+
+    updatePurchaseReferences: build.mutation<
+      IPurchase,
+      { purchaseId: number; ifMatch: string; references: IPurchaseReferences; reason?: string }
+    >({
+      query: ({ purchaseId, ifMatch, references, reason }) => ({
+        url: `/api/labs/purchases/${purchaseId}/actions/update-references`,
+        method: 'POST',
+        headers: { 'If-Match': ifMatch },
+        body: { ...compactReferences(references), reason: reason ?? '' },
       }),
       transformResponse: (res: unknown) => mapPurchase(unwrapData(res)),
       invalidatesTags: (_res, _err, { purchaseId }) => purchaseTags(purchaseId),
@@ -176,6 +208,7 @@ export const purchaseReceivingApi = baseApi.injectEndpoints({
 
 export const {
   useChangePurchaseStatusMutation,
+  useUpdatePurchaseReferencesMutation,
   useGetPurchaseDocumentsQuery,
   useUploadPurchaseDocumentMutation,
   useVoidPurchaseDocumentMutation,

@@ -82,7 +82,7 @@ export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: IUpdatePurchaseDraftHeaderPayload = {
-        supplier: values.supplier.trim(),
+        supplier: (values.supplier ?? "").trim(),
         purchase_order_number: values.purchase_order_number?.trim() || undefined,
         purchase_date: values.purchase_date.format('YYYY-MM-DD'),
         currency: values.currency,
@@ -137,7 +137,7 @@ export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
             className={styles.formFull}
             name="supplier"
             label="Supplier"
-            rules={[{ required: true, whitespace: true, message: 'Please enter the supplier name' }]}
+            extra="Optional: the company chooses the vendor."
           >
             <Input placeholder="Supplier name" />
           </Form.Item>

@@ -70,6 +70,10 @@ export interface IPurchase {
   items?: IPurchaseItem[];
   receiving?: IPurchaseReceivingSummary;
   allowed_transitions?: IChoice[];
+  /** Reference of this request in the company procurement system. */
+  company_request_number?: string;
+  needed_by_date?: string | null;
+  submitted_at?: string | null;
 }
 
 export interface IChoice {
@@ -266,7 +270,8 @@ export interface IPurchaseQueryParams {
 }
 
 export interface ICreatePurchasePayload {
-  supplier: string;
+  supplier?: string;
+  needed_by_date?: string;
   purchase_order_number?: string;
   purchase_date: string;
   currency?: string;

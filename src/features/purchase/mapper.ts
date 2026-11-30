@@ -127,6 +127,9 @@ export function mapPurchase(raw: unknown): IPurchase {
     updated_at: typeof p.updated_at === 'string' ? p.updated_at : '',
     items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
     receiving: mapReceivingSummary(p.receiving),
+    company_request_number: typeof p.company_request_number === 'string' ? p.company_request_number : '',
+    needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
+    submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,
     allowed_transitions: Array.isArray(p.allowed_transitions)
       ? p.allowed_transitions.map(mapChoice).filter((c): c is IChoice => c !== null)
       : undefined,

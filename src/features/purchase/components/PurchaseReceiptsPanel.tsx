@@ -26,7 +26,8 @@ export const PurchaseReceiptsPanel: React.FC<{
   const [voidTarget, setVoidTarget] = useState<IPurchaseReceipt | null>(null);
   const [signTarget, setSignTarget] = useState<IPurchaseReceipt | null>(null);
   const [download, { isLoading: printing }] = useDownloadPurchaseDocumentMutation();
-  const canReceive = status === 'ordered';
+  // The company may deliver before reporting its PO, so a request sent to the company can be received.
+  const canReceive = status === 'ordered' || status === 'submitted';
 
   const handlePrint = async (receipt: IPurchaseReceipt) => {
     try {
@@ -53,10 +54,10 @@ export const PurchaseReceiptsPanel: React.FC<{
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 12 }}>
         <Typography.Text type="secondary">
           {status === 'draft'
-            ? 'Place the order before receiving goods.'
+            ? 'Send the request to the company before receiving goods.'
             : 'Each delivery is a goods receipt note (GRN) backed by evidence. Mistakes are voided, never deleted.'}
         </Typography.Text>
-        <Tooltip title={canReceive ? undefined : 'Only ordered purchases can receive goods'}>
+        <Tooltip title={canReceive ? undefined : 'Goods are received after the request was sent to the company'}>
           <Button type="primary" icon={<InboxOutlined />} disabled={!canReceive} onClick={() => setReceiveOpen(true)}>Receive goods</Button>
         </Tooltip>
       </div>

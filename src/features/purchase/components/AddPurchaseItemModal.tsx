@@ -341,7 +341,7 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
             />
           </Form.Item>
 
-          <Form.Item name="purpose" label="Purpose / Justification">
+          <Form.Item name="purpose" label="Purpose / Justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
             <Input placeholder="e.g. Lab expansion, replacing obsolete gear" />
           </Form.Item>
         </div>
