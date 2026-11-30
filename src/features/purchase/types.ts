@@ -145,7 +145,20 @@ export interface IPurchaseReceiptLine {
   quantity_rejected: number;
   serial_numbers: string[];
   condition_notes: string;
+  discrepancy: ReceiptDiscrepancy;
+  discrepancy_label: string;
+  /** What actually arrived when it differs from the ordered line. */
+  received_description: string;
 }
+
+export type ReceiptDiscrepancy =
+  | 'none'
+  | 'substitute'
+  | 'spec_mismatch'
+  | 'damaged'
+  | 'wrong_item'
+  | 'over_delivery'
+  | 'other';
 
 export interface IPurchaseReceipt {
   id: number;
@@ -164,6 +177,10 @@ export interface IPurchaseReceipt {
   void_reason: string;
   lines: IPurchaseReceiptLine[];
   document_ids: number[];
+  /** SHA-256 of the printed record; shown on every PDF page. */
+  record_fingerprint: string;
+  signed_record_count: number;
+  record_url: string;
 }
 
 export interface IPurchaseAuditEvent {
@@ -203,6 +220,8 @@ export interface IRecordGoodsReceiptPayload {
     quantity_rejected?: number;
     serial_numbers?: string[];
     condition_notes?: string;
+    discrepancy?: ReceiptDiscrepancy;
+    received_description?: string;
   }[];
   document_ids: number[];
 }
@@ -213,6 +232,8 @@ export interface IUploadPurchaseDocumentPayload {
   reference_number?: string;
   document_date?: string;
   description?: string;
+  /** Attach to an existing goods receipt (e.g. the signed record). */
+  receipt_id?: number;
 }
 
 export interface IRevisePricesPayload {

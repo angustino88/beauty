@@ -31,9 +31,12 @@ export const UploadPurchaseDocumentModal: React.FC<{
   open: boolean;
   purchaseId: number;
   defaultType?: PurchaseDocumentType;
+  /** Link the upload to this goods receipt (e.g. the signed record). */
+  receiptId?: number;
+  title?: string;
   onClose: () => void;
   onUploaded?: (document: IPurchaseDocument) => void;
-}> = ({ open, purchaseId, defaultType = 'delivery_note', onClose, onUploaded }) => {
+}> = ({ open, purchaseId, defaultType = 'delivery_note', receiptId, title = 'Attach document', onClose, onUploaded }) => {
   const [form] = Form.useForm<UploadFormValues>();
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [upload, { isLoading }] = useUploadPurchaseDocumentMutation();
@@ -53,6 +56,7 @@ export const UploadPurchaseDocumentModal: React.FC<{
           reference_number: values.reference_number?.trim() || undefined,
           document_date: values.document_date?.format('YYYY-MM-DD'),
           description: values.description?.trim() || undefined,
+          receipt_id: receiptId,
         },
       }).unwrap();
       notify.success('Document attached', { description: `Fingerprint ${shortHash(document.sha256)}` });
@@ -66,7 +70,7 @@ export const UploadPurchaseDocumentModal: React.FC<{
   };
 
   return (
-    <Modal title="Attach document" open={open} onCancel={onClose} onOk={() => form.submit()} okText="Upload" okButtonProps={{ loading: isLoading }} destroyOnClose>
+    <Modal title={title} open={open} onCancel={onClose} onOk={() => form.submit()} okText="Upload" okButtonProps={{ loading: isLoading }} destroyOnClose>
       <Form form={form} layout="vertical" onFinish={handleFinish} initialValues={{ document_type: defaultType }} preserve={false}>
         <Form.Item label="File" required extra="PDF, image, Office or text file · max 25 MB. The file is fingerprinted (SHA-256) and can never be deleted, only voided.">
           <Upload.Dragger

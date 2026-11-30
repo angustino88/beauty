@@ -13,6 +13,7 @@ import type {
   IUserRef,
   PricingStatus,
   PurchaseDocumentType,
+  ReceiptDiscrepancy,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -91,6 +92,9 @@ function mapReceiptLine(raw: unknown): IPurchaseReceiptLine {
     quantity_rejected: num(r.quantity_rejected),
     serial_numbers: Array.isArray(r.serial_numbers) ? r.serial_numbers.filter((s): s is string => typeof s === 'string') : [],
     condition_notes: str(r.condition_notes),
+    discrepancy: (mapChoice(r.discrepancy)?.value ?? 'none') as ReceiptDiscrepancy,
+    discrepancy_label: mapChoice(r.discrepancy)?.label ?? 'As ordered',
+    received_description: str(r.received_description),
   };
 }
 
@@ -113,6 +117,9 @@ export function mapPurchaseReceipt(raw: unknown): IPurchaseReceipt {
     void_reason: str(r.void_reason),
     lines: Array.isArray(r.lines) ? r.lines.map(mapReceiptLine) : [],
     document_ids: Array.isArray(r.document_ids) ? r.document_ids.filter((id): id is number => typeof id === 'number') : [],
+    record_fingerprint: str(r.record_fingerprint),
+    signed_record_count: num(r.signed_record_count),
+    record_url: str(r.record_url),
   };
 }
 
@@ -197,6 +204,19 @@ export const DOCUMENT_TYPE_OPTIONS: { value: PurchaseDocumentType; label: string
   { value: 'correction', label: 'Correction / cancellation record' },
   { value: 'other', label: 'Other' },
 ];
+
+export const DISCREPANCY_OPTIONS: { value: ReceiptDiscrepancy; label: string; rejectOnly?: boolean }[] = [
+  { value: 'none', label: 'As ordered' },
+  { value: 'substitute', label: 'Substitute (different brand/model)' },
+  { value: 'spec_mismatch', label: 'Specification differs' },
+  { value: 'damaged', label: 'Damaged' },
+  { value: 'wrong_item', label: 'Wrong item (reject)', rejectOnly: true },
+  { value: 'over_delivery', label: 'More than ordered (reject surplus)', rejectOnly: true },
+  { value: 'other', label: 'Other deviation' },
+];
+
+/** Deviations whose units can never be accepted against the order line. Mirrors the backend rule. */
+export const REJECT_ONLY_DISCREPANCIES: ReadonlySet<ReceiptDiscrepancy> = new Set(['wrong_item', 'over_delivery']);
 
 export const ACCEPTED_DOCUMENT_EXTENSIONS =
   '.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.heic,.docx,.xlsx,.odt,.ods,.doc,.xls,.msg,.eml,.csv,.txt';

@@ -3,9 +3,9 @@ import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, S
 import { PaperClipOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchaseItem } from '../types';
+import type { IPurchaseItem, ReceiptDiscrepancy } from '../types';
 import { useGetPurchaseDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
-import { RECEIPT_EVIDENCE_TYPES, shortHash } from '../receivingMapper';
+import { DISCREPANCY_OPTIONS, RECEIPT_EVIDENCE_TYPES, REJECT_ONLY_DISCREPANCIES, shortHash } from '../receivingMapper';
 import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
 
 interface LineState {
@@ -13,6 +13,8 @@ interface LineState {
   rejected: number;
   serials: string[];
   notes: string;
+  discrepancy: ReceiptDiscrepancy;
+  actual: string;
 }
 
 interface HeaderValues {
@@ -42,7 +44,8 @@ export const ReceiveGoodsModal: React.FC<{
   const openItems = items.filter((item) => outstanding(item) > 0);
   const available = documents.filter((doc) => !doc.is_voided && doc.receipt_id === null);
   const hasProof = available.some((doc) => selectedDocs.includes(doc.id) && RECEIPT_EVIDENCE_TYPES.has(doc.document_type));
-  const line = (id: number): LineState => lines[id] ?? { accepted: 0, rejected: 0, serials: [], notes: '' };
+  const line = (id: number): LineState =>
+    lines[id] ?? { accepted: 0, rejected: 0, serials: [], notes: '', discrepancy: 'none', actual: '' };
   const update = (id: number, patch: Partial<LineState>) => setLines((prev) => ({ ...prev, [id]: { ...line(id), ...patch } }));
   const chosenLines = useMemo(
     () => openItems.filter((item) => line(item.id).accepted + line(item.id).rejected > 0),
@@ -53,6 +56,11 @@ export const ReceiveGoodsModal: React.FC<{
   const handleFinish = async (values: HeaderValues) => {
     if (chosenLines.length === 0) {
       notify.error('Enter the received quantity of at least one line');
+      return;
+    }
+    const undescribed = chosenLines.find((item) => line(item.id).discrepancy !== 'none' && !line(item.id).actual.trim() && !line(item.id).notes.trim());
+    if (undescribed) {
+      notify.error(`Describe the deviation of “${undescribed.description}”`, { description: 'State what actually arrived or how it differs.' });
       return;
     }
     if (!hasProof) {
@@ -76,6 +84,8 @@ export const ReceiveGoodsModal: React.FC<{
             quantity_rejected: line(item.id).rejected,
             serial_numbers: line(item.id).serials,
             condition_notes: line(item.id).notes || undefined,
+            discrepancy: line(item.id).discrepancy,
+            received_description: line(item.id).actual.trim() || undefined,
           })),
         },
       }).unwrap();
@@ -112,7 +122,7 @@ export const ReceiveGoodsModal: React.FC<{
           size="small"
           pagination={false}
           dataSource={openItems}
-          scroll={{ x: 760 }}
+          scroll={{ x: 900 }}
           locale={{ emptyText: 'Every ordered unit has already been received.' }}
           columns={[
             { title: 'Line', dataIndex: 'description', key: 'description', width: 180 },
@@ -122,7 +132,13 @@ export const ReceiveGoodsModal: React.FC<{
               key: 'accepted',
               width: 100,
               render: (_, item) => (
-                <InputNumber min={0} max={outstanding(item)} value={line(item.id).accepted} onChange={(v) => update(item.id, { accepted: Number(v ?? 0) })} />
+                <InputNumber
+                  min={0}
+                  max={REJECT_ONLY_DISCREPANCIES.has(line(item.id).discrepancy) ? 0 : outstanding(item)}
+                  disabled={REJECT_ONLY_DISCREPANCIES.has(line(item.id).discrepancy)}
+                  value={line(item.id).accepted}
+                  onChange={(v) => update(item.id, { accepted: Number(v ?? 0) })}
+                />
               ),
             },
             {
@@ -149,11 +165,31 @@ export const ReceiveGoodsModal: React.FC<{
               ),
             },
             {
-              title: 'Condition',
-              key: 'notes',
-              width: 160,
+              title: 'Matches order?',
+              key: 'discrepancy',
+              width: 230,
               render: (_, item) => (
-                <Input placeholder="e.g. box damaged" value={line(item.id).notes} onChange={(e) => update(item.id, { notes: e.target.value })} />
+                <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                  <Select<ReceiptDiscrepancy>
+                    style={{ width: '100%' }}
+                    options={DISCREPANCY_OPTIONS}
+                    value={line(item.id).discrepancy}
+                    onChange={(discrepancy) =>
+                      update(item.id, REJECT_ONLY_DISCREPANCIES.has(discrepancy)
+                        ? { discrepancy, rejected: line(item.id).rejected + line(item.id).accepted, accepted: 0 }
+                        : { discrepancy })
+                    }
+                  />
+                  {line(item.id).discrepancy !== 'none' && (
+                    <Input
+                      placeholder="What actually arrived (brand / model / spec)"
+                      maxLength={255}
+                      value={line(item.id).actual}
+                      onChange={(e) => update(item.id, { actual: e.target.value })}
+                    />
+                  )}
+                  <Input placeholder="Condition notes, e.g. box damaged" value={line(item.id).notes} onChange={(e) => update(item.id, { notes: e.target.value })} />
+                </Space>
               ),
             },
           ]}

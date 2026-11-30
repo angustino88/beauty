@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { Button, Empty, List, Space, Tag, Tooltip, Typography } from 'antd';
-import { InboxOutlined, StopOutlined } from '@ant-design/icons';
+import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IPurchaseItem, IPurchaseReceipt } from '../types';
-import { useGetPurchaseReceiptsQuery, useVoidGoodsReceiptMutation } from '../receivingApi';
+import {
+  useDownloadPurchaseDocumentMutation,
+  useGetPurchaseReceiptsQuery,
+  useVoidGoodsReceiptMutation,
+} from '../receivingApi';
+import { shortHash } from '../receivingMapper';
+import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 
@@ -18,7 +24,18 @@ export const PurchaseReceiptsPanel: React.FC<{
   const [voidReceipt, { isLoading: voiding }] = useVoidGoodsReceiptMutation();
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<IPurchaseReceipt | null>(null);
+  const [signTarget, setSignTarget] = useState<IPurchaseReceipt | null>(null);
+  const [download, { isLoading: printing }] = useDownloadPurchaseDocumentMutation();
   const canReceive = status === 'ordered';
+
+  const handlePrint = async (receipt: IPurchaseReceipt) => {
+    try {
+      const result = await download({ url: receipt.record_url, filename: `${receipt.receipt_number}.pdf` }).unwrap();
+      if (result !== null) throw result;
+    } catch (err) {
+      notify.error('Unable to generate the receipt record', { description: getApiErrorMessage(err, 'Please try again.') });
+    }
+  };
 
   const handleVoid = async (reason: string) => {
     if (!voidTarget) return;
@@ -51,17 +68,27 @@ export const PurchaseReceiptsPanel: React.FC<{
           dataSource={receipts}
           renderItem={(receipt) => (
             <List.Item
-              actions={
-                receipt.is_voided
+              actions={[
+                <Tooltip key="print" title="Bilingual record (biên bản giao nhận) for the parties to sign">
+                  <Button size="small" type="text" icon={<FilePdfOutlined />} loading={printing} onClick={() => void handlePrint(receipt)}>Print record</Button>
+                </Tooltip>,
+                ...(receipt.is_voided
                   ? []
-                  : [<Button key="void" size="small" danger type="text" icon={<StopOutlined />} onClick={() => setVoidTarget(receipt)}>Void</Button>]
-              }
+                  : [
+                      <Button key="sign" size="small" type="text" icon={<UploadOutlined />} onClick={() => setSignTarget(receipt)}>Upload signed copy</Button>,
+                      <Button key="void" size="small" danger type="text" icon={<StopOutlined />} onClick={() => setVoidTarget(receipt)}>Void</Button>,
+                    ]),
+              ]}
             >
               <List.Item.Meta
                 title={
                   <Space wrap>
                     <Typography.Text strong delete={receipt.is_voided}>{receipt.receipt_number}</Typography.Text>
                     {receipt.is_voided ? <Tag>Voided</Tag> : <Tag color="green">Active</Tag>}
+                    {!receipt.is_voided && (receipt.signed_record_count > 0
+                      ? <Tag color="green">Signed record on file</Tag>
+                      : <Tag color="warning">Awaiting signed record</Tag>)}
+                    {receipt.lines.some((line) => line.discrepancy !== 'none') && <Tag color="orange">Deviation</Tag>}
                     <Typography.Text type="secondary">{dayjs(receipt.received_at).format('DD MMM YYYY HH:mm')}</Typography.Text>
                   </Space>
                 }
@@ -78,9 +105,17 @@ export const PurchaseReceiptsPanel: React.FC<{
                         {line.item_name}: <strong>{line.quantity_accepted}</strong> accepted
                         {line.quantity_rejected ? `, ${line.quantity_rejected} rejected` : ''}
                         {line.serial_numbers.length ? ` · S/N ${line.serial_numbers.join(', ')}` : ''}
+                        {line.discrepancy !== 'none' && (
+                          <Typography.Text type="warning">
+                            {' '}· {line.discrepancy_label}{line.received_description ? `: ${line.received_description}` : ''}
+                          </Typography.Text>
+                        )}
                         {line.condition_notes ? ` · ${line.condition_notes}` : ''}
                       </span>
                     ))}
+                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                      Record fingerprint <Tooltip title={receipt.record_fingerprint}><code>{shortHash(receipt.record_fingerprint)}</code></Tooltip>
+                    </Typography.Text>
                     {receipt.is_voided && (
                       <Typography.Text type="danger">
                         Voided by {receipt.voided_by?.name ?? 'unknown'} on {receipt.voided_at ? dayjs(receipt.voided_at).format('DD MMM YYYY HH:mm') : '—'}: {receipt.void_reason}
@@ -93,6 +128,14 @@ export const PurchaseReceiptsPanel: React.FC<{
           )}
         />
       )}
+      <UploadPurchaseDocumentModal
+        open={Boolean(signTarget)}
+        purchaseId={purchaseId}
+        receiptId={signTarget?.id}
+        defaultType="goods_receipt"
+        title={`Upload signed record for ${signTarget?.receipt_number ?? ''}`}
+        onClose={() => setSignTarget(null)}
+      />
       <ReceiveGoodsModal open={receiveOpen} purchaseId={purchaseId} ifMatch={ifMatch} items={items} onClose={() => setReceiveOpen(false)} />
       <ReasonModal
         open={Boolean(voidTarget)}

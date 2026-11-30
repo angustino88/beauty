@@ -75,11 +75,13 @@ export const purchaseReceivingApi = baseApi.injectEndpoints({
         if (body.reference_number) form.append('reference_number', body.reference_number);
         if (body.document_date) form.append('document_date', body.document_date);
         if (body.description) form.append('description', body.description);
+        if (body.receipt_id !== undefined) form.append('receipt_id', String(body.receipt_id));
         return { url: `/api/labs/purchases/${purchaseId}/documents`, method: 'POST', body: form };
       },
       transformResponse: (res: unknown) => mapPurchaseDocument(unwrapData(res)),
       invalidatesTags: (_res, _err, { purchaseId }) => [
         { type: 'Purchase', id: `documents-${purchaseId}` },
+        { type: 'Purchase', id: `receipts-${purchaseId}` },
         { type: 'Purchase', id: `audit-${purchaseId}` },
         { type: 'Purchase', id: purchaseId },
       ],

@@ -30,7 +30,12 @@ test('maps receipt lines and serial numbers', () => {
   const receipt = mapPurchaseReceipt({
     id: 9,
     receipt_number: 'GRN-00001-01',
-    lines: [{ id: 1, item: { id: 3, name: 'Scope' }, quantity_accepted: 2, quantity_rejected: 1, serial_numbers: ['A', 7] }],
+    lines: [{
+      id: 1, item: { id: 3, name: 'Scope' }, quantity_accepted: 2, quantity_rejected: 1, serial_numbers: ['A', 7],
+      discrepancy: { value: 'substitute', label: 'Substitute (different brand/model)' }, received_description: 'Model B',
+    }],
+    record_fingerprint: 'f'.repeat(64),
+    signed_record_count: 1,
     document_ids: [4],
     is_voided: true,
     void_reason: 'Counted twice',
@@ -38,6 +43,9 @@ test('maps receipt lines and serial numbers', () => {
   assert.equal(receipt.lines[0].item_name, 'Scope');
   assert.deepEqual(receipt.lines[0].serial_numbers, ['A']);
   assert.equal(receipt.is_voided, true);
+  assert.equal(receipt.lines[0].discrepancy, 'substitute');
+  assert.equal(receipt.lines[0].received_description, 'Model B');
+  assert.equal(receipt.signed_record_count, 1);
 });
 
 test('maps receiving summary pricing choice and integrity result', () => {
