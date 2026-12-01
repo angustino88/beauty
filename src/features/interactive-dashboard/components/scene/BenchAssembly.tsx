@@ -1,3 +1,6 @@
+import { Html } from "@react-three/drei";
+import { instrumentFamily } from "../../utils/instrumentFamily";
+import { TestEquipment } from "./TestEquipment";
 import { useVisualModel } from "../../models/useVisualModel";
 import { ImportedModel } from "../../models/ImportedModel";
 import type { StationPosition } from "@/features/spaces/room/stationContents";
@@ -9,24 +12,6 @@ type Device = Bench["equipment"][number];
 const chassis = "#73879a",
   dark = "#172838",
   metal = "#bbc9d2";
-const families = [
-  ["vector", /vector|vn16\d+|vn56\d+|vn76\d+|vn89\d+|vt80\d+|vt\s?system|cancase/],
-  ["lauterbach", /lauterbach|trace32|powerdebug/],
-  ["rpi", /raspberry|\brpi\b|sbc/],
-  ["board", /embedded|board|devkit|dut|ecu|mcu|fpga|microcontroller|target|nucleo|stm32|adas/],
-  ["debugger", /debug|jtag|swd|logic|probe|trace|segger|j-?link|saleae/],
-  ["solder", /solder|rework|hotair|weller|hakko/],
-  ["rf", /spectrum|vna|\brf\b|signal|waveform|awg|33522|generator/],
-  ["network", /switch|router|network|ethernet|catalyst/],
-  ["server", /server|storage|chassis/],
-  ["scope", /oscilloscope|scope|mso|dso/],
-  ["supply", /power supply|bench supply|dc supply|dp831|toellner|toe\s?89/],
-  ["power", /supply|power|battery|ups|pdu|dp831|toellner|toe\s?89|itech|it8512|electronic\s?load/],
-
-  ["meter", /meter|measurement|fluke|dmm|34461|microscope/],
-  ["computer", /laptop|computer|workstation|monitor/],
-] as const;
-
 function SchematicInstrument({
   device,
   selected,
@@ -34,10 +19,9 @@ function SchematicInstrument({
   device: Device;
   selected: boolean;
 }) {
-  const classify = (value: string) =>
-    families.find(([, pattern]) => pattern.test(value.toLowerCase()))?.[0];
-  const family =
-    classify(device.name) ?? classify(device.category?.name ?? "") ?? "generic";
+  const family = instrumentFamily(device.name, device.category?.name);
+  if (family === "microscope" || family === "chamber" || family === "logicAnalyzer" || family === "hil" || family === "solder")
+    return <TestEquipment kind={family} />;
   const accent = selected ? "#ffd06d" : "#69cfda";
   if (family === "vector")
     return (
@@ -105,15 +89,6 @@ function SchematicInstrument({
         <Part size={[0.15, 0.08, 0.04]} position={[0.17, 0.085, 0.27]} color={metal} />
         <Part size={[0.32, 0.07, 0.06]} position={[-0.14, 0.08, 0.28]} color="#eab308" />
         <Part size={[0.08, 0.02, 0.06]} position={[0.22, 0.195, 0.12]} color="#34d399" glow />
-      </>
-    );
-  if (family === "solder")
-    return (
-      <>
-        <Part size={[0.54, 0.32, 0.56]} position={[-0.14, 0.16, 0]} color="#1e3a5f" />
-        <Part size={[0.42, 0.14, 0.02]} position={[-0.14, 0.22, 0.29]} color="#f59e0b" glow />
-        <Part size={[0.26, 0.06, 0.44]} position={[0.30, 0.03, 0.02]} color={dark} />
-        <Part size={[0.08, 0.34, 0.08]} position={[0.30, 0.22, -0.02]} color="#d97706" />
       </>
     );
   const low = family === "network" || family === "server";
@@ -201,12 +176,14 @@ export function BenchAssembly({
   depth,
   onInspect,
   selected,
+  showLabels = false,
 }: {
   bench: Bench;
   width: number;
   depth: number;
   onInspect?: (id: number) => void;
   selected?: number;
+  showLabels?: boolean;
 }) {
   const model = useVisualModel(bench.visual_model_id);
   const devices = [...bench.equipment].sort(
@@ -266,6 +243,20 @@ export function BenchAssembly({
                 : undefined
             }
           >
+            {selected === device.id && (
+              <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[0.49, 0.515, 48]}/>
+                <meshBasicMaterial color="#ffc86a" toneMapped={false}/>
+              </mesh>
+            )}
+            {onInspect && (showLabels || selected === device.id) && (
+              <Html center position={[0, 0.8, 0]} zIndexRange={[4, 1]}>
+                <button type="button" className="dcim-device-tag" aria-pressed={selected === device.id}
+                  title={device.name || device.sku} onClick={() => onInspect(device.id)}>
+                  {device.name || device.sku}
+                </button>
+              </Html>
+            )}
             <Instrument device={device} selected={selected === device.id} />
           </group>
         ))}

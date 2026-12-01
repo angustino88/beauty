@@ -65,6 +65,7 @@ export function BenchInspector({
   const custom = useVisualModel(bench.visual_model_id);
   const stationModel = useVisualModel(stationModelId);
   const ref = useRef<HTMLDialogElement>(null);
+  const [showLabels, setShowLabels] = useState(false);
   const [id, setId] = useState<number>();
   const [view, setView] = useState<BenchView>("iso");
   const device = bench.equipment.find((item) => item.id === id);
@@ -80,6 +81,7 @@ export function BenchInspector({
         width={3}
         depth={1.7}
         selected={id}
+        showLabels={showLabels}
         onInspect={setId}
       />
       {!custom && <group position={[0, -0.96, 0]}><BenchFrame width={3} height={0.96} depth={1.7}/></group>}
@@ -116,6 +118,7 @@ export function BenchInspector({
               {v === "iso" ? "3D" : v === "top" ? "Top" : "Front"}
             </button>
           ))}
+          <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
           <button autoFocus onClick={onClose}>
             Back to room
           </button>
@@ -143,6 +146,7 @@ export function BenchInspector({
                     width={footprint[0]}
                     depth={footprint[1]}
                     selected={id}
+        showLabels={showLabels}
                     onInspect={setId}
                   />
                 </group>

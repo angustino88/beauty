@@ -37,3 +37,9 @@ test('capacity use reports each rated limit and the tightest one', () => {
   assert.equal(formatMetric(0.7, 'capacity'), '70 %');
   assert.deepEqual(overlayDomain([], 'capacity'), [0, 1]);
 });
+
+test('zero assigned watts is a known load while absent wattage stays unknown', () => {
+  const capacity = { power_capacity_w: 2000, power_installed_w: 0, power_reserved_w: 0 };
+  assert.equal(capacityPeak({ capacity } as RackData), 0);
+  assert.equal(capacityPeak({ capacity: { power_capacity_w: 2000 } } as RackData), null);
+});

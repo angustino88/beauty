@@ -25,7 +25,8 @@ export function capacityUse(rack: RackData): CapacityUse {
     used != null && rated ? used / rated : null;
   return {
     power: ratio(
-      (capacity?.power_installed_w ?? 0) + (capacity?.power_reserved_w ?? 0) || null,
+      capacity?.power_installed_w == null && capacity?.power_reserved_w == null
+        ? null : (capacity?.power_installed_w ?? 0) + (capacity?.power_reserved_w ?? 0),
       capacity?.power_capacity_w,
     ),
     load: ratio(capacity?.load_installed_kg, capacity?.max_load_kg),

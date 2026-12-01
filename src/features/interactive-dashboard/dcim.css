@@ -1430,3 +1430,27 @@
     display: none;
   }
 }
+
+.dcim-bench-dialog button.dcim-device-tag {
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #142533f2;
+  box-shadow: 0 2px 6px #0005;
+  font-size: 0.8rem;
+}
+.dcim-bench-dialog .dcim-device-tag[aria-pressed="true"] {
+  border-color: #ffcb78;
+  color: #ffe0a4;
+}
+@media (max-width: 650px) {
+  .dcim-bench-dialog header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .dcim-bench-dialog .dcim-inspector-controls { flex-wrap: wrap; }
+}
+.dcim-map-selection { display: grid; gap: 3px; padding: 7px 2px 1px; border-top: 1px solid #354659; overflow-wrap: anywhere; }
+.dcim-map-selection strong { font-size: 13px; color: #e1edf7; }
+.dcim-map-selection small,.dcim-map-key { color: #b9c8d3; font-size: 12px; }
+.dcim-map-key { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
+.dcim-map-key i { width: 12px; height: 10px; background: repeating-linear-gradient(135deg,#324051 0 3px,#8a9aaa 3px 4px); }
+.dcim-minimap g:focus-visible rect { stroke: white; stroke-width: 2px; vector-effect: non-scaling-stroke; }
