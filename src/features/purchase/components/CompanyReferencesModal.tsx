@@ -45,7 +45,20 @@ export const CompanyReferencesModal: React.FC<{
   const [form] = Form.useForm<FormValues>();
   const [changeStatus, { isLoading: changing }] = useChangePurchaseStatusMutation();
   const [updateReferences, { isLoading: updating }] = useUpdatePurchaseReferencesMutation();
-  const copy = COPY[mode];
+  const isCompany = (purchase.channel?.value ?? 'company_procurement') === 'company_procurement';
+  const counterparty = purchase.counterparty_label ?? 'Vendor';
+  const action = purchase.allowed_transitions?.find((c) => c.value === (mode === 'submit' ? 'submitted' : 'ordered'))?.label;
+  const copy = isCompany
+    ? COPY[mode]
+    : {
+        title: mode === 'references' ? 'References' : action ?? 'Confirm',
+        ok: mode === 'references' ? 'Save references' : action ?? 'Confirm',
+        info:
+          mode === 'references'
+            ? 'Record the reference number and counterparty. Correcting a recorded value needs a reason.'
+            : `${action ?? 'This step'} locks the lines. The required document must already be attached (Documents tab).`,
+        success: mode === 'references' ? 'References saved' : `${action ?? 'Status'} recorded`,
+      };
 
   const handleFinish = async (values: FormValues) => {
     const references = {
@@ -94,16 +107,18 @@ export const CompanyReferencesModal: React.FC<{
           supplier: purchase.supplier,
         }}
       >
-        <Form.Item name="company_request_number" label="Company request / ticket no.">
-          <Input maxLength={100} placeholder="e.g. PR-2026-0042" />
-        </Form.Item>
+        {isCompany && (
+          <Form.Item name="company_request_number" label="Company request / ticket no.">
+            <Input maxLength={100} placeholder="e.g. PR-2026-0042" />
+          </Form.Item>
+        )}
         {mode !== 'submit' && (
           <>
-            <Form.Item name="purchase_order_number" label="Company PO number">
+            <Form.Item name="purchase_order_number" label={isCompany ? 'Company PO number' : 'PO / agreement no.'}>
               <Input maxLength={100} placeholder="e.g. PO-2026-045" />
             </Form.Item>
-            <Form.Item name="supplier" label="Vendor">
-              <Input maxLength={255} placeholder="Vendor the company bought from" />
+            <Form.Item name="supplier" label={counterparty}>
+              <Input maxLength={255} placeholder={isCompany ? 'Vendor the company bought from' : counterparty} />
             </Form.Item>
           </>
         )}

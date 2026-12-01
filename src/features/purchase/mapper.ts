@@ -128,6 +128,13 @@ export function mapPurchase(raw: unknown): IPurchase {
     items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
     receiving: mapReceivingSummary(p.receiving),
     company_request_number: typeof p.company_request_number === 'string' ? p.company_request_number : '',
+    channel: mapChoice(p.channel) ?? undefined,
+    lifecycle: Array.isArray(p.lifecycle) ? p.lifecycle.map(mapChoice).filter((c): c is IChoice => c !== null) : undefined,
+    counterparty_label: typeof p.counterparty_label === 'string' ? p.counterparty_label : undefined,
+    commit_evidence: Array.isArray(p.commit_evidence)
+      ? p.commit_evidence.map(mapChoice).filter((c): c is IChoice => c !== null)
+      : undefined,
+    loan_return_date: typeof p.loan_return_date === 'string' ? p.loan_return_date : null,
     lines_total: p.lines_total !== undefined ? readWireMoney(p.lines_total).amount : undefined,
     needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
     submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,

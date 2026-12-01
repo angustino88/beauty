@@ -4,8 +4,9 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ICreatePurchasePayload } from '../types';
+import type { SourcingChannel, ICreatePurchasePayload } from '../types';
 import { useCreatePurchaseMutation } from '../api';
+import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 
 interface CreatePurchaseModalProps {
   open: boolean;
@@ -14,6 +15,8 @@ interface CreatePurchaseModalProps {
 }
 
 interface FormValues {
+  sourcing_channel: SourcingChannel;
+  loan_return_date?: dayjs.Dayjs | null;
   supplier?: string;
   needed_by_date?: dayjs.Dayjs | null;
   purchase_date: dayjs.Dayjs;
@@ -38,6 +41,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: ICreatePurchasePayload = {
+        sourcing_channel: values.sourcing_channel,
+        loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : undefined,
         supplier: values.supplier?.trim() || undefined,
         needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
         purchase_date: values.purchase_date.format('YYYY-MM-DD'),
@@ -71,7 +76,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
 
   return (
     <Modal
-      title="New purchase order"
+      title="New purchase request"
       open={open}
       onCancel={onClose}
       width={760}
@@ -81,17 +86,28 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
     >
       <div className={styles.formIntro}>
         <strong>Start with a draft</strong>
-        Lab Mango drafts the request; the company's procurement buys from the vendor. Supplier and prices are optional — the company quotes them. Every line needs a purpose before the request is sent.
+        Choose how the goods reach the lab. Company procurement: the company buys and quotes prices. Direct purchase, donation, transfer and loan each need their own document before the request leaves draft. Every line needs a purpose.
       </div>
       <Form
         form={form}
         layout="vertical"
         onFinish={handleFinish}
-        initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0 }}
+        initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
       >
         <div className={styles.formSection}>Order information<small>Details shared with your procurement team.</small></div>
         <div className={styles.formGrid}>
-          <Form.Item className={styles.formFull} name="supplier" label="Suggested supplier (optional)">
+          <Form.Item className={styles.formFull} name="sourcing_channel" label="Sourcing channel" rules={[{ required: true }]}
+            extra="How the goods reach the lab. Each channel needs its own document before the request leaves draft.">
+            <Select options={SOURCING_CHANNEL_OPTIONS.map((o) => ({ value: o.value, label: `${o.label} — ${o.hint}` }))} />
+          </Form.Item>
+          <Form.Item noStyle shouldUpdate={(a, b) => a.sourcing_channel !== b.sourcing_channel}>
+            {({ getFieldValue }) => getFieldValue('sourcing_channel') === 'loan' ? (
+              <Form.Item name="loan_return_date" label="Return by" rules={[{ required: true, message: 'A loan needs a return date' }]}>
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+            ) : null}
+          </Form.Item>
+          <Form.Item className={styles.formFull} name="supplier" label="Supplier / donor / source / lender (optional)">
             <Input placeholder="e.g. Keysight Technologies" />
           </Form.Item>
           <Form.Item name="needed_by_date" label="Needed by (optional)">

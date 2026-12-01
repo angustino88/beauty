@@ -197,6 +197,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
 
   const isDraft = statusLower === 'draft';
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
+  const actionLabel = (value: string, fallback: string) =>
+    order.allowed_transitions?.find((choice) => choice.value === value)?.label ?? fallback;
+  const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
   const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
   const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
   const requestNumber = `LM-PR-${String(order.id).padStart(5, '0')}`;
@@ -430,20 +433,20 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         <div className={detailStyles.body}>
         <div className={detailStyles.identity}>
           <div>
-            <h2 className={detailStyles.supplier}>{order.supplier || 'Vendor chosen by company'}</h2>
+            <h2 className={detailStyles.supplier}>{order.supplier || (isCompanyChannel ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}</h2>
             <div className={detailStyles.subtitle}>Request {requestNumber} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No request date'}</div>
           </div>
           <div className={detailStyles.actions}>
             {isDraft && <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>}
             <Button icon={<FilePdfOutlined />} loading={printingRequest} onClick={() => void handlePrintRequest()}>Request form</Button>
             {allowed.has('submitted') && (
-              <Button type="primary" icon={<SendOutlined />} onClick={() => setReferencesMode('submit')}>Send to company</Button>
+              <Button type="primary" icon={<SendOutlined />} onClick={() => setReferencesMode('submit')}>{actionLabel('submitted', 'Send to company')}</Button>
             )}
             {allowed.has('ordered') && (
-              <Button type="primary" icon={<ShoppingCartOutlined />} onClick={() => setReferencesMode('ordered')}>Ordered by company</Button>
+              <Button type="primary" icon={<ShoppingCartOutlined />} onClick={() => setReferencesMode('ordered')}>{actionLabel('ordered', 'Ordered')}</Button>
             )}
             {allowed.has('draft') && <Button icon={<RollbackOutlined />} onClick={() => setIsReturnOpen(true)}>Returned by company</Button>}
-            {hasCompanyReferences && <Button icon={<TagsOutlined />} onClick={() => setReferencesMode('references')}>Company references</Button>}
+            {hasCompanyReferences && <Button icon={<TagsOutlined />} onClick={() => setReferencesMode('references')}>{isCompanyChannel ? 'Company references' : 'References'}</Button>}
             {canRevisePrices && <Button icon={<CalculatorOutlined />} onClick={() => setIsReviseOpen(true)}>Revise prices</Button>}
             {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} loading={changingStatus} onClick={() => setIsCancelOpen(true)}>Cancel request</Button>}
           </div>
@@ -458,6 +461,11 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
                 {receiving.rejected_quantity ? ` · ${receiving.rejected_quantity} rejected` : ''}
               </Tag>
             )}
+            {isDraft && (order.commit_evidence?.length ?? 0) > 0 && (
+              <Tooltip title="Attach one of these documents (Documents tab) before leaving draft.">
+                <Tag color="processing">Needs: {order.commit_evidence?.map((c) => c.label).join(' / ')}</Tag>
+              </Tooltip>
+            )}
             {receiving && receiving.pricing_status !== 'priced' && (
               <Tooltip title="A unit price of 0.00 means the price is not known yet. Use “Revise prices” when the invoice arrives.">
                 <Tag color="warning">{receiving.pricing_status_label}</Tag>
@@ -465,7 +473,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             )}
           </div>
         </div>
-        <PurchaseLifecycle status={order.status || ''} />
+        <PurchaseLifecycle status={order.status || ''} stages={order.lifecycle} />
         <section className={detailStyles.moneyGrid} aria-label="Request summary">
           <div className={detailStyles.money}>
             <label>Estimated value</label>
@@ -486,12 +494,14 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         <section className={detailStyles.panel} aria-label="Order information">
           <div className={detailStyles.panelHeading}><h3>Request information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
           <dl className={detailStyles.metadata}>
+            <div><dt>Sourcing channel</dt><dd>{order.channel?.label ?? 'Company procurement'}</dd></div>
             <div><dt>Lab request no.</dt><dd>{requestNumber}</dd></div>
-            <div><dt>Company request no.</dt><dd>{order.company_request_number || '—'}</dd></div>
-            <div><dt>Company PO no.</dt><dd>{order.purchase_order_number || 'Not reported yet'}</dd></div>
+            {order.loan_return_date && <div><dt>Return by</dt><dd>{dayjs(order.loan_return_date).format('DD MMM YYYY')}</dd></div>}
+            {isCompanyChannel && <div><dt>Company request no.</dt><dd>{order.company_request_number || '—'}</dd></div>}
+            <div><dt>{isCompanyChannel ? 'Company PO no.' : 'PO / agreement no.'}</dt><dd>{order.purchase_order_number || (isCompanyChannel ? 'Not reported yet' : '—')}</dd></div>
             <div><dt>Request date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
             <div><dt>Needed by</dt><dd>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : '—'}</dd></div>
-            <div><dt>Sent to company</dt><dd>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY HH:mm') : '—'}</dd></div>
+{isCompanyChannel && (            <div><dt>Sent to company</dt><dd>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY HH:mm') : '—'}</dd></div>)}
             <div><dt>Currency</dt><dd>{order.currency}</dd></div>
             <div><dt>Line items</dt><dd>{order.item_count}</dd></div>
             <div><dt>Created</dt><dd>{order.created_at ? dayjs(order.created_at).format('DD MMM YYYY') : '—'}</dd></div>

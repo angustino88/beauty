@@ -14,6 +14,7 @@ import type {
   PricingStatus,
   PurchaseDocumentType,
   ReceiptDiscrepancy,
+  SourcingChannel,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -201,6 +202,9 @@ export const DOCUMENT_TYPE_OPTIONS: { value: PurchaseDocumentType; label: string
   { value: 'payment_proof', label: 'Payment proof' },
   { value: 'warranty', label: 'Warranty certificate' },
   { value: 'certificate', label: 'Certificate (CO/CQ, calibration)' },
+  { value: 'donation_agreement', label: 'Donation / sponsorship agreement' },
+  { value: 'transfer_record', label: 'Internal transfer record' },
+  { value: 'loan_agreement', label: 'Loan / rental agreement' },
   { value: 'correction', label: 'Correction / cancellation record' },
   { value: 'other', label: 'Other' },
 ];
@@ -217,6 +221,14 @@ export const DISCREPANCY_OPTIONS: { value: ReceiptDiscrepancy; label: string; re
 
 /** Deviations whose units can never be accepted against the order line. Mirrors the backend rule. */
 export const REJECT_ONLY_DISCREPANCIES: ReadonlySet<ReceiptDiscrepancy> = new Set(['wrong_item', 'over_delivery']);
+
+export const SOURCING_CHANNEL_OPTIONS: { value: SourcingChannel; label: string; hint: string }[] = [
+  { value: 'company_procurement', label: 'Company procurement', hint: 'The company buys; the lab sends the request and receives.' },
+  { value: 'direct_purchase', label: 'Direct purchase by the lab', hint: 'Needs a quotation, PO, order confirmation or contract.' },
+  { value: 'donation', label: 'Donation / sponsorship', hint: 'Needs a donation agreement.' },
+  { value: 'internal_transfer', label: 'Internal transfer', hint: 'Needs an internal transfer record.' },
+  { value: 'loan', label: 'Loan / rental', hint: 'Needs a loan agreement and a return date.' },
+];
 
 export const ACCEPTED_DOCUMENT_EXTENSIONS =
   '.pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.heic,.docx,.xlsx,.odt,.ods,.doc,.xls,.msg,.eml,.csv,.txt';

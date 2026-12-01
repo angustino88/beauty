@@ -72,6 +72,15 @@ export interface IPurchase {
   allowed_transitions?: IChoice[];
   /** Reference of this request in the company procurement system. */
   company_request_number?: string;
+  /** How the goods reach the lab (company procurement, direct purchase, donation, transfer, loan). */
+  channel?: IChoice;
+  /** The channel's stages in order, with the channel's wording. */
+  lifecycle?: IChoice[];
+  /** What `supplier` means in this channel: Vendor, Donor, Source unit or Lender. */
+  counterparty_label?: string;
+  /** Document types of which one must be attached before the request leaves draft. */
+  commit_evidence?: IChoice[];
+  loan_return_date?: string | null;
   /** Sum of quantity × estimated unit price of the lines. */
   lines_total?: string;
   needed_by_date?: string | null;
@@ -113,6 +122,9 @@ export type PurchaseDocumentType =
   | 'payment_proof'
   | 'warranty'
   | 'certificate'
+  | 'donation_agreement'
+  | 'transfer_record'
+  | 'loan_agreement'
   | 'correction'
   | 'other';
 
@@ -271,7 +283,11 @@ export interface IPurchaseQueryParams {
   status?: string;
 }
 
+export type SourcingChannel = 'company_procurement' | 'direct_purchase' | 'donation' | 'internal_transfer' | 'loan';
+
 export interface ICreatePurchasePayload {
+  sourcing_channel?: SourcingChannel;
+  loan_return_date?: string;
   supplier?: string;
   needed_by_date?: string;
   purchase_order_number?: string;

@@ -1,14 +1,31 @@
+import type { JSX } from 'react';
 import { CheckOutlined, EditOutlined, SendOutlined, InboxOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import styles from './PurchaseDetail.module.css';
 
-const STAGES = [
+const DEFAULT_STAGES = [
   { key: 'draft', title: 'Draft', description: 'Lab prepares the request', icon: <EditOutlined /> },
   { key: 'submitted', title: 'Sent to company', description: 'Awaiting company procurement', icon: <SendOutlined /> },
   { key: 'ordered', title: 'Ordered by company', description: 'Company PO issued to vendor', icon: <ShoppingCartOutlined /> },
   { key: 'received', title: 'Received', description: 'Lab confirmed delivery', icon: <InboxOutlined /> },
 ];
 
-export function PurchaseLifecycle({ status }: { status: string }) {
+const ICONS: Record<string, JSX.Element> = {
+  draft: <EditOutlined />,
+  submitted: <SendOutlined />,
+  ordered: <ShoppingCartOutlined />,
+  received: <InboxOutlined />,
+};
+
+/** Stages come from the purchase's sourcing channel (API `lifecycle`); company procurement is the fallback. */
+export function PurchaseLifecycle({ status, stages }: { status: string; stages?: { value: string; label: string }[] }) {
+  const STAGES = stages?.length
+    ? stages.map((stage) => ({
+        key: stage.value,
+        title: stage.label,
+        description: DEFAULT_STAGES.find((d) => d.key === stage.value && d.title === stage.label)?.description ?? '',
+        icon: ICONS[stage.value] ?? <EditOutlined />,
+      }))
+    : DEFAULT_STAGES;
   const normalizedStatus = status.toLowerCase();
   const currentIndex = STAGES.findIndex((stage) => stage.key === normalizedStatus);
   const cancelled = normalizedStatus === 'cancelled';
