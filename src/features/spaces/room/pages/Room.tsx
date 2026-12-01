@@ -21,6 +21,8 @@ import { useRoomTable } from "../hooks/useRoomTable";
 import { useRoomForm } from "../hooks/useRoomForm";
 import { buildRoomColumns, buildRoomFormFields, toRoomFormValues } from "../columns/roomColumns";
 import { usePermission } from '@/features/auth/hooks/useCan';
+import { toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
+import { normalizeStatusKey } from "@/shared/status/statusTone";
 
 /** Form values → the room write payload. The SKU is never sent on edit: it cannot change after creation. */
 const toRoomUpdatePayload = (values: Record<string, unknown>): IRoomPayload & Record<string, unknown> => ({
@@ -99,7 +101,18 @@ export default function RoomPage() {
         title="Rooms"
         description="Manage locations, capacity, and the spaces available for equipment."
         equipmentType="room"
-        customSummary={<SpaceOverview kind="room" />}
+        customSummary={(
+          <SpaceOverview
+            kind="room"
+            activeStatuses={table.filters.status as (string | number)[] | null | undefined}
+            onStatusSelect={(statusKey) => {
+              table.setFilters({
+                ...table.filters,
+                status: toggleStatusOverviewFilter(table.filters.status as (string | number)[] | null | undefined, statusKey, normalizeStatusKey),
+              });
+            }}
+          />
+        )}
         columns={columns}
         rows={table.rows}
         totalRecords={table.totalRecords}

@@ -31,10 +31,10 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
       <Table
         rowKey="id"
         size="small"
-        loading={isFetching}
+        loading={false}
         dataSource={data ?? []}
         pagination={false}
-        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No computer has reported this check yet" /> }}
+        locale={{ emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No computer has reported this check yet" /> }}
         columns={[
           { title: 'Computer', key: 'computing', render: (_, run) => run.computing.name },
           {
@@ -210,13 +210,13 @@ export function LicenseChecksPanel({
       <Table
         rowKey="id"
         size="middle"
-        loading={isFetching}
+        loading={false}
         columns={columns}
         dataSource={data?.data ?? []}
         pagination={false}
         scroll={{ x: 1000 }}
         locale={{
-          emptyText: (
+          emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={canManageLicenseChecks ? 'No license check yet. Start from the Vector License Client preset.' : 'No license check yet. An administrator can add one.'}

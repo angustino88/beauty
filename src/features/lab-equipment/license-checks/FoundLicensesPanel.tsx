@@ -68,7 +68,7 @@ export function FoundLicensesPanel({ checkId, onClearCheck }: { checkId?: number
       <Table
         rowKey="id"
         size="middle"
-        loading={isFetching}
+        loading={false}
         columns={observationColumns()}
         dataSource={data?.data ?? []}
         scroll={{ x: 1000 }}
@@ -80,7 +80,7 @@ export function FoundLicensesPanel({ checkId, onClearCheck }: { checkId?: number
           showSizeChanger: false,
         }}
         locale={{
-          emptyText: (
+          emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description={scope === 'attention' && !status ? 'Nothing needs attention' : 'No license found yet'}
@@ -100,7 +100,16 @@ export function LicenseObservedPanel({ licenseId }: { licenseId: number }) {
   return (
     <section className={styles.panel} aria-label="Observed on lab hardware" style={{ marginTop: 16 }}>
       <h3 style={{ margin: 0, fontSize: 14 }}>Observed on lab hardware</h3>
-      <Table rowKey="id" size="small" loading={isFetching} columns={observationColumns()} dataSource={rows} pagination={false} scroll={{ x: 900 }} />
+      <Table
+        rowKey="id"
+        size="small"
+        loading={false}
+        columns={observationColumns()}
+        dataSource={rows}
+        pagination={false}
+        scroll={{ x: 900 }}
+        locale={{ emptyText: isFetching ? <span style={{ display: 'none' }} /> : undefined }}
+      />
     </section>
   );
 }

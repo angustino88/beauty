@@ -28,6 +28,8 @@ import { usePermission } from '@/features/auth/hooks/useCan';
 import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
 import { EquipmentAssignmentModal } from "@/features/spaces/mapping/components/modals/EquipmentAssignmentModal";
 import { buildStationSlotOptions, getStationSlotsHint } from "../../shared/slotOptions";
+import { NO_AUTO_REFRESH_QUERY_OPTIONS, toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
+import { normalizeStatusKey } from "@/shared/status/statusTone";
 
 export default function BenchPage() {
   const canManageLabOperations = usePermission("lab_operations.manage");
@@ -48,12 +50,12 @@ export default function BenchPage() {
     managingBench ? managingBench.id : skipToken,
   );
 
-  const { data: benchGroups } = useGetBenchGroupsQuery();
-  const { data: facets } = useGetBenchFiltersQuery();
+  const { data: benchGroups } = useGetBenchGroupsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: facets } = useGetBenchFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   const { data: stationOptionsData } = useLabsStationsOptionsRetrieveQuery({
     includeIds: filteredParentId ? [filteredParentId] : undefined,
-  });
+  }, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const stationOptions = useMemo(
     () => (stationOptionsData?.data ?? []).map((station) => toResourceOption(station)),
     [stationOptionsData],
@@ -87,8 +89,8 @@ export default function BenchPage() {
   const groupFallback = useMemo(() => (benchGroups ?? []).map((group) => ({ text: group.name, value: String(group.id) })), [benchGroups]);
   const groupFilters = useMemo(() => facetFilters(['bench_group', 'bench_group_id', 'group'], groupFallback), [facetFilters, groupFallback]);
   // ID-valued filters ship no choices in `/filters` (only an options_key), so list them from the selectors.
-  const { data: benchTypeOptions } = useLabsBenchTypesOptionsRetrieveQuery({});
-  const { data: users } = useGetUsersQuery();
+  const { data: benchTypeOptions } = useLabsBenchTypesOptionsRetrieveQuery({}, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: users } = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
   const typeFallback = useMemo(() => (benchTypeOptions?.data ?? []).map((t) => ({ text: String(t.name || t.sku || t.id), value: String(t.id) })), [benchTypeOptions]);
   const stationFallback = useMemo(() => stationOptions.map((s) => ({ text: s.selectedLabel, value: String(s.value) })), [stationOptions]);
   const ownerFallback = useMemo(() => (users ?? []).map((u) => ({ text: u.display_name || u.username || String(u.id), value: String(u.id) })), [users]);
@@ -184,7 +186,18 @@ export default function BenchPage() {
         title="Benches"
         description="Find benches by location, group, and assigned equipment."
         equipmentType="bench"
-        customSummary={<SpaceOverview kind="bench" />}
+        customSummary={(
+          <SpaceOverview
+            kind="bench"
+            activeStatuses={table.filters.status}
+            onStatusSelect={(statusKey) => {
+              table.setFilters({
+                ...table.filters,
+                status: toggleStatusOverviewFilter(table.filters.status, statusKey, normalizeStatusKey),
+              });
+            }}
+          />
+        )}
         columns={columns}
         rows={table.rows}
         totalRecords={table.totalRecords}

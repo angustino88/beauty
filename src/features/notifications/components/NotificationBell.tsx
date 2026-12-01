@@ -166,7 +166,7 @@ export function NotificationBell({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const screens = Grid.useBreakpoint();
   const isPhone = screens.sm === false;
-  const { data: unread = 0 } = useGetUnreadCountQuery(undefined, { pollingInterval: 120_000 });
+  const { data: unread = 0 } = useGetUnreadCountQuery();
   const badge = badgeLabel(unread);
   const label = badge ? `Notifications, ${unread} unread` : 'Notifications';
 

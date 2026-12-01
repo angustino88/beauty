@@ -5,6 +5,7 @@ import {
   useFilterEquipmentQuery,
   type EquipmentFilterRules,
 } from '../api/equipmentFilterApi';
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '../utils/telemetryFormatting';
 
 type TableFilters = Record<string, Key[] | null>;
 
@@ -41,7 +42,7 @@ export function useServerEquipmentFilter<T>({
     page,
     filter_params: filterParams,
     filter_key: filterKey,
-  }, { skip: !isFilterEnabled });
+  }, { skip: !isFilterEnabled, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
 
   return {
     data: useMemo(() => {

@@ -1,11 +1,13 @@
 import { useOwnershipFields } from '../../shared/hooks/useOwnershipFields';
 import { changedReference } from '@/shared/utils/resourceReferences';
 import { useEquipmentSearchOptions } from '../hooks/useEquipmentSearchOptions';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Badge, Tabs } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { useSearchParams } from 'react-router-dom';
-import { FoundLicensesPanel, LicenseChecksPanel, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
+import { FoundLicensesPanel, LicenseChecksPanel, licenseChecksApi, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
+import { useAppDispatch } from '@/app/store';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useGetLicenseHistoryQuery } from '../api';
 import {
@@ -24,6 +26,7 @@ import { useLicenseTable } from '../hooks/useLicenseTable';
 import { useLicenseForm, type LicenseUpsertPayload } from '../hooks/useLicenseForm';
 import EquipmentInventoryOverview from '../../shared/components/cards/EquipmentInventoryOverview';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../licenseStatus';
+import { toggleStatusOverviewFilter } from '../../shared/utils/telemetryFormatting';
 import {
   buildLicenseColumns,
   toLicenseInlineDraft,
@@ -284,6 +287,14 @@ function LicenseInventory() {
             normalizeStatus={licenseStatusValue}
             statusLabel={licenseStatusLabel}
             showAllOtherStatuses
+            activeStatuses={table.filters.status as (string | number)[] | null | undefined}
+            onStatusSelect={(statusKey) => {
+              table.setFilters({
+                ...table.filters,
+                status: toggleStatusOverviewFilter(table.filters.status as (string | number)[] | null | undefined, statusKey, licenseStatusValue),
+              });
+              table.setPage(1);
+            }}
             featuredStatuses={[
               { key: 'available', label: 'Available', description: 'Free to assign', tone: 'success' },
               { key: 'assigned', label: 'Assigned', description: 'In use on equipment', tone: 'info' },
@@ -349,7 +360,16 @@ export default function LicensePage() {
     setSearchParams(next, { replace: true });
   };
 
-  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isLabOperator, pollingInterval: 300_000 });
+  const dispatch = useAppDispatch();
+  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isLabOperator });
+  const handleLicenseCheckWs = useCallback(() => {
+    dispatch(licenseChecksApi.util.invalidateTags(['LicenseCheck']));
+  }, [dispatch]);
+  useMonitoringReload({
+    enabled: isLabOperator,
+    eventTypes: ['license_check_updated'],
+    onReload: handleLicenseCheckWs,
+  });
   const attentionCount = attention.data?.meta.pagination.count ?? 0;
 
   if (!isLabOperator) return <LicenseInventory />;

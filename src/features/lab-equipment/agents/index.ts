@@ -1,4 +1,4 @@
 export { ComputingAgentDialog, type AgentComputer } from './ComputingAgentDialog';
 export { AgentHealthCell } from './AgentHealthCell';
-export { useGetComputingAgentsQuery } from './agentApi';
+export { agentApi, useGetComputingAgentsQuery } from './agentApi';
 export { liveAgentsByEquipment } from './agentModel';

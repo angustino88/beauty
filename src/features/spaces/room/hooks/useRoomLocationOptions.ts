@@ -7,6 +7,7 @@ import {
 } from '@/shared/api/generated/api';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { referenceOptions } from '@/features/lab-equipment/shared/hooks/useOwnershipFields';
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '@/features/lab-equipment/shared/utils/telemetryFormatting';
 import type { NamedReference } from '@/shared/utils/resourceReferences';
 import type { RoomLocationField, RoomLocationIds } from '../roomFilters';
 
@@ -30,15 +31,15 @@ export function useRoomLocationOptions(
   const include = (id: number | null) => id == null ? undefined : [id];
   const countries = useLabsCountriesOptionsRetrieveQuery(
     { q: countryQuery || undefined, includeIds: include(ids.country) },
-    { skip: !enabled },
+    { skip: !enabled, ...NO_AUTO_REFRESH_QUERY_OPTIONS },
   );
   const cities = useLabsCitiesOptionsRetrieveQuery(
     { countryId: ids.country ?? undefined, q: cityQuery.parent === ids.country ? cityQuery.value || undefined : undefined, includeIds: include(ids.city) },
-    { skip: !enabled || ids.country == null },
+    { skip: !enabled || ids.country == null, ...NO_AUTO_REFRESH_QUERY_OPTIONS },
   );
   const buildings = useLabsBuildingsOptionsRetrieveQuery(
     { cityId: ids.city ?? undefined, q: buildingQuery.parent === ids.city ? buildingQuery.value || undefined : undefined, includeIds: include(ids.building) },
-    { skip: !enabled || ids.city == null },
+    { skip: !enabled || ids.city == null, ...NO_AUTO_REFRESH_QUERY_OPTIONS },
   );
 
   function selector(field: RoomLocationField, result: CatalogResult, onSearch: (value: string) => void, parentHint?: string) {

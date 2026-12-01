@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useEquipmentTableState } from "@/features/lab-equipment/shared";
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
 import { useGetMappingsQuery, useGetMappingFilterOptionsQuery } from "../api";
 import type {
   MappingFilterOptions,
@@ -51,8 +52,8 @@ export function useMappingTable() {
     () => toMappingParams(filters as TableFilters, debouncedSearch, page, pageSize),
     [filters, debouncedSearch, page, pageSize],
   );
-  const listQuery = useGetMappingsQuery(params);
-  const filterOptionsQuery = useGetMappingFilterOptionsQuery();
+  const listQuery = useGetMappingsQuery(params, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const filterOptionsQuery = useGetMappingFilterOptionsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   // The server answers a page beyond the last one with 404 (rows removed meanwhile): go back to the first page.
   const pageGone = page > 1 && (listQuery.error as { status?: unknown } | undefined)?.status === 404;

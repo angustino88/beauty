@@ -3,6 +3,7 @@ import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { useCallback, useMemo, useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useGetBenchesQuery } from "../api";
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
 import type { IBench } from "../types";
 
 export function useBenchTable() {
@@ -27,10 +28,7 @@ export function useBenchTable() {
     };
   }, [page, pageSize, debouncedSearch, filters]);
 
-  const listQuery = useGetBenchesQuery(queryParams, {
-    pollingInterval: 45000,
-    skipPollingIfUnfocused: true,
-  });
+  const listQuery = useGetBenchesQuery(queryParams, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   const setTableFilters = useCallback((nextFilters: Record<string, (string | number)[] | null>) => {
     setFilters(nextFilters);

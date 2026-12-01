@@ -110,7 +110,16 @@ export interface EquipmentItem {
   information?: string | null;
 
   // Hardware telemetry
-  disk_usage?: Array<{ name: string; used: number; total: number }> | null;
+  disk_usage?: Array<{
+    name: string;
+    mountpoint?: string | null;
+    used?: number;
+    total?: number;
+    capacity_gb?: number;
+    used_gb?: number;
+    free_gb?: number;
+    percent?: number;
+  }> | null;
   system_info?: Array<{ item: string; value: string }> | Record<string, unknown> | null;
 
   // Category-specific extensions

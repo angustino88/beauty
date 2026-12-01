@@ -157,7 +157,7 @@ export default function MappingPage() {
               onClick={resetFilters} disabled={!hasFilters}>
               Reset
             </TooltipButton>
-            <TooltipButton responsive tooltip="Reload mapping" icon={<ReloadOutlined />} loading={table.loading}
+            <TooltipButton responsive tooltip="Reload mapping" icon={<ReloadOutlined />}
               onClick={() => void table.refetch()}>
               Refresh
             </TooltipButton>
@@ -196,7 +196,7 @@ export default function MappingPage() {
             className={`${tableStyles.table} ${styles.mappingTable}`}
             rowKey="id"
             size="middle"
-            loading={table.loading}
+            loading={false}
             columns={columns}
             dataSource={table.rows}
             sticky={{ offsetHeader: 0 }}
@@ -204,7 +204,7 @@ export default function MappingPage() {
             scroll={{ x: 1200 }}
             onChange={handleTableChange}
             locale={{
-              emptyText: (
+              emptyText: table.loading && table.rows.length === 0 ? <span style={{ display: "none" }} /> : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
                   description={hasFilters ? "No bench matches the search and filters." : "No benches yet."}>
                   {hasFilters && <Button onClick={resetFilters}>Reset filters</Button>}
@@ -224,7 +224,7 @@ export default function MappingPage() {
         ) : (
           <MappingVisualization
             rows={table.rows}
-            loading={table.loading}
+            loading={false}
             page={table.page}
             pageSize={table.pageSize}
             total={table.total}

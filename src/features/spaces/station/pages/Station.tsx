@@ -26,6 +26,8 @@ import { buildStationColumns } from "../columns/stationColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { buildRoomSlotOptions, getRoomSlotsHint } from "../../shared/slotOptions";
+import { NO_AUTO_REFRESH_QUERY_OPTIONS, toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
+import { normalizeStatusKey } from "@/shared/status/statusTone";
 
 export default function StationPage() {
   const canManageLabOperations = usePermission("lab_operations.manage");
@@ -47,8 +49,8 @@ export default function StationPage() {
   const { data: historyData, isFetching: historyLoading } = useGetStationHistoryQuery(
     historyId === null ? skipToken : { id: historyId, page: historyPage, pageSize: historyPageSize },
   );
-  const { data: dropdownData } = useGetStationDropdownQuery();
-  const { data: facets } = useGetStationFiltersQuery();
+  const { data: dropdownData } = useGetStationDropdownQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: facets } = useGetStationFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   const roomOptions = useMemo(() => {
     return (dropdownData?.rooms ?? []).map((room) => toResourceOption(room));
@@ -89,7 +91,7 @@ export default function StationPage() {
     value: String(room.id),
   })), [dropdownData?.rooms]);
   const roomFilters = useMemo(() => facetToAntdFilters(getFacetOptions(facets, 'room', 'room_id'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? roomFallback, [facets, roomFallback]);
-  const { data: users } = useGetUsersQuery();
+  const { data: users } = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
   const ownerFallback = useMemo(() => (users ?? []).map((u) => ({ text: u.display_name || u.username || String(u.id), value: String(u.id) })), [users]);
   const ownerFilters = useMemo(() => facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id', 'primary_owner'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? ownerFallback, [facets, ownerFallback]);
 
@@ -166,7 +168,18 @@ export default function StationPage() {
         title="Stations"
         description="Track stations, their rooms, and their capacity."
         equipmentType="station"
-        customSummary={<SpaceOverview kind="station" />}
+        customSummary={(
+          <SpaceOverview
+            kind="station"
+            activeStatuses={table.filters.status}
+            onStatusSelect={(statusKey) => {
+              table.setFilters({
+                ...table.filters,
+                status: toggleStatusOverviewFilter(table.filters.status, statusKey, normalizeStatusKey),
+              });
+            }}
+          />
+        )}
         columns={columns}
         rows={table.rows}
         totalRecords={table.totalRecords}
