@@ -1,11 +1,13 @@
 import { useOwnershipFields } from '../../shared/hooks/useOwnershipFields';
 import { changedReference } from '@/shared/utils/resourceReferences';
 import { useEquipmentSearchOptions } from '../hooks/useEquipmentSearchOptions';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Badge, Tabs } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { useSearchParams } from 'react-router-dom';
-import { FoundLicensesPanel, LicenseChecksPanel, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
+import { FoundLicensesPanel, LicenseChecksPanel, licenseChecksApi, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
+import { useAppDispatch } from '@/app/store';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useGetLicenseHistoryQuery } from '../api';
 import {
@@ -358,7 +360,16 @@ export default function LicensePage() {
     setSearchParams(next, { replace: true });
   };
 
-  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isLabOperator, pollingInterval: 300_000 });
+  const dispatch = useAppDispatch();
+  const attention = useGetLicenseObservationsQuery({ isAttentionRequired: true, pageSize: 1 }, { skip: !isLabOperator });
+  const handleLicenseCheckWs = useCallback(() => {
+    dispatch(licenseChecksApi.util.invalidateTags(['LicenseCheck']));
+  }, [dispatch]);
+  useMonitoringReload({
+    enabled: isLabOperator,
+    eventTypes: ['license_check_updated'],
+    onReload: handleLicenseCheckWs,
+  });
   const attentionCount = attention.data?.meta.pagination.count ?? 0;
 
   if (!isLabOperator) return <LicenseInventory />;

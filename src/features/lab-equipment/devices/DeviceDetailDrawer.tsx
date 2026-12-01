@@ -13,10 +13,12 @@ import {
   useUpdateExpectedDeviceMutation,
 } from './devicesApi';
 import { deviceConnectionPresentation, historyLabel } from './devicePresentation';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 import { ToneBadge } from './DeviceBits';
 import styles from './Devices.module.css';
 
 const DATETIME = 'DD MMM YYYY, HH:mm:ss';
+const DEVICE_DRAWER_WS_EVENTS = ['device_observation_changed'] as const;
 
 function LinkToInventory({ connectionId, hardwareId }: { connectionId: number; hardwareId: string }) {
   const [equipmentId, setEquipmentId] = useState<number>();
@@ -129,9 +131,12 @@ function ExpectationControls({
 }
 
 export function DeviceDetailDrawer({ connectionId, onClose }: { connectionId: number | null; onClose: () => void }) {
-  const { data: connection, isFetching, isError, refetch } = useGetDeviceConnectionQuery(connectionId ?? skipToken, {
-    pollingInterval: connectionId ? 30_000 : 0,
-    skipPollingIfUnfocused: true,
+  const { data: connection, isFetching, isError, refetch } = useGetDeviceConnectionQuery(connectionId ?? skipToken);
+  useMonitoringReload({
+    computingId: connection?.computing.id,
+    enabled: connectionId !== null && Boolean(connection?.computing.id),
+    eventTypes: DEVICE_DRAWER_WS_EVENTS,
+    onReload: refetch,
   });
   const presentation = connection ? deviceConnectionPresentation(connection) : null;
   const subtitle = connection ? [connection.computing.name, connection.bench?.name ? `Bench ${connection.bench.name}` : ''].filter(Boolean).join(' · ') : '';

@@ -1,5 +1,5 @@
 // src/features/dashboard/components/BenchTable.tsx
-import React, { memo, useCallback, useMemo, useState } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { Card, Grid, Table } from "antd";
 import {
   ClearOutlined,
@@ -58,7 +58,6 @@ export const BenchTable = memo(function BenchTable({
       || columnFilters.status.length || columnFilters.lab_group_ids.length
       || columnFilters.sample_filter_values.length || columnFilters.license_filter_values.length,
   );
-  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const { makeFilterDropdownHandler, isAnyFilterOpen } =
     useFilterDropdownGuard();
 
@@ -84,15 +83,6 @@ export const BenchTable = memo(function BenchTable({
     }),
     [openModal],
   );
-
-  const handleManualRefetch = useCallback(async () => {
-    setIsManualRefreshing(true);
-    try {
-      await refetch();
-    } finally {
-      setIsManualRefreshing(false);
-    }
-  }, [refetch]);
 
   const columns = useMemo(
     () =>
@@ -162,11 +152,10 @@ export const BenchTable = memo(function BenchTable({
             Clear filters
           </TooltipButton>
           <TooltipButton
-            loading={isManualRefreshing}
             responsive
             tooltip="Reload now (the table also updates live)"
             icon={<UndoOutlined />}
-            onClick={() => void handleManualRefetch()}
+            onClick={() => void refetch()}
           >
             Refresh
           </TooltipButton>
@@ -174,7 +163,7 @@ export const BenchTable = memo(function BenchTable({
       </div>
 
       <Table
-        loading={isLoading || isManualRefreshing}
+        loading={false}
         onRow={onRow}
         tableLayout="auto"
         className={styles.customTableStyles}
@@ -182,7 +171,7 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={{ offsetHeader: 0 }}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet." }}
+        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet." }}
         onChange={state.handleTableChange}
         pagination={{
           total: totalCount,

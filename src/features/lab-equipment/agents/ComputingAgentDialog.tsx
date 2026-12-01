@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from 'antd';
 import { confirmAction, notify } from '@/shared/notifications';
 import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@ant-design/icons';
@@ -8,6 +8,7 @@ import type { EnrollmentGrantRead } from '@/shared/api/generated/api';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { userLabel } from '@/shared/utils/userRef';
 import { useAppDispatch } from '@/app/store';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import {
   agentApi,
@@ -25,6 +26,8 @@ import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
 dayjs.extend(relativeTime);
+
+const AGENT_DIALOG_WS_EVENTS = ['agent_state_changed', 'computer_status_change'] as const;
 
 export interface AgentComputer {
   id: number;
@@ -49,7 +52,7 @@ interface ActivityItem { key: string; at: string; tone: AgentTone; text: ReactNo
 /**
  * Agent of one computing unit. The info view reads like a CI runner page (status, details,
  * activity); the setup view walks through Download, Configure and Verify while the footer reports
- * progress live. Render with `key={computer?.id}` so the in-memory grant is forgotten on close.
+ * progress live over WebSocket. Render with `key={computer?.id}` so the in-memory grant is forgotten on close.
  */
 export function ComputingAgentDialog({ computer, onClose }: {
   computer: AgentComputer | null;
@@ -63,7 +66,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
   const [showAllActivity, setShowAllActivity] = useState(false);
 
   const agentsArgs = { equipmentIds: computer ? [computer.id] : [] };
-  const agentsQuery = useGetComputingAgentsQuery(agentsArgs, { skip: !open, pollingInterval: 20000, skipPollingIfUnfocused: true });
+  const agentsQuery = useGetComputingAgentsQuery(agentsArgs, { skip: !open });
   const agents = useMemo(() => agentsQuery.data?.data ?? [], [agentsQuery.data]);
   const agent = currentAgent(agents);
   const live = agent && isLive(agent) ? agent : undefined;
@@ -79,16 +82,22 @@ export function ComputingAgentDialog({ computer, onClose }: {
   const remaining = useCountdown(grant?.expiresAt);
   const phase = setupPhase(live, { hasGrant: Boolean(grant), grantExpired: Boolean(grant) && remaining === 0 });
   const resolvedView = view !== 'auto' ? view : state === 'active' || !canManageAgents ? 'info' : 'setup';
-  const settingUp = resolvedView === 'setup' && (phase === 'waiting' || phase === 'enrolled');
 
-  // A second subscription polls quickly while a setup is in flight, so the footer advances on its
-  // own (RTK Query polls at the shortest interval of its subscribers).
-  useGetComputingAgentsQuery(agentsArgs, { skip: !open || !settingUp, pollingInterval: 4000, skipPollingIfUnfocused: true });
+  // Live updates over WebSocket while the dialog is open (replaces 4s/20s polling).
+  const dispatch = useAppDispatch();
+  const handleWsReload = useCallback(() => {
+    dispatch(agentApi.util.invalidateTags([{ type: 'Agent', id: 'LIST' }, 'AgentGrant']));
+  }, [dispatch]);
+  useMonitoringReload({
+    computingId: computer?.id,
+    enabled: open && Boolean(computer?.id),
+    eventTypes: AGENT_DIALOG_WS_EVENTS,
+    onReload: handleWsReload,
+  });
+
   // Grant statuses change when the device redeems a grant; refresh them whenever the agent moves on.
   const { refetch: refetchGrants } = grantsQuery;
   const grantsKey = agent ? `${agent.id}:${agent.state.value}:${agent.last_seen_at ? 1 : 0}` : '';
-  // The inventory column caches its own agent list; refresh it when this agent changes state too.
-  const dispatch = useAppDispatch();
   useEffect(() => {
     if (!grantsKey) return;
     refetchGrants();

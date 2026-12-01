@@ -513,8 +513,9 @@ function CatalogDefaultsTab({ assets }: { assets: VisualModelAsset[] }) {
         <Table<VisualModelSelection>
           rowKey="id"
           size="middle"
-          loading={rows.isFetching}
+          loading={false}
           dataSource={rows.data ?? []}
+          locale={{ emptyText: rows.isFetching && !rows.data ? <span style={{ display: "none" }} /> : undefined }}
           pagination={{ pageSize: 20, hideOnSinglePage: true }}
           columns={[
             { title: "Name", dataIndex: "name" },

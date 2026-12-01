@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Button, Input, Segmented, Table, Tag, Tooltip } from 'antd';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
-import { useGetComputingAgentsQuery, liveAgentsByEquipment } from '../agents';
+import { useAppDispatch } from '@/app/store';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
+import { agentApi, useGetComputingAgentsQuery, liveAgentsByEquipment } from '../agents';
 import { agentStatus } from '../agents/agentModel';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import {
   DEVICE_CONNECTIONS_PAGE_SIZE,
+  devicesApi,
   useDeleteExpectedDeviceMutation,
   useGetDeviceConnectionsQuery,
   useGetDeviceConnectionSummaryQuery,
@@ -20,7 +23,11 @@ import type { DeviceConnection } from './types';
 import styles from './Devices.module.css';
 
 type FilterKey = 'all' | 'attention' | 'connected' | 'unplugged';
-const POLLING_INTERVAL_MS = 30_000;
+const DEVICE_PANEL_WS_EVENTS = [
+  'device_observation_changed',
+  'agent_state_changed',
+  'computer_status_change',
+] as const;
 
 const FILTERS: Record<FilterKey, { label: string; state?: 'connected' | 'disconnected'; isAttentionRequired?: boolean }> = {
   all: { label: 'All' },
@@ -39,10 +46,7 @@ export interface DevicesPanelProps {
 }
 
 function SummaryTiles({ benchId }: { benchId?: number }) {
-  const { data } = useGetDeviceConnectionSummaryQuery(
-    { benchId },
-    { pollingInterval: POLLING_INTERVAL_MS, skipPollingIfUnfocused: true },
-  );
+  const { data } = useGetDeviceConnectionSummaryQuery({ benchId });
   const value = (count: number | undefined) => (count === undefined ? '—' : count);
   return (
     <section aria-label="Device summary" className={styles.tiles}>
@@ -71,10 +75,7 @@ function SummaryTiles({ benchId }: { benchId?: number }) {
 }
 
 function MissingDevices({ benchId, computingId }: { benchId?: number; computingId?: number }) {
-  const { data } = useGetExpectedDevicesQuery(
-    { benchId, computingId, presence: 'missing', pageSize: 10 },
-    { pollingInterval: POLLING_INTERVAL_MS, skipPollingIfUnfocused: true },
-  );
+  const { data } = useGetExpectedDevicesQuery({ benchId, computingId, presence: 'missing', pageSize: 10 });
   const [remove] = useDeleteExpectedDeviceMutation();
   const rows = data?.data ?? [];
   if (rows.length === 0) return null;
@@ -112,6 +113,7 @@ function MissingDevices({ benchId, computingId }: { benchId?: number; computingI
 }
 
 export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEvents }: DevicesPanelProps) {
+  const dispatch = useAppDispatch();
   const [filter, setFilter] = useState<FilterKey>('all');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -119,12 +121,11 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
   const { state, isAttentionRequired } = FILTERS[filter];
   const { currentData, error, isFetching, isError, refetch } = useGetDeviceConnectionsQuery(
     { benchId, computingId, state, isAttentionRequired, q, page },
-    { pollingInterval: POLLING_INTERVAL_MS, skipPollingIfUnfocused: true },
   );
   const rows = useMemo(() => currentData?.data ?? [], [currentData]);
   const pagination = currentData?.meta.pagination;
 
-  // Rows can disappear between polls; keep the reader on a page that exists.
+  // Rows can disappear between updates; keep the reader on a page that exists.
   const pageIsOutOfRange = error !== undefined && 'status' in error && error.status === 404 && page > 1;
   const targetPage = pageIsOutOfRange ? 1 : pagination ? clampPage(page, pagination.count, pagination.page_size) : page;
   if (targetPage !== page) setPage(targetPage);
@@ -132,8 +133,18 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
   const computingIds = useMemo(() => [...new Set(rows.map((row) => row.computing.id))], [rows]);
   const { data: agentsData } = useGetComputingAgentsQuery(
     { equipmentIds: computingIds, liveOnly: true },
-    { skip: computingIds.length === 0, pollingInterval: 60_000, skipPollingIfUnfocused: true },
+    { skip: computingIds.length === 0 },
   );
+  const handleWsReload = useCallback(() => {
+    dispatch(devicesApi.util.invalidateTags(['Monitoring']));
+    dispatch(agentApi.util.invalidateTags([{ type: 'Agent', id: 'LIST' }]));
+  }, [dispatch]);
+  useMonitoringReload({
+    computingId,
+    labId: benchId,
+    eventTypes: DEVICE_PANEL_WS_EVENTS,
+    onReload: handleWsReload,
+  });
   const agents = useMemo(() => liveAgentsByEquipment(agentsData?.data ?? []), [agentsData]);
   const spans = useMemo(() => computingRowSpans(rows), [rows]);
 
@@ -262,10 +273,10 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
         size="middle"
         columns={columns}
         dataSource={rows}
-        loading={isFetching && !currentData}
+        loading={false}
         scroll={{ x: 980 }}
         onRow={(row) => ({ onClick: () => setOpenId(row.id), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: 'No devices match these filters' }}
+        locale={{ emptyText: isFetching && !currentData ? <span style={{ display: 'none' }} /> : 'No devices match these filters' }}
         pagination={{
           current: page,
           pageSize: pagination?.page_size ?? DEVICE_CONNECTIONS_PAGE_SIZE,

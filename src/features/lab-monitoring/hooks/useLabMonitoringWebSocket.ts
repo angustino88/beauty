@@ -1,10 +1,19 @@
 import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 
 interface UseLabMonitoringWebSocketParams {
-    labId?:   number;
-    onReload: () => void;
+  computingId?: number;
+  labId?: number;
+  eventTypes?: readonly string[];
+  enabled?: boolean;
+  onReload: () => void;
 }
 
-export function useLabMonitoringWebSocket({ labId, onReload }: UseLabMonitoringWebSocketParams): void {
-    useMonitoringReload({ labId, onReload });
+export function useLabMonitoringWebSocket({
+  computingId,
+  labId,
+  eventTypes,
+  enabled = true,
+  onReload,
+}: UseLabMonitoringWebSocketParams): void {
+  useMonitoringReload({ computingId, labId, eventTypes, enabled, onReload });
 }

@@ -145,6 +145,16 @@ export function useNotificationsWebSocket(): void {
     [dispatch, navigate, refreshInbox],
   );
 
+  const hasConnectedOnceRef = useRef(false);
+
+  const handleOpen = useCallback(() => {
+    if (hasConnectedOnceRef.current) {
+      refreshInbox();
+      return;
+    }
+    hasConnectedOnceRef.current = true;
+  }, [refreshInbox]);
+
   const handleUnauthorized = useCallback(async () => {
     const token = await attemptRefreshAccessToken(
       dispatch as (action: { type: string; payload?: string }) => void,
@@ -155,6 +165,7 @@ export function useNotificationsWebSocket(): void {
   useAuthedWebSocket({
     enabled: Boolean(accessToken),
     urlFactory,
+    onOpen: handleOpen,
     onMessage: handleMessage,
     onUnauthorized: handleUnauthorized,
   });

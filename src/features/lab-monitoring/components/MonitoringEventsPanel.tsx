@@ -22,7 +22,12 @@ export interface MonitoringEventsPanelProps {
   onClearComputing?: () => void;
 }
 
-/** The monitoring event log: period filter, live reload, Excel export. */
+const MONITORING_EVENT_TYPES = [
+  "monitoring_event_created",
+  "device_observation_changed",
+  "computer_status_change",
+] as const;
+
 export function MonitoringEventsPanel({ benchId, computingId, computingLabel, onClearComputing }: MonitoringEventsPanelProps) {
   const [form] = Form.useForm();
   const [rowAdded, setRowAdded] = useState(false);
@@ -35,9 +40,13 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
   const filter = { bench_id: benchId, computing_id: computingId, ...period };
   const [fetchExport] = useLazyGetLabMonitoringExportQuery();
   const { data, currentData, isFetching, refetch } = useGetLabMonitoringListQuery({ ...filter, page, page_size: pageSize });
-  // Spinner only while the shown rows are for other filters/page; a live or manual refetch swaps rows silently.
-  const isLoadingNewQuery = isFetching && currentData === undefined;
-  useLabMonitoringWebSocket({ labId: benchId, onReload: refetch });
+  const isInitialFetch = isFetching && currentData === undefined;
+  useLabMonitoringWebSocket({
+    computingId,
+    labId: benchId,
+    eventTypes: MONITORING_EVENT_TYPES,
+    onReload: refetch,
+  });
 
   const rows = useMemo<ILabMonitoring[]>(() => data?.value ?? [], [data?.value]);
 
@@ -120,8 +129,8 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
         dataSource={rows}
         rowKey="id"
         rowClassName={(_, index) => `${styles.row} ${rowAdded && index === 0 ? styles.highlightRow : ""}`}
-        loading={{ spinning: isLoadingNewQuery, description: "Loading..." }}
-        locale={{ emptyText: "No monitoring data found — try adjusting the filters" }}
+        loading={false}
+        locale={{ emptyText: isInitialFetch ? <span style={{ display: "none" }} /> : "No monitoring data found — try adjusting the filters" }}
         onChange={handleTableChange}
         pagination={{
           total: data?.total_count ?? rows.length,

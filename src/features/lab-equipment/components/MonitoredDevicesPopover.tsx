@@ -8,10 +8,11 @@ import { connectionCounts, deviceConnectionPresentation, formatObserved } from '
 import { DeviceDetailDrawer } from '../devices/DeviceDetailDrawer';
 import { DeviceDot } from '../devices/DeviceBits';
 import type { DeviceConnection } from '../devices/types';
+import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
 import tableStyles from '../shared/components/layout/InventoryPresentation.module.css';
 import styles from '../devices/Devices.module.css';
 
-const POLLING_INTERVAL_MS = 30_000;
+const POPOVER_WS_EVENTS = ['device_observation_changed'] as const;
 /** One popover page; the full list lives in Lab Monitoring. */
 const POPOVER_PAGE_SIZE = 20;
 
@@ -41,8 +42,14 @@ export default function MonitoredDevicesPopover({ computingId, computingName }: 
   const [openId, setOpenId] = useState<number | null>(null);
   const { currentData, isFetching, isError, refetch } = useGetDeviceConnectionsQuery(
     { computingId, page: 1, pageSize: POPOVER_PAGE_SIZE },
-    { skip: !open, pollingInterval: open ? POLLING_INTERVAL_MS : 0, skipPollingIfUnfocused: true },
+    { skip: !open },
   );
+  useMonitoringReload({
+    computingId,
+    enabled: open,
+    eventTypes: POPOVER_WS_EVENTS,
+    onReload: refetch,
+  });
   const rows = currentData?.data ?? [];
   const total = currentData?.meta.pagination.count ?? 0;
   const connected = rows.filter((row) => row.state.value === 'connected');

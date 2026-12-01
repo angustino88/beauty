@@ -243,7 +243,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           </div>
           <div className="tw:flex tw:items-center tw:gap-2">
             <UiButton variant="outline" size="icon" title="Refresh inventory" aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch}>
-              <RotateCcw className={loading ? 'tw:animate-spin tw:motion-reduce:animate-none' : ''} />
+              <RotateCcw />
             </UiButton>
             {showCreate && onCreate && <UiButton onClick={onCreate}><Plus />{createLabel ?? `New ${title}`}</UiButton>}
           </div>
@@ -260,9 +260,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         {professionalTable && <div className={professional.inventoryHeading}>
           <div>
             <h2>{spaceKind ? title : `${title} inventory`}</h2>
-            <span>{loading ? `Loading ${title.toLowerCase()}…` : `${totalRecords} ${totalRecords === 1 ? itemLabel : itemPlural} in this view`}</span>
+            <span>{`${totalRecords} ${totalRecords === 1 ? itemLabel : itemPlural} in this view`}</span>
           </div>
-          <Badge>{loading ? 'Loading…' : `${totalRecords.toLocaleString()} ${totalRecords === 1 ? 'record' : 'records'}`}</Badge>
+          <Badge>{`${totalRecords.toLocaleString()} ${totalRecords === 1 ? 'record' : 'records'}`}</Badge>
         </div>}
         {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:pb-4 tw:pt-3">
           <div className="tw:min-w-0 tw:flex-[1_1_320px] tw:max-w-xl">
@@ -344,7 +344,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             {(!professionalTable || activeFilterCount > 0 || search) && <TooltipButton responsive tooltip="Clear search and filters" icon={<ClearOutlined />} onClick={handleClearAll}>
               Clear filters
             </TooltipButton>}
-            <TooltipButton responsive tooltip={`Reload ${itemPlural}`} icon={<ReloadOutlined spin={professionalTable && loading} />} onClick={onRefetch}>
+            <TooltipButton responsive tooltip={`Reload ${itemPlural}`} icon={<ReloadOutlined />} onClick={onRefetch}>
               Refresh
             </TooltipButton>
             {professionalTable && showCreate && onCreate && (
@@ -378,7 +378,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           columns={displayedColumns}
           dataSource={clientPagination ? rows.slice((page - 1) * pageSize, page * pageSize) : rows}
           rowKey="id"
-          loading={{ spinning: loading, description: 'Loading...' }}
+          loading={false}
           tableLayout="fixed"
           sticky={professionalTable ? false : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
