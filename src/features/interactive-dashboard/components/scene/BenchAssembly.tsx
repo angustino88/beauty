@@ -1,6 +1,13 @@
+import { Html } from "@react-three/drei";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useRef, useState, type ReactNode } from "react";
+import * as THREE from "three";
+import { instrumentFamily } from "../../utils/instrumentFamily";
+import { TestEquipment } from "./TestEquipment";
 import { useVisualModel } from "../../models/useVisualModel";
 import { ImportedModel } from "../../models/ImportedModel";
 import type { StationPosition } from "@/features/spaces/room/stationContents";
+import { LabInstrument } from "./LabInstrument";
 import { Part } from "./Part";
 
 export type Bench = StationPosition["benches"][number];
@@ -8,22 +15,6 @@ type Device = Bench["equipment"][number];
 const chassis = "#73879a",
   dark = "#172838",
   metal = "#bbc9d2";
-const families = [
-  ["vector", /vector|vn16\d+|vn56\d+|vn76\d+|vn89\d+|vt80\d+|vt\s?system|cancase/],
-  ["lauterbach", /lauterbach|trace32|powerdebug/],
-  ["rpi", /raspberry|\brpi\b|sbc/],
-  ["board", /embedded|board|devkit|dut|ecu|mcu|fpga|microcontroller|target|nucleo|stm32|adas/],
-  ["debugger", /debug|jtag|swd|logic|probe|trace|segger|j-?link|saleae/],
-  ["solder", /solder|rework|hotair|weller|hakko/],
-  ["rf", /spectrum|vna|\brf\b|signal|waveform|awg|33522|generator/],
-  ["network", /switch|router|network|ethernet|catalyst/],
-  ["server", /server|storage|chassis/],
-  ["power", /supply|power|battery|ups|pdu|dp831|rigol|toellner|toe\s?89|itech|it8512|electronic\s?load/],
-  ["scope", /oscilloscope|scope|mso|dso|analy[sz]er/],
-  ["meter", /meter|measurement|fluke|dmm|34461|microscope/],
-  ["computer", /laptop|computer|workstation|monitor/],
-] as const;
-
 function SchematicInstrument({
   device,
   selected,
@@ -31,10 +22,9 @@ function SchematicInstrument({
   device: Device;
   selected: boolean;
 }) {
-  const classify = (value: string) =>
-    families.find(([, pattern]) => pattern.test(value.toLowerCase()))?.[0];
-  const family =
-    classify(device.name) ?? classify(device.category?.name ?? "") ?? "generic";
+  const family = instrumentFamily(device.name, device.category?.name);
+  if (family === "microscope" || family === "chamber" || family === "logicAnalyzer" || family === "hil" || family === "solder")
+    return <TestEquipment kind={family} />;
   const accent = selected ? "#ffd06d" : "#69cfda";
   if (family === "vector")
     return (
@@ -90,32 +80,18 @@ function SchematicInstrument({
         />
       </>
     );
-  if (family === "board")
-    return (
-      <>
-        <Part size={[0.88, 0.04, 0.66]} position={[0, 0.02, 0]} color="#14532d" />
-        <Part size={[0.26, 0.14, 0.26]} position={[-0.08, 0.11, -0.02]} color="#334155" />
-        <Part size={[0.24, 0.22, 0.04]} position={[0.26, 0.15, -0.04]} color={accent} glow />
-        <Part size={[0.52, 0.06, 0.06]} position={[-0.04, 0.07, -0.24]} color="#eab308" />
-        <Part size={[0.14, 0.08, 0.10]} position={[-0.28, 0.08, 0.25]} color={metal} />
-      </>
-    );
+  if (family === "board" || family === "scope" || family === "supply")
+    return <LabInstrument kind={family === "supply" ? "power" : family} selected={selected}/>;
   if (family === "debugger")
     return (
       <>
         <Part size={[0.76, 0.16, 0.52]} position={[0, 0.08, 0]} color={dark} />
-        <Part size={[0.72, 0.03, 0.48]} position={[0, 0.175, 0]} color="#38bdf8" glow />
+        <Part size={[0.7, 0.026, 0.46]} position={[0, 0.173, 0]} color="#43515b" />
+        <Part size={[0.43, 0.005, 0.19]} position={[-0.04, 0.189, -0.04]} color="#c2cbcb" />
+        <Part size={[0.16, 0.006, 0.035]} position={[-0.13, 0.193, -0.065]} color={accent} />
+        <Part size={[0.15, 0.08, 0.04]} position={[0.17, 0.085, 0.27]} color={metal} />
         <Part size={[0.32, 0.07, 0.06]} position={[-0.14, 0.08, 0.28]} color="#eab308" />
         <Part size={[0.08, 0.02, 0.06]} position={[0.22, 0.195, 0.12]} color="#34d399" glow />
-      </>
-    );
-  if (family === "solder")
-    return (
-      <>
-        <Part size={[0.54, 0.32, 0.56]} position={[-0.14, 0.16, 0]} color="#1e3a5f" />
-        <Part size={[0.42, 0.14, 0.02]} position={[-0.14, 0.22, 0.29]} color="#f59e0b" glow />
-        <Part size={[0.26, 0.06, 0.44]} position={[0.30, 0.03, 0.02]} color={dark} />
-        <Part size={[0.08, 0.34, 0.08]} position={[0.30, 0.22, -0.02]} color="#d97706" />
       </>
     );
   const low = family === "network" || family === "server";
@@ -157,9 +133,7 @@ function SchematicInstrument({
             color={family === "rf" ? "#f59e0b" : accent}
             glow
           />
-          {(family === "power"
-            ? ["#e05e50", "#263747"]
-            : family === "rf"
+          {(family === "power" ? ["#e05e50", "#263747"] : family === "rf"
               ? ["#eab308", metal]
               : [metal, metal]
           ).map((color, i) => (
@@ -199,18 +173,128 @@ function Instrument({
   );
 }
 
+/** Device position on the bench as a fraction of the work-surface footprint (x, z in -0.5..0.5). */
+export type BenchLayout = Record<number, [number, number]>;
+
+const LIMIT_X = 0.45,
+  LIMIT_Z = 0.41;
+
+function DeviceSlot({
+  name,
+  position,
+  scale,
+  footprint,
+  editable,
+  onGrab,
+  onMove,
+  onClick,
+  children,
+}: {
+  name: string;
+  position: [number, number, number];
+  scale: number;
+  footprint: [number, number];
+  editable: boolean;
+  onGrab?: () => void;
+  onMove?: (fraction: [number, number]) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const getState = useThree((state) => state.get);
+  const setControls = (enabled: boolean) => {
+    const controls = getState().controls as { enabled: boolean } | null;
+    if (controls) controls.enabled = enabled;
+  };
+  const drag = useRef<{ plane: THREE.Plane; offset: THREE.Vector3 } | null>(null);
+  const [live, setLive] = useState<[number, number] | null>(null);
+
+  const end = (e: ThreeEvent<PointerEvent>) => {
+    if (!drag.current) return;
+    drag.current = null;
+    (e.target as Element).releasePointerCapture?.(e.pointerId);
+    setControls(true);
+    document.body.style.cursor = editable ? "grab" : "";
+    if (live) onMove?.([live[0] / footprint[0], live[1] / footprint[1]]);
+    setLive(null);
+  };
+
+  return (
+    <group
+      ref={ref}
+      name={name}
+      position={live ? [live[0], position[1], live[1]] : position}
+      scale={scale}
+      onClick={onClick}
+      onPointerOver={editable ? () => (document.body.style.cursor = "grab") : undefined}
+      onPointerOut={editable ? () => !drag.current && (document.body.style.cursor = "") : undefined}
+      onPointerDown={
+        editable
+          ? (e) => {
+              const group = ref.current;
+              if (!group) return;
+              e.stopPropagation();
+              const world = group.getWorldPosition(new THREE.Vector3());
+              const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.y);
+              const hit = e.ray.intersectPlane(plane, new THREE.Vector3());
+              if (!hit) return;
+              drag.current = { plane, offset: world.sub(hit) };
+              (e.target as Element).setPointerCapture?.(e.pointerId);
+              setControls(false);
+              document.body.style.cursor = "grabbing";
+              onGrab?.();
+            }
+          : undefined
+      }
+      onPointerMove={
+        editable
+          ? (e) => {
+              const state = drag.current;
+              const parent = ref.current?.parent;
+              if (!state || !parent) return;
+              e.stopPropagation();
+              const hit = e.ray.intersectPlane(state.plane, new THREE.Vector3());
+              if (!hit) return;
+              const local = parent.worldToLocal(hit.add(state.offset));
+              const maxX = footprint[0] * LIMIT_X,
+                maxZ = footprint[1] * LIMIT_Z;
+              setLive([
+                THREE.MathUtils.clamp(local.x, -maxX, maxX),
+                THREE.MathUtils.clamp(local.z, -maxZ, maxZ),
+              ]);
+            }
+          : undefined
+      }
+      onPointerUp={editable ? end : undefined}
+      onPointerCancel={editable ? end : undefined}
+    >
+      {children}
+    </group>
+  );
+}
+
 export function BenchAssembly({
   bench,
   width,
   depth,
   onInspect,
   selected,
+  showLabels = false,
+  layout,
+  editable = false,
+  onMove,
 }: {
   bench: Bench;
   width: number;
   depth: number;
   onInspect?: (id: number) => void;
   selected?: number;
+  showLabels?: boolean;
+  /** Manual positions; devices without an entry use the automatic grid. */
+  layout?: BenchLayout;
+  /** Enables dragging devices across the work surface. */
+  editable?: boolean;
+  onMove?: (id: number, fraction: [number, number]) => void;
 }) {
   const model = useVisualModel(bench.visual_model_id);
   const devices = [...bench.equipment].sort(
@@ -229,8 +313,10 @@ export function BenchAssembly({
       <Part
         size={[width, unit * 0.06, depth]}
         position={[0, unit * 0.03, 0]}
-        color="#496461"
+        color="#b7bdb7"
       />
+      <Part size={[width * 0.94, unit * 0.008, depth * 0.86]}
+        position={[0, unit * 0.064, depth * 0.015]} color="#356b68" />
       <Part
         size={[width, unit * 0.09, depth * 0.05]}
         position={[0, unit * 0.095, -depth * 0.47]}
@@ -247,16 +333,26 @@ export function BenchAssembly({
     const fittedScale = Math.min(fittedW, fittedD / 0.82, 0.6);
     return (
       <>
-        {devices.map((device, i) => (
-          <group
+        {devices.map((device, i) => {
+          const manual = layout?.[device.id];
+          return (
+          <DeviceSlot
             key={device.id}
             name={device.name}
-            position={[
-              ((i % cols) + 0.5 - cols / 2) * fittedW,
-              surfaceHeight,
-              (Math.floor(i / cols) + 0.5 - rows / 2) * fittedD,
-            ]}
+            position={
+              manual
+                ? [manual[0] * footprint[0], surfaceHeight, manual[1] * footprint[1]]
+                : [
+                    ((i % cols) + 0.5 - cols / 2) * fittedW,
+                    surfaceHeight,
+                    (Math.floor(i / cols) + 0.5 - rows / 2) * fittedD,
+                  ]
+            }
             scale={fittedScale}
+            footprint={footprint}
+            editable={editable}
+            onGrab={onInspect ? () => onInspect(device.id) : undefined}
+            onMove={onMove ? (fraction) => onMove(device.id, fraction) : undefined}
             onClick={
               onInspect
                 ? (e) => {
@@ -268,9 +364,24 @@ export function BenchAssembly({
                 : undefined
             }
           >
+            {selected === device.id && (
+              <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[0.49, 0.515, 48]}/>
+                <meshBasicMaterial color="#ffc86a" toneMapped={false}/>
+              </mesh>
+            )}
+            {onInspect && (showLabels || selected === device.id) && (
+              <Html center position={[0, 0.8, 0]} zIndexRange={[4, 1]}>
+                <button type="button" className="dcim-device-tag" aria-pressed={selected === device.id}
+                  title={device.name || device.sku} onClick={() => onInspect(device.id)}>
+                  {device.name || device.sku}
+                </button>
+              </Html>
+            )}
             <Instrument device={device} selected={selected === device.id} />
-          </group>
-        ))}
+          </DeviceSlot>
+          );
+        })}
       </>
     );
   };
@@ -283,7 +394,7 @@ export function BenchAssembly({
           fallback={
             <>
               {surface}
-              {content(unit * 0.06)}
+              {content(unit * 0.068)}
             </>
           }
         >
@@ -294,7 +405,7 @@ export function BenchAssembly({
   return (
     <group name={bench.name}>
       {surface}
-      {content(unit * 0.06)}
+      {content(unit * 0.068)}
     </group>
   );
 }

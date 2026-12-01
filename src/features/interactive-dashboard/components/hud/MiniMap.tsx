@@ -1,12 +1,13 @@
-import type { FloorSpec, RackData, SlotAnchor } from "../../types";
-import { STATUS_COLORS, TYPE_COLORS } from "../../utils/stationVisual";
+import { useId } from "react";
+import type { FloorSpec, StationData, SlotAnchor } from "../../types";
+import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 import { FLOOR_Z_OFFSET } from "../../utils/slotGrid";
-import { heatHex, normalise, overlayDomain, overlayValue, type Overlay } from "../../utils/overlays";
+import { formatMetric, OVERLAY_LABELS, heatHex, normalise, overlayDomain, overlayValue, type Overlay } from "../../utils/overlays";
 
 interface MiniMapProps {
   floor: FloorSpec;
   slots: SlotAnchor[];
-  racks: RackData[];
+  stations: StationData[];
   selectedId: number | null;
   colorMode: "status" | "type";
   overlay: Overlay;
@@ -18,19 +19,21 @@ interface MiniMapProps {
 export function MiniMap({
   floor,
   slots,
-  racks,
+  stations,
   selectedId,
   colorMode,
   overlay,
   matchedIds,
   onSelect,
 }: MiniMapProps) {
+  const hatchId = useId();
+  const selected = stations.find(station => station.id === selectedId);
   const pad = 0.8;
   const vbW = floor.floorWidth + pad * 2;
   const vbH = floor.floorDepth + pad * 2;
   const minX = -floor.floorWidth / 2 - pad;
   const minZ = FLOOR_Z_OFFSET - floor.floorDepth / 2 - pad;
-  const domain = overlayDomain(racks, overlay);
+  const domain = overlayDomain(stations, overlay);
 
   return (
     <div className="dcim-minimap" aria-label="2D floorplan mini-map">
@@ -41,9 +44,15 @@ export function MiniMap({
       <svg
         viewBox={`${minX} ${minZ} ${vbW} ${vbH}`}
         preserveAspectRatio="xMidYMid meet"
-        role="img"
+        role="group"
         aria-label="Room top-down plan"
       >
+        <defs>
+          <pattern id={hatchId} patternUnits="objectBoundingBox" width=".32" height=".32" viewBox="0 0 8 8">
+            <rect width="8" height="8" fill="#324051" />
+            <path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#8a9aaa" strokeWidth="1.4" />
+          </pattern>
+        </defs>
         <rect
           x={-floor.floorWidth / 2}
           y={FLOOR_Z_OFFSET - floor.floorDepth / 2}
@@ -77,21 +86,21 @@ export function MiniMap({
             />
           );
         })}
-        {racks.map((rack) => {
-          if (!rack.position) return null;
-          const [w, , d] = rack.dimensions;
+        {stations.map((station) => {
+          if (!station.position) return null;
+          const [w, , d] = station.dimensions;
           const rw = Math.max(w, 0.55);
           const rd = Math.max(d, 0.55);
-          const isSelected = rack.id === selectedId;
-          const val = overlayValue(rack, overlay);
+          const isSelected = station.id === selectedId;
+          const val = overlayValue(station, overlay);
           let fill =
-            colorMode === "type" ? TYPE_COLORS[rack.modelKind] : STATUS_COLORS[rack.status];
-          if (overlay !== "none" && val != null) {
-            fill = heatHex(normalise(val, domain));
+            colorMode === "type" ? TYPE_COLORS[station.modelKind] : STATUS_COLORS[station.status];
+          if (overlay !== "none") {
+            fill = val == null ? `url(#${hatchId})` : heatHex(normalise(val, domain));
           }
           let opacity = 0.88;
           if (matchedIds) {
-            if (matchedIds.has(rack.id)) {
+            if (matchedIds.has(station.id)) {
               fill = "#10b981";
               opacity = 1;
             } else {
@@ -100,12 +109,22 @@ export function MiniMap({
           }
           return (
             <g
-              key={rack.id}
-              transform={`translate(${rack.position[0]}, ${rack.position[2]}) rotate(${(-rack.rotation * 180) / Math.PI})`}
+              key={station.id}
+              tabIndex={0}
+              role="button"
+              aria-label={[station.name, station.slotCode].filter(Boolean).join(" · ")}
+              aria-pressed={isSelected}
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(station.id);
+                }
+              }}
+              transform={`translate(${station.position[0]}, ${station.position[2]}) rotate(${(-station.rotation * 180) / Math.PI})`}
               style={{ cursor: "pointer" }}
-              onClick={() => onSelect(rack.id)}
+              onClick={() => onSelect(station.id)}
             >
-              <title>{`${rack.name}${rack.slotCode ? ` (${rack.slotCode})` : ""}`}</title>
+              <title>{`${station.name}${station.slotCode ? ` (${station.slotCode})` : ""}`}</title>
               <rect
                 x={-rw / 2}
                 y={-rd / 2}
@@ -132,6 +151,13 @@ export function MiniMap({
           FRONT
         </text>
       </svg>
+      {overlay !== "none" && !matchedIds && stations.some(station => station.position && overlayValue(station, overlay) == null) &&
+        <small className="dcim-map-key"><i aria-hidden="true" />No data</small>}
+      {selected && <div className="dcim-map-selection">
+        <strong>{selected.name}</strong>
+        <small>{[selected.slotCode, overlay === "none" ? TYPE_LABELS[selected.modelKind] :
+          OVERLAY_LABELS[overlay] + " " + formatMetric(overlayValue(selected, overlay), overlay)].filter(Boolean).join(" · ")}</small>
+      </div>}
     </div>
   );
 }

@@ -15,19 +15,20 @@ import type { IStation } from "@/features/spaces/station/types";
 import type { IRoom } from "@/features/spaces/room/types";
 import {
   deriveNotifications,
-  toRackData,
+  toStationData,
   toRoomSlug,
-} from "../utils/rackMapper";
+} from "../utils/stationMapper";
 import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
-import { withStationInfo } from "../utils/rackMapper";
-import type { FloorSpec, RackData, SlotAnchor } from "../types";
+import { withStationInfo } from "../utils/stationMapper";
+import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
 const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
-const PINNED_KEY = "rackPinnedIds";
+const PINNED_KEY = "stationPinnedIds";
+const LEGACY_PINNED_KEY = "rackPinnedIds";
 
 function loadPinned(): number[] {
   try {
-    return JSON.parse(localStorage.getItem(PINNED_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(PINNED_KEY) ?? localStorage.getItem(LEGACY_PINNED_KEY) ?? "[]");
   } catch {
     return [];
   }
@@ -41,7 +42,7 @@ function savePinned(ids: number[]) {
   }
 }
 
-function makeFallbackRack(
+function makeFallbackStation(
   id: number,
   sku: string | null,
   name: string | null,
@@ -49,8 +50,8 @@ function makeFallbackRack(
 ): IStation {
   return {
     id,
-    sku: sku ?? `RACK-${id}`,
-    name: name ?? sku ?? `Rack ${id}`,
+    sku: sku ?? `STATION-${id}`,
+    name: name ?? sku ?? `Station ${id}`,
     rack_manufacturer: null,
     rack_model: null,
     room: room ? { id: room.id, sku: room.sku, name: room.name } : null,
@@ -66,14 +67,14 @@ function makeFallbackRack(
   };
 }
 
-function updateRackState(
-  racks: RackData[],
+function updateStationState(
+  stations: StationData[],
   id: number,
-  position: RackData["position"],
+  position: StationData["position"],
   slotCode: string | null,
-): RackData[] {
-  return racks.map((rack) =>
-    rack.id === id ? { ...rack, position, slotCode } : rack,
+): StationData[] {
+  return stations.map((station) =>
+    station.id === id ? { ...station, position, slotCode } : station,
   );
 }
 
@@ -82,13 +83,17 @@ export function useDashboard() {
   const { roomSlug } = useParams<{ roomSlug?: string }>();
   const { data: roomsData, isLoading: roomsLoading } =
     useGetRoomsQuery(ROOM_QUERY);
-  const [placeRack] = usePlaceStationMutation();
+  const [placeStation] = usePlaceStationMutation();
 
   const rooms = useMemo(() => roomsData?.data ?? [], [roomsData?.data]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pinnedIds, setPinnedIds] = useState<number[]>(loadPinned);
-  const [rackState, setRackState] = useState<RackData[]>([]);
+  const [stationState, setStationState] = useState<StationData[]>([]);
+
+  useEffect(() => {
+    savePinned(pinnedIds);
+  }, [pinnedIds]);
 
   useEffect(() => {
     if (!rooms.length) return;
@@ -110,8 +115,8 @@ export function useDashboard() {
   }, [currentIndex, navigate, roomSlug, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
-  const { currentData: racksData, isFetching: racksLoading } = useGetDashboardStationsQuery(currentRoom?.id ?? skipToken);
-  const allRacks = useMemo(() => racksData?.data ?? [], [racksData?.data]);
+  const { currentData: stationsData, isFetching: stationsLoading } = useGetDashboardStationsQuery(currentRoom?.id ?? skipToken);
+  const allStations = useMemo(() => stationsData?.data ?? [], [stationsData?.data]);
   const {
     currentData: layoutData,
     isLoading: layoutLoading,
@@ -138,23 +143,23 @@ export function useDashboard() {
 
   useEffect(() => {
     if (!currentRoom || !layoutData) {
-      setRackState([]);
+      setStationState([]);
       return;
     }
 
-    const rackById = new Map<number, IStation>(
-      allRacks.map((rack) => [rack.id, rack]),
+    const stationById = new Map<number, IStation>(
+      allStations.map((station) => [station.id, station]),
     );
     const slotByCode = new Map(
       slotAnchors.map((slot) => [slot.slotCode, slot]),
     );
-    const next: RackData[] = [];
+    const next: StationData[] = [];
 
     for (const slot of layoutData.slots) {
       if (!slot.rack) continue;
       const detail =
-        rackById.get(slot.rack.id) ??
-        makeFallbackRack(
+        stationById.get(slot.rack.id) ??
+        makeFallbackStation(
           slot.rack.id,
           slot.rack.sku,
           slot.rack.name,
@@ -164,7 +169,7 @@ export function useDashboard() {
       next.push(
         withStationInfo(
           {
-            ...toRackData(detail, anchor?.position ?? null, slot.slot_code, { trueScale: floor.measured }),
+            ...toStationData(detail, anchor?.position ?? null, slot.slot_code, { trueScale: floor.measured }),
             slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
             visualModelId: layoutData.station_models?.[detail.id] ?? null,
           },
@@ -174,17 +179,17 @@ export function useDashboard() {
       );
     }
 
-    for (const rack of layoutData.unplaced_racks) {
+    for (const station of layoutData.unplaced_racks) {
       const detail =
-        rackById.get(rack.id) ??
-        makeFallbackRack(rack.id, rack.sku, rack.name, currentRoom);
-      next.push(toRackData(detail, null, null));
+        stationById.get(station.id) ??
+        makeFallbackStation(station.id, station.sku, station.name, currentRoom);
+      next.push(toStationData(detail, null, null));
     }
 
-    setRackState(next);
-  }, [allRacks, currentRoom, layoutData, slotAnchors, floor.measured]);
+    setStationState(next);
+  }, [allStations, currentRoom, layoutData, slotAnchors, floor.measured]);
 
-  const moveRack = useCallback(
+  const moveStation = useCallback(
     (id: number, position: [number, number, number]) => {
       if (!currentRoom) return;
       const targetSlot = nearestAvailableSlot(position, slotAnchors, id);
@@ -195,10 +200,10 @@ export function useDashboard() {
         return;
       }
 
-      setRackState((prev) =>
-        updateRackState(prev, id, targetSlot.position, targetSlot.slotCode),
+      setStationState((prev) =>
+        updateStationState(prev, id, targetSlot.position, targetSlot.slotCode),
       );
-      void placeRack({ stationId: id, body: { room_id: currentRoom.id, slot_id: targetSlot.id } })
+      void placeStation({ stationId: id, body: { room_id: currentRoom.id, slot_id: targetSlot.id } })
         .unwrap()
         .then(() => {
           void refetchLayout();
@@ -217,14 +222,14 @@ export function useDashboard() {
           void refetchLayout();
         });
     },
-    [currentRoom, placeRack, refetchLayout, slotAnchors],
+    [currentRoom, placeStation, refetchLayout, slotAnchors],
   );
 
-  const addRack = useCallback(() => {
+  const addStation = useCallback(() => {
     const occupiedSlotCodes = new Set(
-      rackState
-        .filter((rack) => rack.position != null && rack.slotCode)
-        .map((rack) => rack.slotCode as string),
+      stationState
+        .filter((station) => station.position != null && station.slotCode)
+        .map((station) => station.slotCode as string),
     );
     const firstEmptySlot = slotAnchors.find(
       (slot) => !occupiedSlotCodes.has(slot.slotCode),
@@ -232,31 +237,31 @@ export function useDashboard() {
     if (!firstEmptySlot) return null;
 
     let addedId: number | null = null;
-    setRackState((prev) =>
-      prev.map((rack) => {
-        if (addedId === null && rack.position == null) {
-          addedId = rack.id;
+    setStationState((prev) =>
+      prev.map((station) => {
+        if (addedId === null && station.position == null) {
+          addedId = station.id;
           return {
-            ...rack,
+            ...station,
             position: firstEmptySlot.position,
             slotCode: firstEmptySlot.slotCode,
           };
         }
-        return rack;
+        return station;
       }),
     );
     if (!addedId) return null;
     return { id: addedId, position: firstEmptySlot.position };
-  }, [rackState, slotAnchors]);
+  }, [stationState, slotAnchors]);
 
   const cancelAdd = useCallback((id: number) => {
-    setRackState((prev) => updateRackState(prev, id, null, null));
+    setStationState((prev) => updateStationState(prev, id, null, null));
   }, []);
 
-  const deleteRack = useCallback(
+  const deleteStation = useCallback(
     (id: number) => {
-      setRackState((prev) => updateRackState(prev, id, null, null));
-      void placeRack({ stationId: id, body: { room_id: null, slot_id: null } })
+      setStationState((prev) => updateStationState(prev, id, null, null));
+      void placeStation({ stationId: id, body: { room_id: null, slot_id: null } })
         .unwrap()
         .then(() => {
           void refetchLayout();
@@ -268,22 +273,20 @@ export function useDashboard() {
           void refetchLayout();
         });
     },
-    [placeRack, refetchLayout],
+    [placeStation, refetchLayout],
   );
 
-  const visibleRacks = useMemo(
-    () => rackState.filter((rack) => rack.position != null),
-    [rackState],
+  const stations = useMemo(
+    () => stationState.filter((station) => station.position != null),
+    [stationState],
   );
-
-  const racks: RackData[] = useMemo(() => visibleRacks, [visibleRacks]);
 
   const unplacedCount = useMemo(
-    () => rackState.filter((rack) => rack.position == null).length,
-    [rackState],
+    () => stationState.filter((station) => station.position == null).length,
+    [stationState],
   );
 
-  const notifications = useMemo(() => deriveNotifications(racks), [racks]);
+  const notifications = useMemo(() => deriveNotifications(stations), [stations]);
 
   const goPrev = useCallback(() => {
     if (!rooms.length) return;
@@ -312,19 +315,18 @@ export function useDashboard() {
       const next = prev.includes(id)
         ? prev.filter((value) => value !== id)
         : [...prev, id];
-      savePinned(next);
       return next;
     });
   }, []);
 
   return {
-    racks,
-    loading: roomsLoading || racksLoading || layoutLoading,
+    stations,
+    loading: roomsLoading || stationsLoading || layoutLoading,
     notifications,
-    moveRack,
-    addRack,
+    moveStation,
+    addStation,
     cancelAdd,
-    deleteRack,
+    deleteStation,
     unplacedCount,
     rooms,
     currentRoom,

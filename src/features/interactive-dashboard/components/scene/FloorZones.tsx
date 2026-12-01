@@ -111,7 +111,7 @@ export function FloorZones({ slots }: { slots: SlotAnchor[] }) {
         if (slot.slotType !== "station" && slot.slotType in ZONES) {
           return <Zone key={slot.id} slot={slot} kind={slot.slotType as keyof typeof ZONES} />;
         }
-        return slot.occupiedRackId === null ? <FreeSlot key={slot.id} slot={slot} /> : null;
+        return slot.occupiedStationId === null ? <FreeSlot key={slot.id} slot={slot} /> : null;
       })}
     </group>
   );

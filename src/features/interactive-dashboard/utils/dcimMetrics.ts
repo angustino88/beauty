@@ -1,5 +1,5 @@
-import type { RackData } from "../types.ts";
-import { RACK_THRESHOLDS } from "../config/rackThresholds.ts";
+import type { StationData } from "../types.ts";
+import { STATION_THRESHOLDS } from "../config/stationThresholds.ts";
 import { capacityUse } from "./overlays.ts";
 
 export interface FreeURange {
@@ -39,7 +39,7 @@ export interface CapacityRequirement {
 }
 
 export interface CapacityMatch {
-  rack: RackData;
+  station: StationData;
   fits: boolean;
   reasons: string[];
   freeRanges: FreeURange[];
@@ -64,7 +64,7 @@ export interface StationAlert {
 /** Compute contiguous free U blocks for a rack face (1-indexed, bottom U = 1). */
 export function findContiguousFreeU(
   totalU: number,
-  items: NonNullable<RackData["rackItems"]> = [],
+  items: NonNullable<StationData["rackItems"]> = [],
   face: "front" | "rear" = "front",
 ): FreeURange[] {
   if (totalU <= 0) return [];
@@ -93,7 +93,7 @@ export function findContiguousFreeU(
 }
 
 /** Room-wide DCIM facility rollup across all placed stations. */
-export function computeRoomRollup(racks: RackData[]): RoomRollup {
+export function computeRoomRollup(stations: StationData[]): RoomRollup {
   let rackCount = 0;
   let totalPowerCapacityW = 0;
   let totalPowerAllocatedW = 0;
@@ -109,38 +109,38 @@ export function computeRoomRollup(racks: RackData[]): RoomRollup {
   let liveStationCount = 0;
   let totalSensors = 0;
 
-  for (const rack of racks) {
-    if (rack.capacity?.rack_units) {
+  for (const station of stations) {
+    if (station.capacity?.rack_units) {
       rackCount += 1;
-      totalRackUnits += rack.capacity.rack_units;
-      usedRackUnits += rack.capacity.rack_units_used ?? 0;
+      totalRackUnits += station.capacity.rack_units;
+      usedRackUnits += station.capacity.rack_units_used ?? 0;
     }
-    if (rack.capacity?.power_capacity_w) {
-      totalPowerCapacityW += rack.capacity.power_capacity_w;
+    if (station.capacity?.power_capacity_w) {
+      totalPowerCapacityW += station.capacity.power_capacity_w;
       totalPowerAllocatedW +=
-        (rack.capacity.power_installed_w ?? 0) + (rack.capacity.power_reserved_w ?? 0);
+        (station.capacity.power_installed_w ?? 0) + (station.capacity.power_reserved_w ?? 0);
     }
-    if (rack.powerUsage != null) {
-      livePowerSum += rack.powerUsage;
+    if (station.powerUsage != null) {
+      livePowerSum += station.powerUsage;
       livePowerReadings += 1;
     }
-    const benches = (rack.slots ?? []).flatMap((slot) => slot.benches);
-    totalBenches += rack.benchCount ?? benches.length;
-    totalBenchCapacity += rack.benchCapacity ?? 0;
+    const benches = (station.slots ?? []).flatMap((slot) => slot.benches);
+    totalBenches += station.benchCount ?? benches.length;
+    totalBenchCapacity += station.benchCapacity ?? 0;
     for (const bench of benches) totalDevices += bench.equipment.length;
-    if (!benches.length && rack.rackItems?.length) {
-      totalDevices += rack.rackItems.length;
+    if (!benches.length && station.rackItems?.length) {
+      totalDevices += station.rackItems.length;
     }
-    if (rack.temperature != null) temps.push(rack.temperature);
-    if (rack.humidity != null) humidities.push(rack.humidity);
-    if (rack.conditionsAt) {
+    if (station.temperature != null) temps.push(station.temperature);
+    if (station.humidity != null) humidities.push(station.humidity);
+    if (station.conditionsAt) {
       liveStationCount += 1;
-      totalSensors += rack.sensorCount ?? 0;
+      totalSensors += station.sensorCount ?? 0;
     }
   }
 
   return {
-    stationCount: racks.length,
+    stationCount: stations.length,
     rackCount,
     totalPowerCapacityW,
     totalPowerAllocatedW,
@@ -174,28 +174,28 @@ export function hasCapacityRequirement(req: CapacityRequirement): boolean {
 
 /** Evaluate every station against a What-If DCIM deployment requirement. */
 export function matchCapacityPlan(
-  racks: RackData[],
+  stations: StationData[],
   req: CapacityRequirement,
 ): CapacityMatch[] {
-  return racks
-    .map((rack) => {
+  return stations
+    .map((station) => {
       const reasons: string[] = [];
-      const totalU = rack.capacity?.rack_units ?? 0;
-      const freeRanges = findContiguousFreeU(totalU, rack.rackItems ?? [], req.face);
+      const totalU = station.capacity?.rack_units ?? 0;
+      const freeRanges = findContiguousFreeU(totalU, station.rackItems ?? [], req.face);
       const maxContiguousU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);
 
-      const powerRated = rack.capacity?.power_capacity_w ?? null;
+      const powerRated = station.capacity?.power_capacity_w ?? null;
       const powerUsed =
-        (rack.capacity?.power_installed_w ?? 0) + (rack.capacity?.power_reserved_w ?? 0);
+        (station.capacity?.power_installed_w ?? 0) + (station.capacity?.power_reserved_w ?? 0);
       const freePowerW = powerRated != null ? Math.max(0, powerRated - powerUsed) : null;
 
-      const weightRated = rack.capacity?.max_load_kg ?? null;
-      const weightUsed = rack.capacity?.load_installed_kg ?? 0;
+      const weightRated = station.capacity?.max_load_kg ?? null;
+      const weightUsed = station.capacity?.load_installed_kg ?? 0;
       const freeWeightKg = weightRated != null ? Math.max(0, weightRated - weightUsed) : null;
 
-      const benchCap = rack.benchCapacity ?? null;
+      const benchCap = station.benchCapacity ?? null;
       const benchUsed =
-        rack.benchCount ?? (rack.slots ?? []).reduce((sum, s) => sum + s.benches.length, 0);
+        station.benchCount ?? (station.slots ?? []).reduce((sum, s) => sum + s.benches.length, 0);
       const freeBenches = benchCap != null ? Math.max(0, benchCap - benchUsed) : null;
 
       if (req.requiredU > 0) {
@@ -226,12 +226,12 @@ export function matchCapacityPlan(
       // Rank matching stations by balanced headroom (cooler + more power/U margin).
       const uMargin = totalU > 0 ? maxContiguousU / totalU : 0;
       const pMargin = powerRated ? (freePowerW ?? 0) / powerRated : 0.5;
-      const tempBonus = rack.temperature != null ? Math.max(0, (45 - rack.temperature) / 45) : 0.3;
+      const tempBonus = station.temperature != null ? Math.max(0, (45 - station.temperature) / 45) : 0.3;
       const fits = reasons.length === 0;
       const score = (fits ? 10 : 0) + uMargin * 2 + pMargin * 2 + tempBonus;
 
       return {
-        rack,
+        station,
         fits,
         reasons,
         freeRanges,
@@ -246,62 +246,62 @@ export function matchCapacityPlan(
 }
 
 /** Build a prioritized list of environmental and capacity alerts across placed stations. */
-export function deriveStationAlerts(racks: RackData[]): StationAlert[] {
+export function deriveStationAlerts(stations: StationData[]): StationAlert[] {
   const alerts: StationAlert[] = [];
-  for (const rack of racks) {
-    if (rack.temperature != null) {
-      if (rack.temperature > RACK_THRESHOLDS.temperature.critical) {
+  for (const station of stations) {
+    if (station.temperature != null) {
+      if (station.temperature > STATION_THRESHOLDS.temperature.critical) {
         alerts.push({
-          id: `${rack.id}-temp-crit`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-temp-crit`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "critical",
           category: "temperature",
-          title: `Thermal critical · ${rack.temperature.toFixed(1)} °C`,
-          detail: `Exceeds ${RACK_THRESHOLDS.temperature.critical} °C limit`,
+          title: `Thermal critical · ${station.temperature.toFixed(1)} °C`,
+          detail: `Exceeds ${STATION_THRESHOLDS.temperature.critical} °C limit`,
         });
-      } else if (rack.temperature > RACK_THRESHOLDS.temperature.warning) {
+      } else if (station.temperature > STATION_THRESHOLDS.temperature.warning) {
         alerts.push({
-          id: `${rack.id}-temp-warn`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-temp-warn`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "warning",
           category: "temperature",
-          title: `Elevated temperature · ${rack.temperature.toFixed(1)} °C`,
-          detail: `Above ${RACK_THRESHOLDS.temperature.warning} °C warning`,
+          title: `Elevated temperature · ${station.temperature.toFixed(1)} °C`,
+          detail: `Above ${STATION_THRESHOLDS.temperature.warning} °C warning`,
         });
       }
     }
 
-    if (rack.humidity != null) {
-      if (rack.humidity > RACK_THRESHOLDS.humidity.critical) {
+    if (station.humidity != null) {
+      if (station.humidity > STATION_THRESHOLDS.humidity.critical) {
         alerts.push({
-          id: `${rack.id}-hum-crit`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-hum-crit`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "critical",
           category: "humidity",
-          title: `Humidity critical · ${Math.round(rack.humidity)} %`,
-          detail: `Exceeds ${RACK_THRESHOLDS.humidity.critical} % RH limit`,
+          title: `Humidity critical · ${Math.round(station.humidity)} %`,
+          detail: `Exceeds ${STATION_THRESHOLDS.humidity.critical} % RH limit`,
         });
-      } else if (rack.humidity > RACK_THRESHOLDS.humidity.warning) {
+      } else if (station.humidity > STATION_THRESHOLDS.humidity.warning) {
         alerts.push({
-          id: `${rack.id}-hum-warn`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-hum-warn`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "warning",
           category: "humidity",
-          title: `High humidity · ${Math.round(rack.humidity)} %`,
-          detail: `Above ${RACK_THRESHOLDS.humidity.warning} % RH warning`,
+          title: `High humidity · ${Math.round(station.humidity)} %`,
+          detail: `Above ${STATION_THRESHOLDS.humidity.warning} % RH warning`,
         });
       }
     }
 
-    const use = capacityUse(rack);
+    const use = capacityUse(station);
     const capChecks: Array<[string, number | null]> = [
       ["Power budget", use.power],
       ["Rack U space", use.rackUnits],
@@ -311,10 +311,10 @@ export function deriveStationAlerts(racks: RackData[]): StationAlert[] {
       if (share == null) continue;
       if (share > 0.95) {
         alerts.push({
-          id: `${rack.id}-cap-${label}`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-cap-${label}`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "critical",
           category: label === "Power budget" ? "power" : "capacity",
           title: `${label} saturated · ${Math.round(share * 100)}%`,
@@ -322,10 +322,10 @@ export function deriveStationAlerts(racks: RackData[]): StationAlert[] {
         });
       } else if (share > 0.8) {
         alerts.push({
-          id: `${rack.id}-cap-${label}`,
-          stationId: rack.id,
-          stationName: rack.name,
-          slotCode: rack.slotCode,
+          id: `${station.id}-cap-${label}`,
+          stationId: station.id,
+          stationName: station.name,
+          slotCode: station.slotCode,
           severity: "warning",
           category: label === "Power budget" ? "power" : "capacity",
           title: `${label} high · ${Math.round(share * 100)}%`,

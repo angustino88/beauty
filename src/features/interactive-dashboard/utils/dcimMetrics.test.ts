@@ -6,11 +6,11 @@ import {
   findContiguousFreeU,
   matchCapacityPlan,
 } from "./dcimMetrics.ts";
-import type { RackData } from "../types.ts";
+import type { StationData } from "../types.ts";
 
 function makeCapacity(
-  overrides: Partial<NonNullable<RackData["capacity"]>> = {},
-): NonNullable<RackData["capacity"]> {
+  overrides: Partial<NonNullable<StationData["capacity"]>> = {},
+): NonNullable<StationData["capacity"]> {
   return {
     bench_capacity: null,
     rack_units: 42,
@@ -25,7 +25,7 @@ function makeCapacity(
   };
 }
 
-function makeRack(overrides: Partial<RackData> = {}): RackData {
+function makeStation(overrides: Partial<StationData> = {}): StationData {
   return {
     id: 1,
     name: "Rack A1",
@@ -69,8 +69,8 @@ test("findContiguousFreeU calculates free blocks around mounted equipment", () =
 
 test("computeRoomRollup aggregates power, rack U, thermal min/avg/max and sensors", () => {
   const rollup = computeRoomRollup([
-    makeRack({ id: 1, temperature: 22, humidity: 40, powerUsage: 2.5 }),
-    makeRack({
+    makeStation({ id: 1, temperature: 22, humidity: 40, powerUsage: 2.5 }),
+    makeStation({
       id: 2,
       name: "Rack A2",
       temperature: 34,
@@ -106,8 +106,8 @@ test("computeRoomRollup aggregates power, rack U, thermal min/avg/max and sensor
 });
 
 test("matchCapacityPlan evaluates contiguous U, power headroom and weight headroom", () => {
-  const spacious = makeRack({ id: 1, name: "Spacious" });
-  const lowPower = makeRack({
+  const spacious = makeStation({ id: 1, name: "Spacious" });
+  const lowPower = makeStation({
     id: 2,
     name: "Low Power",
     capacity: makeCapacity({
@@ -127,18 +127,29 @@ test("matchCapacityPlan evaluates contiguous U, power headroom and weight headro
     requiredBenches: 0,
     face: "front",
   });
-  assert.equal(results[0].rack.name, "Spacious");
+  assert.equal(results[0].station.name, "Spacious");
   assert.equal(results[0].fits, true);
   assert.equal(results[0].maxContiguousU, 42);
-  assert.equal(results[1].rack.name, "Low Power");
+  assert.equal(results[1].station.name, "Low Power");
   assert.equal(results[1].fits, false);
   assert.ok(results[1].reasons.some((r) => r.includes("1500 W")));
+  assert.equal("rack" in results[0], false);
+});
+
+test("room station count includes non-rack stations without inflating rack count", () => {
+  const rollup = computeRoomRollup([
+    makeStation(),
+    makeStation({ id: 2, modelKind: "table", capacity: undefined }),
+  ]);
+  assert.equal(rollup.stationCount, 2);
+  assert.equal(rollup.rackCount, 1);
+  assert.equal(rollup.totalRackUnits, 42);
 });
 
 test("deriveStationAlerts orders critical alerts before warnings", () => {
   const alerts = deriveStationAlerts([
-    makeRack({ id: 1, name: "Warm Bench", temperature: 35, humidity: 45 }),
-    makeRack({
+    makeStation({ id: 1, name: "Warm Bench", temperature: 35, humidity: 45 }),
+    makeStation({
       id: 2,
       name: "Hot Rack",
       temperature: 54,

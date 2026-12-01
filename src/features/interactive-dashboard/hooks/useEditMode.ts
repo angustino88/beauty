@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
 interface UseEditModeOptions {
-    addRack: () => { id: number; position: [number, number, number] } | null | undefined;
+    addStation: () => { id: number; position: [number, number, number] } | null | undefined;
     cancelAdd: (id: number) => void;
-    moveRack: (id: number, pos: [number, number, number]) => void;
-    deleteRack: (id: number) => void;
+    moveStation: (id: number, pos: [number, number, number]) => void;
+    deleteStation: (id: number) => void;
 }
 
-export function useEditMode({ addRack, cancelAdd, moveRack, deleteRack }: UseEditModeOptions) {
+export function useEditMode({ addStation, cancelAdd, moveStation, deleteStation }: UseEditModeOptions) {
     const [isEditMode, setIsEditMode] = useState(false);
     const [isDeleteMode, setIsDeleteMode] = useState(false);
     const [pendingPositions, setPendingPositions] = useState<Record<number, [number, number, number]>>({});
@@ -16,7 +16,7 @@ export function useEditMode({ addRack, cancelAdd, moveRack, deleteRack }: UseEdi
     const [resetKey, setResetKey] = useState(0);
 
     const handleAdd = () => {
-        const added = addRack();
+        const added = addStation();
         if (added) {
             setPendingAddIds(prev => [...prev, added.id]);
             setPendingPositions(prev => ({ ...prev, [added.id]: added.position }));
@@ -49,8 +49,8 @@ export function useEditMode({ addRack, cancelAdd, moveRack, deleteRack }: UseEdi
     };
 
     const handleSave = () => {
-        Object.entries(pendingPositions).forEach(([id, pos]) => moveRack(Number(id), pos));
-        pendingDeleteIds.forEach(id => deleteRack(id));
+        Object.entries(pendingPositions).forEach(([id, pos]) => moveStation(Number(id), pos));
+        pendingDeleteIds.forEach(id => deleteStation(id));
         setPendingAddIds([]);
         setPendingDeleteIds([]);
         setPendingPositions({});

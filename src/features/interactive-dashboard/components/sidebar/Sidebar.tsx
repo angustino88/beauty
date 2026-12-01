@@ -23,11 +23,11 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { RackData, SidebarProps, SidebarTab } from "../../types";
-import type { RackStatus } from "../../config/rackThresholds";
-import { RACK_THRESHOLDS } from "../../config/rackThresholds";
+import type { StationData, SidebarProps, SidebarTab } from "../../types";
+import type { StationStatus } from "../../config/stationThresholds";
+import { STATION_THRESHOLDS } from "../../config/stationThresholds";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
-import { RackCard } from "./RackCard";
+import { StationCard } from "./StationCard";
 import { categoryColor } from "../../utils/categoryColor";
 import {
   computeRoomRollup,
@@ -38,7 +38,7 @@ import {
   type CapacityRequirement,
 } from "../../utils/dcimMetrics";
 
-const STATUS_LABELS: Record<RackStatus, string> = {
+const STATUS_LABELS: Record<StationStatus, string> = {
   ok: "Healthy",
   warning: "Warning",
   critical: "Critical",
@@ -153,7 +153,7 @@ function RackElevation({
   onInspect3D,
 }: {
   units: number;
-  items: NonNullable<RackData["rackItems"]>;
+  items: NonNullable<StationData["rackItems"]>;
   powerCapacityW?: number | null;
   onInspect3D: (equipmentId?: number | null) => void;
 }) {
@@ -256,7 +256,7 @@ function StationDetail({
   onInspectBench,
   onInspectRack,
 }: {
-  station: RackData;
+  station: StationData;
   pinned: boolean;
   onBack: () => void;
   onFocus: () => void;
@@ -311,7 +311,7 @@ function StationDetail({
           value={station.temperature}
           unit="°C"
           digits={1}
-          thresholds={RACK_THRESHOLDS.temperature}
+          thresholds={STATION_THRESHOLDS.temperature}
           max={60}
         />
         <MetricTile
@@ -320,7 +320,7 @@ function StationDetail({
           value={station.humidity}
           unit="%"
           digits={0}
-          thresholds={RACK_THRESHOLDS.humidity}
+          thresholds={STATION_THRESHOLDS.humidity}
           max={100}
         />
         <MetricTile
@@ -434,9 +434,9 @@ function StationDetail({
   );
 }
 
-function RoomRollupCard({ racks }: { racks: RackData[] }) {
-  const rollup = useMemo(() => computeRoomRollup(racks), [racks]);
-  if (!racks.length) return null;
+function RoomRollupCard({ stations }: { stations: StationData[] }) {
+  const rollup = useMemo(() => computeRoomRollup(stations), [stations]);
+  if (!stations.length) return null;
   return (
     <div className="dcim-rollup-card">
       <div className="dcim-rollup-grid">
@@ -451,11 +451,16 @@ function RoomRollupCard({ racks }: { racks: RackData[] }) {
           </strong>
         </div>
         <div>
-          <span>RACK SPACE</span>
+          <span>CAPACITY</span>
           <strong>
-            {rollup.totalRackUnits > 0
-              ? `${rollup.freeRackUnits}U free / ${rollup.totalRackUnits}U`
-              : `${rollup.totalBenches} benches`}
+            {[
+              rollup.totalRackUnits > 0 ? `${rollup.freeRackUnits}U free / ${rollup.totalRackUnits}U` : null,
+              rollup.totalBenches > 0 || rollup.totalRackUnits === 0
+                ? `${rollup.totalBenches} ${rollup.totalBenches === 1 ? "bench" : "benches"}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </strong>
         </div>
         <div>
@@ -498,18 +503,19 @@ function RoomRollupCard({ racks }: { racks: RackData[] }) {
 }
 
 function CapacityPlannerPanel({
-  racks,
+  stations,
   plan,
   onChange,
   onSelect,
 }: {
-  racks: RackData[];
+  stations: StationData[];
   plan: CapacityRequirement;
   onChange: (next: CapacityRequirement) => void;
   onSelect: (id: number) => void;
 }) {
   const active = hasCapacityRequirement(plan);
-  const matches = useMemo(() => matchCapacityPlan(racks, plan), [racks, plan]);
+  const hasRackUnits = stations.some((station) => station.capacity?.rack_units);
+  const matches = useMemo(() => matchCapacityPlan(stations, plan), [stations, plan]);
   const fitCount = matches.filter((m) => m.fits).length;
 
   const setNum = (field: "requiredU" | "requiredPowerW" | "requiredWeightKg" | "requiredBenches", raw: string) => {
@@ -530,17 +536,19 @@ function CapacityPlannerPanel({
           )}
         </div>
         <div className="dcim-planner-inputs">
-          <label>
-            Rack U (contiguous)
-            <input
-              type="number"
-              min={0}
-              max={48}
-              value={plan.requiredU || ""}
-              placeholder="e.g. 4"
-              onChange={(e) => setNum("requiredU", e.target.value)}
-            />
-          </label>
+          {hasRackUnits && (
+            <label>
+              Rack U (contiguous)
+              <input
+                type="number"
+                min={0}
+                max={48}
+                value={plan.requiredU || ""}
+                placeholder="e.g. 4"
+                onChange={(e) => setNum("requiredU", e.target.value)}
+              />
+            </label>
+          )}
           <label>
             Power draw (W)
             <input
@@ -575,44 +583,46 @@ function CapacityPlannerPanel({
             />
           </label>
         </div>
-        <div className="dcim-planner-face">
-          <span>Rack face</span>
-          <div>
-            {(["front", "rear"] as const).map((face) => (
-              <button
-                key={face}
-                aria-pressed={plan.face === face}
-                onClick={() => onChange({ ...plan, face })}
-              >
-                {face}
-              </button>
-            ))}
+        {hasRackUnits && (
+          <div className="dcim-planner-face">
+            <span>Rack face</span>
+            <div>
+              {(["front", "rear"] as const).map((face) => (
+                <button
+                  key={face}
+                  aria-pressed={plan.face === face}
+                  onClick={() => onChange({ ...plan, face })}
+                >
+                  {face}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="dcim-planner-summary">
         {active ? (
           <>
             <strong>
-              {fitCount} of {racks.length} stations
+              {fitCount} of {stations.length} stations
             </strong>{" "}
             can host this deployment (highlighted in emerald on the 3D floorplan).
           </>
         ) : (
-          "Enter U space, power, weight or bench needs to highlight eligible stations in 3D."
+          `Enter ${hasRackUnits ? "U space, " : ""}power, weight or bench needs to highlight eligible stations in 3D.`
         )}
       </div>
 
       <div className="dcim-station-list">
         {matches.map((item) => (
           <button
-            key={item.rack.id}
+            key={item.station.id}
             className={`dcim-planner-card ${active ? (item.fits ? "is-fit" : "is-blocked") : ""}`}
-            onClick={() => onSelect(item.rack.id)}
+            onClick={() => onSelect(item.station.id)}
           >
             <div className="dcim-planner-card-head">
-              <strong>{item.rack.name}</strong>
+              <strong>{item.station.name}</strong>
               <span className={`dcim-fit-pill ${item.fits ? "is-fit" : "is-no"}`}>
                 {item.fits ? (
                   <>
@@ -624,7 +634,7 @@ function CapacityPlannerPanel({
               </span>
             </div>
             <div className="dcim-planner-stats">
-              <span>{item.maxContiguousU}U max block</span>
+              {item.station.capacity?.rack_units ? <span>{item.maxContiguousU}U max block</span> : null}
               <span>{item.freePowerW != null ? `${(item.freePowerW / 1000).toFixed(1)} kW free` : "No W rating"}</span>
               <span>{item.freeWeightKg != null ? `${Math.round(item.freeWeightKg)} kg free` : "—"}</span>
             </div>
@@ -639,13 +649,13 @@ function CapacityPlannerPanel({
 }
 
 function AlertsPanel({
-  racks,
+  stations,
   onSelect,
 }: {
-  racks: RackData[];
+  stations: StationData[];
   onSelect: (id: number) => void;
 }) {
-  const alerts = useMemo(() => deriveStationAlerts(racks), [racks]);
+  const alerts = useMemo(() => deriveStationAlerts(stations), [stations]);
   if (!alerts.length) {
     return (
       <div className="dcim-alerts-empty">
@@ -680,7 +690,7 @@ function AlertsPanel({
 }
 
 export function Sidebar({
-  racks,
+  stations,
   selectedId,
   onSelect,
   onClose,
@@ -705,8 +715,8 @@ export function Sidebar({
 }: SidebarProps) {
   const [search, setSearch] = useState("");
   const [localTab, setLocalTab] = useState<SidebarTab>("inventory");
-  const [localStatusFilter, setLocalStatusFilter] = useState<RackStatus | null>(null);
-  const [typeFilter, setTypeFilter] = useState<RackData["modelKind"] | null>(null);
+  const [localStatusFilter, setLocalStatusFilter] = useState<StationStatus | null>(null);
+  const [typeFilter, setTypeFilter] = useState<StationData["modelKind"] | null>(null);
   const [benchId, setBenchId] = useState<number | null>(null);
   const [rackInspectItem, setRackInspectItem] = useState<{ open: boolean; itemId: number | null }>({
     open: false,
@@ -719,36 +729,36 @@ export function Sidebar({
     onTabChange?.(tab);
   };
   const statusFilter = controlledStatusFilter !== undefined ? controlledStatusFilter : localStatusFilter;
-  const setStatusFilter = (next: RackStatus | null) => {
+  const setStatusFilter = (next: StationStatus | null) => {
     setLocalStatusFilter(next);
     onStatusFilterChange?.(next);
   };
 
-  const selected = racks.find((rack) => rack.id === selectedId);
+  const selected = stations.find((station) => station.id === selectedId);
   const slot = selected?.slots?.find((item) => item.benches.some((bench) => bench.id === benchId));
   const activeBench = slot?.benches.find((bench) => bench.id === benchId);
 
   const counts = useMemo(() => {
-    const result: Record<RackStatus, number> = { ok: 0, warning: 0, critical: 0, unknown: 0 };
-    for (const rack of racks) result[rack.status]++;
+    const result: Record<StationStatus, number> = { ok: 0, warning: 0, critical: 0, unknown: 0 };
+    for (const station of stations) result[station.status]++;
     return result;
-  }, [racks]);
+  }, [stations]);
 
-  const alertCount = useMemo(() => deriveStationAlerts(racks).length, [racks]);
+  const alertCount = useMemo(() => deriveStationAlerts(stations).length, [stations]);
 
   const types = useMemo(
     () =>
-      (Object.keys(TYPE_LABELS) as RackData["modelKind"][])
-        .map((kind) => ({ kind, count: racks.filter((rack) => rack.modelKind === kind).length }))
+      (Object.keys(TYPE_LABELS) as StationData["modelKind"][])
+        .map((kind) => ({ kind, count: stations.filter((station) => station.modelKind === kind).length }))
         .filter(({ count }) => count > 0),
-    [racks],
+    [stations],
   );
 
-  const filtered = racks.filter(
-    (rack) =>
-      (!statusFilter || rack.status === statusFilter) &&
-      (!typeFilter || rack.modelKind === typeFilter) &&
-      `${rack.name} ${rack.stationType ?? ""} ${rack.slotCode ?? ""}`.toLowerCase().includes(search.toLowerCase()),
+  const filtered = stations.filter(
+    (station) =>
+      (!statusFilter || station.status === statusFilter) &&
+      (!typeFilter || station.modelKind === typeFilter) &&
+      `${station.name} ${station.stationType ?? ""} ${station.slotCode ?? ""}`.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -757,7 +767,7 @@ export function Sidebar({
         <div>
           <span className="dcim-eyebrow">DCIM OPERATIONS</span>
           <h2>
-            Stations <span>{racks.length}</span>
+            Stations <span>{stations.length}</span>
           </h2>
         </div>
         <button className="dcim-icon-button" onClick={onClose} title="Hide panel" aria-label="Hide panel">
@@ -810,16 +820,16 @@ export function Sidebar({
         </div>
       ) : activeTab === "planner" ? (
         <CapacityPlannerPanel
-          racks={racks}
+          stations={stations}
           plan={capacityPlan ?? EMPTY_PLAN}
           onChange={(next) => onCapacityPlanChange?.(next)}
           onSelect={onSelect}
         />
       ) : activeTab === "alerts" ? (
-        <AlertsPanel racks={racks} onSelect={onSelect} />
+        <AlertsPanel stations={stations} onSelect={onSelect} />
       ) : (
         <>
-          <RoomRollupCard racks={racks} />
+          <RoomRollupCard stations={stations} />
           <div className="dcim-status-grid" role="group" aria-label="Filter by status">
             {(["ok", "warning", "critical", "unknown"] as const).map((status) => (
               <button
@@ -869,12 +879,12 @@ export function Sidebar({
             )}
           </div>
           <div className="dcim-station-list">
-            {filtered.map((rack) => (
-              <RackCard key={rack.id} rack={rack} selected={false} onSelect={() => onSelect(rack.id)} />
+            {filtered.map((station) => (
+              <StationCard key={station.id} station={station} selected={false} onSelect={() => onSelect(station.id)} />
             ))}
             {!filtered.length && (
               <p className="dcim-empty">
-                {racks.length ? "No stations match these filters." : "No stations placed in this room."}
+                {stations.length ? "No stations match these filters." : "No stations placed in this room."}
               </p>
             )}
           </div>
@@ -885,7 +895,7 @@ export function Sidebar({
         <BenchInspector
           key={activeBench.id}
           bench={activeBench}
-          stationModelId={selected.modelKind === "table" ? selected.visualModelId : undefined}
+          stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
           location={[selected.name, slot.label].join(" / ")}
           onClose={() => setBenchId(null)}
         />

@@ -1,23 +1,24 @@
 import { useVisualModel } from "../../models/useVisualModel";
 import { ImportedModel } from "../../models/ImportedModel";
-import type { RackData } from "../../types";
+import type { StationData } from "../../types";
 
 import { Part } from "./Part";
+import { BenchFrame } from "./BenchFrame";
 import { BenchAssembly } from "./BenchAssembly";
 import { categoryColor } from "../../utils/categoryColor";
 /** Procedural silhouettes; decorative rack panels do not represent installed equipment. */
 function SchematicStationModel({
-  rack,
+  station,
   color,
 }: {
-  rack: RackData;
+  station: StationData;
   color: string;
 }) {
-  const [w, h, d] = rack.dimensions;
-  const kind = rack.modelKind;
+  const [w, h, d] = station.dimensions;
+  const kind = station.modelKind;
 
   return (
-    <group position={[0, -1.4, 0]} rotation={[0, rack.rotation, 0]}>
+    <group position={[0, -1.4, 0]} rotation={[0, station.rotation, 0]}>
       <Part
         position={[0, 0.035, 0]}
         size={[w + 0.08, 0.07, d + 0.08]}
@@ -26,7 +27,7 @@ function SchematicStationModel({
       {kind === "table" || kind === "shelf" ? (
         <>
           {kind === "table" && (
-            <StationContents rack={rack} surfaceHeight={h + 0.04} />
+            <StationContents station={station} surfaceHeight={h + 0.04} />
           )}
           {[-1, 1].flatMap((x) =>
             [-1, 1].map((z) => (
@@ -43,7 +44,7 @@ function SchematicStationModel({
               key={y}
               position={[0, y, 0]}
               size={[w, 0.07, d]}
-              color={kind === "table" ? "#b6a589" : "#71879a"}
+              color={kind === "table" ? "#b6bbb8" : "#71879a"}
             />
           ))}
           <Part
@@ -53,11 +54,7 @@ function SchematicStationModel({
             glow
           />
           {kind === "table" && (
-            <Part
-              position={[0, h * 0.25, -d / 2 + 0.06]}
-              size={[w, 0.08, 0.06]}
-              color="#64748b"
-            />
+            <BenchFrame width={w} height={h} depth={d} />
           )}
         </>
       ) : (
@@ -73,8 +70,8 @@ function SchematicStationModel({
             color="#122031"
           />
           {kind === "rack" &&
-            (rack.capacity?.rack_units ? (
-              <RackUnits rack={rack} width={w} height={h} depth={d} />
+            (station.capacity?.rack_units ? (
+              <RackUnits station={station} width={w} height={h} depth={d} />
             ) : (
               Array.from({ length: 12 }, (_, i) => (
                 <Part
@@ -103,6 +100,9 @@ function SchematicStationModel({
             size={[w + 0.04, 0.05, d + 0.04]}
             color="#42566c"
           />
+          {kind === "generic" && (
+            <StationContents station={station} surfaceHeight={h + 0.05} />
+          )}
         </>
       )}
     </group>
@@ -111,17 +111,17 @@ function SchematicStationModel({
 
 /** Rack elevation in 3D: rails with unit marks, and each mounted unit at its real position and height. */
 function RackUnits({
-  rack,
+  station,
   width,
   height,
   depth,
 }: {
-  rack: RackData;
+  station: StationData;
   width: number;
   height: number;
   depth: number;
 }) {
-  const units = rack.capacity?.rack_units ?? 42;
+  const units = station.capacity?.rack_units ?? 42;
   const bottom = height * 0.07;
   const unitHeight = (height * 0.86) / units;
   return (
@@ -134,7 +134,7 @@ function RackUnits({
           color="#64748b"
         />
       ))}
-      {(rack.rackItems ?? []).map((item) => {
+      {(station.rackItems ?? []).map((item) => {
         const face = item.rack_face === "rear" ? -1 : 1;
         const itemHeight = unitHeight * item.rack_unit_height * 0.94;
         const y = bottom + unitHeight * (item.rack_unit - 1) + (unitHeight * item.rack_unit_height) / 2;
@@ -152,16 +152,16 @@ function RackUnits({
 }
 
 function StationContents({
-  rack,
+  station,
   surfaceHeight,
   footprint,
 }: {
-  rack: RackData;
+  station: StationData;
   surfaceHeight: number;
   footprint?: [number, number];
 }) {
-  const [w, d] = footprint ?? [rack.dimensions[0], rack.dimensions[2]];
-  const slots = rack.slots ?? [];
+  const [w, d] = footprint ?? [station.dimensions[0], station.dimensions[2]];
+  const slots = station.slots ?? [];
   // Configured position widths lay benches out side by side in proportion; otherwise an even grid.
   const widths = slots.map((slot) => slot.width_mm ?? 0);
   const proportional = slots.length > 0 && widths.every((value) => value > 0);
@@ -211,37 +211,37 @@ function StationContents({
 }
 
 export function StationModel({
-  rack,
+  station,
   color,
 }: {
-  rack: RackData;
+  station: StationData;
   color: string;
 }) {
-  const model = useVisualModel(rack.visualModelId);
-  const fallback = <SchematicStationModel rack={rack} color={color} />;
+  const model = useVisualModel(station.visualModelId);
+  const fallback = <SchematicStationModel station={station} color={color} />;
   if (!model) return fallback;
   return (
-    <group position={[0, -1.4, 0]} rotation={[0, rack.rotation, 0]}>
+    <group position={[0, -1.4, 0]} rotation={[0, station.rotation, 0]}>
       <ImportedModel
         model={model}
-        dimensions={rack.dimensions}
+        dimensions={station.dimensions}
         fallback={
-          <group position={[0, 1.4, 0]} rotation={[0, -rack.rotation, 0]}>
+          <group position={[0, 1.4, 0]} rotation={[0, -station.rotation, 0]}>
             {fallback}
           </group>
         }
       >
         {(height, footprint) =>
-          // Like the schematic view, work tables carry their benches and racks show their mounted units.
-          rack.modelKind === "table" ? (
+          // Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units.
+          station.modelKind === "table" || station.modelKind === "generic" ? (
             <StationContents
-              rack={rack}
+              station={station}
               surfaceHeight={height + 0.01}
               footprint={footprint}
             />
-          ) : rack.modelKind === "rack" && rack.capacity?.rack_units ? (
+          ) : station.modelKind === "rack" && station.capacity?.rack_units ? (
             <RackUnits
-              rack={rack}
+              station={station}
               width={footprint[0]}
               height={height}
               depth={footprint[1]}

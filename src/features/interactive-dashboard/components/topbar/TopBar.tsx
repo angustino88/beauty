@@ -12,7 +12,7 @@ function VDivider() {
 }
 
 export function TopBar({
-    rackCount, temperature, humidity, powerUsage, rackUtilization, isLive = false,
+    stationCount, temperature, humidity, powerUsage, rackUnitUtilization, isLive = false,
     roomName = 'SERVER ROOM A', currentRoomId, rooms = [], onSelectRoom, locationString,
     notifications, onFilterStatus, onPrev, onNext, onBack,
 }: TopBarProps) {
@@ -75,20 +75,20 @@ export function TopBar({
                 <StatBlock label="Humidity" value={humidity != null ? humidity.toFixed(0) : '—'} unit={humidity != null ? '%' : undefined} valueColor={theme.humid} valueSize="18px" />
                 <VDivider />
                 <StatBlock label="Power" value={powerUsage != null ? powerUsage.toFixed(1) : '—'} unit={powerUsage != null ? 'kW' : undefined} valueColor={theme.power} valueSize="18px" />
-                {rackUtilization != null && (
+                {rackUnitUtilization != null && (
                     <>
                         <VDivider />
                         <StatBlock
                             label="Rack U"
-                            value={Math.round(rackUtilization * 100)}
+                            value={Math.round(rackUnitUtilization * 100)}
                             unit="%"
-                            valueColor={rackUtilization > 0.9 ? theme.crit : rackUtilization > 0.75 ? theme.warn : theme.ok}
+                            valueColor={rackUnitUtilization > 0.9 ? theme.crit : rackUnitUtilization > 0.75 ? theme.warn : theme.ok}
                             valueSize="18px"
                         />
                     </>
                 )}
                 <VDivider />
-                <StatBlock label="Stations" value={rackCount} valueSize="18px" />
+                <StatBlock label="Stations" value={stationCount} valueSize="18px" />
             </div>
 
             {/* CENTER: room switcher + nav */}

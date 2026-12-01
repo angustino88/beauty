@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture } from "three";
-import type { FloorSpec, RackData } from "../../types";
+import type { FloorSpec, StationData } from "../../types";
 import { heatColor, normalise, overlayDomain, overlayValue, type Overlay } from "../../utils/overlays";
 
 const FLOOR_Y = -1.395;
@@ -12,24 +12,24 @@ const RESOLUTION = 256;
  * distance (inverse-distance weighting), and the opacity fades out where no station is near.
  */
 export function HeatmapLayer({
-  racks,
+  stations,
   overlay,
   floor,
 }: {
-  racks: RackData[];
+  stations: StationData[];
   overlay: Overlay;
   floor: FloorSpec;
 }) {
   const { floorWidth, floorDepth } = floor;
   const points = useMemo(
     () =>
-      racks.flatMap((rack) => {
-        const value = overlayValue(rack, overlay);
-        return rack.position && value != null ? [{ x: rack.position[0], z: rack.position[2], value }] : [];
+      stations.flatMap((station) => {
+        const value = overlayValue(station, overlay);
+        return station.position && value != null ? [{ x: station.position[0], z: station.position[2], value }] : [];
       }),
-    [racks, overlay],
+    [stations, overlay],
   );
-  const domain = useMemo(() => overlayDomain(racks, overlay), [racks, overlay]);
+  const domain = useMemo(() => overlayDomain(stations, overlay), [stations, overlay]);
 
   const texture = useMemo(() => {
     const width = RESOLUTION;

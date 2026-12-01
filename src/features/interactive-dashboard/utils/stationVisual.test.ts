@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { stationVisual } from "./stationVisual.ts";
-import { toRackData, deriveNotifications } from "./rackMapper.ts";
+import { toStationData, deriveNotifications } from "./stationMapper.ts";
 import { mapStationApiItem } from "../../spaces/station/mapper.ts";
 
 describe("station type rendering pipeline", () => {
   it("preserves API type, dimensions, and orientation through the map model", () => {
-    const data = toRackData(
+    const data = toStationData(
       mapStationApiItem({
         id: 1,
         name: "Test table",
@@ -56,13 +56,13 @@ describe("station type rendering pipeline", () => {
     assert.ok(invalid.dimensions.every((n) => Number.isFinite(n) && n > 0));
   });
   it("keeps zero measurements and flags known alarms even with partial telemetry", () => {
-    const empty = toRackData(mapStationApiItem({ id: 1 }), null, null);
-    const zero = toRackData(
+    const empty = toStationData(mapStationApiItem({ id: 1 }), null, null);
+    const zero = toStationData(
       mapStationApiItem({ id: 2, temperature: 0, humidity: 0, power_usage: 0 }),
       null,
       null,
     );
-    const alarm = toRackData(
+    const alarm = toStationData(
       mapStationApiItem({ id: 3, temperature: 60 }),
       null,
       null,

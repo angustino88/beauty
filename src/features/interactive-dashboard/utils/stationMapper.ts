@@ -1,7 +1,7 @@
 import type { IStation } from '@/features/spaces/station/types';
-import { getRackStatus, type RackStatus } from '../config/rackThresholds.ts';
+import { getStationStatus, type StationStatus } from '../config/stationThresholds.ts';
 import { stationVisual } from './stationVisual.ts';
-import type { RackData, NotificationCounts } from '../types';
+import type { StationData, NotificationCounts } from '../types';
 import type { IDashboardStationInfo } from '../../spaces/room/types';
 
 export function toRoomSlug(name: string): string {
@@ -11,37 +11,37 @@ export function toRoomSlug(name: string): string {
 export function metricStatus(
     value: number | null,
     thresholds: { warning: number; critical: number },
-): RackStatus {
+): StationStatus {
     if (value == null) return 'unknown';
     if (value > thresholds.critical) return 'critical';
     if (value > thresholds.warning) return 'warning';
     return 'ok';
 }
 
-export function toRackData(
-    rack: IStation,
+export function toStationData(
+    station: IStation,
     position: [number, number, number] | null,
     slotCode: string | null,
     { trueScale = false }: { trueScale?: boolean } = {},
-): RackData {
-    const temperature = rack.temperature ?? null;
-    const humidity = rack.humidity ?? null;
-    const powerUsage = rack.power_usage ?? null;
+): StationData {
+    const temperature = station.temperature ?? null;
+    const humidity = station.humidity ?? null;
+    const powerUsage = station.power_usage ?? null;
     return {
-        ...stationVisual(rack, { trueScale }),
-        stationTypeId: rack.type?.id ?? null,
-        benchCount: rack.active_bench_count ?? rack.bench_count ?? null,
-        benchCapacity: rack.bench_capacity ?? null,
-        id: rack.id,
-        name: rack.name,
+        ...stationVisual(station, { trueScale }),
+        stationTypeId: station.type?.id ?? null,
+        benchCount: station.active_bench_count ?? station.bench_count ?? null,
+        benchCapacity: station.bench_capacity ?? null,
+        id: station.id,
+        name: station.name,
         temperature,
         humidity,
         powerUsage,
-        status: getRackStatus(temperature, powerUsage, humidity),
+        status: getStationStatus(temperature, powerUsage, humidity),
         position,
         slotCode,
-        manufacturer: rack.rack_manufacturer?.manufacturer_name ?? null,
-        model: rack.rack_model?.model_name ?? null,
+        manufacturer: station.rack_manufacturer?.manufacturer_name ?? null,
+        model: station.rack_model?.model_name ?? null,
     };
 }
 
@@ -51,32 +51,32 @@ export function toRackData(
  * measured plan when the station itself has no orientation.
  */
 export function withStationInfo(
-    rack: RackData,
+    station: StationData,
     info: IDashboardStationInfo | undefined,
     slotRotation?: number,
-): RackData {
-    if (!info) return rack;
+): StationData {
+    if (!info) return station;
     const live = info.conditions;
-    const temperature = live?.temperature_c ?? rack.temperature;
-    const humidity = live?.humidity_percent ?? rack.humidity;
-    const powerUsage = live?.power_w != null ? live.power_w / 1000 : rack.powerUsage;
+    const temperature = live?.temperature_c ?? station.temperature;
+    const humidity = live?.humidity_percent ?? station.humidity;
+    const powerUsage = live?.power_w != null ? live.power_w / 1000 : station.powerUsage;
     const ownOrientation = info.layout?.orientation_degrees;
     return {
-        ...rack,
+        ...station,
         temperature,
         humidity,
         powerUsage,
-        status: getRackStatus(temperature, powerUsage, humidity),
+        status: getStationStatus(temperature, powerUsage, humidity),
         capacity: info.capacity,
         rackItems: info.rack ?? [],
         conditionsAt: live?.observed_at ?? null,
         sensorCount: live?.channel_count ?? 0,
-        rotation: ownOrientation ? rack.rotation : (slotRotation ?? rack.rotation),
+        rotation: ownOrientation ? station.rotation : (slotRotation ?? station.rotation),
     };
 }
 
-export function deriveNotifications(racks: RackData[]): NotificationCounts {
+export function deriveNotifications(stations: StationData[]): NotificationCounts {
     const counts: NotificationCounts = { ok: 0, warning: 0, critical: 0, unknown: 0 };
-    racks.forEach(r => { counts[r.status]++; });
+    stations.forEach(station => { counts[station.status]++; });
     return counts;
 }

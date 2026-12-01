@@ -1,6 +1,6 @@
 let _injected = false;
 
-/** Injects CSS keyframes used by RackStatus and TopBar. Safe to call multiple times. */
+/** Injects CSS keyframes used by StationLabel and TopBar. Safe to call multiple times. */
 export function ensureAnimations(): void {
     if (_injected || typeof document === 'undefined') return;
     _injected = true;

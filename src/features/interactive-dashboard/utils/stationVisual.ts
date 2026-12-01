@@ -1,5 +1,5 @@
 import type { IStation } from "../../spaces/station/types";
-import type { RackData } from "../types";
+import type { StationData } from "../types";
 
 export const TYPE_COLORS = {
   rack: "#63b3ed",
@@ -33,7 +33,7 @@ export function stationVisual(
   const tokens = (name ?? "").toLowerCase().split(/[^a-z0-9]+/);
   const has = (...words: string[]) =>
     words.some((word) => tokens.includes(word));
-  const modelKind: RackData["modelKind"] = has(
+  const modelKind: StationData["modelKind"] = has(
     "rack",
     "racks",
     "hil",

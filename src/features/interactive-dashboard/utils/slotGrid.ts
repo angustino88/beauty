@@ -94,7 +94,7 @@ export const toSlotAnchors = (slots: IRoomDashboardSlot[], floor: FloorSpec): Sl
             colIndex: slot.col_index,
             slotCode: slot.slot_code,
             position,
-            occupiedRackId: slot.rack?.id ?? null,
+            occupiedStationId: slot.rack?.id ?? null,
             size,
             rotation: measured && slot.orientation_degrees ? -((slot.orientation_degrees * Math.PI) / 180) : 0,
             slotType: slot.slot_type ?? 'station',
@@ -105,12 +105,12 @@ export const toSlotAnchors = (slots: IRoomDashboardSlot[], floor: FloorSpec): Sl
 export const nearestAvailableSlot = (
     pos: [number, number, number],
     slots: SlotAnchor[],
-    rackId: number,
+    stationId: number,
 ): SlotAnchor | null => {
     let best: SlotAnchor | null = null;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const slot of slots) {
-        if (slot.occupiedRackId !== null && slot.occupiedRackId !== rackId) continue;
+        if (slot.occupiedStationId !== null && slot.occupiedStationId !== stationId) continue;
         // Only usable station slots take a station.
         if (slot.slotType !== 'station' || slot.status !== 'usable') continue;
         const d2 = distanceSquared(pos, slot.position);
