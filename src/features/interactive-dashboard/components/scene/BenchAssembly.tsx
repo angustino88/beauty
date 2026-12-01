@@ -1,6 +1,7 @@
 import { useVisualModel } from "../../models/useVisualModel";
 import { ImportedModel } from "../../models/ImportedModel";
 import type { StationPosition } from "@/features/spaces/room/stationContents";
+import { LabInstrument } from "./LabInstrument";
 import { Part } from "./Part";
 
 export type Bench = StationPosition["benches"][number];
@@ -18,8 +19,10 @@ const families = [
   ["rf", /spectrum|vna|\brf\b|signal|waveform|awg|33522|generator/],
   ["network", /switch|router|network|ethernet|catalyst/],
   ["server", /server|storage|chassis/],
-  ["power", /supply|power|battery|ups|pdu|dp831|rigol|toellner|toe\s?89|itech|it8512|electronic\s?load/],
-  ["scope", /oscilloscope|scope|mso|dso|analy[sz]er/],
+  ["scope", /oscilloscope|scope|mso|dso/],
+  ["supply", /power supply|bench supply|dc supply|dp831|toellner|toe\s?89/],
+  ["power", /supply|power|battery|ups|pdu|dp831|toellner|toe\s?89|itech|it8512|electronic\s?load/],
+
   ["meter", /meter|measurement|fluke|dmm|34461|microscope/],
   ["computer", /laptop|computer|workstation|monitor/],
 ] as const;
@@ -90,21 +93,16 @@ function SchematicInstrument({
         />
       </>
     );
-  if (family === "board")
-    return (
-      <>
-        <Part size={[0.88, 0.04, 0.66]} position={[0, 0.02, 0]} color="#14532d" />
-        <Part size={[0.26, 0.14, 0.26]} position={[-0.08, 0.11, -0.02]} color="#334155" />
-        <Part size={[0.24, 0.22, 0.04]} position={[0.26, 0.15, -0.04]} color={accent} glow />
-        <Part size={[0.52, 0.06, 0.06]} position={[-0.04, 0.07, -0.24]} color="#eab308" />
-        <Part size={[0.14, 0.08, 0.10]} position={[-0.28, 0.08, 0.25]} color={metal} />
-      </>
-    );
+  if (family === "board" || family === "scope" || family === "supply")
+    return <LabInstrument kind={family === "supply" ? "power" : family} selected={selected}/>;
   if (family === "debugger")
     return (
       <>
         <Part size={[0.76, 0.16, 0.52]} position={[0, 0.08, 0]} color={dark} />
-        <Part size={[0.72, 0.03, 0.48]} position={[0, 0.175, 0]} color="#38bdf8" glow />
+        <Part size={[0.7, 0.026, 0.46]} position={[0, 0.173, 0]} color="#43515b" />
+        <Part size={[0.43, 0.005, 0.19]} position={[-0.04, 0.189, -0.04]} color="#c2cbcb" />
+        <Part size={[0.16, 0.006, 0.035]} position={[-0.13, 0.193, -0.065]} color={accent} />
+        <Part size={[0.15, 0.08, 0.04]} position={[0.17, 0.085, 0.27]} color={metal} />
         <Part size={[0.32, 0.07, 0.06]} position={[-0.14, 0.08, 0.28]} color="#eab308" />
         <Part size={[0.08, 0.02, 0.06]} position={[0.22, 0.195, 0.12]} color="#34d399" glow />
       </>
@@ -157,9 +155,7 @@ function SchematicInstrument({
             color={family === "rf" ? "#f59e0b" : accent}
             glow
           />
-          {(family === "power"
-            ? ["#e05e50", "#263747"]
-            : family === "rf"
+          {(family === "power" ? ["#e05e50", "#263747"] : family === "rf"
               ? ["#eab308", metal]
               : [metal, metal]
           ).map((color, i) => (
@@ -229,8 +225,10 @@ export function BenchAssembly({
       <Part
         size={[width, unit * 0.06, depth]}
         position={[0, unit * 0.03, 0]}
-        color="#496461"
+        color="#b7bdb7"
       />
+      <Part size={[width * 0.94, unit * 0.008, depth * 0.86]}
+        position={[0, unit * 0.064, depth * 0.015]} color="#356b68" />
       <Part
         size={[width, unit * 0.09, depth * 0.05]}
         position={[0, unit * 0.095, -depth * 0.47]}
@@ -283,7 +281,7 @@ export function BenchAssembly({
           fallback={
             <>
               {surface}
-              {content(unit * 0.06)}
+              {content(unit * 0.068)}
             </>
           }
         >
@@ -294,7 +292,7 @@ export function BenchAssembly({
   return (
     <group name={bench.name}>
       {surface}
-      {content(unit * 0.06)}
+      {content(unit * 0.068)}
     </group>
   );
 }

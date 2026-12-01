@@ -6,6 +6,7 @@ import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { BenchAssembly, type Bench } from "./BenchAssembly";
+import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
 
 type BenchView = "iso" | "top" | "front";
@@ -81,6 +82,7 @@ export function BenchInspector({
         selected={id}
         onInspect={setId}
       />
+      {!custom && <group position={[0, -0.96, 0]}><BenchFrame width={3} height={0.96} depth={1.7}/></group>}
       {!custom &&
         [-1.38, 1.38].flatMap((x) =>
           [-0.74, 0.74].map((z) => (

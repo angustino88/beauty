@@ -3,6 +3,7 @@ import { ImportedModel } from "../../models/ImportedModel";
 import type { RackData } from "../../types";
 
 import { Part } from "./Part";
+import { BenchFrame } from "./BenchFrame";
 import { BenchAssembly } from "./BenchAssembly";
 import { categoryColor } from "../../utils/categoryColor";
 /** Procedural silhouettes; decorative rack panels do not represent installed equipment. */
@@ -43,7 +44,7 @@ function SchematicStationModel({
               key={y}
               position={[0, y, 0]}
               size={[w, 0.07, d]}
-              color={kind === "table" ? "#b6a589" : "#71879a"}
+              color={kind === "table" ? "#b6bbb8" : "#71879a"}
             />
           ))}
           <Part
@@ -53,11 +54,7 @@ function SchematicStationModel({
             glow
           />
           {kind === "table" && (
-            <Part
-              position={[0, h * 0.25, -d / 2 + 0.06]}
-              size={[w, 0.08, 0.06]}
-              color="#64748b"
-            />
+            <BenchFrame width={w} height={h} depth={d} />
           )}
         </>
       ) : (
