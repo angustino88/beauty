@@ -96,6 +96,7 @@
 }
 
 .section {
+  flex: 0 0 auto;
   border: 1px solid var(--lm-border);
   border-radius: 8px;
   background: var(--lm-surface);
