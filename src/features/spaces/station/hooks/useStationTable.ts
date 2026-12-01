@@ -3,6 +3,7 @@ import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { useCallback, useMemo, useState } from "react";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useGetStationsQuery } from "../api";
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
 import type { IStation } from "../types";
 
 export function useStationTable() {
@@ -25,10 +26,7 @@ export function useStationTable() {
     };
   }, [page, pageSize, debouncedSearch, filters]);
 
-  const listQuery = useGetStationsQuery(queryParams, {
-    pollingInterval: 45000,
-    skipPollingIfUnfocused: true,
-  });
+  const listQuery = useGetStationsQuery(queryParams, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   const setTableFilters = useCallback((nextFilters: Record<string, (string | number)[] | null>) => {
     setFilters(nextFilters);

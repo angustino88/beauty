@@ -36,8 +36,12 @@
 /* Distribution */
 .distribution { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
 .bar { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 999px; background: var(--lm-surface-muted); }
-.segment { min-width: 4px; flex-basis: 0; background: var(--tone-solid); transition: filter 0.15s ease; }
+.segment { min-width: 4px; flex-basis: 0; border: 0; padding: 0; background: var(--tone-solid); transition: filter 0.15s ease, opacity 0.15s ease; }
 .segment:hover { filter: brightness(1.12); }
+.segmentInteractive { cursor: pointer; }
+.segmentInteractive:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: -2px; }
+.segmentDimmed { opacity: 0.35; }
+.segmentActive { filter: saturate(1.1); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .tile {
@@ -51,10 +55,40 @@
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
   border-radius: 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 .tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tone-solid); }
 .tileEmpty::before { background: var(--lm-border-strong); }
 .tileEmpty .tileValue strong { color: var(--lm-text-disabled); }
+.tileInteractive { padding: 0; }
+.tileInteractive:hover {
+  border-color: var(--tone-border);
+  background: color-mix(in srgb, var(--tone-bg) 55%, var(--lm-surface-subtle));
+}
+.tileActive {
+  border-color: var(--tone-solid);
+  background: var(--tone-bg);
+  box-shadow: 0 0 0 1px var(--tone-solid);
+}
+.tileActive::before { width: 4px; background: var(--tone-solid); }
+.tileActive .tileLabel { color: var(--tone-fg); }
+.tileButton {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 10px 14px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.tileButton:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: -2px; }
 .tileLabel { display: flex; align-items: center; gap: 6px; overflow: hidden; color: var(--lm-text-secondary); font-size: 12px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .tileValue { display: flex; align-items: baseline; gap: 6px; }
 .tileValue strong { color: var(--tone-fg); font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -65,8 +99,13 @@
 /* Other statuses */
 .others { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--lm-border-subtle); }
 .othersLabel { margin-right: 4px; color: var(--lm-text-tertiary); font-size: 11px; font-weight: 500; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; color: var(--lm-text-secondary); font-size: 11px; background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: 999px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; color: var(--lm-text-secondary); font: inherit; font-size: 11px; background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: 999px; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
 .chip strong { color: var(--lm-text); font-weight: 650; font-variant-numeric: tabular-nums; }
+.chipInteractive { cursor: pointer; }
+.chipInteractive:hover { border-color: var(--tone-border); background: var(--tone-bg); color: var(--tone-fg); }
+.chipInteractive:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; }
+.chipActive { border-color: var(--tone-solid); background: var(--tone-bg); color: var(--tone-fg); box-shadow: 0 0 0 1px var(--tone-solid); }
+.chipActive strong { color: var(--tone-fg); }
 
 /* Tones */
 .success { --tone-fg: var(--lm-success-fg); --tone-solid: var(--lm-success-solid); --tone-bg: var(--lm-success-bg); --tone-border: var(--lm-success-border); }

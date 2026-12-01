@@ -3,7 +3,7 @@ import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tag, Tooltip, Popover, Progress, Modal, Form, Select, Input, InputNumber, Button } from 'antd';
+import { Tooltip, Popover, Progress, Modal, Form, Select, Input, InputNumber, Button } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@ant-design/icons';
@@ -36,6 +36,7 @@ import type { EquipmentPlacementWrite } from '@/shared/api/generated/api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import EquipmentPageLayout from '../shared/components/layout/EquipmentPageLayout';
 import EquipmentInventoryOverview from '../shared/components/cards/EquipmentInventoryOverview';
+import SystemInfoPanel from '../shared/components/telemetry/SystemInfoPanel';
 import tableStyles from '../shared/components/layout/InventoryPresentation.module.css';
 import DeleteEquipmentModal, { type DeleteEquipmentAttemptResult, type DeleteModalMode } from '../shared/components/modals/DeleteEquipmentModal';
 import EquipmentStatusHistoryModal from '../shared/components/modals/EquipmentStatusHistoryModal';
@@ -61,7 +62,14 @@ import {
 import { printDeviceLabel } from '../shared/utils/printLabel';
 import { buildEquipmentFormFields, equipmentFormInitialValues } from '../shared/utils/formFields';
 import { notifyEquipmentCreated, notifyEquipmentDeleted, notifyEquipmentUpdated } from '../shared/utils/equipmentNotifications';
-import { equipmentStatusTone } from '../shared/utils/equipmentStatus';
+import { equipmentStatusTone, equipmentStatusValue } from '../shared/utils/equipmentStatus';
+import {
+  NO_AUTO_REFRESH_QUERY_OPTIONS,
+  classifyWarrantyExpiry,
+  formatStorageGb,
+  normalizeDiskUsageEntry,
+  toggleStatusOverviewFilter,
+} from '../shared/utils/telemetryFormatting';
 import { userLabel } from '@/shared/utils/userRef';
 import { AgentHealthCell, ComputingAgentDialog, liveAgentsByEquipment, useGetComputingAgentsQuery, type AgentComputer } from '../agents';
 import MonitoredDevicesPopover from './MonitoredDevicesPopover';
@@ -110,16 +118,16 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [statusLocationSearch, setStatusLocationSearch] = useState('');
 
   // Reference data
-  const { data: facets } = useGetEquipmentFiltersQuery(config.key);
-  const { data: allReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery({});
+  const { data: facets } = useGetEquipmentFiltersQuery(config.key, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: allReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery({}, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const category = allReferenceData?.data.categories.find((option) => option.key === config.key);
   const categoryId = category?.id;
   const calibratable = category?.capabilities.some(({ value }) => value === 'calibratable') ?? false;
   const monitored = category?.capabilities.some(({ value }) => value === 'monitored') ?? false;
   const { data: categoryDetail } = useLabsEquipmentCategoriesRetrieveByCategoryIdQuery(categoryId ? { categoryId } : skipToken, { skip: !statusModalOpen });
-  const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { category: categoryId } : skipToken);
+  const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { category: categoryId } : skipToken, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const refData = categoryReferenceData?.data ?? allReferenceData?.data;
-  const { data: categorySummary, isLoading: summaryLoading } = useGetEquipmentSummaryQuery(categoryId ?? 0, { skip: !categoryId });
+  const { data: categorySummary, isLoading: summaryLoading } = useGetEquipmentSummaryQuery(categoryId ?? 0, { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const { data: departmentOptions } = useLabsDepartmentsOptionsRetrieveQuery({ q: departmentSearch || undefined, includeIds: typeof editingItem?.department?.id === 'number' ? [editingItem.department.id] : undefined }, { skip: !formOpen });
   const departmentId = Number(formValues.department_id) || undefined;
   const groupIncludeIds = formMode === 'edit' && editingItem?.group?.id != null && Number(editingItem.department?.id) === departmentId
@@ -147,12 +155,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     categoryPath: config.key,
     ...buildEquipmentFacetParams(dimension, categoryId, normalizedFilters, search),
   });
-  const kindFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('kind'), { skip: !categoryId });
-  const typeFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('type'), { skip: !categoryId });
-  const manufacturerFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('manufacturer'), { skip: !categoryId });
-  const modelFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('product_model_id'), { skip: !categoryId });
-  const departmentFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('department_id'), { skip: !categoryId });
-  const groupFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('group_id'), { skip: !categoryId });
+  const kindFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('kind'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const typeFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('type'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const manufacturerFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('manufacturer'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const modelFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('product_model_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const departmentFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('department_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const groupFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('group_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const kindId = Number(formValues.kind_id) || undefined;
   const typeId = Number(formValues.type_id) || undefined;
   const manufacturerId = Number(formValues.manufacturer_id) || undefined;
@@ -198,18 +206,18 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
   // The contract documents pagination in the response, but does not yet
   // specify request page parameters. Do not assume the backend honors them.
-  // Main list query
+  // Main list query (no auto-refresh on focus/reconnect; refreshed manually or after mutations).
   const {
     data: listData,
     isLoading: isListLoading,
     isFetching: isListFetching,
     refetch: refetchList,
-  } = useGetEquipmentListQuery(listParams, { skip: !categoryId });
+  } = useGetEquipmentListQuery(listParams, { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
 
   // Sorted rows
   const rows = useMemo(() => sortRowsByIdAsc(listData?.data ?? []), [listData?.data]);
 
-  // Agents of the computers on the visible page: one bounded request, refreshed every minute.
+  // Agents of the computers on the visible page: one bounded request, refreshed on demand.
   const [agentComputer, setAgentComputer] = useState<AgentComputer | null>(null);
   const visibleEquipmentIds = useMemo(
     () => (config.supportsAgent ? rows.slice((page - 1) * pageSize, page * pageSize).map((row) => row.id).slice(0, 100) : []),
@@ -217,7 +225,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   );
   const { data: agentsData, isFetching: agentsLoading } = useGetComputingAgentsQuery(
     { equipmentIds: visibleEquipmentIds, liveOnly: true },
-    { skip: visibleEquipmentIds.length === 0, pollingInterval: 60000, skipPollingIfUnfocused: true },
+    { skip: visibleEquipmentIds.length === 0, ...NO_AUTO_REFRESH_QUERY_OPTIONS },
   );
   const agentsByEquipment = useMemo(() => liveAgentsByEquipment(agentsData?.data ?? []), [agentsData]);
   const openAgent = useCallback((record: EquipmentItem) => {
@@ -720,22 +728,23 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         width: 260,
         render: (value: EquipmentItem['disk_usage']) => {
           if (!Array.isArray(value) || value.length === 0) return '—';
+          const drives = value
+            .map((entry) => normalizeDiskUsageEntry(entry))
+            .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+          if (drives.length === 0) return '—';
           return (
             <div style={{ width: '100%', minWidth: 160 }}>
-              {value.map((entry) => {
-                const total = Number(entry.total || 0);
-                const used = Number(entry.used || 0);
-                const percent = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
-                const strokeColor = percent < 75 ? 'var(--lm-success-solid)' : percent > 90 ? 'var(--lm-danger-solid)' : 'var(--lm-warning-solid)';
+              {drives.map((drive) => {
+                const strokeColor = drive.percent < 75 ? 'var(--lm-success-solid)' : drive.percent > 90 ? 'var(--lm-danger-solid)' : 'var(--lm-warning-solid)';
                 return (
-                  <div key={entry.name} style={{ marginBottom: 4 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                      <span>{entry.name} Drive</span>
-                      <span>
-                        {Math.max(total - used, 0)}GB Free / {total}GB
+                  <div key={drive.name} style={{ marginBottom: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
+                      <span>{drive.name} Drive</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {formatStorageGb(drive.freeGb)} Free / {formatStorageGb(drive.totalGb)}
                       </span>
                     </div>
-                    <Progress percent={percent} showInfo={false} strokeColor={strokeColor} size="small" />
+                    <Progress percent={drive.percent} showInfo={false} strokeColor={strokeColor} size="small" />
                   </div>
                 );
               })}
@@ -751,30 +760,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         align: 'center' as const,
         render: (_value: EquipmentItem['sys_info'], record: EquipmentItem) => {
           const value = record.sys_info ?? record.system_info;
-          const entries = Array.isArray(value)
-            ? value.map((item) => ({ key: item.item, value: item.value }))
-            : typeof value === 'object' && value !== null
-              ? Object.entries(value).map(([k, v]) => ({ key: k, value: String(v ?? '') }))
-              : [];
           return (
             <Popover
               placement="right"
               trigger="click"
-              title="System information"
-              content={
-                entries.length > 0 ? (
-                  <div className={tableStyles.informationContent}>
-                    {entries.map((entry) => (
-                      <div key={entry.key} style={{ padding: '2px 0' }}>
-                        <strong>{entry.key}:</strong>{' '}
-                        <span>{entry.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <span style={{ color: 'var(--lm-text-tertiary)' }}>No information</span>
-                )
-              }
+              styles={{ container: { padding: 0, overflow: 'hidden' } }}
+              content={<SystemInfoPanel value={value} deviceName={record.name} variant="popover" />}
             >
               <button type="button" className={tableStyles.informationButton} aria-label="View system information" title="View system information" onClick={(event) => event.stopPropagation()}>
                 <DesktopOutlined />
@@ -823,13 +814,20 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         align: 'center' as const,
         render: (val: string | null | undefined) => {
           if (!val) return '—';
-          const d = dayjs(val);
-          if (!d.isValid()) return String(val);
-          const isExpired = d.isBefore(dayjs(), 'day');
+          const warranty = classifyWarrantyExpiry(val);
+          if (!warranty) return String(val);
+          const toneClass = warranty.status === 'expired'
+            ? tableStyles.warrantyExpired
+            : warranty.status === 'expiring_soon'
+              ? tableStyles.warrantyExpiring
+              : tableStyles.warrantyActive;
           return (
-            <Tag color={isExpired ? 'default' : 'green'}>
-              {d.format('YYYY-MM-DD')}
-            </Tag>
+            <Tooltip title={warranty.tooltip}>
+              <span className={`${tableStyles.warrantyBadge} ${toneClass}`}>
+                <i className={tableStyles.warrantyDot} aria-hidden="true" />
+                {warranty.formattedDate}
+              </span>
+            </Tooltip>
           );
         },
       },
@@ -909,12 +907,31 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     return [...priorityColumns, ...cols.filter((column) => !priorityKeys.includes(String(column.key)))];
   }, [config, refData, facets, filters, kindFacetQuery, typeFacetQuery, manufacturerFacetQuery, modelFacetQuery, departmentFacetQuery, groupFacetQuery, actionsRenderer, handleOpenStatus, agentsByEquipment, agentsLoading, agentsData, openAgent, calibratable]);
 
+  const handleStatusOverviewSelect = useCallback((statusKey: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      status: toggleStatusOverviewFilter(prev.status as (string | number)[] | null | undefined, statusKey, equipmentStatusValue),
+    }));
+    setPage(1);
+  }, []);
+
   return (
     <>
       <EquipmentPageLayout<EquipmentItem>
         professionalTable
         defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
-        customSummary={<EquipmentInventoryOverview total={categorySummary?.total_count} statuses={categorySummary?.statuses} unknownCount={categorySummary?.unknown_status_count} loading={summaryLoading} statusTone={equipmentStatusTone} showAllOtherStatuses />}
+        customSummary={(
+          <EquipmentInventoryOverview
+            total={categorySummary?.total_count}
+            statuses={categorySummary?.statuses}
+            unknownCount={categorySummary?.unknown_status_count}
+            loading={summaryLoading}
+            statusTone={equipmentStatusTone}
+            showAllOtherStatuses
+            activeStatuses={filters.status as (string | number)[] | null | undefined}
+            onStatusSelect={handleStatusOverviewSelect}
+          />
+        )}
         title={config.label}
         description={config.description}
         equipmentType={config.key}

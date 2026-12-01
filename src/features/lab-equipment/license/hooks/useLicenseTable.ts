@@ -26,6 +26,7 @@ import type {
   ILicenseVendor,
 } from '../types';
 import { facetToAntdFilters, getFacetOptions } from '../../shared/facets/filterFacets';
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '../../shared/utils/telemetryFormatting';
 import { toUserOption } from '@/shared/utils/userOption';
 
 type SelectOption = { label: string; value: number };
@@ -37,16 +38,16 @@ export function useLicenseTable() {
     page_size: pageSize,
     search: debouncedSearch || undefined,
     ordering: 'id',
-  });
+  }, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const serverFilter = useServerEquipmentFilter<ILicense>({ filters, filterKey: 'License', filterRules: EQUIPMENT_FILTER_RULES.License ?? { single: [] as string[], multiple: [] as string[] }, page, mapItem: mapLicenseRead });
-  const summaryState = useGetLicenseStatusSummaryQuery();
-  const usersQuery = useGetUsersQuery();
-  const productQuery = useGetLicenseProductsQuery();
-  const vendorQuery = useGetLicenseVendorsQuery();
-  const typeQuery = useGetLicenseTypesQuery();
-  const categoryQuery = useGetLicenseCategoriesQuery();
-  const restrictionQuery = useGetLicenseRestrictionsQuery();
-  const facetsQuery = useGetLicenseFiltersQuery();
+  const summaryState = useGetLicenseStatusSummaryQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const usersQuery = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const productQuery = useGetLicenseProductsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const vendorQuery = useGetLicenseVendorsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const typeQuery = useGetLicenseTypesQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const categoryQuery = useGetLicenseCategoriesQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const restrictionQuery = useGetLicenseRestrictionsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const facetsQuery = useGetLicenseFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
   const rows = useMemo(
     () => serverFilter.hasActiveFilters ? serverFilter.data : listQuery.data?.data ?? [],

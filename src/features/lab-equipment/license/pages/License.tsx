@@ -24,6 +24,7 @@ import { useLicenseTable } from '../hooks/useLicenseTable';
 import { useLicenseForm, type LicenseUpsertPayload } from '../hooks/useLicenseForm';
 import EquipmentInventoryOverview from '../../shared/components/cards/EquipmentInventoryOverview';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../licenseStatus';
+import { toggleStatusOverviewFilter } from '../../shared/utils/telemetryFormatting';
 import {
   buildLicenseColumns,
   toLicenseInlineDraft,
@@ -284,6 +285,14 @@ function LicenseInventory() {
             normalizeStatus={licenseStatusValue}
             statusLabel={licenseStatusLabel}
             showAllOtherStatuses
+            activeStatuses={table.filters.status as (string | number)[] | null | undefined}
+            onStatusSelect={(statusKey) => {
+              table.setFilters({
+                ...table.filters,
+                status: toggleStatusOverviewFilter(table.filters.status as (string | number)[] | null | undefined, statusKey, licenseStatusValue),
+              });
+              table.setPage(1);
+            }}
             featuredStatuses={[
               { key: 'available', label: 'Available', description: 'Free to assign', tone: 'success' },
               { key: 'assigned', label: 'Assigned', description: 'In use on equipment', tone: 'info' },

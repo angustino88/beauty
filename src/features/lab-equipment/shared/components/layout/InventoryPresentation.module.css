@@ -105,6 +105,46 @@
 .informationButton:hover { color: var(--lm-primary-fg); background: var(--lm-primary-bg); border-color: var(--lm-primary-border); }
 .informationContent { max-width: 340px; max-height: 360px; overflow: auto; font-size: 12px; }
 .informationContent strong { color: var(--lm-text-secondary); font-weight: 600; }
+.warrantyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--warranty-border);
+  background: var(--warranty-bg);
+  color: var(--warranty-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.warrantyDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--warranty-solid);
+}
+.warrantyActive {
+  --warranty-fg: var(--lm-success-fg);
+  --warranty-solid: var(--lm-success-solid);
+  --warranty-bg: var(--lm-success-bg);
+  --warranty-border: var(--lm-success-border);
+}
+.warrantyExpiring {
+  --warranty-fg: var(--lm-warning-fg);
+  --warranty-solid: var(--lm-warning-solid);
+  --warranty-bg: var(--lm-warning-bg);
+  --warranty-border: var(--lm-warning-border);
+}
+.warrantyExpired {
+  --warranty-fg: var(--lm-danger-fg);
+  --warranty-solid: var(--lm-danger-solid);
+  --warranty-bg: var(--lm-danger-bg);
+  --warranty-border: var(--lm-danger-border);
+}
 .textPreview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--lm-text-tertiary); }
 .columnMenu { border: 1px solid var(--lm-border); }
 .menuTitle { display: block; margin: 0 4px 8px; color: var(--lm-text); font-size: 12px; }

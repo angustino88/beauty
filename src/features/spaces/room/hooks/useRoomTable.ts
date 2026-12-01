@@ -5,6 +5,7 @@ import { useGetRoomsQuery, useGetRoomFiltersQuery } from '../api';
 import { useGetStationsQuery } from '../../station/api';
 import { useGetUsersQuery } from '@/features/lab-equipment/shared';
 import { facetToAntdFilters, getFacetOptions } from '@/features/lab-equipment/shared/facets/filterFacets';
+import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '@/features/lab-equipment/shared/utils/telemetryFormatting';
 import { roomFilterParams, selectedRoomLocation, updateRoomFilters, type RoomFilters } from '../roomFilters';
 import { useRoomLocationOptions } from './useRoomLocationOptions';
 import type { IRoom } from '../types';
@@ -18,11 +19,11 @@ export function useRoomTable() {
 
   const listQuery = useGetRoomsQuery(
     { page, page_size: pageSize, search: debouncedSearch || undefined, ordering: 'id', ...roomFilterParams(filters) },
-    { pollingInterval: 45000, skipPollingIfUnfocused: true },
+    NO_AUTO_REFRESH_QUERY_OPTIONS,
   );
   const locationOptions = useRoomLocationOptions(selectedRoomLocation(filters));
-  const facetsQuery = useGetRoomFiltersQuery();
-  const usersQuery = useGetUsersQuery();
+  const facetsQuery = useGetRoomFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const usersQuery = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
   const ownerFilters = facetToAntdFilters(getFacetOptions(facetsQuery.data, 'owner_id', 'owner', 'primary_owner'))
     ?? usersQuery.data?.map((user) => ({ text: user.display_name || user.username, value: user.id }));
 
@@ -31,7 +32,7 @@ export function useRoomTable() {
   const pageRoomIds = useMemo(() => (baseRows ?? []).map((room) => room.id).join(','), [baseRows]);
   const pageStationsQuery = useGetStationsQuery(
     { page: 1, page_size: 100, ordering: 'id', room_id: pageRoomIds },
-    { skip: !pageRoomIds },
+    { skip: !pageRoomIds, ...NO_AUTO_REFRESH_QUERY_OPTIONS },
   );
   const rows = useMemo(() => {
     const byRoom = new Map<number, IRoom['rack_list']>();

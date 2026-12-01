@@ -35,6 +35,8 @@ import presentation from './EquipmentDetailsModal.module.css';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTelemetryPanel';
 import { usePermission } from '@/features/auth/hooks/useCan';
+import SystemInfoPanel from '../telemetry/SystemInfoPanel';
+import { formatStorageGb, normalizeDiskUsageEntry } from '../../utils/telemetryFormatting';
 
 type EquipmentRecord = Record<string, unknown> & { id: number | string };
 
@@ -410,16 +412,11 @@ const renderDiskUsage = (value: unknown) => {
   }
 
   const drives = value
-    .filter((entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null)
-    .map((entry) => {
-      const name = typeof entry.name === 'string' && entry.name ? entry.name : 'Drive';
-      const used = Number(entry.used ?? 0);
-      const total = Number(entry.total ?? 0);
-      if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) return name;
-
-      const free = Math.max(total - used, 0);
-      const utilization = Math.round((used / total) * 100);
-      return `${name} - ${free} GB free of ${total} GB (${utilization}% used)`;
+    .map((entry) => normalizeDiskUsageEntry(entry))
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+    .map((drive) => {
+      if (drive.totalGb <= 0) return drive.name;
+      return `${drive.name} - ${formatStorageGb(drive.freeGb)} free of ${formatStorageGb(drive.totalGb)} (${drive.percent}% used)`;
     })
     .filter(Boolean);
 
@@ -441,17 +438,9 @@ const renderLabeledEntries = (entries: Array<{ label: string; value: unknown }>)
   );
 };
 
-const renderSystemInformation = (value: unknown) => {
-  const entries = Array.isArray(value)
-    ? value
-      .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
-      .map((item) => ({ label: String(item.item ?? ''), value: item.value }))
-    : value && typeof value === 'object' && !Array.isArray(value)
-      ? Object.entries(value as Record<string, unknown>).map(([label, entryValue]) => ({ label, value: entryValue }))
-      : [];
-
-  return renderLabeledEntries(entries);
-};
+const renderSystemInformation = (value: unknown) => (
+  <SystemInfoPanel value={value} variant="detail" />
+);
 
 const renderAssignedLabs = (value: unknown) => {
   if (!Array.isArray(value)) return renderValue(value);
