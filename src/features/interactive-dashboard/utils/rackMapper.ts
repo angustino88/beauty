@@ -1,7 +1,7 @@
 import type { IStation } from '@/features/spaces/station/types';
-import { getRackStatus, type RackStatus } from '../config/rackThresholds.ts';
+import { getStationStatus, type StationStatus } from '../config/rackThresholds.ts';
 import { stationVisual } from './stationVisual.ts';
-import type { RackData, NotificationCounts } from '../types';
+import type { StationData, NotificationCounts } from '../types';
 import type { IDashboardStationInfo } from '../../spaces/room/types';
 
 export function toRoomSlug(name: string): string {
@@ -11,19 +11,19 @@ export function toRoomSlug(name: string): string {
 export function metricStatus(
     value: number | null,
     thresholds: { warning: number; critical: number },
-): RackStatus {
+): StationStatus {
     if (value == null) return 'unknown';
     if (value > thresholds.critical) return 'critical';
     if (value > thresholds.warning) return 'warning';
     return 'ok';
 }
 
-export function toRackData(
+export function toStationData(
     rack: IStation,
     position: [number, number, number] | null,
     slotCode: string | null,
     { trueScale = false }: { trueScale?: boolean } = {},
-): RackData {
+): StationData {
     const temperature = rack.temperature ?? null;
     const humidity = rack.humidity ?? null;
     const powerUsage = rack.power_usage ?? null;
@@ -37,7 +37,7 @@ export function toRackData(
         temperature,
         humidity,
         powerUsage,
-        status: getRackStatus(temperature, powerUsage, humidity),
+        status: getStationStatus(temperature, powerUsage, humidity),
         position,
         slotCode,
         manufacturer: rack.rack_manufacturer?.manufacturer_name ?? null,
@@ -51,10 +51,10 @@ export function toRackData(
  * measured plan when the station itself has no orientation.
  */
 export function withStationInfo(
-    rack: RackData,
+    rack: StationData,
     info: IDashboardStationInfo | undefined,
     slotRotation?: number,
-): RackData {
+): StationData {
     if (!info) return rack;
     const live = info.conditions;
     const temperature = live?.temperature_c ?? rack.temperature;
@@ -66,7 +66,7 @@ export function withStationInfo(
         temperature,
         humidity,
         powerUsage,
-        status: getRackStatus(temperature, powerUsage, humidity),
+        status: getStationStatus(temperature, powerUsage, humidity),
         capacity: info.capacity,
         rackItems: info.rack ?? [],
         conditionsAt: live?.observed_at ?? null,
@@ -75,7 +75,7 @@ export function withStationInfo(
     };
 }
 
-export function deriveNotifications(racks: RackData[]): NotificationCounts {
+export function deriveNotifications(racks: StationData[]): NotificationCounts {
     const counts: NotificationCounts = { ok: 0, warning: 0, critical: 0, unknown: 0 };
     racks.forEach(r => { counts[r.status]++; });
     return counts;

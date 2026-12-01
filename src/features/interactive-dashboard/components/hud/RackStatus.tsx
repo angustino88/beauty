@@ -1,7 +1,7 @@
-import type { RackStatusProps } from "../../types";
+import type { StationLabelProps } from "../../types";
 import { STATUS_COLORS } from "../../utils/stationVisual";
 
-export function RackStatus({
+export function StationLabel({
   name,
   temperature,
   humidity,
@@ -9,7 +9,7 @@ export function RackStatus({
   status,
   pinned,
   onTogglePin,
-}: RackStatusProps) {
+}: StationLabelProps) {
   return (
     <button
       className="dcim-station-label"

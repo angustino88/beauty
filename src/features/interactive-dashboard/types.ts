@@ -1,13 +1,13 @@
-import type { RackStatus } from "./config/rackThresholds";
+import type { StationStatus } from "./config/stationThresholds";
 
-/** View model for a placed rack — consumed by all dashboard UI components. */
-export interface RackData {
+/** View model for a placed station — consumed by all dashboard UI components. */
+export interface StationData {
   id: number;
   name: string;
   temperature: number | null;
   humidity: number | null;
   powerUsage: number | null;
-  status: RackStatus;
+  status: StationStatus;
   position: [number, number, number] | null;
   slotCode: string | null;
   manufacturer: string | null;
@@ -37,7 +37,7 @@ export interface SlotAnchor {
   colIndex: number;
   slotCode: string;
   position: [number, number, number];
-  occupiedRackId: number | null;
+  occupiedStationId: number | null;
   /** Footprint on the floor in scene units (metres on a measured plan). */
   size: [number, number];
   /** Rotation about the vertical axis, radians. */
@@ -57,7 +57,7 @@ export interface FloorSpec {
   cols: number;
 }
 
-/** Rack status counts used by TopBar alert badges. */
+/** Station status counts used by TopBar alert badges. */
 export interface NotificationCounts {
   unknown: number;
   ok: number;
@@ -65,9 +65,9 @@ export interface NotificationCounts {
   critical: number;
 }
 
-/** Props for the RackBox 3-D component. */
-export interface RackBoxProps {
-  rack: RackData;
+/** Props for the StationBox 3-D component. */
+export interface StationBoxProps {
+  station: StationData;
   slots: SlotAnchor[];
   isEditMode: boolean;
   isDeleteMode: boolean;
@@ -95,7 +95,7 @@ export type SidebarTab = 'inventory' | 'planner' | 'alerts';
 
 /** Props for the Sidebar panel. */
 export interface SidebarProps {
-  racks: RackData[];
+  stations: StationData[];
   selectedId: number | null;
   onSelect: (id: number) => void;
   onClose: () => void;
@@ -107,8 +107,8 @@ export interface SidebarProps {
   onTogglePin?: (id: number) => void;
   activeTab?: SidebarTab;
   onTabChange?: (tab: SidebarTab) => void;
-  statusFilter?: RackStatus | null;
-  onStatusFilterChange?: (status: RackStatus | null) => void;
+  statusFilter?: StationStatus | null;
+  onStatusFilterChange?: (status: StationStatus | null) => void;
   capacityPlan?: import('./utils/dcimMetrics').CapacityRequirement;
   onCapacityPlanChange?: (next: import('./utils/dcimMetrics').CapacityRequirement) => void;
   isEditMode: boolean;
@@ -123,11 +123,11 @@ export interface SidebarProps {
 
 /** Props for the TopBar header. */
 export interface TopBarProps {
-  rackCount: number;
+  stationCount: number;
   temperature: number | null;
   humidity: number | null;
   powerUsage: number | null;
-  rackUtilization?: number | null;
+  rackUnitUtilization?: number | null;
   isLive?: boolean;
   roomName?: string;
   currentRoomId?: number;
@@ -135,19 +135,19 @@ export interface TopBarProps {
   onSelectRoom?: (roomId: number) => void;
   locationString?: string;
   notifications: NotificationCounts;
-  onFilterStatus?: (status: RackStatus) => void;
+  onFilterStatus?: (status: StationStatus) => void;
   onPrev?: () => void;
   onNext?: () => void;
   onBack?: () => void;
 }
 
-/** Props for the RackStatus HTML overlay card. */
-export interface RackStatusProps {
+/** Props for the StationLabel HTML overlay card. */
+export interface StationLabelProps {
   name: string;
   temperature: number | null;
   humidity: number | null;
   powerUsage: number | null;
-  status: RackStatus;
+  status: StationStatus;
   pinned: boolean;
   onTogglePin: () => void;
 }

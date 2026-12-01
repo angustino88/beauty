@@ -1,5 +1,5 @@
-import type { RackData } from "../types.ts";
-import { RACK_THRESHOLDS } from "../config/rackThresholds.ts";
+import type { StationData } from "../types.ts";
+import { STATION_THRESHOLDS } from "../config/stationThresholds.ts";
 
 export type Overlay = "none" | "temperature" | "humidity" | "power" | "capacity";
 
@@ -19,8 +19,8 @@ export interface CapacityUse {
 }
 
 /** Share of each rated capacity in use (0–1, may exceed 1); null where the station has no rating. */
-export function capacityUse(rack: RackData): CapacityUse {
-  const capacity = rack.capacity;
+export function capacityUse(station: StationData): CapacityUse {
+  const capacity = station.capacity;
   const ratio = (used: number | null | undefined, rated: number | null | undefined) =>
     used != null && rated ? used / rated : null;
   return {
@@ -31,24 +31,24 @@ export function capacityUse(rack: RackData): CapacityUse {
     ),
     load: ratio(capacity?.load_installed_kg, capacity?.max_load_kg),
     rackUnits: ratio(capacity?.rack_units_used, capacity?.rack_units),
-    benches: ratio(rack.benchCount, rack.benchCapacity),
+    benches: ratio(station.benchCount, station.benchCapacity),
   };
 }
 
 /** The tightest constraint: the highest share in use across power, weight, rack units and benches. */
-export function capacityPeak(rack: RackData): number | null {
-  const values = Object.values(capacityUse(rack)).filter((value): value is number => value != null);
+export function capacityPeak(station: StationData): number | null {
+  const values = Object.values(capacityUse(station)).filter((value): value is number => value != null);
   return values.length ? Math.max(...values) : null;
 }
 
 /** Colour ramp used by the heatmap, the metric bars and their legend (cool → hot). */
 export const HEAT_STOPS = ["#2563eb", "#06b6d4", "#22c55e", "#eab308", "#f97316", "#dc2626"];
 
-export function overlayValue(rack: RackData, overlay: Overlay): number | null {
-  if (overlay === "temperature") return rack.temperature;
-  if (overlay === "humidity") return rack.humidity;
-  if (overlay === "power") return rack.powerUsage;
-  if (overlay === "capacity") return capacityPeak(rack);
+export function overlayValue(station: StationData, overlay: Overlay): number | null {
+  if (overlay === "temperature") return station.temperature;
+  if (overlay === "humidity") return station.humidity;
+  if (overlay === "power") return station.powerUsage;
+  if (overlay === "capacity") return capacityPeak(station);
   return null;
 }
 
@@ -56,11 +56,11 @@ export function overlayValue(rack: RackData, overlay: Overlay): number | null {
  * Value range of the overlay. Temperature and humidity use fixed operating bands up to their critical
  * thresholds so colours mean the same in every room; power scales to the busiest station in the room.
  */
-export function overlayDomain(racks: RackData[], overlay: Overlay): [number, number] {
-  if (overlay === "temperature") return [18, RACK_THRESHOLDS.temperature.critical];
-  if (overlay === "humidity") return [20, RACK_THRESHOLDS.humidity.critical];
+export function overlayDomain(stations: StationData[], overlay: Overlay): [number, number] {
+  if (overlay === "temperature") return [18, STATION_THRESHOLDS.temperature.critical];
+  if (overlay === "humidity") return [20, STATION_THRESHOLDS.humidity.critical];
   if (overlay === "capacity") return [0, 1];
-  const values = racks.map((rack) => overlayValue(rack, overlay)).filter((value): value is number => value != null);
+  const values = stations.map((station) => overlayValue(station, overlay)).filter((value): value is number => value != null);
   return [0, Math.max(1, ...values)];
 }
 

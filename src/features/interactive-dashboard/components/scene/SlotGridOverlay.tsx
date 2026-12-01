@@ -2,7 +2,7 @@ import { SceneText as Text } from './SceneText';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import type { RackData, SlotAnchor } from '../../types';
+import type { StationData, SlotAnchor } from '../../types';
 
 const ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0];
 // Unit geometries scaled per slot, so slots of any size share GPU buffers.
@@ -28,21 +28,21 @@ interface SlotGridOverlayProps {
     isEditMode:      boolean;
     isDragging:      boolean;
     nearestSlotCode?: string | null;
-    draggingRackId?:  number | null;
-    racks?:           RackData[];
+    draggingStationId?:  number | null;
+    stations?:           StationData[];
 }
 
 /** Edit-mode slot targets: free, occupied and the nearest drop target, each at its real footprint. */
 export function SlotGridOverlay({
     slots, isEditMode, isDragging,
-    nearestSlotCode = null, draggingRackId = null,
-    racks = [],
+    nearestSlotCode = null, draggingStationId = null,
+    stations = [],
 }: SlotGridOverlayProps) {
-    const rackNameBySlot = useMemo(() => {
+    const stationNameBySlot = useMemo(() => {
         const map: Record<string, string> = {};
-        racks.forEach((r) => { if (r.slotCode) map[r.slotCode] = r.name; });
+        stations.forEach((r) => { if (r.slotCode) map[r.slotCode] = r.name; });
         return map;
-    }, [racks]);
+    }, [stations]);
 
     if (slots.length === 0 || !isEditMode) return null;
 
@@ -52,8 +52,8 @@ export function SlotGridOverlay({
                 .filter((slot) => slot.slotType === 'station' && slot.status === 'usable')
                 .map((slot) => {
                     const isNearest  = isDragging && slot.slotCode === nearestSlotCode;
-                    const isOccupied = slot.occupiedRackId !== null && slot.occupiedRackId !== draggingRackId;
-                    const rackName   = rackNameBySlot[slot.slotCode];
+                    const isOccupied = slot.occupiedStationId !== null && slot.occupiedStationId !== draggingStationId;
+                    const stationName = stationNameBySlot[slot.slotCode];
                     const [w, d]     = slot.size;
                     const textSize   = Math.max(0.07, Math.min(w, d) * 0.11);
 
@@ -92,7 +92,7 @@ export function SlotGridOverlay({
                             >
                                 {slot.slotCode}
                             </Text>
-                            {isOccupied && rackName && !isDragging && (
+                            {isOccupied && stationName && !isDragging && (
                                 <Text
                                     position={[0, -0.72, 0]}
                                     fontSize={textSize * 0.7}
@@ -101,7 +101,7 @@ export function SlotGridOverlay({
                                     anchorY="middle"
                                     renderOrder={1}
                                 >
-                                    {rackName}
+                                    {stationName}
                                 </Text>
                             )}
                         </group>

@@ -1,15 +1,15 @@
 import { Thermometer, Zap, LayoutGrid } from "lucide-react";
-import type { RackData } from "../../types";
+import type { StationData } from "../../types";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 
 const STATUS_TEXT = { ok: "Healthy", warning: "Warning", critical: "Critical", unknown: "No data" } as const;
 
-export function RackCard({
+export function StationCard({
   rack,
   selected,
   onSelect,
 }: {
-  rack: RackData;
+  rack: StationData;
   selected?: boolean;
   onSelect?: () => void;
 }) {

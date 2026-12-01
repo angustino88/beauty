@@ -60,12 +60,12 @@ import { confirmAction, notify } from "@/shared/notifications";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
-import { RackBox } from "./scene/RackBox";
+import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
-import type { RackStatus } from "../config/rackThresholds";
+import type { StationStatus } from "../config/stationThresholds";
 import { theme } from "../theme";
 import { ensureAnimations } from "../animations";
 import { usePermission } from "@/features/auth/hooks/useCan";
@@ -92,13 +92,13 @@ function DashboardScreen() {
   const canEditLayout = usePermission("lab_operations.manage");
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const {
-    racks,
+    stations,
     loading,
     notifications,
-    moveRack,
-    addRack,
+    moveStation,
+    addStation,
     cancelAdd,
-    deleteRack,
+    deleteStation,
     unplacedCount,
     rooms,
     currentRoom,
@@ -124,11 +124,11 @@ function DashboardScreen() {
     handleSave,
     handleToggleDeleteMode,
     hasPendingMoves,
-  } = useEditMode({ addRack, cancelAdd, moveRack, deleteRack });
+  } = useEditMode({ addStation, cancelAdd, moveStation, deleteStation });
 
-  const visibleRacks = useMemo(
-    () => racks.filter((r) => !pendingDeleteIds.includes(r.id)),
-    [racks, pendingDeleteIds],
+  const visibleStations = useMemo(
+    () => stations.filter((station) => !pendingDeleteIds.includes(station.id)),
+    [stations, pendingDeleteIds],
   );
 
   const [selection, setSelection] = useState<{
@@ -147,9 +147,9 @@ function DashboardScreen() {
   const [colorMode, setColorMode] = useState<"status" | "type">("status");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("inventory");
-  const [statusFilter, setStatusFilter] = useState<RackStatus | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StationStatus | null>(null);
   const [capacityPlan, setCapacityPlan] = useState<CapacityRequirement>(INITIAL_PLAN);
-  const [draggingRackId, setDraggingRackId] = useState<number | null>(null);
+  const [draggingStationId, setDraggingStationId] = useState<number | null>(null);
   const [nearestSlotCode, setNearestSlotCode] = useState<string | null>(null);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>("none");
@@ -188,34 +188,34 @@ function DashboardScreen() {
     }
   };
 
-  const selectedRack = visibleRacks.find((rack) => rack.id === selectedId) ?? null;
-  const focus = focusSelected && selectedRack?.position ? selectedRack.position : null;
-  const domain = overlayDomain(visibleRacks, overlay);
-  const overlayReadings = visibleRacks.filter((rack) => overlayValue(rack, overlay) != null).length;
+  const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
+  const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
+  const domain = overlayDomain(visibleStations, overlay);
+  const overlayReadings = visibleStations.filter((station) => overlayValue(station, overlay) != null).length;
   const floorSize = Math.max(floor.floorWidth, floor.floorDepth) + 2;
 
-  const rollup = useMemo(() => computeRoomRollup(visibleRacks), [visibleRacks]);
+  const rollup = useMemo(() => computeRoomRollup(visibleStations), [visibleStations]);
   const planActive = sidebarTab === "planner" && hasCapacityRequirement(capacityPlan) && !isEditMode;
   const matchedIds = useMemo(() => {
     if (!planActive) return null;
-    const matches = matchCapacityPlan(visibleRacks, capacityPlan);
-    return new Set(matches.filter((m) => m.fits).map((m) => m.rack.id));
-  }, [planActive, visibleRacks, capacityPlan]);
+    const matches = matchCapacityPlan(visibleStations, capacityPlan);
+    return new Set(matches.filter((m) => m.fits).map((m) => m.station.id));
+  }, [planActive, visibleStations, capacityPlan]);
 
   // Guided tour: visit each placed station in turn until stopped.
   useEffect(() => {
-    if (!touring || isEditMode || !visibleRacks.length) return;
-    let index = Math.max(0, visibleRacks.findIndex((rack) => rack.id === selectedId));
+    if (!touring || isEditMode || !visibleStations.length) return;
+    let index = Math.max(0, visibleStations.findIndex((station) => station.id === selectedId));
     const visit = () => {
-      const rack = visibleRacks[index % visibleRacks.length];
-      setSelection({ roomId: currentRoom?.id, stationId: rack.id });
+      const station = visibleStations[index % visibleStations.length];
+      setSelection({ roomId: currentRoom?.id, stationId: station.id });
       setFocusSelected(true);
       index += 1;
     };
     visit();
     const timer = window.setInterval(visit, 4500);
     return () => window.clearInterval(timer);
-  }, [touring, isEditMode, visibleRacks.length, currentRoom?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [touring, isEditMode, visibleStations.length, currentRoom?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard shortcuts for fast DCIM navigation (ignored while typing in form inputs).
   useEffect(() => {
@@ -296,10 +296,10 @@ function DashboardScreen() {
 
   const clearEditState = useCallback(() => {
     setNearestSlotCode(null);
-    setDraggingRackId(null);
+    setDraggingStationId(null);
   }, []);
 
-  const handleFilterStatus = (status: RackStatus) => {
+  const handleFilterStatus = (status: StationStatus) => {
     setSidebarOpen(true);
     setSelection(null);
     setFocusSelected(false);
@@ -367,11 +367,11 @@ function DashboardScreen() {
       }}
     >
       <TopBar
-        rackCount={visibleRacks.length}
+        stationCount={visibleStations.length}
         temperature={roomTemp}
         humidity={roomHumidity}
         powerUsage={roomPower}
-        rackUtilization={rollup.rackUtilization}
+        rackUnitUtilization={rollup.rackUtilization}
         isLive={isLive}
         roomName={currentRoom?.name}
         currentRoomId={currentRoom?.id}
@@ -433,8 +433,8 @@ function DashboardScreen() {
               </span>
               <h1>{currentRoom?.name ?? "Room overview"}</h1>
               <p>
-                {visibleRacks.length} placed stations ·{" "}
-                {Math.max(0, slotAnchors.length - visibleRacks.length)} empty
+                {visibleStations.length} placed stations ·{" "}
+                {Math.max(0, slotAnchors.length - visibleStations.length)} empty
                 slots
                 {floor.measured
                   ? ` · ${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m`
@@ -588,7 +588,7 @@ function DashboardScreen() {
               <button
                 onClick={() => setTouring((value) => !value)}
                 aria-pressed={touring}
-                disabled={isEditMode || !visibleRacks.length}
+                disabled={isEditMode || !visibleStations.length}
                 title="Guided station tour"
               >
                 {touring ? <Pause size={14} /> : <Play size={14} />}
@@ -668,12 +668,12 @@ function DashboardScreen() {
             />
             {overlay !== "none" && !isEditMode && (
               <HeatmapLayer
-                racks={visibleRacks}
+                stations={visibleStations}
                 overlay={overlay}
                 floor={floor}
               />
             )}
-            {showAirflow && !isEditMode && <AirflowLayer racks={visibleRacks} />}
+            {showAirflow && !isEditMode && <AirflowLayer stations={visibleStations} />}
             <RoomFloor floor={floor} />
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
@@ -683,17 +683,17 @@ function DashboardScreen() {
             <SlotGridOverlay
               slots={slotAnchors}
               isEditMode={isEditMode}
-              isDragging={draggingRackId !== null}
+              isDragging={draggingStationId !== null}
               nearestSlotCode={nearestSlotCode}
-              draggingRackId={draggingRackId}
-              racks={visibleRacks}
+              draggingStationId={draggingStationId}
+              stations={visibleStations}
             />
             <Suspense fallback={null}>
-              {visibleRacks.map((rack) => (
-                <RackBox
-                  key={`${rack.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
-                  rack={rack}
-                  selected={selectedId === rack.id}
+              {visibleStations.map((station) => (
+                <StationBox
+                  key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
+                  station={station}
+                  selected={selectedId === station.id}
                   onSelect={selectStation}
                   showLabels={showLabels}
                   colorMode={colorMode}
@@ -703,25 +703,25 @@ function DashboardScreen() {
                   onMove={handleMove}
                   onDelete={handleDelete}
                   onDragStateChange={(id, dragging) => {
-                    setDraggingRackId(dragging ? id : null);
+                    setDraggingStationId(dragging ? id : null);
                     if (!dragging) setNearestSlotCode(null);
                   }}
                   onNearestSlotChange={setNearestSlotCode}
-                  pinned={pinnedIds.includes(rack.id)}
+                  pinned={pinnedIds.includes(station.id)}
                   onTogglePin={togglePin}
                   overlayLevel={(() => {
-                    const value = overlayValue(rack, overlay);
+                    const value = overlayValue(station, overlay);
                     return value == null || isEditMode ? null : normalise(value, domain);
                   })()}
                   xrayMode={xrayMode}
                   planMatch={
                     matchedIds
-                      ? matchedIds.has(rack.id)
+                      ? matchedIds.has(station.id)
                         ? "match"
                         : "excluded"
                       : null
                   }
-                  dimmed={focus !== null && selectedId !== rack.id}
+                  dimmed={focus !== null && selectedId !== station.id}
                 />
               ))}
             </Suspense>
@@ -730,17 +730,17 @@ function DashboardScreen() {
               preset={preset}
               projection={projection}
               resetKey={`${currentRoom?.id}-${cameraReset}`}
-              enabled={draggingRackId === null}
+              enabled={draggingStationId === null}
               focus={isEditMode ? null : focus}
             />
             <SceneEffects quality={quality} />
           </Canvas>
 
-          {showMiniMap && !isEditMode && visibleRacks.length > 0 && (
+          {showMiniMap && !isEditMode && visibleStations.length > 0 && (
             <MiniMap
               floor={floor}
               slots={slotAnchors}
-              racks={visibleRacks}
+              stations={visibleStations}
               selectedId={selectedId}
               colorMode={colorMode}
               overlay={overlay}
@@ -768,7 +768,7 @@ function DashboardScreen() {
             </div>
           )}
 
-          {!loading && visibleRacks.length === 0 && (
+          {!loading && visibleStations.length === 0 && (
             <div className="dcim-map-empty">
               No stations placed
               <span>
@@ -789,14 +789,14 @@ function DashboardScreen() {
                     <i style={{ background: `linear-gradient(90deg, ${HEAT_STOPS.join(", ")})` }} />
                     <span>{formatMetric(domain[1], overlay)}</span>
                     <small>
-                      {overlayReadings} of {visibleRacks.length} stations{" "}
+                      {overlayReadings} of {visibleStations.length} stations{" "}
                       {overlay === "capacity" ? "with rated capacity" : "reporting"}
                     </small>
                   </>
                 ) : (
                   <small>
                     {overlay === "capacity"
-                      ? "No station in this room has a rated power, weight, rack or bench capacity yet."
+                      ? "No station in this room has a rated power, weight, rack-unit or bench capacity yet."
                       : `No ${OVERLAY_LABELS[overlay].toLowerCase()} telemetry for this room yet.`}
                   </small>
                 )}
@@ -853,7 +853,7 @@ function DashboardScreen() {
 
         {sidebarOpen && (
           <Sidebar
-            racks={visibleRacks}
+            stations={visibleStations}
             selectedId={selectedId}
             onSelect={selectStation}
             onClose={() => setSidebarOpen(false)}

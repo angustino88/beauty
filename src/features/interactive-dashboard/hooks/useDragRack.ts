@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { RackData, SlotAnchor } from '../types';
+import type { StationData, SlotAnchor } from '../types';
 import { nearestAvailableSlot } from '../utils/slotGrid';
 
 const DRAG_FLOAT_Y   = 0.35;
@@ -10,7 +10,7 @@ const LERP_SPEED     = 0.18;
 const LERP_THRESHOLD = 0.005;
 
 interface UseDragRackOptions {
-    rack: RackData;
+    rack: StationData;
     slots: SlotAnchor[];
     isEditMode: boolean;
     isDeleteMode: boolean;

@@ -1,4 +1,7 @@
 import { Html } from "@react-three/drei";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useRef, useState, type ReactNode } from "react";
+import * as THREE from "three";
 import { instrumentFamily } from "../../utils/instrumentFamily";
 import { TestEquipment } from "./TestEquipment";
 import { useVisualModel } from "../../models/useVisualModel";
@@ -170,6 +173,106 @@ function Instrument({
   );
 }
 
+/** Device position on the bench as a fraction of the work-surface footprint (x, z in -0.5..0.5). */
+export type BenchLayout = Record<number, [number, number]>;
+
+const LIMIT_X = 0.45,
+  LIMIT_Z = 0.41;
+
+function DeviceSlot({
+  name,
+  position,
+  scale,
+  footprint,
+  editable,
+  onGrab,
+  onMove,
+  onClick,
+  children,
+}: {
+  name: string;
+  position: [number, number, number];
+  scale: number;
+  footprint: [number, number];
+  editable: boolean;
+  onGrab?: () => void;
+  onMove?: (fraction: [number, number]) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<THREE.Group>(null);
+  const getState = useThree((state) => state.get);
+  const setControls = (enabled: boolean) => {
+    const controls = getState().controls as { enabled: boolean } | null;
+    if (controls) controls.enabled = enabled;
+  };
+  const drag = useRef<{ plane: THREE.Plane; offset: THREE.Vector3 } | null>(null);
+  const [live, setLive] = useState<[number, number] | null>(null);
+
+  const end = (e: ThreeEvent<PointerEvent>) => {
+    if (!drag.current) return;
+    drag.current = null;
+    (e.target as Element).releasePointerCapture?.(e.pointerId);
+    setControls(true);
+    document.body.style.cursor = editable ? "grab" : "";
+    if (live) onMove?.([live[0] / footprint[0], live[1] / footprint[1]]);
+    setLive(null);
+  };
+
+  return (
+    <group
+      ref={ref}
+      name={name}
+      position={live ? [live[0], position[1], live[1]] : position}
+      scale={scale}
+      onClick={onClick}
+      onPointerOver={editable ? () => (document.body.style.cursor = "grab") : undefined}
+      onPointerOut={editable ? () => !drag.current && (document.body.style.cursor = "") : undefined}
+      onPointerDown={
+        editable
+          ? (e) => {
+              const group = ref.current;
+              if (!group) return;
+              e.stopPropagation();
+              const world = group.getWorldPosition(new THREE.Vector3());
+              const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.y);
+              const hit = e.ray.intersectPlane(plane, new THREE.Vector3());
+              if (!hit) return;
+              drag.current = { plane, offset: world.sub(hit) };
+              (e.target as Element).setPointerCapture?.(e.pointerId);
+              setControls(false);
+              document.body.style.cursor = "grabbing";
+              onGrab?.();
+            }
+          : undefined
+      }
+      onPointerMove={
+        editable
+          ? (e) => {
+              const state = drag.current;
+              const parent = ref.current?.parent;
+              if (!state || !parent) return;
+              e.stopPropagation();
+              const hit = e.ray.intersectPlane(state.plane, new THREE.Vector3());
+              if (!hit) return;
+              const local = parent.worldToLocal(hit.add(state.offset));
+              const maxX = footprint[0] * LIMIT_X,
+                maxZ = footprint[1] * LIMIT_Z;
+              setLive([
+                THREE.MathUtils.clamp(local.x, -maxX, maxX),
+                THREE.MathUtils.clamp(local.z, -maxZ, maxZ),
+              ]);
+            }
+          : undefined
+      }
+      onPointerUp={editable ? end : undefined}
+      onPointerCancel={editable ? end : undefined}
+    >
+      {children}
+    </group>
+  );
+}
+
 export function BenchAssembly({
   bench,
   width,
@@ -177,6 +280,9 @@ export function BenchAssembly({
   onInspect,
   selected,
   showLabels = false,
+  layout,
+  editable = false,
+  onMove,
 }: {
   bench: Bench;
   width: number;
@@ -184,6 +290,11 @@ export function BenchAssembly({
   onInspect?: (id: number) => void;
   selected?: number;
   showLabels?: boolean;
+  /** Manual positions; devices without an entry use the automatic grid. */
+  layout?: BenchLayout;
+  /** Enables dragging devices across the work surface. */
+  editable?: boolean;
+  onMove?: (id: number, fraction: [number, number]) => void;
 }) {
   const model = useVisualModel(bench.visual_model_id);
   const devices = [...bench.equipment].sort(
@@ -222,16 +333,26 @@ export function BenchAssembly({
     const fittedScale = Math.min(fittedW, fittedD / 0.82, 0.6);
     return (
       <>
-        {devices.map((device, i) => (
-          <group
+        {devices.map((device, i) => {
+          const manual = layout?.[device.id];
+          return (
+          <DeviceSlot
             key={device.id}
             name={device.name}
-            position={[
-              ((i % cols) + 0.5 - cols / 2) * fittedW,
-              surfaceHeight,
-              (Math.floor(i / cols) + 0.5 - rows / 2) * fittedD,
-            ]}
+            position={
+              manual
+                ? [manual[0] * footprint[0], surfaceHeight, manual[1] * footprint[1]]
+                : [
+                    ((i % cols) + 0.5 - cols / 2) * fittedW,
+                    surfaceHeight,
+                    (Math.floor(i / cols) + 0.5 - rows / 2) * fittedD,
+                  ]
+            }
             scale={fittedScale}
+            footprint={footprint}
+            editable={editable}
+            onGrab={onInspect ? () => onInspect(device.id) : undefined}
+            onMove={onMove ? (fraction) => onMove(device.id, fraction) : undefined}
             onClick={
               onInspect
                 ? (e) => {
@@ -258,8 +379,9 @@ export function BenchAssembly({
               </Html>
             )}
             <Instrument device={device} selected={selected === device.id} />
-          </group>
-        ))}
+          </DeviceSlot>
+          );
+        })}
       </>
     );
   };

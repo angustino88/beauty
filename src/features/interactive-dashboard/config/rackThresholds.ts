@@ -4,7 +4,7 @@
  */
 const LAB_TOTAL_POWER_CAPACITY_KW = 200;
 
-export const RACK_THRESHOLDS = {
+export const STATION_THRESHOLDS = {
   temperature: {
     warning: 30,
     critical: 50,
@@ -19,16 +19,16 @@ export const RACK_THRESHOLDS = {
   },
 } as const;
 
-export type RackStatus = 'ok' | 'warning' | 'critical' | 'unknown';
+export type StationStatus = 'ok' | 'warning' | 'critical' | 'unknown';
 
-export function getRackStatus(
+export function getStationStatus(
   temperature: number | null,
   powerUsage: number | null,
   humidity: number | null,
-): RackStatus {
-  const t = RACK_THRESHOLDS.temperature;
-  const p = RACK_THRESHOLDS.power;
-  const h = RACK_THRESHOLDS.humidity;
+): StationStatus {
+  const t = STATION_THRESHOLDS.temperature;
+  const p = STATION_THRESHOLDS.power;
+  const h = STATION_THRESHOLDS.humidity;
 
   if (
     (temperature != null && temperature > t.critical) ||

@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import type { RackData } from "../../types";
+import type { StationData } from "../../types";
 import { categoryColor } from "../../utils/categoryColor";
 import { findContiguousFreeU } from "../../utils/dcimMetrics";
 import { SceneText } from "./SceneText";
@@ -63,7 +63,7 @@ function RackChassis3D({
   faceFilter,
 }: {
   units: number;
-  items: NonNullable<RackData["rackItems"]>;
+  items: NonNullable<StationData["rackItems"]>;
   selectedId: number | null;
   onSelect: (id: number) => void;
   xray: boolean;
@@ -255,7 +255,7 @@ export function RackInspector({
   initialEquipmentId,
   onClose,
 }: {
-  station: RackData;
+  station: StationData;
   initialEquipmentId?: number | null;
   onClose: () => void;
 }) {

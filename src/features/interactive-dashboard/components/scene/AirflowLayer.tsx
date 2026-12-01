@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import type { RackData } from "../../types";
-import { RACK_THRESHOLDS } from "../../config/rackThresholds";
+import type { StationData } from "../../types";
+import { STATION_THRESHOLDS } from "../../config/stationThresholds";
 import { heatColor, normalise } from "../../utils/overlays";
 
 const FLOOR_Y = -1.4;
@@ -27,39 +27,39 @@ interface ParticleSeed {
  * cool blue intake streams enter the front (+Z) of each station, and warm-to-hot exhaust
  * plumes rise from the rear/top scaled by live temperature.
  */
-export function AirflowLayer({ racks }: { racks: RackData[] }) {
+export function AirflowLayer({ stations }: { stations: StationData[] }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const seeds = useMemo<ParticleSeed[]>(() => {
     const list: ParticleSeed[] = [];
-    for (const rack of racks) {
-      if (!rack.position) continue;
+    for (const station of stations) {
+      if (!station.position) continue;
       // Show airflow primarily on racks and active stations with power/temp telemetry.
       const isThermalRelevant =
-        rack.modelKind === "rack" ||
-        rack.temperature != null ||
-        (rack.powerUsage != null && rack.powerUsage > 0);
+        station.modelKind === "rack" ||
+        station.temperature != null ||
+        (station.powerUsage != null && station.powerUsage > 0);
       if (!isThermalRelevant) continue;
 
       const tempNorm =
-        rack.temperature != null
-          ? normalise(rack.temperature, [18, RACK_THRESHOLDS.temperature.critical])
+        station.temperature != null
+          ? normalise(station.temperature, [18, STATION_THRESHOLDS.temperature.critical])
           : 0.35;
-      const [w, h, d] = rack.dimensions;
+      const [w, h, d] = station.dimensions;
 
       for (let i = 0; i < PARTICLES_PER_STATION; i++) {
         const intake = i < PARTICLES_PER_STATION / 2;
         const idx = intake ? i : i - PARTICLES_PER_STATION / 2;
         const half = PARTICLES_PER_STATION / 2;
         list.push({
-          stationPos: rack.position,
-          rotation: rack.rotation,
+          stationPos: station.position,
+          rotation: station.rotation,
           width: w,
           height: h,
           depth: d,
           kind: intake ? "intake" : "exhaust",
-          phase: (idx / half) + ((rack.id * 0.17) % 1),
+          phase: (idx / half) + ((station.id * 0.17) % 1),
           laneX: (((idx * 37) % 11) / 10 - 0.5) * Math.min(w * 0.68, 0.7),
           laneY: 0.18 + (((idx * 53) % 10) / 10) * Math.max(0.4, h * 0.62),
           speed: intake ? 0.42 : 0.48 + tempNorm * 0.35,
@@ -68,7 +68,7 @@ export function AirflowLayer({ racks }: { racks: RackData[] }) {
       }
     }
     return list;
-  }, [racks]);
+  }, [stations]);
 
   useEffect(() => {
     const mesh = meshRef.current;

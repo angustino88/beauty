@@ -1,11 +1,11 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Mesh, MeshStandardMaterial } from "three";
-import type { RackStatus } from "../../config/rackThresholds";
+import type { StationStatus } from "../../config/stationThresholds";
 import { STATUS_COLORS } from "../../utils/stationVisual";
 
 /** Status light above a station. Warnings pulse slowly and critical states fast; both glow through bloom. */
-export function StationBeacon({ status, height }: { status: RackStatus; height: number }) {
+export function StationBeacon({ status, height }: { status: StationStatus; height: number }) {
   const halo = useRef<Mesh>(null);
   const core = useRef<MeshStandardMaterial>(null);
   const alert = status === "warning" || status === "critical";
