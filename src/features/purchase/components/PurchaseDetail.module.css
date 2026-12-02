@@ -32,7 +32,6 @@
 .money strong { color: var(--lm-text); font-size: clamp(17px, 2vw, 23px); font-weight: 650; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .money small { display: block; margin-top: 5px; font-size: 11px; color: var(--lm-text-tertiary); }
 .tabs { padding: 0 20px 20px; }
-.tabs :global(.ant-tabs-tab) { padding-block: 17px; font-weight: 600; }
 .tableToolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 2px 0 16px; }
 .tableToolbar p { margin: 0; color: var(--lm-text-tertiary); font-size: 12px; }
 .empty { padding: 28px 12px; text-align: center; }

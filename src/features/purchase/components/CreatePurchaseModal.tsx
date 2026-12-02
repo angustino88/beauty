@@ -1,6 +1,16 @@
 import React from 'react';
 import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  BankOutlined,
+  CheckCircleOutlined,
+  DeleteOutlined,
+  GiftOutlined,
+  PaperClipOutlined,
+  PlusOutlined,
+  ShoppingCartOutlined,
+  SwapOutlined,
+  ClockCircleOutlined,
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -8,6 +18,7 @@ import type { SourcingChannel, ICreatePurchasePayload } from '../types';
 import { useCreatePurchaseMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 import { FIELD } from '../labels';
+import modalStyles from './CreatePurchaseModal.module.css';
 
 interface CreatePurchaseModalProps {
   open: boolean;
@@ -35,9 +46,42 @@ const CURRENCY_OPTIONS = [
   { label: 'CHF (Fr)', value: 'CHF' },
 ];
 
+const CHANNEL_ICONS: Record<SourcingChannel, React.ReactNode> = {
+  company_procurement: <BankOutlined />,
+  direct_purchase: <ShoppingCartOutlined />,
+  donation: <GiftOutlined />,
+  internal_transfer: <SwapOutlined />,
+  loan: <ClockCircleOutlined />,
+};
+
+/** Card picker for the sourcing channel; works as a controlled antd form field. */
+const ChannelPicker: React.FC<{ value?: SourcingChannel; onChange?: (value: SourcingChannel) => void }> = ({ value, onChange }) => (
+  <fieldset className={modalStyles.channels}>
+    <legend className="tw:sr-only">Sourcing channel</legend>
+    {SOURCING_CHANNEL_OPTIONS.map((option) => {
+      const selected = option.value === value;
+      return (
+        <label key={option.value} className={`${modalStyles.channel} ${selected ? modalStyles.channelSelected : ''}`} title={option.label}>
+          <input
+            type="radio"
+            name="sourcing_channel"
+            value={option.value}
+            checked={selected}
+            onChange={() => onChange?.(option.value)}
+          />
+          <span className={modalStyles.channelIcon} aria-hidden="true">{CHANNEL_ICONS[option.value]}</span>
+          <span>{option.short}</span>
+        </label>
+      );
+    })}
+  </fieldset>
+);
+
 export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, onClose, onSuccess }) => {
   const [form] = Form.useForm<FormValues>();
   const [createPurchase, { isLoading }] = useCreatePurchaseMutation();
+  const channelValue = Form.useWatch('sourcing_channel', form) ?? 'company_procurement';
+  const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
 
   const handleFinish = async (values: FormValues) => {
     try {
@@ -61,16 +105,16 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       };
       const created = await createPurchase(payload).unwrap();
       const orderReference = payload.purchase_order_number || (created && typeof created === 'object' && 'id' in created ? `#${String(created.id)}` : undefined);
-      notify.success('Purchase order created', {
+      notify.success('Purchase request saved as draft', {
         code: orderReference,
-        description: 'Draft request saved. Print the request form and send it to the company when ready.',
+        description: channel.needs ? `Next: attach the ${channel.needs.toLowerCase()}.` : 'Next: print the request form and send it to the company.',
       });
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err) {
-      notify.error('Unable to create purchase order', {
-        description: getApiErrorMessage(err, 'Please review the order details and try again.'),
+      notify.error('Unable to create purchase request', {
+        description: getApiErrorMessage(err, 'Please review the request details and try again.'),
       });
     }
   };
@@ -85,49 +129,55 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       destroyOnClose
       styles={{ body: { maxHeight: 'min(76vh, 850px)', overflowY: 'auto' } }}
     >
-      <div className={styles.formIntro}>
-        <strong>Start with a draft</strong>
-        Choose how the goods reach the lab. Company procurement: the company buys and quotes prices. Direct purchase, donation, transfer and loan each need their own document before the request leaves draft. Every line needs a purpose.
-      </div>
       <Form
         form={form}
         layout="vertical"
         onFinish={handleFinish}
+        requiredMark="optional"
         initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
       >
-        <div className={styles.formSection}>Order information<small>Details shared with your procurement team.</small></div>
+        <Form.Item name="sourcing_channel" label="How do the goods reach the lab?" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+          <ChannelPicker />
+        </Form.Item>
+        <div className={modalStyles.flow} aria-live="polite">
+          <span className={modalStyles.flowTitle}>{channel.label}</span>
+          <ol className={modalStyles.steps} aria-label="Steps">
+            {channel.steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+          {channel.needs ? (
+            <span className={modalStyles.needs}><PaperClipOutlined />Before leaving draft, attach: {channel.needs}</span>
+          ) : (
+            <span className={`${modalStyles.needs} ${modalStyles.needsNone}`}><CheckCircleOutlined />No document needed; the company quotes prices.</span>
+          )}
+        </div>
+
         <div className={styles.formGrid}>
-          <Form.Item className={styles.formFull} name="sourcing_channel" label="Sourcing channel" rules={[{ required: true }]}
-            extra="How the goods reach the lab. Each channel needs its own document before the request leaves draft.">
-            <Select options={SOURCING_CHANNEL_OPTIONS.map((o) => ({ value: o.value, label: `${o.label} — ${o.hint}` }))} />
+          <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
+            <Input placeholder={channel.value === 'company_procurement' ? 'Leave empty if the company chooses' : `Name of the ${channel.counterparty.toLowerCase()}`} />
           </Form.Item>
-          <Form.Item noStyle shouldUpdate={(a, b) => a.sourcing_channel !== b.sourcing_channel}>
-            {({ getFieldValue }) => getFieldValue('sourcing_channel') === 'loan' ? (
-              <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
-                <DatePicker style={{ width: '100%' }} />
-              </Form.Item>
-            ) : null}
-          </Form.Item>
-          <Form.Item className={styles.formFull} name="supplier" label="Supplier / donor / source / lender (optional)">
-            <Input placeholder="e.g. Keysight Technologies" />
-          </Form.Item>
-          <Form.Item name="needed_by_date" label={`${FIELD.requiredDate} (optional)`}>
+          {channel.value === 'loan' && (
+            <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
+              <DatePicker style={{ width: '100%' }} />
+            </Form.Item>
+          )}
+          <Form.Item name="purchase_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="purchase_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
+          <Form.Item name="needed_by_date" label={FIELD.requiredDate}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>
             <Select options={CURRENCY_OPTIONS} />
           </Form.Item>
-          <Form.Item name="total_amount" label="Estimated total" extra="Leave 0 if unknown; the company quotes the price.">
+          <Form.Item name="total_amount" label="Estimated total" tooltip="Leave 0 if unknown.">
             <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
           </Form.Item>
-          <Form.Item className={styles.formFull} name="notes" label="Notes / justification (optional)">
-            <Input.TextArea rows={2} placeholder="Add context for this order" />
+          <Form.Item className={styles.formFull} name="notes" label="Justification">
+            <Input.TextArea rows={2} placeholder="Why the lab needs this" />
           </Form.Item>
         </div>
-        <div className={styles.formSection}>Line items<small>Optional at draft stage. Link equipment and other assets from the order details after saving.</small></div>
+
+        <div className={styles.formSection}>Line items<small>Optional now; each line needs a purpose before the request leaves draft.</small></div>
         <Form.List name="items">
           {(fields, { add, remove }) => (
             <>
@@ -138,10 +188,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
                     <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => remove(name)} aria-label={`Remove item ${name + 1}`}>Remove</Button>
                   </div>
                   <div className={styles.formGrid}>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item description" rules={[{ required: true, whitespace: true, message: 'Description required' }]}>
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item" rules={[{ required: true, whitespace: true, message: 'Description required' }]}>
                       <Input placeholder="e.g. Lab workstation" />
                     </Form.Item>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'Purpose required' }]}>
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose" rules={[{ required: true, whitespace: true, message: 'Purpose required' }]}>
                       <Input placeholder="Why the lab needs it" maxLength={2000} />
                     </Form.Item>
                     <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Quantity required' }]}>

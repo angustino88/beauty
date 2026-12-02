@@ -374,11 +374,6 @@
   margin-bottom: 16px;
 }
 
-.tabs :global(.ant-tabs-tab) {
-  padding: 13px 4px;
-  font-weight: 600;
-}
-
 .chartCard {
   height: 100%;
   border: 1px solid var(--lm-border);

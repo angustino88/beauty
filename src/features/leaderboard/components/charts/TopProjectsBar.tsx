@@ -6,10 +6,11 @@ interface TopProjectsBarProps {
   data?: TopProjectItem[];
 }
 
-// Deep-purple ramp of the original design: the most-used project is solid, the others are light tags.
-const HEAT_COLORS = ['var(--lm-surface)', '#ede7f6', '#d1c4e9', '#b39ddb', '#7e57c2', '#512da8', '#311b92'];
-const HEAT_TEXT = ['var(--lm-text-tertiary)', '#4527a0', '#4527a0', '#311b92', '#fff', '#fff', '#fff'];
-const HEAT_BORDER = ['var(--lm-border)', '#d1c4e9', '#b39ddb', '#9575cd', '#7e57c2', '#512da8', '#311b92'];
+// Brand-violet ramp mixed into the surface, so it reads in both light and dark themes.
+const mix = (pct: number) => `color-mix(in srgb, var(--lm-primary) ${pct}%, var(--lm-surface))`;
+const HEAT_COLORS = ['var(--lm-surface)', mix(8), mix(16), mix(26), mix(60), mix(80), 'var(--lm-primary)'];
+const HEAT_TEXT = ['var(--lm-text-tertiary)', 'var(--lm-primary-fg)', 'var(--lm-primary-fg)', 'var(--lm-text)', 'var(--lm-on-primary)', 'var(--lm-on-primary)', 'var(--lm-on-primary)'];
+const HEAT_BORDER = ['var(--lm-border)', mix(18), mix(28), mix(40), mix(60), mix(80), 'var(--lm-primary)'];
 
 function heatIndex(minutes: number, totalMinutes: number): number {
   if (minutes === 0 || totalMinutes === 0) return 0;

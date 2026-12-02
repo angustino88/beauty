@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, DatePicker, Form, Input, Modal, Select, Space, Table, Tag, Tooltip, Typography, Upload } from 'antd';
+import { Button, DatePicker, Form, Input, Modal, Select, Space, Table, Tooltip, Typography, Upload } from 'antd';
 import type { UploadFile } from 'antd';
 import { DownloadOutlined, PaperClipOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -20,6 +20,7 @@ import {
 } from '../receivingMapper';
 import { ReasonModal } from './ReasonModal';
 import { FIELD } from '../labels';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 
 interface UploadFormValues {
   document_type: PurchaseDocumentType;
@@ -155,7 +156,7 @@ export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purch
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
                 <span>{doc.document_type_label}</span>
-                {RECEIPT_EVIDENCE_TYPES.has(doc.document_type) && <Tag color="green">Proof of delivery</Tag>}
+                {RECEIPT_EVIDENCE_TYPES.has(doc.document_type) && <StatusBadge fit tone="success" label="Proof of delivery" />}
               </Space>
             ),
           },
@@ -196,10 +197,10 @@ export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purch
             render: (_, doc) =>
               doc.is_voided ? (
                 <Tooltip title={`${doc.void_reason} — ${doc.voided_by?.name ?? 'unknown'}, ${doc.voided_at ? dayjs(doc.voided_at).format('DD MMM YYYY HH:mm') : ''}`}>
-                  <Tag color="default">Voided</Tag>
+                  <span><StatusBadge tone="neutral" label="Voided" /></span>
                 </Tooltip>
               ) : (
-                <Tag color="blue">Active</Tag>
+                <StatusBadge tone="success" label="Active" />
               ),
           },
           {

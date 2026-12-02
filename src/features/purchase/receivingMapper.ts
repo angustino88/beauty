@@ -222,12 +222,51 @@ export const DISCREPANCY_OPTIONS: { value: ReceiptDiscrepancy; label: string; re
 /** Deviations whose units can never be accepted against the order line. Mirrors the backend rule. */
 export const REJECT_ONLY_DISCREPANCIES: ReadonlySet<ReceiptDiscrepancy> = new Set(['wrong_item', 'over_delivery']);
 
-export const SOURCING_CHANNEL_OPTIONS: { value: SourcingChannel; label: string; hint: string }[] = [
-  { value: 'company_procurement', label: 'Company procurement', hint: 'The company buys; the lab sends the request and receives.' },
-  { value: 'direct_purchase', label: 'Direct purchase by the lab', hint: 'Needs a quotation, PO, order confirmation or contract.' },
-  { value: 'donation', label: 'Donation / sponsorship', hint: 'Needs a donation agreement.' },
-  { value: 'internal_transfer', label: 'Internal transfer', hint: 'Needs an internal transfer record.' },
-  { value: 'loan', label: 'Loan / rental', hint: 'Needs a loan agreement and a return date.' },
+export interface SourcingChannelOption {
+  value: SourcingChannel;
+  label: string;
+  /** Short name for compact pickers. */
+  short: string;
+  hint: string;
+  /** Who `supplier` names for this channel (mirrors the backend channel policy). */
+  counterparty: string;
+  /** Document needed before the request leaves draft; null when none is needed. */
+  needs: string | null;
+  /** The request's path from draft to received, in plain words. */
+  steps: string[];
+}
+
+export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
+  {
+    value: 'company_procurement', label: 'Company procurement', short: 'Company buys',
+    hint: 'The company buys; the lab sends the request and receives.',
+    counterparty: 'Vendor', needs: null,
+    steps: ['Draft', 'Sent to company', 'Ordered by company', 'Received'],
+  },
+  {
+    value: 'direct_purchase', label: 'Direct purchase by the lab', short: 'Lab buys',
+    hint: 'Needs a quotation, PO, order confirmation or contract.',
+    counterparty: 'Vendor', needs: 'Quotation, PO, order confirmation or contract',
+    steps: ['Draft', 'Ordered by lab', 'Received'],
+  },
+  {
+    value: 'donation', label: 'Donation / sponsorship', short: 'Donation',
+    hint: 'Needs a donation agreement.',
+    counterparty: 'Donor', needs: 'Donation agreement or contract',
+    steps: ['Draft', 'Donation accepted', 'Received'],
+  },
+  {
+    value: 'internal_transfer', label: 'Internal transfer', short: 'Transfer',
+    hint: 'Needs an internal transfer record.',
+    counterparty: 'Source unit', needs: 'Internal transfer record',
+    steps: ['Draft', 'Transfer approved', 'Received'],
+  },
+  {
+    value: 'loan', label: 'Loan / rental', short: 'Loan / rental',
+    hint: 'Needs a loan agreement and a return date.',
+    counterparty: 'Lender', needs: 'Loan agreement or contract',
+    steps: ['Draft', 'Loan agreed', 'Received'],
+  },
 ];
 
 export const ACCEPTED_DOCUMENT_EXTENSIONS =

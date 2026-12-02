@@ -1,0 +1,134 @@
+/* Podium stage for the top three. Built from theme tokens so it reads in light and dark mode. */
+.stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+  padding: 48px 32px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 50% 0%, color-mix(in srgb, var(--lm-primary) 16%, transparent) 0%, transparent 100%),
+    var(--lm-surface-subtle);
+  border-bottom: 1px solid var(--lm-border-subtle);
+}
+
+.slot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.slotRunnerUp { margin-top: 36px; }
+
+.avatar {
+  margin-bottom: 12px;
+  border: 1px solid var(--lm-border) !important;
+  border-radius: 20px !important;
+  background: var(--lm-surface) !important;
+  color: var(--lm-primary-fg) !important;
+}
+
+.slotFirst .avatar {
+  border: 2px solid var(--lm-primary) !important;
+  box-shadow: 0 0 0 4px var(--lm-primary-bg), 0 8px 28px color-mix(in srgb, var(--lm-primary) 30%, transparent);
+}
+
+.name {
+  width: 100%;
+  overflow: hidden;
+  color: var(--lm-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slotFirst .name { font-size: 17px; }
+
+.sub {
+  width: 100%;
+  overflow: hidden;
+  color: var(--lm-text-tertiary);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pedestal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 18px 12px;
+  background: var(--lm-surface);
+  border: 1px solid var(--lm-border);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+
+.slotFirst .pedestal {
+  background: linear-gradient(180deg, var(--lm-primary-bg) 0%, var(--lm-surface) 100%);
+  border-color: var(--lm-primary-border);
+}
+
+.place {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.slotFirst .place { background: var(--lm-primary); color: var(--lm-on-primary); }
+
+.score {
+  color: var(--lm-text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.slotFirst .score { color: var(--lm-primary-fg); font-size: 28px; }
+
+.scoreLabel {
+  color: var(--lm-text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.loading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+  padding: 72px 32px 0;
+}
+
+@media (max-width: 600px) {
+  .stage { gap: 8px; padding: 32px 12px 0; }
+  .slotRunnerUp { margin-top: 24px; }
+  .name { font-size: 13px; }
+  .slotFirst .name { font-size: 15px; }
+  .score { font-size: 18px; }
+  .slotFirst .score { font-size: 22px; }
+}

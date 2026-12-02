@@ -55,6 +55,20 @@ dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
 
+## Tabs and tags
+
+Tabs and antd tags are styled once, app-wide, in
+`src/shared/styles/antd-overrides.css`:
+
+- **Tabs** use the support-ticket style everywhere: secondary text, violet
+  (`--lm-primary-fg`) active label and 3px ink bar. Labels are icon + text,
+  with an optional count: `<span className="lm-tab-label"><Icon />Documents (2)</span>`.
+  Features may change the spacing around a tab bar, never its colours or weights.
+- **Status** values use `<StatusBadge>`. A plain antd `<Tag color="…">` is mapped
+  onto the same status tones (green → success, blue → info, cyan → reserved,
+  orange/gold → warning, red → danger, purple → brand tint) so it reads the
+  same in light and dark mode.
+
 ## Bench activity on the dashboard
 
 Bench activity has a fixed colour language of its own (`benchActivityTone` in

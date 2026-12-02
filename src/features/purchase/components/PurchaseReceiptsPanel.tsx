@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Empty, List, Space, Tag, Tooltip, Typography } from 'antd';
+import { Button, Empty, List, Space, Tooltip, Typography } from 'antd';
 import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -13,6 +13,7 @@ import { shortHash } from '../receivingMapper';
 import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 
 export const PurchaseReceiptsPanel: React.FC<{
   purchaseId: number;
@@ -85,11 +86,11 @@ export const PurchaseReceiptsPanel: React.FC<{
                 title={
                   <Space wrap>
                     <Typography.Text strong delete={receipt.is_voided}>{receipt.receipt_number}</Typography.Text>
-                    {receipt.is_voided ? <Tag>Voided</Tag> : <Tag color="green">Active</Tag>}
+                    {receipt.is_voided ? <StatusBadge fit tone="neutral" label="Voided" /> : <StatusBadge fit tone="success" label="Active" />}
                     {!receipt.is_voided && (receipt.signed_record_count > 0
-                      ? <Tag color="green">Signed record on file</Tag>
-                      : <Tag color="warning">Awaiting signed record</Tag>)}
-                    {receipt.lines.some((line) => line.discrepancy !== 'none') && <Tag color="orange">Deviation</Tag>}
+                      ? <StatusBadge fit tone="success" label="Signed record on file" />
+                      : <StatusBadge fit tone="warning" label="Awaiting signed record" />)}
+                    {receipt.lines.some((line) => line.discrepancy !== 'none') && <StatusBadge fit tone="danger" label="Deviation" />}
                     <Typography.Text type="secondary">{dayjs(receipt.received_at).format('DD MMM YYYY HH:mm')}</Typography.Text>
                   </Space>
                 }

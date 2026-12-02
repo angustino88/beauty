@@ -1,0 +1,98 @@
+/*
+ * App-wide look for antd Tabs and Tags, so every page uses the same tab bar
+ * (the support-ticket style) and the same tinted badge colours as <StatusBadge>.
+ * Features should not restyle tab colours, weights or ink bars, or tag colours,
+ * locally; spacing around the tab bar (nav margin) is fine to adjust.
+ * Only theme tokens from tokens.css are used, so light and dark mode both work.
+ */
+
+/* ---------- Tabs (line style) ---------- */
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav::before {
+  border-bottom-color: var(--lm-border);
+}
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab {
+  padding-block: 14px;
+  color: var(--lm-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab:hover,
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--lm-primary-fg);
+}
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  font-weight: 650;
+  text-shadow: none;
+}
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-ink-bar {
+  background: var(--lm-primary-fg);
+}
+
+.ant-tabs-top:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-ink-bar,
+.ant-tabs-bottom:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-ink-bar {
+  height: 3px;
+}
+
+.ant-tabs:not(.ant-tabs-card) > .ant-tabs-nav .ant-tabs-tab-btn:focus-visible {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+/* Tab label: icon + text (+ optional count), as on the support ticket page. */
+.lm-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Tags ---------- */
+
+/* Same shape and weight as StatusBadge, without the fixed width. */
+.ant-tag {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+/* antd's preset palettes are bright in dark mode; map them onto status tones. */
+html body .ant-tag:is(.ant-tag-green, .ant-tag-lime, .ant-tag-success):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-success-fg);
+  background: var(--lm-success-bg);
+  border-color: var(--lm-success-border);
+}
+
+html body .ant-tag:is(.ant-tag-blue, .ant-tag-geekblue, .ant-tag-processing):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-info-fg);
+  background: var(--lm-info-bg);
+  border-color: var(--lm-info-border);
+}
+
+html body .ant-tag:is(.ant-tag-cyan):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-reserved-fg);
+  background: var(--lm-reserved-bg);
+  border-color: var(--lm-reserved-border);
+}
+
+html body .ant-tag:is(.ant-tag-orange, .ant-tag-gold, .ant-tag-yellow, .ant-tag-warning):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-warning-fg);
+  background: var(--lm-warning-bg);
+  border-color: var(--lm-warning-border);
+}
+
+html body .ant-tag:is(.ant-tag-red, .ant-tag-volcano, .ant-tag-error):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-danger-fg);
+  background: var(--lm-danger-bg);
+  border-color: var(--lm-danger-border);
+}
+
+/* Purple/magenta: brand accent tint (categorical, never a status). */
+html body .ant-tag:is(.ant-tag-purple, .ant-tag-magenta, .ant-tag-pink):not(.ant-tag-disabled):not(.ant-tag-solid) {
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+  border-color: var(--lm-primary-border);
+}

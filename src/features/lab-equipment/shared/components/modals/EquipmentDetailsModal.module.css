@@ -1,7 +1,4 @@
 .sheet :global(.ant-tabs-nav) { margin-bottom: 20px; }
-.sheet :global(.ant-tabs-tab-active .ant-tabs-tab-btn) { color: var(--lm-primary) !important; }
-.sheet :global(.ant-tabs-ink-bar) { background: var(--lm-primary); }
-.sheet :global(.ant-tabs-nav::before) { border-color: var(--lm-border); }
 .detailSection { display: flex; flex-direction: column; gap: 10px; }
 .detailsDescriptions { min-width: 0; }
 .detailsDescriptions :global(.ant-descriptions-view) { border-color: var(--lm-border) !important; border-radius: 9px; overflow: hidden; }

@@ -1050,32 +1050,6 @@
   min-width: 0;
 }
 
-.collaborationTabs :global(.ant-tabs-tab) {
-  color: var(--lm-text-secondary);
-  padding-block: 14px;
-}
-
-.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab:hover),
-.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: var(--lm-primary-fg);
-}
-
-.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  font-weight: 650;
-  text-shadow: none;
-}
-
-.collaborationTabs :global(.ant-tabs-ink-bar) {
-  background: var(--lm-primary-fg);
-  height: 3px;
-}
-
-.collaborationTabs :global(.ant-tabs-tab-btn:focus-visible) {
-  outline: 2px solid var(--lm-focus);
-  outline-offset: 4px;
-  border-radius: 3px;
-}
-
 .workLogHeaderActions {
   display: flex;
   align-items: center;

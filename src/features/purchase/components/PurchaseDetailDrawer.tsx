@@ -17,6 +17,11 @@ import {
   LinkOutlined,
   EditOutlined,
   DeleteOutlined,
+  UnorderedListOutlined,
+  InboxOutlined,
+  PaperClipOutlined,
+  WalletOutlined,
+  HistoryOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
@@ -48,6 +53,8 @@ import { EditPurchaseItemModal } from './EditPurchaseItemModal';
 import { EditPurchaseDraftModal } from './EditPurchaseDraftModal';
 import { AddPurchaseTransactionModal } from './AddPurchaseTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/status/statusTone';
 
 const AllocatedResourceCell: React.FC<{
   purchaseItemId: number;
@@ -248,7 +255,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   // Amounts in the line table are shown without the currency code (stated once in the toolbar).
   const fmtAmount = (value: number) =>
     new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
-  const PRIORITY_COLORS: Record<string, string> = { urgent: 'error', critical: 'error', high: 'warning', normal: 'default', low: 'success' };
+  const PRIORITY_TONES: Record<string, StatusTone> = { urgent: 'danger', critical: 'danger', high: 'warning', normal: 'neutral', low: 'neutral' };
 
   const itemColumns = [
     {
@@ -260,9 +267,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.itemTitle}>
             <span>{text}</span>
             {(record.priority_name || record.priority_code) && (
-              <Tag bordered={false} color={PRIORITY_COLORS[(record.priority_code || '').toLowerCase()] ?? 'default'}>
-                {record.priority_name || record.priority_code}
-              </Tag>
+              <StatusBadge fit tone={PRIORITY_TONES[(record.priority_code || '').toLowerCase()] ?? 'neutral'} label={record.priority_name || record.priority_code} />
             )}
           </div>
           {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}
@@ -377,9 +382,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       key: 'transaction_type',
       width: 100,
       render: (type: string) => (
-        <Tag color={type === 'refund' ? 'warning' : 'success'}>
-          {type ? type.toUpperCase() : 'PAYMENT'}
-        </Tag>
+        <StatusBadge tone={type === 'refund' ? 'warning' : 'success'} label={type === 'refund' ? 'Refund' : 'Payment'} />
       ),
     },
     {
@@ -497,7 +500,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           items={[
             {
               key: 'items',
-              label: `Line items (${itemsData?.pagination?.count ?? items.length})`,
+              label: <span className="lm-tab-label"><UnorderedListOutlined />Line items ({itemsData?.pagination?.count ?? items.length})</span>,
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
@@ -540,7 +543,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             },
             {
               key: 'receipts',
-              label: `Goods receipts${receiving?.active_receipt_count ? ` (${receiving.active_receipt_count})` : ''}`,
+              label: <span className="lm-tab-label"><InboxOutlined />Goods receipts{receiving?.active_receipt_count ? ` (${receiving.active_receipt_count})` : ''}</span>,
               children: (
                 <PurchaseReceiptsPanel
                   purchaseId={order.id}
@@ -552,12 +555,12 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             },
             {
               key: 'documents',
-              label: `Documents${receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}`,
+              label: <span className="lm-tab-label"><PaperClipOutlined />Documents{receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}</span>,
               children: <PurchaseDocumentsPanel purchaseId={order.id} />,
             },
             {
               key: 'transactions',
-              label: `Payments (${transactionsData?.pagination?.count ?? transactions.length})`,
+              label: <span className="lm-tab-label"><WalletOutlined />Payments ({transactionsData?.pagination?.count ?? transactions.length})</span>,
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
@@ -586,7 +589,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             },
             {
               key: 'audit',
-              label: 'Audit trail',
+              label: <span className="lm-tab-label"><HistoryOutlined />Audit trail</span>,
               children: <PurchaseAuditTrail purchaseId={order.id} />,
             },
           ]}
