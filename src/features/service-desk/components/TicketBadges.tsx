@@ -4,7 +4,7 @@ import { CloseOutlined } from '@ant-design/icons';
 import { PersonIcon } from '@/components/display/PersonIcon';
 import type { StatusTone } from '@/shared/status/statusTone';
 import { normalizeAvatarUrl } from '@/shared/utils/avatar';
-import { useGetSupportUserAvatarQuery } from '../api';
+import { useGetServiceDeskUserAvatarQuery } from '../api';
 import {
   getTicketPriorityMeta,
   getTicketSlaMeta,
@@ -14,7 +14,7 @@ import {
   type TicketSlaMeta,
   type TicketStatusVariant,
 } from '../ticketPresentation';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 
 const TONE_CLASS: Record<StatusTone, string> = {
   info: styles.toneInfo,
@@ -305,7 +305,7 @@ export function TicketUserChip({
   const userObj = typeof user === 'object' && user !== null ? user : null;
   const username = (userObj?.username || '').trim();
   const directAvatar = normalizeAvatarUrl(userObj?.avatar_url);
-  const { data: fetchedAvatar } = useGetSupportUserAvatarQuery(username, {
+  const { data: fetchedAvatar } = useGetServiceDeskUserAvatarQuery(username, {
     skip: !username || Boolean(directAvatar),
   });
   const resolvedAvatar = directAvatar ?? fetchedAvatar ?? null;

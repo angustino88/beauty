@@ -1,6 +1,6 @@
 /*
  * App-wide look for antd Tabs and Tags, so every page uses the same tab bar
- * (the support-ticket style) and the same tinted badge colours as <StatusBadge>.
+ * (the service desk ticket style) and the same tinted badge colours as <StatusBadge>.
  * Features should not restyle tab colours, weights or ink bars, or tag colours,
  * locally; spacing around the tab bar (nav margin) is fine to adjust.
  * Only theme tokens from tokens.css are used, so light and dark mode both work.
@@ -44,7 +44,7 @@
   border-radius: 3px;
 }
 
-/* Tab label: icon + text (+ optional count), as on the support ticket page. */
+/* Tab label: icon + text (+ optional count), as on the service desk ticket page. */
 .lm-tab-label {
   display: inline-flex;
   align-items: center;

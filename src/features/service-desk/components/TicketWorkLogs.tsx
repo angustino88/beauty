@@ -4,18 +4,18 @@ import { BarChartOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, Plu
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
 import {
-  useSupportTicketsWorkLogsCreateByKeyMutation,
-  useSupportTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
-  useSupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
-  useSupportTicketsWorkLogsRetrieveByKeyQuery,
-  useSupportWorkLogsSummaryRetrieveQuery,
+  useServiceDeskTicketsWorkLogsCreateByKeyMutation,
+  useServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
+  useServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
+  useServiceDeskTicketsWorkLogsRetrieveByKeyQuery,
+  useServiceDeskWorkLogsSummaryRetrieveQuery,
   type TicketWorkLogRead,
 } from '@/shared/api/generated/api';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { apiErrorMessage } from '../attachments';
 import { formatWorkBreakdown, parseSmartDuration } from '../workDuration';
 import { SmartDurationInput } from './SmartDurationInput';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 import { WorkLogMetrics, WorkLogTable } from './WorkLogTable';
 
 interface EntryFormValues {
@@ -40,11 +40,11 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
   const [error, setError] = useState('');
   const [form] = Form.useForm<EntryFormValues>();
   const replay = useRef<{ body: string; key: string } | null>(null);
-  const list = useSupportTicketsWorkLogsRetrieveByKeyQuery({ key: ticketKey, page, pageSize: PAGE_SIZE });
-  const summary = useSupportWorkLogsSummaryRetrieveQuery({ scope: 'ticket', ticketKey });
-  const [create, createState] = useSupportTicketsWorkLogsCreateByKeyMutation();
-  const [update, updateState] = useSupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation();
-  const [remove, removeState] = useSupportTicketsWorkLogsDestroyByKeyWorkLogIdMutation();
+  const list = useServiceDeskTicketsWorkLogsRetrieveByKeyQuery({ key: ticketKey, page, pageSize: PAGE_SIZE });
+  const summary = useServiceDeskWorkLogsSummaryRetrieveQuery({ scope: 'ticket', ticketKey });
+  const [create, createState] = useServiceDeskTicketsWorkLogsCreateByKeyMutation();
+  const [update, updateState] = useServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation();
+  const [remove, removeState] = useServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdMutation();
   const saving = createState.isLoading || updateState.isLoading;
 
   const openEditor = (entry?: TicketWorkLogRead) => {

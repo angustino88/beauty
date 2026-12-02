@@ -2,21 +2,21 @@ import type { TicketAttachmentRead } from '@/shared/api/generated/api';
 import { getApiErrorMessage } from '../../shared/notifications/apiError.ts';
 
 /**
- * File types the server accepts by default (`DEFAULT_ALLOWED_EXTENSIONS` in the backend support desk
+ * File types the server accepts by default (`DEFAULT_ALLOWED_EXTENSIONS` in the backend service desk
  * settings). Used only to pre-filter the file picker: the server enforces the configured list, size
  * and count limits and verifies the file content, and its error message is shown when it rejects one.
  */
-export const SUPPORT_ATTACHMENT_ACCEPT = [
+export const SERVICE_DESK_ATTACHMENT_ACCEPT = [
   '.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp',
   '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.odt', '.ods', '.odp', '.rtf', '.md',
   '.txt', '.log', '.csv', '.json', '.xml',
   '.zip',
 ].join(',');
 
-export const SUPPORT_ATTACHMENT_HINT =
+export const SERVICE_DESK_ATTACHMENT_HINT =
   'Images, PDF, Word, Excel, PowerPoint, OpenDocument, text, log, CSV and ZIP files. Up to 25 MB each by default.';
 
-export type SupportAttachment = TicketAttachmentRead;
+export type ServiceDeskAttachment = TicketAttachmentRead;
 
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '–';
@@ -31,7 +31,7 @@ export function formatFileSize(bytes: number): string {
   return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
 }
 
-export function isImageAttachment(attachment: Pick<SupportAttachment, 'content_type' | 'filename'>): boolean {
+export function isImageAttachment(attachment: Pick<ServiceDeskAttachment, 'content_type' | 'filename'>): boolean {
   return attachment.content_type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(attachment.filename);
 }
 
@@ -41,10 +41,10 @@ export function apiErrorMessage(error: unknown, fallback = 'Please try again.'):
 }
 
 /** Narrow the untyped `attachments` array of the ticket detail payload. */
-export function toSupportAttachments(raw: unknown): SupportAttachment[] {
+export function toServiceDeskAttachments(raw: unknown): ServiceDeskAttachment[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter(
-    (item): item is SupportAttachment =>
+    (item): item is ServiceDeskAttachment =>
       typeof item === 'object' && item !== null && typeof (item as { id?: unknown }).id === 'number'
       && typeof (item as { filename?: unknown }).filename === 'string',
   );

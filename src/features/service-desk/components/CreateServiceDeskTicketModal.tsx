@@ -5,45 +5,45 @@ import { InlineAlert, notify } from '@/shared/notifications';
 import { InboxOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import {
-  useCreateSupportTicketMutation,
-  useGetSupportCategoriesQuery,
-  useGetSupportPrioritiesQuery,
-  useUploadSupportAttachmentMutation,
+  useCreateServiceDeskTicketMutation,
+  useGetServiceDeskCategoriesQuery,
+  useGetServiceDeskPrioritiesQuery,
+  useUploadServiceDeskAttachmentMutation,
 } from '../api';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
-import { SUPPORT_ATTACHMENT_ACCEPT, SUPPORT_ATTACHMENT_HINT, apiErrorMessage } from '../attachments';
+import { SERVICE_DESK_ATTACHMENT_ACCEPT, SERVICE_DESK_ATTACHMENT_HINT, apiErrorMessage } from '../attachments';
 import type { TicketCreatePayload } from '../types';
 import { TicketPriorityBadge } from './TicketBadges';
-import { SupportPeopleSelect } from './SupportPeopleSelect';
+import { ServiceDeskPeopleSelect } from './ServiceDeskPeopleSelect';
 import { TICKET_TYPE_OPTIONS, getTicketDescriptionPlaceholder } from '../ticketPresentation';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 
-interface CreateSupportTicketModalProps {
+interface CreateServiceDeskTicketModalProps {
   open: boolean;
   onCancel: () => void;
   onSuccess: (key: string) => void;
 }
 
-export function CreateSupportTicketModal({
+export function CreateServiceDeskTicketModal({
   open,
   onCancel,
   onSuccess,
-}: CreateSupportTicketModalProps) {
+}: CreateServiceDeskTicketModalProps) {
   const [form] = Form.useForm<TicketCreatePayload>();
   const [submitting, setSubmitting] = useState(false);
   const [files, setFiles] = useState<UploadFile[]>([]);
-  const [uploadAttachment] = useUploadSupportAttachmentMutation();
+  const [uploadAttachment] = useUploadServiceDeskAttachmentMutation();
   const can = useCan();
-  const canManage = can('support.handle') || can('support.administer');
+  const canManage = can('service_desk.handle') || can('service_desk.administer');
   const { id: currentUserId } = useAuthState();
   const requestType = Form.useWatch('ticket_type', form);
 
-  const [createTicket] = useCreateSupportTicketMutation();
+  const [createTicket] = useCreateServiceDeskTicketMutation();
   const { data: categoriesData, isFetching: isCategoriesFetching, isError: categoriesError } =
-    useGetSupportCategoriesQuery({});
+    useGetServiceDeskCategoriesQuery({});
   const { data: prioritiesData, isFetching: isPrioritiesFetching, isError: prioritiesError } =
-    useGetSupportPrioritiesQuery({});
+    useGetServiceDeskPrioritiesQuery({});
   const categoryOptions = (categoriesData?.data ?? []).map((cat) => ({
     value: cat.id,
     label: cat.name,
@@ -79,13 +79,13 @@ export function CreateSupportTicketModal({
       }
 
       if (failed.length) {
-        notify.warning('Support ticket created, but some attachments failed', {
+        notify.warning('Ticket created, but some attachments failed', {
           code: ticketLabel,
           description: `${failed.join(' ')} You can upload them from the ticket page.`,
           duration: 10000,
         });
       } else {
-        notify.success('Support ticket created', {
+        notify.success('Ticket created', {
           code: ticketLabel,
         });
       }
@@ -93,7 +93,7 @@ export function CreateSupportTicketModal({
       setFiles([]);
       onSuccess(ticket.key);
     } catch (error: unknown) {
-      notify.error('Unable to create support ticket', {
+      notify.error('Unable to create service desk ticket', {
         description: apiErrorMessage(error, 'Please review the ticket details and try again.'),
       });
     } finally {
@@ -103,7 +103,7 @@ export function CreateSupportTicketModal({
 
   return (
     <Modal
-      title="Create support ticket"
+      title="Create service desk ticket"
       open={open}
       onCancel={() => {
         form.resetFields();
@@ -186,7 +186,7 @@ export function CreateSupportTicketModal({
           <Form.Item
             label="Priority"
             name="priority_id"
-            tooltip="Support can adjust the priority during triage."
+            tooltip="The service desk can adjust the priority during triage."
             getValueFromEvent={(value) => value ?? null}
           >
             <Select
@@ -212,7 +212,7 @@ export function CreateSupportTicketModal({
           <>
             <div className={styles.createFormRow}>
               <Form.Item label="Assignee" name="assignee_id">
-                <SupportPeopleSelect<number>
+                <ServiceDeskPeopleSelect<number>
                   assigneesOnly
                   allowClear
                   placeholder="Unassigned"
@@ -224,7 +224,7 @@ export function CreateSupportTicketModal({
                 name="watcher_ids"
                 tooltip="Watchers can view the ticket and receive updates."
               >
-                <SupportPeopleSelect<number[]>
+                <ServiceDeskPeopleSelect<number[]>
                   mode="multiple"
                   allowClear
                   maxTagCount="responsive"
@@ -239,10 +239,10 @@ export function CreateSupportTicketModal({
           </>
         )}
 
-        <Form.Item label="Attachments" extra={SUPPORT_ATTACHMENT_HINT}>
+        <Form.Item label="Attachments" extra={SERVICE_DESK_ATTACHMENT_HINT}>
           <Upload.Dragger
             multiple
-            accept={SUPPORT_ATTACHMENT_ACCEPT}
+            accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
             fileList={files}
             beforeUpload={() => false}
             onChange={({ fileList }) => setFiles(fileList)}

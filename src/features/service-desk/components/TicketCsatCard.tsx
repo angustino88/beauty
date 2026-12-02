@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button, Input, Rate, Typography } from 'antd';
-import { useSupportTicketsActionsSubmitCsatCreateByKeyMutation } from '@/shared/api/generated/api';
+import { useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation } from '@/shared/api/generated/api';
 import { notify } from '@/shared/notifications';
 import { apiErrorMessage } from '../attachments';
 import { CSAT_LABELS } from '../feedbackContext';
-import styles from './FeedbackSupportModal.module.css';
+import styles from './FeedbackModal.module.css';
 
 interface TicketCsatCardProps {
   ticketKey: string;
@@ -27,7 +27,7 @@ export function TicketCsatCard({
   const [editing, setEditing] = useState(false);
   const [draftScore, setDraftScore] = useState<number>(score ?? 0);
   const [draftComment, setDraftComment] = useState<string>(comment ?? '');
-  const [submitCsat, { isLoading }] = useSupportTicketsActionsSubmitCsatCreateByKeyMutation();
+  const [submitCsat, { isLoading }] = useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation();
 
   if (!canSubmit && !hasExisting) {
     return null;
@@ -67,18 +67,18 @@ export function TicketCsatCard({
   const scoreLabel = activeScore >= 1 && activeScore <= 5 ? CSAT_LABELS[activeScore - 1] : '';
 
   return (
-    <section className={styles.csatCard} aria-label="Support satisfaction rating">
+    <section className={styles.csatCard} aria-label="Service satisfaction rating">
       <div className={styles.csatHeader}>
         <div className={styles.csatTitleGroup}>
           <h3 className={styles.csatTitle}>
-            {hasExisting ? 'Support satisfaction rating' : 'How was your support experience?'}
+            {hasExisting ? 'Service satisfaction rating' : 'How was your service desk experience?'}
           </h3>
           <p className={styles.csatSubtitle}>
             {hasExisting
               ? submittedAt
                 ? `Rated on ${new Date(submittedAt).toLocaleString()}`
                 : 'Rating recorded for this ticket.'
-              : 'Rate how well this request was handled to help the support team improve.'}
+              : 'Rate how well this request was handled to help the service desk team improve.'}
           </p>
         </div>
 

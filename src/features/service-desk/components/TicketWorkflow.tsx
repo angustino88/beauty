@@ -3,7 +3,7 @@ import { Button, Dropdown, Form, Input, Modal, Select } from 'antd';
 import { ArrowRightOutlined, DownOutlined, SwapOutlined } from '@ant-design/icons';
 import { InlineAlert, notify } from '@/shared/notifications';
 import {
-  useSupportTicketsActionsTransitionCreateByKeyMutation,
+  useServiceDeskTicketsActionsTransitionCreateByKeyMutation,
   type AvailableTicketTransitionRead,
   type ResolutionCodeEnum,
   type TicketDetailRead,
@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../attachments';
 import { getResolutionOptions, getWorkflowAction } from '../ticketPresentation';
 import { isTicketVersionConflict, type RunTicketWrite } from '../ticketWriteQueue';
 import { TicketStatusBadge } from './TicketBadges';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 
 interface TransitionDraft {
   target: AvailableTicketTransitionRead;
@@ -31,7 +31,7 @@ export function TicketWorkflow({ ticket, runTicketWrite, isSaving }: {
 }) {
   const [draft, setDraft] = useState<TransitionDraft | null>(null);
   const [error, setError] = useState('');
-  const [transition] = useSupportTicketsActionsTransitionCreateByKeyMutation();
+  const [transition] = useServiceDeskTicketsActionsTransitionCreateByKeyMutation();
   const currentState = ticket.status_system_state?.value;
   const ticketType = ticket.ticket_type?.value ?? 'service_request';
   const isTechnical = ticketType === 'incident' || ticketType === 'problem';
@@ -137,7 +137,7 @@ export function TicketWorkflow({ ticket, runTicketWrite, isSaving }: {
             </div>
             {draft.target.is_sla_paused && <p className={styles.workflowHint}>This status pauses any active SLA clocks.</p>}
             {currentState === 'open' && draft.target.system_state.value === 'active' && !ticket.assignee && (
-              <p className={styles.workflowHint}>Support staff who start work on an unassigned ticket become its assignee.</p>
+              <p className={styles.workflowHint}>Service desk staff who start work on an unassigned ticket become its assignee.</p>
             )}
             {error && <InlineAlert variant="error" title="Could not change status" description={error} />}
             <Form layout="vertical" className={styles.transitionForm} disabled={isSaving}>

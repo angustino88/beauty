@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from 'antd';
 import { DeleteOutlined, DownloadOutlined, FileOutlined, FileImageOutlined, PaperClipOutlined } from '@ant-design/icons';
-import { useSupportTicketsAttachmentsDestroyByKeyAttachmentIdMutation } from '@/shared/api/generated/api';
+import { useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation } from '@/shared/api/generated/api';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { userLabel } from '@/shared/utils/userRef';
-import { useDownloadSupportAttachmentMutation, useUploadSupportAttachmentMutation } from '../api';
+import { useDownloadServiceDeskAttachmentMutation, useUploadServiceDeskAttachmentMutation } from '../api';
 import {
-  SUPPORT_ATTACHMENT_ACCEPT,
-  SUPPORT_ATTACHMENT_HINT,
+  SERVICE_DESK_ATTACHMENT_ACCEPT,
+  SERVICE_DESK_ATTACHMENT_HINT,
   apiErrorMessage,
   formatFileSize,
   isImageAttachment,
-  type SupportAttachment,
+  type ServiceDeskAttachment,
 } from '../attachments';
 
 interface TicketAttachmentsProps {
   ticketKey: string;
-  attachments: SupportAttachment[];
+  attachments: ServiceDeskAttachment[];
   currentUserId: number | null;
-  /** Support agents and administrators: may restrict files and delete any file. */
+  /** Service desk agents and administrators: may restrict files and delete any file. */
   canManage: boolean;
   onChanged: () => Promise<unknown> | void;
 }
@@ -26,9 +26,9 @@ interface TicketAttachmentsProps {
 export function TicketAttachments({ ticketKey, attachments, currentUserId, canManage, onChanged }: TicketAttachmentsProps) {
   const [restricted, setRestricted] = useState(false);
   const [uploading, setUploading] = useState(0);
-  const [upload] = useUploadSupportAttachmentMutation();
-  const [download] = useDownloadSupportAttachmentMutation();
-  const [remove] = useSupportTicketsAttachmentsDestroyByKeyAttachmentIdMutation();
+  const [upload] = useUploadServiceDeskAttachmentMutation();
+  const [download] = useDownloadServiceDeskAttachmentMutation();
+  const [remove] = useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation();
 
   const uploadFile = async (file: File) => {
     setUploading((count) => count + 1);
@@ -45,7 +45,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
     }
   };
 
-  const downloadFile = async (attachment: SupportAttachment) => {
+  const downloadFile = async (attachment: ServiceDeskAttachment) => {
     try {
       await download({ attachmentId: attachment.id, filename: attachment.filename }).unwrap();
     } catch (error) {
@@ -55,7 +55,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
     }
   };
 
-  const deleteFile = async (attachment: SupportAttachment) => {
+  const deleteFile = async (attachment: ServiceDeskAttachment) => {
     try {
       await remove({ key: ticketKey, attachmentId: attachment.id }).unwrap();
       notify.success('Attachment removed', { description: attachment.filename });
@@ -127,7 +127,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
       <Space wrap>
         <Upload
           multiple
-          accept={SUPPORT_ATTACHMENT_ACCEPT}
+          accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
           showUploadList={false}
           beforeUpload={(file) => {
             void uploadFile(file);
@@ -142,7 +142,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
           </Checkbox>
         )}
       </Space>
-      <Typography.Text type="secondary">{SUPPORT_ATTACHMENT_HINT}</Typography.Text>
+      <Typography.Text type="secondary">{SERVICE_DESK_ATTACHMENT_HINT}</Typography.Text>
       {attachments.some((attachment) => attachment.scan_status.value === 'infected') && (
         <InlineAlert
           variant="warning"

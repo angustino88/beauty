@@ -23,12 +23,12 @@ import {
 import { useTheme } from '@/shared/theme/ThemeContext';
 import { InlineAlert, notify } from '@/shared/notifications';
 import {
-  useCreateSupportTicketMutation,
-  useUploadSupportAttachmentMutation,
+  useCreateServiceDeskTicketMutation,
+  useUploadServiceDeskAttachmentMutation,
 } from '../api';
 import {
-  SUPPORT_ATTACHMENT_ACCEPT,
-  SUPPORT_ATTACHMENT_HINT,
+  SERVICE_DESK_ATTACHMENT_ACCEPT,
+  SERVICE_DESK_ATTACHMENT_HINT,
   apiErrorMessage,
   formatFileSize,
 } from '../attachments';
@@ -42,9 +42,9 @@ import {
   normalizeFeedbackPagePath,
   type FeedbackPillKey,
 } from '../feedbackContext';
-import styles from './FeedbackSupportModal.module.css';
+import styles from './FeedbackModal.module.css';
 
-interface FeedbackSupportModalProps {
+interface FeedbackModalProps {
   open: boolean;
   onClose: () => void;
   initialType?: FeedbackPillKey;
@@ -70,12 +70,12 @@ function TypeIcon({ pillKey }: { pillKey: FeedbackPillKey }): ReactNode {
   }
 }
 
-export default function FeedbackSupportModal({
+export default function FeedbackModal({
   open,
   onClose,
   initialType = 'support',
   onCreated,
-}: FeedbackSupportModalProps) {
+}: FeedbackModalProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { isDark } = useTheme();
@@ -92,8 +92,8 @@ export default function FeedbackSupportModal({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [createTicket] = useCreateSupportTicketMutation();
-  const [uploadAttachment] = useUploadSupportAttachmentMutation();
+  const [createTicket] = useCreateServiceDeskTicketMutation();
+  const [uploadAttachment] = useUploadServiceDeskAttachmentMutation();
 
   const typeConfig = getFeedbackTypeConfig(selectedType);
   const pagePath = useMemo(() => normalizeFeedbackPagePath(location.pathname), [location.pathname]);
@@ -452,7 +452,7 @@ export default function FeedbackSupportModal({
             ref={fileInputRef}
             type="file"
             multiple
-            accept={SUPPORT_ATTACHMENT_ACCEPT}
+            accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
             style={{ display: 'none' }}
             onChange={(event) => {
               addFiles(Array.from(event.target.files ?? []));
@@ -493,7 +493,7 @@ export default function FeedbackSupportModal({
             ))}
 
             {attachments.length < FEEDBACK_MAX_ATTACHMENTS && (
-              <Tooltip title={SUPPORT_ATTACHMENT_HINT}>
+              <Tooltip title={SERVICE_DESK_ATTACHMENT_HINT}>
                 <button
                   type="button"
                   className={styles.uploadSlot}

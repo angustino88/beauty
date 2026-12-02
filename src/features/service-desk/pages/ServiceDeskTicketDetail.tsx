@@ -43,19 +43,19 @@ import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
 import {
   generatedApi,
-  useSupportCannedResponsesRetrieveQuery,
-  useSupportCategoriesOptionsRetrieveQuery,
-  useSupportPrioritiesOptionsRetrieveQuery,
-  useSupportTeamsOptionsRetrieveQuery,
-  useSupportTicketsActionsAssignCreateByKeyMutation,
-  useSupportTicketsActivityRetrieveByKeyQuery,
-  useSupportTicketsCommentsCreateByKeyMutation,
-  useSupportTicketsCommentsDestroyByKeyCommentIdMutation,
-  useSupportTicketsCommentsPartialUpdateByKeyCommentIdMutation,
-  useSupportTicketsCommentsRetrieveByKeyQuery,
-  useSupportTicketsPartialUpdateByKeyMutation,
-  useSupportTicketsRetrieveByKeyQuery,
-  useSupportTicketsWatchersCreateByKeyMutation,
+  useServiceDeskCannedResponsesRetrieveQuery,
+  useServiceDeskCategoriesOptionsRetrieveQuery,
+  useServiceDeskPrioritiesOptionsRetrieveQuery,
+  useServiceDeskTeamsOptionsRetrieveQuery,
+  useServiceDeskTicketsActionsAssignCreateByKeyMutation,
+  useServiceDeskTicketsActivityRetrieveByKeyQuery,
+  useServiceDeskTicketsCommentsCreateByKeyMutation,
+  useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation,
+  useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation,
+  useServiceDeskTicketsCommentsRetrieveByKeyQuery,
+  useServiceDeskTicketsPartialUpdateByKeyMutation,
+  useServiceDeskTicketsRetrieveByKeyQuery,
+  useServiceDeskTicketsWatchersCreateByKeyMutation,
   useUsersRetrieveQuery,
   type PatchedTicketUpdateRequest,
   type TicketActivityRead,
@@ -67,16 +67,16 @@ import {
 import { InlineAlert, notify } from '@/shared/notifications';
 import { userLabel } from '@/shared/utils/userRef';
 import {
-  useRemoveSupportWatcherMutation,
-  useUploadSupportAttachmentMutation,
+  useRemoveServiceDeskWatcherMutation,
+  useUploadServiceDeskAttachmentMutation,
 } from '../api';
 import {
-  SUPPORT_ATTACHMENT_ACCEPT,
+  SERVICE_DESK_ATTACHMENT_ACCEPT,
   apiErrorMessage,
-  toSupportAttachments,
+  toServiceDeskAttachments,
 } from '../attachments';
 import { TicketAttachments } from '../components/TicketAttachments';
-import { SupportPeopleSelect } from '../components/SupportPeopleSelect';
+import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
 import { TicketCsatCard } from '../components/TicketCsatCard';
@@ -87,7 +87,7 @@ import {
   TicketTypeBadge,
   TicketUserChip,
 } from '../components/TicketBadges';
-import styles from '../components/SupportTickets.module.css';
+import styles from '../components/ServiceDeskTickets.module.css';
 import {
   createTicketWriteQueue,
   isTicketVersionConflict,
@@ -110,7 +110,7 @@ function activityLabel(activity: TicketActivityRead) {
   return activity.event_type.label;
 }
 
-export default function SupportTicketDetail() {
+export default function ServiceDeskTicketDetail() {
   const { key } = useParams<{ key: string }>();
   if (!key) return <InlineAlert variant="error" title="Missing ticket key" />;
   return <TicketDetail key={key} ticketKey={key} />;
@@ -122,7 +122,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const dispatch = useAppDispatch();
   const { id: currentUserId } = useAuthState();
   const can = useCan();
-  const canManage = can('support.handle') || can('support.administer');
+  const canManage = can('service_desk.handle') || can('service_desk.administer');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab && ['attachments', 'activity', 'work-logs'].includes(requestedTab)
@@ -165,17 +165,17 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     isLoading,
     isError,
     refetch: refetchDetail,
-  } = useSupportTicketsRetrieveByKeyQuery(ticketArg);
+  } = useServiceDeskTicketsRetrieveByKeyQuery(ticketArg);
   const {
     data: comments,
     refetch: refetchComments,
     isError: commentsError,
-  } = useSupportTicketsCommentsRetrieveByKeyQuery(ticketArg);
+  } = useServiceDeskTicketsCommentsRetrieveByKeyQuery(ticketArg);
   const {
     data: activity,
     refetch: refetchActivity,
     isError: activityError,
-  } = useSupportTicketsActivityRetrieveByKeyQuery(ticketArg);
+  } = useServiceDeskTicketsActivityRetrieveByKeyQuery(ticketArg);
 
   const ticket = detail?.data;
   const isRequester = Boolean(
@@ -183,19 +183,19 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   );
   const canEditCoreFields = canManage || isRequester;
 
-  const { data: categories } = useSupportCategoriesOptionsRetrieveQuery(
+  const { data: categories } = useServiceDeskCategoriesOptionsRetrieveQuery(
     {
       includeIds: ticket?.category?.id ? [ticket.category.id] : undefined,
     },
     { skip: !canManage },
   );
-  const { data: priorities } = useSupportPrioritiesOptionsRetrieveQuery(
+  const { data: priorities } = useServiceDeskPrioritiesOptionsRetrieveQuery(
     {
       includeIds: ticket?.priority?.id ? [ticket.priority.id] : undefined,
     },
     { skip: !canManage },
   );
-  const { data: teams } = useSupportTeamsOptionsRetrieveQuery(
+  const { data: teams } = useServiceDeskTeamsOptionsRetrieveQuery(
     {
       includeIds: ticket?.team?.id ? [ticket.team.id] : undefined,
     },
@@ -205,25 +205,25 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     {},
     { skip: !canManage },
   );
-  const { data: cannedResponses } = useSupportCannedResponsesRetrieveQuery(
+  const { data: cannedResponses } = useServiceDeskCannedResponsesRetrieveQuery(
     undefined,
     { skip: !canManage },
   );
 
-  const [updateTicket] = useSupportTicketsPartialUpdateByKeyMutation();
+  const [updateTicket] = useServiceDeskTicketsPartialUpdateByKeyMutation();
   const [postComment, { isLoading: posting }] =
-    useSupportTicketsCommentsCreateByKeyMutation();
+    useServiceDeskTicketsCommentsCreateByKeyMutation();
   const [updateComment, { isLoading: updatingComment }] =
-    useSupportTicketsCommentsPartialUpdateByKeyCommentIdMutation();
+    useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation();
   const [deleteComment] =
-    useSupportTicketsCommentsDestroyByKeyCommentIdMutation();
+    useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation();
   const [uploadAttachment, { isLoading: uploadingReplyFiles }] =
-    useUploadSupportAttachmentMutation();
-  const [assign] = useSupportTicketsActionsAssignCreateByKeyMutation();
+    useUploadServiceDeskAttachmentMutation();
+  const [assign] = useServiceDeskTicketsActionsAssignCreateByKeyMutation();
   const [addWatcher, { isLoading: addingWatcher }] =
-    useSupportTicketsWatchersCreateByKeyMutation();
+    useServiceDeskTicketsWatchersCreateByKeyMutation();
   const [removeWatcher, { isLoading: removingWatcher }] =
-    useRemoveSupportWatcherMutation();
+    useRemoveServiceDeskWatcherMutation();
 
   const refresh = async () => {
     await Promise.all([refetchDetail(), refetchComments(), refetchActivity()]);
@@ -239,7 +239,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
       await enqueueWrite(ticket, async (current, version) => {
         try {
           const updated = await write(current, version);
-          dispatch(generatedApi.util.updateQueryData('supportTicketsRetrieveByKey', ticketArg, (draft) => {
+          dispatch(generatedApi.util.updateQueryData('serviceDeskTicketsRetrieveByKey', ticketArg, (draft) => {
             if ((updated.version ?? -1) >= (draft.data.version ?? -1)) draft.data = updated;
           }));
           return updated;
@@ -505,13 +505,13 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     return (
       <InlineAlert
         variant="error"
-        title="Unable to load support ticket"
+        title="Unable to load service desk ticket"
         onRetry={() => void refetchDetail()}
       />
     );
   }
 
-  const attachmentsList = toSupportAttachments(ticket.attachments);
+  const attachmentsList = toServiceDeskAttachments(ticket.attachments);
   const commentsList = comments?.data ?? [];
   const activityList = activity?.data ?? [];
   const currentState = ticket.status_system_state?.value;
@@ -923,7 +923,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                                 strong
                                 style={{ fontSize: 12.5 }}
                               >
-                                Reply to support
+                                Reply to the service desk
                               </Typography.Text>
                             )}
 
@@ -968,7 +968,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                             }}
                             placeholder={
                               canManage && replyVisibility === 'internal'
-                                ? 'Write a private internal note visible only to support agents and administrators…'
+                                ? 'Write a private internal note visible only to service desk agents and administrators…'
                                 : 'Write a reply visible to the requester… (Ctrl+Enter to send)'
                             }
                           />
@@ -976,7 +976,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                           <div className={styles.composerFooter}>
                             <Upload
                               multiple
-                              accept={SUPPORT_ATTACHMENT_ACCEPT}
+                              accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
                               fileList={replyFiles}
                               beforeUpload={() => false}
                               onChange={({ fileList }) =>
@@ -1318,7 +1318,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   )}
                 </div>
                 {canManage ? (
-                  <SupportPeopleSelect<number | null>
+                  <ServiceDeskPeopleSelect<number | null>
                     aria-label="Assign ticket"
                     value={ticket.assignee?.id ?? null}
                     assigneesOnly
@@ -1346,7 +1346,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               <div className={styles.fieldRow}>
                 <div className={styles.fieldLabelRow}>
                   <span className={styles.fieldLabelGroup}>
-                    <span className={styles.fieldLabel}>Support Team</span>
+                    <span className={styles.fieldLabel}>Team</span>
                     <Tooltip title="Resolver group (queue) responsible for this ticket. Team members receive routing alerts and the team lead receives SLA breach escalations.">
                       <InfoCircleOutlined className={styles.fieldInfoIcon} />
                     </Tooltip>
@@ -1354,12 +1354,12 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 </div>
                 {canManage ? (
                   <Select<number>
-                    aria-label="Support team"
+                    aria-label="Service desk team"
                     placeholder="No team assigned"
                     allowClear
                     showSearch
                     optionFilterProp="label"
-                    notFoundContent="No support teams configured"
+                    notFoundContent="No service desk teams configured"
                     value={ticket.team?.id ?? undefined}
                     loading={isSaving('team')}
                     disabled={ticket.version === undefined || isSaving('team')}
@@ -1367,7 +1367,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       void handleFieldPatch(
                         'team',
                         { team_id: val ?? null },
-                        val ? 'Support team updated' : 'Support team cleared',
+                        val ? 'Team updated' : 'Team cleared',
                       )
                     }
                     style={{ width: '100%' }}
@@ -1439,7 +1439,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 )}
 
                 {canManage && (
-                  <SupportPeopleSelect<number | null>
+                  <ServiceDeskPeopleSelect<number | null>
                     aria-label="Add watcher"
                     placeholder="Add watcher"
                     value={null}

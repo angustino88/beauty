@@ -20,22 +20,22 @@ import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { TooltipButton } from '@/components/layout/TooltipButton';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
-import { useSupportTicketsStatsRetrieveQuery } from '@/shared/api/generated/api';
+import { useServiceDeskTicketsStatsRetrieveQuery } from '@/shared/api/generated/api';
 import { getApiErrorMessage, InlineAlert, notify } from '@/shared/notifications';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import {
-  fetchSupportTicketsForExport,
-  useGetSupportCategoriesQuery,
-  useGetSupportPrioritiesQuery,
-  useGetSupportTicketsQuery,
+  fetchServiceDeskTicketsForExport,
+  useGetServiceDeskCategoriesQuery,
+  useGetServiceDeskPrioritiesQuery,
+  useGetServiceDeskTicketsQuery,
 } from '../api';
-import { CreateSupportTicketModal } from '../components/CreateSupportTicketModal';
-import FeedbackSupportModal from '../components/FeedbackSupportModal';
-import { buildSupportTicketColumns } from '../components/LabSupport.columns';
-import styles from '../components/SupportTickets.module.css';
+import { CreateServiceDeskTicketModal } from '../components/CreateServiceDeskTicketModal';
+import FeedbackModal from '../components/FeedbackModal';
+import { buildServiceDeskTicketColumns } from '../components/ServiceDeskQueue.columns';
+import styles from '../components/ServiceDeskTickets.module.css';
 import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
-import type { SupportTicket, SupportTicketQueryParams } from '../types';
-import { exportLabSupportExcel } from '../utils/export';
+import type { ServiceDeskTicket, ServiceDeskTicketQueryParams } from '../types';
+import { exportServiceDeskQueueExcel } from '../utils/export';
 
 type OwnershipScope = 'all' | 'mine' | 'unassigned' | 'requested_by_me';
 
@@ -54,12 +54,12 @@ function positiveInteger(value: string | null) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-export default function SupportTickets() {
+export default function ServiceDeskTickets() {
   const navigate = useNavigate();
   const compact = !Grid.useBreakpoint().md;
   const { id: currentUserId } = useAuthState();
   const can = useCan();
-  const canManage = can('support.handle') || can('support.administer');
+  const canManage = can('service_desk.handle') || can('service_desk.administer');
 
   const [params, setParams] = useSearchParams();
   const { search: queueSearch } = useLocation();
@@ -90,15 +90,15 @@ export default function SupportTickets() {
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
-  const { data: categoriesData } = useGetSupportCategoriesQuery({});
-  const { data: prioritiesData } = useGetSupportPrioritiesQuery({});
-  const { data: statsData, refetch: refetchStats } = useSupportTicketsStatsRetrieveQuery(
+  const { data: categoriesData } = useGetServiceDeskCategoriesQuery({});
+  const { data: prioritiesData } = useGetServiceDeskPrioritiesQuery({});
+  const { data: statsData, refetch: refetchStats } = useServiceDeskTicketsStatsRetrieveQuery(
     {},
     { skip: !canManage },
   );
 
-  const queryParams = useMemo<SupportTicketQueryParams>(() => {
-    const params: SupportTicketQueryParams = {
+  const queryParams = useMemo<ServiceDeskTicketQueryParams>(() => {
+    const params: ServiceDeskTicketQueryParams = {
       page,
       page_size: pageSize,
       search: searchInput || undefined,
@@ -127,12 +127,12 @@ export default function SupportTickets() {
     currentUserId,
   ]);
 
-  const { data, isError, isFetching, refetch } = useGetSupportTicketsQuery(queryParams);
+  const { data, isError, isFetching, refetch } = useGetServiceDeskTicketsQuery(queryParams);
 
   const rows = data?.tickets ?? [];
   const total = data?.total ?? data?.count ?? 0;
   const stats = statsData?.data;
-  const columns = useMemo(() => buildSupportTicketColumns(queueSearch, compact), [queueSearch, compact]);
+  const columns = useMemo(() => buildServiceDeskTicketColumns(queueSearch, compact), [queueSearch, compact]);
 
   const hasActiveFilters = Boolean(
     searchInput ||
@@ -164,7 +164,7 @@ export default function SupportTickets() {
   const handleExport = async () => {
     try {
       setExportLoading(true);
-      const fullData = await fetchSupportTicketsForExport({
+      const fullData = await fetchServiceDeskTicketsForExport({
         ...queryParams,
         page: 1,
         page_size: Math.min(total || pageSize, 100),
@@ -172,7 +172,7 @@ export default function SupportTickets() {
       const allTickets = [...fullData.tickets];
       let nextPage = 2;
       while (allTickets.length < fullData.total) {
-        const nextData = await fetchSupportTicketsForExport({
+        const nextData = await fetchServiceDeskTicketsForExport({
           ...queryParams,
           page: nextPage,
           page_size: fullData.page_size || 100,
@@ -181,7 +181,7 @@ export default function SupportTickets() {
         allTickets.push(...nextData.tickets);
         nextPage += 1;
       }
-      await exportLabSupportExcel(allTickets, 'Service Desk tickets');
+      await exportServiceDeskQueueExcel(allTickets, 'Service Desk tickets');
       notify.success('Tickets exported', {
         description: `Exported ${allTickets.length} ${allTickets.length === 1 ? 'ticket' : 'tickets'} to Excel.`,
       });
@@ -279,7 +279,7 @@ export default function SupportTickets() {
         <div className={tableStyles.registerHeading}>
           <div>
             <Typography.Title level={4} style={{ margin: 0 }}>
-              Your support queue
+              Your service desk queue
             </Typography.Title>
             <Typography.Text type="secondary" role="status">
               {isError ? 'Queue unavailable' : isFetching ? 'Loading tickets…' : `${total} ${total === 1 ? 'ticket' : 'tickets'}${hasActiveFilters ? ' matching filters' : ''}`}
@@ -404,7 +404,7 @@ export default function SupportTickets() {
               Feedback
             </TooltipButton>
             <TooltipButton
-              tooltip="Open a support ticket"
+              tooltip="Open a service desk ticket"
               type="primary"
               icon={<PlusOutlined />}
               onClick={() => setIsCreateModalOpen(true)}
@@ -414,8 +414,8 @@ export default function SupportTickets() {
           </Col>
         </Row>
 
-        {isError && <InlineAlert variant="error" title="Unable to load the support queue" onRetry={() => void refetch()} />}
-        {(!isError || rows.length > 0) && <Table<SupportTicket>
+        {isError && <InlineAlert variant="error" title="Unable to load the service desk queue" onRetry={() => void refetch()} />}
+        {(!isError || rows.length > 0) && <Table<ServiceDeskTicket>
           className={tableStyles.table}
           columns={columns}
           tableLayout="auto"
@@ -425,7 +425,7 @@ export default function SupportTickets() {
           locale={{
             emptyText: hasActiveFilters
               ? 'No tickets match these filters. Try a broader search or reset the filters.'
-              : 'No tickets yet. Create a ticket to get help from the lab support team.',
+              : 'No tickets yet. Create a ticket to get help from the service desk team.',
           }}
           onChange={handleTableChange}
           onRow={(record) => ({
@@ -453,7 +453,7 @@ export default function SupportTickets() {
         />}
       </Card>
 
-      <CreateSupportTicketModal
+      <CreateServiceDeskTicketModal
         open={isCreateModalOpen}
         onCancel={() => setIsCreateModalOpen(false)}
         onSuccess={(key) => {
@@ -463,7 +463,7 @@ export default function SupportTickets() {
         }}
       />
 
-      <FeedbackSupportModal
+      <FeedbackModal
         open={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
         onCreated={() => {
@@ -474,4 +474,4 @@ export default function SupportTickets() {
   );
 }
 
-export const LabSupport = SupportTickets;
+export const ServiceDeskQueue = ServiceDeskTickets;

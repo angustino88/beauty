@@ -6,25 +6,25 @@ import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useCan } from '@/features/auth/hooks/useCan';
 import {
-  useSupportTeamsOptionsRetrieveQuery,
-  useSupportWorkLogsContributorsRetrieveQuery,
-  useSupportWorkLogsRetrieveQuery,
-  useSupportWorkLogsSummaryRetrieveQuery,
+  useServiceDeskTeamsOptionsRetrieveQuery,
+  useServiceDeskWorkLogsContributorsRetrieveQuery,
+  useServiceDeskWorkLogsRetrieveQuery,
+  useServiceDeskWorkLogsSummaryRetrieveQuery,
   type WorkLogContributorRead,
 } from '@/shared/api/generated/api';
 import { InlineAlert } from '@/shared/notifications';
-import { SupportPeopleSelect } from '../components/SupportPeopleSelect';
+import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
 import { WorkLogMetrics, WorkLogTable } from '../components/WorkLogTable';
 import { formatWorkDuration } from '../ticketPresentation';
-import styles from '../components/SupportTickets.module.css';
+import styles from '../components/ServiceDeskTickets.module.css';
 
 const PAGE_SIZE = 15;
 type Scope = 'mine' | 'team';
 type DateRange = [Dayjs | null, Dayjs | null] | null;
 
-export default function SupportWorkLogs() {
+export default function ServiceDeskWorkLogs() {
   const can = useCan();
-  const canSeeTeam = can('support.handle') || can('support.administer');
+  const canSeeTeam = can('service_desk.handle') || can('service_desk.administer');
   const [scope, setScope] = useState<Scope>('mine');
   const [dates, setDates] = useState<DateRange>(() => [dayjs().subtract(29, 'day'), dayjs()]);
   const [teamId, setTeamId] = useState<number>();
@@ -41,13 +41,13 @@ export default function SupportWorkLogs() {
     teamId: showTeam ? teamId : undefined,
   };
   const filters = { ...baseFilters, authorId: showTeam ? author?.value : undefined };
-  const entries = useSupportWorkLogsRetrieveQuery({ ...filters, page, pageSize: PAGE_SIZE });
-  const summary = useSupportWorkLogsSummaryRetrieveQuery(filters);
-  const contributors = useSupportWorkLogsContributorsRetrieveQuery(
+  const entries = useServiceDeskWorkLogsRetrieveQuery({ ...filters, page, pageSize: PAGE_SIZE });
+  const summary = useServiceDeskWorkLogsSummaryRetrieveQuery(filters);
+  const contributors = useServiceDeskWorkLogsContributorsRetrieveQuery(
     { ...baseFilters, page: contributorsPage, pageSize: 8 },
     { skip: !showTeam },
   );
-  const teams = useSupportTeamsOptionsRetrieveQuery({ includeIds: teamId ? [teamId] : undefined }, { skip: !showTeam });
+  const teams = useServiceDeskTeamsOptionsRetrieveQuery({ includeIds: teamId ? [teamId] : undefined }, { skip: !showTeam });
 
   const filterByAuthor = (nextAuthor?: { value: number; label: string }) => {
     setAuthor(nextAuthor);
@@ -116,12 +116,12 @@ export default function SupportWorkLogs() {
             {showTeam && (
               <>
                 <Select<number>
-                  aria-label="Support team"
-                  placeholder="All support teams"
+                  aria-label="Service desk team"
+                  placeholder="All service desk teams"
                   value={teamId}
                   allowClear
                   loading={teams.isFetching}
-                  notFoundContent={teams.isError ? 'Could not load support teams' : 'No support teams'}
+                  notFoundContent={teams.isError ? 'Could not load service desk teams' : 'No service desk teams'}
                   options={(teams.currentData?.data ?? []).map(({ id, name }) => ({ value: id, label: name }))}
                   onChange={(value) => {
                     setTeamId(value);
@@ -129,7 +129,7 @@ export default function SupportWorkLogs() {
                     setContributorsPage(1);
                   }}
                 />
-                <SupportPeopleSelect<number>
+                <ServiceDeskPeopleSelect<number>
                   aria-label="Contributor"
                   placeholder="All contributors"
                   value={author?.value}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Select, type SelectProps } from 'antd';
-import { useSupportPeopleOptionsRetrieveQuery } from '@/shared/api/generated/api';
+import { useServiceDeskPeopleOptionsRetrieveQuery } from '@/shared/api/generated/api';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 
 interface PersonOption {
@@ -8,14 +8,14 @@ interface PersonOption {
   label: string;
 }
 
-interface SupportPeopleSelectProps<Value> extends SelectProps<Value, PersonOption> {
+interface ServiceDeskPeopleSelectProps<Value> extends SelectProps<Value, PersonOption> {
   assigneesOnly?: boolean;
   includePeople?: PersonOption[];
   excludeIds?: number[];
   suggestIds?: number[];
 }
 
-export function SupportPeopleSelect<Value extends number | number[] | null>({
+export function ServiceDeskPeopleSelect<Value extends number | number[] | null>({
   value,
   assigneesOnly = false,
   includePeople = [],
@@ -23,14 +23,14 @@ export function SupportPeopleSelect<Value extends number | number[] | null>({
   suggestIds = [],
   placeholder = 'Search by name or username',
   ...props
-}: SupportPeopleSelectProps<Value>) {
+}: ServiceDeskPeopleSelectProps<Value>) {
   const [search, setSearch] = useState('');
   const term = search.trim();
   const debouncedTerm = useDebouncedValue(term, 250);
   const q = debouncedTerm.length >= 2 ? debouncedTerm : undefined;
   const selectedIds = Array.isArray(value) ? value : typeof value === 'number' ? [value] : [];
   const includeIds = [...new Set([...selectedIds, ...(!q ? suggestIds : [])])].slice(0, 50);
-  const { currentData, isFetching, isError, error } = useSupportPeopleOptionsRetrieveQuery(
+  const { currentData, isFetching, isError, error } = useServiceDeskPeopleOptionsRetrieveQuery(
     { q, isAssignee: assigneesOnly || undefined, includeIds: includeIds.length ? includeIds : undefined },
     { skip: !q && !includeIds.length },
   );

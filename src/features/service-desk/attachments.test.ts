@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SUPPORT_ATTACHMENT_ACCEPT,
+  SERVICE_DESK_ATTACHMENT_ACCEPT,
   apiErrorMessage,
   formatFileSize,
   isImageAttachment,
-  toSupportAttachments,
+  toServiceDeskAttachments,
 } from './attachments.ts';
 
 test('formatFileSize renders human readable sizes', () => {
@@ -17,7 +17,7 @@ test('formatFileSize renders human readable sizes', () => {
 
 test('the picker accepts images and office documents', () => {
   for (const ext of ['.png', '.jpg', '.pdf', '.docx', '.xlsx', '.pptx', '.doc', '.zip']) {
-    assert.ok(SUPPORT_ATTACHMENT_ACCEPT.split(',').includes(ext), ext);
+    assert.ok(SERVICE_DESK_ATTACHMENT_ACCEPT.split(',').includes(ext), ext);
   }
 });
 
@@ -35,8 +35,8 @@ test('apiErrorMessage reads the backend error envelope first', () => {
   assert.equal(apiErrorMessage(null, 'fallback'), 'fallback');
 });
 
-test('toSupportAttachments keeps only well formed rows', () => {
-  const rows = toSupportAttachments([{ id: 1, filename: 'a.png' }, { id: '2' }, null, 'x']);
+test('toServiceDeskAttachments keeps only well formed rows', () => {
+  const rows = toServiceDeskAttachments([{ id: 1, filename: 'a.png' }, { id: '2' }, null, 'x']);
   assert.deepEqual(rows.map((row) => row.id), [1]);
-  assert.deepEqual(toSupportAttachments(undefined), []);
+  assert.deepEqual(toServiceDeskAttachments(undefined), []);
 });

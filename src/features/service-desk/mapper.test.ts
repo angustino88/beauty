@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  mapSupportTicket,
-  mapSupportTicketsResponse,
+  mapServiceDeskTicket,
+  mapServiceDeskTicketsResponse,
 } from './mapper.ts';
 
-test('mapSupportTicket maps native support ticket data correctly', () => {
+test('mapServiceDeskTicket maps native service desk ticket data correctly', () => {
   const backendTicket = {
     id: 101,
     key: 'TIC-101',
@@ -20,7 +20,7 @@ test('mapSupportTicket maps native support ticket data correctly', () => {
     updated_at: '2026-10-30T10:00:00Z',
   };
 
-  const ticket = mapSupportTicket(backendTicket);
+  const ticket = mapServiceDeskTicket(backendTicket);
 
   assert.equal(ticket.id, 101);
   assert.equal(ticket.key, 'TIC-101');
@@ -31,7 +31,7 @@ test('mapSupportTicket maps native support ticket data correctly', () => {
   assert.equal(typeof ticket.requester === 'object' ? ticket.requester?.username : ticket.requester, 'tech1');
 });
 
-test('mapSupportTicketsResponse handles paginated response envelope', () => {
+test('mapServiceDeskTicketsResponse handles paginated response envelope', () => {
   const payload = {
     meta: {
       pagination: {
@@ -48,13 +48,13 @@ test('mapSupportTicketsResponse handles paginated response envelope', () => {
     ],
   };
 
-  const res = mapSupportTicketsResponse(payload);
+  const res = mapServiceDeskTicketsResponse(payload);
   assert.equal(res.total, 50);
   assert.equal(res.tickets.length, 2);
   assert.equal(res.tickets[0].subject, 'Issue 1');
 });
 
-test('mapSupportTicket normalizes newly created ticket response', () => {
+test('mapServiceDeskTicket normalizes newly created ticket response', () => {
   const createdTicket = {
     id: 202,
     key: 'TIC-202',
@@ -65,7 +65,7 @@ test('mapSupportTicket normalizes newly created ticket response', () => {
     status: { id: 1, name: 'New', system_state: 'new' },
   };
 
-  const ticket = mapSupportTicket(createdTicket);
+  const ticket = mapServiceDeskTicket(createdTicket);
   assert.equal(ticket.id, 202);
   assert.equal(ticket.key, 'TIC-202');
   assert.equal(ticket.subject, 'New network cable request');

@@ -1,8 +1,8 @@
 import type { AvailableTicketTransitionRead, ResolutionCodeEnum } from '../../shared/api/generated/api.ts';
 import {
   normalizeStatusKey,
-  supportTicketPriorityTone,
-  supportTicketStatusTone,
+  serviceDeskTicketPriorityTone,
+  serviceDeskTicketStatusTone,
   type StatusTone,
 } from '../../shared/status/statusTone.ts';
 
@@ -144,7 +144,7 @@ export function getTicketStatusMeta(status: unknown, systemState?: unknown, isFi
   const { name, systemState: resolvedState } = extractNameAndState(status, systemState);
   const key = normalizeStatusKey(name || resolvedState);
   const stateKey = normalizeStatusKey(resolvedState);
-  const tone = supportTicketStatusTone(name || resolvedState, resolvedState);
+  const tone = serviceDeskTicketStatusTone(name || resolvedState, resolvedState);
   const label = name || (key ? key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ') : 'Unknown');
 
   if (isFinal ?? (key.includes('close') || key.includes('cancel'))) {
@@ -186,7 +186,7 @@ export function getTicketStatusMeta(status: unknown, systemState?: unknown, isFi
       label,
       tone: 'warning',
       variant: 'in_progress',
-      description: 'Actively being investigated or worked on by support.',
+      description: 'Actively being investigated or worked on by the service desk.',
       isTerminal: false,
     };
   }
@@ -196,7 +196,7 @@ export function getTicketStatusMeta(status: unknown, systemState?: unknown, isFi
     label: name || 'Open',
     tone,
     variant: 'open',
-    description: 'Open in the support queue and awaiting triage or action.',
+    description: 'Open in the service desk queue and awaiting triage or action.',
     isTerminal: false,
   };
 }
@@ -214,7 +214,7 @@ export function getTicketPriorityMeta(priority: unknown): TicketPriorityMeta {
   }
 
   const key = normalizeStatusKey(name);
-  const tone = supportTicketPriorityTone(name);
+  const tone = serviceDeskTicketPriorityTone(name);
 
   if (key.includes('crit') || key.includes('urgent') || key.includes('block') || key === 'p1' || explicitRank === 1) {
     return {

@@ -84,7 +84,7 @@ export function toneForStatus(status: unknown): StatusTone {
   return TONE_BY_STATUS[normalizeStatusKey(status)] ?? 'neutral';
 }
 
-const SUPPORT_TICKET_STATUS_TONES: Record<string, StatusTone> = {
+const SERVICE_DESK_TICKET_STATUS_TONES: Record<string, StatusTone> = {
   open: 'info',
   new: 'info',
   reopened: 'info',
@@ -109,10 +109,10 @@ const SUPPORT_TICKET_STATUS_TONES: Record<string, StatusTone> = {
   canceled: 'neutral',
 };
 
-export function supportTicketStatusTone(status: unknown, systemState?: unknown): StatusTone {
+export function serviceDeskTicketStatusTone(status: unknown, systemState?: unknown): StatusTone {
   const key = normalizeStatusKey(status);
-  if (key && SUPPORT_TICKET_STATUS_TONES[key]) {
-    return SUPPORT_TICKET_STATUS_TONES[key];
+  if (key && SERVICE_DESK_TICKET_STATUS_TONES[key]) {
+    return SERVICE_DESK_TICKET_STATUS_TONES[key];
   }
   if (key.includes('resolv') || key.includes('complete')) return 'success';
   if (key.includes('close') || key.includes('cancel')) return 'neutral';
@@ -121,13 +121,13 @@ export function supportTicketStatusTone(status: unknown, systemState?: unknown):
   if (key.includes('open') || key.includes('new')) return 'info';
 
   const stateKey = normalizeStatusKey(systemState);
-  if (stateKey && SUPPORT_TICKET_STATUS_TONES[stateKey]) {
-    return SUPPORT_TICKET_STATUS_TONES[stateKey];
+  if (stateKey && SERVICE_DESK_TICKET_STATUS_TONES[stateKey]) {
+    return SERVICE_DESK_TICKET_STATUS_TONES[stateKey];
   }
   return 'neutral';
 }
 
-const SUPPORT_TICKET_PRIORITY_TONES: Record<string, StatusTone> = {
+const SERVICE_DESK_TICKET_PRIORITY_TONES: Record<string, StatusTone> = {
   critical: 'danger',
   urgent: 'danger',
   blocker: 'danger',
@@ -146,10 +146,10 @@ const SUPPORT_TICKET_PRIORITY_TONES: Record<string, StatusTone> = {
   p4: 'neutral',
 };
 
-export function supportTicketPriorityTone(priority: unknown): StatusTone {
+export function serviceDeskTicketPriorityTone(priority: unknown): StatusTone {
   const key = normalizeStatusKey(priority);
-  if (key && SUPPORT_TICKET_PRIORITY_TONES[key]) {
-    return SUPPORT_TICKET_PRIORITY_TONES[key];
+  if (key && SERVICE_DESK_TICKET_PRIORITY_TONES[key]) {
+    return SERVICE_DESK_TICKET_PRIORITY_TONES[key];
   }
   if (key.includes('crit') || key.includes('urgent') || key.includes('block') || key.includes('p1')) return 'danger';
   if (key.includes('high') || key.includes('major') || key.includes('p2')) return 'warning';

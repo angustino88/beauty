@@ -5472,206 +5472,206 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.sendOtp,
       }),
     }),
-    supportAdminCannedResponsesRetrieve: build.query<
-      SupportAdminCannedResponsesRetrieveApiResponse,
-      SupportAdminCannedResponsesRetrieveApiArg
+    serviceDeskAdminCannedResponsesRetrieve: build.query<
+      ServiceDeskAdminCannedResponsesRetrieveApiResponse,
+      ServiceDeskAdminCannedResponsesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/admin/canned-responses` }),
+      query: () => ({ url: `/api/service-desk/admin/canned-responses` }),
     }),
-    supportAdminCannedResponsesCreate: build.mutation<
-      SupportAdminCannedResponsesCreateApiResponse,
-      SupportAdminCannedResponsesCreateApiArg
+    serviceDeskAdminCannedResponsesCreate: build.mutation<
+      ServiceDeskAdminCannedResponsesCreateApiResponse,
+      ServiceDeskAdminCannedResponsesCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/canned-responses`,
+        url: `/api/service-desk/admin/canned-responses`,
         method: "POST",
         body: queryArg.adminCannedResponseCreate,
       }),
     }),
-    supportAdminCannedResponsesPartialUpdateByResponseId: build.mutation<
-      SupportAdminCannedResponsesPartialUpdateByResponseIdApiResponse,
-      SupportAdminCannedResponsesPartialUpdateByResponseIdApiArg
+    serviceDeskAdminCannedResponsesPartialUpdateByResponseId: build.mutation<
+      ServiceDeskAdminCannedResponsesPartialUpdateByResponseIdApiResponse,
+      ServiceDeskAdminCannedResponsesPartialUpdateByResponseIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/canned-responses/${queryArg.responseId}`,
+        url: `/api/service-desk/admin/canned-responses/${queryArg.responseId}`,
         method: "PATCH",
         body: queryArg.patchedAdminCannedResponseUpdate,
       }),
     }),
-    supportAdminCannedResponsesDestroyByResponseId: build.mutation<
-      SupportAdminCannedResponsesDestroyByResponseIdApiResponse,
-      SupportAdminCannedResponsesDestroyByResponseIdApiArg
+    serviceDeskAdminCannedResponsesDestroyByResponseId: build.mutation<
+      ServiceDeskAdminCannedResponsesDestroyByResponseIdApiResponse,
+      ServiceDeskAdminCannedResponsesDestroyByResponseIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/canned-responses/${queryArg.responseId}`,
+        url: `/api/service-desk/admin/canned-responses/${queryArg.responseId}`,
         method: "DELETE",
       }),
     }),
-    supportAdminSettingsRetrieve: build.query<
-      SupportAdminSettingsRetrieveApiResponse,
-      SupportAdminSettingsRetrieveApiArg
+    serviceDeskAdminSettingsRetrieve: build.query<
+      ServiceDeskAdminSettingsRetrieveApiResponse,
+      ServiceDeskAdminSettingsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/admin/settings` }),
+      query: () => ({ url: `/api/service-desk/admin/settings` }),
     }),
-    supportAdminSettingsPartialUpdate: build.mutation<
-      SupportAdminSettingsPartialUpdateApiResponse,
-      SupportAdminSettingsPartialUpdateApiArg
+    serviceDeskAdminSettingsPartialUpdate: build.mutation<
+      ServiceDeskAdminSettingsPartialUpdateApiResponse,
+      ServiceDeskAdminSettingsPartialUpdateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/settings`,
+        url: `/api/service-desk/admin/settings`,
         method: "PATCH",
         body: queryArg.patchedAdminSettingsUpdate,
       }),
     }),
-    supportAdminTransitionsRetrieve: build.query<
-      SupportAdminTransitionsRetrieveApiResponse,
-      SupportAdminTransitionsRetrieveApiArg
+    serviceDeskAdminTransitionsRetrieve: build.query<
+      ServiceDeskAdminTransitionsRetrieveApiResponse,
+      ServiceDeskAdminTransitionsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/admin/transitions` }),
+      query: () => ({ url: `/api/service-desk/admin/transitions` }),
     }),
-    supportAdminTransitionsCreate: build.mutation<
-      SupportAdminTransitionsCreateApiResponse,
-      SupportAdminTransitionsCreateApiArg
+    serviceDeskAdminTransitionsCreate: build.mutation<
+      ServiceDeskAdminTransitionsCreateApiResponse,
+      ServiceDeskAdminTransitionsCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/transitions`,
+        url: `/api/service-desk/admin/transitions`,
         method: "POST",
         body: queryArg.adminTransitionCreate,
       }),
     }),
-    supportAdminTransitionsPartialUpdateByTransitionId: build.mutation<
-      SupportAdminTransitionsPartialUpdateByTransitionIdApiResponse,
-      SupportAdminTransitionsPartialUpdateByTransitionIdApiArg
+    serviceDeskAdminTransitionsPartialUpdateByTransitionId: build.mutation<
+      ServiceDeskAdminTransitionsPartialUpdateByTransitionIdApiResponse,
+      ServiceDeskAdminTransitionsPartialUpdateByTransitionIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/transitions/${queryArg.transitionId}`,
+        url: `/api/service-desk/admin/transitions/${queryArg.transitionId}`,
         method: "PATCH",
         body: queryArg.patchedAdminTransitionUpdate,
       }),
     }),
-    supportAdminTransitionsDestroyByTransitionId: build.mutation<
-      SupportAdminTransitionsDestroyByTransitionIdApiResponse,
-      SupportAdminTransitionsDestroyByTransitionIdApiArg
+    serviceDeskAdminTransitionsDestroyByTransitionId: build.mutation<
+      ServiceDeskAdminTransitionsDestroyByTransitionIdApiResponse,
+      ServiceDeskAdminTransitionsDestroyByTransitionIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/admin/transitions/${queryArg.transitionId}`,
+        url: `/api/service-desk/admin/transitions/${queryArg.transitionId}`,
         method: "DELETE",
       }),
     }),
-    supportAttachmentsDownloadRetrieveByAttachmentId: build.query<
-      SupportAttachmentsDownloadRetrieveByAttachmentIdApiResponse,
-      SupportAttachmentsDownloadRetrieveByAttachmentIdApiArg
+    serviceDeskAttachmentsDownloadRetrieveByAttachmentId: build.query<
+      ServiceDeskAttachmentsDownloadRetrieveByAttachmentIdApiResponse,
+      ServiceDeskAttachmentsDownloadRetrieveByAttachmentIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/attachments/${queryArg.attachmentId}/download`,
+        url: `/api/service-desk/attachments/${queryArg.attachmentId}/download`,
       }),
     }),
-    supportCannedResponsesRetrieve: build.query<
-      SupportCannedResponsesRetrieveApiResponse,
-      SupportCannedResponsesRetrieveApiArg
+    serviceDeskCannedResponsesRetrieve: build.query<
+      ServiceDeskCannedResponsesRetrieveApiResponse,
+      ServiceDeskCannedResponsesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/canned-responses` }),
+      query: () => ({ url: `/api/service-desk/canned-responses` }),
     }),
-    supportCategoriesRetrieve: build.query<
-      SupportCategoriesRetrieveApiResponse,
-      SupportCategoriesRetrieveApiArg
+    serviceDeskCategoriesRetrieve: build.query<
+      ServiceDeskCategoriesRetrieveApiResponse,
+      ServiceDeskCategoriesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/categories` }),
+      query: () => ({ url: `/api/service-desk/categories` }),
     }),
-    supportCategoriesCreate: build.mutation<
-      SupportCategoriesCreateApiResponse,
-      SupportCategoriesCreateApiArg
+    serviceDeskCategoriesCreate: build.mutation<
+      ServiceDeskCategoriesCreateApiResponse,
+      ServiceDeskCategoriesCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/categories`,
+        url: `/api/service-desk/categories`,
         method: "POST",
         body: queryArg.adminCategoryCreate,
       }),
     }),
-    supportCategoriesPartialUpdateByCategoryId: build.mutation<
-      SupportCategoriesPartialUpdateByCategoryIdApiResponse,
-      SupportCategoriesPartialUpdateByCategoryIdApiArg
+    serviceDeskCategoriesPartialUpdateByCategoryId: build.mutation<
+      ServiceDeskCategoriesPartialUpdateByCategoryIdApiResponse,
+      ServiceDeskCategoriesPartialUpdateByCategoryIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/categories/${queryArg.categoryId}`,
+        url: `/api/service-desk/categories/${queryArg.categoryId}`,
         method: "PATCH",
         body: queryArg.patchedAdminCategoryUpdate,
       }),
     }),
-    supportCategoriesDestroyByCategoryId: build.mutation<
-      SupportCategoriesDestroyByCategoryIdApiResponse,
-      SupportCategoriesDestroyByCategoryIdApiArg
+    serviceDeskCategoriesDestroyByCategoryId: build.mutation<
+      ServiceDeskCategoriesDestroyByCategoryIdApiResponse,
+      ServiceDeskCategoriesDestroyByCategoryIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/categories/${queryArg.categoryId}`,
+        url: `/api/service-desk/categories/${queryArg.categoryId}`,
         method: "DELETE",
       }),
     }),
-    supportCategoriesOptionsRetrieve: build.query<
-      SupportCategoriesOptionsRetrieveApiResponse,
-      SupportCategoriesOptionsRetrieveApiArg
+    serviceDeskCategoriesOptionsRetrieve: build.query<
+      ServiceDeskCategoriesOptionsRetrieveApiResponse,
+      ServiceDeskCategoriesOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/categories/options`,
+        url: `/api/service-desk/categories/options`,
         params: {
           include_ids: queryArg.includeIds,
           q: queryArg.q,
         },
       }),
     }),
-    supportLabelsRetrieve: build.query<
-      SupportLabelsRetrieveApiResponse,
-      SupportLabelsRetrieveApiArg
+    serviceDeskLabelsRetrieve: build.query<
+      ServiceDeskLabelsRetrieveApiResponse,
+      ServiceDeskLabelsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/labels` }),
+      query: () => ({ url: `/api/service-desk/labels` }),
     }),
-    supportLabelsCreate: build.mutation<
-      SupportLabelsCreateApiResponse,
-      SupportLabelsCreateApiArg
+    serviceDeskLabelsCreate: build.mutation<
+      ServiceDeskLabelsCreateApiResponse,
+      ServiceDeskLabelsCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/labels`,
+        url: `/api/service-desk/labels`,
         method: "POST",
         body: queryArg.adminLabelCreate,
       }),
     }),
-    supportLabelsPartialUpdateByLabelId: build.mutation<
-      SupportLabelsPartialUpdateByLabelIdApiResponse,
-      SupportLabelsPartialUpdateByLabelIdApiArg
+    serviceDeskLabelsPartialUpdateByLabelId: build.mutation<
+      ServiceDeskLabelsPartialUpdateByLabelIdApiResponse,
+      ServiceDeskLabelsPartialUpdateByLabelIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/labels/${queryArg.labelId}`,
+        url: `/api/service-desk/labels/${queryArg.labelId}`,
         method: "PATCH",
         body: queryArg.patchedAdminLabelUpdate,
       }),
     }),
-    supportLabelsDestroyByLabelId: build.mutation<
-      SupportLabelsDestroyByLabelIdApiResponse,
-      SupportLabelsDestroyByLabelIdApiArg
+    serviceDeskLabelsDestroyByLabelId: build.mutation<
+      ServiceDeskLabelsDestroyByLabelIdApiResponse,
+      ServiceDeskLabelsDestroyByLabelIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/labels/${queryArg.labelId}`,
+        url: `/api/service-desk/labels/${queryArg.labelId}`,
         method: "DELETE",
       }),
     }),
-    supportLabelsOptionsRetrieve: build.query<
-      SupportLabelsOptionsRetrieveApiResponse,
-      SupportLabelsOptionsRetrieveApiArg
+    serviceDeskLabelsOptionsRetrieve: build.query<
+      ServiceDeskLabelsOptionsRetrieveApiResponse,
+      ServiceDeskLabelsOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/labels/options`,
+        url: `/api/service-desk/labels/options`,
         params: {
           include_ids: queryArg.includeIds,
           q: queryArg.q,
         },
       }),
     }),
-    supportPeopleOptionsRetrieve: build.query<
-      SupportPeopleOptionsRetrieveApiResponse,
-      SupportPeopleOptionsRetrieveApiArg
+    serviceDeskPeopleOptionsRetrieve: build.query<
+      ServiceDeskPeopleOptionsRetrieveApiResponse,
+      ServiceDeskPeopleOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/people/options`,
+        url: `/api/service-desk/people/options`,
         params: {
           include_ids: queryArg.includeIds,
           is_assignee: queryArg.isAssignee,
@@ -5679,93 +5679,93 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportPrioritiesRetrieve: build.query<
-      SupportPrioritiesRetrieveApiResponse,
-      SupportPrioritiesRetrieveApiArg
+    serviceDeskPrioritiesRetrieve: build.query<
+      ServiceDeskPrioritiesRetrieveApiResponse,
+      ServiceDeskPrioritiesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/priorities` }),
+      query: () => ({ url: `/api/service-desk/priorities` }),
     }),
-    supportPrioritiesCreate: build.mutation<
-      SupportPrioritiesCreateApiResponse,
-      SupportPrioritiesCreateApiArg
+    serviceDeskPrioritiesCreate: build.mutation<
+      ServiceDeskPrioritiesCreateApiResponse,
+      ServiceDeskPrioritiesCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/priorities`,
+        url: `/api/service-desk/priorities`,
         method: "POST",
         body: queryArg.adminPriorityCreate,
       }),
     }),
-    supportPrioritiesPartialUpdateByPriorityId: build.mutation<
-      SupportPrioritiesPartialUpdateByPriorityIdApiResponse,
-      SupportPrioritiesPartialUpdateByPriorityIdApiArg
+    serviceDeskPrioritiesPartialUpdateByPriorityId: build.mutation<
+      ServiceDeskPrioritiesPartialUpdateByPriorityIdApiResponse,
+      ServiceDeskPrioritiesPartialUpdateByPriorityIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/priorities/${queryArg.priorityId}`,
+        url: `/api/service-desk/priorities/${queryArg.priorityId}`,
         method: "PATCH",
         body: queryArg.patchedAdminPriorityUpdate,
       }),
     }),
-    supportPrioritiesDestroyByPriorityId: build.mutation<
-      SupportPrioritiesDestroyByPriorityIdApiResponse,
-      SupportPrioritiesDestroyByPriorityIdApiArg
+    serviceDeskPrioritiesDestroyByPriorityId: build.mutation<
+      ServiceDeskPrioritiesDestroyByPriorityIdApiResponse,
+      ServiceDeskPrioritiesDestroyByPriorityIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/priorities/${queryArg.priorityId}`,
+        url: `/api/service-desk/priorities/${queryArg.priorityId}`,
         method: "DELETE",
       }),
     }),
-    supportPrioritiesOptionsRetrieve: build.query<
-      SupportPrioritiesOptionsRetrieveApiResponse,
-      SupportPrioritiesOptionsRetrieveApiArg
+    serviceDeskPrioritiesOptionsRetrieve: build.query<
+      ServiceDeskPrioritiesOptionsRetrieveApiResponse,
+      ServiceDeskPrioritiesOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/priorities/options`,
+        url: `/api/service-desk/priorities/options`,
         params: {
           include_ids: queryArg.includeIds,
           q: queryArg.q,
         },
       }),
     }),
-    supportResourcesTicketsRetrieveByResourceTypeResourceId: build.query<
-      SupportResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse,
-      SupportResourcesTicketsRetrieveByResourceTypeResourceIdApiArg
+    serviceDeskResourcesTicketsRetrieveByResourceTypeResourceId: build.query<
+      ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse,
+      ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/resources/${queryArg.resourceType}/${queryArg.resourceId}/tickets`,
+        url: `/api/service-desk/resources/${queryArg.resourceType}/${queryArg.resourceId}/tickets`,
       }),
     }),
-    supportStatusesRetrieve: build.query<
-      SupportStatusesRetrieveApiResponse,
-      SupportStatusesRetrieveApiArg
+    serviceDeskStatusesRetrieve: build.query<
+      ServiceDeskStatusesRetrieveApiResponse,
+      ServiceDeskStatusesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/statuses` }),
+      query: () => ({ url: `/api/service-desk/statuses` }),
     }),
-    supportStatusesCreate: build.mutation<
-      SupportStatusesCreateApiResponse,
-      SupportStatusesCreateApiArg
+    serviceDeskStatusesCreate: build.mutation<
+      ServiceDeskStatusesCreateApiResponse,
+      ServiceDeskStatusesCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/statuses`,
+        url: `/api/service-desk/statuses`,
         method: "POST",
         body: queryArg.adminStatusCreate,
       }),
     }),
-    supportStatusesPartialUpdateByStatusId: build.mutation<
-      SupportStatusesPartialUpdateByStatusIdApiResponse,
-      SupportStatusesPartialUpdateByStatusIdApiArg
+    serviceDeskStatusesPartialUpdateByStatusId: build.mutation<
+      ServiceDeskStatusesPartialUpdateByStatusIdApiResponse,
+      ServiceDeskStatusesPartialUpdateByStatusIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/statuses/${queryArg.statusId}`,
+        url: `/api/service-desk/statuses/${queryArg.statusId}`,
         method: "PATCH",
         body: queryArg.patchedAdminStatusUpdate,
       }),
     }),
-    supportStatusesOptionsRetrieve: build.query<
-      SupportStatusesOptionsRetrieveApiResponse,
-      SupportStatusesOptionsRetrieveApiArg
+    serviceDeskStatusesOptionsRetrieve: build.query<
+      ServiceDeskStatusesOptionsRetrieveApiResponse,
+      ServiceDeskStatusesOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/statuses/options`,
+        url: `/api/service-desk/statuses/options`,
         params: {
           include_ids: queryArg.includeIds,
           q: queryArg.q,
@@ -5773,59 +5773,59 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportTeamsRetrieve: build.query<
-      SupportTeamsRetrieveApiResponse,
-      SupportTeamsRetrieveApiArg
+    serviceDeskTeamsRetrieve: build.query<
+      ServiceDeskTeamsRetrieveApiResponse,
+      ServiceDeskTeamsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/support/teams` }),
+      query: () => ({ url: `/api/service-desk/teams` }),
     }),
-    supportTeamsCreate: build.mutation<
-      SupportTeamsCreateApiResponse,
-      SupportTeamsCreateApiArg
+    serviceDeskTeamsCreate: build.mutation<
+      ServiceDeskTeamsCreateApiResponse,
+      ServiceDeskTeamsCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/teams`,
+        url: `/api/service-desk/teams`,
         method: "POST",
         body: queryArg.adminTeamCreate,
       }),
     }),
-    supportTeamsPartialUpdateByTeamId: build.mutation<
-      SupportTeamsPartialUpdateByTeamIdApiResponse,
-      SupportTeamsPartialUpdateByTeamIdApiArg
+    serviceDeskTeamsPartialUpdateByTeamId: build.mutation<
+      ServiceDeskTeamsPartialUpdateByTeamIdApiResponse,
+      ServiceDeskTeamsPartialUpdateByTeamIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/teams/${queryArg.teamId}`,
+        url: `/api/service-desk/teams/${queryArg.teamId}`,
         method: "PATCH",
         body: queryArg.patchedAdminTeamUpdate,
       }),
     }),
-    supportTeamsDestroyByTeamId: build.mutation<
-      SupportTeamsDestroyByTeamIdApiResponse,
-      SupportTeamsDestroyByTeamIdApiArg
+    serviceDeskTeamsDestroyByTeamId: build.mutation<
+      ServiceDeskTeamsDestroyByTeamIdApiResponse,
+      ServiceDeskTeamsDestroyByTeamIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/teams/${queryArg.teamId}`,
+        url: `/api/service-desk/teams/${queryArg.teamId}`,
         method: "DELETE",
       }),
     }),
-    supportTeamsOptionsRetrieve: build.query<
-      SupportTeamsOptionsRetrieveApiResponse,
-      SupportTeamsOptionsRetrieveApiArg
+    serviceDeskTeamsOptionsRetrieve: build.query<
+      ServiceDeskTeamsOptionsRetrieveApiResponse,
+      ServiceDeskTeamsOptionsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/teams/options`,
+        url: `/api/service-desk/teams/options`,
         params: {
           include_ids: queryArg.includeIds,
           q: queryArg.q,
         },
       }),
     }),
-    supportTicketsRetrieve: build.query<
-      SupportTicketsRetrieveApiResponse,
-      SupportTicketsRetrieveApiArg
+    serviceDeskTicketsRetrieve: build.query<
+      ServiceDeskTicketsRetrieveApiResponse,
+      ServiceDeskTicketsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets`,
+        url: `/api/service-desk/tickets`,
         params: {
           assignee_id: queryArg.assigneeId,
           category_id: queryArg.categoryId,
@@ -5863,209 +5863,211 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportTicketsCreate: build.mutation<
-      SupportTicketsCreateApiResponse,
-      SupportTicketsCreateApiArg
+    serviceDeskTicketsCreate: build.mutation<
+      ServiceDeskTicketsCreateApiResponse,
+      ServiceDeskTicketsCreateApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets`,
+        url: `/api/service-desk/tickets`,
         method: "POST",
         body: queryArg.ticketCreateRequest,
       }),
     }),
-    supportTicketsRetrieveByKey: build.query<
-      SupportTicketsRetrieveByKeyApiResponse,
-      SupportTicketsRetrieveByKeyApiArg
-    >({
-      query: (queryArg) => ({ url: `/api/support/tickets/${queryArg.key}` }),
-    }),
-    supportTicketsPartialUpdateByKey: build.mutation<
-      SupportTicketsPartialUpdateByKeyApiResponse,
-      SupportTicketsPartialUpdateByKeyApiArg
+    serviceDeskTicketsRetrieveByKey: build.query<
+      ServiceDeskTicketsRetrieveByKeyApiResponse,
+      ServiceDeskTicketsRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}`,
+        url: `/api/service-desk/tickets/${queryArg.key}`,
+      }),
+    }),
+    serviceDeskTicketsPartialUpdateByKey: build.mutation<
+      ServiceDeskTicketsPartialUpdateByKeyApiResponse,
+      ServiceDeskTicketsPartialUpdateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}`,
         method: "PATCH",
         body: queryArg.patchedTicketUpdateRequest,
       }),
     }),
-    supportTicketsActionsAssignCreateByKey: build.mutation<
-      SupportTicketsActionsAssignCreateByKeyApiResponse,
-      SupportTicketsActionsAssignCreateByKeyApiArg
+    serviceDeskTicketsActionsAssignCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsAssignCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsAssignCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/actions/assign`,
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/assign`,
         method: "POST",
         body: queryArg.ticketAssignRequest,
       }),
     }),
-    supportTicketsActionsSubmitCsatCreateByKey: build.mutation<
-      SupportTicketsActionsSubmitCsatCreateByKeyApiResponse,
-      SupportTicketsActionsSubmitCsatCreateByKeyApiArg
+    serviceDeskTicketsActionsSubmitCsatCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/actions/submit-csat`,
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/submit-csat`,
         method: "POST",
         body: queryArg.csatRequest,
       }),
     }),
-    supportTicketsActionsTransitionCreateByKey: build.mutation<
-      SupportTicketsActionsTransitionCreateByKeyApiResponse,
-      SupportTicketsActionsTransitionCreateByKeyApiArg
+    serviceDeskTicketsActionsTransitionCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsTransitionCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsTransitionCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/actions/transition`,
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/transition`,
         method: "POST",
         body: queryArg.ticketTransitionRequest,
       }),
     }),
-    supportTicketsActivityRetrieveByKey: build.query<
-      SupportTicketsActivityRetrieveByKeyApiResponse,
-      SupportTicketsActivityRetrieveByKeyApiArg
+    serviceDeskTicketsActivityRetrieveByKey: build.query<
+      ServiceDeskTicketsActivityRetrieveByKeyApiResponse,
+      ServiceDeskTicketsActivityRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/activity`,
+        url: `/api/service-desk/tickets/${queryArg.key}/activity`,
       }),
     }),
-    supportTicketsAttachmentsCreateByKey: build.mutation<
-      SupportTicketsAttachmentsCreateByKeyApiResponse,
-      SupportTicketsAttachmentsCreateByKeyApiArg
+    serviceDeskTicketsAttachmentsCreateByKey: build.mutation<
+      ServiceDeskTicketsAttachmentsCreateByKeyApiResponse,
+      ServiceDeskTicketsAttachmentsCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/attachments`,
+        url: `/api/service-desk/tickets/${queryArg.key}/attachments`,
         method: "POST",
         body: queryArg.attachmentUploadRequest,
       }),
     }),
-    supportTicketsAttachmentsDestroyByKeyAttachmentId: build.mutation<
-      SupportTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse,
-      SupportTicketsAttachmentsDestroyByKeyAttachmentIdApiArg
+    serviceDeskTicketsAttachmentsDestroyByKeyAttachmentId: build.mutation<
+      ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse,
+      ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/attachments/${queryArg.attachmentId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/attachments/${queryArg.attachmentId}`,
         method: "DELETE",
       }),
     }),
-    supportTicketsCommentsRetrieveByKey: build.query<
-      SupportTicketsCommentsRetrieveByKeyApiResponse,
-      SupportTicketsCommentsRetrieveByKeyApiArg
+    serviceDeskTicketsCommentsRetrieveByKey: build.query<
+      ServiceDeskTicketsCommentsRetrieveByKeyApiResponse,
+      ServiceDeskTicketsCommentsRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/comments`,
+        url: `/api/service-desk/tickets/${queryArg.key}/comments`,
       }),
     }),
-    supportTicketsCommentsCreateByKey: build.mutation<
-      SupportTicketsCommentsCreateByKeyApiResponse,
-      SupportTicketsCommentsCreateByKeyApiArg
+    serviceDeskTicketsCommentsCreateByKey: build.mutation<
+      ServiceDeskTicketsCommentsCreateByKeyApiResponse,
+      ServiceDeskTicketsCommentsCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/comments`,
+        url: `/api/service-desk/tickets/${queryArg.key}/comments`,
         method: "POST",
         body: queryArg.commentCreateRequest,
       }),
     }),
-    supportTicketsCommentsPartialUpdateByKeyCommentId: build.mutation<
-      SupportTicketsCommentsPartialUpdateByKeyCommentIdApiResponse,
-      SupportTicketsCommentsPartialUpdateByKeyCommentIdApiArg
+    serviceDeskTicketsCommentsPartialUpdateByKeyCommentId: build.mutation<
+      ServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdApiResponse,
+      ServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/comments/${queryArg.commentId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/comments/${queryArg.commentId}`,
         method: "PATCH",
         body: queryArg.patchedCommentUpdateRequest,
       }),
     }),
-    supportTicketsCommentsDestroyByKeyCommentId: build.mutation<
-      SupportTicketsCommentsDestroyByKeyCommentIdApiResponse,
-      SupportTicketsCommentsDestroyByKeyCommentIdApiArg
+    serviceDeskTicketsCommentsDestroyByKeyCommentId: build.mutation<
+      ServiceDeskTicketsCommentsDestroyByKeyCommentIdApiResponse,
+      ServiceDeskTicketsCommentsDestroyByKeyCommentIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/comments/${queryArg.commentId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/comments/${queryArg.commentId}`,
         method: "DELETE",
       }),
     }),
-    supportTicketsLinksRetrieveByKey: build.query<
-      SupportTicketsLinksRetrieveByKeyApiResponse,
-      SupportTicketsLinksRetrieveByKeyApiArg
+    serviceDeskTicketsLinksRetrieveByKey: build.query<
+      ServiceDeskTicketsLinksRetrieveByKeyApiResponse,
+      ServiceDeskTicketsLinksRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/links`,
+        url: `/api/service-desk/tickets/${queryArg.key}/links`,
       }),
     }),
-    supportTicketsLinksCreateByKey: build.mutation<
-      SupportTicketsLinksCreateByKeyApiResponse,
-      SupportTicketsLinksCreateByKeyApiArg
+    serviceDeskTicketsLinksCreateByKey: build.mutation<
+      ServiceDeskTicketsLinksCreateByKeyApiResponse,
+      ServiceDeskTicketsLinksCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/links`,
+        url: `/api/service-desk/tickets/${queryArg.key}/links`,
         method: "POST",
         body: queryArg.ticketLinkRequest,
       }),
     }),
-    supportTicketsLinksDestroyByKeyLinkId: build.mutation<
-      SupportTicketsLinksDestroyByKeyLinkIdApiResponse,
-      SupportTicketsLinksDestroyByKeyLinkIdApiArg
+    serviceDeskTicketsLinksDestroyByKeyLinkId: build.mutation<
+      ServiceDeskTicketsLinksDestroyByKeyLinkIdApiResponse,
+      ServiceDeskTicketsLinksDestroyByKeyLinkIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/links/${queryArg.linkId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/links/${queryArg.linkId}`,
         method: "DELETE",
       }),
     }),
-    supportTicketsResourcesCreateByKey: build.mutation<
-      SupportTicketsResourcesCreateByKeyApiResponse,
-      SupportTicketsResourcesCreateByKeyApiArg
+    serviceDeskTicketsResourcesCreateByKey: build.mutation<
+      ServiceDeskTicketsResourcesCreateByKeyApiResponse,
+      ServiceDeskTicketsResourcesCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/resources`,
+        url: `/api/service-desk/tickets/${queryArg.key}/resources`,
         method: "POST",
         body: queryArg.linkResourceRequest,
       }),
     }),
-    supportTicketsResourcesDestroyByKey: build.mutation<
-      SupportTicketsResourcesDestroyByKeyApiResponse,
-      SupportTicketsResourcesDestroyByKeyApiArg
+    serviceDeskTicketsResourcesDestroyByKey: build.mutation<
+      ServiceDeskTicketsResourcesDestroyByKeyApiResponse,
+      ServiceDeskTicketsResourcesDestroyByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/resources`,
+        url: `/api/service-desk/tickets/${queryArg.key}/resources`,
         method: "DELETE",
       }),
     }),
-    supportTicketsWatchersCreateByKey: build.mutation<
-      SupportTicketsWatchersCreateByKeyApiResponse,
-      SupportTicketsWatchersCreateByKeyApiArg
+    serviceDeskTicketsWatchersCreateByKey: build.mutation<
+      ServiceDeskTicketsWatchersCreateByKeyApiResponse,
+      ServiceDeskTicketsWatchersCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/watchers`,
+        url: `/api/service-desk/tickets/${queryArg.key}/watchers`,
         method: "POST",
         body: queryArg.watcherRequest,
       }),
     }),
-    supportTicketsWatchersDestroyByKey: build.mutation<
-      SupportTicketsWatchersDestroyByKeyApiResponse,
-      SupportTicketsWatchersDestroyByKeyApiArg
+    serviceDeskTicketsWatchersDestroyByKey: build.mutation<
+      ServiceDeskTicketsWatchersDestroyByKeyApiResponse,
+      ServiceDeskTicketsWatchersDestroyByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/watchers`,
+        url: `/api/service-desk/tickets/${queryArg.key}/watchers`,
         method: "DELETE",
       }),
     }),
-    supportTicketsWorkLogsRetrieveByKey: build.query<
-      SupportTicketsWorkLogsRetrieveByKeyApiResponse,
-      SupportTicketsWorkLogsRetrieveByKeyApiArg
+    serviceDeskTicketsWorkLogsRetrieveByKey: build.query<
+      ServiceDeskTicketsWorkLogsRetrieveByKeyApiResponse,
+      ServiceDeskTicketsWorkLogsRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/work-logs`,
+        url: `/api/service-desk/tickets/${queryArg.key}/work-logs`,
         params: {
           page: queryArg.page,
           page_size: queryArg.pageSize,
         },
       }),
     }),
-    supportTicketsWorkLogsCreateByKey: build.mutation<
-      SupportTicketsWorkLogsCreateByKeyApiResponse,
-      SupportTicketsWorkLogsCreateByKeyApiArg
+    serviceDeskTicketsWorkLogsCreateByKey: build.mutation<
+      ServiceDeskTicketsWorkLogsCreateByKeyApiResponse,
+      ServiceDeskTicketsWorkLogsCreateByKeyApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/work-logs`,
+        url: `/api/service-desk/tickets/${queryArg.key}/work-logs`,
         method: "POST",
         body: queryArg.workLogRequest,
         headers: {
@@ -6073,20 +6075,20 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportTicketsWorkLogsRetrieveByKeyWorkLogId: build.query<
-      SupportTicketsWorkLogsRetrieveByKeyWorkLogIdApiResponse,
-      SupportTicketsWorkLogsRetrieveByKeyWorkLogIdApiArg
+    serviceDeskTicketsWorkLogsRetrieveByKeyWorkLogId: build.query<
+      ServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdApiResponse,
+      ServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
       }),
     }),
-    supportTicketsWorkLogsPartialUpdateByKeyWorkLogId: build.mutation<
-      SupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiResponse,
-      SupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiArg
+    serviceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogId: build.mutation<
+      ServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiResponse,
+      ServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
         method: "PATCH",
         body: queryArg.patchedWorkLogRequest,
         headers: {
@@ -6094,35 +6096,35 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportTicketsWorkLogsDestroyByKeyWorkLogId: build.mutation<
-      SupportTicketsWorkLogsDestroyByKeyWorkLogIdApiResponse,
-      SupportTicketsWorkLogsDestroyByKeyWorkLogIdApiArg
+    serviceDeskTicketsWorkLogsDestroyByKeyWorkLogId: build.mutation<
+      ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiResponse,
+      ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
+        url: `/api/service-desk/tickets/${queryArg.key}/work-logs/${queryArg.workLogId}`,
         method: "DELETE",
         headers: {
           "If-Match": queryArg["If-Match"],
         },
       }),
     }),
-    supportTicketsStatsRetrieve: build.query<
-      SupportTicketsStatsRetrieveApiResponse,
-      SupportTicketsStatsRetrieveApiArg
+    serviceDeskTicketsStatsRetrieve: build.query<
+      ServiceDeskTicketsStatsRetrieveApiResponse,
+      ServiceDeskTicketsStatsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/tickets/stats`,
+        url: `/api/service-desk/tickets/stats`,
         params: {
           days: queryArg.days,
         },
       }),
     }),
-    supportWorkLogsRetrieve: build.query<
-      SupportWorkLogsRetrieveApiResponse,
-      SupportWorkLogsRetrieveApiArg
+    serviceDeskWorkLogsRetrieve: build.query<
+      ServiceDeskWorkLogsRetrieveApiResponse,
+      ServiceDeskWorkLogsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/work-logs`,
+        url: `/api/service-desk/work-logs`,
         params: {
           author_id: queryArg.authorId,
           page: queryArg.page,
@@ -6135,12 +6137,12 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportWorkLogsContributorsRetrieve: build.query<
-      SupportWorkLogsContributorsRetrieveApiResponse,
-      SupportWorkLogsContributorsRetrieveApiArg
+    serviceDeskWorkLogsContributorsRetrieve: build.query<
+      ServiceDeskWorkLogsContributorsRetrieveApiResponse,
+      ServiceDeskWorkLogsContributorsRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/work-logs/contributors`,
+        url: `/api/service-desk/work-logs/contributors`,
         params: {
           author_id: queryArg.authorId,
           page: queryArg.page,
@@ -6153,12 +6155,12 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    supportWorkLogsSummaryRetrieve: build.query<
-      SupportWorkLogsSummaryRetrieveApiResponse,
-      SupportWorkLogsSummaryRetrieveApiArg
+    serviceDeskWorkLogsSummaryRetrieve: build.query<
+      ServiceDeskWorkLogsSummaryRetrieveApiResponse,
+      ServiceDeskWorkLogsSummaryRetrieveApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/support/work-logs/summary`,
+        url: `/api/service-desk/work-logs/summary`,
         params: {
           author_id: queryArg.authorId,
           scope: queryArg.scope,
@@ -10054,168 +10056,171 @@ export type SendOtpCreateApiResponse =
 export type SendOtpCreateApiArg = {
   sendOtp: SendOtp;
 };
-export type SupportAdminCannedResponsesRetrieveApiResponse =
+export type ServiceDeskAdminCannedResponsesRetrieveApiResponse =
   /** status 200  */ AdminCannedResponseListSerializersCannedResponseListResponseRead;
-export type SupportAdminCannedResponsesRetrieveApiArg = void;
-export type SupportAdminCannedResponsesCreateApiResponse =
+export type ServiceDeskAdminCannedResponsesRetrieveApiArg = void;
+export type ServiceDeskAdminCannedResponsesCreateApiResponse =
   /** status 201  */ AdminCannedResponseCreateSerializersCannedResponseDetailResponseRead;
-export type SupportAdminCannedResponsesCreateApiArg = {
+export type ServiceDeskAdminCannedResponsesCreateApiArg = {
   adminCannedResponseCreate: AdminCannedResponseCreate;
 };
-export type SupportAdminCannedResponsesPartialUpdateByResponseIdApiResponse =
+export type ServiceDeskAdminCannedResponsesPartialUpdateByResponseIdApiResponse =
   /** status 200  */ AdminCannedResponseUpdateSerializersCannedResponseDetailResponseRead;
-export type SupportAdminCannedResponsesPartialUpdateByResponseIdApiArg = {
+export type ServiceDeskAdminCannedResponsesPartialUpdateByResponseIdApiArg = {
   responseId: number;
   patchedAdminCannedResponseUpdate: PatchedAdminCannedResponseUpdate;
 };
-export type SupportAdminCannedResponsesDestroyByResponseIdApiResponse = unknown;
-export type SupportAdminCannedResponsesDestroyByResponseIdApiArg = {
+export type ServiceDeskAdminCannedResponsesDestroyByResponseIdApiResponse =
+  unknown;
+export type ServiceDeskAdminCannedResponsesDestroyByResponseIdApiArg = {
   responseId: number;
 };
-export type SupportAdminSettingsRetrieveApiResponse =
-  /** status 200  */ AdminSettingsDetailSerializersSupportSettingsDetailResponseRead;
-export type SupportAdminSettingsRetrieveApiArg = void;
-export type SupportAdminSettingsPartialUpdateApiResponse =
-  /** status 200  */ AdminSettingsUpdateSerializersSupportSettingsDetailResponseRead;
-export type SupportAdminSettingsPartialUpdateApiArg = {
+export type ServiceDeskAdminSettingsRetrieveApiResponse =
+  /** status 200  */ AdminSettingsDetailSerializersServiceDeskSettingsDetailResponseRead;
+export type ServiceDeskAdminSettingsRetrieveApiArg = void;
+export type ServiceDeskAdminSettingsPartialUpdateApiResponse =
+  /** status 200  */ AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponseRead;
+export type ServiceDeskAdminSettingsPartialUpdateApiArg = {
   patchedAdminSettingsUpdate: PatchedAdminSettingsUpdate;
 };
-export type SupportAdminTransitionsRetrieveApiResponse =
+export type ServiceDeskAdminTransitionsRetrieveApiResponse =
   /** status 200  */ AdminTransitionListSerializersStatusTransitionListResponseRead;
-export type SupportAdminTransitionsRetrieveApiArg = void;
-export type SupportAdminTransitionsCreateApiResponse =
+export type ServiceDeskAdminTransitionsRetrieveApiArg = void;
+export type ServiceDeskAdminTransitionsCreateApiResponse =
   /** status 201  */ AdminTransitionCreateSerializersStatusTransitionDetailResponseRead;
-export type SupportAdminTransitionsCreateApiArg = {
+export type ServiceDeskAdminTransitionsCreateApiArg = {
   adminTransitionCreate: AdminTransitionCreate;
 };
-export type SupportAdminTransitionsPartialUpdateByTransitionIdApiResponse =
+export type ServiceDeskAdminTransitionsPartialUpdateByTransitionIdApiResponse =
   /** status 200  */ AdminTransitionUpdateSerializersStatusTransitionDetailResponseRead;
-export type SupportAdminTransitionsPartialUpdateByTransitionIdApiArg = {
+export type ServiceDeskAdminTransitionsPartialUpdateByTransitionIdApiArg = {
   transitionId: number;
   patchedAdminTransitionUpdate: PatchedAdminTransitionUpdate;
 };
-export type SupportAdminTransitionsDestroyByTransitionIdApiResponse = unknown;
-export type SupportAdminTransitionsDestroyByTransitionIdApiArg = {
+export type ServiceDeskAdminTransitionsDestroyByTransitionIdApiResponse =
+  unknown;
+export type ServiceDeskAdminTransitionsDestroyByTransitionIdApiArg = {
   transitionId: number;
 };
-export type SupportAttachmentsDownloadRetrieveByAttachmentIdApiResponse =
+export type ServiceDeskAttachmentsDownloadRetrieveByAttachmentIdApiResponse =
   /** status 200 Clean attachment binary (stored content type) */ Blob;
-export type SupportAttachmentsDownloadRetrieveByAttachmentIdApiArg = {
+export type ServiceDeskAttachmentsDownloadRetrieveByAttachmentIdApiArg = {
   attachmentId: number;
 };
-export type SupportCannedResponsesRetrieveApiResponse =
+export type ServiceDeskCannedResponsesRetrieveApiResponse =
   /** status 200  */ CannedResponseListSerializersCannedResponseListResponseRead;
-export type SupportCannedResponsesRetrieveApiArg = void;
-export type SupportCategoriesRetrieveApiResponse =
+export type ServiceDeskCannedResponsesRetrieveApiArg = void;
+export type ServiceDeskCategoriesRetrieveApiResponse =
   /** status 200  */ AdminCategoryListSerializersCategoryListResponseRead;
-export type SupportCategoriesRetrieveApiArg = void;
-export type SupportCategoriesCreateApiResponse =
+export type ServiceDeskCategoriesRetrieveApiArg = void;
+export type ServiceDeskCategoriesCreateApiResponse =
   /** status 201  */ AdminCategoryCreateSerializersCategoryDetailResponseRead;
-export type SupportCategoriesCreateApiArg = {
+export type ServiceDeskCategoriesCreateApiArg = {
   adminCategoryCreate: AdminCategoryCreate;
 };
-export type SupportCategoriesPartialUpdateByCategoryIdApiResponse =
+export type ServiceDeskCategoriesPartialUpdateByCategoryIdApiResponse =
   /** status 200  */ AdminCategoryUpdateSerializersCategoryDetailResponseRead;
-export type SupportCategoriesPartialUpdateByCategoryIdApiArg = {
+export type ServiceDeskCategoriesPartialUpdateByCategoryIdApiArg = {
   categoryId: number;
   patchedAdminCategoryUpdate: PatchedAdminCategoryUpdate;
 };
-export type SupportCategoriesDestroyByCategoryIdApiResponse = unknown;
-export type SupportCategoriesDestroyByCategoryIdApiArg = {
+export type ServiceDeskCategoriesDestroyByCategoryIdApiResponse = unknown;
+export type ServiceDeskCategoriesDestroyByCategoryIdApiArg = {
   categoryId: number;
 };
-export type SupportCategoriesOptionsRetrieveApiResponse =
+export type ServiceDeskCategoriesOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportCategoriesOptionsRetrieveApiArg = {
+export type ServiceDeskCategoriesOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
 };
-export type SupportLabelsRetrieveApiResponse =
+export type ServiceDeskLabelsRetrieveApiResponse =
   /** status 200  */ AdminLabelListSerializersLabelListResponseRead;
-export type SupportLabelsRetrieveApiArg = void;
-export type SupportLabelsCreateApiResponse =
+export type ServiceDeskLabelsRetrieveApiArg = void;
+export type ServiceDeskLabelsCreateApiResponse =
   /** status 201  */ AdminLabelCreateSerializersLabelDetailResponseRead;
-export type SupportLabelsCreateApiArg = {
+export type ServiceDeskLabelsCreateApiArg = {
   adminLabelCreate: AdminLabelCreate;
 };
-export type SupportLabelsPartialUpdateByLabelIdApiResponse =
+export type ServiceDeskLabelsPartialUpdateByLabelIdApiResponse =
   /** status 200  */ AdminLabelUpdateSerializersLabelDetailResponseRead;
-export type SupportLabelsPartialUpdateByLabelIdApiArg = {
+export type ServiceDeskLabelsPartialUpdateByLabelIdApiArg = {
   labelId: number;
   patchedAdminLabelUpdate: PatchedAdminLabelUpdate;
 };
-export type SupportLabelsDestroyByLabelIdApiResponse = unknown;
-export type SupportLabelsDestroyByLabelIdApiArg = {
+export type ServiceDeskLabelsDestroyByLabelIdApiResponse = unknown;
+export type ServiceDeskLabelsDestroyByLabelIdApiArg = {
   labelId: number;
 };
-export type SupportLabelsOptionsRetrieveApiResponse =
+export type ServiceDeskLabelsOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportLabelsOptionsRetrieveApiArg = {
+export type ServiceDeskLabelsOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
 };
-export type SupportPeopleOptionsRetrieveApiResponse =
+export type ServiceDeskPeopleOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportPeopleOptionsRetrieveApiArg = {
+export type ServiceDeskPeopleOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   isAssignee?: boolean;
   /** Search text (1 to 100 characters). */
   q?: string;
 };
-export type SupportPrioritiesRetrieveApiResponse =
+export type ServiceDeskPrioritiesRetrieveApiResponse =
   /** status 200  */ AdminPriorityListSerializersPriorityListResponseRead;
-export type SupportPrioritiesRetrieveApiArg = void;
-export type SupportPrioritiesCreateApiResponse =
+export type ServiceDeskPrioritiesRetrieveApiArg = void;
+export type ServiceDeskPrioritiesCreateApiResponse =
   /** status 201  */ AdminPriorityCreateSerializersPriorityDetailResponseRead;
-export type SupportPrioritiesCreateApiArg = {
+export type ServiceDeskPrioritiesCreateApiArg = {
   adminPriorityCreate: AdminPriorityCreate;
 };
-export type SupportPrioritiesPartialUpdateByPriorityIdApiResponse =
+export type ServiceDeskPrioritiesPartialUpdateByPriorityIdApiResponse =
   /** status 200  */ AdminPriorityUpdateSerializersPriorityDetailResponseRead;
-export type SupportPrioritiesPartialUpdateByPriorityIdApiArg = {
+export type ServiceDeskPrioritiesPartialUpdateByPriorityIdApiArg = {
   priorityId: number;
   patchedAdminPriorityUpdate: PatchedAdminPriorityUpdate;
 };
-export type SupportPrioritiesDestroyByPriorityIdApiResponse = unknown;
-export type SupportPrioritiesDestroyByPriorityIdApiArg = {
+export type ServiceDeskPrioritiesDestroyByPriorityIdApiResponse = unknown;
+export type ServiceDeskPrioritiesDestroyByPriorityIdApiArg = {
   priorityId: number;
 };
-export type SupportPrioritiesOptionsRetrieveApiResponse =
+export type ServiceDeskPrioritiesOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportPrioritiesOptionsRetrieveApiArg = {
+export type ServiceDeskPrioritiesOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
 };
-export type SupportResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse =
+export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse =
   /** status 200  */ ResourceTicketSummarySerializersResourceTicketSummaryDetailResponseRead;
-export type SupportResourcesTicketsRetrieveByResourceTypeResourceIdApiArg = {
-  resourceId: string;
-  resourceType: string;
-};
-export type SupportStatusesRetrieveApiResponse =
+export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg =
+  {
+    resourceId: string;
+    resourceType: string;
+  };
+export type ServiceDeskStatusesRetrieveApiResponse =
   /** status 200  */ AdminStatusListSerializersStatusListResponseRead;
-export type SupportStatusesRetrieveApiArg = void;
-export type SupportStatusesCreateApiResponse =
+export type ServiceDeskStatusesRetrieveApiArg = void;
+export type ServiceDeskStatusesCreateApiResponse =
   /** status 201  */ AdminStatusCreateSerializersStatusDetailResponseRead;
-export type SupportStatusesCreateApiArg = {
+export type ServiceDeskStatusesCreateApiArg = {
   adminStatusCreate: AdminStatusCreate;
 };
-export type SupportStatusesPartialUpdateByStatusIdApiResponse =
+export type ServiceDeskStatusesPartialUpdateByStatusIdApiResponse =
   /** status 200  */ AdminStatusUpdateSerializersStatusDetailResponseRead;
-export type SupportStatusesPartialUpdateByStatusIdApiArg = {
+export type ServiceDeskStatusesPartialUpdateByStatusIdApiArg = {
   statusId: number;
   patchedAdminStatusUpdate: PatchedAdminStatusUpdate;
 };
-export type SupportStatusesOptionsRetrieveApiResponse =
+export type ServiceDeskStatusesOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportStatusesOptionsRetrieveApiArg = {
+export type ServiceDeskStatusesOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
@@ -10226,35 +10231,35 @@ export type SupportStatusesOptionsRetrieveApiArg = {
    * `done` - Done */
   systemState?: "open" | "active" | "waiting" | "done";
 };
-export type SupportTeamsRetrieveApiResponse =
+export type ServiceDeskTeamsRetrieveApiResponse =
   /** status 200  */ AdminTeamListSerializersTeamListResponseRead;
-export type SupportTeamsRetrieveApiArg = void;
-export type SupportTeamsCreateApiResponse =
+export type ServiceDeskTeamsRetrieveApiArg = void;
+export type ServiceDeskTeamsCreateApiResponse =
   /** status 201  */ AdminTeamCreateSerializersTeamDetailResponseRead;
-export type SupportTeamsCreateApiArg = {
+export type ServiceDeskTeamsCreateApiArg = {
   adminTeamCreate: AdminTeamCreate;
 };
-export type SupportTeamsPartialUpdateByTeamIdApiResponse =
+export type ServiceDeskTeamsPartialUpdateByTeamIdApiResponse =
   /** status 200  */ AdminTeamUpdateSerializersTeamDetailResponseRead;
-export type SupportTeamsPartialUpdateByTeamIdApiArg = {
+export type ServiceDeskTeamsPartialUpdateByTeamIdApiArg = {
   teamId: number;
   patchedAdminTeamUpdate: PatchedAdminTeamUpdate;
 };
-export type SupportTeamsDestroyByTeamIdApiResponse = unknown;
-export type SupportTeamsDestroyByTeamIdApiArg = {
+export type ServiceDeskTeamsDestroyByTeamIdApiResponse = unknown;
+export type ServiceDeskTeamsDestroyByTeamIdApiArg = {
   teamId: number;
 };
-export type SupportTeamsOptionsRetrieveApiResponse =
+export type ServiceDeskTeamsOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
-export type SupportTeamsOptionsRetrieveApiArg = {
+export type ServiceDeskTeamsOptionsRetrieveApiArg = {
   /** Comma-separated positive integers (at most 50) of retired rows to include. */
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
 };
-export type SupportTicketsRetrieveApiResponse =
+export type ServiceDeskTicketsRetrieveApiResponse =
   /** status 200  */ TicketListSerializersTicketListPaginatedResponseRead;
-export type SupportTicketsRetrieveApiArg = {
+export type ServiceDeskTicketsRetrieveApiArg = {
   assigneeId?: number;
   categoryId?: number;
   createdAfter?: string;
@@ -10289,161 +10294,163 @@ export type SupportTicketsRetrieveApiArg = {
   urgency?: string;
   watcherId?: number;
 };
-export type SupportTicketsCreateApiResponse =
+export type ServiceDeskTicketsCreateApiResponse =
   /** status 201  */ TicketCreateSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsCreateApiArg = {
+export type ServiceDeskTicketsCreateApiArg = {
   ticketCreateRequest: TicketCreateRequest;
 };
-export type SupportTicketsRetrieveByKeyApiResponse =
+export type ServiceDeskTicketsRetrieveByKeyApiResponse =
   /** status 200  */ TicketDetailSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsRetrieveByKeyApiArg = {
+export type ServiceDeskTicketsRetrieveByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsPartialUpdateByKeyApiResponse =
+export type ServiceDeskTicketsPartialUpdateByKeyApiResponse =
   /** status 200  */ TicketUpdateSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsPartialUpdateByKeyApiArg = {
+export type ServiceDeskTicketsPartialUpdateByKeyApiArg = {
   key: string;
   patchedTicketUpdateRequest: PatchedTicketUpdateRequest;
 };
-export type SupportTicketsActionsAssignCreateByKeyApiResponse =
+export type ServiceDeskTicketsActionsAssignCreateByKeyApiResponse =
   /** status 200  */ TicketAssignSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsActionsAssignCreateByKeyApiArg = {
+export type ServiceDeskTicketsActionsAssignCreateByKeyApiArg = {
   key: string;
   ticketAssignRequest: TicketAssignRequest;
 };
-export type SupportTicketsActionsSubmitCsatCreateByKeyApiResponse =
+export type ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiResponse =
   /** status 200  */ TicketCsatSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsActionsSubmitCsatCreateByKeyApiArg = {
+export type ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiArg = {
   key: string;
   csatRequest: CsatRequest;
 };
-export type SupportTicketsActionsTransitionCreateByKeyApiResponse =
+export type ServiceDeskTicketsActionsTransitionCreateByKeyApiResponse =
   /** status 200  */ TicketTransitionSerializersTicketDetailDetailResponseRead;
-export type SupportTicketsActionsTransitionCreateByKeyApiArg = {
+export type ServiceDeskTicketsActionsTransitionCreateByKeyApiArg = {
   key: string;
   ticketTransitionRequest: TicketTransitionRequest;
 };
-export type SupportTicketsActivityRetrieveByKeyApiResponse =
+export type ServiceDeskTicketsActivityRetrieveByKeyApiResponse =
   /** status 200  */ TicketActivityListSerializersTicketActivityListResponseRead;
-export type SupportTicketsActivityRetrieveByKeyApiArg = {
+export type ServiceDeskTicketsActivityRetrieveByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsAttachmentsCreateByKeyApiResponse =
+export type ServiceDeskTicketsAttachmentsCreateByKeyApiResponse =
   /** status 201  */ TicketAttachmentCreateSerializersTicketAttachmentDetailResponseRead;
-export type SupportTicketsAttachmentsCreateByKeyApiArg = {
+export type ServiceDeskTicketsAttachmentsCreateByKeyApiArg = {
   key: string;
   attachmentUploadRequest: AttachmentUploadRequest;
 };
-export type SupportTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse =
+export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse =
   unknown;
-export type SupportTicketsAttachmentsDestroyByKeyAttachmentIdApiArg = {
+export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiArg = {
   attachmentId: number;
   key: string;
 };
-export type SupportTicketsCommentsRetrieveByKeyApiResponse =
+export type ServiceDeskTicketsCommentsRetrieveByKeyApiResponse =
   /** status 200  */ TicketCommentListSerializersTicketCommentListResponseRead;
-export type SupportTicketsCommentsRetrieveByKeyApiArg = {
+export type ServiceDeskTicketsCommentsRetrieveByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsCommentsCreateByKeyApiResponse =
+export type ServiceDeskTicketsCommentsCreateByKeyApiResponse =
   /** status 201  */ TicketCommentCreateSerializersTicketCommentDetailResponseRead;
-export type SupportTicketsCommentsCreateByKeyApiArg = {
+export type ServiceDeskTicketsCommentsCreateByKeyApiArg = {
   key: string;
   commentCreateRequest: CommentCreateRequest;
 };
-export type SupportTicketsCommentsPartialUpdateByKeyCommentIdApiResponse =
+export type ServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdApiResponse =
   /** status 200  */ TicketCommentUpdateSerializersTicketCommentDetailResponseRead;
-export type SupportTicketsCommentsPartialUpdateByKeyCommentIdApiArg = {
+export type ServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdApiArg = {
   commentId: number;
   key: string;
   patchedCommentUpdateRequest: PatchedCommentUpdateRequest;
 };
-export type SupportTicketsCommentsDestroyByKeyCommentIdApiResponse = unknown;
-export type SupportTicketsCommentsDestroyByKeyCommentIdApiArg = {
+export type ServiceDeskTicketsCommentsDestroyByKeyCommentIdApiResponse =
+  unknown;
+export type ServiceDeskTicketsCommentsDestroyByKeyCommentIdApiArg = {
   commentId: number;
   key: string;
 };
-export type SupportTicketsLinksRetrieveByKeyApiResponse =
+export type ServiceDeskTicketsLinksRetrieveByKeyApiResponse =
   /** status 200  */ TicketLinkListSerializersTicketLinkListResponseRead;
-export type SupportTicketsLinksRetrieveByKeyApiArg = {
+export type ServiceDeskTicketsLinksRetrieveByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsLinksCreateByKeyApiResponse =
+export type ServiceDeskTicketsLinksCreateByKeyApiResponse =
   /** status 201  */ TicketLinkCreateSerializersTicketLinkDetailResponseRead;
-export type SupportTicketsLinksCreateByKeyApiArg = {
+export type ServiceDeskTicketsLinksCreateByKeyApiArg = {
   key: string;
   ticketLinkRequest: TicketLinkRequest;
 };
-export type SupportTicketsLinksDestroyByKeyLinkIdApiResponse = unknown;
-export type SupportTicketsLinksDestroyByKeyLinkIdApiArg = {
+export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiResponse = unknown;
+export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiArg = {
   key: string;
   linkId: number;
 };
-export type SupportTicketsResourcesCreateByKeyApiResponse =
+export type ServiceDeskTicketsResourcesCreateByKeyApiResponse =
   /** status 201  */ TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponseRead;
-export type SupportTicketsResourcesCreateByKeyApiArg = {
+export type ServiceDeskTicketsResourcesCreateByKeyApiArg = {
   key: string;
   linkResourceRequest: LinkResourceRequest;
 };
-export type SupportTicketsResourcesDestroyByKeyApiResponse = unknown;
-export type SupportTicketsResourcesDestroyByKeyApiArg = {
+export type ServiceDeskTicketsResourcesDestroyByKeyApiResponse = unknown;
+export type ServiceDeskTicketsResourcesDestroyByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsWatchersCreateByKeyApiResponse =
+export type ServiceDeskTicketsWatchersCreateByKeyApiResponse =
   /** status 201  */ TicketWatcherAddSerializersWatcherDetailResponseRead;
-export type SupportTicketsWatchersCreateByKeyApiArg = {
+export type ServiceDeskTicketsWatchersCreateByKeyApiArg = {
   key: string;
   watcherRequest: WatcherRequest;
 };
-export type SupportTicketsWatchersDestroyByKeyApiResponse = unknown;
-export type SupportTicketsWatchersDestroyByKeyApiArg = {
+export type ServiceDeskTicketsWatchersDestroyByKeyApiResponse = unknown;
+export type ServiceDeskTicketsWatchersDestroyByKeyApiArg = {
   key: string;
 };
-export type SupportTicketsWorkLogsRetrieveByKeyApiResponse =
+export type ServiceDeskTicketsWorkLogsRetrieveByKeyApiResponse =
   /** status 200  */ TicketWorkLogListWorkLogsTicketWorkLogPaginatedResponseRead;
-export type SupportTicketsWorkLogsRetrieveByKeyApiArg = {
+export type ServiceDeskTicketsWorkLogsRetrieveByKeyApiArg = {
   key: string;
   page?: number;
   pageSize?: number;
 };
-export type SupportTicketsWorkLogsCreateByKeyApiResponse =
+export type ServiceDeskTicketsWorkLogsCreateByKeyApiResponse =
   /** status 201  */ TicketWorkLogCreateWorkLogsTicketWorkLogDetailResponseRead;
-export type SupportTicketsWorkLogsCreateByKeyApiArg = {
+export type ServiceDeskTicketsWorkLogsCreateByKeyApiArg = {
   /** UUID replay key valid for 24 hours. */
   "Idempotency-Key": string;
   key: string;
   workLogRequest: WorkLogRequest;
 };
-export type SupportTicketsWorkLogsRetrieveByKeyWorkLogIdApiResponse =
+export type ServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdApiResponse =
   /** status 200  */ TicketWorkLogDetailWorkLogsTicketWorkLogDetailResponseRead;
-export type SupportTicketsWorkLogsRetrieveByKeyWorkLogIdApiArg = {
+export type ServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdApiArg = {
   key: string;
   workLogId: number;
 };
-export type SupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiResponse =
+export type ServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiResponse =
   /** status 200  */ TicketWorkLogUpdateWorkLogsTicketWorkLogDetailResponseRead;
-export type SupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiArg = {
+export type ServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdApiArg = {
   /** Current work log ETag. */
   "If-Match": string;
   key: string;
   workLogId: number;
   patchedWorkLogRequest: PatchedWorkLogRequest;
 };
-export type SupportTicketsWorkLogsDestroyByKeyWorkLogIdApiResponse = unknown;
-export type SupportTicketsWorkLogsDestroyByKeyWorkLogIdApiArg = {
+export type ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiResponse =
+  unknown;
+export type ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiArg = {
   /** Current work log ETag. */
   "If-Match": string;
   key: string;
   workLogId: number;
 };
-export type SupportTicketsStatsRetrieveApiResponse =
-  /** status 200  */ SupportQueueStatsSerializersQueueStatsDetailResponseRead;
-export type SupportTicketsStatsRetrieveApiArg = {
+export type ServiceDeskTicketsStatsRetrieveApiResponse =
+  /** status 200  */ ServiceDeskQueueStatsSerializersQueueStatsDetailResponseRead;
+export type ServiceDeskTicketsStatsRetrieveApiArg = {
   days?: number;
 };
-export type SupportWorkLogsRetrieveApiResponse =
+export type ServiceDeskWorkLogsRetrieveApiResponse =
   /** status 200  */ WorkLogReportListWorkLogsWorkLogReportEntryPaginatedResponseRead;
-export type SupportWorkLogsRetrieveApiArg = {
+export type ServiceDeskWorkLogsRetrieveApiArg = {
   authorId?: number;
   page?: number;
   pageSize?: number;
@@ -10458,9 +10465,9 @@ export type SupportWorkLogsRetrieveApiArg = {
   teamId?: number;
   ticketKey?: string;
 };
-export type SupportWorkLogsContributorsRetrieveApiResponse =
+export type ServiceDeskWorkLogsContributorsRetrieveApiResponse =
   /** status 200  */ WorkLogContributorsWorkLogsWorkLogContributorPaginatedResponseRead;
-export type SupportWorkLogsContributorsRetrieveApiArg = {
+export type ServiceDeskWorkLogsContributorsRetrieveApiArg = {
   authorId?: number;
   page?: number;
   pageSize?: number;
@@ -10475,9 +10482,9 @@ export type SupportWorkLogsContributorsRetrieveApiArg = {
   teamId?: number;
   ticketKey?: string;
 };
-export type SupportWorkLogsSummaryRetrieveApiResponse =
+export type ServiceDeskWorkLogsSummaryRetrieveApiResponse =
   /** status 200  */ WorkLogReportSummaryWorkLogsWorkLogReportSummaryDetailResponseRead;
-export type SupportWorkLogsSummaryRetrieveApiArg = {
+export type ServiceDeskWorkLogsSummaryRetrieveApiArg = {
   authorId?: number;
   /** * `mine` - mine
    * `team` - team
@@ -20082,7 +20089,7 @@ export type PatchedAdminCannedResponseUpdate = {
   clear_team?: boolean;
   is_active?: boolean;
 };
-export type SupportSettings = {
+export type ServiceDeskSettings = {
   /** Days after resolution during which a requester may reopen a ticket. */
   reopen_window_days?: number;
   /** Days after resolution before auto-closing a ticket (0 to disable). */
@@ -20100,7 +20107,7 @@ export type SupportSettings = {
   /** Days after resolution during which the requester can submit a satisfaction rating. */
   csat_window_days?: number;
 };
-export type SupportSettingsRead = {
+export type ServiceDeskSettingsRead = {
   /** Days after resolution during which a requester may reopen a ticket. */
   reopen_window_days?: number;
   /** Days after resolution before auto-closing a ticket (0 to disable). */
@@ -20123,18 +20130,20 @@ export type SupportSettingsRead = {
   default_ticket_type: ChoiceRead;
   updated_at: string;
 };
-export type AdminSettingsDetailSerializersSupportSettingsDetailResponse = {
-  data: SupportSettings;
+export type AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse = {
+  data: ServiceDeskSettings;
 };
-export type AdminSettingsDetailSerializersSupportSettingsDetailResponseRead = {
-  data: SupportSettingsRead;
+export type AdminSettingsDetailSerializersServiceDeskSettingsDetailResponseRead =
+  {
+    data: ServiceDeskSettingsRead;
+  };
+export type AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse = {
+  data: ServiceDeskSettings;
 };
-export type AdminSettingsUpdateSerializersSupportSettingsDetailResponse = {
-  data: SupportSettings;
-};
-export type AdminSettingsUpdateSerializersSupportSettingsDetailResponseRead = {
-  data: SupportSettingsRead;
-};
+export type AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponseRead =
+  {
+    data: ServiceDeskSettingsRead;
+  };
 export type TicketTypeEnum =
   | "incident"
   | "service_request"
@@ -20881,7 +20890,7 @@ export type TicketAttachment = {
   filename: string;
   content_type: string;
   size: number;
-  /** Restricted attachments are visible only to support agents and administrators. */
+  /** Restricted attachments are visible only to service desk agents and administrators. */
   is_restricted?: boolean;
 };
 export type TicketAttachmentRead = {
@@ -20889,7 +20898,7 @@ export type TicketAttachmentRead = {
   filename: string;
   content_type: string;
   size: number;
-  /** Restricted attachments are visible only to support agents and administrators. */
+  /** Restricted attachments are visible only to service desk agents and administrators. */
   is_restricted?: boolean;
   scan_status: ChoiceRead;
   created_at: string;
@@ -21063,7 +21072,7 @@ export type QueueStatsPriorityItem = {
   count: number;
 };
 export type QueueStatsPriorityItemRead = {
-  /** The support priority (REL-14). */
+  /** The ticket priority (REL-14). */
   priority: RelationRead;
   /** Rank of the priority for ordering. */
   rank: number;
@@ -21075,7 +21084,7 @@ export type QueueStatsTeamItem = {
   count: number;
 };
 export type QueueStatsTeamItemRead = {
-  /** The support team, or null if unassigned (REL-14). */
+  /** The service desk team, or null if unassigned (REL-14). */
   team: RelationRead | null;
   /** Number of open tickets assigned to this team. */
   count: number;
@@ -21180,10 +21189,10 @@ export type QueueStatsRead = {
   /** Number of CSAT ratings submitted within the window. */
   csat_responses: number;
 };
-export type SupportQueueStatsSerializersQueueStatsDetailResponse = {
+export type ServiceDeskQueueStatsSerializersQueueStatsDetailResponse = {
   data: QueueStats;
 };
-export type SupportQueueStatsSerializersQueueStatsDetailResponseRead = {
+export type ServiceDeskQueueStatsSerializersQueueStatsDetailResponseRead = {
   data: QueueStatsRead;
 };
 export type WorkLogReportListWorkLogsWorkLogReportEntryPagination = {
@@ -21983,74 +21992,74 @@ export const {
   useRefreshTokenCreateMutation,
   useSchemaRetrieveQuery,
   useSendOtpCreateMutation,
-  useSupportAdminCannedResponsesRetrieveQuery,
-  useSupportAdminCannedResponsesCreateMutation,
-  useSupportAdminCannedResponsesPartialUpdateByResponseIdMutation,
-  useSupportAdminCannedResponsesDestroyByResponseIdMutation,
-  useSupportAdminSettingsRetrieveQuery,
-  useSupportAdminSettingsPartialUpdateMutation,
-  useSupportAdminTransitionsRetrieveQuery,
-  useSupportAdminTransitionsCreateMutation,
-  useSupportAdminTransitionsPartialUpdateByTransitionIdMutation,
-  useSupportAdminTransitionsDestroyByTransitionIdMutation,
-  useSupportAttachmentsDownloadRetrieveByAttachmentIdQuery,
-  useSupportCannedResponsesRetrieveQuery,
-  useSupportCategoriesRetrieveQuery,
-  useSupportCategoriesCreateMutation,
-  useSupportCategoriesPartialUpdateByCategoryIdMutation,
-  useSupportCategoriesDestroyByCategoryIdMutation,
-  useSupportCategoriesOptionsRetrieveQuery,
-  useSupportLabelsRetrieveQuery,
-  useSupportLabelsCreateMutation,
-  useSupportLabelsPartialUpdateByLabelIdMutation,
-  useSupportLabelsDestroyByLabelIdMutation,
-  useSupportLabelsOptionsRetrieveQuery,
-  useSupportPeopleOptionsRetrieveQuery,
-  useSupportPrioritiesRetrieveQuery,
-  useSupportPrioritiesCreateMutation,
-  useSupportPrioritiesPartialUpdateByPriorityIdMutation,
-  useSupportPrioritiesDestroyByPriorityIdMutation,
-  useSupportPrioritiesOptionsRetrieveQuery,
-  useSupportResourcesTicketsRetrieveByResourceTypeResourceIdQuery,
-  useSupportStatusesRetrieveQuery,
-  useSupportStatusesCreateMutation,
-  useSupportStatusesPartialUpdateByStatusIdMutation,
-  useSupportStatusesOptionsRetrieveQuery,
-  useSupportTeamsRetrieveQuery,
-  useSupportTeamsCreateMutation,
-  useSupportTeamsPartialUpdateByTeamIdMutation,
-  useSupportTeamsDestroyByTeamIdMutation,
-  useSupportTeamsOptionsRetrieveQuery,
-  useSupportTicketsRetrieveQuery,
-  useSupportTicketsCreateMutation,
-  useSupportTicketsRetrieveByKeyQuery,
-  useSupportTicketsPartialUpdateByKeyMutation,
-  useSupportTicketsActionsAssignCreateByKeyMutation,
-  useSupportTicketsActionsSubmitCsatCreateByKeyMutation,
-  useSupportTicketsActionsTransitionCreateByKeyMutation,
-  useSupportTicketsActivityRetrieveByKeyQuery,
-  useSupportTicketsAttachmentsCreateByKeyMutation,
-  useSupportTicketsAttachmentsDestroyByKeyAttachmentIdMutation,
-  useSupportTicketsCommentsRetrieveByKeyQuery,
-  useSupportTicketsCommentsCreateByKeyMutation,
-  useSupportTicketsCommentsPartialUpdateByKeyCommentIdMutation,
-  useSupportTicketsCommentsDestroyByKeyCommentIdMutation,
-  useSupportTicketsLinksRetrieveByKeyQuery,
-  useSupportTicketsLinksCreateByKeyMutation,
-  useSupportTicketsLinksDestroyByKeyLinkIdMutation,
-  useSupportTicketsResourcesCreateByKeyMutation,
-  useSupportTicketsResourcesDestroyByKeyMutation,
-  useSupportTicketsWatchersCreateByKeyMutation,
-  useSupportTicketsWatchersDestroyByKeyMutation,
-  useSupportTicketsWorkLogsRetrieveByKeyQuery,
-  useSupportTicketsWorkLogsCreateByKeyMutation,
-  useSupportTicketsWorkLogsRetrieveByKeyWorkLogIdQuery,
-  useSupportTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
-  useSupportTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
-  useSupportTicketsStatsRetrieveQuery,
-  useSupportWorkLogsRetrieveQuery,
-  useSupportWorkLogsContributorsRetrieveQuery,
-  useSupportWorkLogsSummaryRetrieveQuery,
+  useServiceDeskAdminCannedResponsesRetrieveQuery,
+  useServiceDeskAdminCannedResponsesCreateMutation,
+  useServiceDeskAdminCannedResponsesPartialUpdateByResponseIdMutation,
+  useServiceDeskAdminCannedResponsesDestroyByResponseIdMutation,
+  useServiceDeskAdminSettingsRetrieveQuery,
+  useServiceDeskAdminSettingsPartialUpdateMutation,
+  useServiceDeskAdminTransitionsRetrieveQuery,
+  useServiceDeskAdminTransitionsCreateMutation,
+  useServiceDeskAdminTransitionsPartialUpdateByTransitionIdMutation,
+  useServiceDeskAdminTransitionsDestroyByTransitionIdMutation,
+  useServiceDeskAttachmentsDownloadRetrieveByAttachmentIdQuery,
+  useServiceDeskCannedResponsesRetrieveQuery,
+  useServiceDeskCategoriesRetrieveQuery,
+  useServiceDeskCategoriesCreateMutation,
+  useServiceDeskCategoriesPartialUpdateByCategoryIdMutation,
+  useServiceDeskCategoriesDestroyByCategoryIdMutation,
+  useServiceDeskCategoriesOptionsRetrieveQuery,
+  useServiceDeskLabelsRetrieveQuery,
+  useServiceDeskLabelsCreateMutation,
+  useServiceDeskLabelsPartialUpdateByLabelIdMutation,
+  useServiceDeskLabelsDestroyByLabelIdMutation,
+  useServiceDeskLabelsOptionsRetrieveQuery,
+  useServiceDeskPeopleOptionsRetrieveQuery,
+  useServiceDeskPrioritiesRetrieveQuery,
+  useServiceDeskPrioritiesCreateMutation,
+  useServiceDeskPrioritiesPartialUpdateByPriorityIdMutation,
+  useServiceDeskPrioritiesDestroyByPriorityIdMutation,
+  useServiceDeskPrioritiesOptionsRetrieveQuery,
+  useServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdQuery,
+  useServiceDeskStatusesRetrieveQuery,
+  useServiceDeskStatusesCreateMutation,
+  useServiceDeskStatusesPartialUpdateByStatusIdMutation,
+  useServiceDeskStatusesOptionsRetrieveQuery,
+  useServiceDeskTeamsRetrieveQuery,
+  useServiceDeskTeamsCreateMutation,
+  useServiceDeskTeamsPartialUpdateByTeamIdMutation,
+  useServiceDeskTeamsDestroyByTeamIdMutation,
+  useServiceDeskTeamsOptionsRetrieveQuery,
+  useServiceDeskTicketsRetrieveQuery,
+  useServiceDeskTicketsCreateMutation,
+  useServiceDeskTicketsRetrieveByKeyQuery,
+  useServiceDeskTicketsPartialUpdateByKeyMutation,
+  useServiceDeskTicketsActionsAssignCreateByKeyMutation,
+  useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation,
+  useServiceDeskTicketsActionsTransitionCreateByKeyMutation,
+  useServiceDeskTicketsActivityRetrieveByKeyQuery,
+  useServiceDeskTicketsAttachmentsCreateByKeyMutation,
+  useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation,
+  useServiceDeskTicketsCommentsRetrieveByKeyQuery,
+  useServiceDeskTicketsCommentsCreateByKeyMutation,
+  useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation,
+  useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation,
+  useServiceDeskTicketsLinksRetrieveByKeyQuery,
+  useServiceDeskTicketsLinksCreateByKeyMutation,
+  useServiceDeskTicketsLinksDestroyByKeyLinkIdMutation,
+  useServiceDeskTicketsResourcesCreateByKeyMutation,
+  useServiceDeskTicketsResourcesDestroyByKeyMutation,
+  useServiceDeskTicketsWatchersCreateByKeyMutation,
+  useServiceDeskTicketsWatchersDestroyByKeyMutation,
+  useServiceDeskTicketsWorkLogsRetrieveByKeyQuery,
+  useServiceDeskTicketsWorkLogsCreateByKeyMutation,
+  useServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdQuery,
+  useServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
+  useServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
+  useServiceDeskTicketsStatsRetrieveQuery,
+  useServiceDeskWorkLogsRetrieveQuery,
+  useServiceDeskWorkLogsContributorsRetrieveQuery,
+  useServiceDeskWorkLogsSummaryRetrieveQuery,
   useUserGroupsRetrieveQuery,
   useUserGroupsUsersRetrieveByGroupIdQuery,
   useUsersRetrieveQuery,

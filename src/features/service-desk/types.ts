@@ -1,4 +1,4 @@
-export interface SupportUserRef {
+export interface ServiceDeskUserRef {
   id?: number;
   username?: string;
   name?: string;
@@ -7,25 +7,25 @@ export interface SupportUserRef {
   email?: string;
 }
 
-export interface SupportChoiceRef {
+export interface ServiceDeskChoiceRef {
   value: string;
   label: string;
 }
 
-export interface SupportTicket {
+export interface ServiceDeskTicket {
   id: number | string;
   key: string;
   number?: number;
   subject: string;
-  ticket_type?: SupportChoiceRef | string | null;
-  source?: SupportChoiceRef | string | null;
+  ticket_type?: ServiceDeskChoiceRef | string | null;
+  source?: ServiceDeskChoiceRef | string | null;
   impact?: string | null;
   urgency?: string | null;
   category?: { id: number; name: string } | null;
   priority?: { id: number; name: string; level?: number; rank?: number } | string | null;
   status?: { id: number; name: string; system_state?: string } | string | null;
-  requester?: SupportUserRef | string | null;
-  assignee?: SupportUserRef | string | null;
+  requester?: ServiceDeskUserRef | string | null;
+  assignee?: ServiceDeskUserRef | string | null;
   team?: { id: number; name: string } | null;
   created_at?: string | null;
   updated_at?: string | null;
@@ -39,17 +39,17 @@ export interface SupportTicket {
   version?: number;
 }
 
-export interface SupportTicketListResponse {
+export interface ServiceDeskTicketListResponse {
   total: number;
   count?: number;
   page?: number;
   page_size?: number;
-  tickets: SupportTicket[];
+  tickets: ServiceDeskTicket[];
 }
 
-export type TicketCreatePayload = import('@/shared/api/generated/api').SupportTicketsCreateApiArg['ticketCreateRequest'];
+export type TicketCreatePayload = import('@/shared/api/generated/api').ServiceDeskTicketsCreateApiArg['ticketCreateRequest'];
 
-export interface SupportTicketQueryParams {
+export interface ServiceDeskTicketQueryParams {
   search?: string;
   q?: string;
   page?: number;

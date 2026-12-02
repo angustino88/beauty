@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { TicketWorkLogRead, WorkLogReportEntryRead, WorkLogReportSummaryRead } from '@/shared/api/generated/api';
 import { userLabel } from '@/shared/utils/userRef';
 import { formatWorkDuration } from '../ticketPresentation';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 
 type WorkLogRow = TicketWorkLogRead | WorkLogReportEntryRead;
 

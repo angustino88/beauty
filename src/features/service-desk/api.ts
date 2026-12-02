@@ -2,50 +2,50 @@ import { baseApi } from '@/shared/lib/api';
 import { store } from '@/app/store';
 import { generatedApi } from '@/shared/api/generated/api';
 import {
-  useSupportCategoriesOptionsRetrieveQuery,
-  useSupportPrioritiesOptionsRetrieveQuery,
-  useSupportTicketsCreateMutation,
-  useSupportTicketsRetrieveQuery,
-  type SupportTicketsCreateApiArg,
-  type SupportTicketsCreateApiResponse,
-  type SupportTicketsRetrieveApiArg,
+  useServiceDeskCategoriesOptionsRetrieveQuery,
+  useServiceDeskPrioritiesOptionsRetrieveQuery,
+  useServiceDeskTicketsCreateMutation,
+  useServiceDeskTicketsRetrieveQuery,
+  type ServiceDeskTicketsCreateApiArg,
+  type ServiceDeskTicketsCreateApiResponse,
+  type ServiceDeskTicketsRetrieveApiArg,
   type TicketAttachmentRead,
   type UsersRetrieveApiResponse,
 } from '@/shared/api/generated/api';
 import { normalizeAvatarUrl } from '@/shared/utils/avatar';
 import type {
-  SupportTicketListResponse,
-  SupportTicketQueryParams,
+  ServiceDeskTicketListResponse,
+  ServiceDeskTicketQueryParams,
 } from './types';
-import { mapSupportTicket, mapSupportTicketsResponse } from './mapper';
+import { mapServiceDeskTicket, mapServiceDeskTicketsResponse } from './mapper';
 
-export function useGetSupportTicketsQuery(params: SupportTicketQueryParams) {
-  const { data, ...queryState } = useSupportTicketsRetrieveQuery({
+export function useGetServiceDeskTicketsQuery(params: ServiceDeskTicketQueryParams) {
+  const { data, ...queryState } = useServiceDeskTicketsRetrieveQuery({
     ...toGeneratedTicketQuery(params),
   });
   return {
     ...queryState,
-    data: data ? mapSupportTicketsResponse(data) : undefined,
+    data: data ? mapServiceDeskTicketsResponse(data) : undefined,
   };
 }
 
-export function useCreateSupportTicketMutation() {
-  const [createTicket, mutationState] = useSupportTicketsCreateMutation();
+export function useCreateServiceDeskTicketMutation() {
+  const [createTicket, mutationState] = useServiceDeskTicketsCreateMutation();
   return [
-    (body: SupportTicketsCreateApiArg['ticketCreateRequest']) => ({
+    (body: ServiceDeskTicketsCreateApiArg['ticketCreateRequest']) => ({
       unwrap: async () => {
-        const response: SupportTicketsCreateApiResponse = await createTicket({ ticketCreateRequest: body }).unwrap();
-        return mapSupportTicket(response.data);
+        const response: ServiceDeskTicketsCreateApiResponse = await createTicket({ ticketCreateRequest: body }).unwrap();
+        return mapServiceDeskTicket(response.data);
       },
     }),
     mutationState,
   ] as const;
 }
 
-export const useGetSupportCategoriesQuery = useSupportCategoriesOptionsRetrieveQuery;
-export const useGetSupportPrioritiesQuery = useSupportPrioritiesOptionsRetrieveQuery;
+export const useGetServiceDeskCategoriesQuery = useServiceDeskCategoriesOptionsRetrieveQuery;
+export const useGetServiceDeskPrioritiesQuery = useServiceDeskPrioritiesOptionsRetrieveQuery;
 
-export interface SupportAttachmentUpload {
+export interface ServiceDeskAttachmentUpload {
   key: string;
   file: File;
   /** Attach to a reply rather than the ticket itself. */
@@ -58,21 +58,21 @@ export interface SupportAttachmentUpload {
  * Upload and download need a multipart body and a binary response, which the generated JSON
  * endpoints cannot send or read; deletion uses the generated hook.
  */
-const supportAttachmentApi = baseApi.injectEndpoints({
+const serviceDeskAttachmentApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    uploadSupportAttachment: build.mutation<TicketAttachmentRead, SupportAttachmentUpload>({
+    uploadServiceDeskAttachment: build.mutation<TicketAttachmentRead, ServiceDeskAttachmentUpload>({
       query: ({ key, file, commentId, isRestricted }) => {
         const body = new FormData();
         body.append('file', file, file.name);
         if (commentId !== undefined) body.append('comment_id', String(commentId));
         if (isRestricted) body.append('is_restricted', 'true');
-        return { url: `/api/support/tickets/${encodeURIComponent(key)}/attachments`, method: 'POST', body };
+        return { url: `/api/service-desk/tickets/${encodeURIComponent(key)}/attachments`, method: 'POST', body };
       },
       transformResponse: (response: { data: TicketAttachmentRead }) => response.data,
     }),
-    downloadSupportAttachment: build.mutation<null, { attachmentId: number; filename: string }>({
+    downloadServiceDeskAttachment: build.mutation<null, { attachmentId: number; filename: string }>({
       query: ({ attachmentId, filename }) => ({
-        url: `/api/support/attachments/${attachmentId}/download`,
+        url: `/api/service-desk/attachments/${attachmentId}/download`,
         method: 'GET',
         responseHandler: async (response: Response) => {
           if (!response.ok) return response.json().catch(() => null);
@@ -81,14 +81,14 @@ const supportAttachmentApi = baseApi.injectEndpoints({
         },
       }),
     }),
-    removeSupportWatcher: build.mutation<unknown, { key: string; userId?: number }>({
+    removeServiceDeskWatcher: build.mutation<unknown, { key: string; userId?: number }>({
       query: ({ key, userId }) => ({
-        url: `/api/support/tickets/${encodeURIComponent(key)}/watchers`,
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/watchers`,
         method: 'DELETE',
         params: userId !== undefined ? { user_id: userId } : undefined,
       }),
     }),
-    getSupportUserAvatar: build.query<string | null, string>({
+    getServiceDeskUserAvatar: build.query<string | null, string>({
       query: (username) => ({ url: '/api/users', params: { username } }),
       transformResponse: (response: UsersRetrieveApiResponse, _meta, username) => {
         const list = Array.isArray(response?.data) ? response.data : [];
@@ -101,11 +101,11 @@ const supportAttachmentApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useUploadSupportAttachmentMutation,
-  useDownloadSupportAttachmentMutation,
-  useRemoveSupportWatcherMutation,
-  useGetSupportUserAvatarQuery,
-} = supportAttachmentApi;
+  useUploadServiceDeskAttachmentMutation,
+  useDownloadServiceDeskAttachmentMutation,
+  useRemoveServiceDeskWatcherMutation,
+  useGetServiceDeskUserAvatarQuery,
+} = serviceDeskAttachmentApi;
 
 function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -120,9 +120,9 @@ function saveBlob(blob: Blob, fileName: string) {
   }, 100);
 }
 
-export const supportTicketApi = baseApi;
+export const serviceDeskTicketApi = baseApi;
 
-function toGeneratedTicketQuery(params: SupportTicketQueryParams): SupportTicketsRetrieveApiArg {
+function toGeneratedTicketQuery(params: ServiceDeskTicketQueryParams): ServiceDeskTicketsRetrieveApiArg {
   return {
     q: params.search || params.q,
     page: params.page,
@@ -159,15 +159,15 @@ function toGeneratedTicketQuery(params: SupportTicketQueryParams): SupportTicket
   };
 }
 
-export async function fetchSupportTicketsForExport(
-  params: SupportTicketQueryParams,
-): Promise<SupportTicketListResponse> {
-  const request = store.dispatch(generatedApi.endpoints.supportTicketsRetrieve.initiate(
+export async function fetchServiceDeskTicketsForExport(
+  params: ServiceDeskTicketQueryParams,
+): Promise<ServiceDeskTicketListResponse> {
+  const request = store.dispatch(generatedApi.endpoints.serviceDeskTicketsRetrieve.initiate(
     toGeneratedTicketQuery(params),
     { subscribe: false },
   ));
   try {
-    return mapSupportTicketsResponse(await request.unwrap());
+    return mapServiceDeskTicketsResponse(await request.unwrap());
   } finally {
     request.unsubscribe();
   }

@@ -1,6 +1,6 @@
-import type { SupportTicket, SupportUserRef } from '../types';
+import type { ServiceDeskTicket, ServiceDeskUserRef } from '../types';
 
-const LAB_SUPPORT_COLUMNS: { title: string; read: (ticket: SupportTicket) => string }[] = [
+const SERVICE_DESK_QUEUE_COLUMNS: { title: string; read: (ticket: ServiceDeskTicket) => string }[] = [
   { title: 'Key', read: (ticket) => ticket.key ?? '' },
   { title: 'Subject', read: (ticket) => String(ticket.subject ?? '') },
   { title: 'Category', read: (ticket) => ticket.category?.name ?? '' },
@@ -26,18 +26,18 @@ function readUser(value: unknown): string {
   if (!value) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'object') {
-    const user = value as SupportUserRef;
+    const user = value as ServiceDeskUserRef;
     return user.displayName ?? user.display_name ?? user.username ?? '';
   }
   return '';
 }
 
-export async function exportLabSupportExcel(rows: SupportTicket[], fileName: string): Promise<void> {
+export async function exportServiceDeskQueueExcel(rows: ServiceDeskTicket[], fileName: string): Promise<void> {
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Service Desk tickets');
 
-  sheet.addRow(LAB_SUPPORT_COLUMNS.map((column) => column.title));
+  sheet.addRow(SERVICE_DESK_QUEUE_COLUMNS.map((column) => column.title));
   sheet.getRow(1).eachCell((cell) => {
     cell.font = { bold: true, color: { argb: 'FFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '4F81BD' } };
@@ -51,7 +51,7 @@ export async function exportLabSupportExcel(rows: SupportTicket[], fileName: str
   });
 
   for (const row of rows) {
-    sheet.addRow(LAB_SUPPORT_COLUMNS.map((column) => column.read(row)));
+    sheet.addRow(SERVICE_DESK_QUEUE_COLUMNS.map((column) => column.read(row)));
   }
 
   sheet.eachRow((row, rowIndex) => {
@@ -68,7 +68,7 @@ export async function exportLabSupportExcel(rows: SupportTicket[], fileName: str
     }
   });
 
-  LAB_SUPPORT_COLUMNS.forEach((_, index) => {
+  SERVICE_DESK_QUEUE_COLUMNS.forEach((_, index) => {
     sheet.getColumn(index + 1).width = 24;
   });
 

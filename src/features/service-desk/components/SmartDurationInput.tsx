@@ -7,7 +7,7 @@ import {
   parseSmartDuration,
   type DurationOption,
 } from '../workDuration';
-import styles from './SupportTickets.module.css';
+import styles from './ServiceDeskTickets.module.css';
 
 interface SmartDurationInputProps {
   id?: string;

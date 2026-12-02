@@ -59,14 +59,14 @@ const LabAnalytics = lazy(
 const LabMonitoring = lazy(
   () => import("@/features/lab-monitoring/pages/LabMonitoring"),
 );
-const SupportTickets = lazy(
-  () => import("@/features/lab-support/pages/SupportTickets"),
+const ServiceDeskTickets = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskTickets"),
 );
-const SupportWorkLogs = lazy(
-  () => import("@/features/lab-support/pages/SupportWorkLogs"),
+const ServiceDeskWorkLogs = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskWorkLogs"),
 );
-const SupportTicketDetail = lazy(
-  () => import("@/features/lab-support/pages/SupportTicketDetail"),
+const ServiceDeskTicketDetail = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskTicketDetail"),
 );
 const Leaderboard = lazy(
   () => import("@/features/leaderboard/pages/Leaderboard"),
@@ -354,9 +354,9 @@ export default function AppRoutes() {
         />
 
         {/* Service Desk + Leaderboard */}
-        <Route path="/service-desk" element={<SupportTickets />} />
-        <Route path="/service-desk/work-logs" element={<SupportWorkLogs />} />
-        <Route path="/service-desk/:key" element={<SupportTicketDetail />} />
+        <Route path="/service-desk" element={<ServiceDeskTickets />} />
+        <Route path="/service-desk/work-logs" element={<ServiceDeskWorkLogs />} />
+        <Route path="/service-desk/:key" element={<ServiceDeskTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
       </Route>
 
