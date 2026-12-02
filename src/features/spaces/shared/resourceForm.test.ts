@@ -67,3 +67,15 @@ test('prefills placement only for a single valid location filter', () => {
     assert.equal(singleFilterId(selection), undefined);
   }
 });
+
+test("bench forms save shelf counts, clear paired dimensions, and preserve defaults on create", () => {
+  assert.deepEqual(detailPayload(BENCH_DETAILS, {}), {});
+  assert.deepEqual(detailPayload(BENCH_DETAILS, {
+    shelf_count: 2, surface_width_mm: 1600, surface_depth_mm: 800,
+  }), { shelf_count: 2, surface_width_mm: 1600, surface_depth_mm: 800 });
+  assert.deepEqual(detailPayload(BENCH_DETAILS, {
+    shelf_count: 0, surface_width_mm: null, surface_depth_mm: null,
+  }, { shelf_count: 2, surface_width_mm: 1600, surface_depth_mm: 800 }), {
+    shelf_count: 0, surface_width_mm: null, surface_depth_mm: null,
+  });
+});

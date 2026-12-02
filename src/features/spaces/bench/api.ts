@@ -94,6 +94,8 @@ export const benchApi = baseApi.injectEndpoints({
       transformResponse: (res: unknown) => mapBenchDetailApiResponse(res),
       invalidatesTags: (_res, _err, { id }) => [
         ...generateItemTag(TAG, id),
+        { type: "Bench", id: `layout-${id}` },
+        { type: "ResourceMapping", id: `bench-layout-${id}` },
         ...invalidateList(TAG),
         { type: "Station", id: "SLOTS" },
         { type: "Station", id: "LIST" },

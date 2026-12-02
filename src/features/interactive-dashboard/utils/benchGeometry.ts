@@ -70,6 +70,16 @@ export function clampPosition(position: BenchPosition, surface: Surface, footpri
   };
 }
 
+/** Preserve the bench-relative centre when changing tiers and move inwards if an edge requires it. */
+export function positionOnTier(position: BenchPosition, from: Surface, to: Surface, footprint: Footprint) {
+  const candidate = clampPosition({
+    ...position,
+    x_mm: position.x_mm + from.origin_x_mm - to.origin_x_mm,
+    y_mm: position.y_mm + from.origin_y_mm - to.origin_y_mm,
+  }, to, footprint);
+  return fitsSurface(candidate, to, footprint) ? candidate : null;
+}
+
 export function automaticPosition(index: number, count: number, surface: Surface): BenchPosition {
   const cols = Math.min(count || 1, Math.max(1, Math.ceil(Math.sqrt(count * surface.width_mm / surface.depth_mm))));
   const rows = Math.max(1, Math.ceil(count / cols));

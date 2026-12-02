@@ -207,15 +207,19 @@ interface Props {
   showLabels?: boolean;
   layout?: BenchLayout;
   surfaces?: Surface[];
+  /** Isolated overhead plan with physical dimensions for the selected tier. */
+  planLevel?: number;
   footprints?: Record<number, Footprint>;
   editable?: boolean;
   onMove?: (id: number, position: BenchPosition) => void;
 }
 
 export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
-  surfaces = bench.surfaces, footprints, editable = false, onMove }: Props) {
+  surfaces = bench.surfaces, planLevel, footprints, editable = false, onMove }: Props) {
   const model = useVisualModel(bench.visual_model_id);
   const base = surfaces?.find(s => s.level === 0) ?? DEFAULT_SURFACE;
+  const plan = planLevel === undefined ? undefined : surfaces?.find(s => s.level === planLevel) ?? base;
+  const shelves = (surfaces ?? []).filter(s => s.level > 0);
   const devices = [...bench.equipment].sort((a, b) =>
     (a.bench_assignment?.position ?? Infinity) - (b.bench_assignment?.position ?? Infinity) || a.id - b.id);
   const placed = devices.map((device, index) => {
@@ -228,20 +232,25 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
 
   function devicesOnSurface(surfaceHeight: number, available: [number, number]) {
     // Fit the complete physical coordinate system into either scene without stretching rotated equipment.
-    const scale = Math.min(available[0] / base.width_mm, available[1] / base.depth_mm);
-    return <group position={[0, surfaceHeight, 0]} scale={scale}>
-      {surfaces?.filter(s => s.level > 0).map(s => (
+    const fit = plan ?? base;
+    const scale = Math.min(available[0] / fit.width_mm, available[1] / fit.depth_mm);
+    const offsetX = plan ? base.width_mm / 2 - plan.origin_x_mm - plan.width_mm / 2 : 0;
+    const offsetZ = plan ? plan.origin_y_mm + (plan.depth_mm - base.depth_mm) / 2 : 0;
+    const displayedSurfaces = plan ? [plan] : shelves;
+    const visible = plan ? placed.filter(item => item.surface.level === plan.level) : placed;
+    return <group position={[scale * offsetX, surfaceHeight - scale * (plan?.height_mm ?? 0), scale * offsetZ]} scale={scale}>
+      {displayedSurfaces.map(s => (
         <Part key={s.level}
           position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
             (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
-          size={[s.width_mm, 12, s.depth_mm]} color="#899b9d" />
+          size={[s.width_mm, 12, s.depth_mm]} color={plan ? "#35596a" : "#899b9d"} />
       ))}
-      {placed.map(item => {
+      {visible.map(item => {
         const { device, footprint, surface, position } = item;
         const isSelected = selected === device.id;
         return <BenchDeviceSlot key={device.id} name={device.name}
           position={position} surface={surface} base={base} footprint={footprint}
-          editable={editable} selected={isSelected} neighbours={editable ? placed.filter(other => other !== item) : []}
+          editable={editable} selected={isSelected} neighbours={editable ? visible.filter(other => other !== item) : []}
           onSelect={onInspect ? () => onInspect(device.id) : undefined}
           onMove={onMove ? next => onMove(device.id, next) : undefined}>
           {onInspect && (showLabels || isSelected) && (
@@ -258,13 +267,20 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
     </group>;
   }
 
+  if (plan) return devicesOnSurface(0, [width, depth]);
+
   const scale = Math.min(width / base.width_mm, depth / base.depth_mm);
   const w = base.width_mm * scale, d = base.depth_mm * scale;
   const unit = Math.min(w, d);
+  const shelfHeight = Math.max(0, ...shelves.map(s => s.height_mm)) * scale;
   const schematic = <>
     <Part size={[w, unit * 0.06, d]} position={[0, unit * 0.03, 0]} color="#b7bdb7" />
     <Part size={[w * 0.94, unit * 0.008, d * 0.86]} position={[0, unit * 0.064, d * 0.015]} color="#356b68" />
     <Part size={[w, unit * 0.09, d * 0.05]} position={[0, unit * 0.095, -d * 0.47]} color={metal} />
+    {shelfHeight > 0 && [-1, 1].map(side => (
+      <Part key={side} size={[0.045, shelfHeight, 0.045]}
+        position={[side * (w / 2 - 0.035), unit * 0.068 + shelfHeight / 2, -d / 2 + 0.032]} color="#738a9a" />
+    ))}
     {devicesOnSurface(unit * 0.068, [w, d])}
   </>;
   return <group name={bench.name}>
