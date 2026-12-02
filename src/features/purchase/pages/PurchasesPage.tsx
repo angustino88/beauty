@@ -217,7 +217,7 @@ export const PurchasesPage: React.FC = () => {
               />
             </div>
             <FullTextSearch
-              placeholder="Search by request no., vendor, PO # or notes..."
+              placeholder="Search by requisition no., vendor, PO # or notes..."
               value={search}
               onSearch={(val) => {
                 setSearch(val);

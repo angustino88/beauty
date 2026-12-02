@@ -223,8 +223,8 @@ test('line value money object maps to a plain decimal (not "VND 170000000.00")',
   assert.equal(Number.isNaN(parseFloat(item.line_value ?? '')), false);
 });
 
-test('requestNumber formats REQ- with six digits, like the printed form', async () => {
+test('requestNumber formats RQN- with six digits, like the printed form', async () => {
   const { requestNumber } = await import('./labels.ts');
-  assert.equal(requestNumber(4), 'REQ-000004');
-  assert.equal(requestNumber(1234567), 'REQ-1234567');
+  assert.equal(requestNumber(4), 'RQN-000004');
+  assert.equal(requestNumber(1234567), 'RQN-1234567');
 });
