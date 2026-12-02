@@ -21,7 +21,6 @@ import {
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './PurchaseDetail.module.css';
-import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
 import { getItemEtag, getPurchaseEtag } from '../mapper';
 import { useChangePurchaseStatusMutation, useDownloadPurchaseDocumentMutation, useGetPurchaseDocumentsQuery } from '../receivingApi';
@@ -244,84 +243,91 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   // The header total is often unknown in a request (the company quotes it); fall back to the priced lines.
   const estimatedValue = agreedTotal > 0 ? agreedTotal : parseFloat(order.lines_total || '0');
 
+  // Amounts in the line table are shown without the currency code (stated once in the toolbar).
+  const fmtAmount = (value: number) =>
+    new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  const PRIORITY_COLORS: Record<string, string> = { urgent: 'error', critical: 'error', high: 'warning', normal: 'default', low: 'success' };
+
   const itemColumns = [
     {
-      title: 'Description',
+      title: 'Item',
       dataIndex: 'description',
       key: 'description',
-      width: 210,
       render: (text: string, record: IPurchaseItem) => (
-        <Space direction="vertical" size={1}>
-          <strong>{text}</strong>
-          {record.purpose && (
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-              Purpose: {record.purpose}
-            </Typography.Text>
-          )}
-        </Space>
+        <div className={detailStyles.itemCell}>
+          <div className={detailStyles.itemTitle}>
+            <span>{text}</span>
+            {(record.priority_name || record.priority_code) && (
+              <Tag bordered={false} color={PRIORITY_COLORS[(record.priority_code || '').toLowerCase()] ?? 'default'}>
+                {record.priority_name || record.priority_code}
+              </Tag>
+            )}
+          </div>
+          {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}
+        </div>
       ),
-    },
-    {
-      title: 'Priority',
-      key: 'priority',
-      width: 95,
-      render: (_: unknown, record: IPurchaseItem) => {
-        if (!record.priority_name && !record.priority_code) return <Typography.Text type="secondary">—</Typography.Text>;
-        const code = (record.priority_code || '').toLowerCase();
-        let color = 'default';
-        if (code === 'critical') color = 'error';
-        else if (code === 'high') color = 'warning';
-        else if (code === 'medium') color = 'processing';
-        else if (code === 'low') color = 'success';
-        return <Tag color={color}>{record.priority_name || record.priority_code}</Tag>;
-      },
     },
     {
       title: 'Qty',
       dataIndex: 'quantity',
       key: 'quantity',
-      width: 90,
-      render: (qty: number, record: IPurchaseItem) => `${qty} ${record.unit || 'pcs'}`,
+      width: 84,
+      align: 'right' as const,
+      render: (qty: number, record: IPurchaseItem) => (
+        <span className={detailStyles.nowrap}>{qty} <span className={detailStyles.unit}>{record.unit || 'pcs'}</span></span>
+      ),
     },
     {
       title: 'Unit price',
       dataIndex: 'unit_price',
       key: 'unit_price',
-      width: 115,
+      width: 132,
       align: 'right' as const,
-      render: (val: string) => formatMoney(Number(val) || 0, order.currency),
+      render: (val: string) => {
+        const amount = Number(val) || 0;
+        return amount > 0
+          ? <span className={detailStyles.num}>{fmtAmount(amount)}</span>
+          : <span className={detailStyles.unsetCell}>To be quoted</span>;
+      },
     },
     {
-      title: 'Line Total',
+      title: 'Line total',
       key: 'line_total',
-      width: 120,
+      width: 140,
       align: 'right' as const,
       render: (_: unknown, record: IPurchaseItem) => {
-        const lineVal = record.line_value
-          ? parseFloat(record.line_value)
-          : record.quantity * parseFloat(record.unit_price || '0');
-        return <span className={styles.amount}>{formatMoney(lineVal, order.currency)}</span>;
+        const parsed = parseFloat(record.line_value ?? '');
+        const lineVal = Number.isFinite(parsed) ? parsed : record.quantity * (parseFloat(record.unit_price || '0') || 0);
+        return lineVal > 0
+          ? <strong className={detailStyles.num}>{fmtAmount(lineVal)}</strong>
+          : <span className={detailStyles.unsetCell}>—</span>;
       },
     },
     {
       title: 'Received',
       key: 'received',
-      width: 110,
+      width: 104,
       render: (_: unknown, record: IPurchaseItem) => {
         const accepted = record.quantity_accepted ?? 0;
-        const color = accepted >= record.quantity ? 'success' : accepted > 0 ? 'processing' : 'default';
+        const state = accepted >= record.quantity ? 'complete' : accepted > 0 ? 'partial' : 'none';
         return (
           <Tooltip title={record.quantity_rejected ? `${record.quantity_rejected} rejected` : undefined}>
-            <Tag color={color}>{accepted} / {record.quantity}</Tag>
+            <span className={`${detailStyles.recvCell} ${detailStyles[`recv_${state}`]}`}>
+              <i aria-hidden="true" />{accepted} / {record.quantity}
+            </span>
           </Tooltip>
         );
       },
     },
     {
-      title: 'Linked assets',
+      title: 'Assets',
       key: 'linked_resource',
-      width: 180,
-      render: (_: unknown, record: IPurchaseItem) => (
+      width: 150,
+      render: (_: unknown, record: IPurchaseItem) => (record.quantity_accepted ?? 0) === 0 && (record.allocated_count ?? 0) === 0 ? (
+        <Tooltip title="Assets are linked to units accepted on a goods receipt.">
+          <span className={detailStyles.unsetCell}>After receipt</span>
+        </Tooltip>
+      ) : (
         <AllocatedResourceCell
           purchaseItemId={record.id}
           currency={order.currency}
@@ -423,7 +429,6 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         <div className={detailStyles.body}>
         <PurchaseObjectHeader
           order={order}
-          requestNumber={requestNumber}
           items={items}
           documents={documents}
           estimatedValue={estimatedValue}
@@ -442,23 +447,45 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             onAttachEvidence: (type) => setEvidenceType(type ?? 'other'),
           }}
         />
-        <section className={detailStyles.panel} aria-label="Order information">
-          <div className={detailStyles.panelHeading}><h3>Request information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
-          <dl className={detailStyles.metadata}>
-            <div><dt>Sourcing channel</dt><dd>{order.channel?.label ?? 'Company procurement'}</dd></div>
-            <div><dt>Lab request no.</dt><dd>{requestNumber}</dd></div>
-            {order.loan_return_date && <div><dt>Return by</dt><dd>{dayjs(order.loan_return_date).format('DD MMM YYYY')}</dd></div>}
-            {isCompanyChannel && <div><dt>Company request no.</dt><dd>{order.company_request_number || '—'}</dd></div>}
-            <div><dt>{isCompanyChannel ? 'Company PO no.' : 'PO / agreement no.'}</dt><dd>{order.purchase_order_number || (isCompanyChannel ? 'Not reported yet' : '—')}</dd></div>
-            <div><dt>Request date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
-            <div><dt>Needed by</dt><dd>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : '—'}</dd></div>
-{isCompanyChannel && (            <div><dt>Sent to company</dt><dd>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY HH:mm') : '—'}</dd></div>)}
-            <div><dt>Currency</dt><dd>{order.currency}</dd></div>
-            <div><dt>Line items</dt><dd>{order.item_count}</dd></div>
-            <div><dt>Created</dt><dd>{order.created_at ? dayjs(order.created_at).format('DD MMM YYYY') : '—'}</dd></div>
-            <div><dt>Last updated</dt><dd>{order.updated_at ? dayjs(order.updated_at).format('DD MMM YYYY') : '—'}</dd></div>
-          </dl>
-          {order.notes && <div className={detailStyles.notes}><label>Procurement notes</label><p>{order.notes}</p></div>}
+        <section className={detailStyles.panel} aria-label="Request details">
+          <div className={detailStyles.panelHeading}>
+            <h3>Details</h3>
+            {isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}
+          </div>
+          <div className={detailStyles.details}>
+            <dl className={detailStyles.detailGroup}>
+              <h4>References</h4>
+              <div><dt>Lab request</dt><dd><Typography.Text copyable={{ text: requestNumber }}>{requestNumber}</Typography.Text></dd></div>
+              {isCompanyChannel && (
+                <div><dt>Company request</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number || 'Not recorded'}</dd></div>
+              )}
+              <div>
+                <dt>{isCompanyChannel ? 'Company PO' : 'PO / agreement'}</dt>
+                <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number || (isCompanyChannel ? 'Not reported yet' : 'Not recorded')}</dd>
+              </div>
+              <div>
+                <dt>{order.counterparty_label ?? 'Vendor'}</dt>
+                <dd className={order.supplier ? undefined : detailStyles.unset}>{order.supplier || (isCompanyChannel ? 'Chosen by company' : 'Not recorded')}</dd>
+              </div>
+            </dl>
+            <dl className={detailStyles.detailGroup}>
+              <h4>Dates</h4>
+              <div><dt>Requested</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
+              {order.channel?.value === 'loan'
+                ? <div><dt>Return by</dt><dd className={order.loan_return_date ? undefined : detailStyles.unset}>{order.loan_return_date ? dayjs(order.loan_return_date).format('DD MMM YYYY') : 'Not set'}</dd></div>
+                : <div><dt>Needed by</dt><dd className={order.needed_by_date ? undefined : detailStyles.unset}>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : 'Not set'}</dd></div>}
+              {isCompanyChannel && (
+                <div><dt>Sent to company</dt><dd className={order.submitted_at ? undefined : detailStyles.unset}>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY, HH:mm') : 'Not sent'}</dd></div>
+              )}
+              <div><dt>Last updated</dt><dd>{order.updated_at ? dayjs(order.updated_at).format('DD MMM YYYY, HH:mm') : '—'}</dd></div>
+            </dl>
+          </div>
+          {order.notes && (
+            <div className={detailStyles.detailNotes}>
+              <h4>Justification</h4>
+              <p>{order.notes}</p>
+            </div>
+          )}
         </section>
         <section className={detailStyles.panel} aria-label="Order line items and payments">
         <Tabs
@@ -472,7 +499,10 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
-                    <p>{isDraft ? 'Requested items with purpose, quantity and estimated price. Every line needs a purpose before sending.' : 'Lines are locked once sent to the company. Assets can be linked to received units.'}</p>
+                    <p>
+                      {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
+                      <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
+                    </p>
                     {isDraft && (
                       <Button
                         type="primary"
@@ -485,14 +515,14 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
                   </div>
                   <Table
                     rowKey="id"
-                    columns={itemColumns}
+                    columns={isDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
                     dataSource={items}
                     loading={itemsLoading}
                     locale={{ emptyText: <div className={detailStyles.empty}><strong>No line items yet</strong><p>Add the first item to start recording quantities, prices and assets.</p></div> }}
                     pagination={false}
                     size="small"
                     className={styles.detailTable}
-                    scroll={{ x: 960 }}
+                    scroll={{ x: 820 }}
                     expandable={{
                       expandedRowRender: (record) => (
                         <AllocatedResourcesSubTable

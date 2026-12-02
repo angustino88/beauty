@@ -210,3 +210,15 @@ test('mapPurchaseTransactionListResponse maps paginated transaction entries', ()
   assert.equal(res.data.length, 1);
   assert.equal(res.data[0].amount, '100.00');
 });
+
+
+test('line value money object maps to a plain decimal (not "VND 170000000.00")', () => {
+  const item = mapPurchaseItem({
+    id: 1,
+    quantity: 2,
+    unit_price: { amount: '85000000.00', currency: 'VND' },
+    line_value: { amount: '170000000.00', currency: 'VND' },
+  });
+  assert.equal(item.line_value, '170000000.00');
+  assert.equal(Number.isNaN(parseFloat(item.line_value ?? '')), false);
+});

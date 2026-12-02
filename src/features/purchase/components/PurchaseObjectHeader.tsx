@@ -49,12 +49,11 @@ const fmtDate = (value?: string | null) => (value ? dayjs(value).format('DD MMM 
  */
 export const PurchaseObjectHeader: React.FC<{
   order: IPurchase;
-  requestNumber: string;
   items: IPurchaseItem[];
   documents: IPurchaseDocument[];
   estimatedValue: number;
   actions: PurchaseHeaderActions;
-}> = ({ order, requestNumber, items, documents, estimatedValue, actions }) => {
+}> = ({ order, items, documents, estimatedValue, actions }) => {
   const status = (order.status || '').toLowerCase();
   const isDraft = status === 'draft';
   const cancelled = status === 'cancelled';
@@ -152,7 +151,6 @@ export const PurchaseObjectHeader: React.FC<{
             <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
           </div>
           <div className={styles.meta}>
-            <span>{requestNumber}</span>
             <span>Requested {fmtDate(order.purchase_date)}</span>
             {order.purchase_order_number && <span>{isCompany ? 'Company PO' : 'Ref.'} {order.purchase_order_number}</span>}
           </div>

@@ -25,20 +25,6 @@ function extractStatus(status: unknown): { code: string; label: string } {
   return { code: 'unknown', label: 'Unknown' };
 }
 
-function extractAmountDisplay(val: unknown, fallbackAmount?: string, fallbackCurrency?: string): string {
-  if (typeof val === 'string') return val;
-  if (val && typeof val === 'object') {
-    const v = val as Record<string, unknown>;
-    if (v.display) return String(v.display);
-    if (v.formatted) return String(v.formatted);
-    if (v.amount && v.currency) return `${v.currency} ${v.amount}`;
-  }
-  if (fallbackAmount && fallbackCurrency) {
-    return `${fallbackCurrency} ${fallbackAmount}`;
-  }
-  return fallbackAmount ?? '0.00';
-}
-
 function extractIdFromObject(obj: unknown): number | undefined {
   if (typeof obj === 'number') return obj;
   if (obj && typeof obj === 'object') {
@@ -211,7 +197,7 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     typeof it.line_value === 'string'
       ? it.line_value
       : it.line_value && typeof it.line_value === 'object'
-        ? extractAmountDisplay(it.line_value, '0.00')
+        ? readWireMoney(it.line_value).amount  // `{amount, currency}`: keep the decimal, not "VND 1.00"
         : (quantity * parseFloat(unitPrice || '0')).toFixed(2);
 
   const version = typeof it.version === 'number' ? it.version : undefined;
