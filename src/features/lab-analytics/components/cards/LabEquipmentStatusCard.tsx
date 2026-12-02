@@ -29,7 +29,7 @@ export const LabEquipmentStatusCard = memo(function LabEquipmentStatusCard({
       loading={isFetching}
       error={isError}
       onRetry={refetch}
-      component={<LabEquipmentStatusChart statusSummary={data} />}
+      component={<LabEquipmentStatusChart statusSummary={data} expanded={isOpen} />}
       onExport={
         data
           ? () =>

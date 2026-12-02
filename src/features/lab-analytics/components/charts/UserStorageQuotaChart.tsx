@@ -10,13 +10,16 @@ export function UserStorageQuotaChart({ dataSource }: { dataSource: UserStorageQ
       color={theme.series[4]}
       unit="GiB"
       items={dataSource.map((entry) => {
-        const ratio = entry.quota > 0 ? entry.used / entry.quota : 0;
+        const hasQuota = entry.quota > 0;
+        const ratio = hasQuota ? entry.used / entry.quota : 0;
         return {
           key: entry.username,
           label: entry.display_name || entry.username,
           value: entry.used,
-          max: entry.quota > 0 ? entry.quota : undefined,
-          detail: `${formatNumber(entry.used)} of ${formatNumber(entry.quota)} GiB`,
+          max: hasQuota ? entry.quota : 0,
+          detail: hasQuota
+            ? `${formatNumber(entry.used)} of ${formatNumber(entry.quota)} GiB`
+            : `${formatNumber(entry.used)} GiB · no quota`,
           color: ratio >= 0.9 ? theme.tone.danger : ratio >= 0.75 ? theme.tone.warning : undefined,
         };
       })}

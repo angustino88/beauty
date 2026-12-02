@@ -1,4 +1,4 @@
-import { Button, Col, Modal, Row } from 'antd';
+import { Button, Col, Modal, Row, Spin } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { useMemo, useState } from 'react';
 import { ExportOutlined } from '@ant-design/icons';
@@ -16,12 +16,14 @@ import {
   useGetUserCountTrendSeriesQuery,
 } from '../api/statisticsEndpoints';
 import type { StatisticUnit } from '../types';
-import { analyticsColumnIndex } from '../utils/charts';
+import { analyticsColumnIndex, processDateLabels } from '../utils/charts';
 import { exportRowsToExcel } from '../utils/export';
 import { StatisticsChart } from './charts';
 import { DateUnitFilter } from './filters';
 
 type StatKey = 'labVisitChart' | 'bookingCountChart' | 'userCountChart' | 'labCountChart';
+
+const DAY_PARAMS = { unit: 'day' as const };
 
 export function Statistics() {
   const chartTheme = useChartTheme();
@@ -38,10 +40,17 @@ export function Statistics() {
   const { data: userCount, isFetching: userCountLoading, isError: userCountError, refetch: retryUsers } = useGetUserCountStatisticsQuery();
   const { data: labCount, isFetching: labCountLoading, isError: labCountError, refetch: retryLabs } = useGetLabCountStatisticsQuery();
 
-  const { data: labVisitSeries = [], isError: labVisitSeriesError, refetch: retryLabVisitSeries } = useGetLabVisitTrendSeriesQuery({ unit: unitByKey.labVisitChart });
-  const { data: bookingSeries = [], isError: bookingSeriesError, refetch: retryBookingSeries } = useGetBookingTrendSeriesQuery({ unit: unitByKey.bookingCountChart });
-  const { data: userSeries = [], isError: userSeriesError, refetch: retryUserSeries } = useGetUserCountTrendSeriesQuery({ unit: unitByKey.userCountChart });
-  const { data: labSeries = [], isError: labSeriesError, refetch: retryLabSeries } = useGetLabCountTrendSeriesQuery({ unit: unitByKey.labCountChart });
+  // KPI cards always show the daily sparkline so switching the modal's bucket size doesn't mutate the cards.
+  const { data: labVisitDaily = [], isError: labVisitDailyError, refetch: retryLabVisitDaily } = useGetLabVisitTrendSeriesQuery(DAY_PARAMS);
+  const { data: bookingDaily = [], isError: bookingDailyError, refetch: retryBookingDaily } = useGetBookingTrendSeriesQuery(DAY_PARAMS);
+  const { data: userDaily = [], isError: userDailyError, refetch: retryUserDaily } = useGetUserCountTrendSeriesQuery(DAY_PARAMS);
+  const { data: labDaily = [], isError: labDailyError, refetch: retryLabDaily } = useGetLabCountTrendSeriesQuery(DAY_PARAMS);
+
+  // Modal trend series (shares RTK Query cache with the daily series when unit === 'day').
+  const labVisitModal = useGetLabVisitTrendSeriesQuery({ unit: unitByKey.labVisitChart }, { skip: modalOpen !== 'labVisitChart' });
+  const bookingModal = useGetBookingTrendSeriesQuery({ unit: unitByKey.bookingCountChart }, { skip: modalOpen !== 'bookingCountChart' });
+  const userModal = useGetUserCountTrendSeriesQuery({ unit: unitByKey.userCountChart }, { skip: modalOpen !== 'userCountChart' });
+  const labModal = useGetLabCountTrendSeriesQuery({ unit: unitByKey.labCountChart }, { skip: modalOpen !== 'labCountChart' });
 
   const statisticsMap = useMemo(
     () => [
@@ -52,9 +61,12 @@ export function Statistics() {
         unit: 'visits',
         colorIndex: 0,
         loading: labVisitLoading,
-        error: labVisitError || labVisitSeriesError,
-        retry: () => { void retryLabVisits(); void retryLabVisitSeries(); },
-        data: labVisitSeries,
+        error: labVisitError || labVisitDailyError,
+        modalError: labVisitError || labVisitModal.isError,
+        modalLoading: labVisitModal.isFetching,
+        retry: () => { void retryLabVisits(); void retryLabVisitDaily(); if (modalOpen === 'labVisitChart') void labVisitModal.refetch(); },
+        cardData: labVisitDaily,
+        modalData: labVisitModal.currentData ?? [],
       },
       {
         statistics: bookingCount,
@@ -63,9 +75,12 @@ export function Statistics() {
         unit: 'bookings',
         colorIndex: 1,
         loading: bookingCountLoading,
-        error: bookingCountError || bookingSeriesError,
-        retry: () => { void retryBookings(); void retryBookingSeries(); },
-        data: bookingSeries,
+        error: bookingCountError || bookingDailyError,
+        modalError: bookingCountError || bookingModal.isError,
+        modalLoading: bookingModal.isFetching,
+        retry: () => { void retryBookings(); void retryBookingDaily(); if (modalOpen === 'bookingCountChart') void bookingModal.refetch(); },
+        cardData: bookingDaily,
+        modalData: bookingModal.currentData ?? [],
       },
       {
         statistics: userCount,
@@ -74,9 +89,12 @@ export function Statistics() {
         unit: 'users',
         colorIndex: 2,
         loading: userCountLoading,
-        error: userCountError || userSeriesError,
-        retry: () => { void retryUsers(); void retryUserSeries(); },
-        data: userSeries,
+        error: userCountError || userDailyError,
+        modalError: userCountError || userModal.isError,
+        modalLoading: userModal.isFetching,
+        retry: () => { void retryUsers(); void retryUserDaily(); if (modalOpen === 'userCountChart') void userModal.refetch(); },
+        cardData: userDaily,
+        modalData: userModal.currentData ?? [],
       },
       {
         statistics: labCount,
@@ -85,19 +103,24 @@ export function Statistics() {
         unit: 'labs',
         colorIndex: 4,
         loading: labCountLoading,
-        error: labCountError || labSeriesError,
-        retry: () => { void retryLabs(); void retryLabSeries(); },
-        data: labSeries,
+        error: labCountError || labDailyError,
+        modalError: labCountError || labModal.isError,
+        modalLoading: labModal.isFetching,
+        retry: () => { void retryLabs(); void retryLabDaily(); if (modalOpen === 'labCountChart') void labModal.refetch(); },
+        cardData: labDaily,
+        modalData: labModal.currentData ?? [],
       },
     ],
     [
+      modalOpen,
       labVisits, bookingCount, userCount, labCount,
       labVisitLoading, bookingCountLoading, userCountLoading, labCountLoading,
-      labVisitSeries, bookingSeries, userSeries, labSeries,
+      labVisitDaily, bookingDaily, userDaily, labDaily,
       labVisitError, bookingCountError, userCountError, labCountError,
-      labVisitSeriesError, bookingSeriesError, userSeriesError, labSeriesError,
+      labVisitDailyError, bookingDailyError, userDailyError, labDailyError,
+      labVisitModal, bookingModal, userModal, labModal,
       retryLabVisits, retryBookings, retryUsers, retryLabs,
-      retryLabVisitSeries, retryBookingSeries, retryUserSeries, retryLabSeries,
+      retryLabVisitDaily, retryBookingDaily, retryUserDaily, retryLabDaily,
     ],
   );
 
@@ -105,7 +128,8 @@ export function Statistics() {
     <Row gutter={[16, 16]}>
       {statisticsMap.map((entry) => {
         const color = chartTheme.series[entry.colorIndex];
-        const values = entry.data.map((point) => Number(point.count));
+        const cardSeries = processDateLabels(entry.cardData, 'day');
+        const values = cardSeries.map((point) => Number(point.count));
         return (
           <Col xs={24} sm={12} xl={6} key={entry.key}>
             <button type="button" className={styles.kpi} onClick={() => setModalOpen(entry.key)} aria-label={`Open ${entry.title} trend`}>
@@ -130,14 +154,14 @@ export function Statistics() {
               title={entry.title}
               open={modalOpen === entry.key}
               onCancel={() => setModalOpen('')}
-              footer={entry.data.length ? [
-                <Button key="export" icon={<ExportOutlined />} onClick={() => void exportRowsToExcel(entry.data, analyticsColumnIndex.statistics, entry.title.replace(/\s+/g, '_'), entry.title)}>
+              footer={entry.modalData.length ? [
+                <Button key="export" icon={<ExportOutlined />} onClick={() => void exportRowsToExcel(entry.modalData, analyticsColumnIndex.statistics, entry.title.replace(/\s+/g, '_'), entry.title)}>
                   Export
                 </Button>,
               ] : null}
               style={{ top: '10%' }}
             >
-              {entry.error && (
+              {entry.modalError && (
                 <InlineAlert
                   variant="error"
                   style={{ marginBottom: 12 }}
@@ -153,7 +177,11 @@ export function Statistics() {
                 }}
               />
               <div style={{ height: 12 }} />
-              <StatisticsChart dataSource={entry.data} unit={entry.unit} bucketUnit={unitByKey[entry.key]} color={chartTheme.series[entry.colorIndex]} />
+              {entry.modalLoading ? (
+                <div style={{ display: 'grid', minHeight: 340, placeItems: 'center' }}><Spin /></div>
+              ) : (
+                <StatisticsChart dataSource={entry.modalData} unit={entry.unit} bucketUnit={unitByKey[entry.key]} color={chartTheme.series[entry.colorIndex]} />
+              )}
             </Modal>
           </Col>
         );
