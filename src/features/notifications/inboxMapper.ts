@@ -1,6 +1,6 @@
 /** Pure inbox & banner types and formatting (no API client import, so it is unit-testable). */
 
-export type InboxKind = 'success' | 'info' | 'warning' | 'error' | 'announcement';
+export type InboxKind = 'success' | 'info' | 'warning' | 'error';
 export type DisplayMode = 'alert' | 'banner';
 export type BannerVariant = 'success' | 'info' | 'warning' | 'error';
 
@@ -34,7 +34,7 @@ export type RawNotificationPayload = {
   created?: string;
 };
 
-const KINDS: InboxKind[] = ['success', 'info', 'warning', 'error', 'announcement'];
+const KINDS: InboxKind[] = ['success', 'info', 'warning', 'error'];
 const DISPLAY_MODES: DisplayMode[] = ['alert', 'banner'];
 
 /** Only links that stay inside the app are followed. */
@@ -46,11 +46,7 @@ export function mapInboxItem(raw: RawNotificationPayload): InboxItem {
   const kind: InboxKind = KINDS.includes(type as InboxKind) ? (type as InboxKind) : 'info';
 
   const modeRaw = typeof raw.display_mode === 'string' ? raw.display_mode : raw.display_mode?.value;
-  const displayMode: DisplayMode = DISPLAY_MODES.includes(modeRaw as DisplayMode)
-    ? (modeRaw as DisplayMode)
-    : kind === 'announcement'
-      ? 'banner'
-      : 'alert';
+  const displayMode: DisplayMode = DISPLAY_MODES.includes(modeRaw as DisplayMode) ? (modeRaw as DisplayMode) : 'alert';
 
   return {
     id: raw.id,
@@ -66,7 +62,7 @@ export function mapInboxItem(raw: RawNotificationPayload): InboxItem {
   };
 }
 
-/** Map a notification kind (including legacy "announcement") to a SystemBanner severity variant. */
+/** Map a notification kind to a SystemBanner severity variant. */
 export function toBannerVariant(kind?: string | null): BannerVariant {
   if (kind === 'success' || kind === 'warning' || kind === 'error' || kind === 'info') {
     return kind;
@@ -131,7 +127,7 @@ export function formatExpiry(value: string | null | undefined, now: Date = new D
 const ACTION_LABELS: [prefix: string, label: string][] = [
   ['/booking-calendar', 'Book now'],
   ['/my-bookings', 'View booking'],
-  ['/support-tickets', 'View ticket'],
+  ['/service-desk', 'View ticket'],
   ['/lab-equipment/license', 'View licenses'],
   ['/lab-monitoring', 'Open monitoring'],
 ];

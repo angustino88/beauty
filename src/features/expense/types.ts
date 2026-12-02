@@ -7,7 +7,6 @@ export type ExpenseTypeEnum =
   | 'service_contract'
   | 'license_fee'
   | 'insurance'
-  | 'service'
   | 'other';
 
 export type BillingPeriodEnum = 'one_time' | 'monthly' | 'quarterly' | 'annual';

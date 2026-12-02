@@ -1,6 +1,6 @@
 /**
  * Procurement wire adapters. The API takes every amount as one `{amount, currency}` object (FMT-2):
- * purchase `total`, line `unit_price`, transaction `total`, allocation `acquisition_price`.
+ * requisition `total`, line `unit_price`, transaction `total`, allocation `acquisition_price`.
  * The UI keeps decimal strings and a separate currency; these helpers convert at the request boundary.
  */
 
@@ -18,19 +18,16 @@ export function wireMoney(amount: string | number, currency: string): WireMoney 
   return { amount: String(amount), currency };
 }
 
-/** Reads a money value that may be `{amount, currency}` (current) or a plain decimal (legacy UI state). */
+/** Reads an API money object `{amount, currency}`; a missing value reads as zero in ``fallbackCurrency``. */
 export function readWireMoney(raw: unknown, fallbackCurrency = 'EUR'): WireMoney {
-  if (raw && typeof raw === 'object') {
-    const m = raw as Partial<WireMoney>;
-    return {
-      amount: m.amount != null ? String(m.amount) : '0.00',
-      currency: typeof m.currency === 'string' && m.currency ? m.currency : fallbackCurrency,
-    };
-  }
-  return { amount: raw != null ? String(raw) : '0.00', currency: fallbackCurrency };
+  const m = raw && typeof raw === 'object' ? (raw as Partial<WireMoney>) : {};
+  return {
+    amount: m.amount != null ? String(m.amount) : '0.00',
+    currency: typeof m.currency === 'string' && m.currency ? m.currency : fallbackCurrency,
+  };
 }
 
-export function toPurchaseWire<T extends WithCurrency & { total_amount?: string; items?: { unit_price: string }[] }>(body: T) {
+export function toRequisitionWire<T extends WithCurrency & { total_amount?: string; items?: { unit_price: string }[] }>(body: T) {
   const currency = body.currency ?? 'EUR';
   const rest = omit(body, ['currency', 'total_amount', 'items']);
   return {
@@ -42,7 +39,7 @@ export function toPurchaseWire<T extends WithCurrency & { total_amount?: string;
   };
 }
 
-export function toPurchaseLineWire<T extends WithCurrency & { unit_price?: string }>(body: T) {
+export function toRequisitionLineWire<T extends WithCurrency & { unit_price?: string }>(body: T) {
   const currency = body.currency ?? 'EUR';
   const rest = omit(body, ['currency', 'unit_price']);
   return {
@@ -51,13 +48,13 @@ export function toPurchaseLineWire<T extends WithCurrency & { unit_price?: strin
   };
 }
 
-export function toPurchaseTransactionWire<T extends WithCurrency & { amount: string }>(body: T) {
+export function toRequisitionTransactionWire<T extends WithCurrency & { amount: string }>(body: T) {
   const currency = body.currency ?? 'EUR';
   const rest = omit(body, ['currency', 'amount']);
   return { ...rest, total: wireMoney(body.amount, currency) };
 }
 
-export function toPurchaseAllocationWire<T extends WithCurrency & { acquisition_price?: string }>(body: T) {
+export function toRequisitionAllocationWire<T extends WithCurrency & { acquisition_price?: string }>(body: T) {
   const currency = body.currency ?? 'EUR';
   const rest = omit(body, ['currency', 'acquisition_price']);
   return {

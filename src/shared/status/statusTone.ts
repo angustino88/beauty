@@ -190,28 +190,17 @@ export const BENCH_ACTIVITY_META: Record<string, { label: string; meaning: strin
 
 export const benchActivityTone = (status: unknown): StatusTone => BENCH_ACTIVITY_TONES[normalizeStatusKey(status)] ?? 'neutral';
 
-/** Older call sites pass colour names or legacy class names; map them onto tones. */
-const LEGACY_TONES: Record<string, StatusTone> = {
-  green: 'success', overviewGreen: 'success', successSubtle: 'success', 'success-subtle': 'success',
-  blue: 'info', overviewBlue: 'info',
-  violet: 'reserved', overviewViolet: 'reserved',
-  amber: 'warning', overviewAmber: 'warning',
-  red: 'danger', overviewRed: 'danger',
-  slate: 'neutral',
-};
-
+/** A known tone, or ``neutral`` for anything else (an unknown or missing value). */
 export function toTone(value: string | undefined | null): StatusTone {
-  if (!value) return 'neutral';
-  if ((STATUS_TONES as readonly string[]).includes(value)) return value as StatusTone;
-  return LEGACY_TONES[value] ?? 'neutral';
+  return value && (STATUS_TONES as readonly string[]).includes(value) ? (value as StatusTone) : 'neutral';
 }
 
-/** Purchase requests: draft → submitted (sent to company) → ordered (by company) → received; cancelled ends it. */
-const PURCHASE_TONES: Record<string, StatusTone> = {
+/** Requisitions: draft → submitted (sent to company) → ordered (by company) → received; cancelled ends it. */
+const REQUISITION_TONES: Record<string, StatusTone> = {
   draft: 'neutral', submitted: 'warning', ordered: 'info', received: 'success', completed: 'success', approved: 'success', cancelled: 'danger',
 };
 
-export const purchaseStatusTone = (status: unknown): StatusTone => PURCHASE_TONES[normalizeStatusKey(status)] ?? 'neutral';
+export const requisitionStatusTone = (status: unknown): StatusTone => REQUISITION_TONES[normalizeStatusKey(status)] ?? 'neutral';
 
 /** Expense / invoice payment state. */
 const PAYMENT_TONES: Record<string, StatusTone> = {
@@ -221,7 +210,7 @@ const PAYMENT_TONES: Record<string, StatusTone> = {
 export const paymentStatusTone = (status: unknown): StatusTone => PAYMENT_TONES[normalizeStatusKey(status)] ?? 'neutral';
 
 /** Sentence-case label for raw status codes ("PARTIALLY_PAID" → "Partially paid"). */
-export function purchaseStatusLabel(status: unknown): string {
+export function requisitionStatusLabel(status: unknown): string {
   const key = normalizeStatusKey(status);
   return key ? key.charAt(0).toUpperCase() + key.slice(1).replaceAll('_', ' ') : 'Unknown';
 }

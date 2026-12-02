@@ -14,13 +14,13 @@ import {
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { SourcingChannel, ICreatePurchasePayload } from '../types';
-import { useCreatePurchaseMutation } from '../api';
+import type { SourcingChannel, ICreateRequisitionPayload } from '../types';
+import { useCreateRequisitionMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 import { FIELD } from '../labels';
-import modalStyles from './CreatePurchaseModal.module.css';
+import modalStyles from './CreateRequisitionModal.module.css';
 
-interface CreatePurchaseModalProps {
+interface CreateRequisitionModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -31,7 +31,7 @@ interface FormValues {
   loan_return_date?: dayjs.Dayjs | null;
   supplier?: string;
   needed_by_date?: dayjs.Dayjs | null;
-  purchase_date: dayjs.Dayjs;
+  request_date: dayjs.Dayjs;
   currency: string;
   total_amount?: number | null;
   notes?: string;
@@ -77,20 +77,20 @@ const ChannelPicker: React.FC<{ value?: SourcingChannel; onChange?: (value: Sour
   </fieldset>
 );
 
-export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, onClose, onSuccess }) => {
+export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ open, onClose, onSuccess }) => {
   const [form] = Form.useForm<FormValues>();
-  const [createPurchase, { isLoading }] = useCreatePurchaseMutation();
+  const [createRequisition, { isLoading }] = useCreateRequisitionMutation();
   const channelValue = Form.useWatch('sourcing_channel', form) ?? 'company_procurement';
   const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
 
   const handleFinish = async (values: FormValues) => {
     try {
-      const payload: ICreatePurchasePayload = {
+      const payload: ICreateRequisitionPayload = {
         sourcing_channel: values.sourcing_channel,
         loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : undefined,
         supplier: values.supplier?.trim() || undefined,
         needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
-        purchase_date: values.purchase_date.format('YYYY-MM-DD'),
+        request_date: values.request_date.format('YYYY-MM-DD'),
         currency: values.currency,
         // Price may be unknown at intake: 0.00 means "not yet known"; revise it once the invoice arrives.
         total_amount: Number(values.total_amount ?? 0).toFixed(2),
@@ -103,9 +103,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
           notes: item.notes?.trim() || undefined,
         })),
       };
-      const created = await createPurchase(payload).unwrap();
+      const created = await createRequisition(payload).unwrap();
       const orderReference = payload.purchase_order_number || (created && typeof created === 'object' && 'id' in created ? `#${String(created.id)}` : undefined);
-      notify.success('Purchase request saved as draft', {
+      notify.success('Requisition saved as draft', {
         code: orderReference,
         description: channel.needs ? `Next: attach the ${channel.needs.toLowerCase()}.` : 'Next: print the request form and send it to the company.',
       });
@@ -113,7 +113,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       onClose();
       onSuccess?.();
     } catch (err) {
-      notify.error('Unable to create purchase request', {
+      notify.error('Unable to create requisition', {
         description: getApiErrorMessage(err, 'Please review the request details and try again.'),
       });
     }
@@ -121,7 +121,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
 
   return (
     <Modal
-      title="New purchase request"
+      title="New requisition"
       open={open}
       onCancel={onClose}
       width={760}
@@ -134,7 +134,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
         layout="vertical"
         onFinish={handleFinish}
         requiredMark="optional"
-        initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
+        initialValues={{ request_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
       >
         <Form.Item name="sourcing_channel" label="How do the goods reach the lab?" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
           <ChannelPicker />
@@ -160,7 +160,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
               <DatePicker style={{ width: '100%' }} />
             </Form.Item>
           )}
-          <Form.Item name="purchase_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
+          <Form.Item name="request_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="needed_by_date" label={FIELD.requiredDate}>

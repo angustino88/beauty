@@ -3,34 +3,34 @@ import { Button, Empty, List, Space, Tooltip, Typography } from 'antd';
 import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchaseItem, IPurchaseReceipt } from '../types';
+import type { IRequisitionItem, IGoodsReceipt } from '../types';
 import {
-  useDownloadPurchaseDocumentMutation,
-  useGetPurchaseReceiptsQuery,
+  useDownloadRequisitionDocumentMutation,
+  useGetGoodsReceiptsQuery,
   useVoidGoodsReceiptMutation,
 } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
-import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 
-export const PurchaseReceiptsPanel: React.FC<{
-  purchaseId: number;
+export const GoodsReceiptsPanel: React.FC<{
+  requisitionId: number;
   status: string;
   ifMatch: string;
-  items: IPurchaseItem[];
-}> = ({ purchaseId, status, ifMatch, items }) => {
-  const { data: receipts = [], isFetching } = useGetPurchaseReceiptsQuery(purchaseId, { skip: !purchaseId });
+  items: IRequisitionItem[];
+}> = ({ requisitionId, status, ifMatch, items }) => {
+  const { data: receipts = [], isFetching } = useGetGoodsReceiptsQuery(requisitionId, { skip: !requisitionId });
   const [voidReceipt, { isLoading: voiding }] = useVoidGoodsReceiptMutation();
   const [receiveOpen, setReceiveOpen] = useState(false);
-  const [voidTarget, setVoidTarget] = useState<IPurchaseReceipt | null>(null);
-  const [signTarget, setSignTarget] = useState<IPurchaseReceipt | null>(null);
-  const [download, { isLoading: printing }] = useDownloadPurchaseDocumentMutation();
+  const [voidTarget, setVoidTarget] = useState<IGoodsReceipt | null>(null);
+  const [signTarget, setSignTarget] = useState<IGoodsReceipt | null>(null);
+  const [download, { isLoading: printing }] = useDownloadRequisitionDocumentMutation();
   // The company may deliver before reporting its PO, so a request sent to the company can be received.
   const canReceive = status === 'ordered' || status === 'submitted';
 
-  const handlePrint = async (receipt: IPurchaseReceipt) => {
+  const handlePrint = async (receipt: IGoodsReceipt) => {
     try {
       const result = await download({ url: receipt.record_url, filename: `${receipt.receipt_number}.pdf` }).unwrap();
       if (result !== null) throw result;
@@ -42,7 +42,7 @@ export const PurchaseReceiptsPanel: React.FC<{
   const handleVoid = async (reason: string) => {
     if (!voidTarget) return;
     try {
-      await voidReceipt({ purchaseId, receiptId: voidTarget.id, ifMatch, reason }).unwrap();
+      await voidReceipt({ requisitionId, receiptId: voidTarget.id, ifMatch, reason }).unwrap();
       notify.success(`${voidTarget.receipt_number} voided`);
       setVoidTarget(null);
     } catch (err) {
@@ -65,7 +65,7 @@ export const PurchaseReceiptsPanel: React.FC<{
       {receipts.length === 0 && !isFetching ? (
         <Empty description="No goods received yet" />
       ) : (
-        <List<IPurchaseReceipt>
+        <List<IGoodsReceipt>
           loading={isFetching}
           dataSource={receipts}
           renderItem={(receipt) => (
@@ -130,15 +130,15 @@ export const PurchaseReceiptsPanel: React.FC<{
           )}
         />
       )}
-      <UploadPurchaseDocumentModal
+      <UploadRequisitionDocumentModal
         open={Boolean(signTarget)}
-        purchaseId={purchaseId}
+        requisitionId={requisitionId}
         receiptId={signTarget?.id}
         defaultType="goods_receipt"
         title={`Upload signed record for ${signTarget?.receipt_number ?? ''}`}
         onClose={() => setSignTarget(null)}
       />
-      <ReceiveGoodsModal open={receiveOpen} purchaseId={purchaseId} ifMatch={ifMatch} items={items} onClose={() => setReceiveOpen(false)} />
+      <ReceiveGoodsModal open={receiveOpen} requisitionId={requisitionId} ifMatch={ifMatch} items={items} onClose={() => setReceiveOpen(false)} />
       <ReasonModal
         open={Boolean(voidTarget)}
         title={`Void ${voidTarget?.receipt_number ?? 'goods receipt'}`}

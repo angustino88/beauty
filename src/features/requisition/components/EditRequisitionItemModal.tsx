@@ -8,17 +8,17 @@ import {
   Button,
 } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchaseItem, IUpdatePurchaseItemPayload } from '../types';
+import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';
 import { getItemEtag } from '../mapper';
 import {
-  useGetPurchasePrioritiesQuery,
-  useUpdatePurchaseItemMutation,
+  useGetRequisitionPrioritiesQuery,
+  useUpdateRequisitionItemMutation,
 } from '../api';
 
-interface EditPurchaseItemModalProps {
+interface EditRequisitionItemModalProps {
   open: boolean;
-  purchaseId: number;
-  item: IPurchaseItem | null;
+  requisitionId: number;
+  item: IRequisitionItem | null;
   currency?: string;
   onClose: () => void;
   onSuccess?: () => void;
@@ -43,18 +43,18 @@ const UNIT_OPTIONS = [
   { label: 'Boxes', value: 'boxes' },
 ];
 
-export const EditPurchaseItemModal: React.FC<EditPurchaseItemModalProps> = ({
+export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> = ({
   open,
-  purchaseId,
+  requisitionId,
   item,
   currency = 'EUR',
   onClose,
   onSuccess,
 }) => {
   const [form] = Form.useForm<FormValues>();
-  const [updateItem, { isLoading }] = useUpdatePurchaseItemMutation();
+  const [updateItem, { isLoading }] = useUpdateRequisitionItemMutation();
   const { data: priorities = [], isFetching: loadingPriorities } =
-    useGetPurchasePrioritiesQuery(undefined, { skip: !open });
+    useGetRequisitionPrioritiesQuery(undefined, { skip: !open });
 
   React.useEffect(() => {
     if (item && open) {
@@ -74,7 +74,7 @@ export const EditPurchaseItemModal: React.FC<EditPurchaseItemModalProps> = ({
 
   const handleFinish = async (values: FormValues) => {
     try {
-      const payload: IUpdatePurchaseItemPayload = {
+      const payload: IUpdateRequisitionItemPayload = {
         currency,
         description: values.description.trim(),
         quantity: values.quantity,
@@ -88,7 +88,7 @@ export const EditPurchaseItemModal: React.FC<EditPurchaseItemModalProps> = ({
       const ifMatch = getItemEtag(item);
 
       await updateItem({
-        purchaseId,
+        requisitionId,
         itemId: item.id,
         body: payload,
         ifMatch,

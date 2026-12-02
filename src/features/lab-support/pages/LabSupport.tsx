@@ -181,12 +181,12 @@ export default function SupportTickets() {
         allTickets.push(...nextData.tickets);
         nextPage += 1;
       }
-      await exportLabSupportExcel(allTickets, 'Support Tickets');
-      notify.success('Support tickets exported', {
+      await exportLabSupportExcel(allTickets, 'Service Desk tickets');
+      notify.success('Tickets exported', {
         description: `Exported ${allTickets.length} ${allTickets.length === 1 ? 'ticket' : 'tickets'} to Excel.`,
       });
     } catch (error) {
-      notify.error('Unable to export support tickets', {
+      notify.error('Unable to export tickets', {
         description: getApiErrorMessage(error, 'Please try again.'),
       });
     } finally {
@@ -207,8 +207,8 @@ export default function SupportTickets() {
   return (
     <div className={tableStyles.registerPage}>
       <PageHeader
-        title="Support tickets"
-        controls={<Button icon={<ClockCircleOutlined />} onClick={() => navigate('/support-tickets/work-logs')}>Work logs</Button>}
+        title="Service Desk"
+        controls={<Button icon={<ClockCircleOutlined />} onClick={() => navigate('/service-desk/work-logs')}>Work logs</Button>}
       />
 
       {canManage && stats && (
@@ -425,7 +425,7 @@ export default function SupportTickets() {
           locale={{
             emptyText: hasActiveFilters
               ? 'No tickets match these filters. Try a broader search or reset the filters.'
-              : 'No support tickets yet. Create a ticket to get help from the lab support team.',
+              : 'No tickets yet. Create a ticket to get help from the lab support team.',
           }}
           onChange={handleTableChange}
           onRow={(record) => ({
@@ -434,7 +434,7 @@ export default function SupportTickets() {
               const target = event.target as HTMLElement | null;
               if (target?.closest('a, button, input, .ant-select')) return;
               if (record.key) {
-                navigate(`/support-tickets/${encodeURIComponent(record.key)}`, { state: { queueSearch } });
+                navigate(`/service-desk/${encodeURIComponent(record.key)}`, { state: { queueSearch } });
               }
             },
           })}
@@ -459,7 +459,7 @@ export default function SupportTickets() {
         onSuccess={(key) => {
           setIsCreateModalOpen(false);
           handleRefresh();
-          navigate(`/support-tickets/${encodeURIComponent(key)}`, { state: { queueSearch } });
+          navigate(`/service-desk/${encodeURIComponent(key)}`, { state: { queueSearch } });
         }}
       />
 

@@ -12,7 +12,7 @@ import {
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IAllocateResourcePayload, ResourceKind } from '../types';
-import { useCreatePurchaseItemResourceMutation } from '../api';
+import { useCreateRequisitionItemResourceMutation } from '../api';
 import {
   useLabsBenchesOptionsRetrieveQuery,
   useLabsStationsOptionsRetrieveQuery,
@@ -20,7 +20,7 @@ import {
 
 interface AllocateResourceModalProps {
   open: boolean;
-  purchaseItemId: number;
+  requisitionItemId: number;
   itemDescription: string;
   defaultAcquisitionPrice?: string;
   currency?: string;
@@ -43,7 +43,7 @@ const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
 
 export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
   open,
-  purchaseItemId,
+  requisitionItemId,
   itemDescription,
   defaultAcquisitionPrice = '0.00',
   currency = 'EUR',
@@ -54,7 +54,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
   const [selectedKind, setSelectedKind] = useState<ResourceKind>('equipment');
   const [inputMode, setInputMode] = useState<'select' | 'manual'>('select');
 
-  const [allocateResource, { isLoading }] = useCreatePurchaseItemResourceMutation();
+  const [allocateResource, { isLoading }] = useCreateRequisitionItemResourceMutation();
 
   // 2. Benches options query
   const { data: benchOptions, isFetching: loadingBenches } =
@@ -79,7 +79,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
         acquisition_price: Number(values.acquisition_price).toFixed(2),
       };
 
-      await allocateResource({ purchaseItemId, body: payload }).unwrap();
+      await allocateResource({ requisitionItemId, body: payload }).unwrap();
       notify.success('Resource allocated', {
         description: `Linked ${values.resource_kind} #${values.resource_id} to this line item.`,
       });
@@ -265,7 +265,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Allocate to Purchase Line
+            Allocate to Requisition Line
           </Button>
         </div>
       </Form>

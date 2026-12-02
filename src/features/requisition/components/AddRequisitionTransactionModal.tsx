@@ -10,12 +10,12 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ICreatePurchaseTransactionPayload, TransactionType } from '../types';
-import { useCreatePurchaseTransactionMutation } from '../api';
+import type { ICreateRequisitionTransactionPayload, TransactionType } from '../types';
+import { useCreateRequisitionTransactionMutation } from '../api';
 
-interface AddPurchaseTransactionModalProps {
+interface AddRequisitionTransactionModalProps {
   open: boolean;
-  purchaseId: number;
+  requisitionId: number;
   currency: string;
   onClose: () => void;
   onSuccess?: () => void;
@@ -29,19 +29,19 @@ interface FormValues {
   notes?: string;
 }
 
-export const AddPurchaseTransactionModal: React.FC<AddPurchaseTransactionModalProps> = ({
+export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionModalProps> = ({
   open,
-  purchaseId,
+  requisitionId,
   currency,
   onClose,
   onSuccess,
 }) => {
   const [form] = Form.useForm<FormValues>();
-  const [createTransaction, { isLoading }] = useCreatePurchaseTransactionMutation();
+  const [createTransaction, { isLoading }] = useCreateRequisitionTransactionMutation();
 
   const handleFinish = async (values: FormValues) => {
     try {
-      const payload: ICreatePurchaseTransactionPayload = {
+      const payload: ICreateRequisitionTransactionPayload = {
         currency,
         transaction_type: values.transaction_type,
         amount: Number(values.amount).toFixed(2),
@@ -50,7 +50,7 @@ export const AddPurchaseTransactionModal: React.FC<AddPurchaseTransactionModalPr
         notes: values.notes?.trim() || undefined,
       };
 
-      await createTransaction({ purchaseId, body: payload }).unwrap();
+      await createTransaction({ requisitionId, body: payload }).unwrap();
       notify.success(
         values.transaction_type === 'refund' ? 'Refund recorded' : 'Payment recorded',
       );
@@ -66,7 +66,7 @@ export const AddPurchaseTransactionModal: React.FC<AddPurchaseTransactionModalPr
 
   return (
     <Modal
-      title={`Record Transaction for Purchase #${purchaseId}`}
+      title={`Record Transaction for Requisition #${requisitionId}`}
       open={open}
       onCancel={onClose}
       footer={null}

@@ -131,7 +131,7 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
       <div className={styles.workLogSectionHeader}>
         <h3>Time on this ticket</h3>
         <div className={styles.workLogHeaderActions}>
-          <Link className={styles.workLogReportLink} to="/support-tickets/work-logs">
+          <Link className={styles.workLogReportLink} to="/service-desk/work-logs">
             <BarChartOutlined aria-hidden="true" />
             View work logs report
           </Link>

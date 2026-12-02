@@ -1,4 +1,4 @@
-/* New purchase request: channel picker + the path the request will take. */
+/* New requisition: channel picker + the path the request will take. */
 .channels {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

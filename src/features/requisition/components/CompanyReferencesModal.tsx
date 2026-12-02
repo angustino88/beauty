@@ -1,10 +1,10 @@
 import React from 'react';
 import { Alert, Form, Input, Modal } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchase } from '../types';
-import { getPurchaseEtag } from '../mapper';
+import type { IRequisition } from '../types';
+import { getRequisitionEtag } from '../mapper';
 import { FIELD, referenceLabel } from '../labels';
-import { useChangePurchaseStatusMutation, useUpdatePurchaseReferencesMutation } from '../receivingApi';
+import { useChangeRequisitionStatusMutation, useUpdateRequisitionReferencesMutation } from '../receivingApi';
 
 export type CompanyReferencesMode = 'submit' | 'ordered' | 'references';
 
@@ -36,19 +36,19 @@ const COPY: Record<CompanyReferencesMode, { title: string; ok: string; info: str
   },
 };
 
-/** Records the company-side identifiers of a lab purchase request (Lab Mango does not buy from vendors). */
+/** Records the company-side identifiers of a lab requisition (Lab Mango does not buy from vendors). */
 export const CompanyReferencesModal: React.FC<{
   open: boolean;
   mode: CompanyReferencesMode;
-  purchase: IPurchase;
+  requisition: IRequisition;
   onClose: () => void;
-}> = ({ open, mode, purchase, onClose }) => {
+}> = ({ open, mode, requisition, onClose }) => {
   const [form] = Form.useForm<FormValues>();
-  const [changeStatus, { isLoading: changing }] = useChangePurchaseStatusMutation();
-  const [updateReferences, { isLoading: updating }] = useUpdatePurchaseReferencesMutation();
-  const isCompany = (purchase.channel?.value ?? 'company_procurement') === 'company_procurement';
-  const counterparty = purchase.counterparty_label ?? 'Vendor';
-  const action = purchase.allowed_transitions?.find((c) => c.value === (mode === 'submit' ? 'submitted' : 'ordered'))?.label;
+  const [changeStatus, { isLoading: changing }] = useChangeRequisitionStatusMutation();
+  const [updateReferences, { isLoading: updating }] = useUpdateRequisitionReferencesMutation();
+  const isCompany = (requisition.channel?.value ?? 'company_procurement') === 'company_procurement';
+  const counterparty = requisition.counterparty_label ?? 'Vendor';
+  const action = requisition.allowed_transitions?.find((c) => c.value === (mode === 'submit' ? 'submitted' : 'ordered'))?.label;
   const copy = isCompany
     ? COPY[mode]
     : {
@@ -68,12 +68,12 @@ export const CompanyReferencesModal: React.FC<{
       supplier: values.supplier,
     };
     try {
-      const ifMatch = getPurchaseEtag(purchase);
+      const ifMatch = getRequisitionEtag(requisition);
       if (mode === 'references') {
-        await updateReferences({ purchaseId: purchase.id, ifMatch, references, reason: values.reason }).unwrap();
+        await updateReferences({ requisitionId: requisition.id, ifMatch, references, reason: values.reason }).unwrap();
       } else {
         await changeStatus({
-          purchaseId: purchase.id,
+          requisitionId: requisition.id,
           ifMatch,
           toStatus: mode === 'submit' ? 'submitted' : 'ordered',
           references,
@@ -103,9 +103,9 @@ export const CompanyReferencesModal: React.FC<{
         onFinish={handleFinish}
         preserve={false}
         initialValues={{
-          company_request_number: purchase.company_request_number,
-          purchase_order_number: purchase.purchase_order_number,
-          supplier: purchase.supplier,
+          company_request_number: requisition.company_request_number,
+          purchase_order_number: requisition.purchase_order_number,
+          supplier: requisition.supplier,
         }}
       >
         {isCompany && (

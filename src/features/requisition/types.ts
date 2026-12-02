@@ -1,15 +1,15 @@
 export type TransactionType = 'payment' | 'refund';
 export type ResourceKind = 'bench' | 'equipment' | 'license' | 'station';
 
-export interface IPurchasePriority {
+export interface IRequisitionPriority {
   id: number;
   code: string;
   name: string;
 }
 
-export interface IPurchaseItem {
+export interface IRequisitionItem {
   id: number;
-  purchase_id?: number;
+  requisition_id?: number;
   description: string;
   quantity: number;
   unit?: string;
@@ -30,9 +30,9 @@ export interface IPurchaseItem {
   created_at: string;
 }
 
-export interface IPurchaseTransaction {
+export interface IRequisitionTransaction {
   id: number;
-  purchase_id?: number;
+  requisition_id?: number;
   transaction_type: TransactionType;
   amount: string;
   settled_at: string;
@@ -41,9 +41,9 @@ export interface IPurchaseTransaction {
   created_at: string;
 }
 
-export interface IPurchaseItemResource {
+export interface IRequisitionItemResource {
   id: number;
-  purchase_item_id: number;
+  requisition_item_id: number;
   resource_kind?: ResourceKind;
   resource_id: number;
   resource_name?: string;
@@ -51,11 +51,13 @@ export interface IPurchaseItemResource {
   created_at: string;
 }
 
-export interface IPurchase {
+export interface IRequisition {
   id: number;
+  /** RQN-000042, from the API. */
+  requisition_number: string;
   supplier: string;
   purchase_order_number: string;
-  purchase_date: string;
+  request_date: string;
   currency: string;
   status: string;
   status_label?: string;
@@ -67,8 +69,8 @@ export interface IPurchase {
   etag?: string;
   created_at: string;
   updated_at: string;
-  items?: IPurchaseItem[];
-  receiving?: IPurchaseReceivingSummary;
+  items?: IRequisitionItem[];
+  receiving?: IRequisitionReceivingSummary;
   allowed_transitions?: IChoice[];
   /** Reference of this request in the company procurement system. */
   company_request_number?: string;
@@ -94,7 +96,7 @@ export interface IChoice {
 
 export type PricingStatus = 'priced' | 'partially_priced' | 'unpriced';
 
-export interface IPurchaseReceivingSummary {
+export interface IRequisitionReceivingSummary {
   ordered_quantity: number;
   accepted_quantity: number;
   rejected_quantity: number;
@@ -107,7 +109,7 @@ export interface IPurchaseReceivingSummary {
   pricing_status_label: string;
 }
 
-export type PurchaseDocumentType =
+export type RequisitionDocumentType =
   | 'quotation'
   | 'purchase_order'
   | 'order_confirmation'
@@ -133,9 +135,9 @@ export interface IUserRef {
   name: string;
 }
 
-export interface IPurchaseDocument {
+export interface IRequisitionDocument {
   id: number;
-  document_type: PurchaseDocumentType;
+  document_type: RequisitionDocumentType;
   document_type_label: string;
   reference_number: string;
   document_date: string | null;
@@ -155,7 +157,7 @@ export interface IPurchaseDocument {
   download_url: string;
 }
 
-export interface IPurchaseReceiptLine {
+export interface IGoodsReceiptLine {
   id: number;
   item_id: number;
   item_name: string;
@@ -178,7 +180,7 @@ export type ReceiptDiscrepancy =
   | 'over_delivery'
   | 'other';
 
-export interface IPurchaseReceipt {
+export interface IGoodsReceipt {
   id: number;
   receipt_number: string;
   sequence: number;
@@ -193,7 +195,7 @@ export interface IPurchaseReceipt {
   voided_at: string | null;
   voided_by: IUserRef | null;
   void_reason: string;
-  lines: IPurchaseReceiptLine[];
+  lines: IGoodsReceiptLine[];
   document_ids: number[];
   /** SHA-256 of the printed record; shown on every PDF page. */
   record_fingerprint: string;
@@ -201,7 +203,27 @@ export interface IPurchaseReceipt {
   record_url: string;
 }
 
-export interface IPurchaseAuditEvent {
+/** A row of the Receiving Management register: a goods receipt and the requisition it belongs to. */
+export interface IGoodsReceiptRegisterRow extends IGoodsReceipt {
+  /** `name` is the requisition number and supplier ("RQN-000042 · Acme"). */
+  requisition: { id: number; name: string };
+}
+
+export type GoodsReceiptState = 'active' | 'voided' | 'awaiting_signature';
+
+export interface IGoodsReceiptRegisterQuery {
+  page: number;
+  page_size: number;
+  state?: GoodsReceiptState;
+  q?: string;
+}
+
+export interface IGoodsReceiptRegisterResponse {
+  data: IGoodsReceiptRegisterRow[];
+  count: number;
+}
+
+export interface IRequisitionAuditEvent {
   id: number;
   action: string;
   action_label: string;
@@ -217,11 +239,9 @@ export interface IPurchaseAuditEvent {
   event_hash: string;
 }
 
-export interface IPurchaseAuditIntegrity {
+export interface IRequisitionAuditIntegrity {
   is_valid: boolean;
   event_count: number;
-  hashed_event_count: number;
-  legacy_event_count: number;
   first_broken_event_id: number | null;
   head_hash: string;
 }
@@ -244,9 +264,9 @@ export interface IRecordGoodsReceiptPayload {
   document_ids: number[];
 }
 
-export interface IUploadPurchaseDocumentPayload {
+export interface IUploadRequisitionDocumentPayload {
   file: File;
-  document_type: PurchaseDocumentType;
+  document_type: RequisitionDocumentType;
   reference_number?: string;
   document_date?: string;
   description?: string;
@@ -261,7 +281,7 @@ export interface IRevisePricesPayload {
   lines: { item_id: number; unit_price: string }[];
 }
 
-export interface IPurchaseListPagination {
+export interface IRequisitionListPagination {
   count: number;
   page: number;
   page_size: number;
@@ -269,12 +289,12 @@ export interface IPurchaseListPagination {
   previous: string | null;
 }
 
-export interface IPurchaseListResponse {
-  data: IPurchase[];
-  pagination: IPurchaseListPagination;
+export interface IRequisitionListResponse {
+  data: IRequisition[];
+  pagination: IRequisitionListPagination;
 }
 
-export interface IPurchaseQueryParams {
+export interface IRequisitionQueryParams {
   page?: number;
   page_size?: number;
   search?: string;
@@ -285,13 +305,13 @@ export interface IPurchaseQueryParams {
 
 export type SourcingChannel = 'company_procurement' | 'direct_purchase' | 'donation' | 'internal_transfer' | 'loan';
 
-export interface ICreatePurchasePayload {
+export interface ICreateRequisitionPayload {
   sourcing_channel?: SourcingChannel;
   loan_return_date?: string;
   supplier?: string;
   needed_by_date?: string;
   purchase_order_number?: string;
-  purchase_date: string;
+  request_date: string;
   currency?: string;
   total_amount: string;
   notes?: string;
@@ -306,10 +326,10 @@ export interface ICreatePurchasePayload {
   }[];
 }
 
-export interface ICreatePurchaseItemPayload {
+export interface ICreateRequisitionItemPayload {
   description: string;
   quantity: number;
-  /** Line money uses the purchase currency (wire: `unit_price: {amount, currency}`). */
+  /** Line money uses the requisition currency (wire: `unit_price: {amount, currency}`). */
   currency: string;
   unit_price: string;
   unit?: string;
@@ -318,7 +338,7 @@ export interface ICreatePurchaseItemPayload {
   notes?: string;
 }
 
-export interface IUpdatePurchaseItemPayload {
+export interface IUpdateRequisitionItemPayload {
   description?: string;
   quantity?: number;
   currency: string;
@@ -329,9 +349,9 @@ export interface IUpdatePurchaseItemPayload {
   notes?: string;
 }
 
-export interface IUpdatePurchaseDraftHeaderPayload {
+export interface IUpdateRequisitionDraftHeaderPayload {
   supplier?: string;
-  purchase_date?: string;
+  request_date?: string;
   purchase_order_number?: string;
   currency?: string;
   total_amount?: string;
@@ -339,7 +359,7 @@ export interface IUpdatePurchaseDraftHeaderPayload {
   notes?: string;
 }
 
-export interface ICreatePurchaseTransactionPayload {
+export interface ICreateRequisitionTransactionPayload {
   transaction_type: TransactionType;
   currency: string;
   amount: string;

@@ -175,7 +175,7 @@ export const baseApi = createApi({
     // Telemetry (sensors, gateways, device profiles)
     'TelemetryDevice', 'TelemetryProfile', 'TelemetryTarget',
     // Procurement & Finance
-    'Purchase',
+    'Requisition',
     'Expense',
     'FinanceReport',
   ],

@@ -35,7 +35,7 @@ function readUser(value: unknown): string {
 export async function exportLabSupportExcel(rows: SupportTicket[], fileName: string): Promise<void> {
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Support Tickets');
+  const sheet = workbook.addWorksheet('Service Desk tickets');
 
   sheet.addRow(LAB_SUPPORT_COLUMNS.map((column) => column.title));
   sheet.getRow(1).eachCell((cell) => {

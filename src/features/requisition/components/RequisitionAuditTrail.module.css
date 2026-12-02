@@ -1,4 +1,4 @@
-/* Purchase audit trail: one quiet row per event, coloured only by tone tokens. */
+/* Requisition audit trail: one quiet row per event, coloured only by tone tokens. */
 .list { margin: 0; padding: 0; list-style: none; }
 
 .event {

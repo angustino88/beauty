@@ -80,7 +80,7 @@ export function mapDashboardBench(
     bench_group: benchGroup
       ? {
           id: asNumber(benchGroup.id),
-          name: asString(benchGroup.name || benchGroup.lab_group_name),
+          name: asString(benchGroup.name),
           description: asString(benchGroup.description),
         }
       : null,
@@ -101,8 +101,8 @@ export function mapDashboardBench(
       ? {
           id: asNumber(booking.id),
           booking_code: asString(booking.booking_code),
-          starts_at: asString(booking.starts_at || booking.from_date_time),
-          ends_at: asString(booking.ends_at || booking.to_date_time),
+          starts_at: asString(booking.starts_at),
+          ends_at: asString(booking.ends_at),
           status: asString(booking.status),
           user: bookingUser
             ? {
@@ -118,7 +118,7 @@ export function mapDashboardBench(
           id: asNumber(computing.id),
           sku: asString(computing.sku),
           name: asString(computing.name || computing.computer_name),
-          ip_address: asNullableString(computing.ip_address || computing.computer_ip),
+          ip_address: asNullableString(computing.ip_address),
           os_name: asString(computing.os_name),
           rdp_file_url: asNullableString(computing.rdp_file_url || computing.rdp_file),
           activity_status: asString(computing.activity_status || computing.status),
@@ -131,23 +131,23 @@ export function mapDashboardBench(
     samples,
     licenses,
     assigned_equipment_count: asNumber(item.assigned_equipment_count),
-    image_url: asNullableString(item.image_url || item.image),
+    image_url: asNullableString(item.image_url),
     updated_at: asString(item.updated_at),
 
     // Compatibility fields
     lab_name: name,
     location_name: locationName,
-    location_url: asString(item.location_url || item.documentation_url),
+    location_url: asString(item.documentation_url),
     lab_group: benchGroup
       ? {
           id: asNumber(benchGroup.id),
-          lab_group_name: asString(benchGroup.name || benchGroup.lab_group_name),
+          lab_group_name: asString(benchGroup.name),
         }
       : null,
     computer: computing
       ? {
           id: asNumber(computing.id),
-          computer_ip: asString(computing.ip_address || computing.computer_ip),
+          computer_ip: asString(computing.ip_address),
           computer_name: asString(computing.name || computing.computer_name),
           status: asString(computing.activity_status || computing.status),
           rdp_file: asString(computing.rdp_file_url || computing.rdp_file) || undefined,
@@ -168,8 +168,8 @@ export function mapDashboardBench(
         ? {
             id: asNumber(booking.id),
             booking_code: asString(booking.booking_code),
-            from_date_time: asString(booking.starts_at || booking.from_date_time),
-            to_date_time: asString(booking.ends_at || booking.to_date_time),
+            from_date_time: asString(booking.starts_at),
+            to_date_time: asString(booking.ends_at),
             status: asString(booking.status),
             creator: {
               id: bookingUser ? asNumber(bookingUser.id) : 0,
@@ -285,7 +285,7 @@ export function mapBenchGroupsResponse(
       } else if (rec.id !== undefined && (rec.name !== undefined || rec.lab_group_name !== undefined)) {
         groups.push({
           id: asNumber(rec.id),
-          name: asString(rec.name || rec.lab_group_name),
+          name: asString(rec.name),
           description: asString(rec.description),
         });
       }
@@ -300,7 +300,7 @@ export function mapBenchGroupsResponse(
     const rec = asRecord(item);
     return {
       id: asNumber(rec.id),
-      name: asString(rec.name || rec.lab_group_name),
+      name: asString(rec.name),
       description: asString(rec.description),
       is_active: Boolean(rec.is_active),
     };
@@ -425,7 +425,7 @@ export function mapBenchDetailResponse(
     bench_group: group
       ? {
           id: asNumber(group.id),
-          name: asString(group.name || group.lab_group_name),
+          name: asString(group.name),
           description: asString(group.description),
         }
       : null,
@@ -446,8 +446,8 @@ export function mapBenchDetailResponse(
       ? {
           id: asNumber(currentBooking.id),
           booking_code: asString(currentBooking.booking_code),
-          starts_at: asString(currentBooking.starts_at || currentBooking.from_date_time),
-          ends_at: asString(currentBooking.ends_at || currentBooking.to_date_time),
+          starts_at: asString(currentBooking.starts_at),
+          ends_at: asString(currentBooking.ends_at),
           status: asString(currentBooking.status),
         }
       : null,
@@ -471,10 +471,10 @@ export function mapBenchDetailResponse(
       return { id: asNumber(rec.id), sku: asString(rec.sku), name: asString(rec.name) };
     }),
     assigned_equipment_count: asNumber(source.assigned_equipment_count),
-    image_url: asNullableString(source.image_url || source.image),
+    image_url: asNullableString(source.image_url),
     updated_at: asString(source.updated_at),
     description: asString(source.description || source.remark),
-    documentation_url: asString(source.documentation_url || source.location_url),
+    documentation_url: asString(source.documentation_url),
     criticality: asString(source.criticality),
     equipment_by_category: equipmentByCategory.map((cat) => {
       const catRec = asRecord(cat);
@@ -526,13 +526,13 @@ export function mapBenchDetailResponse(
     // Compatibility fields
     lab_name: name,
     location_name: locationName,
-    location_url: asString(source.documentation_url || source.location_url),
-    image: asNullableString(source.image_url || source.image),
+    location_url: asString(source.documentation_url),
+    image: asNullableString(source.image_url),
     remark: asString(source.description || source.remark),
     lab_group: group
       ? {
           id: asNumber(group.id),
-          lab_group_name: asString(group.name || group.lab_group_name),
+          lab_group_name: asString(group.name),
         }
       : null,
     technical_user: source.technical_user
@@ -551,7 +551,7 @@ export function mapBenchDetailResponse(
     computer: computing
       ? {
           id: asNumber(computing.id),
-          computer_ip: asString(computing.ip_address || computing.computer_ip),
+          computer_ip: asString(computing.ip_address),
           computer_name: asString(computing.name || computing.computer_name),
           status: activityStatus,
           rdp_file: asString(computing.rdp_file_url || computing.rdp_file) || undefined,

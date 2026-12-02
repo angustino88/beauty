@@ -210,7 +210,7 @@ test('isCurrentlyBooked correctly detects active booking intervals', () => {
     booking_code: 'BK-1',
     starts_at: '2020-01-01T00:00:00Z',
     ends_at: '2030-01-01T00:00:00Z',
-    status: 'in-progress',
+    status: 'in_progress',
     user: null,
   };
 

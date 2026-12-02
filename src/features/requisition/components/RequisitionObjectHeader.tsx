@@ -15,14 +15,14 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusTone';
+import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';
 import { formatMoney } from '@/features/finance/components/formatMoney';
-import type { IPurchase, IPurchaseDocument, IPurchaseItem, PurchaseDocumentType } from '../types';
-import styles from './PurchaseObjectHeader.module.css';
+import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionDocumentType } from '../types';
+import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
 
-export interface PurchaseHeaderActions {
+export interface RequisitionHeaderActions {
   onCommit?: () => void;
   /** Shown as the primary action once goods can be received. */
   onReceive?: () => void;
@@ -32,7 +32,7 @@ export interface PurchaseHeaderActions {
   onRevisePrices?: () => void;
   onReturnToDraft?: () => void;
   onCancel?: () => void;
-  onAttachEvidence: (type?: PurchaseDocumentType) => void;
+  onAttachEvidence: (type?: RequisitionDocumentType) => void;
   printing?: boolean;
 }
 
@@ -46,15 +46,15 @@ interface Requirement {
 const fmtDate = (value?: string | null) => (value ? dayjs(value).format('DD MMM YYYY') : '—');
 
 /**
- * Object-page header of a purchase request: identity and status, one primary action, the channel's progress,
+ * Object-page header of a requisition: identity and status, one primary action, the channel's progress,
  * what blocks the next step, and the key figures. Replaces the separate status row, lifecycle card and metric tiles.
  */
-export const PurchaseObjectHeader: React.FC<{
-  order: IPurchase;
-  items: IPurchaseItem[];
-  documents: IPurchaseDocument[];
+export const RequisitionObjectHeader: React.FC<{
+  order: IRequisition;
+  items: IRequisitionItem[];
+  documents: IRequisitionDocument[];
   estimatedValue: number;
-  actions: PurchaseHeaderActions;
+  actions: RequisitionHeaderActions;
 }> = ({ order, items, documents, estimatedValue, actions }) => {
   const status = (order.status || '').toLowerCase();
   const isDraft = status === 'draft';
@@ -90,7 +90,7 @@ export const PurchaseObjectHeader: React.FC<{
         done,
         label: done ? `${evidence[evidence.length - 1].label} attached` : `${evidence.map((e) => e.label).join(' or ')}`,
         action: done ? undefined : (
-          <Button size="small" icon={<PaperClipOutlined />} onClick={() => actions.onAttachEvidence(evidence[evidence.length - 1].value as PurchaseDocumentType)}>
+          <Button size="small" icon={<PaperClipOutlined />} onClick={() => actions.onAttachEvidence(evidence[evidence.length - 1].value as RequisitionDocumentType)}>
             Attach
           </Button>
         ),
@@ -142,7 +142,7 @@ export const PurchaseObjectHeader: React.FC<{
   ];
 
   return (
-    <section className={styles.card} aria-label="Purchase request summary">
+    <section className={styles.card} aria-label="Requisition summary">
       <div className={styles.top}>
         <div className={styles.identity}>
           <div className={styles.eyebrow}>{order.channel?.label ?? 'Company procurement'}</div>
@@ -150,12 +150,12 @@ export const PurchaseObjectHeader: React.FC<{
             <h2 className={styles.title}>
               {order.supplier || (isCompany ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}
             </h2>
-            <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
+            <StatusBadge tone={requisitionStatusTone(order.status)} label={order.status_label || requisitionStatusLabel(order.status)} />
           </div>
           <dl className={styles.attrs}>
             <div>
               <dt>{FIELD.requestDate}</dt>
-              <dd>{fmtDate(order.purchase_date)}</dd>
+              <dd>{fmtDate(order.request_date)}</dd>
             </div>
             {isCompany && order.company_request_number && (
               <div>

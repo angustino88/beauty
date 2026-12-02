@@ -4,12 +4,12 @@ import type { UploadFile } from 'antd';
 import { DownloadOutlined, PaperClipOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchaseDocument, PurchaseDocumentType } from '../types';
+import type { IRequisitionDocument, RequisitionDocumentType } from '../types';
 import {
-  useDownloadPurchaseDocumentMutation,
-  useGetPurchaseDocumentsQuery,
-  useUploadPurchaseDocumentMutation,
-  useVoidPurchaseDocumentMutation,
+  useDownloadRequisitionDocumentMutation,
+  useGetRequisitionDocumentsQuery,
+  useUploadRequisitionDocumentMutation,
+  useVoidRequisitionDocumentMutation,
 } from '../receivingApi';
 import {
   ACCEPTED_DOCUMENT_EXTENSIONS,
@@ -23,25 +23,25 @@ import { FIELD } from '../labels';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 
 interface UploadFormValues {
-  document_type: PurchaseDocumentType;
+  document_type: RequisitionDocumentType;
   reference_number?: string;
   document_date?: dayjs.Dayjs;
   description?: string;
 }
 
-export const UploadPurchaseDocumentModal: React.FC<{
+export const UploadRequisitionDocumentModal: React.FC<{
   open: boolean;
-  purchaseId: number;
-  defaultType?: PurchaseDocumentType;
+  requisitionId: number;
+  defaultType?: RequisitionDocumentType;
   /** Link the upload to this goods receipt (e.g. the signed record). */
   receiptId?: number;
   title?: string;
   onClose: () => void;
-  onUploaded?: (document: IPurchaseDocument) => void;
-}> = ({ open, purchaseId, defaultType = 'delivery_note', receiptId, title = 'Attach document', onClose, onUploaded }) => {
+  onUploaded?: (document: IRequisitionDocument) => void;
+}> = ({ open, requisitionId, defaultType = 'delivery_note', receiptId, title = 'Attach document', onClose, onUploaded }) => {
   const [form] = Form.useForm<UploadFormValues>();
   const [files, setFiles] = useState<UploadFile[]>([]);
-  const [upload, { isLoading }] = useUploadPurchaseDocumentMutation();
+  const [upload, { isLoading }] = useUploadRequisitionDocumentMutation();
 
   const handleFinish = async (values: UploadFormValues) => {
     const file = files[0]?.originFileObj;
@@ -51,7 +51,7 @@ export const UploadPurchaseDocumentModal: React.FC<{
     }
     try {
       const document = await upload({
-        purchaseId,
+        requisitionId,
         body: {
           file,
           document_type: values.document_type,
@@ -104,14 +104,14 @@ export const UploadPurchaseDocumentModal: React.FC<{
   );
 };
 
-export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purchaseId }) => {
-  const { data: documents = [], isFetching } = useGetPurchaseDocumentsQuery(purchaseId, { skip: !purchaseId });
-  const [download] = useDownloadPurchaseDocumentMutation();
-  const [voidDocument, { isLoading: voiding }] = useVoidPurchaseDocumentMutation();
+export const RequisitionDocumentsPanel: React.FC<{ requisitionId: number }> = ({ requisitionId }) => {
+  const { data: documents = [], isFetching } = useGetRequisitionDocumentsQuery(requisitionId, { skip: !requisitionId });
+  const [download] = useDownloadRequisitionDocumentMutation();
+  const [voidDocument, { isLoading: voiding }] = useVoidRequisitionDocumentMutation();
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [voidTarget, setVoidTarget] = useState<IPurchaseDocument | null>(null);
+  const [voidTarget, setVoidTarget] = useState<IRequisitionDocument | null>(null);
 
-  const handleDownload = async (doc: IPurchaseDocument) => {
+  const handleDownload = async (doc: IRequisitionDocument) => {
     try {
       const result = await download({ url: doc.download_url, filename: doc.original_filename }).unwrap();
       if (result !== null) throw result;
@@ -123,7 +123,7 @@ export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purch
   const handleVoid = async (reason: string) => {
     if (!voidTarget) return;
     try {
-      await voidDocument({ purchaseId, documentId: voidTarget.id, reason }).unwrap();
+      await voidDocument({ requisitionId, documentId: voidTarget.id, reason }).unwrap();
       notify.success('Document voided');
       setVoidTarget(null);
     } catch (err) {
@@ -139,7 +139,7 @@ export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purch
         </Typography.Text>
         <Button type="primary" icon={<PaperClipOutlined />} onClick={() => setUploadOpen(true)}>Attach document</Button>
       </div>
-      <Table<IPurchaseDocument>
+      <Table<IRequisitionDocument>
         rowKey="id"
         size="small"
         loading={isFetching}
@@ -222,7 +222,7 @@ export const PurchaseDocumentsPanel: React.FC<{ purchaseId: number }> = ({ purch
           },
         ]}
       />
-      <UploadPurchaseDocumentModal open={uploadOpen} purchaseId={purchaseId} onClose={() => setUploadOpen(false)} />
+      <UploadRequisitionDocumentModal open={uploadOpen} requisitionId={requisitionId} onClose={() => setUploadOpen(false)} />
       <ReasonModal
         open={Boolean(voidTarget)}
         title={`Void ${voidTarget?.original_filename ?? 'document'}`}

@@ -81,8 +81,11 @@ const DeviceProfilesPage = lazy(
 );
 
 // Finance & Procurement
-const PurchasesPage = lazy(
-  () => import("@/features/purchase/pages/PurchasesPage"),
+const RequisitionsPage = lazy(
+  () => import("@/features/requisition/pages/RequisitionsPage"),
+);
+const ReceivingPage = lazy(
+  () => import("@/features/requisition/pages/ReceivingPage"),
 );
 const ExpensesPage = lazy(
   () => import("@/features/expense/pages/ExpensesPage"),
@@ -318,10 +321,18 @@ export default function AppRoutes() {
 
         {/* Finance & Procurement (coordinator + admin only) */}
         <Route
-          path="/purchases"
+          path="/requisitions"
           element={
             <PermissionRoute permission="finance.manage">
-              <PurchasesPage />
+              <RequisitionsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/receiving"
+          element={
+            <PermissionRoute permission="finance.manage">
+              <ReceivingPage />
             </PermissionRoute>
           }
         />
@@ -342,10 +353,10 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Support Tickets + Leaderboard */}
-        <Route path="/support-tickets" element={<SupportTickets />} />
-        <Route path="/support-tickets/work-logs" element={<SupportWorkLogs />} />
-        <Route path="/support-tickets/:key" element={<SupportTicketDetail />} />
+        {/* Service Desk + Leaderboard */}
+        <Route path="/service-desk" element={<SupportTickets />} />
+        <Route path="/service-desk/work-logs" element={<SupportWorkLogs />} />
+        <Route path="/service-desk/:key" element={<SupportTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
       </Route>
 

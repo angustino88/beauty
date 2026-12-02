@@ -27,9 +27,8 @@ const DISPLAY_STATUS_LABELS: Record<string, string> = Object.fromEntries(
 export function equipmentStatusValue(status: unknown): string {
   if (typeof status === 'string') {
     const value = status.trim().toLowerCase().replace(/[\s-]+/g, '_');
-    // The current equipment API computes storage as Available; older payloads
-    // and status summaries may still return the legacy in_storage value.
-    return ({ in_storage: 'available', operational: 'available', assigned: 'in_use',
+    // Lifecycle and summary values that display as one of the equipment display statuses.
+    return ({ operational: 'available', assigned: 'in_use',
       in_service: 'in_use', on_loan: 'borrowed', in_maintenance: 'maintenance' } as Record<string, string>)[value] ?? value;
   }
   if (status && typeof status === 'object' && 'value' in status) return equipmentStatusValue(status.value);

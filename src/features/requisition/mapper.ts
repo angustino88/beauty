@@ -1,12 +1,12 @@
 import type {
   IChoice,
-  IPurchase,
-  IPurchaseItem,
-  IPurchaseItemResource,
-  IPurchaseListPagination,
-  IPurchaseListResponse,
-  IPurchasePriority,
-  IPurchaseTransaction,
+  IRequisition,
+  IRequisitionItem,
+  IRequisitionItemResource,
+  IRequisitionListPagination,
+  IRequisitionListResponse,
+  IRequisitionPriority,
+  IRequisitionTransaction,
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
@@ -35,23 +35,23 @@ function extractIdFromObject(obj: unknown): number | undefined {
 }
 
 /**
- * Generates or extracts the strong entity tag (ETag) for a purchase draft header.
- * Follows backend format: "purchase-{id}-v{version}"
+ * Generates or extracts the strong entity tag (ETag) for a requisition draft header.
+ * Follows backend format: "requisition-{id}-v{version}"
  * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
  */
-export function getPurchaseEtag(
-  purchase: { id: number; version?: number; etag?: string } | null | undefined,
+export function getRequisitionEtag(
+  requisition: { id: number; version?: number; etag?: string } | null | undefined,
 ): string {
-  if (!purchase) return '*';
-  if (purchase.etag) return purchase.etag;
-  if (typeof purchase.version === 'number') {
-    return `"purchase-${purchase.id}-v${purchase.version}"`;
+  if (!requisition) return '*';
+  if (requisition.etag) return requisition.etag;
+  if (typeof requisition.version === 'number') {
+    return `"requisition-${requisition.id}-v${requisition.version}"`;
   }
   return '*';
 }
 
 /**
- * Generates or extracts the strong entity tag (ETag) for a purchase line item.
+ * Generates or extracts the strong entity tag (ETag) for a requisition line item.
  * Follows backend format: "item-{id}-v{version}"
  * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
  */
@@ -66,13 +66,14 @@ export function getItemEtag(
   return '*';
 }
 
-export function mapPurchase(raw: unknown): IPurchase {
+export function mapRequisition(raw: unknown): IRequisition {
   if (!raw || typeof raw !== 'object') {
     return {
       id: 0,
+      requisition_number: '',
       supplier: '',
       purchase_order_number: '',
-      purchase_date: '',
+      request_date: '',
       currency: 'EUR',
       status: 'unknown',
       status_label: 'Unknown',
@@ -97,9 +98,10 @@ export function mapPurchase(raw: unknown): IPurchase {
 
   return {
     id: typeof p.id === 'number' ? p.id : Number(p.id ?? 0),
+    requisition_number: typeof p.requisition_number === 'string' ? p.requisition_number : '',
     supplier: typeof p.supplier === 'string' ? p.supplier : '',
     purchase_order_number: typeof p.purchase_order_number === 'string' ? p.purchase_order_number : '',
-    purchase_date: typeof p.purchase_date === 'string' ? p.purchase_date : '',
+    request_date: typeof p.request_date === 'string' ? p.request_date : '',
     currency,
     status: statusInfo.code,
     status_label: statusInfo.label,
@@ -111,7 +113,7 @@ export function mapPurchase(raw: unknown): IPurchase {
     etag,
     created_at: typeof p.created_at === 'string' ? p.created_at : '',
     updated_at: typeof p.updated_at === 'string' ? p.updated_at : '',
-    items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
+    items: Array.isArray(p.items) ? p.items.map(mapRequisitionItem) : undefined,
     receiving: mapReceivingSummary(p.receiving),
     company_request_number: typeof p.company_request_number === 'string' ? p.company_request_number : '',
     channel: mapChoice(p.channel) ?? undefined,
@@ -130,7 +132,7 @@ export function mapPurchase(raw: unknown): IPurchase {
   };
 }
 
-export function mapPurchaseListResponse(raw: unknown): IPurchaseListResponse {
+export function mapRequisitionListResponse(raw: unknown): IRequisitionListResponse {
   if (!raw || typeof raw !== 'object') {
     return {
       data: [],
@@ -139,31 +141,27 @@ export function mapPurchaseListResponse(raw: unknown): IPurchaseListResponse {
   }
 
   const envelope = raw as Record<string, unknown>;
-  const rawList = Array.isArray(envelope.data)
-    ? envelope.data
-    : Array.isArray(envelope.results)
-      ? envelope.results
-      : [];
+  const rawList = Array.isArray(envelope.data) ? envelope.data : [];
 
   const metaPagination = (envelope.meta as Record<string, unknown> | undefined)?.pagination as
     | Record<string, unknown>
     | undefined;
 
-  const pagination: IPurchaseListPagination = {
-    count: Number(metaPagination?.count ?? envelope.count ?? rawList.length),
-    page: Number(metaPagination?.page ?? envelope.page ?? 1),
-    page_size: Number(metaPagination?.page_size ?? envelope.page_size ?? 10),
-    next: (metaPagination?.next ?? envelope.next ?? null) as string | null,
-    previous: (metaPagination?.previous ?? envelope.previous ?? null) as string | null,
+  const pagination: IRequisitionListPagination = {
+    count: Number(metaPagination?.count ?? rawList.length),
+    page: Number(metaPagination?.page ?? 1),
+    page_size: Number(metaPagination?.page_size ?? 10),
+    next: (metaPagination?.next ?? null) as string | null,
+    previous: (metaPagination?.previous ?? null) as string | null,
   };
 
   return {
-    data: rawList.map(mapPurchase),
+    data: rawList.map(mapRequisition),
     pagination,
   };
 }
 
-export function mapPurchaseItem(raw: unknown): IPurchaseItem {
+export function mapRequisitionItem(raw: unknown): IRequisitionItem {
   if (!raw || typeof raw !== 'object') {
     return {
       id: 0,
@@ -189,23 +187,19 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     priorityId = typeof pri.id === 'number' ? pri.id : undefined;
     priorityCode = typeof pri.code === 'string' ? pri.code : undefined;
     priorityName = typeof pri.name === 'string' ? pri.name : undefined;
-  } else if (typeof it.priority_id === 'number') {
-    priorityId = it.priority_id;
   }
 
-  const lineValue =
-    typeof it.line_value === 'string'
-      ? it.line_value
-      : it.line_value && typeof it.line_value === 'object'
-        ? readWireMoney(it.line_value).amount  // `{amount, currency}`: keep the decimal, not "VND 1.00"
-        : (quantity * parseFloat(unitPrice || '0')).toFixed(2);
+  // `line_value` is a money object; keep its decimal (the currency is the requisition's).
+  const lineValue = it.line_value
+    ? readWireMoney(it.line_value).amount
+    : (quantity * parseFloat(unitPrice || '0')).toFixed(2);
 
   const version = typeof it.version === 'number' ? it.version : undefined;
   const etag = typeof it.etag === 'string' ? it.etag : undefined;
 
   return {
     id: typeof it.id === 'number' ? it.id : Number(it.id ?? 0),
-    purchase_id: extractIdFromObject(it.purchase),
+    requisition_id: extractIdFromObject(it.requisition),
     description: typeof it.description === 'string' ? it.description : '',
     quantity,
     unit: typeof it.unit === 'string' && it.unit ? it.unit : 'pcs',
@@ -225,7 +219,7 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
   };
 }
 
-export function mapPurchasePriority(raw: unknown): IPurchasePriority {
+export function mapRequisitionPriority(raw: unknown): IRequisitionPriority {
   if (!raw || typeof raw !== 'object') {
     return { id: 0, code: 'normal', name: 'Normal' };
   }
@@ -237,22 +231,16 @@ export function mapPurchasePriority(raw: unknown): IPurchasePriority {
   };
 }
 
-export function mapPurchasePriorityListResponse(raw: unknown): IPurchasePriority[] {
+export function mapRequisitionPriorityListResponse(raw: unknown): IRequisitionPriority[] {
   if (!raw || typeof raw !== 'object') return [];
   const envelope = raw as Record<string, unknown>;
-  const rawList = Array.isArray(envelope.data)
-    ? envelope.data
-    : Array.isArray(envelope.results)
-      ? envelope.results
-      : Array.isArray(raw)
-        ? raw
-        : [];
-  return rawList.map(mapPurchasePriority);
+  const rawList = Array.isArray(envelope.data) ? envelope.data : [];
+  return rawList.map(mapRequisitionPriority);
 }
 
-export function mapPurchaseItemListResponse(raw: unknown): {
-  data: IPurchaseItem[];
-  pagination: IPurchaseListPagination;
+export function mapRequisitionItemListResponse(raw: unknown): {
+  data: IRequisitionItem[];
+  pagination: IRequisitionListPagination;
 } {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -262,29 +250,25 @@ export function mapPurchaseItemListResponse(raw: unknown): {
   }
 
   const envelope = raw as Record<string, unknown>;
-  const rawList = Array.isArray(envelope.data)
-    ? envelope.data
-    : Array.isArray(envelope.results)
-      ? envelope.results
-      : [];
+  const rawList = Array.isArray(envelope.data) ? envelope.data : [];
 
   const metaPagination = (envelope.meta as Record<string, unknown> | undefined)?.pagination as
     | Record<string, unknown>
     | undefined;
 
   return {
-    data: rawList.map(mapPurchaseItem),
+    data: rawList.map(mapRequisitionItem),
     pagination: {
-      count: Number(metaPagination?.count ?? envelope.count ?? rawList.length),
-      page: Number(metaPagination?.page ?? envelope.page ?? 1),
-      page_size: Number(metaPagination?.page_size ?? envelope.page_size ?? 10),
-      next: (metaPagination?.next ?? envelope.next ?? null) as string | null,
-      previous: (metaPagination?.previous ?? envelope.previous ?? null) as string | null,
+      count: Number(metaPagination?.count ?? rawList.length),
+      page: Number(metaPagination?.page ?? 1),
+      page_size: Number(metaPagination?.page_size ?? 10),
+      next: (metaPagination?.next ?? null) as string | null,
+      previous: (metaPagination?.previous ?? null) as string | null,
     },
   };
 }
 
-export function mapPurchaseTransaction(raw: unknown): IPurchaseTransaction {
+export function mapRequisitionTransaction(raw: unknown): IRequisitionTransaction {
   if (!raw || typeof raw !== 'object') {
     return {
       id: 0,
@@ -303,7 +287,7 @@ export function mapPurchaseTransaction(raw: unknown): IPurchaseTransaction {
 
   return {
     id: typeof tr.id === 'number' ? tr.id : Number(tr.id ?? 0),
-    purchase_id: extractIdFromObject(tr.purchase),
+    requisition_id: extractIdFromObject(tr.requisition),
     transaction_type: txType,
     amount: readWireMoney(tr.total).amount,
     settled_at: typeof tr.settled_at === 'string' ? tr.settled_at : '',
@@ -313,9 +297,9 @@ export function mapPurchaseTransaction(raw: unknown): IPurchaseTransaction {
   };
 }
 
-export function mapPurchaseTransactionListResponse(raw: unknown): {
-  data: IPurchaseTransaction[];
-  pagination: IPurchaseListPagination;
+export function mapRequisitionTransactionListResponse(raw: unknown): {
+  data: IRequisitionTransaction[];
+  pagination: IRequisitionListPagination;
 } {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -325,33 +309,29 @@ export function mapPurchaseTransactionListResponse(raw: unknown): {
   }
 
   const envelope = raw as Record<string, unknown>;
-  const rawList = Array.isArray(envelope.data)
-    ? envelope.data
-    : Array.isArray(envelope.results)
-      ? envelope.results
-      : [];
+  const rawList = Array.isArray(envelope.data) ? envelope.data : [];
 
   const metaPagination = (envelope.meta as Record<string, unknown> | undefined)?.pagination as
     | Record<string, unknown>
     | undefined;
 
   return {
-    data: rawList.map(mapPurchaseTransaction),
+    data: rawList.map(mapRequisitionTransaction),
     pagination: {
-      count: Number(metaPagination?.count ?? envelope.count ?? rawList.length),
-      page: Number(metaPagination?.page ?? envelope.page ?? 1),
-      page_size: Number(metaPagination?.page_size ?? envelope.page_size ?? 10),
-      next: (metaPagination?.next ?? envelope.next ?? null) as string | null,
-      previous: (metaPagination?.previous ?? envelope.previous ?? null) as string | null,
+      count: Number(metaPagination?.count ?? rawList.length),
+      page: Number(metaPagination?.page ?? 1),
+      page_size: Number(metaPagination?.page_size ?? 10),
+      next: (metaPagination?.next ?? null) as string | null,
+      previous: (metaPagination?.previous ?? null) as string | null,
     },
   };
 }
 
-export function mapPurchaseItemResource(raw: unknown): IPurchaseItemResource {
+export function mapRequisitionItemResource(raw: unknown): IRequisitionItemResource {
   if (!raw || typeof raw !== 'object') {
     return {
       id: 0,
-      purchase_item_id: 0,
+      requisition_item_id: 0,
       resource_id: 0,
       created_at: '',
     };
@@ -380,7 +360,7 @@ export function mapPurchaseItemResource(raw: unknown): IPurchaseItemResource {
 
   return {
     id: typeof res.id === 'number' ? res.id : Number(res.id ?? 0),
-    purchase_item_id: extractIdFromObject(res.purchase_item) ?? Number(res.purchase_item_id ?? 0),
+    requisition_item_id: extractIdFromObject(res.requisition_item) ?? Number(res.requisition_item_id ?? 0),
     resource_kind: resourceKind,
     resource_id: Number(res.resource_id ?? 0),
     resource_name: resourceName,
@@ -389,9 +369,9 @@ export function mapPurchaseItemResource(raw: unknown): IPurchaseItemResource {
   };
 }
 
-export function mapPurchaseItemResourceListResponse(raw: unknown): {
-  data: IPurchaseItemResource[];
-  pagination: IPurchaseListPagination;
+export function mapRequisitionItemResourceListResponse(raw: unknown): {
+  data: IRequisitionItemResource[];
+  pagination: IRequisitionListPagination;
 } {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -401,24 +381,20 @@ export function mapPurchaseItemResourceListResponse(raw: unknown): {
   }
 
   const envelope = raw as Record<string, unknown>;
-  const rawList = Array.isArray(envelope.data)
-    ? envelope.data
-    : Array.isArray(envelope.results)
-      ? envelope.results
-      : [];
+  const rawList = Array.isArray(envelope.data) ? envelope.data : [];
 
   const metaPagination = (envelope.meta as Record<string, unknown> | undefined)?.pagination as
     | Record<string, unknown>
     | undefined;
 
   return {
-    data: rawList.map(mapPurchaseItemResource),
+    data: rawList.map(mapRequisitionItemResource),
     pagination: {
-      count: Number(metaPagination?.count ?? envelope.count ?? rawList.length),
-      page: Number(metaPagination?.page ?? envelope.page ?? 1),
-      page_size: Number(metaPagination?.page_size ?? envelope.page_size ?? 10),
-      next: (metaPagination?.next ?? envelope.next ?? null) as string | null,
-      previous: (metaPagination?.previous ?? envelope.previous ?? null) as string | null,
+      count: Number(metaPagination?.count ?? rawList.length),
+      page: Number(metaPagination?.page ?? 1),
+      page_size: Number(metaPagination?.page_size ?? 10),
+      next: (metaPagination?.next ?? null) as string | null,
+      previous: (metaPagination?.previous ?? null) as string | null,
     },
   };
 }

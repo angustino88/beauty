@@ -523,7 +523,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
       {/* Top Breadcrumb & Utility Bar */}
       <div className={styles.topBar}>
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link to={{ pathname: '/support-tickets', search: queueSearch }} className={styles.backLink}>
+          <Link to={{ pathname: '/service-desk', search: queueSearch }} className={styles.backLink}>
             <ArrowLeftOutlined />
             <span>Support queue</span>
           </Link>

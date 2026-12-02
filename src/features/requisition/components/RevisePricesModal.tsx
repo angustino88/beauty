@@ -1,9 +1,9 @@
 import React from 'react';
 import { Alert, Form, Input, InputNumber, Modal, Table } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchase, IPurchaseItem } from '../types';
-import { useRevisePurchasePricesMutation } from '../receivingApi';
-import { getPurchaseEtag } from '../mapper';
+import type { IRequisition, IRequisitionItem } from '../types';
+import { useReviseRequisitionPricesMutation } from '../receivingApi';
+import { getRequisitionEtag } from '../mapper';
 
 interface FormValues {
   reason: string;
@@ -14,19 +14,19 @@ interface FormValues {
 /** Record prices that became known after ordering (typically from the invoice). Audited with a reason. */
 export const RevisePricesModal: React.FC<{
   open: boolean;
-  purchase: IPurchase;
-  items: IPurchaseItem[];
+  requisition: IRequisition;
+  items: IRequisitionItem[];
   onClose: () => void;
-}> = ({ open, purchase, items, onClose }) => {
+}> = ({ open, requisition, items, onClose }) => {
   const [form] = Form.useForm<FormValues>();
-  const [revise, { isLoading }] = useRevisePurchasePricesMutation();
+  const [revise, { isLoading }] = useReviseRequisitionPricesMutation();
 
   const handleFinish = async (values: FormValues) => {
     const lines = items
       .filter((item) => values.prices?.[item.id] !== undefined && Number(values.prices[item.id]).toFixed(2) !== Number(item.unit_price).toFixed(2))
       .map((item) => ({ item_id: item.id, unit_price: Number(values.prices[item.id]).toFixed(2) }));
     const total =
-      values.total_amount !== undefined && Number(values.total_amount).toFixed(2) !== Number(purchase.total_amount).toFixed(2)
+      values.total_amount !== undefined && Number(values.total_amount).toFixed(2) !== Number(requisition.total_amount).toFixed(2)
         ? Number(values.total_amount).toFixed(2)
         : undefined;
     if (!lines.length && total === undefined) {
@@ -35,9 +35,9 @@ export const RevisePricesModal: React.FC<{
     }
     try {
       await revise({
-        purchaseId: purchase.id,
-        ifMatch: getPurchaseEtag(purchase),
-        body: { reason: values.reason.trim(), currency: purchase.currency, total_amount: total, lines },
+        requisitionId: requisition.id,
+        ifMatch: getRequisitionEtag(requisition),
+        body: { reason: values.reason.trim(), currency: requisition.currency, total_amount: total, lines },
       }).unwrap();
       notify.success('Prices revised');
       onClose();
@@ -55,11 +55,11 @@ export const RevisePricesModal: React.FC<{
         onFinish={handleFinish}
         preserve={false}
         initialValues={{
-          total_amount: Number(purchase.total_amount),
+          total_amount: Number(requisition.total_amount),
           prices: Object.fromEntries(items.map((item) => [item.id, Number(item.unit_price)])),
         }}
       >
-        <Table<IPurchaseItem>
+        <Table<IRequisitionItem>
           rowKey="id"
           size="small"
           pagination={false}
@@ -68,7 +68,7 @@ export const RevisePricesModal: React.FC<{
             { title: 'Line', dataIndex: 'description', key: 'description' },
             { title: 'Qty', dataIndex: 'quantity', key: 'quantity', width: 70 },
             {
-              title: `Unit price (${purchase.currency})`,
+              title: `Unit price (${requisition.currency})`,
               key: 'price',
               width: 180,
               render: (_, item) => (
@@ -79,7 +79,7 @@ export const RevisePricesModal: React.FC<{
             },
           ]}
         />
-        <Form.Item name="total_amount" label={`Agreed total (${purchase.currency})`} style={{ marginTop: 16 }}>
+        <Form.Item name="total_amount" label={`Agreed total (${requisition.currency})`} style={{ marginTop: 16 }}>
           <InputNumber min={0} step={0.01} precision={2} style={{ width: 220 }} />
         </Form.Item>
         <Form.Item name="reason" label="Reason / source of the price" rules={[{ required: true, min: 5, message: 'Give the reason (e.g. invoice number), at least 5 characters' }]}>

@@ -3,10 +3,10 @@ import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, S
 import { PaperClipOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IPurchaseItem, ReceiptDiscrepancy } from '../types';
-import { useGetPurchaseDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
+import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';
+import { useGetRequisitionDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
 import { DISCREPANCY_OPTIONS, RECEIPT_EVIDENCE_TYPES, REJECT_ONLY_DISCREPANCIES, shortHash } from '../receivingMapper';
-import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
 
 interface LineState {
   accepted: number;
@@ -28,19 +28,19 @@ interface HeaderValues {
 /** Goods receipt (GRN): what arrived, what was accepted or rejected, and the documents that prove it. */
 export const ReceiveGoodsModal: React.FC<{
   open: boolean;
-  purchaseId: number;
+  requisitionId: number;
   ifMatch: string;
-  items: IPurchaseItem[];
+  items: IRequisitionItem[];
   onClose: () => void;
-}> = ({ open, purchaseId, ifMatch, items, onClose }) => {
+}> = ({ open, requisitionId, ifMatch, items, onClose }) => {
   const [form] = Form.useForm<HeaderValues>();
-  const { data: documents = [] } = useGetPurchaseDocumentsQuery(purchaseId, { skip: !open });
+  const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisitionId, { skip: !open });
   const [record, { isLoading }] = useRecordGoodsReceiptMutation();
   const [lines, setLines] = useState<Record<number, LineState>>({});
   const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const outstanding = (item: IPurchaseItem) => Math.max(item.quantity - (item.quantity_accepted ?? 0), 0);
+  const outstanding = (item: IRequisitionItem) => Math.max(item.quantity - (item.quantity_accepted ?? 0), 0);
   const openItems = items.filter((item) => outstanding(item) > 0);
   const available = documents.filter((doc) => !doc.is_voided && doc.receipt_id === null);
   const hasProof = available.some((doc) => selectedDocs.includes(doc.id) && RECEIPT_EVIDENCE_TYPES.has(doc.document_type));
@@ -69,7 +69,7 @@ export const ReceiveGoodsModal: React.FC<{
     }
     try {
       const receipt = await record({
-        purchaseId,
+        requisitionId,
         ifMatch,
         body: {
           received_at: values.received_at.toISOString(),
@@ -117,7 +117,7 @@ export const ReceiveGoodsModal: React.FC<{
         </div>
 
         <Typography.Title level={5}>Quantities</Typography.Title>
-        <Table<IPurchaseItem>
+        <Table<IRequisitionItem>
           rowKey="id"
           size="small"
           pagination={false}
@@ -219,9 +219,9 @@ export const ReceiveGoodsModal: React.FC<{
           <Input.TextArea rows={2} maxLength={2000} />
         </Form.Item>
       </Form>
-      <UploadPurchaseDocumentModal
+      <UploadRequisitionDocumentModal
         open={uploadOpen}
-        purchaseId={purchaseId}
+        requisitionId={requisitionId}
         onClose={() => setUploadOpen(false)}
         onUploaded={(doc) => setSelectedDocs((ids) => [...ids, doc.id])}
       />

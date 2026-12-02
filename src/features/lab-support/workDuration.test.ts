@@ -9,7 +9,7 @@ import {
   parseSmartDuration,
 } from './workDuration.ts';
 
-test('parseSmartDuration supports plain minutes for backward compatibility', () => {
+test('parseSmartDuration reads a plain number as minutes', () => {
   const res = parseSmartDuration('45');
   assert.equal(res.ok, true);
   if (res.ok) {

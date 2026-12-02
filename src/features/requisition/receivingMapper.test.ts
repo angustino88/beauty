@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  mapPurchaseAuditIntegrity,
-  mapPurchaseDocument,
-  mapPurchaseReceipt,
+  mapRequisitionAuditIntegrity,
+  mapRequisitionDocument,
+  mapGoodsReceipt,
   mapReceivingSummary,
   shortHash,
 } from './receivingMapper.ts';
 
 test('maps a document with ENU-1 type and receipt relation', () => {
-  const doc = mapPurchaseDocument({
+  const doc = mapRequisitionDocument({
     id: 4,
     document_type: { value: 'delivery_note', label: 'Delivery note' },
     original_filename: 'dn.pdf',
@@ -18,7 +18,7 @@ test('maps a document with ENU-1 type and receipt relation', () => {
     receipt: { id: 9, name: 'GRN-000001-01' },
     uploaded_by: { id: 1, name: 'Admin' },
     is_voided: false,
-    download_url: '/api/labs/purchases/1/documents/4/download',
+    download_url: '/api/labs/requisitions/1/documents/4/download',
   });
   assert.equal(doc.document_type, 'delivery_note');
   assert.equal(doc.receipt_number, 'GRN-000001-01');
@@ -27,7 +27,7 @@ test('maps a document with ENU-1 type and receipt relation', () => {
 });
 
 test('maps receipt lines and serial numbers', () => {
-  const receipt = mapPurchaseReceipt({
+  const receipt = mapGoodsReceipt({
     id: 9,
     receipt_number: 'GRN-000001-01',
     lines: [{
@@ -53,5 +53,5 @@ test('maps receiving summary pricing choice and integrity result', () => {
   assert.equal(summary?.pricing_status, 'unpriced');
   assert.equal(summary?.ordered_quantity, 3);
   assert.equal(mapReceivingSummary(null), undefined);
-  assert.equal(mapPurchaseAuditIntegrity({ is_valid: true, event_count: 4 }).is_valid, true);
+  assert.equal(mapRequisitionAuditIntegrity({ is_valid: true, event_count: 4 }).is_valid, true);
 });

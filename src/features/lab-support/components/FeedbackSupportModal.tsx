@@ -277,16 +277,16 @@ export default function FeedbackSupportModal({
           duration: 10000,
           action: {
             label: 'View ticket',
-            onClick: () => navigate(`/support-tickets/${encodeURIComponent(ticket.key)}`),
+            onClick: () => navigate(`/service-desk/${encodeURIComponent(ticket.key)}`),
           },
         });
       } else {
         notify.success(`${typeConfig.label} submitted`, {
           code: ticketKey,
-          description: 'Tracked in Support Tickets so you can follow progress and replies.',
+          description: 'Tracked in the Service Desk so you can follow progress and replies.',
           action: {
             label: 'View ticket',
-            onClick: () => navigate(`/support-tickets/${encodeURIComponent(ticket.key)}`),
+            onClick: () => navigate(`/service-desk/${encodeURIComponent(ticket.key)}`),
           },
         });
       }

@@ -263,7 +263,7 @@
 }
 
 .filterSearch { flex: 1 1 280px; min-width: min(100%, 270px); max-width: 420px; }
-.purchaseFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); align-items: center; gap: 12px; width: 100%; }
+.requisitionFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); align-items: center; gap: 12px; width: 100%; }
 .statusFilter { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .statusFilter :global(.ant-segmented) { white-space: nowrap; }
 .toolbarMeta { color: var(--lm-text-tertiary); font-size: 12px; white-space: nowrap; }
@@ -407,8 +407,8 @@
 
 @media (max-width: 1050px) {
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .purchaseFilters { grid-template-columns: minmax(0, 1fr); }
-  .purchaseFilters .filterSearch { max-width: 100%; width: 100%; }
+  .requisitionFilters { grid-template-columns: minmax(0, 1fr); }
+  .requisitionFilters .filterSearch { max-width: 100%; width: 100%; }
 }
 
 @media (max-width: 600px) {

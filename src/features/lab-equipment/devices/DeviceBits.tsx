@@ -1,4 +1,5 @@
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/status/statusTone';
 import type { StatusDot, Tone } from './devicePresentation';
 import styles from './Devices.module.css';
 
@@ -24,7 +25,7 @@ export function DeviceDot({ dot }: { dot: StatusDot }) {
   );
 }
 
-const BADGE_TONE: Record<Tone, string> = {
+const BADGE_TONE: Record<Tone, StatusTone> = {
   success: 'success',
   warning: 'warning',
   error: 'danger',

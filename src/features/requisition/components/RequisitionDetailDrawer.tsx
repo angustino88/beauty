@@ -25,43 +25,43 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
-import detailStyles from './PurchaseDetail.module.css';
-import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
-import { getItemEtag, getPurchaseEtag } from '../mapper';
-import { useChangePurchaseStatusMutation, useDownloadPurchaseDocumentMutation, useGetPurchaseDocumentsQuery } from '../receivingApi';
+import detailStyles from './RequisitionDetail.module.css';
+import type { IRequisition, IRequisitionItem, IRequisitionTransaction } from '../types';
+import { getItemEtag, getRequisitionEtag } from '../mapper';
+import { useChangeRequisitionStatusMutation, useDownloadRequisitionDocumentMutation, useGetRequisitionDocumentsQuery } from '../receivingApi';
 import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
-import { PurchaseReceiptsPanel } from './PurchaseReceiptsPanel';
-import { PurchaseDocumentsPanel } from './PurchaseDocumentsPanel';
-import { PurchaseAuditTrail } from './PurchaseAuditTrail';
+import { GoodsReceiptsPanel } from './GoodsReceiptsPanel';
+import { RequisitionDocumentsPanel } from './RequisitionDocumentsPanel';
+import { RequisitionAuditTrail } from './RequisitionAuditTrail';
 import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
-import { PurchaseObjectHeader } from './PurchaseObjectHeader';
-import { FIELD, referenceLabel, requestNumber } from '../labels';
+import { RequisitionObjectHeader } from './RequisitionObjectHeader';
+import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
-import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
-import type { PurchaseDocumentType } from '../types';
+import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import type { RequisitionDocumentType } from '../types';
 import {
-  useDeletePurchaseItemMutation,
-  useGetPurchaseByIdQuery,
-  useGetPurchaseItemResourcesQuery,
-  useGetPurchaseItemsQuery,
-  useGetPurchaseTransactionsQuery,
+  useDeleteRequisitionItemMutation,
+  useGetRequisitionByIdQuery,
+  useGetRequisitionItemResourcesQuery,
+  useGetRequisitionItemsQuery,
+  useGetRequisitionTransactionsQuery,
 } from '../api';
-import { AddPurchaseItemModal } from './AddPurchaseItemModal';
-import { EditPurchaseItemModal } from './EditPurchaseItemModal';
-import { EditPurchaseDraftModal } from './EditPurchaseDraftModal';
-import { AddPurchaseTransactionModal } from './AddPurchaseTransactionModal';
+import { AddRequisitionItemModal } from './AddRequisitionItemModal';
+import { EditRequisitionItemModal } from './EditRequisitionItemModal';
+import { EditRequisitionDraftModal } from './EditRequisitionDraftModal';
+import { AddRequisitionTransactionModal } from './AddRequisitionTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
 
 const AllocatedResourceCell: React.FC<{
-  purchaseItemId: number;
+  requisitionItemId: number;
   currency: string;
   onAllocate: () => void;
-}> = ({ purchaseItemId, currency, onAllocate }) => {
-  const { data, isFetching } = useGetPurchaseItemResourcesQuery({ purchaseItemId });
+}> = ({ requisitionItemId, currency, onAllocate }) => {
+  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
   const resources = data?.data ?? [];
 
   if (isFetching) {
@@ -103,11 +103,11 @@ const AllocatedResourceCell: React.FC<{
   );
 };
 
-const AllocatedResourcesSubTable: React.FC<{ purchaseItemId: number; currency: string }> = ({
-  purchaseItemId,
+const AllocatedResourcesSubTable: React.FC<{ requisitionItemId: number; currency: string }> = ({
+  requisitionItemId,
   currency,
 }) => {
-  const { data, isFetching } = useGetPurchaseItemResourcesQuery({ purchaseItemId });
+  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
   const resources = data?.data ?? [];
 
   if (isFetching) {
@@ -139,53 +139,56 @@ const AllocatedResourcesSubTable: React.FC<{ purchaseItemId: number; currency: s
   );
 };
 
-interface PurchaseDetailDrawerProps {
+interface RequisitionDetailDrawerProps {
   open: boolean;
-  purchase: IPurchase | null;
+  requisition: IRequisition | null;
   onClose: () => void;
+  /** Tab to show first (default: line items); Receiving Management opens the goods receipts. */
+  initialTab?: 'items' | 'receipts' | 'documents' | 'transactions' | 'audit';
 }
 
-export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
+export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = ({
   open,
-  purchase,
+  requisition,
   onClose,
+  initialTab = 'items',
 }) => {
   const [isAddItemOpen, setIsAddItemOpen] = useState(false);
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
-  const [allocatingItem, setAllocatingItem] = useState<IPurchaseItem | null>(null);
-  const [editingItem, setEditingItem] = useState<IPurchaseItem | null>(null);
+  const [allocatingItem, setAllocatingItem] = useState<IRequisitionItem | null>(null);
+  const [editingItem, setEditingItem] = useState<IRequisitionItem | null>(null);
   const [isEditDraftOpen, setIsEditDraftOpen] = useState(false);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isReviseOpen, setIsReviseOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
-  const [evidenceType, setEvidenceType] = useState<PurchaseDocumentType | null>(null);
+  const [evidenceType, setEvidenceType] = useState<RequisitionDocumentType | null>(null);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
-  const [downloadPdf, { isLoading: printingRequest }] = useDownloadPurchaseDocumentMutation();
-  const { data: documents = [] } = useGetPurchaseDocumentsQuery(purchase?.id ?? 0, { skip: !purchase?.id || !open });
-  const [changeStatus, { isLoading: changingStatus }] = useChangePurchaseStatusMutation();
+  const [downloadPdf, { isLoading: printingRequest }] = useDownloadRequisitionDocumentMutation();
+  const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisition?.id ?? 0, { skip: !requisition?.id || !open });
+  const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
 
-  const purchaseId = purchase?.id ?? 0;
-  const { data: freshPurchase } = useGetPurchaseByIdQuery(purchaseId, { skip: !purchaseId || !open });
-  const order = freshPurchase?.id === purchaseId ? freshPurchase : purchase;
-  const [deleteItem] = useDeletePurchaseItemMutation();
+  const requisitionId = requisition?.id ?? 0;
+  const { data: freshRequisition } = useGetRequisitionByIdQuery(requisitionId, { skip: !requisitionId || !open });
+  const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
+  const [deleteItem] = useDeleteRequisitionItemMutation();
 
   const {
     data: itemsData,
     isFetching: itemsLoading,
     refetch: refetchItems,
-  } = useGetPurchaseItemsQuery(
-    { purchaseId },
-    { skip: !purchaseId || !open },
+  } = useGetRequisitionItemsQuery(
+    { requisitionId },
+    { skip: !requisitionId || !open },
   );
 
   const {
     data: transactionsData,
     isFetching: transactionsLoading,
     refetch: refetchTransactions,
-  } = useGetPurchaseTransactionsQuery(
-    { purchaseId },
-    { skip: !purchaseId || !open },
+  } = useGetRequisitionTransactionsQuery(
+    { requisitionId },
+    { skip: !requisitionId || !open },
   );
 
   if (!order) return null;
@@ -200,12 +203,12 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
   const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
   const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
-  const requestNo = requestNumber(order.id);
+  const requestNo = order.requisition_number;
   const receiving = order.receiving;
 
   const handlePrintRequest = async () => {
     try {
-      const result = await downloadPdf({ url: `/api/labs/purchases/${order.id}/request-form`, filename: `${requestNo}.pdf` }).unwrap();
+      const result = await downloadPdf({ url: `/api/labs/requisitions/${order.id}/request-form`, filename: `${requestNo}.pdf` }).unwrap();
       if (result !== null) throw result;
     } catch (err) {
       notify.error('Unable to generate the request form', { description: getApiErrorMessage(err, 'Please try again.') });
@@ -214,7 +217,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
 
   const handleReturnToDraft = async (reason: string) => {
     try {
-      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'draft', reason }).unwrap();
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'draft', reason }).unwrap();
       notify.success('Request returned to draft');
       setIsReturnOpen(false);
     } catch (err) {
@@ -224,7 +227,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
 
   const handleCancelOrder = async (reason: string) => {
     try {
-      await changeStatus({ purchaseId, ifMatch: getPurchaseEtag(order), toStatus: 'cancelled', reason }).unwrap();
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'cancelled', reason }).unwrap();
       notify.success('Request cancelled');
       setIsCancelOpen(false);
     } catch (err) {
@@ -232,10 +235,10 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
     }
   };
 
-  const handleDeleteItem = async (item: IPurchaseItem) => {
+  const handleDeleteItem = async (item: IRequisitionItem) => {
     try {
       await deleteItem({
-        purchaseId,
+        requisitionId,
         itemId: item.id,
         ifMatch: getItemEtag(item),
       }).unwrap();
@@ -262,7 +265,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       title: 'Item',
       dataIndex: 'description',
       key: 'description',
-      render: (text: string, record: IPurchaseItem) => (
+      render: (text: string, record: IRequisitionItem) => (
         <div className={detailStyles.itemCell}>
           <div className={detailStyles.itemTitle}>
             <span>{text}</span>
@@ -280,7 +283,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       key: 'quantity',
       width: 84,
       align: 'right' as const,
-      render: (qty: number, record: IPurchaseItem) => (
+      render: (qty: number, record: IRequisitionItem) => (
         <span className={detailStyles.nowrap}>{qty} <span className={detailStyles.unit}>{record.unit || 'pcs'}</span></span>
       ),
     },
@@ -302,7 +305,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       key: 'line_total',
       width: 140,
       align: 'right' as const,
-      render: (_: unknown, record: IPurchaseItem) => {
+      render: (_: unknown, record: IRequisitionItem) => {
         const parsed = parseFloat(record.line_value ?? '');
         const lineVal = Number.isFinite(parsed) ? parsed : record.quantity * (parseFloat(record.unit_price || '0') || 0);
         return lineVal > 0
@@ -314,7 +317,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       title: 'Received',
       key: 'received',
       width: 104,
-      render: (_: unknown, record: IPurchaseItem) => {
+      render: (_: unknown, record: IRequisitionItem) => {
         const accepted = record.quantity_accepted ?? 0;
         const state = accepted >= record.quantity ? 'complete' : accepted > 0 ? 'partial' : 'none';
         return (
@@ -330,13 +333,13 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       title: 'Assets',
       key: 'linked_resource',
       width: 150,
-      render: (_: unknown, record: IPurchaseItem) => (record.quantity_accepted ?? 0) === 0 && (record.allocated_count ?? 0) === 0 ? (
+      render: (_: unknown, record: IRequisitionItem) => (record.quantity_accepted ?? 0) === 0 && (record.allocated_count ?? 0) === 0 ? (
         <Tooltip title="Assets are linked to units accepted on a goods receipt.">
           <span className={detailStyles.unsetCell}>After receipt</span>
         </Tooltip>
       ) : (
         <AllocatedResourceCell
-          purchaseItemId={record.id}
+          requisitionItemId={record.id}
           currency={order.currency}
           onAllocate={() => setAllocatingItem(record)}
         />
@@ -347,7 +350,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       key: 'actions',
       width: 90,
       align: 'center' as const,
-      render: (_: unknown, record: IPurchaseItem) => (
+      render: (_: unknown, record: IRequisitionItem) => (
         <Space size={4}>
           <Tooltip title={isDraft ? 'Edit line item' : 'Only draft lines can be edited'}>
             <Button
@@ -389,7 +392,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       title: 'Amount',
       dataIndex: 'amount',
       key: 'amount',
-      render: (amount: string, record: IPurchaseTransaction) => (
+      render: (amount: string, record: IRequisitionTransaction) => (
         <strong style={{ color: record.transaction_type === 'refund' ? 'var(--lm-warning-fg)' : 'var(--lm-success-fg)' }}>
           {record.transaction_type === 'refund' ? '-' : '+'} {order.currency}{' '}
           {parseFloat(amount || '0').toFixed(2)}
@@ -421,7 +424,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       <Drawer
         title={
           <div className={detailStyles.header}>
-            <small>Purchase request</small>
+            <small>Requisition</small>
             <strong>{requestNo}</strong>
           </div>
         }
@@ -432,7 +435,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         onClose={onClose}
       >
         <div className={detailStyles.body}>
-        <PurchaseObjectHeader
+        <RequisitionObjectHeader
           order={order}
           items={items}
           documents={documents}
@@ -475,7 +478,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             </dl>
             <dl className={detailStyles.detailGroup}>
               <h4>Dates</h4>
-              <div><dt>{FIELD.requestDate}</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
+              <div><dt>{FIELD.requestDate}</dt><dd>{order.request_date ? dayjs(order.request_date).format('DD MMM YYYY') : '—'}</dd></div>
               {order.channel?.value === 'loan'
                 ? <div><dt>{FIELD.returnDueDate}</dt><dd className={order.loan_return_date ? undefined : detailStyles.unset}>{order.loan_return_date ? dayjs(order.loan_return_date).format('DD MMM YYYY') : 'Not set'}</dd></div>
                 : <div><dt>{FIELD.requiredDate}</dt><dd className={order.needed_by_date ? undefined : detailStyles.unset}>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : 'Not set'}</dd></div>}
@@ -496,7 +499,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         <Tabs
           key={order.id}
           className={detailStyles.tabs}
-          defaultActiveKey="items"
+          defaultActiveKey={initialTab}
           items={[
             {
               key: 'items',
@@ -531,7 +534,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
                     expandable={{
                       expandedRowRender: (record) => (
                         <AllocatedResourcesSubTable
-                          purchaseItemId={record.id}
+                          requisitionItemId={record.id}
                           currency={order.currency}
                         />
                       ),
@@ -545,10 +548,10 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
               key: 'receipts',
               label: <span className="lm-tab-label"><InboxOutlined />Goods receipts{receiving?.active_receipt_count ? ` (${receiving.active_receipt_count})` : ''}</span>,
               children: (
-                <PurchaseReceiptsPanel
-                  purchaseId={order.id}
+                <GoodsReceiptsPanel
+                  requisitionId={order.id}
                   status={statusLower}
-                  ifMatch={getPurchaseEtag(order)}
+                  ifMatch={getRequisitionEtag(order)}
                   items={items}
                 />
               ),
@@ -556,7 +559,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             {
               key: 'documents',
               label: <span className="lm-tab-label"><PaperClipOutlined />Documents{receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}</span>,
-              children: <PurchaseDocumentsPanel purchaseId={order.id} />,
+              children: <RequisitionDocumentsPanel requisitionId={order.id} />,
             },
             {
               key: 'transactions',
@@ -590,7 +593,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             {
               key: 'audit',
               label: <span className="lm-tab-label"><HistoryOutlined />Audit trail</span>,
-              children: <PurchaseAuditTrail purchaseId={order.id} />,
+              children: <RequisitionAuditTrail requisitionId={order.id} />,
             },
           ]}
         />
@@ -598,17 +601,17 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         </div>
       </Drawer>
 
-      <AddPurchaseItemModal
+      <AddRequisitionItemModal
         open={isAddItemOpen}
-        purchaseId={order.id}
+        requisitionId={order.id}
         currency={order.currency}
         onClose={() => setIsAddItemOpen(false)}
         onSuccess={() => void refetchItems()}
       />
 
-      <AddPurchaseTransactionModal
+      <AddRequisitionTransactionModal
         open={isAddTransactionOpen}
-        purchaseId={order.id}
+        requisitionId={order.id}
         currency={order.currency}
         onClose={() => setIsAddTransactionOpen(false)}
         onSuccess={() => void refetchTransactions()}
@@ -616,7 +619,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
 
       <AllocateResourceModal
         open={Boolean(allocatingItem)}
-        purchaseItemId={allocatingItem?.id ?? 0}
+        requisitionItemId={allocatingItem?.id ?? 0}
         itemDescription={allocatingItem?.description ?? ''}
         defaultAcquisitionPrice={allocatingItem?.unit_price}
         currency={order.currency}
@@ -624,9 +627,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         onSuccess={() => void refetchItems()}
       />
 
-      <EditPurchaseItemModal
+      <EditRequisitionItemModal
         open={Boolean(editingItem)}
-        purchaseId={order.id}
+        requisitionId={order.id}
         item={editingItem}
         currency={order.currency}
         onClose={() => setEditingItem(null)}
@@ -635,25 +638,25 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
 
       <RevisePricesModal
         open={isReviseOpen}
-        purchase={order}
+        requisition={order}
         items={items}
         onClose={() => setIsReviseOpen(false)}
       />
 
       <ReceiveGoodsModal
         open={isReceiveOpen}
-        purchaseId={order.id}
-        ifMatch={getPurchaseEtag(order)}
+        requisitionId={order.id}
+        ifMatch={getRequisitionEtag(order)}
         items={items}
         onClose={() => setIsReceiveOpen(false)}
       />
 
       {evidenceType && (
-        <UploadPurchaseDocumentModal open purchaseId={order.id} defaultType={evidenceType} onClose={() => setEvidenceType(null)} />
+        <UploadRequisitionDocumentModal open requisitionId={order.id} defaultType={evidenceType} onClose={() => setEvidenceType(null)} />
       )}
 
       {referencesMode && (
-        <CompanyReferencesModal open mode={referencesMode} purchase={order} onClose={() => setReferencesMode(null)} />
+        <CompanyReferencesModal open mode={referencesMode} requisition={order} onClose={() => setReferencesMode(null)} />
       )}
 
       <ReasonModal
@@ -677,9 +680,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         onConfirm={handleCancelOrder}
       />
 
-      <EditPurchaseDraftModal
+      <EditRequisitionDraftModal
         open={isEditDraftOpen}
-        purchase={order}
+        requisition={order}
         onClose={() => setIsEditDraftOpen(false)}
         onSuccess={() => {
           void refetchItems();

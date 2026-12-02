@@ -11,14 +11,14 @@ import {
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import detailStyles from './PurchaseDetail.module.css';
-import type { IPurchase, IUpdatePurchaseDraftHeaderPayload } from '../types';
-import { getPurchaseEtag } from '../mapper';
-import { useGetPurchaseByIdQuery, useUpdatePurchaseDraftHeaderMutation } from '../api';
+import detailStyles from './RequisitionDetail.module.css';
+import type { IRequisition, IUpdateRequisitionDraftHeaderPayload } from '../types';
+import { getRequisitionEtag } from '../mapper';
+import { useGetRequisitionByIdQuery, useUpdateRequisitionDraftHeaderMutation } from '../api';
 
-interface EditPurchaseDraftModalProps {
+interface EditRequisitionDraftModalProps {
   open: boolean;
-  purchase: IPurchase | null;
+  requisition: IRequisition | null;
   onClose: () => void;
   onSuccess?: () => void;
 }
@@ -26,7 +26,7 @@ interface EditPurchaseDraftModalProps {
 interface FormValues {
   supplier: string;
   purchase_order_number?: string;
-  purchase_date: dayjs.Dayjs;
+  request_date: dayjs.Dayjs;
   currency: string;
   total_amount: number;
   status: string;
@@ -48,62 +48,62 @@ const STATUS_OPTIONS = [
   { label: 'Cancelled', value: 'cancelled' },
 ];
 
-export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
+export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps> = ({
   open,
-  purchase,
+  requisition,
   onClose,
   onSuccess,
 }) => {
   const [form] = Form.useForm<FormValues>();
-  const [updateDraftHeader, { isLoading }] = useUpdatePurchaseDraftHeaderMutation();
+  const [updateDraftHeader, { isLoading }] = useUpdateRequisitionDraftHeaderMutation();
 
-  const purchaseId = purchase?.id ?? 0;
-  const { data: freshPurchase } = useGetPurchaseByIdQuery(purchaseId, {
-    skip: !purchaseId || !open,
+  const requisitionId = requisition?.id ?? 0;
+  const { data: freshRequisition } = useGetRequisitionByIdQuery(requisitionId, {
+    skip: !requisitionId || !open,
   });
-  const currentPurchase = freshPurchase || purchase;
+  const currentRequisition = freshRequisition || requisition;
 
   React.useEffect(() => {
-    if (currentPurchase && open) {
+    if (currentRequisition && open) {
       form.setFieldsValue({
-        supplier: currentPurchase.supplier,
-        purchase_order_number: currentPurchase.purchase_order_number,
-        purchase_date: currentPurchase.purchase_date ? dayjs(currentPurchase.purchase_date) : dayjs(),
-        currency: currentPurchase.currency || 'EUR',
-        total_amount: parseFloat(currentPurchase.total_amount || '0'),
-        status: (currentPurchase.status || 'draft').toLowerCase(),
-        notes: currentPurchase.notes,
+        supplier: currentRequisition.supplier,
+        purchase_order_number: currentRequisition.purchase_order_number,
+        request_date: currentRequisition.request_date ? dayjs(currentRequisition.request_date) : dayjs(),
+        currency: currentRequisition.currency || 'EUR',
+        total_amount: parseFloat(currentRequisition.total_amount || '0'),
+        status: (currentRequisition.status || 'draft').toLowerCase(),
+        notes: currentRequisition.notes,
       });
     }
-  }, [currentPurchase, open, form]);
+  }, [currentRequisition, open, form]);
 
-  if (!purchase) return null;
+  if (!requisition) return null;
 
   const handleFinish = async (values: FormValues) => {
     try {
-      const payload: IUpdatePurchaseDraftHeaderPayload = {
+      const payload: IUpdateRequisitionDraftHeaderPayload = {
         supplier: (values.supplier ?? "").trim(),
         purchase_order_number: values.purchase_order_number?.trim() || undefined,
-        purchase_date: values.purchase_date.format('YYYY-MM-DD'),
+        request_date: values.request_date.format('YYYY-MM-DD'),
         currency: values.currency,
         total_amount: Number(values.total_amount).toFixed(2),
         notes: values.notes?.trim() || undefined,
       };
 
-      const ifMatch = getPurchaseEtag(currentPurchase);
+      const ifMatch = getRequisitionEtag(currentRequisition);
 
       await updateDraftHeader({
-        purchaseId: purchase.id,
+        requisitionId: requisition.id,
         body: payload,
         ifMatch,
       }).unwrap();
 
-      notify.success('Purchase order updated');
+      notify.success('Requisition updated');
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err: unknown) {
-      notify.error('Unable to update purchase order', {
+      notify.error('Unable to update requisition', {
         description: getApiErrorMessage(err, 'Please review your changes and try again.'),
       });
     }
@@ -115,7 +115,7 @@ export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
         <div>
           Edit order details
           <p className={detailStyles.editSubtitle}>
-            {purchase.purchase_order_number || `Order #${purchase.id}`} · {purchase.supplier}
+            {requisition.purchase_order_number || `Order #${requisition.id}`} · {requisition.supplier}
           </p>
         </div>
       }
@@ -147,9 +147,9 @@ export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
           </Form.Item>
 
           <Form.Item
-            name="purchase_date"
+            name="request_date"
             label="Order date"
-            rules={[{ required: true, message: 'Please select purchase date' }]}
+            rules={[{ required: true, message: 'Please select requisition date' }]}
           >
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>

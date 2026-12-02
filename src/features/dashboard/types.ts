@@ -203,8 +203,8 @@ export interface DerivedDashboardStats {
   offlineCount: number;
 }
 
-/** Booking statuses that mean the bench is booked now (backend sends `reserved` / `in_progress`; the rest are legacy). */
-const BOOKING_LIVE_STATUSES: ReadonlySet<string> = new Set(['reserved', 'in_progress', 'in-progress', 'active', 'available']);
+/** Booking statuses that mean the bench is booked now. */
+const BOOKING_LIVE_STATUSES: ReadonlySet<string> = new Set(['reserved', 'in_progress']);
 
 /** Returns true if a bench/lab has an active booking RIGHT NOW */
 export function isCurrentlyBooked(bookingStatus?: DashboardBench['current_booking'] | BookingStatus | null): boolean {

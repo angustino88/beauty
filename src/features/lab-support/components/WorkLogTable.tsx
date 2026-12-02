@@ -66,7 +66,7 @@ export function WorkLogTable({
       render: (_, entry) => (
         <div className={styles.workLogEntry}>
           {showTicket && 'ticket' in entry && (
-            <Link to={`/support-tickets/${encodeURIComponent(entry.ticket.key)}?tab=work-logs`}>
+            <Link to={`/service-desk/${encodeURIComponent(entry.ticket.key)}?tab=work-logs`}>
               {entry.ticket.key} · {entry.ticket.subject}
             </Link>
           )}

@@ -17,10 +17,10 @@ import {
 import dayjs from 'dayjs';
 import { InlineAlert } from '@/shared/notifications';
 import type { StatusTone } from '@/shared/status/statusTone';
-import type { IPurchaseAuditEvent } from '../types';
-import { useGetPurchaseAuditEventsQuery, useGetPurchaseAuditIntegrityQuery } from '../receivingApi';
+import type { IRequisitionAuditEvent } from '../types';
+import { useGetRequisitionAuditEventsQuery, useGetRequisitionAuditIntegrityQuery } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
-import styles from './PurchaseAuditTrail.module.css';
+import styles from './RequisitionAuditTrail.module.css';
 
 /** Icon and tone per audit action. Only removals are red; everything else stays calm. */
 const ACTION_META: Record<string, { tone: StatusTone; icon: React.ReactNode }> = {
@@ -38,12 +38,12 @@ const ACTION_META: Record<string, { tone: StatusTone; icon: React.ReactNode }> =
 const FALLBACK_META = { tone: 'neutral' as StatusTone, icon: <CheckOutlined /> };
 
 const pretty = (value: unknown) => (value === null || value === undefined ? '—' : JSON.stringify(value, null, 2));
-const entityLabel = (event: IPurchaseAuditEvent) => {
+const entityLabel = (event: IRequisitionAuditEvent) => {
   const name = event.entity_type.replace(/_/g, ' ');
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}${event.entity_id ? ` #${event.entity_id}` : ''}`;
 };
 
-function AuditEventRow({ event }: { event: IPurchaseAuditEvent }) {
+function AuditEventRow({ event }: { event: IRequisitionAuditEvent }) {
   const [open, setOpen] = useState(false);
   const meta = ACTION_META[event.action] ?? FALLBACK_META;
   const hasDiff = event.before !== null || event.after !== null;
@@ -89,10 +89,10 @@ function AuditEventRow({ event }: { event: IPurchaseAuditEvent }) {
   );
 }
 
-/** Append-only, hash-chained history of every change to the purchase, with an integrity check. */
-export const PurchaseAuditTrail: React.FC<{ purchaseId: number }> = ({ purchaseId }) => {
-  const { data: events = [], isFetching } = useGetPurchaseAuditEventsQuery(purchaseId, { skip: !purchaseId });
-  const { data: integrity } = useGetPurchaseAuditIntegrityQuery(purchaseId, { skip: !purchaseId });
+/** Append-only, hash-chained history of every change to the requisition, with an integrity check. */
+export const RequisitionAuditTrail: React.FC<{ requisitionId: number }> = ({ requisitionId }) => {
+  const { data: events = [], isFetching } = useGetRequisitionAuditEventsQuery(requisitionId, { skip: !requisitionId });
+  const { data: integrity } = useGetRequisitionAuditIntegrityQuery(requisitionId, { skip: !requisitionId });
 
   if (isFetching && events.length === 0) return <Spin />;
 
@@ -106,7 +106,7 @@ export const PurchaseAuditTrail: React.FC<{ purchaseId: number }> = ({ purchaseI
           title={integrity.is_valid ? 'History verified — nothing was changed outside the app' : 'History check failed'}
           description={
             integrity.is_valid
-              ? `${integrity.hashed_event_count} chained event(s)${integrity.legacy_event_count ? `, ${integrity.legacy_event_count} earlier unchained` : ''}`
+              ? `${integrity.event_count} chained event(s)`
               : `Event #${integrity.first_broken_event_id} or a later one was altered, removed or inserted outside the application. Report this to an administrator.`
           }
         />

@@ -10,7 +10,7 @@ import tableStyles from '@/components/tables/AppTable.module.css';
 import { formatMoney } from './formatMoney';
 import styles from './FinanceWorkspace.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { paymentStatusTone, purchaseStatusLabel } from '@/shared/status/statusTone';
+import { paymentStatusTone, requisitionStatusLabel } from '@/shared/status/statusTone';
 
 interface FinancialReportItemsTableProps {
   items: IFinancialReportItem[];
@@ -139,7 +139,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
       render: (_: string | undefined, record: IFinancialReportItem) => (
         <Space size={6}>
           {record.resource_kind_label && <span className={styles.mutedTag}>{record.resource_kind_label}</span>}
-          <span>{record.resource_name || record.room_name}</span>
+          <span>{record.resource_name}</span>
         </Space>
       ),
     },
@@ -191,7 +191,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
       align: 'left',
       width: 120,
       render: (status: string) => {
-        return <StatusBadge tone={paymentStatusTone(status)} label={purchaseStatusLabel(status)} />;
+        return <StatusBadge tone={paymentStatusTone(status)} label={requisitionStatusLabel(status)} />;
       },
     },
     {

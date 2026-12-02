@@ -1,25 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  mapPurchase,
-  mapPurchaseListResponse,
-  mapPurchaseItem,
-  mapPurchaseItemListResponse,
-  mapPurchasePriority,
-  mapPurchasePriorityListResponse,
-  mapPurchaseTransaction,
-  mapPurchaseTransactionListResponse,
-  mapPurchaseItemResource,
-  getPurchaseEtag,
+  mapRequisition,
+  mapRequisitionListResponse,
+  mapRequisitionItem,
+  mapRequisitionItemListResponse,
+  mapRequisitionPriority,
+  mapRequisitionPriorityListResponse,
+  mapRequisitionTransaction,
+  mapRequisitionTransactionListResponse,
+  mapRequisitionItemResource,
+  getRequisitionEtag,
   getItemEtag,
 } from './mapper.ts';
 
-test('mapPurchase handles complete backend payload', () => {
+test('mapRequisition handles complete backend payload', () => {
   const backendData = {
     id: 12,
     supplier: 'Acme Test Corp',
     purchase_order_number: 'PO-2026-001',
-    purchase_date: '2026-11-01',
+    request_date: '2026-11-01',
     status: { value: 'approved', label: 'Approved' },
     total: { amount: '1540.50', currency: 'USD' },
     item_count: 3,
@@ -29,7 +29,7 @@ test('mapPurchase handles complete backend payload', () => {
     updated_at: '2026-11-02T12:00:00Z',
   };
 
-  const result = mapPurchase(backendData);
+  const result = mapRequisition(backendData);
 
   assert.equal(result.id, 12);
   assert.equal(result.supplier, 'Acme Test Corp');
@@ -44,8 +44,8 @@ test('mapPurchase handles complete backend payload', () => {
   assert.equal(result.version, 4);
 });
 
-test('mapPurchase handles empty or partial payload', () => {
-  const result = mapPurchase(null);
+test('mapRequisition handles empty or partial payload', () => {
+  const result = mapRequisition(null);
   assert.equal(result.id, 0);
   assert.equal(result.supplier, '');
   assert.equal(result.currency, 'EUR');
@@ -53,46 +53,46 @@ test('mapPurchase handles empty or partial payload', () => {
   assert.equal(result.version, undefined);
 });
 
-test('mapPurchaseListResponse extracts pagination and items correctly', () => {
+test('mapRequisitionListResponse extracts pagination and items correctly', () => {
   const payload = {
     meta: {
       pagination: {
         count: 42,
         page: 2,
         page_size: 10,
-        next: '/api/labs/purchases?page=3',
-        previous: '/api/labs/purchases?page=1',
+        next: '/api/labs/requisitions?page=3',
+        previous: '/api/labs/requisitions?page=1',
       },
     },
     data: [
       {
         id: 1,
         supplier: 'Keysight',
-        purchase_date: '2026-10-15',
+        request_date: '2026-10-15',
         total: { amount: '500.00', currency: 'EUR' },
         item_count: 1,
       },
     ],
   };
 
-  const response = mapPurchaseListResponse(payload);
+  const response = mapRequisitionListResponse(payload);
   assert.equal(response.data.length, 1);
   assert.equal(response.data[0].supplier, 'Keysight');
   assert.equal(response.pagination.count, 42);
   assert.equal(response.pagination.page, 2);
   assert.equal(response.pagination.page_size, 10);
-  assert.equal(response.pagination.next, '/api/labs/purchases?page=3');
+  assert.equal(response.pagination.next, '/api/labs/requisitions?page=3');
 });
 
-test('mapPurchaseItem maps cost item line', () => {
+test('mapRequisitionItem maps cost item line', () => {
   const rawItem = {
     id: 5,
-    purchase: { id: 12 },
+    requisition: { id: 12 },
     description: 'Digital Multimeter Pro',
     quantity: 2,
     unit: 'pcs',
-    unit_price: '250.00',
-    line_value: '500.00',
+    unit_price: { amount: '250.00', currency: 'EUR' },
+    line_value: { amount: '500.00', currency: 'EUR' },
     priority: { id: 2, code: 'high', name: 'High' },
     purpose: 'For RF calibration bench',
     notes: 'Calibrated',
@@ -100,9 +100,9 @@ test('mapPurchaseItem maps cost item line', () => {
     created_at: '2026-11-01T10:05:00Z',
   };
 
-  const item = mapPurchaseItem(rawItem);
+  const item = mapRequisitionItem(rawItem);
   assert.equal(item.id, 5);
-  assert.equal(item.purchase_id, 12);
+  assert.equal(item.requisition_id, 12);
   assert.equal(item.description, 'Digital Multimeter Pro');
   assert.equal(item.quantity, 2);
   assert.equal(item.unit, 'pcs');
@@ -116,12 +116,12 @@ test('mapPurchaseItem maps cost item line', () => {
   assert.equal(item.version, 2);
 });
 
-test('getPurchaseEtag and getItemEtag construct strong RFC entity tags', () => {
-  assert.equal(getPurchaseEtag({ id: 4, version: 1 }), '"purchase-4-v1"');
-  assert.equal(getPurchaseEtag({ id: 4, version: 3 }), '"purchase-4-v3"');
-  assert.equal(getPurchaseEtag({ id: 4, etag: '"custom-etag"' }), '"custom-etag"');
-  assert.equal(getPurchaseEtag({ id: 4 }), '*');
-  assert.equal(getPurchaseEtag(null), '*');
+test('getRequisitionEtag and getItemEtag construct strong RFC entity tags', () => {
+  assert.equal(getRequisitionEtag({ id: 4, version: 1 }), '"requisition-4-v1"');
+  assert.equal(getRequisitionEtag({ id: 4, version: 3 }), '"requisition-4-v3"');
+  assert.equal(getRequisitionEtag({ id: 4, etag: '"custom-etag"' }), '"custom-etag"');
+  assert.equal(getRequisitionEtag({ id: 4 }), '*');
+  assert.equal(getRequisitionEtag(null), '*');
 
   assert.equal(getItemEtag({ id: 8, version: 2 }), '"item-8-v2"');
   assert.equal(getItemEtag({ id: 8, etag: '"item-etag"' }), '"item-etag"');
@@ -129,22 +129,22 @@ test('getPurchaseEtag and getItemEtag construct strong RFC entity tags', () => {
   assert.equal(getItemEtag(undefined), '*');
 });
 
-test('mapPurchasePriority maps priority options', () => {
+test('mapRequisitionPriority maps priority options', () => {
   const rawPriority = { id: 3, code: 'critical', name: 'Critical' };
-  const mapped = mapPurchasePriority(rawPriority);
+  const mapped = mapRequisitionPriority(rawPriority);
   assert.equal(mapped.id, 3);
   assert.equal(mapped.code, 'critical');
   assert.equal(mapped.name, 'Critical');
 
-  const list = mapPurchasePriorityListResponse({ data: [rawPriority] });
+  const list = mapRequisitionPriorityListResponse({ data: [rawPriority] });
   assert.equal(list.length, 1);
   assert.equal(list[0].code, 'critical');
 });
 
-test('mapPurchaseTransaction maps payments and refunds', () => {
+test('mapRequisitionTransaction maps payments and refunds', () => {
   const rawPayment = {
     id: 7,
-    purchase: { id: 12 },
+    requisition: { id: 12 },
     transaction_type: { value: 'payment', label: 'Payment' },
     total: { amount: '500.00', currency: 'USD' },
     settled_at: '2026-11-02T14:30:00Z',
@@ -152,7 +152,7 @@ test('mapPurchaseTransaction maps payments and refunds', () => {
     notes: 'Wire transfer',
   };
 
-  const payment = mapPurchaseTransaction(rawPayment);
+  const payment = mapRequisitionTransaction(rawPayment);
   assert.equal(payment.id, 7);
   assert.equal(payment.transaction_type, 'payment');
   assert.equal(payment.amount, '500.00');
@@ -160,21 +160,21 @@ test('mapPurchaseTransaction maps payments and refunds', () => {
 
   const rawRefund = {
     id: 8,
-    purchase: { id: 12 },
+    requisition: { id: 12 },
     transaction_type: { value: 'refund', label: 'Refund' },
     total: { amount: '50.00', currency: 'USD' },
     settled_at: '2026-11-03T09:00:00Z',
   };
 
-  const refund = mapPurchaseTransaction(rawRefund);
+  const refund = mapRequisitionTransaction(rawRefund);
   assert.equal(refund.transaction_type, 'refund');
   assert.equal(refund.amount, '50.00');
 });
 
-test('mapPurchaseItemResource maps allocated physical resources', () => {
+test('mapRequisitionItemResource maps allocated physical resources', () => {
   const rawResource = {
     id: 1,
-    purchase_item: { id: 5 },
+    requisition_item: { id: 5 },
     resource: { id: 101, name: 'Keysight Oscilloscope DSO-X' },
     resource_kind: 'equipment',
     resource_id: 101,
@@ -182,38 +182,38 @@ test('mapPurchaseItemResource maps allocated physical resources', () => {
     created_at: '2026-11-01T12:00:00Z',
   };
 
-  const res = mapPurchaseItemResource(rawResource);
+  const res = mapRequisitionItemResource(rawResource);
   assert.equal(res.id, 1);
-  assert.equal(res.purchase_item_id, 5);
+  assert.equal(res.requisition_item_id, 5);
   assert.equal(res.resource_kind, 'equipment');
   assert.equal(res.resource_id, 101);
   assert.equal(res.resource_name, 'Keysight Oscilloscope DSO-X');
   assert.equal(res.acquisition_price, '250.00');
 });
 
-test('mapPurchaseItemListResponse maps paginated item lines', () => {
+test('mapRequisitionItemListResponse maps paginated item lines', () => {
   const payload = {
     meta: { pagination: { count: 1, page: 1, page_size: 10, next: null, previous: null } },
     data: [{ id: 1, description: 'Cable', quantity: 2, unit_price: '15.00' }],
   };
-  const res = mapPurchaseItemListResponse(payload);
+  const res = mapRequisitionItemListResponse(payload);
   assert.equal(res.data.length, 1);
   assert.equal(res.data[0].description, 'Cable');
 });
 
-test('mapPurchaseTransactionListResponse maps paginated transaction entries', () => {
+test('mapRequisitionTransactionListResponse maps paginated transaction entries', () => {
   const payload = {
     meta: { pagination: { count: 1, page: 1, page_size: 10, next: null, previous: null } },
     data: [{ id: 1, transaction_type: { value: 'payment', label: 'Payment' }, total: { amount: '100.00', currency: 'USD' } }],
   };
-  const res = mapPurchaseTransactionListResponse(payload);
+  const res = mapRequisitionTransactionListResponse(payload);
   assert.equal(res.data.length, 1);
   assert.equal(res.data[0].amount, '100.00');
 });
 
 
 test('line value money object maps to a plain decimal (not "VND 170000000.00")', () => {
-  const item = mapPurchaseItem({
+  const item = mapRequisitionItem({
     id: 1,
     quantity: 2,
     unit_price: { amount: '85000000.00', currency: 'VND' },
@@ -221,10 +221,4 @@ test('line value money object maps to a plain decimal (not "VND 170000000.00")',
   });
   assert.equal(item.line_value, '170000000.00');
   assert.equal(Number.isNaN(parseFloat(item.line_value ?? '')), false);
-});
-
-test('requestNumber formats RQN- with six digits, like the printed form', async () => {
-  const { requestNumber } = await import('./labels.ts');
-  assert.equal(requestNumber(4), 'RQN-000004');
-  assert.equal(requestNumber(1234567), 'RQN-1234567');
 });

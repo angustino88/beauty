@@ -1,20 +1,22 @@
 /**
- * Wire → UI mappers for goods receipts (GRN), evidence documents and the purchase audit trail.
+ * Wire → UI mappers for goods receipts (GRN), evidence documents and the requisition audit trail.
  * The API wraps enums as `{value, label}` (ENU-1) and relations as `{id, name}`; the UI keeps flat fields.
  */
 import type {
   IChoice,
-  IPurchaseAuditEvent,
-  IPurchaseAuditIntegrity,
-  IPurchaseDocument,
-  IPurchaseReceipt,
-  IPurchaseReceiptLine,
-  IPurchaseReceivingSummary,
+  IRequisitionAuditEvent,
+  IRequisitionAuditIntegrity,
+  IRequisitionDocument,
+  IGoodsReceipt,
+  IGoodsReceiptLine,
+  IRequisitionReceivingSummary,
   IUserRef,
   PricingStatus,
-  PurchaseDocumentType,
+  RequisitionDocumentType,
   ReceiptDiscrepancy,
   SourcingChannel,
+  IGoodsReceiptRegisterResponse,
+  IGoodsReceiptRegisterRow,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -37,7 +39,7 @@ export function mapUserRef(raw: unknown): IUserRef | null {
   return { id: record.id, name: str(record.name, `User ${record.id}`) };
 }
 
-export function mapReceivingSummary(raw: unknown): IPurchaseReceivingSummary | undefined {
+export function mapReceivingSummary(raw: unknown): IRequisitionReceivingSummary | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Raw;
   const pricing = mapChoice(r.pricing_status) ?? { value: 'unpriced', label: 'Price not yet known' };
@@ -55,13 +57,13 @@ export function mapReceivingSummary(raw: unknown): IPurchaseReceivingSummary | u
   };
 }
 
-export function mapPurchaseDocument(raw: unknown): IPurchaseDocument {
+export function mapRequisitionDocument(raw: unknown): IRequisitionDocument {
   const r = asRecord(raw);
   const type = mapChoice(r.document_type) ?? { value: 'other', label: 'Other' };
   const receipt = asRecord(r.receipt);
   return {
     id: num(r.id),
-    document_type: type.value as PurchaseDocumentType,
+    document_type: type.value as RequisitionDocumentType,
     document_type_label: type.label,
     reference_number: str(r.reference_number),
     document_date: nullableStr(r.document_date),
@@ -82,7 +84,7 @@ export function mapPurchaseDocument(raw: unknown): IPurchaseDocument {
   };
 }
 
-function mapReceiptLine(raw: unknown): IPurchaseReceiptLine {
+function mapReceiptLine(raw: unknown): IGoodsReceiptLine {
   const r = asRecord(raw);
   const item = asRecord(r.item);
   return {
@@ -99,7 +101,7 @@ function mapReceiptLine(raw: unknown): IPurchaseReceiptLine {
   };
 }
 
-export function mapPurchaseReceipt(raw: unknown): IPurchaseReceipt {
+export function mapGoodsReceipt(raw: unknown): IGoodsReceipt {
   const r = asRecord(raw);
   return {
     id: num(r.id),
@@ -124,7 +126,20 @@ export function mapPurchaseReceipt(raw: unknown): IPurchaseReceipt {
   };
 }
 
-export function mapPurchaseAuditEvent(raw: unknown): IPurchaseAuditEvent {
+export function mapGoodsReceiptRegisterRow(raw: unknown): IGoodsReceiptRegisterRow {
+  const requisition = asRecord(asRecord(raw).requisition);
+  return { ...mapGoodsReceipt(raw), requisition: { id: num(requisition.id), name: str(requisition.name) } };
+}
+
+/** `{data: [...], meta: {pagination: {count, ...}}}` from GET /api/labs/goods-receipts. */
+export function mapGoodsReceiptRegisterResponse(raw: unknown): IGoodsReceiptRegisterResponse {
+  const envelope = asRecord(raw);
+  const pagination = asRecord(asRecord(envelope.meta).pagination);
+  const rows = Array.isArray(envelope.data) ? envelope.data.map(mapGoodsReceiptRegisterRow) : [];
+  return { data: rows, count: num(pagination.count, rows.length) };
+}
+
+export function mapRequisitionAuditEvent(raw: unknown): IRequisitionAuditEvent {
   const r = asRecord(raw);
   const action = mapChoice(r.action) ?? { value: 'update', label: 'Update' };
   return {
@@ -144,13 +159,11 @@ export function mapPurchaseAuditEvent(raw: unknown): IPurchaseAuditEvent {
   };
 }
 
-export function mapPurchaseAuditIntegrity(raw: unknown): IPurchaseAuditIntegrity {
+export function mapRequisitionAuditIntegrity(raw: unknown): IRequisitionAuditIntegrity {
   const r = asRecord(raw);
   return {
     is_valid: r.is_valid === true,
     event_count: num(r.event_count),
-    hashed_event_count: num(r.hashed_event_count),
-    legacy_event_count: num(r.legacy_event_count),
     first_broken_event_id: typeof r.first_broken_event_id === 'number' ? r.first_broken_event_id : null,
     head_hash: str(r.head_hash),
   };
@@ -179,7 +192,7 @@ export function formatBytes(size: number): string {
 }
 
 /** Documents that prove a delivery; a goods receipt needs at least one. Mirrors the backend rule. */
-export const RECEIPT_EVIDENCE_TYPES: ReadonlySet<PurchaseDocumentType> = new Set([
+export const RECEIPT_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> = new Set([
   'delivery_note',
   'goods_receipt',
   'handover_record',
@@ -187,7 +200,7 @@ export const RECEIPT_EVIDENCE_TYPES: ReadonlySet<PurchaseDocumentType> = new Set
   'photo',
 ]);
 
-export const DOCUMENT_TYPE_OPTIONS: { value: PurchaseDocumentType; label: string }[] = [
+export const DOCUMENT_TYPE_OPTIONS: { value: RequisitionDocumentType; label: string }[] = [
   { value: 'delivery_note', label: 'Delivery note' },
   { value: 'goods_receipt', label: 'Signed goods receipt' },
   { value: 'handover_record', label: 'Handover record' },

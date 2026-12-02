@@ -33,7 +33,7 @@ type NotificationWsMessage = {
 
 /**
  * Live notifications over `/ws/user/` (delivers both broadcast and targeted user notifications):
- * - Expiring banners (`display_mode === 'banner'` or legacy `announcement`): rendered strictly in
+ * - Expiring banners (`display_mode === 'banner'`): rendered strictly in
  *   the sticky top NotificationBanner (created/updated in-place, removed on expiry/delete). Never
  *   triggers a toast popup or desktop notification.
  * - One-time alerts (`display_mode === 'alert'`): refreshes the header bell and shows a toast +

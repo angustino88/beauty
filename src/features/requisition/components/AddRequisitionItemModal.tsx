@@ -12,21 +12,21 @@ import {
 } from 'antd';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ICreatePurchaseItemPayload, ResourceKind } from '../types';
+import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import {
-  useCreatePurchaseItemMutation,
-  useCreatePurchaseItemResourceMutation,
-  useGetPurchasePrioritiesQuery,
+  useCreateRequisitionItemMutation,
+  useCreateRequisitionItemResourceMutation,
+  useGetRequisitionPrioritiesQuery,
 } from '../api';
 import {
   useLabsBenchesOptionsRetrieveQuery,
   useLabsStationsOptionsRetrieveQuery,
 } from '@/shared/api/generated/api';
 
-interface AddPurchaseItemModalProps {
+interface AddRequisitionItemModalProps {
   open: boolean;
-  purchaseId: number;
+  requisitionId: number;
   currency?: string;
   onClose: () => void;
   onSuccess?: () => void;
@@ -61,9 +61,9 @@ const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
   { label: 'License', value: 'license' },
 ];
 
-export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
+export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = ({
   open,
-  purchaseId,
+  requisitionId,
   currency = 'EUR',
   onClose,
   onSuccess,
@@ -73,10 +73,10 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
   const [selectedKind, setSelectedKind] = useState<ResourceKind>('equipment');
   const [submitting, setSubmitting] = useState(false);
 
-  const [createItem] = useCreatePurchaseItemMutation();
-  const [allocateResource] = useCreatePurchaseItemResourceMutation();
+  const [createItem] = useCreateRequisitionItemMutation();
+  const [allocateResource] = useCreateRequisitionItemResourceMutation();
   const { data: priorities = [], isFetching: loadingPriorities } =
-    useGetPurchasePrioritiesQuery(undefined, { skip: !open });
+    useGetRequisitionPrioritiesQuery(undefined, { skip: !open });
 
   const { data: benchOptions, isFetching: loadingBenches } =
     useLabsBenchesOptionsRetrieveQuery(
@@ -158,7 +158,7 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
   const handleFinish = async (values: FormValues) => {
     try {
       setSubmitting(true);
-      const itemPayload: ICreatePurchaseItemPayload = {
+      const itemPayload: ICreateRequisitionItemPayload = {
         currency,
         description: values.description.trim(),
         quantity: values.quantity,
@@ -169,14 +169,14 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
         notes: values.notes?.trim() || undefined,
       };
 
-      // 1. Create the purchase item line
-      const createdItem = await createItem({ purchaseId, body: itemPayload }).unwrap();
+      // 1. Create the requisition item line
+      const createdItem = await createItem({ requisitionId, body: itemPayload }).unwrap();
 
       // 2. If a catalog resource was selected, automatically allocate it to this line
       if (mode === 'catalog' && values.resource_id) {
         try {
           await allocateResource({
-            purchaseItemId: createdItem.id,
+            requisitionItemId: createdItem.id,
             body: {
               currency,
               resource_kind: values.resource_kind,
@@ -185,11 +185,11 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
             },
           }).unwrap();
           notify.success('Line item added and resource linked', {
-            description: `Linked ${values.resource_kind} #${values.resource_id} to this purchase item.`,
+            description: `Linked ${values.resource_kind} #${values.resource_id} to this requisition item.`,
           });
         } catch {
           notify.warning('Line item added, but resource was not linked', {
-            description: 'You can link the resource from the purchase order details drawer.',
+            description: 'You can link the resource from the requisition details drawer.',
           });
         }
       } else {
@@ -210,7 +210,7 @@ export const AddPurchaseItemModal: React.FC<AddPurchaseItemModalProps> = ({
 
   return (
     <Modal
-      title="Add Line Item to Purchase Order"
+      title="Add line item"
       open={open}
       onCancel={onClose}
       width={640}

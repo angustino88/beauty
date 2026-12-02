@@ -27,7 +27,6 @@ export const EXPENSE_TYPE_LABELS: Record<ExpenseTypeEnum, string> = {
   service_contract: 'Service Contract',
   license_fee: 'License Fee',
   insurance: 'Insurance',
-  service: 'Service',
   other: 'Other',
 };
 
@@ -40,7 +39,6 @@ export const EXPENSE_TYPE_COLORS: Record<ExpenseTypeEnum, string> = {
   service_contract: 'green',
   license_fee: 'geekblue',
   insurance: 'gold',
-  service: 'magenta',
   other: 'default',
 };
 

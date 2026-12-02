@@ -179,7 +179,7 @@ export function parseSmartDuration(raw: string | undefined | null): ParsedWorkDu
     };
   }
 
-  // Plain integer minutes (backward compatible with legacy numeric input)
+  // A plain number is minutes ("45" = 45 minutes).
   if (/^\d+$/.test(trimmed)) {
     return finalizeMinutes(Number(trimmed), { bareMinutes: true });
   }

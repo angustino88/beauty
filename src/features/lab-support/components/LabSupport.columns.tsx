@@ -36,7 +36,7 @@ export function buildLabSupportColumns(queueSearch = '', compact = false): Colum
           <span className={styles.compactKey}>{ticket.key}</span>
           <Link
             className={styles.subjectLink}
-            to={`/support-tickets/${encodeURIComponent(ticket.key)}`}
+            to={`/service-desk/${encodeURIComponent(ticket.key)}`}
             state={{ queueSearch }}
           >
             {ticket.subject || 'Untitled ticket'}
@@ -66,7 +66,7 @@ export function buildLabSupportColumns(queueSearch = '', compact = false): Colum
           <Link
             className={styles.keyLink}
             state={{ queueSearch }}
-            to={`/support-tickets/${encodeURIComponent(ticketKey)}`}
+            to={`/service-desk/${encodeURIComponent(ticketKey)}`}
           >
             {ticketKey}
           </Link>
@@ -90,7 +90,7 @@ export function buildLabSupportColumns(queueSearch = '', compact = false): Colum
               <Link
                 className={styles.subjectLink}
                 state={{ queueSearch }}
-                to={`/support-tickets/${encodeURIComponent(ticketKey)}`}
+                to={`/service-desk/${encodeURIComponent(ticketKey)}`}
               >
                 {subjectText}
               </Link>
