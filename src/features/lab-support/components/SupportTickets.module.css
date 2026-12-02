@@ -1046,7 +1046,67 @@
 .ticketWorkLogs {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+  min-width: 0;
+}
+
+.collaborationTabs :global(.ant-tabs-tab) {
+  color: var(--lm-text-secondary);
+  padding-block: 14px;
+}
+
+.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab:hover),
+.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  color: var(--lm-primary-fg);
+}
+
+.collaborationTabs :global(.ant-tabs-nav .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  font-weight: 650;
+  text-shadow: none;
+}
+
+.collaborationTabs :global(.ant-tabs-ink-bar) {
+  background: var(--lm-primary-fg);
+  height: 3px;
+}
+
+.collaborationTabs :global(.ant-tabs-tab-btn:focus-visible) {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.workLogHeaderActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.workLogReportLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--lm-border-strong);
+  border-radius: 8px;
+  color: var(--lm-primary-fg);
+  background: var(--lm-surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.workLogReportLink:hover {
+  color: var(--lm-primary-fg);
+  border-color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+}
+
+.workLogReportLink:focus-visible {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 3px;
 }
 
 .workLogSectionHeader,
@@ -1065,7 +1125,7 @@
 
 .workLogSectionHeader h3 {
   margin: 0;
-  color: var(--lm-text-primary);
+  color: var(--lm-text);
   font-size: 15px;
   font-weight: 650;
 }
@@ -1086,10 +1146,10 @@
 }
 
 .workLogMetrics > div {
-  padding: 13px 15px;
+  padding: 16px 18px;
   border: 1px solid var(--lm-border);
   border-radius: 9px;
-  background: var(--lm-surface);
+  background: var(--lm-surface-subtle);
 }
 
 .workLogMetrics > div:first-child {
@@ -1104,9 +1164,9 @@
 }
 
 .workLogMetrics dd {
-  margin: 3px 0 0;
-  color: var(--lm-text-primary);
-  font-size: 23px;
+  margin: 6px 0 0;
+  color: var(--lm-text);
+  font-size: 26px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -1128,6 +1188,64 @@
 
 .workLogDescription {
   white-space: pre-wrap;
+  color: var(--lm-text);
+  line-height: 1.6;
+}
+
+.workLogAttribution {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.workLogAttribution time {
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+}
+
+.workLogDuration {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--lm-primary-border);
+  border-radius: 6px;
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workLogTable :global(.ant-table) {
+  border: 1px solid var(--lm-border);
+  border-radius: 9px;
+}
+
+.workLogTable :global(.ant-table-thead > tr > th) {
+  color: var(--lm-text-secondary);
+  background: var(--lm-surface-subtle);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.workLogTable :global(.ant-table-tbody > tr > td) {
+  vertical-align: top;
+}
+
+@media (max-width: 575px) {
+  .workLogHeaderActions {
+    width: 100%;
+  }
+
+  .workLogHeaderActions > * {
+    flex: 1;
+  }
+
+  .workLogMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ticketWorkLogs .workLogMetrics > div:first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .smartDuration {

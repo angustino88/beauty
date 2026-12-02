@@ -879,6 +879,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           >
             <div style={{ padding: '4px 18px 18px' }}>
               <Tabs
+                className={styles.collaborationTabs}
                 activeKey={activeTab}
                 onChange={setActiveTab}
                 items={[

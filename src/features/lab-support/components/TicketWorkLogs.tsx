@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, DatePicker, Form, Input, Modal, Popconfirm, Space, Tooltip } from 'antd';
-import { InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { BarChartOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
 import {
@@ -130,10 +130,13 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
     <div className={styles.ticketWorkLogs}>
       <div className={styles.workLogSectionHeader}>
         <h3>Time on this ticket</h3>
-        <Space wrap>
-          <Link to="/support-tickets/work-logs">View work logs report</Link>
+        <div className={styles.workLogHeaderActions}>
+          <Link className={styles.workLogReportLink} to="/support-tickets/work-logs">
+            <BarChartOutlined aria-hidden="true" />
+            View work logs report
+          </Link>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor()}>Log work</Button>
-        </Space>
+        </div>
       </div>
       {summary.isError && (
         <InlineAlert variant="error" title="Could not load ticket totals" onRetry={() => void summary.refetch()} />
@@ -152,7 +155,7 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
           emptyLabel="No work logged"
           renderActions={(entry) => (
             <Space size={4}>
-              <Button size="small" type="link" onClick={() => openEditor(entry)}>Edit</Button>
+              <Button size="small" icon={<EditOutlined />} onClick={() => openEditor(entry)}>Edit</Button>
               <Popconfirm
                 title="Delete this work entry?"
                 description="Its time will be removed from the ticket and reports."
@@ -160,7 +163,7 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
                 okButtonProps={{ danger: true }}
                 onConfirm={() => void deleteEntry(entry)}
               >
-                <Button type="link" size="small" danger disabled={removeState.isLoading}>Delete</Button>
+                <Button size="small" icon={<DeleteOutlined />} danger disabled={removeState.isLoading}>Delete</Button>
               </Popconfirm>
             </Space>
           )}

@@ -77,30 +77,37 @@ export function WorkLogTable({
       ),
     },
     {
-      title: 'Logged by',
+      title: showTicket ? 'Logged by' : 'Logged by / Started',
       key: 'author',
-      width: 170,
-      render: (_, entry) => userLabel(entry.author),
+      width: showTicket ? 170 : 220,
+      render: (_, entry) => (
+        <div className={styles.workLogAttribution}>
+          <span>{userLabel(entry.author)}</span>
+          {!showTicket && (
+            <time dateTime={entry.started_at}>{dateTime.format(new Date(entry.started_at))}</time>
+          )}
+        </div>
+      ),
     },
-    {
+    ...(showTicket ? [{
       title: 'Started',
       key: 'started',
       width: 180,
-      render: (_, entry) => <time dateTime={entry.started_at}>{dateTime.format(new Date(entry.started_at))}</time>,
-    },
+      render: (_: unknown, entry: WorkLogRow) => <time dateTime={entry.started_at}>{dateTime.format(new Date(entry.started_at))}</time>,
+    }] : []),
     {
       title: 'Duration',
       key: 'duration',
       align: 'right',
       width: 100,
-      render: (_, entry) => <strong>{formatWorkDuration(entry.time_spent_minutes)}</strong>,
+      render: (_, entry) => <strong className={styles.workLogDuration}>{formatWorkDuration(entry.time_spent_minutes)}</strong>,
     },
   ];
   if (renderActions) {
     columns.push({
       title: 'Actions',
       key: 'actions',
-      width: 120,
+      width: 170,
       align: 'right',
       render: (_, entry) => entry.can_manage ? renderActions(entry) : null,
     });
@@ -108,8 +115,9 @@ export function WorkLogTable({
 
   return (
     <Table<WorkLogRow>
+      className={styles.workLogTable}
       rowKey="id"
-      size="small"
+      size="middle"
       columns={columns}
       dataSource={rows}
       loading={loading}
