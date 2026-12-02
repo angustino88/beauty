@@ -31,13 +31,14 @@ import detailStyles from './PurchaseDetail.module.css';
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
 import { getItemEtag, getPurchaseEtag } from '../mapper';
-import { useChangePurchaseStatusMutation, useDownloadPurchaseDocumentMutation } from '../receivingApi';
+import { useChangePurchaseStatusMutation, useDownloadPurchaseDocumentMutation, useGetPurchaseDocumentsQuery } from '../receivingApi';
 import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
 import { PurchaseReceiptsPanel } from './PurchaseReceiptsPanel';
 import { PurchaseDocumentsPanel } from './PurchaseDocumentsPanel';
 import { PurchaseAuditTrail } from './PurchaseAuditTrail';
 import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
+import { RequestStatusSummary } from './RequestStatusSummary';
 import {
   useDeletePurchaseItemMutation,
   useGetPurchaseByIdQuery,
@@ -51,8 +52,6 @@ import { EditPurchaseDraftModal } from './EditPurchaseDraftModal';
 import { AddPurchaseTransactionModal } from './AddPurchaseTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
 import { PurchaseLifecycle } from './PurchaseLifecycle';
-import { StatusBadge } from '@/shared/components/StatusBadge';
-import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusTone';
 
 const AllocatedResourceCell: React.FC<{
   purchaseItemId: number;
@@ -158,6 +157,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
   const [downloadPdf, { isLoading: printingRequest }] = useDownloadPurchaseDocumentMutation();
+  const { data: documents = [] } = useGetPurchaseDocumentsQuery(purchase?.id ?? 0, { skip: !purchase?.id || !open });
   const [changeStatus, { isLoading: changingStatus }] = useChangePurchaseStatusMutation();
 
   const purchaseId = purchase?.id ?? 0;
@@ -451,28 +451,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} loading={changingStatus} onClick={() => setIsCancelOpen(true)}>Cancel request</Button>}
           </div>
         </div>
-        <div className={detailStyles.statusBar}>
-          <div className={detailStyles.statusCopy}>
-            <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
-            <span className={detailStyles.statusHint}>{statusHint}</span>
-            {receiving && statusLower !== 'draft' && (
-              <Tag color={receiving.outstanding_quantity === 0 ? 'success' : 'processing'}>
-                Received {receiving.accepted_quantity}/{receiving.ordered_quantity} units
-                {receiving.rejected_quantity ? ` · ${receiving.rejected_quantity} rejected` : ''}
-              </Tag>
-            )}
-            {isDraft && (order.commit_evidence?.length ?? 0) > 0 && (
-              <Tooltip title="Attach one of these documents (Documents tab) before leaving draft.">
-                <Tag color="processing">Needs: {order.commit_evidence?.map((c) => c.label).join(' / ')}</Tag>
-              </Tooltip>
-            )}
-            {receiving && receiving.pricing_status !== 'priced' && (
-              <Tooltip title="A unit price of 0.00 means the price is not known yet. Use “Revise prices” when the invoice arrives.">
-                <Tag color="warning">{receiving.pricing_status_label}</Tag>
-              </Tooltip>
-            )}
-          </div>
-        </div>
+        <RequestStatusSummary order={order} items={items} documents={documents} hint={statusHint} />
         <PurchaseLifecycle status={order.status || ''} stages={order.lifecycle} />
         <section className={detailStyles.moneyGrid} aria-label="Request summary">
           <div className={detailStyles.money}>

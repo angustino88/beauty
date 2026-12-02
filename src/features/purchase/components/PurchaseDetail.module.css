@@ -75,3 +75,21 @@
   .lifecycleText { margin-top: 0; }
   .lifecycleStage:not(:last-child)::after { top: 44px; bottom: -14px; left: 17px; right: auto; width: 2px; height: auto; }
 }
+/* Status summary: status + next step on the left, readiness checklist on the right. */
+.statusSummary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 16px 24px; align-items: start; padding: 16px 18px; border: 1px solid var(--lm-border); border-radius: 10px; background: var(--lm-surface); }
+.statusMain { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.statusNext { display: flex; flex-direction: column; gap: 2px; }
+.statusNextLabel { color: var(--lm-text-tertiary); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.statusNext strong { color: var(--lm-text-primary); font-size: 14px; font-weight: 600; }
+.statusProgress { width: 100%; max-width: 360px; }
+.statusProgress span { color: var(--lm-text-tertiary); font-size: 12px; }
+.checklist { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 8px; background: var(--lm-surface-subtle); }
+.checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; }
+.checklist li > span:first-child { margin-top: 2px; }
+.checkLabel, .checkLabelTodo { display: flex; flex-direction: column; color: var(--lm-text-secondary); }
+.checkLabelTodo { color: var(--lm-text-primary); font-weight: 600; }
+.checkLabelTodo small { color: var(--lm-text-tertiary); font-size: 11px; font-weight: 400; }
+.checkDone { color: var(--lm-success, #2f9e44); }
+.checkTodo { color: var(--lm-warning, #d97706); }
+.checkInfo { color: var(--lm-text-tertiary); }
+@media (max-width: 720px) { .statusSummary { grid-template-columns: minmax(0, 1fr); } }
