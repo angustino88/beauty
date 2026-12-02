@@ -84,7 +84,7 @@ export default function SupportWorkLogs() {
   return (
     <div className={styles.workLogReportPage}>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link className={styles.backLink} to="/service-desk"><ArrowLeftOutlined /> Support queue</Link>
+        <Link className={styles.backLink} to="/service-desk"><ArrowLeftOutlined /> Service Desk</Link>
       </nav>
       <PageHeader title="Work logs" />
       <section className={styles.panelCard} aria-label="Work log filters">

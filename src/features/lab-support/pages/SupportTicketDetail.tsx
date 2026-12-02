@@ -525,7 +525,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link to={{ pathname: '/service-desk', search: queueSearch }} className={styles.backLink}>
             <ArrowLeftOutlined />
-            <span>Support queue</span>
+            <span>Service Desk</span>
           </Link>
           <span className={styles.breadcrumbSep}>/</span>
           <span className={styles.breadcrumbKey}>{ticket.key}</span>

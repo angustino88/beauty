@@ -212,7 +212,7 @@ export default function SupportTickets() {
       />
 
       {canManage && stats && (
-        <div className={styles.queueStatsGrid} role="region" aria-label="Support queue metrics">
+        <div className={styles.queueStatsGrid} role="region" aria-label="Service Desk metrics">
           <div className={styles.statCard}>
             <div className={styles.statCopy}>
               <span className={styles.statLabel}>Unresolved tickets</span>
