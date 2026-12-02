@@ -23,3 +23,9 @@ export const FIELD = {
 /** Company PO no. for company procurement, Agreement / PO no. for the other channels. */
 export const referenceLabel = (isCompanyChannel: boolean): string =>
   isCompanyChannel ? FIELD.companyPoNo : FIELD.agreementNo;
+
+/**
+ * Display number of a purchase request (REQ-000042), the same as the backend's printed request form
+ * (core/labs/features/procurement/api/pdf_records.py). Six digits, like support tickets (SUP-000001).
+ */
+export const requestNumber = (id: number): string => `REQ-${String(id).padStart(6, '0')}`;

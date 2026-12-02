@@ -31,7 +31,7 @@ import { EditPurchaseDraftModal } from '../components/EditPurchaseDraftModal';
 import { PurchaseDetailDrawer } from '../components/PurchaseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { FIELD } from '../labels';
+import { FIELD, requestNumber } from '../labels';
 import { RefId, RefLabeled } from '../components/RefId';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
@@ -82,6 +82,7 @@ export const PurchasesPage: React.FC = () => {
     const term = debouncedSearch.toLowerCase();
     return list.filter(
       (p) =>
+        requestNumber(p.id).toLowerCase().includes(term) ||
         p.supplier.toLowerCase().includes(term) ||
         p.purchase_order_number.toLowerCase().includes(term) ||
         p.notes?.toLowerCase().includes(term),
@@ -100,7 +101,7 @@ export const PurchasesPage: React.FC = () => {
       key: 'purchase_order_number',
       render: (val: string, record: IPurchase) => (
         <div>
-          <div className={styles.rowTitle}><RefId value={`LM-PR-${String(record.id).padStart(5, '0')}`} /></div>
+          <div className={styles.rowTitle}><RefId value={requestNumber(record.id)} /></div>
           <div className={styles.rowMeta}>
             {val ? (
               <RefLabeled label={(record.channel?.value ?? 'company_procurement') === 'company_procurement' ? 'Company PO' : 'Agreement'} value={val} />
@@ -216,7 +217,7 @@ export const PurchasesPage: React.FC = () => {
               />
             </div>
             <FullTextSearch
-              placeholder="Search by vendor, PO # or notes..."
+              placeholder="Search by request no., vendor, PO # or notes..."
               value={search}
               onSearch={(val) => {
                 setSearch(val);

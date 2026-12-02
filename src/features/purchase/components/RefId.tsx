@@ -3,7 +3,7 @@ import { Typography } from 'antd';
 import styles from './RefId.module.css';
 
 /**
- * A document identifier (LM-PR-00003, PR-2026-0097, PO-2026-045). Rendered without tabular figures, which in
+ * A document identifier (REQ-000003, PR-2026-0097, PO-2026-045). Rendered without tabular figures, which in
  * Inter widen hyphens ("PO - 2026 - 045"), and with case-sensitive forms so hyphens sit at cap height.
  */
 export const RefId: React.FC<{ value: string; copyable?: boolean; className?: string }> = ({ value, copyable, className }) =>

@@ -36,7 +36,7 @@ import { PurchaseAuditTrail } from './PurchaseAuditTrail';
 import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
 import { PurchaseObjectHeader } from './PurchaseObjectHeader';
-import { FIELD, referenceLabel } from '../labels';
+import { FIELD, referenceLabel, requestNumber } from '../labels';
 import { RefId } from './RefId';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
@@ -200,12 +200,12 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
   const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
   const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
-  const requestNumber = `LM-PR-${String(order.id).padStart(5, '0')}`;
+  const requestNo = requestNumber(order.id);
   const receiving = order.receiving;
 
   const handlePrintRequest = async () => {
     try {
-      const result = await downloadPdf({ url: `/api/labs/purchases/${order.id}/request-form`, filename: `${requestNumber}.pdf` }).unwrap();
+      const result = await downloadPdf({ url: `/api/labs/purchases/${order.id}/request-form`, filename: `${requestNo}.pdf` }).unwrap();
       if (result !== null) throw result;
     } catch (err) {
       notify.error('Unable to generate the request form', { description: getApiErrorMessage(err, 'Please try again.') });
@@ -422,7 +422,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         title={
           <div className={detailStyles.header}>
             <small>Purchase request</small>
-            <strong>{requestNumber}</strong>
+            <strong>{requestNo}</strong>
           </div>
         }
         className={detailStyles.drawer}
@@ -460,7 +460,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.details}>
             <dl className={detailStyles.detailGroup}>
               <h4>References</h4>
-              <div><dt>{FIELD.requestNo}</dt><dd><RefId value={requestNumber} copyable /></dd></div>
+              <div><dt>{FIELD.requestNo}</dt><dd><RefId value={requestNo} copyable /></dd></div>
               {isCompanyChannel && (
                 <div><dt>{FIELD.companyPrNo}</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number ? <RefId value={order.company_request_number} copyable /> : 'Not recorded'}</dd></div>
               )}
