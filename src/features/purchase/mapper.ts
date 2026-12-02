@@ -1,4 +1,5 @@
 import type {
+  IChoice,
   IPurchase,
   IPurchaseItem,
   IPurchaseItemResource,
@@ -9,6 +10,7 @@ import type {
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
+import { mapChoice, mapReceivingSummary } from './receivingMapper.ts';
 
 function extractStatus(status: unknown): { code: string; label: string } {
   if (typeof status === 'string') {
@@ -21,20 +23,6 @@ function extractStatus(status: unknown): { code: string; label: string } {
     return { code: String(code), label: String(label) };
   }
   return { code: 'unknown', label: 'Unknown' };
-}
-
-function extractAmountDisplay(val: unknown, fallbackAmount?: string, fallbackCurrency?: string): string {
-  if (typeof val === 'string') return val;
-  if (val && typeof val === 'object') {
-    const v = val as Record<string, unknown>;
-    if (v.display) return String(v.display);
-    if (v.formatted) return String(v.formatted);
-    if (v.amount && v.currency) return `${v.currency} ${v.amount}`;
-  }
-  if (fallbackAmount && fallbackCurrency) {
-    return `${fallbackCurrency} ${fallbackAmount}`;
-  }
-  return fallbackAmount ?? '0.00';
 }
 
 function extractIdFromObject(obj: unknown): number | undefined {
@@ -124,6 +112,21 @@ export function mapPurchase(raw: unknown): IPurchase {
     created_at: typeof p.created_at === 'string' ? p.created_at : '',
     updated_at: typeof p.updated_at === 'string' ? p.updated_at : '',
     items: Array.isArray(p.items) ? p.items.map(mapPurchaseItem) : undefined,
+    receiving: mapReceivingSummary(p.receiving),
+    company_request_number: typeof p.company_request_number === 'string' ? p.company_request_number : '',
+    channel: mapChoice(p.channel) ?? undefined,
+    lifecycle: Array.isArray(p.lifecycle) ? p.lifecycle.map(mapChoice).filter((c): c is IChoice => c !== null) : undefined,
+    counterparty_label: typeof p.counterparty_label === 'string' ? p.counterparty_label : undefined,
+    commit_evidence: Array.isArray(p.commit_evidence)
+      ? p.commit_evidence.map(mapChoice).filter((c): c is IChoice => c !== null)
+      : undefined,
+    loan_return_date: typeof p.loan_return_date === 'string' ? p.loan_return_date : null,
+    lines_total: p.lines_total !== undefined ? readWireMoney(p.lines_total).amount : undefined,
+    needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
+    submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,
+    allowed_transitions: Array.isArray(p.allowed_transitions)
+      ? p.allowed_transitions.map(mapChoice).filter((c): c is IChoice => c !== null)
+      : undefined,
   };
 }
 
@@ -194,7 +197,7 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     typeof it.line_value === 'string'
       ? it.line_value
       : it.line_value && typeof it.line_value === 'object'
-        ? extractAmountDisplay(it.line_value, '0.00')
+        ? readWireMoney(it.line_value).amount  // `{amount, currency}`: keep the decimal, not "VND 1.00"
         : (quantity * parseFloat(unitPrice || '0')).toFixed(2);
 
   const version = typeof it.version === 'number' ? it.version : undefined;
@@ -215,6 +218,9 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     notes: typeof it.notes === 'string' ? it.notes : '',
     version,
     etag,
+    quantity_accepted: typeof it.quantity_accepted === 'number' ? it.quantity_accepted : undefined,
+    quantity_rejected: typeof it.quantity_rejected === 'number' ? it.quantity_rejected : undefined,
+    allocated_count: typeof it.allocated_count === 'number' ? it.allocated_count : undefined,
     created_at: typeof it.created_at === 'string' ? it.created_at : '',
   };
 }

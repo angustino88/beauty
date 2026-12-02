@@ -206,9 +206,9 @@ export function toTone(value: string | undefined | null): StatusTone {
   return LEGACY_TONES[value] ?? 'neutral';
 }
 
-/** Purchase orders: draft → ordered → received; cancelled ends the flow. */
+/** Purchase requests: draft → submitted (sent to company) → ordered (by company) → received; cancelled ends it. */
 const PURCHASE_TONES: Record<string, StatusTone> = {
-  draft: 'neutral', ordered: 'info', received: 'success', completed: 'success', approved: 'success', cancelled: 'danger',
+  draft: 'neutral', submitted: 'warning', ordered: 'info', received: 'success', completed: 'success', approved: 'success', cancelled: 'danger',
 };
 
 export const purchaseStatusTone = (status: unknown): StatusTone => PURCHASE_TONES[normalizeStatusKey(status)] ?? 'neutral';

@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  mapPurchaseAuditIntegrity,
+  mapPurchaseDocument,
+  mapPurchaseReceipt,
+  mapReceivingSummary,
+  shortHash,
+} from './receivingMapper.ts';
+
+test('maps a document with ENU-1 type and receipt relation', () => {
+  const doc = mapPurchaseDocument({
+    id: 4,
+    document_type: { value: 'delivery_note', label: 'Delivery note' },
+    original_filename: 'dn.pdf',
+    size: 2048,
+    sha256: 'a'.repeat(64),
+    receipt: { id: 9, name: 'GRN-00001-01' },
+    uploaded_by: { id: 1, name: 'Admin' },
+    is_voided: false,
+    download_url: '/api/labs/purchases/1/documents/4/download',
+  });
+  assert.equal(doc.document_type, 'delivery_note');
+  assert.equal(doc.receipt_number, 'GRN-00001-01');
+  assert.equal(doc.uploaded_by?.name, 'Admin');
+  assert.equal(shortHash(doc.sha256), 'aaaaaaaaaaaa');
+});
+
+test('maps receipt lines and serial numbers', () => {
+  const receipt = mapPurchaseReceipt({
+    id: 9,
+    receipt_number: 'GRN-00001-01',
+    lines: [{
+      id: 1, item: { id: 3, name: 'Scope' }, quantity_accepted: 2, quantity_rejected: 1, serial_numbers: ['A', 7],
+      discrepancy: { value: 'substitute', label: 'Substitute (different brand/model)' }, received_description: 'Model B',
+    }],
+    record_fingerprint: 'f'.repeat(64),
+    signed_record_count: 1,
+    document_ids: [4],
+    is_voided: true,
+    void_reason: 'Counted twice',
+  });
+  assert.equal(receipt.lines[0].item_name, 'Scope');
+  assert.deepEqual(receipt.lines[0].serial_numbers, ['A']);
+  assert.equal(receipt.is_voided, true);
+  assert.equal(receipt.lines[0].discrepancy, 'substitute');
+  assert.equal(receipt.lines[0].received_description, 'Model B');
+  assert.equal(receipt.signed_record_count, 1);
+});
+
+test('maps receiving summary pricing choice and integrity result', () => {
+  const summary = mapReceivingSummary({ ordered_quantity: 3, accepted_quantity: 1, pricing_status: { value: 'unpriced', label: 'Price not yet known' } });
+  assert.equal(summary?.pricing_status, 'unpriced');
+  assert.equal(summary?.ordered_quantity, 3);
+  assert.equal(mapReceivingSummary(null), undefined);
+  assert.equal(mapPurchaseAuditIntegrity({ is_valid: true, event_count: 4 }).is_valid, true);
+});

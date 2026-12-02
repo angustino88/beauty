@@ -1,0 +1,244 @@
+import React from 'react';
+import { Button, Dropdown, Tooltip } from 'antd';
+import type { MenuProps } from 'antd';
+import {
+  CalculatorOutlined,
+  CheckOutlined,
+  DownOutlined,
+  EditOutlined,
+  FilePdfOutlined,
+  InboxOutlined,
+  PaperClipOutlined,
+  RollbackOutlined,
+  StopOutlined,
+  TagsOutlined,
+} from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusTone';
+import { formatMoney } from '@/features/finance/components/formatMoney';
+import type { IPurchase, IPurchaseDocument, IPurchaseItem, PurchaseDocumentType } from '../types';
+import styles from './PurchaseObjectHeader.module.css';
+import { FIELD, referenceLabel } from '../labels';
+import { RefId } from './RefId';
+
+export interface PurchaseHeaderActions {
+  onCommit?: () => void;
+  /** Shown as the primary action once goods can be received. */
+  onReceive?: () => void;
+  onEdit?: () => void;
+  onPrintRequest: () => void;
+  onReferences?: () => void;
+  onRevisePrices?: () => void;
+  onReturnToDraft?: () => void;
+  onCancel?: () => void;
+  onAttachEvidence: (type?: PurchaseDocumentType) => void;
+  printing?: boolean;
+}
+
+interface Requirement {
+  key: string;
+  done: boolean;
+  label: string;
+  action?: React.ReactNode;
+}
+
+const fmtDate = (value?: string | null) => (value ? dayjs(value).format('DD MMM YYYY') : '—');
+
+/**
+ * Object-page header of a purchase request: identity and status, one primary action, the channel's progress,
+ * what blocks the next step, and the key figures. Replaces the separate status row, lifecycle card and metric tiles.
+ */
+export const PurchaseObjectHeader: React.FC<{
+  order: IPurchase;
+  items: IPurchaseItem[];
+  documents: IPurchaseDocument[];
+  estimatedValue: number;
+  actions: PurchaseHeaderActions;
+}> = ({ order, items, documents, estimatedValue, actions }) => {
+  const status = (order.status || '').toLowerCase();
+  const isDraft = status === 'draft';
+  const cancelled = status === 'cancelled';
+  const receiving = order.receiving;
+  const isCompany = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
+  const commit = order.allowed_transitions?.find((t) => t.value === 'submitted' || t.value === 'ordered');
+  const stages = order.lifecycle?.length
+    ? order.lifecycle
+    : [
+        { value: 'draft', label: 'Draft' },
+        { value: 'submitted', label: 'Sent to company' },
+        { value: 'ordered', label: 'Ordered by company' },
+        { value: 'received', label: 'Received' },
+      ];
+  const currentIndex = stages.findIndex((s) => s.value === status);
+
+  // What must be true before the request can leave draft (mirrors the backend channel policy).
+  const requirements: Requirement[] = [];
+  if (isDraft) {
+    const missingPurpose = items.filter((i) => !i.purpose?.trim()).length;
+    requirements.push({
+      key: 'lines',
+      done: items.length > 0 && missingPurpose === 0,
+      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${missingPurpose} line(s)` : 'Purpose on every line',
+    });
+    const evidence = order.commit_evidence ?? [];
+    if (evidence.length) {
+      const wanted = new Set(evidence.map((e) => e.value));
+      const done = documents.some((d) => !d.is_voided && wanted.has(d.document_type));
+      requirements.push({
+        key: 'evidence',
+        done,
+        label: done ? `${evidence[evidence.length - 1].label} attached` : `${evidence.map((e) => e.label).join(' or ')}`,
+        action: done ? undefined : (
+          <Button size="small" icon={<PaperClipOutlined />} onClick={() => actions.onAttachEvidence(evidence[evidence.length - 1].value as PurchaseDocumentType)}>
+            Attach
+          </Button>
+        ),
+      });
+    }
+    if (order.channel?.value === 'loan') {
+      requirements.push({
+        key: 'return',
+        done: Boolean(order.loan_return_date),
+        label: order.loan_return_date ? `Return by ${fmtDate(order.loan_return_date)}` : 'Return date',
+        action: order.loan_return_date ? undefined : <Button size="small" onClick={actions.onEdit}>Set date</Button>,
+      });
+    }
+  }
+  const blocking = requirements.filter((r) => !r.done).length;
+  const ready = isDraft && blocking === 0;
+
+  const menu: MenuProps['items'] = [
+    actions.onEdit && { key: 'edit', icon: <EditOutlined />, label: 'Edit details', onClick: actions.onEdit },
+    actions.onReferences && { key: 'refs', icon: <TagsOutlined />, label: isCompany ? 'Company references' : 'References', onClick: actions.onReferences },
+    actions.onRevisePrices && { key: 'prices', icon: <CalculatorOutlined />, label: 'Revise prices', onClick: actions.onRevisePrices },
+    actions.onReturnToDraft && { key: 'return', icon: <RollbackOutlined />, label: 'Returned by company', onClick: actions.onReturnToDraft },
+    actions.onCancel && { type: 'divider' as const },
+    actions.onCancel && { key: 'cancel', icon: <StopOutlined />, label: 'Cancel request', danger: true, onClick: actions.onCancel },
+  ].filter(Boolean) as MenuProps['items'];
+
+  const priced = receiving?.pricing_status === 'priced';
+  const facts = [
+    {
+      label: FIELD.estimatedAmount,
+      value: estimatedValue > 0 ? formatMoney(estimatedValue, order.currency) : 'To be quoted',
+      note: estimatedValue > 0 && !priced ? 'Some prices unknown' : undefined,
+      muted: estimatedValue <= 0,
+    },
+    {
+      label: FIELD.receivedQuantity,
+      value: receiving ? `${receiving.accepted_quantity} of ${receiving.ordered_quantity}` : '—',
+      note: receiving?.rejected_quantity ? `${receiving.rejected_quantity} rejected` : undefined,
+      progress: receiving && receiving.ordered_quantity ? receiving.accepted_quantity / receiving.ordered_quantity : undefined,
+    },
+    {
+      label: FIELD.documents,
+      value: String(receiving?.active_document_count ?? documents.filter((d) => !d.is_voided).length),
+      note: receiving?.active_receipt_count ? `${receiving.active_receipt_count} goods receipt(s)` : undefined,
+    },
+    order.channel?.value === 'loan'
+      ? { label: FIELD.returnDueDate, value: fmtDate(order.loan_return_date) }
+      : { label: FIELD.requiredDate, value: fmtDate(order.needed_by_date), muted: !order.needed_by_date },
+  ];
+
+  return (
+    <section className={styles.card} aria-label="Purchase request summary">
+      <div className={styles.top}>
+        <div className={styles.identity}>
+          <div className={styles.eyebrow}>{order.channel?.label ?? 'Company procurement'}</div>
+          <div className={styles.titleRow}>
+            <h2 className={styles.title}>
+              {order.supplier || (isCompany ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}
+            </h2>
+            <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
+          </div>
+          <dl className={styles.attrs}>
+            <div>
+              <dt>{FIELD.requestDate}</dt>
+              <dd>{fmtDate(order.purchase_date)}</dd>
+            </div>
+            {isCompany && order.company_request_number && (
+              <div>
+                <dt>{FIELD.companyPrNo}</dt>
+                <dd><RefId value={order.company_request_number} copyable /></dd>
+              </div>
+            )}
+            {order.purchase_order_number && (
+              <div>
+                <dt>{referenceLabel(isCompany)}</dt>
+                <dd><RefId value={order.purchase_order_number} copyable /></dd>
+              </div>
+            )}
+          </dl>
+        </div>
+        <div className={styles.actions}>
+          <Tooltip title="Printable request form (PDF)">
+            <Button icon={<FilePdfOutlined />} loading={actions.printing} onClick={actions.onPrintRequest} aria-label="Request form" />
+          </Tooltip>
+          {menu && menu.length > 0 && (
+            <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
+              <Button>
+                More <DownOutlined />
+              </Button>
+            </Dropdown>
+          )}
+          {actions.onReceive && !(commit && actions.onCommit && status === 'draft') && (
+            <Button type="primary" icon={<InboxOutlined />} onClick={actions.onReceive}>
+              Receive goods
+            </Button>
+          )}
+          {commit && actions.onCommit && (
+            <Tooltip title={isDraft && !ready ? 'Complete the requirements below first' : undefined}>
+              <Button type={actions.onReceive ? 'default' : 'primary'} onClick={actions.onCommit} disabled={isDraft && !ready}>
+                {commit.label}
+              </Button>
+            </Tooltip>
+          )}
+        </div>
+      </div>
+
+      <ol className={`${styles.stepper} ${cancelled ? styles.stepperCancelled : ''}`} aria-label="Progress">
+        {stages.map((stage, index) => {
+          const state = cancelled ? 'upcoming' : index < currentIndex || status === 'received' ? 'done' : index === currentIndex ? 'current' : 'upcoming';
+          return (
+            <li key={stage.value} className={styles[`step_${state}`]} aria-current={state === 'current' ? 'step' : undefined}>
+              <span className={styles.dot}>{state === 'done' ? <CheckOutlined /> : index + 1}</span>
+              <span className={styles.stepLabel}>{stage.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+
+      {isDraft && requirements.length > 0 && (
+        <div className={ready ? styles.nextReady : styles.next}>
+          <div className={styles.nextText}>
+            <strong>{ready ? `Ready to ${commit?.label.toLowerCase() ?? 'continue'}` : `Before you ${commit?.label.toLowerCase() ?? 'continue'}`}</strong>
+            <span>{ready ? 'All requirements are met. Lines will be locked after this step.' : `${blocking} requirement${blocking > 1 ? 's' : ''} left`}</span>
+          </div>
+          <ul className={styles.reqs}>
+            {requirements.map((r) => (
+              <li key={r.key} className={r.done ? styles.reqDone : styles.reqTodo}>
+                <span className={styles.reqMark}>{r.done ? <CheckOutlined /> : null}</span>
+                <span className={styles.reqLabel}>{r.label}</span>
+                {r.action}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <dl className={styles.facts}>
+        {facts.map((fact) => (
+          <div key={fact.label} className={styles.fact}>
+            <dt>{fact.label}</dt>
+            <dd className={fact.muted ? styles.muted : undefined}>{fact.value}</dd>
+            {'progress' in fact && fact.progress !== undefined && !isDraft && !cancelled && (
+              <div className={styles.bar}><span style={{ width: `${Math.min(100, Math.round(fact.progress * 100))}%` }} /></div>
+            )}
+            {fact.note && <small>{fact.note}</small>}
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+};

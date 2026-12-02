@@ -4,8 +4,10 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ICreatePurchasePayload } from '../types';
+import type { SourcingChannel, ICreatePurchasePayload } from '../types';
 import { useCreatePurchaseMutation } from '../api';
+import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
+import { FIELD } from '../labels';
 
 interface CreatePurchaseModalProps {
   open: boolean;
@@ -14,13 +16,15 @@ interface CreatePurchaseModalProps {
 }
 
 interface FormValues {
-  supplier: string;
-  purchase_order_number?: string;
+  sourcing_channel: SourcingChannel;
+  loan_return_date?: dayjs.Dayjs | null;
+  supplier?: string;
+  needed_by_date?: dayjs.Dayjs | null;
   purchase_date: dayjs.Dayjs;
   currency: string;
-  total_amount: number;
+  total_amount?: number | null;
   notes?: string;
-  items?: { description: string; quantity: number; unit_price: number; notes?: string }[];
+  items?: { description: string; purpose: string; quantity: number; unit_price?: number | null; notes?: string }[];
 }
 
 const CURRENCY_OPTIONS = [
@@ -38,16 +42,20 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: ICreatePurchasePayload = {
-        supplier: values.supplier.trim(),
-        purchase_order_number: values.purchase_order_number?.trim() || undefined,
+        sourcing_channel: values.sourcing_channel,
+        loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : undefined,
+        supplier: values.supplier?.trim() || undefined,
+        needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
         purchase_date: values.purchase_date.format('YYYY-MM-DD'),
         currency: values.currency,
-        total_amount: Number(values.total_amount).toFixed(2),
+        // Price may be unknown at intake: 0.00 means "not yet known"; revise it once the invoice arrives.
+        total_amount: Number(values.total_amount ?? 0).toFixed(2),
         notes: values.notes?.trim() || undefined,
         items: values.items?.map((item) => ({
           description: item.description.trim(),
+          purpose: item.purpose.trim(),
           quantity: item.quantity,
-          unit_price: Number(item.unit_price).toFixed(2),
+          unit_price: Number(item.unit_price ?? 0).toFixed(2),
           notes: item.notes?.trim() || undefined,
         })),
       };
@@ -55,7 +63,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
       const orderReference = payload.purchase_order_number || (created && typeof created === 'object' && 'id' in created ? `#${String(created.id)}` : undefined);
       notify.success('Purchase order created', {
         code: orderReference,
-        description: `Draft order saved for ${payload.supplier}.`,
+        description: 'Draft request saved. Print the request form and send it to the company when ready.',
       });
       form.resetFields();
       onClose();
@@ -69,7 +77,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
 
   return (
     <Modal
-      title="New purchase order"
+      title="New purchase request"
       open={open}
       onCancel={onClose}
       width={760}
@@ -79,29 +87,40 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
     >
       <div className={styles.formIntro}>
         <strong>Start with a draft</strong>
-        Add the supplier and agreed amount now. Line items are optional; you can add more, link equipment and record payments after saving.
+        Choose how the goods reach the lab. Company procurement: the company buys and quotes prices. Direct purchase, donation, transfer and loan each need their own document before the request leaves draft. Every line needs a purpose.
       </div>
       <Form
         form={form}
         layout="vertical"
         onFinish={handleFinish}
-        initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0 }}
+        initialValues={{ purchase_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
       >
         <div className={styles.formSection}>Order information<small>Details shared with your procurement team.</small></div>
         <div className={styles.formGrid}>
-          <Form.Item className={styles.formFull} name="supplier" label="Supplier / vendor" rules={[{ required: true, whitespace: true, message: 'Please enter the supplier name' }]}>
+          <Form.Item className={styles.formFull} name="sourcing_channel" label="Sourcing channel" rules={[{ required: true }]}
+            extra="How the goods reach the lab. Each channel needs its own document before the request leaves draft.">
+            <Select options={SOURCING_CHANNEL_OPTIONS.map((o) => ({ value: o.value, label: `${o.label} — ${o.hint}` }))} />
+          </Form.Item>
+          <Form.Item noStyle shouldUpdate={(a, b) => a.sourcing_channel !== b.sourcing_channel}>
+            {({ getFieldValue }) => getFieldValue('sourcing_channel') === 'loan' ? (
+              <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+            ) : null}
+          </Form.Item>
+          <Form.Item className={styles.formFull} name="supplier" label="Supplier / donor / source / lender (optional)">
             <Input placeholder="e.g. Keysight Technologies" />
           </Form.Item>
-          <Form.Item name="purchase_order_number" label="PO number (optional)">
-            <Input placeholder="e.g. PO-2026-0881" />
+          <Form.Item name="needed_by_date" label={`${FIELD.requiredDate} (optional)`}>
+            <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="purchase_date" label="Order date" rules={[{ required: true, message: 'Please select an order date' }]}>
+          <Form.Item name="purchase_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>
             <Select options={CURRENCY_OPTIONS} />
           </Form.Item>
-          <Form.Item name="total_amount" label="Agreed order amount" rules={[{ required: true, message: 'Please enter the agreed amount' }]}>
+          <Form.Item name="total_amount" label="Estimated total" extra="Leave 0 if unknown; the company quotes the price.">
             <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
           </Form.Item>
           <Form.Item className={styles.formFull} name="notes" label="Notes / justification (optional)">
@@ -122,10 +141,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
                     <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item description" rules={[{ required: true, whitespace: true, message: 'Description required' }]}>
                       <Input placeholder="e.g. Lab workstation" />
                     </Form.Item>
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'Purpose required' }]}>
+                      <Input placeholder="Why the lab needs it" maxLength={2000} />
+                    </Form.Item>
                     <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Quantity required' }]}>
                       <InputNumber min={1} precision={0} style={{ width: '100%' }} />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'unit_price']} label="Unit price" rules={[{ required: true, message: 'Price required' }]}>
+                    <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="0.00 = price not known yet">
                       <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
                     </Form.Item>
                   </div>
