@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TablePaginationConfig } from 'antd/es/table';
-import { Button, Card, Col, Grid, Row, Segmented, Select, Table, Typography } from 'antd';
+import { Button, Card, Col, DatePicker, Grid, Row, Segmented, Select, Table, Typography } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
   ClearOutlined,
@@ -49,6 +50,19 @@ const lifecycleOptions = [
 
 const validTicketTypes = new Set<string>(TICKET_TYPE_OPTIONS.map((option) => option.value));
 
+/** A `YYYY-MM-DD` query value, or undefined when missing or not a real date. */
+function isoDay(value: string | null): string | undefined {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && dayjs(value).isValid() ? value : undefined;
+}
+
+// Functions, so the ranges are computed when picked rather than when the page loaded.
+const CREATED_PRESETS: { label: string; value: () => [Dayjs, Dayjs] }[] = [
+  { label: 'Today', value: () => [dayjs().startOf('day'), dayjs().endOf('day')] },
+  { label: 'Last 7 days', value: () => [dayjs().subtract(6, 'day').startOf('day'), dayjs().endOf('day')] },
+  { label: 'Last 30 days', value: () => [dayjs().subtract(29, 'day').startOf('day'), dayjs().endOf('day')] },
+  { label: 'This month', value: () => [dayjs().startOf('month'), dayjs().endOf('day')] },
+];
+
 function positiveInteger(value: string | null) {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
@@ -76,6 +90,9 @@ export default function ServiceDeskTickets() {
   const ticketTypeFilter = rawType && validTicketTypes.has(rawType) ? rawType : undefined;
   const priorityIdFilter = positiveInteger(params.get('priority'));
   const categoryIdFilter = positiveInteger(params.get('category'));
+  // Created-date range as calendar days (YYYY-MM-DD) in the URL; sent as local start/end-of-day instants.
+  const createdFrom = isoDay(params.get('from'));
+  const createdTo = isoDay(params.get('to'));
   const owner = params.get('owner');
   const ownershipScope: OwnershipScope =
     owner === 'unassigned' || owner === 'mine' || owner === 'requested_by_me' ? owner : 'all';
@@ -106,6 +123,8 @@ export default function ServiceDeskTickets() {
       ticket_type: ticketTypeFilter,
       priority_id: priorityIdFilter,
       category_id: categoryIdFilter,
+      created_after: createdFrom ? dayjs(createdFrom).startOf('day').toISOString() : undefined,
+      created_before: createdTo ? dayjs(createdTo).endOf('day').toISOString() : undefined,
     };
     if (ownershipScope === 'mine' && currentUserId) {
       params.assignee_id = currentUserId;
@@ -123,6 +142,8 @@ export default function ServiceDeskTickets() {
     ticketTypeFilter,
     priorityIdFilter,
     categoryIdFilter,
+    createdFrom,
+    createdTo,
     ownershipScope,
     currentUserId,
   ]);
@@ -140,11 +161,13 @@ export default function ServiceDeskTickets() {
       ticketTypeFilter ||
       priorityIdFilter !== undefined ||
       categoryIdFilter !== undefined ||
+      createdFrom ||
+      createdTo ||
       ownershipScope !== 'all',
   );
 
   const clearFilters = () => {
-    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, owner: undefined });
+    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, from: undefined, to: undefined, owner: undefined });
   };
 
   const handleRefresh = () => {
@@ -362,6 +385,19 @@ export default function ServiceDeskTickets() {
                 }}
                 style={{ width: 160 }}
                 options={categoryOptions}
+              />
+              <DatePicker.RangePicker
+                aria-label="Filter by created date"
+                format="DD MMM YYYY"
+                placeholder={['Created from', 'Created to']}
+                allowEmpty={[true, true]}
+                value={createdFrom || createdTo ? [createdFrom ? dayjs(createdFrom) : null, createdTo ? dayjs(createdTo) : null] : null}
+                disabledDate={(day) => day.isAfter(dayjs(), 'day')}
+                presets={CREATED_PRESETS}
+                onChange={(range) => {
+                  updateQueue({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') });
+                }}
+                style={{ width: 250 }}
               />
               {hasActiveFilters && (
                 <Button
