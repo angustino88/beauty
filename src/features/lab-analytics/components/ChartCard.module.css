@@ -12,3 +12,4 @@
 .modalTitle small { color: var(--lm-text-tertiary); font-size: 12px; font-weight: 400; }
 .modalFilters { margin-bottom: 16px; }
 .description { margin: 0 0 12px; color: var(--lm-text-secondary); font-size: 13px; }
+.center { display: grid; min-height: 180px; place-items: center; }

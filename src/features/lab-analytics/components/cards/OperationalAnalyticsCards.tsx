@@ -19,18 +19,22 @@ const hours = (value: unknown) => `${formatNumber(Number(value ?? 0))} h`;
 
 export function OperationalAnalyticsCards() {
   const theme = useChartTheme();
-  const [range, setRange] = useState<[Dayjs, Dayjs]>([
-    dayjs(DEFAULT_DURATION.from_date_time),
-    dayjs(DEFAULT_DURATION.to_date_time),
+  const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [
+    dayjs(DEFAULT_DURATION.from_date_time).tz(DEFAULT_TIMEZONE),
+    dayjs(DEFAULT_DURATION.to_date_time).tz(DEFAULT_TIMEZONE),
   ]);
   const params = {
-    fromDateTime: range[0].tz(DEFAULT_TIMEZONE).startOf('day').format(),
-    toDateTime: range[1].tz(DEFAULT_TIMEZONE).endOf('day').format(),
+    fromDateTime: dayjs.tz(range[0].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).startOf('day').format(),
+    toDateTime: dayjs.tz(range[1].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).endOf('day').format(),
   };
   const bookings = useLabsAnalyticsBookedVsUsedRetrieveQuery(params);
   const availability = useLabsAnalyticsEquipmentAvailabilityRetrieveQuery(params);
   const bookingData = bookings.currentData?.data;
   const equipmentData = availability.currentData?.data;
+  const topBookedBenches = (bookingData?.benches ?? [])
+    .filter((bench) => bench.booked_hours > 0)
+    .sort((a, b) => b.booked_hours - a.booked_hours)
+    .slice(0, 5);
 
   return (
     <>
@@ -39,6 +43,8 @@ export function OperationalAnalyticsCards() {
         <RangePicker
           value={range}
           allowClear={false}
+          format="D MMM YYYY"
+          disabledDate={(day) => day.isAfter(dayjs().tz(DEFAULT_TIMEZONE), 'day')}
           onChange={(dates) => {
             if (dates?.[0] && dates[1] && !dates[0].isAfter(dates[1])) setRange([dates[0], dates[1]]);
           }}
@@ -52,17 +58,26 @@ export function OperationalAnalyticsCards() {
               : bookingData ? (
                 <>
                   <StatGrid>
-                    <MeterStat higherIsBetter label="Used of booked" used={Math.round(bookingData.total_used_hours ?? 0)} total={Math.round(bookingData.total_booked_hours ?? 0)} unit="h"
-                      detail={bookingData.used_to_booked_ratio == null ? 'Ratio not available' : `${formatNumber((bookingData.used_to_booked_ratio ?? 0) * 100)}% utilisation`} />
+                    <MeterStat
+                      higherIsBetter
+                      label="Used of booked"
+                      used={Number((bookingData.total_used_hours ?? 0).toFixed(1))}
+                      total={Number((bookingData.total_booked_hours ?? 0).toFixed(1))}
+                      unit="h"
+                      detail={bookingData.used_to_booked_ratio == null ? 'Ratio not available' : `${formatNumber((bookingData.used_to_booked_ratio ?? 0) * 100)}% utilisation`}
+                    />
                     <StatTile label="Booked of working time" value={hours(bookingData.total_booked_hours)} detail={`${hours(bookingData.official_working_hours)} official working time`} />
                   </StatGrid>
                   <h4 className={styles.subhead}>Most booked benches</h4>
-                  {bookingData.benches?.length ? (
+                  {topBookedBenches.length ? (
                     <RankedList
                       color={theme.series[0]}
                       unit="h"
-                      items={[...bookingData.benches].sort((a, b) => b.booked_hours - a.booked_hours).slice(0, 5)
-                        .map((bench) => ({ key: String(bench.bench.id), label: bench.bench.name, value: bench.booked_hours }))}
+                      items={topBookedBenches.map((bench) => ({
+                        key: String(bench.bench.id),
+                        label: bench.bench.name,
+                        value: bench.booked_hours,
+                      }))}
                     />
                   ) : <ChartEmpty>No bench bookings in this period</ChartEmpty>}
                 </>
@@ -83,6 +98,7 @@ export function OperationalAnalyticsCards() {
                     className={styles.table}
                     rowKey={(row) => String(row.equipment.id)}
                     size="small"
+                    scroll={{ x: 520 }}
                     pagination={{ pageSize: 5, hideOnSinglePage: true }}
                     dataSource={equipmentData.items}
                     columns={[

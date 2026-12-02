@@ -24,7 +24,7 @@ const ACCESS_OPTIONS = [
   { value: "unverified_booking", label: "Unverified booking" },
 ];
 
-const RANGE_PRESETS: { label: string; value: [Dayjs, Dayjs] }[] = [
+const getRangePresets = (): { label: string; value: [Dayjs, Dayjs] }[] => [
   { label: "Today", value: [dayjs().startOf("day"), dayjs().endOf("day")] },
   { label: "Last 7 days", value: [dayjs().subtract(6, "day"), dayjs()] },
   { label: "Last 30 days", value: [dayjs().subtract(29, "day"), dayjs()] },
@@ -68,7 +68,8 @@ export function LabSessionLogTable() {
 
   const resetPage = <T,>(setter: (value: T) => void) => (value: T) => { setter(value); setPage(1); };
 
-  const handleTableChange: TableProps<LabSessionLogEntry>["onChange"] = (_pagination, _filters, sorter) => {
+  const handleTableChange: TableProps<LabSessionLogEntry>["onChange"] = (_pagination, _filters, sorter, extra) => {
+    if (extra.action !== "sort") return;
     const single = Array.isArray(sorter) ? sorter[0] : sorter;
     const key = single?.order ? String(single.columnKey) : undefined;
     setOrdering(key ? `${single?.order === "ascend" ? "" : "-"}${key}` : undefined);
@@ -113,7 +114,7 @@ export function LabSessionLogTable() {
           value={range}
           allowClear={false}
           format="DD MMM YYYY"
-          presets={RANGE_PRESETS}
+          presets={getRangePresets()}
           disabledDate={(day) => day.isAfter(dayjs(), "day")}
           onChange={(value) => {
             if (value?.[0] && value[1]) resetPage(setRange)([value[0], value[1]]);
