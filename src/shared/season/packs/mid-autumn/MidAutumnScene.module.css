@@ -1,0 +1,178 @@
+.themeVars {
+  --ma-rabbit-top: #fef3c7;
+  --ma-rabbit-mid: #f59e0b;
+  --ma-rabbit-bot: #b45309;
+  --ma-rabbit-stroke: #92400e;
+  --ma-rabbit-ear-back: #d97706;
+  --ma-rabbit-ear-front: #fde68a;
+  --ma-rabbit-eye: #451a03;
+  --ma-cloud: rgba(180, 83, 9, 0.22);
+  --ma-ribbon: #d97706;
+  --ma-star-ring: #c2410c;
+  --ma-spark: #d97706;
+}
+
+:global(html[data-theme='dark']) .themeVars {
+  --ma-rabbit-top: #fffbeb;
+  --ma-rabbit-mid: #fde68a;
+  --ma-rabbit-bot: #f59e0b;
+  --ma-rabbit-stroke: #d97706;
+  --ma-rabbit-ear-back: #f59e0b;
+  --ma-rabbit-ear-front: #fffbeb;
+  --ma-rabbit-eye: #78350f;
+  --ma-cloud: rgba(253, 230, 138, 0.28);
+  --ma-ribbon: #fde68a;
+  --ma-star-ring: #fde68a;
+  --ma-spark: #fde68a;
+}
+
+.moonGlow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(38% 130% at 15% 45%, var(--lm-season-glow), transparent 72%),
+    radial-gradient(45% 110% at 75% 60%, var(--lm-season-tint), transparent 74%);
+}
+
+.fullMoon {
+  position: absolute;
+  left: 7%;
+  top: 7px;
+  width: 38px;
+  height: 38px;
+}
+
+.moonHalo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: moonBreathe 4.2s ease-in-out infinite;
+}
+
+.cloudWisp {
+  position: absolute;
+  top: 25px;
+  left: 11%;
+  opacity: 0.42;
+  animation: wispFloat 14s ease-in-out infinite alternate;
+}
+
+.paradeSvg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px rgba(146, 64, 14, 0.2));
+}
+
+:global(html[data-theme='dark']) .paradeSvg {
+  filter: drop-shadow(0 2px 9px rgba(246, 205, 114, 0.3));
+}
+
+.rabbitLeap {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jadeLeap 1.9s ease-in-out infinite;
+}
+
+.rabbitEars {
+  transform-box: fill-box;
+  transform-origin: bottom right;
+  animation: earFlutter 1.9s ease-in-out infinite;
+}
+
+.starLantern {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: starPendulum 2.4s ease-in-out infinite alternate;
+}
+
+.starHalo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: haloGlow 2.2s ease-in-out infinite;
+}
+
+.amberSpark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: amberTwinkle 1.4s ease-in-out infinite;
+}
+
+.amberSparkDelay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: amberTwinkle 1.7s ease-in-out infinite;
+  animation-delay: -0.7s;
+}
+
+@keyframes moonBreathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.56;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes wispFloat {
+  from {
+    transform: translate3d(-10px, 0, 0);
+  }
+  to {
+    transform: translate3d(16px, 0, 0);
+  }
+}
+
+@keyframes jadeLeap {
+  0%,
+  100% {
+    transform: translateY(1.8px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3.2px) rotate(4deg);
+  }
+}
+
+@keyframes earFlutter {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes starPendulum {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes haloGlow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes amberTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}

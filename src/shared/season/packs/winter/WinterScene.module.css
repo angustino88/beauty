@@ -1,0 +1,165 @@
+.themeVars {
+  --win-bear-light: #ffffff;
+  --win-bear-mid: #dbeafe;
+  --win-bear-shadow: #93c5fd;
+  --win-bear-stroke: #1e4068;
+  --win-ice-top: #f0f9ff;
+  --win-ice-mid: #bae6fd;
+  --win-ice-side: #38bdf8;
+  --win-ice-deep: #0284c7;
+  --win-ice-stroke: #0369a1;
+  --win-scarf: #0284c7;
+  --win-scarf-light: #38bdf8;
+  --win-scarf-stroke: #0c4a6e;
+  --win-ribbon: #0284c7;
+}
+
+:global(html[data-theme='dark']) .themeVars {
+  --win-bear-light: #ffffff;
+  --win-bear-mid: #e2e8f0;
+  --win-bear-shadow: #94a3b8;
+  --win-bear-stroke: #475569;
+  --win-ice-top: #f0f9ff;
+  --win-ice-mid: #7dd3fc;
+  --win-ice-side: #38bdf8;
+  --win-ice-deep: #0369a1;
+  --win-ice-stroke: #7dd3fc;
+  --win-scarf: #38bdf8;
+  --win-scarf-light: #bae6fd;
+  --win-scarf-stroke: #0369a1;
+  --win-ribbon: #93cef8;
+}
+
+.frostWash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 130% at 22% 14%, var(--lm-season-glow), transparent 72%),
+    radial-gradient(40% 115% at 76% 85%, var(--lm-season-tint), transparent 72%);
+}
+
+.auroraVeil {
+  position: absolute;
+  left: -6%;
+  top: 0;
+  width: 112%;
+  height: 36px;
+  opacity: 0.36;
+  animation: frostAurora 13s ease-in-out infinite alternate;
+}
+
+.peaks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 20px;
+  opacity: 0.42;
+}
+
+.polarSvg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px rgba(30, 58, 95, 0.18));
+}
+
+:global(html[data-theme='dark']) .polarSvg {
+  filter: drop-shadow(0 2px 9px rgba(147, 206, 248, 0.22));
+}
+
+.floeRock {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: floeBob 3.4s ease-in-out infinite;
+}
+
+.cubBounce {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: cubStep 1.5s ease-in-out infinite;
+}
+
+.bearLegFront {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: bearStride 1.7s ease-in-out infinite;
+}
+
+.bearLegBack {
+  transform-box: fill-box;
+  transform-origin: 50% 10%;
+  animation: bearStride 1.7s ease-in-out infinite reverse;
+}
+
+.scarfFlutter {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: scarfWave 1.4s ease-in-out infinite alternate;
+}
+
+.frostSpark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: frostTwinkle 1.5s ease-in-out infinite;
+}
+
+@keyframes frostAurora {
+  from {
+    transform: translate3d(-2%, 0, 0) scaleY(0.95);
+  }
+  to {
+    transform: translate3d(2%, 2px, 0) scaleY(1.06);
+  }
+}
+
+@keyframes floeBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.3deg);
+  }
+  50% {
+    transform: translateY(-2.2px) rotate(1.4deg);
+  }
+}
+
+@keyframes cubStep {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-1.4px) rotate(1.5deg);
+  }
+}
+
+@keyframes bearStride {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes scarfWave {
+  from {
+    transform: rotate(-5deg) scaleX(0.96);
+  }
+  to {
+    transform: rotate(6deg) scaleX(1.04);
+  }
+}
+
+@keyframes frostTwinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.76);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+}

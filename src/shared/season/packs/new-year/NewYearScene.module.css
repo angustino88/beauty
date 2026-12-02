@@ -1,0 +1,145 @@
+.themeVars {
+  --ny-gold: #c2830a;
+  --ny-gold-light: #f59e0b;
+  --ny-blue: #2563eb;
+  --ny-blue-light: #3b82f6;
+  --ny-star-fill: #f59e0b;
+  --ny-star-stroke: #92400e;
+}
+
+:global(html[data-theme='dark']) .themeVars {
+  --ny-gold: #f4ca5c;
+  --ny-gold-light: #fef3c7;
+  --ny-blue: #6ea0f7;
+  --ny-blue-light: #dbeafe;
+  --ny-star-fill: #fffbeb;
+  --ny-star-stroke: #f4ca5c;
+}
+
+.nightWash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(45% 130% at 28% 15%, var(--lm-season-glow), transparent 72%),
+    radial-gradient(42% 120% at 74% 80%, var(--lm-season-tint), transparent 72%);
+}
+
+.skyline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 18px;
+  opacity: 0.36;
+}
+
+:global(html[data-theme='dark']) .skyline {
+  opacity: 0.48;
+}
+
+.burst {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 16%);
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: champagneBurst var(--fw-duration, 4.4s) cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation-delay: var(--fw-delay, 0s);
+}
+
+.burstRing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ringExpand var(--fw-duration, 4.4s) ease-out infinite;
+  animation-delay: var(--fw-delay, 0s);
+}
+
+.cometSvg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 4px rgba(180, 120, 10, 0.25));
+}
+
+:global(html[data-theme='dark']) .cometSvg {
+  filter: drop-shadow(0 0 6px rgba(244, 202, 92, 0.45));
+}
+
+.cometStar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: starPulse 1.4s ease-in-out infinite;
+}
+
+.bokeh {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bokehTwinkle 1.6s ease-in-out infinite;
+}
+
+.bokehDelay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bokehTwinkle 1.9s ease-in-out infinite;
+  animation-delay: -0.75s;
+}
+
+@keyframes champagneBurst {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  26% {
+    opacity: 0.92;
+    transform: scale(1.04) rotate(8deg);
+  }
+  52% {
+    opacity: 0.45;
+    transform: scale(1.18) rotate(16deg);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.26) rotate(22deg);
+  }
+}
+
+@keyframes ringExpand {
+  0%,
+  10% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  30% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+
+@keyframes starPulse {
+  0%,
+  100% {
+    transform: scale(0.92) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.14) rotate(14deg);
+  }
+}
+
+@keyframes bokehTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.72);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.22);
+  }
+}

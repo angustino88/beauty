@@ -115,6 +115,8 @@
   --lm-season-border: var(--lm-primary-border);
   --lm-season-1: transparent;
   --lm-season-2: transparent;
+  --lm-season-glow: transparent;
+  --lm-season-tint: transparent;
 
   /* Chart series (categorical, ordered for contrast between neighbours) */
   --lm-chart-1: #7347dc;
@@ -255,10 +257,174 @@ html[data-theme='dark'] {
   --lm-cat-other: #9c9eaa;
 }
 
-/* Season packs: only these five tokens change with the season. */
-html[data-season='tet'] { --lm-season-fg: #a8431a; --lm-season-bg: #fff1e3; --lm-season-border: #f4d2b0; --lm-season-1: #e0454b; --lm-season-2: #e2a416; }
-html[data-season='tet'][data-theme='dark'] { --lm-season-fg: #f5b56b; --lm-season-bg: #2e1c0f; --lm-season-border: #5c3a1c; --lm-season-1: #e85c64; --lm-season-2: #f0c36a; }
-html[data-season='mid-autumn'] { --lm-season-fg: #99500a; --lm-season-bg: #fff3df; --lm-season-border: #f1d6a6; --lm-season-1: #e07a1f; --lm-season-2: #e2a416; }
-html[data-season='mid-autumn'][data-theme='dark'] { --lm-season-fg: #f3c069; --lm-season-bg: #2b1f0c; --lm-season-border: #57401a; --lm-season-1: #f0913f; --lm-season-2: #f3c069; }
-html[data-season='christmas'] { --lm-season-fg: #1d6b45; --lm-season-bg: #e8f5ee; --lm-season-border: #bfe3cf; --lm-season-1: #1f9d57; --lm-season-2: #e0454b; }
-html[data-season='christmas'][data-theme='dark'] { --lm-season-fg: #7fd3a5; --lm-season-bg: #10271c; --lm-season-border: #1f4a34; --lm-season-1: #2fae69; --lm-season-2: #e85c64; }
+/* Season packs: only these header tokens change with the season. */
+html[data-season='new-year'] {
+  --lm-season-fg: #8c6307;
+  --lm-season-bg: #fef9e7;
+  --lm-season-border: #edd796;
+  --lm-season-1: #d49b1a;
+  --lm-season-2: #3b6fd8;
+  --lm-season-glow: rgba(212, 155, 26, 0.16);
+  --lm-season-tint: rgba(59, 111, 216, 0.06);
+}
+html[data-season='new-year'][data-theme='dark'] {
+  --lm-season-fg: #f7d77e;
+  --lm-season-bg: #272111;
+  --lm-season-border: #55451d;
+  --lm-season-1: #f4ca5c;
+  --lm-season-2: #6ea0f7;
+  --lm-season-glow: rgba(244, 202, 92, 0.16);
+  --lm-season-tint: rgba(59, 111, 216, 0.13);
+}
+
+html[data-season='tet'] {
+  --lm-season-fg: #a83714;
+  --lm-season-bg: #fff2e6;
+  --lm-season-border: #f3cba5;
+  --lm-season-1: #d9383e;
+  --lm-season-2: #e2a416;
+  --lm-season-glow: rgba(226, 164, 22, 0.15);
+  --lm-season-tint: rgba(217, 56, 62, 0.06);
+}
+html[data-season='tet'][data-theme='dark'] {
+  --lm-season-fg: #f8be75;
+  --lm-season-bg: #2e1b10;
+  --lm-season-border: #5e3820;
+  --lm-season-1: #eb5861;
+  --lm-season-2: #f4c864;
+  --lm-season-glow: rgba(244, 200, 100, 0.15);
+  --lm-season-tint: rgba(235, 88, 97, 0.1);
+}
+
+html[data-season='spring'] {
+  --lm-season-fg: #a33862;
+  --lm-season-bg: #fdf0f5;
+  --lm-season-border: #f1c4d7;
+  --lm-season-1: #e06190;
+  --lm-season-2: #3da374;
+  --lm-season-glow: rgba(224, 97, 144, 0.14);
+  --lm-season-tint: rgba(61, 163, 116, 0.06);
+}
+html[data-season='spring'][data-theme='dark'] {
+  --lm-season-fg: #f5a6c5;
+  --lm-season-bg: #2e1722;
+  --lm-season-border: #5c2c43;
+  --lm-season-1: #f27ea9;
+  --lm-season-2: #58c796;
+  --lm-season-glow: rgba(242, 126, 169, 0.14);
+  --lm-season-tint: rgba(88, 199, 150, 0.09);
+}
+
+html[data-season='summer'] {
+  --lm-season-fg: #0b698a;
+  --lm-season-bg: #e7f6fc;
+  --lm-season-border: #b3e0f2;
+  --lm-season-1: #0ea5c6;
+  --lm-season-2: #f0a418;
+  --lm-season-glow: rgba(14, 165, 198, 0.15);
+  --lm-season-tint: rgba(240, 164, 24, 0.06);
+}
+html[data-season='summer'][data-theme='dark'] {
+  --lm-season-fg: #7dd8f0;
+  --lm-season-bg: #102733;
+  --lm-season-border: #204d63;
+  --lm-season-1: #2ec4e0;
+  --lm-season-2: #f7c24b;
+  --lm-season-glow: rgba(46, 196, 224, 0.15);
+  --lm-season-tint: rgba(247, 194, 75, 0.08);
+}
+
+html[data-season='mid-autumn'] {
+  --lm-season-fg: #99500a;
+  --lm-season-bg: #fff4e1;
+  --lm-season-border: #f0d39d;
+  --lm-season-1: #e07a1f;
+  --lm-season-2: #e2a416;
+  --lm-season-glow: rgba(226, 164, 22, 0.16);
+  --lm-season-tint: rgba(224, 122, 31, 0.05);
+}
+html[data-season='mid-autumn'][data-theme='dark'] {
+  --lm-season-fg: #f5c674;
+  --lm-season-bg: #2b1f0d;
+  --lm-season-border: #5a401b;
+  --lm-season-1: #f0913f;
+  --lm-season-2: #f6cd72;
+  --lm-season-glow: rgba(246, 205, 114, 0.15);
+  --lm-season-tint: rgba(110, 86, 184, 0.11);
+}
+
+html[data-season='halloween'] {
+  --lm-season-fg: #9a4510;
+  --lm-season-bg: #fff2e8;
+  --lm-season-border: #f2c8aa;
+  --lm-season-1: #e66a1c;
+  --lm-season-2: #7c4ddb;
+  --lm-season-glow: rgba(230, 106, 28, 0.14);
+  --lm-season-tint: rgba(124, 77, 219, 0.06);
+}
+html[data-season='halloween'][data-theme='dark'] {
+  --lm-season-fg: #f8a76d;
+  --lm-season-bg: #2c1a10;
+  --lm-season-border: #5c3720;
+  --lm-season-1: #f58235;
+  --lm-season-2: #9b72f2;
+  --lm-season-glow: rgba(245, 130, 53, 0.15);
+  --lm-season-tint: rgba(139, 92, 246, 0.12);
+}
+
+html[data-season='autumn'] {
+  --lm-season-fg: #964217;
+  --lm-season-bg: #fdf1e8;
+  --lm-season-border: #ecc8ae;
+  --lm-season-1: #d45d27;
+  --lm-season-2: #d99923;
+  --lm-season-glow: rgba(212, 93, 39, 0.14);
+  --lm-season-tint: rgba(217, 153, 35, 0.06);
+}
+html[data-season='autumn'][data-theme='dark'] {
+  --lm-season-fg: #f0ae7e;
+  --lm-season-bg: #2b1a12;
+  --lm-season-border: #5a3624;
+  --lm-season-1: #e67640;
+  --lm-season-2: #eab349;
+  --lm-season-glow: rgba(230, 118, 64, 0.15);
+  --lm-season-tint: rgba(234, 179, 73, 0.09);
+}
+
+html[data-season='christmas'] {
+  --lm-season-fg: #176641;
+  --lm-season-bg: #e7f6ee;
+  --lm-season-border: #b8e2cc;
+  --lm-season-1: #1e9a59;
+  --lm-season-2: #dc4249;
+  --lm-season-glow: rgba(30, 154, 89, 0.13);
+  --lm-season-tint: rgba(24, 112, 168, 0.05);
+}
+html[data-season='christmas'][data-theme='dark'] {
+  --lm-season-fg: #83d9ab;
+  --lm-season-bg: #11291d;
+  --lm-season-border: #225039;
+  --lm-season-1: #34b872;
+  --lm-season-2: #eb5f67;
+  --lm-season-glow: rgba(131, 217, 171, 0.13);
+  --lm-season-tint: rgba(36, 98, 148, 0.13);
+}
+
+html[data-season='winter'] {
+  --lm-season-fg: #1e5a8a;
+  --lm-season-bg: #edf5fc;
+  --lm-season-border: #bcd9f2;
+  --lm-season-1: #2b7ec2;
+  --lm-season-2: #5b8fd9;
+  --lm-season-glow: rgba(43, 126, 194, 0.13);
+  --lm-season-tint: rgba(91, 143, 217, 0.06);
+}
+html[data-season='winter'][data-theme='dark'] {
+  --lm-season-fg: #93cef8;
+  --lm-season-bg: #112233;
+  --lm-season-border: #244769;
+  --lm-season-1: #5cb3f2;
+  --lm-season-2: #8ab4f8;
+  --lm-season-glow: rgba(92, 179, 242, 0.15);
+  --lm-season-tint: rgba(56, 189, 248, 0.1);
+}
