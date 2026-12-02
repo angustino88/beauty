@@ -6665,7 +6665,7 @@ export type LabsBenchesWeeklyUsageRetrieveByIdApiArg = {
   id: number;
 };
 export type LabsBenchesMappingRetrieveByResourceIdApiResponse =
-  /** status 200  */ ResourceMappingResponse;
+  /** status 200  */ ResourceMappingResponseRead;
 export type LabsBenchesMappingRetrieveByResourceIdApiArg = {
   benchesCursor?: string;
   equipmentCursor?: string;
@@ -6877,7 +6877,7 @@ export type LabsDashboardRoomsRetrieveApiArg = {
   pageSize?: number;
 };
 export type LabsDashboardRoomsLayoutRetrieveByResourceIdApiResponse =
-  /** status 200  */ FloorplanResponse;
+  /** status 200  */ FloorplanResponseRead;
 export type LabsDashboardRoomsLayoutRetrieveByResourceIdApiArg = {
   benchesCursor?: string;
   equipmentCursor?: string;
@@ -7390,7 +7390,7 @@ export type LabsEquipmentVisualModelUpdateByIdApiArg = {
   selectionWrite: SelectionWrite;
 };
 export type LabsEquipmentMappingRetrieveByResourceIdApiResponse =
-  /** status 200  */ ResourceMappingResponse;
+  /** status 200  */ ResourceMappingResponseRead;
 export type LabsEquipmentMappingRetrieveByResourceIdApiArg = {
   benchesCursor?: string;
   equipmentCursor?: string;
@@ -8711,7 +8711,7 @@ export type LabsPurchasesTransactionsCreateByPurchaseIdApiArg = {
   purchaseTransactionWrite: PurchaseTransactionWrite;
 };
 export type LabsResourceMappingsRetrieveApiResponse =
-  /** status 200  */ BenchMappingListResponse;
+  /** status 200  */ BenchMappingListResponseRead;
 export type LabsResourceMappingsRetrieveApiArg = {
   benchId?: number;
   /** Benches with at least one unit of this equipment category. */
@@ -8821,7 +8821,7 @@ export type LabsRoomsCreateApiArg = {
   roomCreate: RoomCreate;
 };
 export type LabsRoomsMappingRetrieveByResourceIdApiResponse =
-  /** status 200  */ ResourceMappingResponse;
+  /** status 200  */ ResourceMappingResponseRead;
 export type LabsRoomsMappingRetrieveByResourceIdApiArg = {
   benchesCursor?: string;
   equipmentCursor?: string;
@@ -9081,7 +9081,7 @@ export type LabsStationsVisualModelUpdateByIdApiArg = {
   selectionWrite: SelectionWrite;
 };
 export type LabsStationsMappingRetrieveByResourceIdApiResponse =
-  /** status 200  */ ResourceMappingResponse;
+  /** status 200  */ ResourceMappingResponseRead;
 export type LabsStationsMappingRetrieveByResourceIdApiArg = {
   benchesCursor?: string;
   equipmentCursor?: string;
@@ -11934,6 +11934,23 @@ export type MappingStation = {
   slot_id: number | null;
   /** 3D library model shown for this resource, after catalog defaults. */
   visual_model_id?: number | null;
+  type?: LabsNamedReference | null;
+  layout?: MappingStationLayout;
+  capacity?: MappingStationCapacity;
+  conditions?: MappingConditions | null;
+  /** Rack-mounted equipment, bottom unit first. */
+  rack?: MappingRackItem[];
+};
+export type MappingStationRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  room_id: number | null;
+  slot_id: number | null;
+  /** 3D library model shown for this resource, after catalog defaults. */
+  visual_model_id?: number | null;
+  type?: LabsNamedReferenceRead | null;
   layout?: MappingStationLayout;
   capacity?: MappingStationCapacity;
   conditions?: MappingConditions | null;
@@ -12005,6 +12022,19 @@ export type MappingEquipment = {
   visual_model_id?: number | null;
   footprint_mm: EquipmentFootprint;
 };
+export type MappingVisualModel = {
+  id: number;
+  sha256: string;
+  rotation: number;
+  surface: number;
+};
+export type MappingVisualModelRead = {
+  id: number;
+  url: string;
+  sha256: string;
+  rotation: number;
+  surface: number;
+};
 export type MappingLicenseCategory = {
   id: number;
   name: string | null;
@@ -12029,6 +12059,18 @@ export type ResourceMappingData = {
   station_slots: MappingStationSlot[];
   benches: MappingBench[];
   equipment: MappingEquipment[];
+  visual_models?: MappingVisualModel[];
+  licenses: MappingLicense[];
+  license_assignments: MappingLicenseAssignment[];
+};
+export type ResourceMappingDataRead = {
+  rooms: MappingRoom[];
+  room_slots: MappingRoomSlot[];
+  stations: MappingStationRead[];
+  station_slots: MappingStationSlot[];
+  benches: MappingBench[];
+  equipment: MappingEquipment[];
+  visual_models?: MappingVisualModelRead[];
   licenses: MappingLicense[];
   license_assignments: MappingLicenseAssignment[];
 };
@@ -12053,6 +12095,10 @@ export type ResourceMappingMeta = {
 };
 export type ResourceMappingResponse = {
   data: ResourceMappingData;
+  meta: ResourceMappingMeta;
+};
+export type ResourceMappingResponseRead = {
+  data: ResourceMappingDataRead;
   meta: ResourceMappingMeta;
 };
 export type BookingBenchChoices = {};
@@ -12574,6 +12620,16 @@ export type FloorplanData = {
   station_slots: MappingStationSlot[];
   benches: MappingBench[];
   equipment: MappingEquipment[];
+  visual_models?: MappingVisualModel[];
+};
+export type FloorplanDataRead = {
+  rooms: MappingRoom[];
+  room_slots: MappingRoomSlot[];
+  stations: MappingStationRead[];
+  station_slots: MappingStationSlot[];
+  benches: MappingBench[];
+  equipment: MappingEquipment[];
+  visual_models?: MappingVisualModelRead[];
 };
 export type FloorplanPagination = {
   rooms: MappingPagination;
@@ -12588,6 +12644,10 @@ export type FloorplanMeta = {
 };
 export type FloorplanResponse = {
   data: FloorplanData;
+  meta: FloorplanMeta;
+};
+export type FloorplanResponseRead = {
+  data: FloorplanDataRead;
   meta: FloorplanMeta;
 };
 export type DashboardOperationalSummary = {
@@ -17010,6 +17070,10 @@ export type BenchMappingListMeta = {
 };
 export type BenchMappingListResponse = {
   data: ResourceMappingData;
+  meta: BenchMappingListMeta;
+};
+export type BenchMappingListResponseRead = {
+  data: ResourceMappingDataRead;
   meta: BenchMappingListMeta;
 };
 export type TypedResourceAuditListSerializersResourceAuditItemPagination = {

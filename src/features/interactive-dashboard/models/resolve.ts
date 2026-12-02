@@ -1,4 +1,6 @@
-import type { VisualModelAsset } from "./api.ts";
+import type { MappingVisualModelRead } from "@/shared/api/generated/api";
+
+export type VisualModelSource = MappingVisualModelRead;
 
 /** What the renderer needs to place one library model. */
 export interface VisualModel {
@@ -13,25 +15,27 @@ export interface VisualModel {
   offset_z: number;
 }
 
-// An asset's file never changes (a new file is a new asset), so its content hash identifies the download.
-// Pre-signed storage links change on every list request; keep the first link seen for each file so a
-// refetch or a metadata edit never remounts or re-downloads a model.
-const stableUrls = new Map<string, string>();
-export function assetCacheKey(asset: Pick<VisualModelAsset, "sha256">) {
+// Cache the URL only after the renderer has loaded the immutable GLB. A fresh signed
+// URL remains eligible for retry if the first request failed or expired before use.
+const loadedUrls = new Map<string, string>();
+
+export function assetCacheKey(asset: Pick<VisualModelSource, "sha256">) {
   return `asset:${asset.sha256}`;
 }
-function stableUrl(asset: VisualModelAsset) {
-  const key = assetCacheKey(asset);
-  let url = stableUrls.get(key);
-  if (!url) stableUrls.set(key, (url = asset.url));
-  return url;
+
+export function markModelLoaded(cacheKey: string, url: string) {
+  if (cacheKey.startsWith("asset:") && !loadedUrls.has(cacheKey)) loadedUrls.set(cacheKey, url);
+}
+
+export function modelLoadUrl(model: VisualModel) {
+  return loadedUrls.get(model.cacheKey) ?? model.url;
 }
 
 /** Placement comes from the asset; the renderer fits it into each resource's box. */
-export function resolveAsset(asset: VisualModelAsset): VisualModel {
+export function resolveAsset(asset: VisualModelSource): VisualModel {
   return {
     cacheKey: assetCacheKey(asset),
-    url: stableUrl(asset),
+    url: asset.url,
     rotation: asset.rotation,
     scale: 1,
     surface: asset.surface,

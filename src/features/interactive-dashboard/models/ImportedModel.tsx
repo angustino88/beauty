@@ -1,8 +1,8 @@
-import { Component, Suspense, useMemo, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Box3, Vector3 } from "three";
-import type { VisualModel } from "./api";
+import { markModelLoaded, modelLoadUrl, type VisualModel } from "./resolve";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
 
 class ModelBoundary extends Component<
@@ -23,18 +23,21 @@ class ModelBoundary extends Component<
 
 function LoadedModel({
   model,
+  url,
   dimensions,
   fitFootprint = false,
   children,
 }: {
   model: VisualModel;
+  url: string;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
 }) {
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
-  const { scene } = useGLTF(model.url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  const { scene } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  useEffect(() => { markModelLoaded(model.cacheKey, url); }, [model.cacheKey, url]);
   const [w, h, d] = dimensions;
   const { object, scale, center, bottom, height, footprint } = useMemo(() => {
     const object = scene.clone(true);
@@ -94,14 +97,15 @@ export function ImportedModel({
   onError?: () => void;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
 }) {
+  const url = modelLoadUrl(props.model);
   return (
     <ModelBoundary
-      key={props.model.cacheKey}
+      key={`${props.model.cacheKey}:${url}`}
       fallback={fallback}
       onError={onError}
     >
       <Suspense fallback={fallback}>
-        <LoadedModel {...props} />
+        <LoadedModel {...props} url={url} />
       </Suspense>
     </ModelBoundary>
   );

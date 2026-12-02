@@ -28,6 +28,7 @@ import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGri
 import { withStationInfo } from "../utils/stationMapper";
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
+const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
 const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const dashboardSocketUrl = (token: string) =>
   `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
@@ -189,15 +190,19 @@ export function useDashboard() {
           currentRoom,
         );
       const anchor = slotByCode.get(slot.slot_code);
+      const info = layoutData.stations?.[detail.id];
       next.push(
         withStationInfo(
           {
-            ...toStationData(detail, anchor?.position ?? null, slot.slot_code, { trueScale: floor.measured }),
+            ...toStationData(detail, anchor?.position ?? null, slot.slot_code, {
+              trueScale: floor.measured,
+              info,
+              slotRotation: floor.measured ? anchor?.rotation : undefined,
+            }),
             slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
             visualModelId: layoutData.station_models?.[detail.id] ?? null,
           },
-          layoutData.stations?.[detail.id],
-          floor.measured ? anchor?.rotation : undefined,
+          info,
         ),
       );
     }
@@ -206,7 +211,12 @@ export function useDashboard() {
       const detail =
         stationById.get(station.id) ??
         makeFallbackStation(station.id, station.sku, station.name, currentRoom);
-      next.push(withStationInfo({ ...toStationData(detail, null, null), slots: layoutData.contents?.[detail.id], visualModelId: layoutData.station_models?.[detail.id] }, layoutData.stations?.[detail.id]));
+      const info = layoutData.stations?.[detail.id];
+      next.push(withStationInfo({
+        ...toStationData(detail, null, null, { trueScale: floor.measured, info }),
+        slots: layoutData.contents?.[detail.id],
+        visualModelId: layoutData.station_models?.[detail.id],
+      }, info));
     }
 
     setStationState(next);
@@ -359,6 +369,7 @@ export function useDashboard() {
     slotAnchors,
     floor,
     roomConditions: layoutData?.room.conditions ?? null,
+    roomModels: layoutData ? layoutData.visualModels : EMPTY_MODELS,
     pinnedIds,
     togglePin,
   };

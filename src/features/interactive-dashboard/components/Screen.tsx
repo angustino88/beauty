@@ -79,14 +79,6 @@ const INITIAL_PLAN: CapacityRequirement = {
 };
 
 export function Screen() {
-  return (
-    <ModelLibraryProvider>
-      <DashboardScreen />
-    </ModelLibraryProvider>
-  );
-}
-
-function DashboardScreen() {
   ensureAnimations();
   const navigate = useNavigate();
   const canEditLayout = usePermission("lab_operations.manage");
@@ -108,6 +100,7 @@ function DashboardScreen() {
     slotAnchors,
     floor,
     roomConditions,
+    roomModels,
     pinnedIds,
     togglePin,
   } = useDashboard();
@@ -372,7 +365,7 @@ function DashboardScreen() {
     handleToggleEdit();
   };
 
-  return (
+  const dashboard = (
     <div
       className="dcim-dashboard"
       style={{
@@ -919,4 +912,5 @@ function DashboardScreen() {
       </div>
     </div>
   );
+  return <ModelLibraryProvider roomModels={roomModels}>{dashboard}</ModelLibraryProvider>;
 }

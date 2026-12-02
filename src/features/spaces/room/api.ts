@@ -120,6 +120,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
     });
 
     return {
+      visualModels: data.visual_models as IRoomDashboardLayout["visualModels"],
       room: {
         id: (room.id as number) ?? 0,
         sku: (room.sku as string) ?? null,
@@ -141,6 +142,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
         stations.map((st) => [
           st.id as number,
           {
+            type: st.type as IDashboardStationInfo["type"],
             capacity: st.capacity as IDashboardStationInfo["capacity"],
             rack: (st.rack as IDashboardStationInfo["rack"]) ?? [],
             conditions: (st.conditions as IDashboardConditions | null | undefined) ?? null,
@@ -309,6 +311,10 @@ export const roomRtkApi = baseApi.injectEndpoints({
           if (next.error) return { error: next.error };
           const batch = next.data as MappingPage;
           for (const key of pending) data[key] = [...data[key], ...batch.data[key]];
+          if (batch.data.visual_models) {
+            const models = [...(data.visual_models ?? []), ...batch.data.visual_models] as NonNullable<IRoomDashboardLayout["visualModels"]>;
+            data.visual_models = [...new Map(models.map(model => [model.id, model])).values()];
+          }
           pagination = batch.meta.pagination;
           pending = pending.filter(key => pagination[key]?.next_cursor);
         }
@@ -316,6 +322,7 @@ export const roomRtkApi = baseApi.injectEndpoints({
       },
       providesTags: (result, _error, { id }) => [
         { type: "Room", id: `layout-${id}` },
+        { type: "Room", id: "visual-models" },
         ...Object.values(result?.contents ?? {}).flatMap(slots => slots.flatMap(slot =>
           slot.benches.map(bench => ({ type: "ResourceMapping" as const, id: `bench-layout-${bench.id}` })))),
       ],

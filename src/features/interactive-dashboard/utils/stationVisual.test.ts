@@ -77,3 +77,22 @@ describe("station type rendering pipeline", () => {
     });
   });
 });
+
+it("a dashboard reader uses the mapped station type, measured dimensions and inherits yaw from its slot", () => {
+  const station = mapStationApiItem({ id: 7, name: "Electronics workbench" });
+  const info = {
+    type: { id: 13, name: "Workbench" },
+    layout: { width_mm: 2100, height_mm: 900, depth_mm: 750, orientation_degrees: 0 },
+  };
+  const render = toStationData(station, [1, 0, 0], "S1", { trueScale: true, info, slotRotation: Math.PI / 2 });
+  assert.equal(render.modelKind, "table");
+  assert.deepEqual(render.dimensions, [2.1, 0.9, 0.75]);
+  assert.equal(render.stationTypeId, 13);
+  assert.equal(render.rotation, Math.PI / 2);
+
+  const overridden = toStationData(station, [1, 0, 0], "S1", {
+    trueScale: true, info: { ...info, layout: { ...info.layout, orientation_degrees: 45 } },
+    slotRotation: Math.PI / 2,
+  });
+  assert.equal(overridden.rotation, -Math.PI / 4);
+});
