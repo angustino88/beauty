@@ -41,25 +41,6 @@
 .editSubtitle { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: 12px; font-weight: 400; }
 .editSection { margin: 6px 0 16px; color: var(--lm-text); font-size: 13px; font-weight: 650; }
 .editDivider { margin: 4px 0 20px; border-top: 1px solid var(--lm-border); }
-.lifecycle { padding: 18px 20px 20px; border: 1px solid var(--lm-border); border-radius: 12px; background: var(--lm-surface); }
-.lifecycleHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
-.lifecycleHeading h3 { margin: 0; color: var(--lm-text); font-size: 14px; font-weight: 650; }
-.lifecycleHeading > span { color: var(--lm-text-tertiary); font-size: 11px; }
-.lifecycleTrack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0; gap: 16px; }
-.lifecycleStage { position: relative; min-width: 0; }
-.lifecycleStage:not(:last-child)::after { position: absolute; content: ''; top: 17px; left: 46px; right: 0; height: 2px; background: var(--lm-surface-muted); }
-.lifecycleNode { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--lm-border); border-radius: 50%; color: var(--lm-text-disabled); background: var(--lm-surface-subtle); font-size: 15px; }
-.lifecycleText { margin-top: 12px; }
-.lifecycleLabel { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: var(--lm-text-tertiary); font-size: 13px; font-weight: 600; }
-.lifecycleText p { margin: 5px 0 0; color: var(--lm-text-disabled); font-size: 11px; line-height: 1.5; }
-.lifecycleBadge { padding: 2px 6px; border-radius: 4px; color: var(--lm-success-fg); background: var(--lm-surface-muted); font-size: 10px; font-weight: 600; }
-.lifecycleComplete .lifecycleNode { color: var(--lm-success-fg); background: var(--lm-surface-muted); border-color: var(--lm-border); }
-.lifecycleComplete:not(:last-child)::after { background: var(--lm-neutral-solid); }
-.lifecycleComplete .lifecycleLabel { color: var(--lm-text-secondary); }
-.lifecycleCurrent .lifecycleNode { color: #fff; background: var(--lm-success-solid); border-color: var(--lm-success-solid); box-shadow: 0 0 0 4px var(--lm-success-bg); }
-.lifecycleCurrent .lifecycleLabel { color: var(--lm-text); }
-.lifecycleCurrent .lifecycleText p { color: var(--lm-text-tertiary); }
-.lifecycleStopped .lifecycleNode { background: var(--lm-surface-subtle); }
 @media (max-width: 600px) {
   .body { padding: 16px; gap: 16px; }
   .metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; }
@@ -68,28 +49,4 @@
   .money { padding: 14px 16px; }
   .tabs { padding-inline: 12px; }
   .supplier { font-size: 21px; }
-  .lifecycle { padding: 16px; }
-  .lifecycleTrack { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .lifecycleStage { display: flex; gap: 14px; align-items: center; }
-  .lifecycleNode { flex: 0 0 36px; }
-  .lifecycleText { margin-top: 0; }
-  .lifecycleStage:not(:last-child)::after { top: 44px; bottom: -14px; left: 17px; right: auto; width: 2px; height: auto; }
 }
-/* Status summary: status + next step on the left, readiness checklist on the right. */
-.statusSummary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 320px); gap: 16px 24px; align-items: start; padding: 16px 18px; border: 1px solid var(--lm-border); border-radius: 10px; background: var(--lm-surface); }
-.statusMain { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
-.statusNext { display: flex; flex-direction: column; gap: 2px; }
-.statusNextLabel { color: var(--lm-text-tertiary); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.statusNext strong { color: var(--lm-text-primary); font-size: 14px; font-weight: 600; }
-.statusProgress { width: 100%; max-width: 360px; }
-.statusProgress span { color: var(--lm-text-tertiary); font-size: 12px; }
-.checklist { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 8px; background: var(--lm-surface-subtle); }
-.checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; }
-.checklist li > span:first-child { margin-top: 2px; }
-.checkLabel, .checkLabelTodo { display: flex; flex-direction: column; color: var(--lm-text-secondary); }
-.checkLabelTodo { color: var(--lm-text-primary); font-weight: 600; }
-.checkLabelTodo small { color: var(--lm-text-tertiary); font-size: 11px; font-weight: 400; }
-.checkDone { color: var(--lm-success, #2f9e44); }
-.checkTodo { color: var(--lm-warning, #d97706); }
-.checkInfo { color: var(--lm-text-tertiary); }
-@media (max-width: 720px) { .statusSummary { grid-template-columns: minmax(0, 1fr); } }

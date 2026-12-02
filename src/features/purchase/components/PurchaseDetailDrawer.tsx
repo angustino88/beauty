@@ -17,13 +17,6 @@ import {
   LinkOutlined,
   EditOutlined,
   DeleteOutlined,
-  SendOutlined,
-  StopOutlined,
-  CalculatorOutlined,
-  FilePdfOutlined,
-  RollbackOutlined,
-  ShoppingCartOutlined,
-  TagsOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
@@ -38,7 +31,10 @@ import { PurchaseDocumentsPanel } from './PurchaseDocumentsPanel';
 import { PurchaseAuditTrail } from './PurchaseAuditTrail';
 import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
-import { RequestStatusSummary } from './RequestStatusSummary';
+import { PurchaseObjectHeader } from './PurchaseObjectHeader';
+import { ReceiveGoodsModal } from './ReceiveGoodsModal';
+import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
+import type { PurchaseDocumentType } from '../types';
 import {
   useDeletePurchaseItemMutation,
   useGetPurchaseByIdQuery,
@@ -51,7 +47,6 @@ import { EditPurchaseItemModal } from './EditPurchaseItemModal';
 import { EditPurchaseDraftModal } from './EditPurchaseDraftModal';
 import { AddPurchaseTransactionModal } from './AddPurchaseTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
-import { PurchaseLifecycle } from './PurchaseLifecycle';
 
 const AllocatedResourceCell: React.FC<{
   purchaseItemId: number;
@@ -156,6 +151,8 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const [isReviseOpen, setIsReviseOpen] = useState(false);
   const [isReturnOpen, setIsReturnOpen] = useState(false);
   const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
+  const [evidenceType, setEvidenceType] = useState<PurchaseDocumentType | null>(null);
+  const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [downloadPdf, { isLoading: printingRequest }] = useDownloadPurchaseDocumentMutation();
   const { data: documents = [] } = useGetPurchaseDocumentsQuery(purchase?.id ?? 0, { skip: !purchase?.id || !open });
   const [changeStatus, { isLoading: changingStatus }] = useChangePurchaseStatusMutation();
@@ -189,16 +186,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   const transactions = transactionsData?.data ?? [];
 
   const statusLower = (order.status || '').toLowerCase();
-  const statusHint = statusLower === 'draft' ? 'In preparation'
-    : statusLower === 'ordered' ? 'Awaiting delivery'
-    : statusLower === 'received' ? 'Delivery confirmed'
-    : statusLower === 'submitted' ? 'Waiting for company procurement'
-    : statusLower === 'cancelled' ? 'Request closed' : 'Request status';
 
   const isDraft = statusLower === 'draft';
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
-  const actionLabel = (value: string, fallback: string) =>
-    order.allowed_transitions?.find((choice) => choice.value === value)?.label ?? fallback;
   const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
   const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
   const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
@@ -431,45 +421,27 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         onClose={onClose}
       >
         <div className={detailStyles.body}>
-        <div className={detailStyles.identity}>
-          <div>
-            <h2 className={detailStyles.supplier}>{order.supplier || (isCompanyChannel ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}</h2>
-            <div className={detailStyles.subtitle}>Request {requestNumber} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No request date'}</div>
-          </div>
-          <div className={detailStyles.actions}>
-            {isDraft && <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>}
-            <Button icon={<FilePdfOutlined />} loading={printingRequest} onClick={() => void handlePrintRequest()}>Request form</Button>
-            {allowed.has('submitted') && (
-              <Button type="primary" icon={<SendOutlined />} onClick={() => setReferencesMode('submit')}>{actionLabel('submitted', 'Send to company')}</Button>
-            )}
-            {allowed.has('ordered') && (
-              <Button type="primary" icon={<ShoppingCartOutlined />} onClick={() => setReferencesMode('ordered')}>{actionLabel('ordered', 'Ordered')}</Button>
-            )}
-            {allowed.has('draft') && <Button icon={<RollbackOutlined />} onClick={() => setIsReturnOpen(true)}>Returned by company</Button>}
-            {hasCompanyReferences && <Button icon={<TagsOutlined />} onClick={() => setReferencesMode('references')}>{isCompanyChannel ? 'Company references' : 'References'}</Button>}
-            {canRevisePrices && <Button icon={<CalculatorOutlined />} onClick={() => setIsReviseOpen(true)}>Revise prices</Button>}
-            {allowed.has('cancelled') && <Button danger icon={<StopOutlined />} loading={changingStatus} onClick={() => setIsCancelOpen(true)}>Cancel request</Button>}
-          </div>
-        </div>
-        <RequestStatusSummary order={order} items={items} documents={documents} hint={statusHint} />
-        <PurchaseLifecycle status={order.status || ''} stages={order.lifecycle} />
-        <section className={detailStyles.moneyGrid} aria-label="Request summary">
-          <div className={detailStyles.money}>
-            <label>Estimated value</label>
-            <strong>{formatMoney(estimatedValue, order.currency)}</strong>
-            <small>{receiving?.pricing_status === 'priced' ? 'Sum of line estimates' : `Sum of priced lines · ${receiving?.pricing_status_label ?? 'some prices unknown'}`}</small>
-          </div>
-          <div className={detailStyles.money}>
-            <label>Received</label>
-            <strong>{receiving ? `${receiving.accepted_quantity} / ${receiving.ordered_quantity}` : '—'}</strong>
-            <small>{receiving ? `Accepted units · ${receiving.rejected_quantity} rejected · ${receiving.allocated_quantity} registered as assets` : 'Units accepted on goods receipts'}</small>
-          </div>
-          <div className={detailStyles.money}>
-            <label>Evidence</label>
-            <strong>{receiving ? `${receiving.active_document_count} docs` : '—'}</strong>
-            <small>{receiving ? `${receiving.active_receipt_count} active goods receipt(s)` : 'Documents attached'}</small>
-          </div>
-        </section>
+        <PurchaseObjectHeader
+          order={order}
+          requestNumber={requestNumber}
+          items={items}
+          documents={documents}
+          estimatedValue={estimatedValue}
+          actions={{
+            printing: printingRequest,
+            onPrintRequest: () => void handlePrintRequest(),
+            onCommit: allowed.has('submitted')
+              ? () => setReferencesMode('submit')
+              : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
+            onReceive: ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
+            onEdit: isDraft ? () => setIsEditDraftOpen(true) : undefined,
+            onReferences: hasCompanyReferences ? () => setReferencesMode('references') : undefined,
+            onRevisePrices: canRevisePrices ? () => setIsReviseOpen(true) : undefined,
+            onReturnToDraft: allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
+            onCancel: allowed.has('cancelled') ? () => setIsCancelOpen(true) : undefined,
+            onAttachEvidence: (type) => setEvidenceType(type ?? 'other'),
+          }}
+        />
         <section className={detailStyles.panel} aria-label="Order information">
           <div className={detailStyles.panelHeading}><h3>Request information</h3>{isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}</div>
           <dl className={detailStyles.metadata}>
@@ -632,6 +604,18 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         items={items}
         onClose={() => setIsReviseOpen(false)}
       />
+
+      <ReceiveGoodsModal
+        open={isReceiveOpen}
+        purchaseId={order.id}
+        ifMatch={getPurchaseEtag(order)}
+        items={items}
+        onClose={() => setIsReceiveOpen(false)}
+      />
+
+      {evidenceType && (
+        <UploadPurchaseDocumentModal open purchaseId={order.id} defaultType={evidenceType} onClose={() => setEvidenceType(null)} />
+      )}
 
       {referencesMode && (
         <CompanyReferencesModal open mode={referencesMode} purchase={order} onClose={() => setReferencesMode(null)} />
