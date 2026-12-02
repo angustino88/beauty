@@ -1591,3 +1591,62 @@
 }
 .dcim-layout-row span { overflow-wrap: anywhere; }
 .dcim-bench-dialog .dcim-layout-save { background: #276078; border-color: #5396ac; }
+
+.dcim-map.is-touring { display: flex; flex-direction: column; }
+.dcim-map.is-touring .dcim-map-header {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
+  padding: 16px 18px 10px;
+}
+.dcim-map.is-touring .dcim-map-toolbar {
+  position: relative;
+  inset: auto;
+  flex-shrink: 0;
+  margin: 0 18px 10px;
+}
+.dcim-room-tour {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #142b3d;
+  border: 1px solid #395b70;
+  border-left: 3px solid #46b8dc;
+  border-radius: 8px;
+  color: #e9f5fb;
+}
+.dcim-tour-stop { flex: 1 1 240px; min-width: 0; }
+.dcim-tour-stop small { color: #b4d2e0; font-size: 11px; }
+.dcim-tour-stop h2 { margin: 2px 0 3px; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.dcim-tour-stop p { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: #c6dbe6; font-size: 12px; }
+.dcim-tour-status { display: inline-flex; align-items: center; gap: 5px; }
+.dcim-tour-status i { width: 7px; height: 7px; border-radius: 50%; }
+.dcim-tour-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.dcim-room-tour button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid #4b6579;
+  border-radius: 5px;
+  background: #1a374d;
+  color: #edf7ff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.dcim-room-tour button:disabled { cursor: default; opacity: 0.5; }
+.dcim-room-tour button:not(:disabled):hover { background: #28536b; }
+.dcim-room-tour button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+.dcim-room-tour .dcim-tour-primary { background: #1a526b; border-color: #54adc7; }
+.dcim-room-tour .dcim-tour-exit { padding-inline: 7px; }
+@media (max-width: 760px) {
+  .dcim-room-tour { flex-wrap: wrap; padding: 8px 10px; gap: 6px; }
+  .dcim-tour-stop { flex: 1 1 calc(100% - 42px); }
+  .dcim-tour-exit { order: 0; align-self: start; }
+  .dcim-tour-actions { order: 1; flex-basis: 100%; }
+}
