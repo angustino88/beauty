@@ -28,3 +28,8 @@ export const toHours = (v: number | null | undefined): string => {
 
 export const toDateTime = (v: string | null | undefined): string =>
   v ? dayjs(v).format('YYYY-MM-DD HH:mm') : '—';
+
+/** Up to two initials for an avatar without a photo ("Adam Stub" → "AS"). */
+export function initials(name: string): string {
+  return name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+}

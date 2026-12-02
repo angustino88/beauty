@@ -3,6 +3,7 @@ import { DesktopOutlined } from '@ant-design/icons';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import type { RankedPersonaItem, RankedLabItem } from '../../types';
 import styles from './LeaderboardPodium.module.css';
+import { initials } from '../../formatters';
 
 type PodiumItem = RankedPersonaItem | RankedLabItem;
 
@@ -38,7 +39,10 @@ function PodiumSlot({ item, type }: { item: PodiumItem; type: 'persona' | 'lab' 
         src={type === 'persona' ? personaSrc : labSrc}
         icon={type === 'lab' && !labSrc ? <DesktopOutlined /> : undefined}
         className={styles.avatar}
-      />
+        style={{ fontSize: Math.round((AVATAR_SIZES[rank] ?? 72) / 3) }}
+      >
+        {type === 'persona' ? initials(name ?? '') : null}
+      </Avatar>
       <div className={styles.name} title={name ?? undefined}>{name}</div>
       {subtitle && subtitle !== name && <div className={styles.sub} title={subtitle ?? undefined}>{subtitle}</div>}
       <div className={styles.pedestal} style={{ minHeight: PEDESTAL_HEIGHTS[rank] ?? 92 }}>

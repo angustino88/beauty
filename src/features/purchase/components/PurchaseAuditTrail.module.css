@@ -46,7 +46,7 @@
 .entity { color: var(--lm-text-secondary); font-size: 13px; }
 
 .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; color: var(--lm-text-tertiary); font-size: 12px; }
-.meta > * + *::before { content: '·'; margin-right: 8px; color: var(--lm-text-disabled); }
+.meta > :not(.hash) + :not(.hash)::before { content: '·'; margin-right: 8px; color: var(--lm-text-disabled); }
 
 .hash {
   padding: 0 5px;
