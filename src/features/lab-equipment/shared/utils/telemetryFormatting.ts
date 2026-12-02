@@ -41,18 +41,15 @@ export interface NormalizedDiskDrive {
   percent: number;
 }
 
-/**
- * Normalizes both the agent computing-profile disk_usage schema
- * (`capacity_gb`, `used_gb`, `free_gb`, `percent`) and legacy (`total`, `used`).
- */
+/** Normalizes one agent `disk_usage` entry (`capacity_gb`, `used_gb`, `free_gb`, `percent`). */
 export function normalizeDiskUsageEntry(raw: unknown): NormalizedDiskDrive | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const entry = raw as Record<string, unknown>;
   const name = typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : 'Drive';
   const mountpoint = typeof entry.mountpoint === 'string' && entry.mountpoint.trim() ? entry.mountpoint.trim() : undefined;
 
-  const totalGb = finiteNumber(entry.capacity_gb ?? entry.total);
-  const usedGbRaw = finiteNumber(entry.used_gb ?? entry.used);
+  const totalGb = finiteNumber(entry.capacity_gb);
+  const usedGbRaw = finiteNumber(entry.used_gb);
   const freeGbRaw = finiteNumber(entry.free_gb);
   const percentRaw = finiteNumber(entry.percent);
 
@@ -261,16 +258,6 @@ function flattenToMap(value: unknown): { flat: Map<string, unknown>; gpus: Array
   const flat = new Map<string, unknown>();
   const gpus: Array<Record<string, unknown>> = [];
 
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      if (!isPlainObject(item)) continue;
-      const k = typeof item.item === 'string' ? item.item.trim() : '';
-      if (!k) continue;
-      flat.set(k, item.value);
-    }
-    return { flat, gpus };
-  }
-
   if (!isPlainObject(value)) return { flat, gpus };
 
   for (const [key, entryValue] of Object.entries(value)) {
@@ -279,9 +266,6 @@ function flattenToMap(value: unknown): { flat: Map<string, unknown>; gpus: Array
         for (const gpu of entryValue) {
           if (isPlainObject(gpu)) gpus.push(gpu);
         }
-      } else {
-        const text = cleanText(entryValue);
-        if (text) flat.set('gpus', text);
       }
       continue;
     }
@@ -298,10 +282,7 @@ function flattenToMap(value: unknown): { flat: Map<string, unknown>; gpus: Array
   return { flat, gpus };
 }
 
-/**
- * Parses agent `system_info` (nested object, dot-notated flat object, or legacy `{item, value}[]`)
- * into structured, deduplicated, color-coded sections for display.
- */
+/** Parses the agent's `system_info` object into structured, deduplicated, color-coded sections for display. */
 export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
   const { flat, gpus } = flattenToMap(value);
   const consumed = new Set<string>();
@@ -490,7 +471,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
     sections.push({ id: 'agent', title: 'Agent & Sync', tone: 'neutral', rows: agentRows });
   }
 
-  // 8. Any remaining custom / legacy entries
+  // 8. Any remaining reported fields
   const otherRows: SystemInfoRow[] = [];
   for (const [key, rawVal] of flat.entries()) {
     if (consumed.has(key)) continue;

@@ -42,7 +42,6 @@ export type {
 export {
   normalizeStatusValue,
   readStatusFromRecord,
-  readStatusDataFromRecord,
   buildEquipmentInfo,
   sortRowsByIdAsc,
   EQUIPMENT_STATUS_FILTER_OPTIONS,
@@ -62,7 +61,7 @@ export {
   toEntityFilters,
   toRowFilters,
 } from "./columns/sharedColumns";
-export { printDeviceLabel, printLabInfoLabel } from "./utils/printLabel";
+export { printDeviceLabel } from "./utils/printLabel";
 export { parseFormApiError } from "./utils/formApiError";
 export type { ParsedFormApiError } from "./utils/formApiError";
 export {

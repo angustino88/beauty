@@ -49,104 +49,82 @@ interface EquipmentDetailsModalProps {
   onEdit?: () => void;
 }
 
-const NAME_FIELDS = [
-  'name', 'lab_name', 'computer_name', 'accessory_name', 'monitor_name',
-  'network_interface_name', 'powersupply_name', 'debug_hardware_name',
-  'rack_name', 'room_name', 'license_name', 'sample_name',
-];
+const NAME_FIELDS = ['name'];
 
 type SummaryGroup = { title: string; fields: string[] };
 
+const ASSET = ['kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
+const COSTS = ['acquisition_price', 'replacement_date', 'warranty_end_date'];
+const LICENSES: SummaryGroup = { title: 'License assignment', fields: ['license_skus', 'license_names'] };
+const EQUIPMENT_RECORD: SummaryGroup = { title: 'Record details', fields: ['log_label', 'department', 'owner', 'details'] };
+
+/** Summary rows per detail type, using the fields each detail endpoint returns. */
 const SUMMARY_GROUPS_BY_TYPE: Record<string, SummaryGroup[]> = {
-  computer: [
-    { title: 'Computer configuration', fields: ['computer_class', 'computer_manufacturer', 'computer_model', 'serial_number', 'computer_ip', 'os_name', 'replacement_date', 'acquisition_price', 'warranty_end_date'] },
-    { title: 'Connected software and monitoring', fields: ['license_skus', 'license_names', 'disk_usage', 'sys_info', 'monitoring'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+  computing: [
+    { title: 'Computer configuration', fields: [...ASSET, 'mac_address', 'ip_address', 'os_name', ...COSTS] },
+    { title: 'Connected software and monitoring', fields: ['license_skus', 'license_names', 'disk_usage', 'system_info'] },
+    EQUIPMENT_RECORD,
   ],
-  monitor: [
-    { title: 'Display specifications', fields: ['monitor_type', 'monitor_manufacturer', 'monitor_model', 'monitor_size', 'serial_number', 'acquisition_price', 'replacement_date', 'warranty_end_date'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+  display: [
+    { title: 'Display specifications', fields: [...ASSET, 'size', 'resolution', 'interfaces', ...COSTS] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
   accessory: [
-    { title: 'Accessory specifications', fields: ['accessory_type', 'accessory_manufacturer', 'accessory_model', 'serial_number', 'acquisition_price'] },  
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+    { title: 'Accessory specifications', fields: [...ASSET, 'interfaces', ...COSTS] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
-  networkinterface: [
-    { title: 'Network interface configuration', fields: ['network_protocol', 'network_interface_manufacturer', 'network_interface_model', 'serial_number', 'acquisition_price', 'warranty_end_date'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+  networking: [
+    { title: 'Network interface configuration', fields: [...ASSET, 'protocol', 'interfaces', 'mac_address', 'firmware_version', ...COSTS] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
-  powersupply: [
-    { title: 'Power supply specifications', fields: ['powersupply_type', 'powersupply_manufacturer', 'powersupply_model', 'serial_number', 'acquisition_price', 'warranty_end_date'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+  power: [
+    { title: 'Power supply specifications', fields: [...ASSET, 'power_rating', 'channels', 'power_draw_w', ...COSTS] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
-  debughardware: [
-    { title: 'Debug hardware specifications', fields: ['debug_hardware_type', 'debug_hardware_manufacturer', 'debug_hardware_model', 'serial_number', 'acquisition_price', 'warranty_end_date'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+  debugging: [
+    { title: 'Debug hardware specifications', fields: [...ASSET, 'interfaces', 'firmware_version', ...COSTS] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
   sample: [
-    { title: 'Sample characteristics', fields: ['sample_type', 'manufacturer', 'product_line', 'version', 'oem', 'kl', 'serial_number', 'communication_channel', 'sample_characteristic', 'acquisition_price'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+    { title: 'Sample characteristics', fields: [...ASSET, 'customer', 'characteristics', 'material', 'acquisition_price'] },
+    LICENSES,
+    EQUIPMENT_RECORD,
   ],
   license: [
-    { title: 'License entitlement', fields: ['department', 'group', 'license_product', 'license_vendor', 'license_type', 'license_category', 'license_restriction', 'license_seats', 'maximum_version', 'license_ID', 'expiry_date', 'acquisition_price'] },
-    { title: 'License assignment', fields: ['serial_number', 'carrier_device'] },
-    { title: 'Record details', fields: ['log_label', 'remark', 'details'] },  
+    { title: 'License entitlement', fields: ['product', 'vendor', 'type', 'category', 'restriction', 'seats', 'seats_in_use', 'max_version', 'expires_at', 'acquisition_price'] },
+    { title: 'License assignment', fields: ['serial_number', 'assigned_equipment'] },
+    { title: 'Record details', fields: ['department', 'group', 'owner', 'remark'] },
   ],
   room: [
-    { title: 'Room location', fields: ['location', 'location_info', 'country', 'city', 'building', 'floor'] },
-    { title: 'Capacity and layout', fields: ['rows', 'cols', 'size', 'length', 'width', 'setup_capacity', 'rack_list', 'slot_summary'] },
-    { title: 'Operating conditions', fields: ['temperature', 'humidity', 'max_power', 'power_usage'] },
-    { title: 'Record details', fields: ['label', 'remark'] },      
+    { title: 'Room location', fields: ['location_path', 'country', 'city', 'building', 'floor', 'map_url'] },
+    { title: 'Capacity and layout', fields: ['layout_rows', 'layout_columns', 'slot_capacity', 'area_m2', 'length_m', 'width_m', 'usable_height_m', 'max_occupancy'] },
+    { title: 'Power and connections', fields: ['power_capacity_w', 'cooling_capacity_w', 'network_port_capacity', 'utilities'] },
+    { title: 'Record details', fields: ['label', 'department', 'owner', 'remark'] },
   ],
   station: [
-    { title: 'Room and placement', fields: ['room', 'slot_code', 'location_string'] },
+    { title: 'Room and placement', fields: ['room', 'slot', 'location_path'] },
     { title: 'Bench occupancy', fields: ['active_bench_count', 'bench_capacity'] },
-    { title: 'Power and connections', fields: ['power_capacity_w', 'allocated_power_w', 'available_power_w', 'power_reserved_w', 'network_port_count'] },
+    { title: 'Power and connections', fields: ['power_capacity_w', 'allocated_power_w', 'available_power_w', 'power_reserved_w', 'network_port_capacity'] },
     { title: 'Dimensions and load', fields: ['height_mm', 'width_mm', 'depth_mm', 'max_load_kg'] },
-    { title: 'Record details', fields: ['label', 'remark'] },
+    { title: 'Record details', fields: ['label', 'department', 'owner', 'remark'] },
   ],
   bench: [
-    { title: 'Placement', fields: ['room', 'station', 'location_name', 'station_slot_name'] },
-    { title: 'Bench configuration', fields: ['bench_group', 'bench_type', 'equipment_count', 'is_favorite'] },
-    { title: 'Record details', fields: ['primary_owner', 'remark'] },
+    { title: 'Placement', fields: ['room', 'setup_location_path', 'station_slot'] },
+    { title: 'Bench configuration', fields: ['bench_group', 'type', 'equipment_count', 'is_favorite', 'criticality'] },
+    { title: 'Record details', fields: ['department', 'owner', 'remark'] },
   ],
-  lab: [
-    { title: 'Lab identity', fields: ['lab_name', 'lab_group', 'technical_user', 'primary_owner'] },
-    { title: 'Location and station', fields: ['location_name', 'location_string', 'location_url', 'rack', 'unit'] },
-    { title: 'Equipment and activity', fields: ['lab_equipment', 'computer', 'current_activity', 'booking_status'] },
-    { title: 'Audit and record details', fields: ['lab_audit', 'remark'] },
-  ],
-  rack: [
-    { title: 'Station placement and capacity', fields: ['room', 'slot_code', 'location_string', 'current_capacity', 'setup_capacity', 'lab_equipment_list'] },
-    { title: 'Station specifications', fields: ['rack_manufacturer', 'rack_model', 'height', 'width', 'depth', 'weight', 'max_total_load', 'max_power'] },
-    { title: 'Record details', fields: ['label', 'remark'] },      
-  ],
-  };
-
-  const DEFAULT_SUMMARY_GROUPS: SummaryGroup[] = [
-    { title: 'Asset details', fields: ['kind', 'type', 'manufacturer', 'product_model', 'serial_number', 'acquisition_price', 'replacement_date', 'warranty_end_date', 'log_label', 'storage_room', 'department', 'owner', 'details', 'remark'] },
-    { title: 'License assignment', fields: ['license_skus', 'license_names'] },
-  ];
-
-const SUMMARY_TYPE_ALIASES: Record<string, string> = {
-  lab_info: 'lab',
-  labinfo: 'lab',
-  'lab-info': 'lab',
-  debug_hardware: 'debughardware',
-  network_interface: 'networkinterface',
-  power_supply: 'powersupply',
-  computing: 'computer',
-  display: 'monitor',
-  debugging: 'debughardware',
-  networking: 'networkinterface',
-  power: 'powersupply',
 };
+
+const DEFAULT_SUMMARY_GROUPS: SummaryGroup[] = [
+  { title: 'Asset details', fields: [...ASSET, ...COSTS] },
+  LICENSES,
+  EQUIPMENT_RECORD,
+];
 
 const FIELD_LABELS: Record<string, string> = {
   sku: 'SKU',
@@ -167,7 +145,7 @@ const FIELD_LABELS: Record<string, string> = {
   license_vendor: 'Vendor',
   license_seats: 'License seats',
   license_ID: 'License ID',
-  carrier_device: 'Carrier device',
+  assigned_equipment: 'Assigned equipment',
   rack_list: 'Stations',
   slot_summary: 'Slot occupancy',
   active_bench_count: 'Active benches',
@@ -239,18 +217,7 @@ const firstText = (record: Record<string, unknown>, keys: string[]) => {
 
 const objectLabel = (value: Record<string, unknown>) => {
   const preferred = [
-    'name', 'display_name', 'username', 'label', 'sku', 'class_name', 'classname',
-    'manufacturer_name', 'model_name', 'modelname', 'type_name', 'room_name',
-    'accessory_type_name', 'accessory_manufacturer_name', 'accessory_model_name',
-    'debug_hardware_type_name', 'debug_hardware_manufacturer_name', 'debug_hardware_model_name',
-    'powersupply_type_name', 'powersupply_manufacturer_name', 'powersupply_model_name',
-    'protocol_name', 'network_protocol_name', 'network_interface_manufacturer_name',
-    'network_interface_model_name', 'monitor_type_name', 'product_name', 'vendor_name',
-    'category_name', 'restriction_name', 'license_type_name', 'license_category_name',
-    'license_restriction_name', 'carrier_device_name',
-    'sample_type_name', 'sample_manufacturer_name', 'sample_product_line_name',
-    'sample_version_name', 'sample_OEM_name', 'sample_KL_name',
-    'sample_communication_channel_name', 'sample_characteristic_name', 'size_name',
+    'name', 'display_name', 'username', 'label', 'sku',
   ];
   const parts = preferred
     .map((key) => value[key])
@@ -262,41 +229,12 @@ const isPopulated = (value: unknown) => value !== null && value !== undefined &&
 const isInternalIdentifier = (key: string) => /^(id|uid)$|_(ids?|uid)$/i.test(key);
 
 const readSummaryValue = (record: EquipmentRecord, key: string): unknown => {
-  const fallbackFields: Record<string, string[]> = {
-    lab_name: ['lab_equipment.lab_name'],
-    lab: ['lab_equipment.lab', 'lab_equipment'],
-    rack: ['lab_equipment.rack'],
-    license_product: ['product'],
-    license_vendor: ['vendor'],
-    license_category: ['category'],
-    license_restriction: ['restriction'],
-    protocol: ['network_protocol'],
-    manufacturer: ['network_interface_manufacturer'],
-    model: ['network_interface_model'],
-    network_protocol: ['protocol'],
-    network_interface_manufacturer: ['manufacturer'],
-    network_interface_model: ['model'],
-  };
-  if (key === 'lab_audit') {
-    const audit = record.lab_audit as Record<string, unknown> | null | undefined;
-    if (!audit?.audited_at || typeof audit.audited_at !== 'string') return undefined;
-    const date = dayjs(audit.audited_at);
-    const dateLabel = date.isValid() ? date.format('MMM D, YYYY') : audit.audited_at;
-    const status = typeof audit.audit_status === 'string' && audit.audit_status
-      ? ` (${audit.audit_status})`
-      : '';
-    return `${dateLabel}${status}`;
-  }
-  if (key === 'acquisition_price' || key === 'price') {
-    const price = record.acquisition_price ?? record.price;
-    if (price && typeof price === 'object' && 'amount' in price) {
-      const p = price as { amount?: number | string; currency?: string };
-      return `${p.currency ?? '$'}${Number(p.amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-    if (typeof price === 'number') {
-      return `$${price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-    return price;
+  if (key === 'acquisition_price') {
+    // Money is `{amount, currency}` (FMT-2).
+    const price = record.acquisition_price as { amount?: number | string; currency?: string } | null | undefined;
+    if (price?.amount == null) return undefined;
+    const amount = Number(price.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return [price.currency, amount].filter(Boolean).join(' ');
   }
   if (key === 'replacement_date' && record.replacement_date) {
     const d = dayjs(String(record.replacement_date));
@@ -305,78 +243,6 @@ const readSummaryValue = (record: EquipmentRecord, key: string): unknown => {
   if (key === 'warranty_end_date' && record.warranty_end_date) {
     const d = dayjs(String(record.warranty_end_date));
     return d.isValid() ? d.format('YYYY-MM-DD') : String(record.warranty_end_date);
-  }
-  if (key === 'lab_group') {
-    const group = record.lab_group;
-    return group && typeof group === 'object' && !Array.isArray(group)
-      ? (group as Record<string, unknown>).lab_group_name
-      : group;
-  }
-  if (key === 'technical_user') {
-    const user = record.technical_user;
-    if (!user || typeof user !== 'object' || Array.isArray(user)) return user;
-    const userRecord = user as Record<string, unknown>;
-    return userRecord.display_name
-      ?? userRecord.username
-      ?? [userRecord.first_name, userRecord.last_name].filter(isPopulated).join(' ')
-      ?? userRecord.email;
-  }
-  if (key === 'computer') {
-    const computer = record.computer;
-    if (!computer || typeof computer !== 'object' || Array.isArray(computer)) return computer;
-    const computerRecord = computer as Record<string, unknown>;
-    return [
-      computerRecord.computer_name,
-      computerRecord.computer_ip ? `IP: ${computerRecord.computer_ip}` : undefined,
-      computerRecord.status ? `Status: ${humanize(String(computerRecord.status))}` : undefined,
-    ].filter(isPopulated).join(' | ');
-  }
-  if (key === 'lab_equipment') {
-    const equipment = record.lab_equipment;
-    if (!equipment || typeof equipment !== 'object' || Array.isArray(equipment)) return equipment;
-    const equipmentRecord = equipment as Record<string, unknown>;
-    const lab = equipmentRecord.lab;
-    const computer = equipmentRecord.computer;
-    const rack = equipmentRecord.rack;
-    const labName = lab && typeof lab === 'object' && !Array.isArray(lab)
-      ? (lab as Record<string, unknown>).lab_name
-      : undefined;
-    const computerName = computer && typeof computer === 'object' && !Array.isArray(computer)
-      ? (computer as Record<string, unknown>).computer_name
-      : undefined;
-    const rackName = rack && typeof rack === 'object' && !Array.isArray(rack)
-      ? (rack as Record<string, unknown>).name ?? (rack as Record<string, unknown>).sku
-      : undefined;
-    return [
-      labName,
-      computerName ? `Computer: ${computerName}` : undefined,
-      rackName ? `Station: ${rackName}` : undefined,
-    ].filter(isPopulated).join(' | ');
-  }
-  if (key === 'current_activity') {
-    const activity = record.current_activity;
-    if (!activity || typeof activity !== 'object' || Array.isArray(activity)) return activity;
-    const activityRecord = activity as Record<string, unknown>;
-    const created = typeof activityRecord.created === 'string' ? dayjs(activityRecord.created) : null;
-    return [
-      activityRecord.status ? `Status: ${humanize(String(activityRecord.status))}` : undefined,
-      activityRecord.booking_code ? `Booking: ${activityRecord.booking_code}` : undefined,
-      activityRecord.source ? `Source: ${activityRecord.source}` : undefined,
-      created?.isValid() ? `Created: ${created.format('MMM D, YYYY HH:mm')}` : undefined,
-    ].filter(isPopulated).join(' | ');
-  }
-  if (key === 'booking_status') {
-    const booking = record.booking_status;
-    if (!booking || typeof booking !== 'object' || Array.isArray(booking)) return booking;
-    const bookingRecord = booking as Record<string, unknown>;
-    const bookingInfo = bookingRecord.booking_info;
-    const bookingCode = bookingInfo && typeof bookingInfo === 'object' && !Array.isArray(bookingInfo)
-      ? (bookingInfo as Record<string, unknown>).booking_code
-      : undefined;
-    return [
-      bookingRecord.is_booked ? 'Booked' : 'Not booked',
-      bookingCode ? `Booking: ${bookingCode}` : undefined,
-    ].filter(isPopulated).join(' | ');
   }
   if (key === 'license_skus') {
     return Array.isArray(record.licenses)
@@ -391,19 +257,12 @@ const readSummaryValue = (record: EquipmentRecord, key: string): unknown => {
     return Array.isArray(record.licenses)
       ? record.licenses
         .map((license) => typeof license === 'object' && license !== null
-          ? ((license as Record<string, unknown>).name ?? (license as Record<string, unknown>).license_name)
+          ? (license as Record<string, unknown>).name
           : undefined)
         .filter(isPopulated)
       : undefined;
   }
-  const nestedValue = (path: string) => path.split('.').reduce<unknown>((value, part) => (
-    value && typeof value === 'object' && !Array.isArray(value)
-      ? (value as Record<string, unknown>)[part]
-      : undefined
-  ), record);
-  return record[key] ?? fallbackFields[key]
-    ?.map((field) => nestedValue(field))
-    .find(isPopulated);
+  return record[key];
 };
 
 const renderDiskUsage = (value: unknown) => {
@@ -449,7 +308,7 @@ const renderAssignedLabs = (value: unknown) => {
     if (!item || typeof item !== 'object') return [];
     const lab = item as Record<string, unknown>;
     return [
-      { label: 'Lab Name', value: lab.lab_name ?? lab.name },
+      { label: 'Bench', value: lab.name },
     ];
   });
 
@@ -539,15 +398,15 @@ export default function EquipmentDetailsModal({
   const selectedId = Number(selectedRecord?.id);
   const detailQuery = useGetEquipmentDetailQuery({ category: equipmentType, id: selectedId }, { skip: !open || !isEquipment || !Number.isFinite(selectedId) });
   const record = selectedRecord ? { ...selectedRecord, ...(isEquipment ? detailQuery.currentData : undefined) } : null;
-  const summaryType = SUMMARY_TYPE_ALIASES[equipmentType] ?? equipmentType;
+  const summaryType = equipmentType;
   const recordId = record ? Number(record.id) : NaN;
 
   const normalizedSpaceType: 'room' | 'station' | 'bench' | null =
     summaryType === 'room'
       ? 'room'
-      : summaryType === 'station' || summaryType === 'rack'
+      : summaryType === 'station'
         ? 'station'
-        : summaryType === 'bench' || summaryType === 'lab_info' || summaryType === 'lab'
+        : summaryType === 'bench'
           ? 'bench'
           : null;
 
@@ -565,11 +424,9 @@ export default function EquipmentDetailsModal({
         ? (record.access_policy as AccessPolicy)
         : undefined;
 
-  const carrierValue = summaryType === 'license' ? record?.carrier_device : undefined;
-  const carrierDevice = typeof carrierValue === 'object' && carrierValue !== null && !Array.isArray(carrierValue)
-    ? carrierValue as Record<string, unknown>
-    : null;
-  const carrierId = Number(carrierDevice?.id);
+  // A license's mapping is shown for the (first) equipment it is assigned to.
+  const assigned = summaryType === 'license' && Array.isArray(record?.assigned_equipment) ? record.assigned_equipment : [];
+  const carrierId = Number((assigned[0] as { id?: unknown } | undefined)?.id);
   const mappingQuery = useGetBenchMappingQuery(recordId, {
     skip: !open || normalizedSpaceType !== 'bench' || !Number.isFinite(recordId),
   });
@@ -632,14 +489,12 @@ export default function EquipmentDetailsModal({
   const displayType = humanize(equipmentType);
   const name = firstText(record, NAME_FIELDS) ?? `${displayType} equipment`;
   const sku = firstText(record, ['sku', 'asset_tag', 'serial_number']);
-  const image = typeof record.image === 'string' && record.image ? record.image : undefined;
-  const status = record.current_status as Record<string, unknown> | null | undefined;
-  const displayStatus = record.display_status ?? record.status ?? status?.status_type;
+  const image = typeof record.image_url === 'string' && record.image_url ? record.image_url : undefined;
+  const displayStatus = record.display_status ?? record.status;
   const statusType = equipmentStatusValue(displayStatus);
   const statusMeta = LICENSE_STATUS_META[statusType.trim().toLowerCase()];
   const overviewItems = [
-    ['Owner', readSummaryValue(record, 'primary_owner') ?? record.owner],
-    ['Last audited', readSummaryValue(record, 'lab_audit')],
+    ['Owner', record.owner],
   ] as Array<readonly [string, unknown]>;
   const summaryGroups = (SUMMARY_GROUPS_BY_TYPE[summaryType] ?? DEFAULT_SUMMARY_GROUPS)
     .map(({ title, fields }) => ({

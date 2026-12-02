@@ -149,6 +149,7 @@ export default function Dashboard() {
         modalBenchId={modalBenchId}
         closeModal={closeModal}
         benchDetail={benchDetail}
+        benchRow={tableData.find((bench) => bench.id === modalBenchId)}
         isDetailFetching={isDetailFetching}
       />
     </div>

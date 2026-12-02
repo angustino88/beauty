@@ -12,56 +12,6 @@ export interface BenchGroup {
   is_active?: boolean;
 }
 
-/** Legacy alias for backwards compatibility */
-export type LabGroup = BenchGroup & {
-  lab_group_name?: string;
-};
-
-// ─── Booking Info ─────────────────────────────────────────────────────────────
-
-export interface BookingInfo {
-  id: number;
-  booking_code: string;
-  from_date_time: string;
-  to_date_time: string;
-  starts_at?: string;
-  ends_at?: string;
-  status: string;
-  creator: { id: number; username: string; display_name?: string };
-}
-
-export interface BookingStatus {
-  is_booked: boolean;
-  booking_info: BookingInfo | null;
-}
-
-// ─── Equipment & Computing ────────────────────────────────────────────────────
-
-export interface LabComputer {
-  id: number;
-  computer_ip: string;
-  computer_name: string;
-  status: string;
-  rdp_file?: string;
-}
-
-export interface LabSample {
-  id: number;
-  name: string;
-  sku: string;
-}
-
-export interface LabLicense {
-  id: number;
-  name: string;
-  sku: string;
-}
-
-export interface RemoteUser {
-  username: string;
-  displayname: string;
-}
-
 // ─── Dashboard Bench Model (GET /api/labs/dashboard) ──────────────────────────
 
 export interface DashboardBench {
@@ -103,6 +53,7 @@ export interface DashboardBench {
     activity_status: string;
     remote_user: string;
     remote_user_display_name: string;
+    remote_computer: string | null;
     remote_ip: string | null;
     /** Start of the current offline or inactive spell; null for other statuses. */
     status_started_at: string | null;
@@ -113,16 +64,6 @@ export interface DashboardBench {
   image_url: string | null;
   updated_at: string;
 
-  // Compatibility properties for UI components
-  lab_name?: string;
-  location_name?: string;
-  location_url?: string;
-  lab_group?: { id: number; lab_group_name: string } | null;
-  booking_status?: BookingStatus;
-  computer?: LabComputer | null;
-  samples_list?: LabSample[];
-  license_list?: LabLicense[];
-  remote_user?: RemoteUser | null;
 }
 
 // ─── Filter Options ───────────────────────────────────────────────────────────
@@ -207,64 +148,20 @@ export interface DerivedDashboardStats {
 const BOOKING_LIVE_STATUSES: ReadonlySet<string> = new Set(['reserved', 'in_progress']);
 
 /** Returns true if a bench/lab has an active booking RIGHT NOW */
-export function isCurrentlyBooked(bookingStatus?: DashboardBench['current_booking'] | BookingStatus | null): boolean {
-  if (!bookingStatus) return false;
-
-  // New DashboardBooking shape
-  if ('starts_at' in bookingStatus && 'ends_at' in bookingStatus) {
-    const { starts_at, ends_at, status } = bookingStatus;
-    if (!starts_at || !ends_at) return false;
-    const now = dayjs.utc();
-    return (
-      now.isAfter(dayjs.utc(starts_at)) &&
-      now.isBefore(dayjs.utc(ends_at)) &&
-      BOOKING_LIVE_STATUSES.has(status)
-    );
-  }
-
-  // Legacy BookingStatus shape
-  if ('booking_info' in bookingStatus && bookingStatus.booking_info) {
-    const { from_date_time, to_date_time, status } = bookingStatus.booking_info;
-    const now = dayjs.utc();
-    return (
-      now.isAfter(dayjs.utc(from_date_time)) &&
-      now.isBefore(dayjs.utc(to_date_time)) &&
-      BOOKING_LIVE_STATUSES.has(status)
-    );
-  }
-
-  return false;
+/** A booking that is live right now: inside its window with a live status. */
+export function isCurrentlyBooked(
+  booking?: DashboardBench['current_booking'] | DashboardBenchDetail['current_booking'],
+): boolean {
+  if (!booking?.starts_at || !booking.ends_at) return false;
+  const now = dayjs.utc();
+  return (
+    now.isAfter(dayjs.utc(booking.starts_at)) &&
+    now.isBefore(dayjs.utc(booking.ends_at)) &&
+    BOOKING_LIVE_STATUSES.has(booking.status)
+  );
 }
 
 // ─── Detail Types (GET /api/labs/dashboard/benches/{bench_id}) ────────────────
-
-export interface LabEquipmentDetail {
-  id: number;
-  computer: { id: number; computer_name: string; sku: string; serial_number?: string } | null;
-  rack: { id: number; name: string; sku: string } | null;
-  samples_list: Array<{ id: number; sku: string; name: string; serial_number?: string }>;
-  license_list: Array<{ id: number; sku: string; license_name: string }>;
-  network_interface_list: Array<{ id: number; sku: string; network_interface_name: string; serial_number?: string }>;
-  debug_hardware_list: Array<{ id: number; sku: string; debug_hardware_name?: string }>;
-  powersupply_list: Array<{ id: number; sku: string; powersupply_name?: string }>;
-  monitor_list: Array<{ id: number; sku: string; monitor_name: string; serial_number?: string }>;
-  accessory_list: Array<{ id: number; sku: string; accessory_name: string; serial_number?: string }>;
-}
-
-export interface LabCurrentActivity {
-  id: number;
-  status: string;
-  inactive_time: string | null;
-  offline_time: string | null;
-  booking_code: string | null;
-  remote_user: string | null;
-  remote_user_displayname: string | null;
-  remote_computer: string | null;
-  remote_ip: string | null;
-  source: string | null;
-  created: string;
-  modified: string;
-}
 
 export interface DashboardBenchDetail {
   id: number;
@@ -335,19 +232,5 @@ export interface DashboardBenchDetail {
     status: string;
   }>;
 
-  // Compatibility fields for InfoModal
-  lab_name?: string;
-  location_name?: string;
-  location_url?: string;
-  image?: string | null;
-  remark?: string;
-  lab_group?: { id: number; lab_group_name: string } | null;
-  technical_user?: { id: number; first_name: string; last_name: string; email: string; username: string } | null;
-  primary_owner?: { id: number; username: string; display_name: string } | null;
-  computer?: LabComputer | null;
-  lab_equipment?: LabEquipmentDetail | null;
-  current_activity?: LabCurrentActivity | null;
-  booking_status?: BookingStatus;
 }
 
-export type LabDetail = DashboardBenchDetail;

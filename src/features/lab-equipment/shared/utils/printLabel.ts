@@ -28,17 +28,7 @@ const LABEL_VALUE_WEIGHT = '800';
 
 const toLabelText = (value: string | null | undefined): string => value || '-';
 
-const resolveDeviceName = (record: LabelRecord): string =>
-  toLabelText(
-    record.name
-      ?? record.computer_name
-      ?? record.monitor_name
-      ?? record.accessory_name
-      ?? record.debug_hardware_name
-      ?? record.powersupply_name
-      ?? record.network_interface_name
-      ?? record.lab_name,
-  );
+const resolveDeviceName = (record: LabelRecord): string => toLabelText(record.name);
 
 const measureLabelText = (text: string, font: string): number => {
   const canvas = document.createElement('canvas');
@@ -353,15 +343,6 @@ export function printDeviceLabel(record: LabelRecord): void {
     SKU: toLabelText(record.sku),
     Name: resolveDeviceName(record),
     'Serial No': toLabelText(record.serial_number),
-  };
-  void exportLabel(data, `${toLabelText(record.sku)}.png`);
-}
-
-export function printLabInfoLabel(record: LabelRecord): void {
-  const data: DeviceLabelMap = {
-    SKU: toLabelText(record.sku),
-    Name: toLabelText(record.lab_name),
-    Location: toLabelText(record.location_name),
   };
   void exportLabel(data, `${toLabelText(record.sku)}.png`);
 }

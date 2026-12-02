@@ -11,7 +11,7 @@ import {
 } from '@ant-design/icons';
 import { useState, useEffect } from 'react';
 import { isCurrentlyBooked } from '../../types';
-import type { LabDetail } from '../../types';
+import type { DashboardBench, DashboardBenchDetail } from '../../types';
 import { MappingVisualization } from '@/features/spaces/mapping/components/MappingVisualization';
 import { useGetBenchMappingQuery } from '@/features/spaces/mapping/api';
 import dayjs from 'dayjs';
@@ -42,39 +42,36 @@ function useElapsed(since: string | null | undefined): string | null {
 }
 
 interface InfoModalProps {
-  data: LabDetail;
+  data: DashboardBenchDetail;
+  /** The dashboard row of the same bench: it carries the computer's IP and the live remote session. */
+  row?: DashboardBench;
 }
 
-export default function InfoModal({ data }: InfoModalProps) {
+export default function InfoModal({ data, row }: InfoModalProps) {
   const { styles } = useInfoModalStyles();
-  const computerStatus = data?.computer?.status;
+  const status = (data.computing?.activity_status || 'unknown').toLowerCase();
   // Only offline and inactive have a meaningful start: how long the bench has been unreachable or idle.
-  const statusSince = computerStatus === 'offline' ? data?.current_activity?.offline_time
-    : computerStatus === 'inactive' ? data?.current_activity?.inactive_time
-      : null;
+  const statusSince = status === 'offline' || status === 'inactive' ? data.computing?.status_started_at : null;
   const elapsed = useElapsed(statusSince);
 
-  const booked = isCurrentlyBooked(data?.booking_status);
+  const booked = isCurrentlyBooked(data.current_booking);
   // The same mapping the Mapping page shows (room, station, bench, equipment with their real
   // categories, licenses on the equipment that holds them), not one rebuilt from dashboard fields.
   const { data: mappingRow, isFetching: mappingLoading } = useGetBenchMappingQuery(data.id, { skip: !data.id });
-  const hasRemoteActivity = Boolean(
-    data.current_activity?.remote_user
-    || data.current_activity?.remote_computer
-    || data.current_activity?.remote_ip,
-  );
-  const status = (data.computer?.status || 'unknown').toLowerCase();
+  const live = row?.computing;
+  const hasRemoteActivity = Boolean(live?.remote_user || live?.remote_computer || live?.remote_ip);
+  const locationName = [data.location?.room_name, data.location?.station_name].filter(Boolean).join(' - ');
 
   return (
     <div className={styles.modalContent}>
       <div className={styles.deviceHero}>
         <div className={styles.deviceVisual}>
-          {data.image ? (
-            <Image src={data.image} alt={data.lab_name} preview={{ mask: 'View image' }} />
+          {data.image_url ? (
+            <Image src={data.image_url} alt={data.name} preview={{ mask: 'View image' }} />
           ) : (
             <div className={styles.deviceFallback}>
               <DesktopOutlined />
-              <span>{data.computer?.computer_name || 'Lab device'}</span>
+              <span>{data.computing?.name || 'Lab device'}</span>
             </div>
           )}
           <div className={styles.visualCaption}>{data.sku || 'No SKU assigned'}</div>
@@ -82,15 +79,15 @@ export default function InfoModal({ data }: InfoModalProps) {
         <div className={styles.deviceIdentity}>
           <div className={styles.titleLine}>
             <div className={styles.titleIdentity}>
-              <Typography.Text className={styles.eyebrow}>{data.lab_group?.lab_group_name || 'Ungrouped lab'}</Typography.Text>
-              <Typography.Title level={3}>{data.lab_name || 'Unnamed device'}</Typography.Title>
+              <Typography.Text className={styles.eyebrow}>{data.bench_group?.name || 'Ungrouped bench'}</Typography.Text>
+              <Typography.Title level={3}>{data.name || 'Unnamed bench'}</Typography.Title>
             </div>
             <div className={styles.statusMeta} data-status={status}>
               <span>Status</span>
               <LabStatus labStatus={status} isBooked={booked} fit />
               {elapsed && statusSince && (
-                <Tooltip title={`${computerStatus === 'offline' ? 'Offline' : 'Inactive'} since ${dayjs(statusSince).format('DD MMM YYYY, HH:mm')}`}>
-                  <small aria-label={`${computerStatus} for ${elapsed}`}>{elapsed}</small>
+                <Tooltip title={`${status === 'offline' ? 'Offline' : 'Inactive'} since ${dayjs(statusSince).format('DD MMM YYYY, HH:mm')}`}>
+                  <small aria-label={`${status} for ${elapsed}`}>{elapsed}</small>
                 </Tooltip>
               )}
             </div>
@@ -99,12 +96,11 @@ export default function InfoModal({ data }: InfoModalProps) {
             {data.bench_type?.name && (
               <div><TagOutlined /><span>Bench type<strong>{data.bench_type.name}</strong></span></div>
             )}
-            <div><LaptopOutlined /><span>Computer<strong>{data.computer?.computer_name || '–'}</strong></span></div>
-            <div><GlobalOutlined /><span>IP address<strong>{data.computer?.computer_ip || '–'}</strong></span></div>
-            <div><EnvironmentOutlined /><span>Location<strong>{data.location_url ? <a href={data.location_url} target="_blank" rel="noreferrer">{data.location_name || 'Open map'}</a> : data.location_name || '–'}</strong></span></div>
-            <div><UserOutlined /><span>Technical user<strong>{data.technical_user?.username || '–'}</strong></span></div>
+            <div><LaptopOutlined /><span>Computer<strong>{data.computing?.name || '–'}</strong></span></div>
+            <div><GlobalOutlined /><span>IP address<strong>{live?.ip_address || '–'}</strong></span></div>
+            <div><EnvironmentOutlined /><span>Location<strong>{data.documentation_url ? <a href={data.documentation_url} target="_blank" rel="noreferrer">{locationName || 'Open map'}</a> : locationName || '–'}</strong></span></div>
           </div>
-          {data.remark && <div className={styles.remark}>{data.remark}</div>}
+          {data.description && <div className={styles.remark}>{data.description}</div>}
         </div>
       </div>
 
@@ -114,9 +110,9 @@ export default function InfoModal({ data }: InfoModalProps) {
           <div><strong>Live activity</strong><span>{hasRemoteActivity ? 'Remote session detected' : 'No remote session'}</span></div>
         </div>
         <div className={styles.activityFlow}>
-          <div><UserOutlined /><span>Remote user<strong>{data.current_activity?.remote_user ? <Tooltip placement="top" title={data.current_activity.remote_user_displayname}><span className={styles.remoteUserValue}>{data.current_activity.remote_user}</span></Tooltip> : '–'}</strong></span></div>
-          <div><LaptopOutlined /><span>Remote computer<strong>{data.current_activity?.remote_computer ? <Tooltip placement="top" title={data.current_activity.remote_computer}><span>{data.current_activity.remote_computer}</span></Tooltip> : '–'}</strong></span></div>
-          <div><GlobalOutlined /><span>Remote IP<strong>{data.current_activity?.remote_ip ? <Tooltip placement="top" title={data.current_activity.remote_ip}><span>{data.current_activity.remote_ip}</span></Tooltip> : '–'}</strong></span></div>
+          <div><UserOutlined /><span>Remote user<strong>{live?.remote_user ? <Tooltip placement="top" title={live.remote_user_display_name}><span className={styles.remoteUserValue}>{live.remote_user}</span></Tooltip> : '–'}</strong></span></div>
+          <div><LaptopOutlined /><span>Remote computer<strong>{live?.remote_computer ? <Tooltip placement="top" title={live.remote_computer}><span>{live.remote_computer}</span></Tooltip> : '–'}</strong></span></div>
+          <div><GlobalOutlined /><span>Remote IP<strong>{live?.remote_ip ? <Tooltip placement="top" title={live.remote_ip}><span>{live.remote_ip}</span></Tooltip> : '–'}</strong></span></div>
         </div>
       </section>
 
