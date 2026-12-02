@@ -6,16 +6,13 @@ import {
   Space,
   Typography,
   Segmented,
-  Dropdown,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   PlusOutlined,
   ReloadOutlined,
-  EyeOutlined,
   DollarOutlined,
   EditOutlined,
-  MoreOutlined,
   ShopOutlined,
   OrderedListOutlined,
   SafetyCertificateOutlined,
@@ -32,8 +29,6 @@ import {
 import { CreatePurchaseModal } from '../components/CreatePurchaseModal';
 import { EditPurchaseDraftModal } from '../components/EditPurchaseDraftModal';
 import { PurchaseDetailDrawer } from '../components/PurchaseDetailDrawer';
-import { AddPurchaseTransactionModal } from '../components/AddPurchaseTransactionModal';
-import { AddPurchaseItemModal } from '../components/AddPurchaseItemModal';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { FIELD } from '../labels';
@@ -56,8 +51,6 @@ export const PurchasesPage: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedPurchase, setSelectedPurchase] = useState<IPurchase | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<IPurchase | null>(null);
-  const [quickTransactionPurchase, setQuickTransactionPurchase] = useState<IPurchase | null>(null);
-  const [quickItemPurchase, setQuickItemPurchase] = useState<IPurchase | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
@@ -162,37 +155,6 @@ export const PurchasesPage: React.FC = () => {
         return <StatusBadge tone={purchaseStatusTone(status)} label={record.status_label || purchaseStatusLabel(status)} />;
       },
     },
-    {
-      title: 'Actions',
-      key: 'actions',
-      align: 'center',
-      width: 142,
-      render: (_: unknown, record: IPurchase) => {
-        return (
-          <Space size={6}>
-            <Button size="small" icon={<EyeOutlined />} onClick={() => setSelectedPurchase(record)}>
-              View
-            </Button>
-            <Dropdown
-              menu={{
-                items: [
-                  { key: 'edit', label: 'Edit order', icon: <EditOutlined /> },
-                  { key: 'item', label: 'Add line item', icon: <PlusOutlined /> },
-                  { key: 'payment', label: 'Record payment / refund', icon: <DollarOutlined /> },
-                ],
-                onClick: ({ key }) => {
-                  if (key === 'edit') setEditingPurchase(record);
-                  else if (key === 'item') setQuickItemPurchase(record);
-                  else if (key === 'payment') setQuickTransactionPurchase(record);
-                },
-              }}
-            >
-              <Button size="small" icon={<MoreOutlined />} aria-label={`More actions for ${record.purchase_order_number || `order ${record.id}`}`} />
-            </Dropdown>
-          </Space>
-        );
-      },
-    },
   ];
 
   return (
@@ -273,6 +235,17 @@ export const PurchasesPage: React.FC = () => {
           rowKey="id"
           columns={columns}
           dataSource={filteredPurchases}
+          onRow={(record) => ({
+            className: tableStyles.clickableRow,
+            tabIndex: 0,
+            onClick: () => setSelectedPurchase(record),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setSelectedPurchase(record);
+              }
+            },
+          })}
           loading={isFetching}
           pagination={{
             current: page,
@@ -283,7 +256,7 @@ export const PurchasesPage: React.FC = () => {
           }}
           onChange={handleTableChange}
           className={`${tableStyles.table} ${styles.tableWrap}`}
-          scroll={{ x: 1040 }}
+          scroll={{ x: 900 }}
           size="middle"
         />
       </section>
@@ -307,24 +280,6 @@ export const PurchasesPage: React.FC = () => {
         onClose={() => setSelectedPurchase(null)}
       />
 
-      {quickTransactionPurchase && (
-        <AddPurchaseTransactionModal
-          open={Boolean(quickTransactionPurchase)}
-          purchaseId={quickTransactionPurchase.id}
-          currency={quickTransactionPurchase.currency}
-          onClose={() => setQuickTransactionPurchase(null)}
-          onSuccess={() => void refetch()}
-        />
-      )}
-
-      {quickItemPurchase && (
-        <AddPurchaseItemModal
-          open={Boolean(quickItemPurchase)}
-          purchaseId={quickItemPurchase.id}
-          onClose={() => setQuickItemPurchase(null)}
-          onSuccess={() => void refetch()}
-        />
-      )}
     </div>
   );
 };
