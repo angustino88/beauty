@@ -35,6 +35,7 @@ import { AddPurchaseTransactionModal } from '../components/AddPurchaseTransactio
 import { AddPurchaseItemModal } from '../components/AddPurchaseItemModal';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { FIELD, referenceLabel } from '../labels';
 import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusTone';
 
 const EMPTY_PURCHASES: IPurchase[] = [];
@@ -93,32 +94,32 @@ export const PurchasesPage: React.FC = () => {
 
   const columns: ColumnsType<IPurchase> = [
     {
-      title: 'Request',
+      title: FIELD.requestNo,
       dataIndex: 'purchase_order_number',
       key: 'purchase_order_number',
       render: (val: string, record: IPurchase) => (
         <div>
           <div className={styles.rowTitle}>LM-PR-{String(record.id).padStart(5, '0')}</div>
           <div className={styles.rowMeta}>
-            {val ? `Company PO ${val}` : record.company_request_number ? `Company PR ${record.company_request_number}` : 'No company reference yet'}
+            {val ? `${referenceLabel((record.channel?.value ?? 'company_procurement') === 'company_procurement')}: ${val}` : record.company_request_number ? `${FIELD.companyPrNo}: ${record.company_request_number}` : 'No reference yet'}
           </div>
         </div>
       ),
     },
     {
-      title: 'Vendor',
+      title: 'Vendor / counterparty',
       dataIndex: 'supplier',
       key: 'supplier',
       render: (text: string) => text || <span className={styles.rowMeta}>Chosen by company</span>,
     },
     {
-      title: 'Request Date',
+      title: FIELD.requestDate,
       dataIndex: 'purchase_date',
       key: 'purchase_date',
       width: 120,
     },
     {
-      title: 'Estimated Total',
+      title: FIELD.estimatedAmount,
       dataIndex: 'total_amount',
       key: 'total_amount',
       align: 'right',
@@ -200,7 +201,7 @@ export const PurchasesPage: React.FC = () => {
       <div className={styles.metricGrid}>
         <MetricCard label="Purchase requests" value={totalCount.toLocaleString()} note="Requests in the register" icon={<OrderedListOutlined />} />
         <MetricCard label="Draft requests" value={kpis.draftCount.toLocaleString()} note="Not yet sent to company · current page" icon={<EditOutlined />} accent="#aa7532" tint="#fcf3e6" />
-        <MetricCard label="Estimated value" value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · not currency-converted" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
+        <MetricCard label={FIELD.estimatedAmount} value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · not currency-converted" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
         <MetricCard label="Vendors" value={kpis.suppliers.toLocaleString()} note={`${kpis.totalItems} line items on this page`} icon={<SafetyCertificateOutlined />} accent="#7a668f" tint="#f2eff7" />
       </div>
 

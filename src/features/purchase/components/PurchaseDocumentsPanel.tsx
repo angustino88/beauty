@@ -19,6 +19,7 @@ import {
   shortHash,
 } from '../receivingMapper';
 import { ReasonModal } from './ReasonModal';
+import { FIELD } from '../labels';
 
 interface UploadFormValues {
   document_type: PurchaseDocumentType;
@@ -87,10 +88,10 @@ export const UploadPurchaseDocumentModal: React.FC<{
           <Select options={DOCUMENT_TYPE_OPTIONS} showSearch optionFilterProp="label" />
         </Form.Item>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 16px' }}>
-          <Form.Item name="reference_number" label="Number on the document">
+          <Form.Item name="reference_number" label={FIELD.documentNo}>
             <Input maxLength={100} placeholder="e.g. DN-2026-118, INV-4471" />
           </Form.Item>
-          <Form.Item name="document_date" label="Document date">
+          <Form.Item name="document_date" label={FIELD.documentDate}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
         </div>

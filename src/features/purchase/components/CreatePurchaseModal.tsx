@@ -7,6 +7,7 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { SourcingChannel, ICreatePurchasePayload } from '../types';
 import { useCreatePurchaseMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
+import { FIELD } from '../labels';
 
 interface CreatePurchaseModalProps {
   open: boolean;
@@ -102,7 +103,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
           </Form.Item>
           <Form.Item noStyle shouldUpdate={(a, b) => a.sourcing_channel !== b.sourcing_channel}>
             {({ getFieldValue }) => getFieldValue('sourcing_channel') === 'loan' ? (
-              <Form.Item name="loan_return_date" label="Return by" rules={[{ required: true, message: 'A loan needs a return date' }]}>
+              <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
                 <DatePicker style={{ width: '100%' }} />
               </Form.Item>
             ) : null}
@@ -110,10 +111,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({ open, 
           <Form.Item className={styles.formFull} name="supplier" label="Supplier / donor / source / lender (optional)">
             <Input placeholder="e.g. Keysight Technologies" />
           </Form.Item>
-          <Form.Item name="needed_by_date" label="Needed by (optional)">
+          <Form.Item name="needed_by_date" label={`${FIELD.requiredDate} (optional)`}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
-          <Form.Item name="purchase_date" label="Request date" rules={[{ required: true, message: 'Please select the request date' }]}>
+          <Form.Item name="purchase_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>

@@ -3,6 +3,7 @@ import { Alert, Form, Input, Modal } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IPurchase } from '../types';
 import { getPurchaseEtag } from '../mapper';
+import { FIELD, referenceLabel } from '../labels';
 import { useChangePurchaseStatusMutation, useUpdatePurchaseReferencesMutation } from '../receivingApi';
 
 export type CompanyReferencesMode = 'submit' | 'ordered' | 'references';
@@ -108,13 +109,13 @@ export const CompanyReferencesModal: React.FC<{
         }}
       >
         {isCompany && (
-          <Form.Item name="company_request_number" label="Company request / ticket no.">
+          <Form.Item name="company_request_number" label={FIELD.companyPrNo}>
             <Input maxLength={100} placeholder="e.g. PR-2026-0042" />
           </Form.Item>
         )}
         {mode !== 'submit' && (
           <>
-            <Form.Item name="purchase_order_number" label={isCompany ? 'Company PO number' : 'PO / agreement no.'}>
+            <Form.Item name="purchase_order_number" label={referenceLabel(isCompany)}>
               <Input maxLength={100} placeholder="e.g. PO-2026-045" />
             </Form.Item>
             <Form.Item name="supplier" label={counterparty}>

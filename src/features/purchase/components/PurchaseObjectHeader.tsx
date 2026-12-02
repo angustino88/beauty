@@ -19,6 +19,7 @@ import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusT
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseDocument, IPurchaseItem, PurchaseDocumentType } from '../types';
 import styles from './PurchaseObjectHeader.module.css';
+import { FIELD, referenceLabel } from '../labels';
 
 export interface PurchaseHeaderActions {
   onCommit?: () => void;
@@ -118,25 +119,25 @@ export const PurchaseObjectHeader: React.FC<{
   const priced = receiving?.pricing_status === 'priced';
   const facts = [
     {
-      label: 'Estimated value',
+      label: FIELD.estimatedAmount,
       value: estimatedValue > 0 ? formatMoney(estimatedValue, order.currency) : 'To be quoted',
       note: estimatedValue > 0 && !priced ? 'Some prices unknown' : undefined,
       muted: estimatedValue <= 0,
     },
     {
-      label: 'Received',
+      label: FIELD.receivedQuantity,
       value: receiving ? `${receiving.accepted_quantity} of ${receiving.ordered_quantity}` : '—',
       note: receiving?.rejected_quantity ? `${receiving.rejected_quantity} rejected` : undefined,
       progress: receiving && receiving.ordered_quantity ? receiving.accepted_quantity / receiving.ordered_quantity : undefined,
     },
     {
-      label: 'Documents',
+      label: FIELD.documents,
       value: String(receiving?.active_document_count ?? documents.filter((d) => !d.is_voided).length),
       note: receiving?.active_receipt_count ? `${receiving.active_receipt_count} goods receipt(s)` : undefined,
     },
     order.channel?.value === 'loan'
-      ? { label: 'Return by', value: fmtDate(order.loan_return_date) }
-      : { label: 'Needed by', value: fmtDate(order.needed_by_date), muted: !order.needed_by_date },
+      ? { label: FIELD.returnDueDate, value: fmtDate(order.loan_return_date) }
+      : { label: FIELD.requiredDate, value: fmtDate(order.needed_by_date), muted: !order.needed_by_date },
   ];
 
   return (
@@ -151,8 +152,12 @@ export const PurchaseObjectHeader: React.FC<{
             <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
           </div>
           <div className={styles.meta}>
-            <span>Requested {fmtDate(order.purchase_date)}</span>
-            {order.purchase_order_number && <span>{isCompany ? 'Company PO' : 'Ref.'} {order.purchase_order_number}</span>}
+            <span>{FIELD.requestDate}: {fmtDate(order.purchase_date)}</span>
+            {order.purchase_order_number ? (
+              <span>{referenceLabel(isCompany)}: {order.purchase_order_number}</span>
+            ) : order.company_request_number && isCompany ? (
+              <span>{FIELD.companyPrNo}: {order.company_request_number}</span>
+            ) : null}
           </div>
         </div>
         <div className={styles.actions}>

@@ -31,6 +31,7 @@ import { PurchaseAuditTrail } from './PurchaseAuditTrail';
 import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
 import { PurchaseObjectHeader } from './PurchaseObjectHeader';
+import { FIELD, referenceLabel } from '../labels';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
 import type { PurchaseDocumentType } from '../types';
@@ -455,12 +456,12 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.details}>
             <dl className={detailStyles.detailGroup}>
               <h4>References</h4>
-              <div><dt>Lab request</dt><dd><Typography.Text copyable={{ text: requestNumber }}>{requestNumber}</Typography.Text></dd></div>
+              <div><dt>{FIELD.requestNo}</dt><dd><Typography.Text copyable={{ text: requestNumber }}>{requestNumber}</Typography.Text></dd></div>
               {isCompanyChannel && (
-                <div><dt>Company request</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number || 'Not recorded'}</dd></div>
+                <div><dt>{FIELD.companyPrNo}</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number || 'Not recorded'}</dd></div>
               )}
               <div>
-                <dt>{isCompanyChannel ? 'Company PO' : 'PO / agreement'}</dt>
+                <dt>{referenceLabel(isCompanyChannel)}</dt>
                 <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number || (isCompanyChannel ? 'Not reported yet' : 'Not recorded')}</dd>
               </div>
               <div>
@@ -470,14 +471,14 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             </dl>
             <dl className={detailStyles.detailGroup}>
               <h4>Dates</h4>
-              <div><dt>Requested</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
+              <div><dt>{FIELD.requestDate}</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
               {order.channel?.value === 'loan'
-                ? <div><dt>Return by</dt><dd className={order.loan_return_date ? undefined : detailStyles.unset}>{order.loan_return_date ? dayjs(order.loan_return_date).format('DD MMM YYYY') : 'Not set'}</dd></div>
-                : <div><dt>Needed by</dt><dd className={order.needed_by_date ? undefined : detailStyles.unset}>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : 'Not set'}</dd></div>}
+                ? <div><dt>{FIELD.returnDueDate}</dt><dd className={order.loan_return_date ? undefined : detailStyles.unset}>{order.loan_return_date ? dayjs(order.loan_return_date).format('DD MMM YYYY') : 'Not set'}</dd></div>
+                : <div><dt>{FIELD.requiredDate}</dt><dd className={order.needed_by_date ? undefined : detailStyles.unset}>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : 'Not set'}</dd></div>}
               {isCompanyChannel && (
-                <div><dt>Sent to company</dt><dd className={order.submitted_at ? undefined : detailStyles.unset}>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY, HH:mm') : 'Not sent'}</dd></div>
+                <div><dt>{FIELD.submissionDate}</dt><dd className={order.submitted_at ? undefined : detailStyles.unset}>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY, HH:mm') : 'Not sent'}</dd></div>
               )}
-              <div><dt>Last updated</dt><dd>{order.updated_at ? dayjs(order.updated_at).format('DD MMM YYYY, HH:mm') : '—'}</dd></div>
+              <div><dt>{FIELD.lastModified}</dt><dd>{order.updated_at ? dayjs(order.updated_at).format('DD MMM YYYY, HH:mm') : '—'}</dd></div>
             </dl>
           </div>
           {order.notes && (
