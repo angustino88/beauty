@@ -73,13 +73,28 @@ Whether a bench is booked right now is a separate fact: it is shown as a cyan
 
 ## Seasons
 
-The header carries a seasonal pack (Tết, Mid-Autumn, Christmas) defined in
-`shared/season/seasons.ts`. A pack supplies a chip label, a motif and an
-optional mascot, coloured only by the five `--lm-season-*` tokens that
-`html[data-season]` switches. It decorates the header and nothing else: buttons,
-links and status colours never change with the season. The season follows the
-calendar; set `VITE_SEASON` to `tet`, `mid-autumn`, `christmas` or `none` to pin
-it.
+The header carries 9 code-split themes organized into **4 Base Seasons**
+(`Spring`, `Summer`, `Autumn`, `Winter`) and **5 Celebrations** (`New Year`,
+`Tết Holiday`, `Mid-Autumn`, `Halloween`, `Christmas`) under `src/shared/season/`:
+
+- `types.ts` & `calendar.ts`: layered scheduling where exact celebration windows
+  (including 2025–2035 Lunar New Year and Mid-Autumn dates) overlay the natural
+  base seasons, with priority resolution (`?season=` query param > user
+  localStorage switcher > `VITE_SEASON` > calendar).
+- `registry.ts` & `packs/<id>/`: each theme lives in its own self-contained
+  folder with light- and dark-contrast-tuned animated vector scenes (`React.lazy`
+  code-split so inactive artwork is never downloaded).
+- `src/components/layout/header/`: modular header shell (`AppHeader`,
+  `SeasonBadge`, `SeasonStage`, `SeasonSwitcher`).
+
+A pack only decorates the header via `--lm-season-*` tokens switched by
+`html[data-season]` in `src/shared/styles/tokens.css`: buttons, links and
+status colours across the rest of the app never change with the season. All
+animations use GPU-composited transforms and automatically pause when
+`prefers-reduced-motion: reduce` is enabled or when paused in the header
+switcher. Set `VITE_SEASON` (or `?season=`) to `spring`, `summer`, `autumn`,
+`winter`, `new-year`, `tet`, `mid-autumn`, `halloween`, `christmas`, `auto`, or
+`none` to override the calendar.
 
 ## Notifications
 

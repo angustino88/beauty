@@ -1,0 +1,275 @@
+.scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.backdropLayer,
+.ambientLayer,
+.heroLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.backdropLayer {
+  z-index: 1;
+}
+
+.ambientLayer {
+  z-index: 2;
+}
+
+.heroLayer {
+  z-index: 3;
+}
+
+/* Full-width GPU-composited traversal track: 100% equals the stage width at any viewport size. */
+.glideCarrier {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: lmGlideAcross var(--glide-duration, 18s) linear infinite;
+  animation-delay: var(--glide-delay, -2.5s);
+}
+
+.glideActor {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate3d(-100%, -50%, 0);
+  display: inline-flex;
+  align-items: center;
+  will-change: transform;
+}
+
+.bobbing {
+  display: inline-flex;
+  align-items: center;
+  will-change: transform;
+  animation: lmFloatWave var(--bob-duration, 3.2s) ease-in-out infinite;
+}
+
+/* Ambient falling particles (snowflakes, petals, glints) */
+.particle {
+  position: absolute;
+  top: -14px;
+  left: var(--x, 50%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: lmDriftDown var(--fall-duration, 8s) linear infinite;
+  animation-delay: var(--fall-delay, 0s);
+}
+
+/* Gentle twinkling stars or sparkles */
+.twinkle {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 30%);
+  will-change: transform, opacity;
+  animation: lmTwinkle var(--twinkle-duration, 3.4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+/* Rising sky lanterns or warm embers */
+.riser {
+  position: absolute;
+  bottom: -16px;
+  left: var(--x, 50%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: lmRiseGentle var(--rise-duration, 10s) linear infinite;
+  animation-delay: var(--rise-delay, 0s);
+}
+
+/* Suspended lanterns / ornaments swaying from the top edge */
+.pendulum {
+  position: absolute;
+  top: -2px;
+  left: var(--x, 50%);
+  transform-origin: top center;
+  will-change: transform;
+  animation: lmPendulum var(--sway-duration, 4.2s) ease-in-out infinite alternate;
+  animation-delay: var(--sway-delay, 0s);
+}
+
+/* 3D-like fluttering petals & autumn leaves (cross-wind drift + tumble) */
+.flutterParticle {
+  position: absolute;
+  top: -14px;
+  left: var(--x, 50%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: lmFlutterTumble var(--fall-duration, 8.5s) ease-in-out infinite;
+  animation-delay: var(--fall-delay, 0s);
+}
+
+/* Flowing silk breeze or stardust trail line */
+.flowRibbon {
+  stroke-dasharray: 28 18;
+  animation: lmRibbonFlow var(--ribbon-duration, 3.2s) linear infinite;
+}
+
+@keyframes lmGlideAcross {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100% + 230px), 0, 0);
+  }
+}
+
+@keyframes lmFloatWave {
+  0%,
+  100% {
+    transform: translate3d(0, -3px, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, 3px, 0) rotate(1.5deg);
+  }
+}
+
+@keyframes lmDriftDown {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--p-opacity, 0.78);
+  }
+  50% {
+    transform: translate3d(var(--sway-x, 12px), 34px, 0) rotate(var(--spin-mid, 140deg));
+  }
+  85% {
+    opacity: var(--p-opacity, 0.78);
+  }
+  100% {
+    transform: translate3d(var(--sway-end, -6px), 70px, 0) rotate(var(--spin-end, 280deg));
+    opacity: 0;
+  }
+}
+
+@keyframes lmFlutterTumble {
+  0% {
+    transform: translate3d(-12px, 0, 0) rotate(-25deg) scaleX(1);
+    opacity: 0;
+  }
+  14% {
+    opacity: var(--p-opacity, 0.85);
+  }
+  35% {
+    transform: translate3d(var(--sway-x, 18px), 24px, 0) rotate(45deg) scaleX(0.45);
+  }
+  65% {
+    transform: translate3d(calc(var(--sway-x, 18px) * 1.45), 48px, 0) rotate(145deg) scaleX(0.95);
+  }
+  86% {
+    opacity: var(--p-opacity, 0.82);
+  }
+  100% {
+    transform: translate3d(var(--sway-end, 40px), 72px, 0) rotate(225deg) scaleX(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes lmRibbonFlow {
+  from {
+    stroke-dashoffset: 46;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lmRiseGentle {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.86);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--p-opacity, 0.85);
+  }
+  60% {
+    transform: translate3d(var(--sway-x, 8px), -38px, 0) scale(1);
+    opacity: var(--p-opacity, 0.85);
+  }
+  100% {
+    transform: translate3d(var(--sway-end, -4px), -74px, 0) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes lmTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes lmPendulum {
+  0% {
+    transform: rotate(-5.5deg);
+  }
+  100% {
+    transform: rotate(5.5deg);
+  }
+}
+
+/* Graceful composed still-frame when user pauses animations or OS requests reduced motion */
+.scene[data-paused='true'] *,
+.scene[data-paused='true'] *::before,
+.scene[data-paused='true'] *::after {
+  animation-play-state: paused !important;
+}
+
+.scene[data-paused='true'] .glideCarrier {
+  animation: none !important;
+  transform: translate3d(55%, 0, 0);
+}
+
+.scene[data-paused='true'] .particle,
+.scene[data-paused='true'] .flutterParticle {
+  animation: none !important;
+  top: var(--rest-y, 20px);
+  opacity: calc(var(--p-opacity, 0.78) * 0.75);
+}
+
+.scene[data-paused='true'] .riser {
+  animation: none !important;
+  bottom: var(--rest-y, 16px);
+  opacity: calc(var(--p-opacity, 0.8) * 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene *::before,
+  .scene *::after {
+    animation-play-state: paused !important;
+  }
+
+  .glideCarrier {
+    animation: none !important;
+    transform: translate3d(55%, 0, 0);
+  }
+
+  .particle,
+  .flutterParticle {
+    animation: none !important;
+    top: var(--rest-y, 20px);
+    opacity: calc(var(--p-opacity, 0.78) * 0.75);
+  }
+
+  .riser {
+    animation: none !important;
+    bottom: var(--rest-y, 16px);
+    opacity: calc(var(--p-opacity, 0.8) * 0.75);
+  }
+}

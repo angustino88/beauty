@@ -24,191 +24,7 @@
   box-sizing: border-box;
 }
 
-.header {
-  grid-area: header;
-  background: var(--lm-surface);
-  color: var(--lm-text);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 20px 0 16px;
-  height: 56px;
-  line-height: 1.4;
-  border-bottom: 1px solid var(--lm-border);
-  box-shadow: none;
-  position: relative;
-  overflow: hidden;
-}
-
-/* In season: a short underline in the two season colours, fading out. */
-.headerInSeason::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--lm-season-1), var(--lm-season-2) 30%, transparent 65%);
-  pointer-events: none;
-}
-
-.brand {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
-  color: var(--lm-text);
-  text-decoration: none;
-  border-radius: 8px;
-}
-
-.brand:focus-visible {
-  outline: 2px solid var(--lm-focus);
-  outline-offset: 2px;
-}
-
-.brand svg {
-  width: 30px;
-  height: 30px;
-}
-
-.appTitle {
-  color: var(--lm-text);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.seasonChip {
-  flex: 0 0 auto;
-  padding: 2px 10px;
-  color: var(--lm-season-fg);
-  background: var(--lm-season-bg);
-  border: 1px solid var(--lm-season-border);
-  border-radius: 999px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  white-space: nowrap;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.seasonChip:hover {
-  border-color: var(--lm-season-fg);
-}
-
-.seasonChip:focus-visible {
-  outline: 2px solid var(--lm-focus);
-  outline-offset: 2px;
-}
-
-.headerSpacer {
-  flex: 1 1 auto;
-}
-
-/* The season's stage: motifs fade out at both ends so they never butt against
-   the brand or the actions, and nothing leaves the header's 56px. */
-.seasonStage {
-  position: relative;
-  flex: 1 1 auto;
-  align-self: stretch;
-  min-width: 0;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 70%, transparent);
-  mask-image: linear-gradient(90deg, #000 0, #000 70%, transparent);
-}
-
-.seasonMotif {
-  position: absolute;
-}
-
-.seasonMascot {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  display: inline-flex;
-  transform: translateY(-50%);
-}
-
-.seasonMascot svg {
-  width: 44px;
-  height: 44px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .seasonMotif {
-    animation: seasonDrift 7s ease-in-out infinite alternate;
-  }
-  .seasonMotif:nth-of-type(2n) {
-    animation-duration: 9s;
-    animation-direction: alternate-reverse;
-  }
-}
-
-@keyframes seasonDrift {
-  from { transform: translateY(-2px) rotate(-6deg); }
-  to { transform: translateY(2px) rotate(6deg); }
-}
-
-.headerActions {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 10px;
-}
-
-.headerIconButton {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  color: var(--lm-text-secondary);
-  background: transparent;
-  border: 1px solid var(--lm-border);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 15px;
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
-}
-
-.headerIconButton:hover {
-  color: var(--lm-primary-fg);
-  background: var(--lm-surface-muted);
-  border-color: var(--lm-border-strong);
-}
-
-.headerIconButton:focus-visible {
-  outline: 2px solid var(--lm-focus);
-  outline-offset: 2px;
-}
-
-.partnerLogo {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 6px;
-  color: var(--lm-text-tertiary);
-}
-
-.partnerLogo svg {
-  width: auto;
-  height: 28px;
-}
-
-@media only screen and (max-width: 700px) {
-  .partnerLogo,
-  .seasonStage {
-    display: none;
-  }
-  .seasonChip {
-    margin-right: auto;
-  }
-}
+/* Header styles now live in components/layout/header/AppHeader.module.css. */
 
 .sidebar {
   grid-area: sidebar;
@@ -380,9 +196,6 @@
     min-height: 0;
   }
 
-  .header {
-    min-height: 50px;
-  }
   #header__username {
     display: none;
   }
@@ -917,12 +730,6 @@
   .btn__collapsed:hover {
     transform: none;
   }
-}
-
-:global(html[data-theme='dark']) .header {
-  color: var(--lm-text);
-  background: var(--lm-surface);
-  border-bottom-color: var(--lm-border);
 }
 
 :global(html[data-theme='dark']) .layout,

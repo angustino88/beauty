@@ -1,0 +1,132 @@
+.autumnWash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 130% at 20% 20%, var(--lm-season-glow), transparent 72%),
+    radial-gradient(45% 120% at 78% 82%, var(--lm-season-tint), transparent 74%);
+}
+
+.windSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.34;
+}
+
+.hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 18px;
+  opacity: 0.38;
+}
+
+.foxSvg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 2px 4px rgba(124, 45, 18, 0.2));
+}
+
+:global(html[data-theme='dark']) .foxSvg {
+  filter: drop-shadow(0 2px 7px rgba(0, 0, 0, 0.42));
+}
+
+.foxBound {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: foxLeap 1.35s ease-in-out infinite;
+}
+
+.foxTail {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: tailFlow 1.35s ease-in-out infinite alternate;
+}
+
+.foxFrontLegs {
+  transform-box: fill-box;
+  transform-origin: 18% 15%;
+  animation: legReach 1.35s ease-in-out infinite;
+}
+
+.foxHindLegs {
+  transform-box: fill-box;
+  transform-origin: 85% 15%;
+  animation: legPush 1.35s ease-in-out infinite;
+}
+
+.foxHead {
+  transform-box: fill-box;
+  transform-origin: 15% 65%;
+  animation: headTilt 1.35s ease-in-out infinite;
+}
+
+.slipLeaf {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: leafSwirl 2.2s ease-in-out infinite;
+}
+
+@keyframes foxLeap {
+  0%,
+  100% {
+    transform: translateY(1.8px) rotate(-3.5deg);
+  }
+  50% {
+    transform: translateY(-2.8px) rotate(3deg);
+  }
+}
+
+@keyframes tailFlow {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes legReach {
+  0%,
+  100% {
+    transform: rotate(-11deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes legPush {
+  0%,
+  100% {
+    transform: rotate(12deg);
+  }
+  50% {
+    transform: rotate(-11deg);
+  }
+}
+
+@keyframes headTilt {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+@keyframes leafSwirl {
+  0%,
+  100% {
+    transform: translateY(-2px) rotate(-14deg);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(2.5px) rotate(18deg);
+    opacity: 0.98;
+  }
+}
