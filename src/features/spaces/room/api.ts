@@ -276,9 +276,26 @@ export const roomRtkApi = baseApi.injectEndpoints({
       transformResponse: normalizeFilterFacets,
       providesTags: invalidateList(TAG),
     }),
-    getRoomDashboardLayout: build.query<IRoomDashboardLayout, number>({
-      async queryFn(id, _api, _extra, fetchWithBQ) {
-        const url = `/api/labs/rooms/${id}/mapping`;
+    getDashboardRoomNames: build.query<IRoomListResponse, void>({
+      async queryFn(_arg, _api, _extra, fetchWithBQ) {
+        const rooms: IRoom[] = [];
+        for (let page = 1; ; page++) {
+          const response = await fetchWithBQ({
+            url: "/api/labs/dashboard/rooms",
+            params: { page, page_size: 100 },
+          });
+          if (response.error) return { error: response.error };
+          const batch = mapRoomListApiResponse(response.data);
+          rooms.push(...batch.data);
+          if (!batch.data.length || rooms.length >= batch.total_count) {
+            return { data: { total_count: batch.total_count, data: rooms } };
+          }
+        }
+      },
+    }),
+    getRoomDashboardLayout: build.query<IRoomDashboardLayout, { id: number; reader: boolean }>({
+      async queryFn({ id, reader }, _api, _extra, fetchWithBQ) {
+        const url = reader ? `/api/labs/dashboard/rooms/${id}/layout` : `/api/labs/rooms/${id}/mapping`;
         const first = await fetchWithBQ({ url, params: { page_size: 100 } });
         if (first.error) return { error: first.error };
         const page = first.data as MappingPage;
@@ -297,7 +314,11 @@ export const roomRtkApi = baseApi.injectEndpoints({
         }
         return { data: mapDashboardLayout({ data }) };
       },
-      providesTags: (_result, _error, id) => [{ type: "Room", id: `layout-${id}` }],
+      providesTags: (result, _error, { id }) => [
+        { type: "Room", id: `layout-${id}` },
+        ...Object.values(result?.contents ?? {}).flatMap(slots => slots.flatMap(slot =>
+          slot.benches.map(bench => ({ type: "ResourceMapping" as const, id: `bench-layout-${bench.id}` })))),
+      ],
     }),
   }),
   overrideExisting: false,
@@ -316,6 +337,7 @@ export const {
   useGetRoomHistoryQuery,
   useGetRoomFiltersQuery,
   useGetRoomDashboardLayoutQuery,
+  useGetDashboardRoomNamesQuery,
 } = roomRtkApi;
 
 export function useGetRoomByIdWrapper(

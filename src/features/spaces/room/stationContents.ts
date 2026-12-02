@@ -5,7 +5,7 @@ export interface StationPosition {
   label: string;
   /** Width of the position along the station, when configured. */
   width_mm: number | null;
-  benches: { id: number; name: string; visual_model_id: number | null; equipment: MappingEquipment[] }[];
+  benches: { id: number; name: string; visual_model_id: number | null; surfaces?: import("@/features/interactive-dashboard/utils/benchGeometry").Surface[]; equipment: MappingEquipment[] }[];
 }
 
 export function stationContents(data: Partial<ResourceMappingData>) {
@@ -27,7 +27,7 @@ export function stationContents(data: Partial<ResourceMappingData>) {
     }
     if (!slot) continue;
     const equipment: MappingEquipment[] = [];
-    slot.benches.push({ id: bench.id, name: bench.name || bench.sku, visual_model_id: bench.visual_model_id ?? null, equipment });
+    slot.benches.push({ id: bench.id, name: bench.name || bench.sku, visual_model_id: bench.visual_model_id ?? null, surfaces: bench.surfaces, equipment });
     devices.set(bench.id, equipment);
   }
   for (const device of data.equipment) devices.get(device.bench_id ?? -1)?.push(device);

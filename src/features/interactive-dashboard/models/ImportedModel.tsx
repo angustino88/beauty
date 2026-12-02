@@ -24,17 +24,19 @@ class ModelBoundary extends Component<
 function LoadedModel({
   model,
   dimensions,
+  fitFootprint = false,
   children,
 }: {
   model: VisualModel;
   dimensions: [number, number, number];
+  fitFootprint?: boolean;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
 }) {
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
   const { scene } = useGLTF(model.url, DRACO_DECODER_PATH, true, withKtx2(gl));
   const [w, h, d] = dimensions;
-  const { object, factor, center, bottom, height, footprint } = useMemo(() => {
+  const { object, scale, center, bottom, height, footprint } = useMemo(() => {
     const object = scene.clone(true);
     object.rotation.y += (model.rotation * Math.PI) / 180;
     object.updateMatrixWorld(true);
@@ -47,28 +49,31 @@ function LoadedModel({
     )
       throw new Error("Model has invalid bounds");
     const factor = Math.min(w / size.x, h / size.y, d / size.z) * model.scale;
+    const scale: [number, number, number] = fitFootprint
+      ? [w / size.x, Math.min(w / size.x, d / size.z), d / size.z]
+      : [factor, factor, factor];
     object.traverse((node) => {
       node.castShadow = true;
       node.receiveShadow = true;
     });
     return {
       object,
-      factor,
+      scale,
       center: box.getCenter(new Vector3()),
       bottom: box.min.y,
-      height: size.y * factor,
-      footprint: [size.x * factor, size.z * factor] as [number, number],
+      height: size.y * scale[1],
+      footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
     };
-  }, [scene, model.rotation, model.scale, w, h, d]);
+  }, [scene, model.rotation, model.scale, w, h, d, fitFootprint]);
   return (
     <group
-      position={[
+      position={fitFootprint ? [0, 0, 0] : [
         (model.offset_x ?? 0) * w,
         (model.offset_y ?? 0) * h,
         (model.offset_z ?? 0) * d,
       ]}
     >
-      <group scale={factor}>
+      <group scale={scale}>
         <group position={[-center.x, -bottom, -center.z]}>
           <primitive object={object} />
         </group>
@@ -84,6 +89,7 @@ export function ImportedModel({
 }: {
   model: VisualModel;
   dimensions: [number, number, number];
+  fitFootprint?: boolean;
   fallback: ReactNode;
   onError?: () => void;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;

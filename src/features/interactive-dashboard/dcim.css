@@ -1472,3 +1472,22 @@
 .dcim-map-key { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
 .dcim-map-key i { width: 12px; height: 10px; background: repeating-linear-gradient(135deg,#324051 0 3px,#8a9aaa 3px 4px); }
 .dcim-minimap g:focus-visible rect { stroke: white; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+
+.dcim-layout-editor, .dcim-bench-footer > .dcim-layout-row {
+  grid-column: 1 / -1;
+}
+.dcim-layout-editor {
+  display: grid;
+  gap: 10px;
+}
+.dcim-layout-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.dcim-layout-row span { overflow-wrap: anywhere; }
+.dcim-bench-dialog .dcim-layout-save { background: #276078; border-color: #5396ac; }
+.dcim-bench-dialog .dcim-bench-hint { max-width: 95%; width: max-content; white-space: normal; text-align: center; }
