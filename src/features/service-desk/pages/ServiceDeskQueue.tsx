@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TablePaginationConfig } from 'antd/es/table';
+import type { SorterResult } from 'antd/es/table/interface';
 import { Button, Card, Col, DatePicker, Grid, Row, Segmented, Select, Table, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
@@ -32,7 +33,12 @@ import {
 } from '../api';
 import { CreateServiceDeskTicketModal } from '../components/CreateServiceDeskTicketModal';
 import FeedbackModal from '../components/FeedbackModal';
-import { buildServiceDeskTicketColumns } from '../components/ServiceDeskQueue.columns';
+import {
+  buildServiceDeskTicketColumns,
+  SORTABLE_COLUMNS,
+  type QueueSort,
+  type SortField,
+} from '../components/ServiceDeskQueue.columns';
 import styles from '../components/ServiceDeskTickets.module.css';
 import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
 import type { ServiceDeskTicket, ServiceDeskTicketQueryParams } from '../types';
@@ -62,6 +68,16 @@ const CREATED_PRESETS: { label: string; value: () => [Dayjs, Dayjs] }[] = [
   { label: 'Last 30 days', value: () => [dayjs().subtract(29, 'day').startOf('day'), dayjs().endOf('day')] },
   { label: 'This month', value: () => [dayjs().startOf('month'), dayjs().endOf('day')] },
 ];
+
+const SORT_FIELDS = new Set<string>(Object.values(SORTABLE_COLUMNS));
+
+/** The `sort` query value (`created_at` or `-created_at`), or undefined when it is not a sortable column. */
+function parseSort(value: string | null): QueueSort | undefined {
+  if (!value) return undefined;
+  const field = value.replace(/^-/, '');
+  if (!SORT_FIELDS.has(field)) return undefined;
+  return { field: field as SortField, order: value.startsWith('-') ? 'descend' : 'ascend' };
+}
 
 function positiveInteger(value: string | null) {
   const parsed = Number(value);
@@ -93,6 +109,8 @@ export default function ServiceDeskTickets() {
   // Created-date range as calendar days (YYYY-MM-DD) in the URL; sent as local start/end-of-day instants.
   const createdFrom = isoDay(params.get('from'));
   const createdTo = isoDay(params.get('to'));
+  // `sort=-created_at` style, as the API's `ordering`; none means the server default (priority, then oldest).
+  const sort = parseSort(params.get('sort'));
   const owner = params.get('owner');
   const ownershipScope: OwnershipScope =
     owner === 'unassigned' || owner === 'mine' || owner === 'requested_by_me' ? owner : 'all';
@@ -125,6 +143,7 @@ export default function ServiceDeskTickets() {
       category_id: categoryIdFilter,
       created_after: createdFrom ? dayjs(createdFrom).startOf('day').toISOString() : undefined,
       created_before: createdTo ? dayjs(createdTo).endOf('day').toISOString() : undefined,
+      ordering: sort ? `${sort.order === 'descend' ? '-' : ''}${sort.field}` : undefined,
     };
     if (ownershipScope === 'mine' && currentUserId) {
       params.assignee_id = currentUserId;
@@ -144,6 +163,7 @@ export default function ServiceDeskTickets() {
     categoryIdFilter,
     createdFrom,
     createdTo,
+    sort,
     ownershipScope,
     currentUserId,
   ]);
@@ -153,7 +173,7 @@ export default function ServiceDeskTickets() {
   const rows = data?.tickets ?? [];
   const total = data?.total ?? data?.count ?? 0;
   const stats = statsData?.data;
-  const columns = useMemo(() => buildServiceDeskTicketColumns(queueSearch, compact), [queueSearch, compact]);
+  const columns = useMemo(() => buildServiceDeskTicketColumns(queueSearch, compact, sort), [queueSearch, compact, sort]);
 
   const hasActiveFilters = Boolean(
     searchInput ||
@@ -175,9 +195,20 @@ export default function ServiceDeskTickets() {
     if (canManage) void refetchStats();
   };
 
-  const handleTableChange = (pagination: TablePaginationConfig) => {
+  const handleTableChange = (
+    pagination: TablePaginationConfig,
+    _filters: unknown,
+    sorter: SorterResult<ServiceDeskTicket> | SorterResult<ServiceDeskTicket>[],
+  ) => {
     const nextPage = pagination.current ?? 1;
     const nextPageSize = pagination.pageSize ?? 10;
+    const active = Array.isArray(sorter) ? sorter[0] : sorter;
+    const field = SORTABLE_COLUMNS[active?.columnKey as keyof typeof SORTABLE_COLUMNS] as SortField | undefined;
+    const nextSort = field && active?.order ? `${active.order === 'descend' ? '-' : ''}${field}` : undefined;
+    if (nextSort !== (params.get('sort') ?? undefined)) {
+      updateQueue({ sort: nextSort });
+      return;
+    }
     updateQueue({
       page: nextPageSize === pageSize && nextPage > 1 ? nextPage : undefined,
       page_size: nextPageSize === 10 ? undefined : nextPageSize,

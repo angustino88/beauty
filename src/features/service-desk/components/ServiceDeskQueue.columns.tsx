@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { Link } from 'react-router-dom';
 import type { ColumnsType } from 'antd/es/table';
+import type { SortOrder } from 'antd/es/table/interface';
 import { Tooltip } from 'antd';
 import type { ServiceDeskTicket, ServiceDeskUserRef } from '../types';
 import { getTicketStatusMeta, getTicketTypeMeta } from '../ticketPresentation';
@@ -26,7 +27,31 @@ const readUserObject = (value: unknown): ServiceDeskUserRef | string | null => {
   return value as ServiceDeskUserRef;
 };
 
-export function buildServiceDeskQueueColumns(queueSearch = '', compact = false): ColumnsType<ServiceDeskTicket> {
+/** Columns the queue can sort by, keyed by the API `ordering` field. */
+export const SORTABLE_COLUMNS = {
+  key: 'number',
+  priority: 'priority',
+  due_date: 'due_date',
+  created: 'created_at',
+  updated: 'last_activity_at',
+} as const;
+export type SortField = (typeof SORTABLE_COLUMNS)[keyof typeof SORTABLE_COLUMNS];
+export interface QueueSort {
+  field: SortField;
+  order: 'ascend' | 'descend';
+}
+
+export function buildServiceDeskQueueColumns(
+  queueSearch = '',
+  compact = false,
+  sort?: QueueSort,
+): ColumnsType<ServiceDeskTicket> {
+  // Sorting happens on the server; the column only shows and reports the order.
+  const sortable = (field: SortField) => ({
+    sorter: true,
+    sortDirections: ['ascend', 'descend'] as SortOrder[],
+    sortOrder: (sort?.field === field ? sort.order : null) as SortOrder,
+  });
   if (compact) {
     return [{
       title: 'Ticket',
@@ -57,6 +82,7 @@ export function buildServiceDeskQueueColumns(queueSearch = '', compact = false):
       title: 'Key',
       dataIndex: 'key',
       key: 'key',
+      ...sortable('number'),
       align: 'left',
       width: 130,
       render: (value: string, record) => {
@@ -131,6 +157,7 @@ export function buildServiceDeskQueueColumns(queueSearch = '', compact = false):
     {
       title: 'Priority',
       key: 'priority',
+      ...sortable('priority'),
       align: 'left',
       width: 130,
       render: (_, record) => <TicketPriorityBadge priority={record.priority} />,
@@ -170,6 +197,7 @@ export function buildServiceDeskQueueColumns(queueSearch = '', compact = false):
     {
       title: 'Due Date',
       key: 'due_date',
+      ...sortable('due_date'),
       align: 'left',
       width: 135,
       render: (_, record) => {
@@ -207,6 +235,7 @@ export function buildServiceDeskQueueColumns(queueSearch = '', compact = false):
     {
       title: 'Created',
       key: 'created',
+      ...sortable('created_at'),
       align: 'left',
       width: 140,
       render: (_, record) => {
@@ -222,6 +251,7 @@ export function buildServiceDeskQueueColumns(queueSearch = '', compact = false):
     {
       title: 'Updated',
       key: 'updated',
+      ...sortable('last_activity_at'),
       align: 'left',
       width: 140,
       render: (_, record) => {
