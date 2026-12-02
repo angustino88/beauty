@@ -32,6 +32,7 @@ import { RevisePricesModal } from './RevisePricesModal';
 import { ReasonModal } from './ReasonModal';
 import { PurchaseObjectHeader } from './PurchaseObjectHeader';
 import { FIELD, referenceLabel } from '../labels';
+import { RefId } from './RefId';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadPurchaseDocumentModal } from './PurchaseDocumentsPanel';
 import type { PurchaseDocumentType } from '../types';
@@ -456,13 +457,13 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.details}>
             <dl className={detailStyles.detailGroup}>
               <h4>References</h4>
-              <div><dt>{FIELD.requestNo}</dt><dd><Typography.Text copyable={{ text: requestNumber }}>{requestNumber}</Typography.Text></dd></div>
+              <div><dt>{FIELD.requestNo}</dt><dd><RefId value={requestNumber} copyable /></dd></div>
               {isCompanyChannel && (
-                <div><dt>{FIELD.companyPrNo}</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number || 'Not recorded'}</dd></div>
+                <div><dt>{FIELD.companyPrNo}</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number ? <RefId value={order.company_request_number} copyable /> : 'Not recorded'}</dd></div>
               )}
               <div>
                 <dt>{referenceLabel(isCompanyChannel)}</dt>
-                <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number || (isCompanyChannel ? 'Not reported yet' : 'Not recorded')}</dd>
+                <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number ? <RefId value={order.purchase_order_number} copyable /> : isCompanyChannel ? 'Not reported yet' : 'Not recorded'}</dd>
               </div>
               <div>
                 <dt>{order.counterparty_label ?? 'Vendor'}</dt>

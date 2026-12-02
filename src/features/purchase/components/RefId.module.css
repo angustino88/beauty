@@ -1,0 +1,13 @@
+.refId {
+  font-variant-numeric: normal;
+  font-feature-settings: 'tnum' 0, 'case' 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.refId :global(.ant-typography-copy) { margin-inline-start: 6px; color: var(--lm-text-tertiary); opacity: 0; transition: opacity .15s; }
+.refId:hover :global(.ant-typography-copy), .refId :global(.ant-typography-copy):focus-visible { opacity: 1; }
+.labeled { display: inline-flex; align-items: baseline; gap: 6px; }
+.label { color: var(--lm-text-tertiary); font-size: 11px; font-weight: 500; }

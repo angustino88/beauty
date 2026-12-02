@@ -64,7 +64,7 @@
 .detailGroup > div { display: grid; grid-template-columns: minmax(110px, 40%) minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--lm-border-subtle); }
 .detailGroup > div:last-child { border-bottom: 0; }
 .detailGroup dt { color: var(--lm-text-tertiary); font-size: 13px; }
-.detailGroup dd { margin: 0; color: var(--lm-text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.detailGroup dd { margin: 0; color: var(--lm-text); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .detailGroup dd.unset { color: var(--lm-text-disabled); font-weight: 400; }
 .detailNotes { padding: 16px 24px 20px; border-top: 1px solid var(--lm-border-subtle); }
 .detailNotes p { margin: 0; color: var(--lm-text-secondary); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }

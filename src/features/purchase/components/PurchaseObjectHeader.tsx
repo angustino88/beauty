@@ -20,6 +20,7 @@ import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseDocument, IPurchaseItem, PurchaseDocumentType } from '../types';
 import styles from './PurchaseObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
+import { RefId } from './RefId';
 
 export interface PurchaseHeaderActions {
   onCommit?: () => void;
@@ -151,14 +152,24 @@ export const PurchaseObjectHeader: React.FC<{
             </h2>
             <StatusBadge tone={purchaseStatusTone(order.status)} label={order.status_label || purchaseStatusLabel(order.status)} />
           </div>
-          <div className={styles.meta}>
-            <span>{FIELD.requestDate}: {fmtDate(order.purchase_date)}</span>
-            {order.purchase_order_number ? (
-              <span>{referenceLabel(isCompany)}: {order.purchase_order_number}</span>
-            ) : order.company_request_number && isCompany ? (
-              <span>{FIELD.companyPrNo}: {order.company_request_number}</span>
-            ) : null}
-          </div>
+          <dl className={styles.attrs}>
+            <div>
+              <dt>{FIELD.requestDate}</dt>
+              <dd>{fmtDate(order.purchase_date)}</dd>
+            </div>
+            {isCompany && order.company_request_number && (
+              <div>
+                <dt>{FIELD.companyPrNo}</dt>
+                <dd><RefId value={order.company_request_number} copyable /></dd>
+              </div>
+            )}
+            {order.purchase_order_number && (
+              <div>
+                <dt>{referenceLabel(isCompany)}</dt>
+                <dd><RefId value={order.purchase_order_number} copyable /></dd>
+              </div>
+            )}
+          </dl>
         </div>
         <div className={styles.actions}>
           <Tooltip title="Printable request form (PDF)">

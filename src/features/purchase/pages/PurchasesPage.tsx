@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import React, { useMemo, useState } from 'react';
 import {
   Table,
@@ -35,7 +36,14 @@ import { AddPurchaseTransactionModal } from '../components/AddPurchaseTransactio
 import { AddPurchaseItemModal } from '../components/AddPurchaseItemModal';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { FIELD, referenceLabel } from '../labels';
+import { FIELD } from '../labels';
+import { RefId, RefLabeled } from '../components/RefId';
+
+/** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
+const estimatedAmount = (purchase: IPurchase): number => {
+  const total = Number(purchase.total_amount) || 0;
+  return total > 0 ? total : Number(purchase.lines_total) || 0;
+};
 import { purchaseStatusLabel, purchaseStatusTone } from '@/shared/status/statusTone';
 
 const EMPTY_PURCHASES: IPurchase[] = [];
@@ -63,10 +71,10 @@ export const PurchasesPage: React.FC = () => {
 
   const kpis = useMemo(() => {
     const totals = rawPurchases.reduce<Record<string, number>>((acc, p) => {
-      acc[p.currency] = (acc[p.currency] ?? 0) + (Number(p.total_amount) || 0);
+      acc[p.currency] = (acc[p.currency] ?? 0) + estimatedAmount(p);
       return acc;
     }, {});
-    const suppliers = new Set(rawPurchases.map((p) => p.supplier.trim())).size;
+    const suppliers = new Set(rawPurchases.map((p) => p.supplier.trim()).filter(Boolean)).size;
     const totalItems = rawPurchases.reduce((acc, p) => acc + (p.item_count || 0), 0);
     const draftCount = rawPurchases.filter((p) => (p.status || '').toLowerCase() === 'draft').length;
     return { totals, suppliers, totalItems, draftCount };
@@ -99,9 +107,15 @@ export const PurchasesPage: React.FC = () => {
       key: 'purchase_order_number',
       render: (val: string, record: IPurchase) => (
         <div>
-          <div className={styles.rowTitle}>LM-PR-{String(record.id).padStart(5, '0')}</div>
+          <div className={styles.rowTitle}><RefId value={`LM-PR-${String(record.id).padStart(5, '0')}`} /></div>
           <div className={styles.rowMeta}>
-            {val ? `${referenceLabel((record.channel?.value ?? 'company_procurement') === 'company_procurement')}: ${val}` : record.company_request_number ? `${FIELD.companyPrNo}: ${record.company_request_number}` : 'No reference yet'}
+            {val ? (
+              <RefLabeled label={(record.channel?.value ?? 'company_procurement') === 'company_procurement' ? 'Company PO' : 'Agreement'} value={val} />
+            ) : record.company_request_number ? (
+              <RefLabeled label="Company PR" value={record.company_request_number} />
+            ) : (
+              'No reference yet'
+            )}
           </div>
         </div>
       ),
@@ -116,18 +130,20 @@ export const PurchasesPage: React.FC = () => {
       title: FIELD.requestDate,
       dataIndex: 'purchase_date',
       key: 'purchase_date',
-      width: 120,
+      width: 130,
+      render: (value: string) => (value ? dayjs(value).format('DD MMM YYYY') : '—'),
     },
     {
       title: FIELD.estimatedAmount,
       dataIndex: 'total_amount',
       key: 'total_amount',
       align: 'right',
-      render: (val: string, record: IPurchase) => (
-        Number(val) > 0
-          ? <span className={styles.amount}>{formatMoney(Number(val), record.currency)}</span>
-          : <span className={styles.rowMeta}>To be quoted</span>
-      ),
+      render: (_val: string, record: IPurchase) => {
+        const amount = estimatedAmount(record);
+        return amount > 0
+          ? <span className={styles.amount}>{formatMoney(amount, record.currency)}</span>
+          : <span className={styles.rowMeta}>To be quoted</span>;
+      },
     },
     {
       title: 'Items',
@@ -135,7 +151,7 @@ export const PurchasesPage: React.FC = () => {
       key: 'item_count',
       align: 'center',
       width: 90,
-      render: (count: number) => <span className={styles.mutedTag}>{count} items</span>,
+      render: (count: number) => <span className={styles.mutedTag}>{count} {count === 1 ? 'item' : 'items'}</span>,
     },
     {
       title: 'Status',
