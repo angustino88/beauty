@@ -9,7 +9,7 @@ export interface WorkbookUpload {
 }
 
 const BASE = '/api/labs/workbook-imports';
-// An applied import creates or updates rooms, stations, benches and equipment: refresh every list that shows them.
+// Refresh the resources and assignments shown in the workbook after a successful apply.
 const CHANGED_TAGS = [
   { type: 'Room' as const, id: 'LIST' },
   { type: 'Station' as const, id: 'LIST' },
@@ -19,6 +19,7 @@ const CHANGED_TAGS = [
   'Station' as const,
   'Bench' as const,
   'Equipment' as const,
+  'License' as const,
   'ResourceMapping' as const,
   'Downtime' as const,
 ];
