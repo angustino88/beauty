@@ -93,7 +93,7 @@ function PriorityLevelIcon({ level }: { level: TicketPriorityLevel }): ReactNode
   );
 }
 
-function TicketTypeIcon({ typeKey }: { typeKey: string }): ReactNode {
+export function TicketTypeIcon({ typeKey }: { typeKey: string }): ReactNode {
   switch (typeKey) {
     case 'incident':
       return (
@@ -252,6 +252,18 @@ export function TicketTypeBadge({ ticketType }: { ticketType: unknown }) {
         <TicketTypeIcon typeKey={meta.key} />
       </span>
       <span>{meta.label}</span>
+    </span>
+  );
+}
+
+export function TicketTypeOptionLabel({ ticketType, label }: { ticketType: string; label?: string }) {
+  const meta = getTicketTypeMeta(ticketType);
+  return (
+    <span className={`${styles.typeOptionLabel} ${TONE_CLASS[meta.tone]}`}>
+      <span className={styles.typeIcon} aria-hidden="true">
+        <TicketTypeIcon typeKey={meta.key} />
+      </span>
+      <span className={styles.typeOptionText}>{label ?? meta.label}</span>
     </span>
   );
 }

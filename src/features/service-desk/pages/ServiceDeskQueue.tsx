@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
-import { Button, Card, Col, DatePicker, Grid, Row, Segmented, Select, Table, Typography } from 'antd';
+import { Button, Card, DatePicker, Grid, Segmented, Select, Table, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
@@ -12,9 +12,9 @@ import {
   InboxOutlined,
   MessageOutlined,
   PlusOutlined,
+  ReloadOutlined,
   StarOutlined,
   TeamOutlined,
-  UndoOutlined,
   UserSwitchOutlined,
 } from '@ant-design/icons';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -39,12 +39,17 @@ import {
   type QueueSort,
   type SortField,
 } from '../components/ServiceDeskQueue.columns';
+import { TicketTypeOptionLabel } from '../components/TicketBadges';
 import styles from '../components/ServiceDeskTickets.module.css';
+import {
+  buildQueueQueryParams,
+  countActiveQueueFilters,
+  parseQueueFilters,
+  type OwnershipScope,
+} from '../queueFilters';
 import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
-import type { ServiceDeskTicket, ServiceDeskTicketQueryParams } from '../types';
+import type { ServiceDeskTicket } from '../types';
 import { exportServiceDeskQueueExcel } from '../utils/export';
-
-type OwnershipScope = 'all' | 'mine' | 'unassigned' | 'requested_by_me';
 
 const lifecycleOptions = [
   { label: 'All tickets', value: 'all' },
@@ -53,13 +58,6 @@ const lifecycleOptions = [
   { label: 'Waiting', value: 'waiting' },
   { label: 'Resolved & Closed', value: 'done' },
 ];
-
-const validTicketTypes = new Set<string>(TICKET_TYPE_OPTIONS.map((option) => option.value));
-
-/** A `YYYY-MM-DD` query value, or undefined when missing or not a real date. */
-function isoDay(value: string | null): string | undefined {
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && dayjs(value).isValid() ? value : undefined;
-}
 
 // Functions, so the ranges are computed when picked rather than when the page loaded.
 const CREATED_PRESETS: { label: string; value: () => [Dayjs, Dayjs] }[] = [
@@ -79,11 +77,6 @@ function parseSort(value: string | null): QueueSort | undefined {
   return { field: field as SortField, order: value.startsWith('-') ? 'descend' : 'ascend' };
 }
 
-function positiveInteger(value: string | null) {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
-}
-
 export default function ServiceDeskTickets() {
   const navigate = useNavigate();
   const compact = !Grid.useBreakpoint().md;
@@ -96,29 +89,30 @@ export default function ServiceDeskTickets() {
   const [exportLoading, setExportLoading] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
-  const page = positiveInteger(params.get('page')) ?? 1;
-  const size = Number(params.get('page_size'));
-  const pageSize = [5, 10, 25, 50].includes(size) ? size : 10;
-  const searchInput = params.get('q') ?? '';
-  const state = params.get('state');
-  const systemStateFilter = state && ['open', 'active', 'waiting', 'done'].includes(state) ? state : undefined;
-  const rawType = params.get('type');
-  const ticketTypeFilter = rawType && validTicketTypes.has(rawType) ? rawType : undefined;
-  const priorityIdFilter = positiveInteger(params.get('priority'));
-  const categoryIdFilter = positiveInteger(params.get('category'));
-  // Created-date range as calendar days (YYYY-MM-DD) in the URL; sent as local start/end-of-day instants.
-  const createdFrom = isoDay(params.get('from'));
-  const createdTo = isoDay(params.get('to'));
+
+  const parsedFilters = useMemo(() => parseQueueFilters(params), [params]);
+  const {
+    page,
+    pageSize,
+    searchInput,
+    systemStateFilter,
+    ticketTypeFilter,
+    priorityIdFilter,
+    categoryIdFilter,
+    createdFrom,
+    createdTo,
+    overdueOnly,
+    ownershipScope,
+  } = parsedFilters;
   // `sort=-created_at` style, as the API's `ordering`; none means the server default (priority, then oldest).
   const sort = parseSort(params.get('sort'));
-  const overdueOnly = params.get('overdue') === '1';
-  const owner = params.get('owner');
-  const ownershipScope: OwnershipScope =
-    owner === 'unassigned' || owner === 'mine' || owner === 'requested_by_me' ? owner : 'all';
 
   function updateQueue(changes: Record<string, string | number | undefined>) {
     const next = new URLSearchParams(params);
     next.delete('page');
+    if ('type' in changes) {
+      next.delete('request_type');
+    }
     for (const [key, value] of Object.entries(changes)) {
       if (value === undefined || value === '') next.delete(key);
       else next.set(key, String(value));
@@ -133,43 +127,11 @@ export default function ServiceDeskTickets() {
     { skip: !canManage },
   );
 
-  const queryParams = useMemo<ServiceDeskTicketQueryParams>(() => {
-    const params: ServiceDeskTicketQueryParams = {
-      page,
-      page_size: pageSize,
-      search: searchInput || undefined,
-      system_state: systemStateFilter,
-      ticket_type: ticketTypeFilter,
-      priority_id: priorityIdFilter,
-      category_id: categoryIdFilter,
-      created_after: createdFrom ? dayjs(createdFrom).startOf('day').toISOString() : undefined,
-      created_before: createdTo ? dayjs(createdTo).endOf('day').toISOString() : undefined,
-      ordering: sort ? `${sort.order === 'descend' ? '-' : ''}${sort.field}` : undefined,
-      overdue: overdueOnly || undefined,
-    };
-    if (ownershipScope === 'mine' && currentUserId) {
-      params.assignee_id = currentUserId;
-    } else if (ownershipScope === 'unassigned') {
-      params.unassigned = true;
-    } else if (ownershipScope === 'requested_by_me' && currentUserId) {
-      params.requester_id = currentUserId;
-    }
-    return params;
-  }, [
-    page,
-    pageSize,
-    searchInput,
-    systemStateFilter,
-    ticketTypeFilter,
-    priorityIdFilter,
-    categoryIdFilter,
-    createdFrom,
-    createdTo,
-    sort,
-    overdueOnly,
-    ownershipScope,
-    currentUserId,
-  ]);
+  const ordering = sort ? `${sort.order === 'descend' ? '-' : ''}${sort.field}` : undefined;
+  const queryParams = useMemo(
+    () => buildQueueQueryParams(parsedFilters, { ordering, currentUserId }),
+    [parsedFilters, ordering, currentUserId],
+  );
 
   const { data, isError, isFetching, refetch } = useGetServiceDeskTicketsQuery(queryParams);
 
@@ -178,20 +140,21 @@ export default function ServiceDeskTickets() {
   const stats = statsData?.data;
   const columns = useMemo(() => buildServiceDeskTicketColumns(queueSearch, compact, sort), [queueSearch, compact, sort]);
 
-  const hasActiveFilters = Boolean(
-    searchInput ||
-      systemStateFilter ||
-      ticketTypeFilter ||
-      priorityIdFilter !== undefined ||
-      categoryIdFilter !== undefined ||
-      createdFrom ||
-      createdTo ||
-      overdueOnly ||
-      ownershipScope !== 'all',
-  );
+  const activeFilterCount = useMemo(() => countActiveQueueFilters(parsedFilters), [parsedFilters]);
+  const hasActiveFilters = activeFilterCount > 0;
 
   const clearFilters = () => {
-    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, from: undefined, to: undefined, overdue: undefined, owner: undefined });
+    updateQueue({
+      q: undefined,
+      state: undefined,
+      type: undefined,
+      priority: undefined,
+      category: undefined,
+      from: undefined,
+      to: undefined,
+      overdue: undefined,
+      owner: undefined,
+    });
   };
 
   const handleRefresh = () => {
@@ -252,6 +215,16 @@ export default function ServiceDeskTickets() {
     }
   };
 
+  const requestTypeOptions = useMemo(
+    () =>
+      TICKET_TYPE_OPTIONS.map((opt) => ({
+        value: opt.value,
+        searchLabel: `${opt.label} ${opt.description}`,
+        label: <TicketTypeOptionLabel ticketType={opt.value} label={opt.label} />,
+      })),
+    [],
+  );
+
   const priorityOptions = useMemo(
     () => (prioritiesData?.data ?? []).map((p) => ({ value: p.id, label: p.name })),
     [prioritiesData],
@@ -262,11 +235,41 @@ export default function ServiceDeskTickets() {
     [categoriesData],
   );
 
+  const isUnassignedActive = ownershipScope === 'unassigned';
+  const isMineActive = ownershipScope === 'mine';
+
   return (
     <div className={tableStyles.registerPage}>
       <PageHeader
         title="Service Desk"
-        controls={<Button icon={<ClockCircleOutlined />} onClick={() => navigate('/service-desk/work-logs')}>Work logs</Button>}
+        controls={
+          <div className={styles.headerControls}>
+            <TooltipButton
+              responsive
+              tooltip="Open service desk work logs"
+              icon={<ClockCircleOutlined />}
+              onClick={() => navigate('/service-desk/work-logs')}
+            >
+              Work logs
+            </TooltipButton>
+            <TooltipButton
+              responsive
+              tooltip="Share feedback, report a bug, or request a feature"
+              icon={<MessageOutlined />}
+              onClick={() => setIsFeedbackModalOpen(true)}
+            >
+              Feedback
+            </TooltipButton>
+            <TooltipButton
+              tooltip="Open a service desk ticket"
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              New ticket
+            </TooltipButton>
+          </div>
+        }
       />
 
       {canManage && stats && (
@@ -279,26 +282,51 @@ export default function ServiceDeskTickets() {
             </div>
             <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><InboxOutlined /></span>
           </div>
-          <div className={styles.statCard}>
+
+          <button
+            type="button"
+            className={`${styles.statCard} ${styles.statCardWarning}`}
+            aria-pressed={isUnassignedActive}
+            title={isUnassignedActive ? 'Show all ownership' : 'Filter to unassigned tickets'}
+            onClick={() => updateQueue({ owner: isUnassignedActive ? undefined : 'unassigned' })}
+          >
             <div className={styles.statCopy}>
               <span className={styles.statLabel}>Unassigned</span>
               <span className={styles.statValue}>{stats.unassigned}</span>
               <span className={styles.statSubtext}>Unresolved tickets without an owner</span>
             </div>
             <span className={`${styles.statIconBox} ${styles.toneWarning}`} aria-hidden="true"><UserSwitchOutlined /></span>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statCopy}>
-              <span className={styles.statLabel}>Assigned to me</span>
-              <span className={styles.statValue}>{stats.mine_open}</span>
-              <span className={styles.statSubtext}>My unresolved tickets</span>
+          </button>
+
+          {currentUserId ? (
+            <button
+              type="button"
+              className={`${styles.statCard} ${styles.statCardInfo}`}
+              aria-pressed={isMineActive}
+              title={isMineActive ? 'Show all ownership' : 'Filter to tickets assigned to me'}
+              onClick={() => updateQueue({ owner: isMineActive ? undefined : 'mine' })}
+            >
+              <div className={styles.statCopy}>
+                <span className={styles.statLabel}>Assigned to me</span>
+                <span className={styles.statValue}>{stats.mine_open}</span>
+                <span className={styles.statSubtext}>My unresolved tickets</span>
+              </div>
+              <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
+            </button>
+          ) : (
+            <div className={styles.statCard}>
+              <div className={styles.statCopy}>
+                <span className={styles.statLabel}>Assigned to me</span>
+                <span className={styles.statValue}>{stats.mine_open}</span>
+                <span className={styles.statSubtext}>My unresolved tickets</span>
+              </div>
+              <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
             </div>
-            <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
-          </div>
+          )}
 
           <button
             type="button"
-            className={styles.statCard}
+            className={`${styles.statCard} ${styles.statCardDanger}`}
             aria-pressed={overdueOnly}
             title={overdueOnly ? 'Show all tickets' : 'Show only overdue tickets'}
             onClick={() => updateQueue({ overdue: overdueOnly ? undefined : 1 })}
@@ -365,106 +393,36 @@ export default function ServiceDeskTickets() {
           )}
         </div>
 
-        <Row className={tableStyles.toolbar}>
-          <Col flex="auto">
-            <div className={styles.filterRow}>
-              <FullTextSearch
-                className={tableStyles.search}
-                value={searchInput}
-                onSearch={(value) => updateQueue({ q: value.trim() })}
-                placeholder="Search tickets by key, subject, description…"
-              />
-              <Select<OwnershipScope>
-                aria-label="Filter by ownership"
-                value={ownershipScope}
-                onChange={(val) => {
-                  updateQueue({ owner: val === 'all' ? undefined : val });
-                }}
-                style={{ width: 165 }}
-                options={[
-                  { value: 'all', label: 'All ownership' },
-                  ...(currentUserId
-                    ? [
-                        { value: 'mine' as const, label: 'Assigned to me' },
-                        { value: 'requested_by_me' as const, label: 'Requested by me' },
-                      ]
-                    : []),
-                  { value: 'unassigned', label: 'Unassigned only' },
-                ]}
-              />
-              <Select<string>
-                aria-label="Filter by type"
-                placeholder="All types"
-                allowClear
-                value={ticketTypeFilter}
-                onChange={(val) => {
-                  updateQueue({ type: val });
-                }}
-                style={{ width: 155 }}
-                options={TICKET_TYPE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-              />
-              <Select<number>
-                aria-label="Filter by priority"
-                placeholder="All priorities"
-                allowClear
-                value={priorityIdFilter}
-                onChange={(val) => {
-                  updateQueue({ priority: val });
-                }}
-                style={{ width: 145 }}
-                options={priorityOptions}
-              />
-              <Select<number>
-                aria-label="Filter by category"
-                placeholder="All categories"
-                allowClear
-                value={categoryIdFilter}
-                onChange={(val) => {
-                  updateQueue({ category: val });
-                }}
-                style={{ width: 160 }}
-                options={categoryOptions}
-              />
-              <DatePicker.RangePicker
-                aria-label="Filter by created date"
-                format="DD MMM YYYY"
-                placeholder={['Created from', 'Created to']}
-                allowEmpty={[true, true]}
-                value={createdFrom || createdTo ? [createdFrom ? dayjs(createdFrom) : null, createdTo ? dayjs(createdTo) : null] : null}
-                disabledDate={(day) => day.isAfter(dayjs(), 'day')}
-                presets={CREATED_PRESETS}
-                onChange={(range) => {
-                  updateQueue({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') });
-                }}
-                style={{ width: 250 }}
-              />
-              <Button
-                icon={<AlertOutlined />}
-                danger={overdueOnly}
-                type={overdueOnly ? 'primary' : 'default'}
-                aria-pressed={overdueOnly}
-                title="Unfinished tickets past their SLA resolution time or due date"
-                onClick={() => updateQueue({ overdue: overdueOnly ? undefined : 1 })}
-              >
-                Overdue
-              </Button>
-              {hasActiveFilters && (
-                <Button
-                  size="small"
-                  icon={<ClearOutlined />}
-                  onClick={clearFilters}
-                  style={{ height: 30 }}
-                >
-                  Reset
-                </Button>
+        <div className={styles.queueCommandBar}>
+          <div className={styles.queueSearchGroup}>
+            <FullTextSearch
+              className={`${tableStyles.search} ${styles.queueSearch}`}
+              value={searchInput}
+              onSearch={(value) => updateQueue({ q: value.trim() })}
+              placeholder="Search tickets by key, subject, description…"
+            />
+            <Button
+              className={`${styles.overdueBtn} ${overdueOnly ? styles.overdueBtnActive : ''}`}
+              icon={<AlertOutlined />}
+              danger={overdueOnly}
+              type={overdueOnly ? 'primary' : 'default'}
+              aria-pressed={overdueOnly}
+              title="Unfinished tickets past their SLA resolution time or due date"
+              onClick={() => updateQueue({ overdue: overdueOnly ? undefined : 1 })}
+            >
+              <span>Overdue</span>
+              {canManage && stats && stats.overdue > 0 && (
+                <span className={styles.overdueCountBadge}>{stats.overdue}</span>
               )}
-            </div>
-          </Col>
-          <Col flex="none" className={tableStyles.actions}>
+            </Button>
+          </div>
+
+          <div className={styles.queueUtilityActions}>
             <TooltipButton
               responsive
               tooltip="Reload tickets"
-              icon={<UndoOutlined />}
+              icon={<ReloadOutlined />}
+              loading={isFetching}
               onClick={handleRefresh}
             >
               Refresh
@@ -480,24 +438,124 @@ export default function ServiceDeskTickets() {
             >
               Export
             </TooltipButton>
-            <TooltipButton
-              responsive
-              tooltip="Share feedback, report a bug, or request a feature"
-              icon={<MessageOutlined />}
-              onClick={() => setIsFeedbackModalOpen(true)}
+          </div>
+        </div>
+
+        <div className={styles.queueFilterBar} role="search" aria-label="Filter service desk tickets">
+          <div className={styles.queueFilterGrid}>
+            <div className={styles.filterField}>
+              <label htmlFor="queue-filter-request-type" className={styles.filterFieldLabel}>
+                Request type
+              </label>
+              <Select<string>
+                id="queue-filter-request-type"
+                aria-label="Filter by request type"
+                placeholder="All request types"
+                allowClear
+                showSearch={{ optionFilterProp: 'searchLabel' }}
+                value={ticketTypeFilter}
+                onChange={(val) => {
+                  updateQueue({ type: val });
+                }}
+                className={`${styles.filterFieldControl} ${ticketTypeFilter ? styles.filterFieldActive : ''}`}
+                options={requestTypeOptions}
+              />
+            </div>
+
+            <div className={styles.filterField}>
+              <label htmlFor="queue-filter-ownership" className={styles.filterFieldLabel}>
+                Ownership
+              </label>
+              <Select<OwnershipScope>
+                id="queue-filter-ownership"
+                aria-label="Filter by ownership"
+                value={ownershipScope}
+                onChange={(val) => {
+                  updateQueue({ owner: val === 'all' ? undefined : val });
+                }}
+                className={`${styles.filterFieldControl} ${ownershipScope !== 'all' ? styles.filterFieldActive : ''}`}
+                options={[
+                  { value: 'all', label: 'All ownership' },
+                  ...(currentUserId
+                    ? [
+                        { value: 'mine' as const, label: 'Assigned to me' },
+                        { value: 'requested_by_me' as const, label: 'Requested by me' },
+                      ]
+                    : []),
+                  { value: 'unassigned', label: 'Unassigned only' },
+                ]}
+              />
+            </div>
+
+            <div className={styles.filterField}>
+              <label htmlFor="queue-filter-priority" className={styles.filterFieldLabel}>
+                Priority
+              </label>
+              <Select<number>
+                id="queue-filter-priority"
+                aria-label="Filter by priority"
+                placeholder="All priorities"
+                allowClear
+                showSearch={{ optionFilterProp: 'label' }}
+                value={priorityIdFilter}
+                onChange={(val) => {
+                  updateQueue({ priority: val });
+                }}
+                className={`${styles.filterFieldControl} ${priorityIdFilter !== undefined ? styles.filterFieldActive : ''}`}
+                options={priorityOptions}
+              />
+            </div>
+
+            <div className={styles.filterField}>
+              <label htmlFor="queue-filter-category" className={styles.filterFieldLabel}>
+                Category
+              </label>
+              <Select<number>
+                id="queue-filter-category"
+                aria-label="Filter by category"
+                placeholder="All categories"
+                allowClear
+                showSearch={{ optionFilterProp: 'label' }}
+                value={categoryIdFilter}
+                onChange={(val) => {
+                  updateQueue({ category: val });
+                }}
+                className={`${styles.filterFieldControl} ${categoryIdFilter !== undefined ? styles.filterFieldActive : ''}`}
+                options={categoryOptions}
+              />
+            </div>
+
+            <div className={`${styles.filterField} ${styles.filterFieldDate}`}>
+              <label htmlFor="queue-filter-created" className={styles.filterFieldLabel}>
+                Created date
+              </label>
+              <DatePicker.RangePicker
+                id="queue-filter-created"
+                aria-label="Filter by created date"
+                format="DD MMM YYYY"
+                placeholder={['Start date', 'End date']}
+                allowEmpty={[true, true]}
+                value={createdFrom || createdTo ? [createdFrom ? dayjs(createdFrom) : null, createdTo ? dayjs(createdTo) : null] : null}
+                disabledDate={(day) => day.isAfter(dayjs(), 'day')}
+                presets={CREATED_PRESETS}
+                onChange={(range) => {
+                  updateQueue({ from: range?.[0]?.format('YYYY-MM-DD'), to: range?.[1]?.format('YYYY-MM-DD') });
+                }}
+                className={`${styles.filterFieldControl} ${createdFrom || createdTo ? styles.filterFieldActive : ''}`}
+              />
+            </div>
+          </div>
+
+          {hasActiveFilters && (
+            <Button
+              className={styles.filterResetBtn}
+              icon={<ClearOutlined />}
+              onClick={clearFilters}
             >
-              Feedback
-            </TooltipButton>
-            <TooltipButton
-              tooltip="Open a service desk ticket"
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setIsCreateModalOpen(true)}
-            >
-              New ticket
-            </TooltipButton>
-          </Col>
-        </Row>
+              Reset ({activeFilterCount})
+            </Button>
+          )}
+        </div>
 
         {isError && <InlineAlert variant="error" title="Unable to load the service desk queue" onRetry={() => void refetch()} />}
         {(!isError || rows.length > 0) && <Table<ServiceDeskTicket>

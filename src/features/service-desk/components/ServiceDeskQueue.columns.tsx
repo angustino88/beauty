@@ -5,11 +5,12 @@ import type { ColumnsType } from 'antd/es/table';
 import type { SortOrder } from 'antd/es/table/interface';
 import { Tooltip } from 'antd';
 import type { ServiceDeskTicket, ServiceDeskUserRef } from '../types';
-import { getTicketStatusMeta, getTicketTypeMeta } from '../ticketPresentation';
+import { getTicketStatusMeta } from '../ticketPresentation';
 import {
   TicketPriorityBadge,
   TicketSlaBadge,
   TicketStatusBadge,
+  TicketTypeBadge,
   TicketUserChip,
 } from './TicketBadges';
 import styles from './ServiceDeskTickets.module.css';
@@ -69,6 +70,7 @@ export function buildServiceDeskQueueColumns(
           <div className={styles.subjectMeta}>
             <TicketStatusBadge status={ticket.status} />
             <TicketPriorityBadge priority={ticket.priority} />
+            {ticket.ticket_type && <TicketTypeBadge ticketType={ticket.ticket_type} />}
             <TicketSlaBadge sla={ticket.sla} status={ticket.status} />
           </div>
           <TicketUserChip user={readUserObject(ticket.assignee)} emptyLabel="Unassigned" />
@@ -107,7 +109,6 @@ export function buildServiceDeskQueueColumns(
       render: (_, record) => {
         const ticketKey = record.key;
         const subjectText = record.subject || 'Untitled ticket';
-        const typeMeta = record.ticket_type ? getTicketTypeMeta(record.ticket_type) : null;
         const labels = record.labels ?? [];
 
         return (
@@ -124,7 +125,7 @@ export function buildServiceDeskQueueColumns(
               <span className={styles.subjectLink}>{subjectText}</span>
             )}
             <div className={styles.subjectMeta}>
-              {typeMeta && <span>{typeMeta.label}</span>}
+              {record.ticket_type && <TicketTypeBadge ticketType={record.ticket_type} />}
               {record.team?.name && <span>· Team: {record.team.name}</span>}
               <TicketSlaBadge sla={record.sla} status={record.status} />
               {labels.slice(0, 3).map((label) => (
