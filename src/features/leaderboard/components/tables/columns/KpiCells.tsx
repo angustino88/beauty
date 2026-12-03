@@ -1,5 +1,6 @@
 import { Avatar } from 'antd';
 import { getAvatarUrl } from '@/shared/utils/avatar';
+import { initials } from '../../../formatters';
 import styles from './KpiCells.module.css';
 
 /** A single right-aligned figure. */
@@ -18,10 +19,6 @@ export function ScoreValue({ score }: { score: number | null }) {
 export function RankBadge({ rank }: { rank: number }) {
   const top = rank >= 1 && rank <= 3 ? styles[`rank${rank}`] : '';
   return <span className={`${styles.rank} ${top}`}>{rank}</span>;
-}
-
-function initials(name: string): string {
-  return name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 }
 
 export function MemberCell({ name, username, avatar }: { name: string; username: string; avatar: string | null }) {

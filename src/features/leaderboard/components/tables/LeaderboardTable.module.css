@@ -60,18 +60,18 @@
 }
 
 .table :global(.ant-table-tbody > tr:hover > td) {
-  background: #faf5fd !important;
+  background: var(--lm-surface-subtle) !important;
 }
 
 .table :global(.ant-table-column-sorter-up.active),
 .table :global(.ant-table-column-sorter-down.active) {
-  color: #7b1fa2 !important;
+  color: var(--lm-primary-fg) !important;
 }
 
 .currentRow > td {
-  background: #f6eefb !important;
+  background: var(--lm-primary-bg) !important;
 }
 
 .currentRow > td:first-child {
-  box-shadow: inset 3px 0 0 #7b1fa2;
+  box-shadow: inset 3px 0 0 var(--lm-primary);
 }

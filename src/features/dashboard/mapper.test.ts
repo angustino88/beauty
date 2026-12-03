@@ -69,18 +69,15 @@ test('mapDashboardBench maps backend bench data correctly with compatibility fie
 
   assert.equal(result.id, 42);
   assert.equal(result.name, 'Bench Alpha');
-  assert.equal(result.lab_name, 'Bench Alpha');
   assert.equal(result.sku, 'BNCH-0042');
   assert.equal(result.is_favorite, true);
-  assert.equal(result.location_name, 'Room 302 - Station A');
+  assert.equal(result.location?.room_name, 'Room 302');
+  assert.equal(result.location?.station_name, 'Station A');
   assert.equal(result.bench_group?.name, 'Powertrain Lab');
-  assert.equal(result.lab_group?.lab_group_name, 'Powertrain Lab');
   assert.equal(result.computing?.activity_status, 'active');
-  assert.equal(result.computer?.status, 'active');
-  assert.equal(result.computer?.computer_name, 'RigPC-01');
-  assert.equal(result.remote_user?.username, 'jdoe');
+  assert.equal(result.computing?.name, 'RigPC-01');
+  assert.equal(result.computing?.remote_user, 'jdoe');
   assert.equal(result.samples[0].name, 'Sample ECU');
-  assert.equal(result.samples_list?.[0].name, 'Sample ECU');
 });
 
 test('mapDashboardListResponse handles pagination envelope and items', () => {
@@ -156,7 +153,7 @@ test('mapBenchGroupsResponse extracts groups from SchemaRead3 format', () => {
   assert.equal(result[1].name, 'Group Beta');
 });
 
-test('mapBenchDetailResponse extracts equipment by category into lab_equipment', () => {
+test('mapBenchDetailResponse keeps equipment grouped by category', () => {
   const detailPayload = {
     data: {
       id: 10,
@@ -191,9 +188,9 @@ test('mapBenchDetailResponse extracts equipment by category into lab_equipment',
   assert.equal(result.name, 'Lab Rig 10');
   assert.equal(result.lifecycle_status, 'in_service');
   assert.equal(result.condition, 'operational');
-  assert.equal(result.lab_equipment?.computer?.computer_name, 'Workstation 1');
-  assert.equal(result.lab_equipment?.rack?.name, 'Server Rack 42U');
-  assert.equal(result.lab_equipment?.samples_list[0].name, 'ECU Prototype');
+  assert.deepEqual(result.equipment_by_category.map((c) => c.name), ['Computer', 'Rack Equipment', 'Sample']);
+  assert.equal(result.equipment_by_category[0].equipment[0].name, 'Workstation 1');
+  assert.equal(result.equipment_by_category[2].equipment[0].role, 'DUT');
 });
 
 test('mapFavoriteResponse extracts is_favorite flag correctly', () => {
@@ -210,7 +207,7 @@ test('isCurrentlyBooked correctly detects active booking intervals', () => {
     booking_code: 'BK-1',
     starts_at: '2020-01-01T00:00:00Z',
     ends_at: '2030-01-01T00:00:00Z',
-    status: 'in-progress',
+    status: 'in_progress',
     user: null,
   };
 
@@ -229,7 +226,7 @@ test('isCurrentlyBooked correctly detects active booking intervals', () => {
   assert.equal(isCurrentlyBooked(null), false);
 });
 
-test('mapBenchDetailResponse puts the status start time on the current offline or inactive status', () => {
+test('mapBenchDetailResponse keeps the status start time on computing', () => {
   const detail = (status: string) => mapBenchDetailResponse({
     data: {
       id: 11,
@@ -241,15 +238,7 @@ test('mapBenchDetailResponse puts the status start time on the current offline o
   });
 
   const offline = detail('offline');
+  assert.equal(offline.computing?.activity_status, 'offline');
   assert.equal(offline.computing?.status_started_at, '2026-11-19T06:00:00Z');
-  assert.equal(offline.current_activity?.offline_time, '2026-11-19T06:00:00Z');
-  assert.equal(offline.current_activity?.inactive_time, null);
-
-  const inactive = detail('inactive');
-  assert.equal(inactive.current_activity?.inactive_time, '2026-11-19T06:00:00Z');
-  assert.equal(inactive.current_activity?.offline_time, null);
-
-  const active = detail('active');
-  assert.equal(active.current_activity?.offline_time, null);
-  assert.equal(active.current_activity?.inactive_time, null);
+  assert.equal(detail('inactive').computing?.status_started_at, '2026-11-19T06:00:00Z');
 });

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { FollowBookingButton } from '@/features/booking/slot-alerts/FollowBookingButton';
 import { useIsOwnBooking } from '@/features/booking/slot-alerts/useIsOwnBooking';
-import type { DashboardBenchDetail } from '../../types';
+import type { DashboardBench, DashboardBenchDetail } from '../../types';
 import InfoModal from './InfoModal';
 import { useInfoModalStyles } from './InfoModal.styles';
 
@@ -13,6 +13,8 @@ export interface BenchDetailModalProps {
   modalBenchId: number | null;
   closeModal: () => void;
   benchDetail?: DashboardBenchDetail;
+  /** The bench's dashboard row (computer IP, live remote session). */
+  benchRow?: DashboardBench;
   isDetailFetching: boolean;
 }
 
@@ -20,6 +22,7 @@ export const BenchDetailModal = memo(function BenchDetailModal({
   modalBenchId,
   closeModal,
   benchDetail,
+  benchRow,
   isDetailFetching,
 }: BenchDetailModalProps) {
   const navigate = useNavigate();
@@ -71,7 +74,7 @@ export const BenchDetailModal = memo(function BenchDetailModal({
         </Button>,
       ]}
     >
-      {benchDetail && <InfoModal data={benchDetail} />}
+      {benchDetail && <InfoModal data={benchDetail} row={benchRow} />}
     </Modal>
   );
 });

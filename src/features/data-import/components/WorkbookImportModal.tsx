@@ -407,7 +407,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
           {report.unknownSheets.length > 0 && (
             <InlineAlert variant="warning" title={`Sheets not read: ${report.unknownSheets.join(', ')}`} />
           )}
-          <Typography.Text type="secondary">File: {file?.name} · template {report.templateVersion ?? 'v1'}</Typography.Text>
+          <Typography.Text type="secondary">File: {file?.name} · template {report.templateVersion ?? '—'}</Typography.Text>
           <Table<ImportSheetOutcome> size="small" rowKey="key" pagination={false} columns={sheetColumns(report.mode)}
             dataSource={report.sheets.filter((sheet) => sheet.rows > 0)} loading={checking} />
           {(applyProblems.length > 0 || report.problems.length > 0) && (

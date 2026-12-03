@@ -26,7 +26,7 @@ const STATUS_FILTER_OPTIONS = SUMMARY_STATUS_VALUES.map((s) => ({
 
 /** One look for "nothing here" in every cell. */
 const EMPTY = <span style={{ color: 'var(--lm-text-tertiary)' }} aria-label="None">–</span>;
-const benchLabel = (bench: DashboardBench) => bench.name || bench.lab_name || bench.sku || `bench #${bench.id}`;
+const benchLabel = (bench: DashboardBench) => bench.name || bench.sku || `bench #${bench.id}`;
 
 export interface BuildColumnsParams {
   state: DashboardState;
@@ -90,13 +90,8 @@ export function buildColumns({
       filterOnClose: false,
       filterDropdownProps: { onOpenChange: filterHandlers['status'] },
       render: (_: unknown, record: DashboardBench) => {
-        const rawStatus = record.computing?.activity_status || 'unknown';
-        const status = typeof rawStatus === 'string'
-          ? rawStatus
-          : typeof rawStatus === 'object' && rawStatus !== null && 'value' in rawStatus
-            ? String((rawStatus as { value?: unknown }).value ?? 'unknown')
-            : 'unknown';
-        const isBooked = isCurrentlyBooked(record.current_booking ?? record.booking_status);
+        const status = record.computing?.activity_status || 'unknown';
+        const isBooked = isCurrentlyBooked(record.current_booking);
         const booking = record.current_booking;
         const bookingDetail = isBooked && booking
           ? [
@@ -125,7 +120,7 @@ export function buildColumns({
       align: 'left' as const,
       minWidth: 150,
       render: (_: unknown, record: DashboardBench) =>
-        record.computing?.name || record.computer?.computer_name || EMPTY,
+        record.computing?.name || EMPTY,
     },
     {
       title: 'Computer IP',
@@ -133,7 +128,7 @@ export function buildColumns({
       align: 'left' as const,
       minWidth: 130,
       render: (_: unknown, record: DashboardBench) =>
-        record.computing?.ip_address || record.computer?.computer_ip || EMPTY,
+        record.computing?.ip_address || EMPTY,
     },
     {
       title: 'Remote User',
@@ -141,11 +136,8 @@ export function buildColumns({
       align: 'center' as const,
       minWidth: 118,
       render: (_: unknown, record: DashboardBench) => {
-        const username = record.computing?.remote_user ?? record.remote_user?.username;
-        const displayName =
-          record.computing?.remote_user_display_name ??
-          record.remote_user?.displayname ??
-          username;
+        const username = record.computing?.remote_user;
+        const displayName = record.computing?.remote_user_display_name || username;
         return username ? (
           <AvatarRenderer username={username} displayname={displayName} />
         ) : EMPTY;
@@ -157,8 +149,8 @@ export function buildColumns({
       align: 'center' as const,
       minWidth: 120,
       render: (_: unknown, record: DashboardBench) => {
-        const samples = record.samples ?? record.samples_list ?? [];
-        return Array.isArray(samples) && samples.length ? (
+        const samples = record.samples;
+        return samples.length ? (
           <div className="resourceTags">
             <MultipleTagCell
               val={samples as unknown as Record<string, unknown>[]}
@@ -181,8 +173,8 @@ export function buildColumns({
       align: 'center' as const,
       minWidth: 178,
       render: (_: unknown, record: DashboardBench) => {
-        const licenses = record.licenses ?? record.license_list ?? [];
-        return Array.isArray(licenses) && licenses.length ? (
+        const licenses = record.licenses;
+        return licenses.length ? (
           <div className="resourceTags">
             <MultipleTagCell
               val={licenses as unknown as Record<string, unknown>[]}
@@ -205,14 +197,14 @@ export function buildColumns({
       align: 'center' as const,
       minWidth: 90,
       render: (_: unknown, record: DashboardBench) => {
-        const rdpFilePath = record.computing?.rdp_file_url ?? record.computer?.rdp_file;
+        const rdpFilePath = record.computing?.rdp_file_url;
         const href = rdpFilePath
           ? /^https?:\/\//i.test(rdpFilePath)
             ? rdpFilePath
             : `${import.meta.env.VITE_APP_URL || ''}${rdpFilePath.startsWith('/') ? rdpFilePath.slice(1) : rdpFilePath}`
           : undefined;
 
-        const computerName = record.computing?.name || record.computer?.computer_name;
+        const computerName = record.computing?.name;
         return (
           <TooltipButton
             tooltip={`Download the remote desktop (.rdp) file for ${computerName || benchLabel(record)}`}
@@ -255,7 +247,7 @@ export function buildColumns({
             placement="top"
             tooltip={`Book ${benchLabel(bench)}`}
             disabledReason="Can't book: no computer is mapped to this bench"
-            disabled={!bench.computing && !bench.computer}
+            disabled={!bench.computing}
             icon={<CalendarOutlined />}
             onClick={(e) => {
               e.stopPropagation();

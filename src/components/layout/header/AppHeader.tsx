@@ -14,11 +14,11 @@ import styles from './AppHeader.module.css';
 
 const { Header: AntHeader } = Layout;
 const GameLauncher = lazy(() => import('@/features/games/GameLauncher'));
-const FeedbackSupportModal = lazy(() => import('@/features/lab-support/components/FeedbackSupportModal'));
+const FeedbackModal = lazy(() => import('@/features/service-desk/components/FeedbackModal'));
 
 /**
  * Application header: brand lockup, seasonal badge + code-split animated stage,
- * cohesive utility menu rail (notifications, support/feedback, seasonal theme
+ * cohesive utility menu rail (notifications, service desk/feedback, seasonal theme
  * switcher, dark/light toggle), and partner logo.
  */
 const AppHeader = () => {
@@ -88,7 +88,7 @@ const AppHeader = () => {
 
       {showFeedback && (
         <Suspense fallback={null}>
-          <FeedbackSupportModal
+          <FeedbackModal
             open={showFeedback}
             onClose={() => setShowFeedback(false)}
           />

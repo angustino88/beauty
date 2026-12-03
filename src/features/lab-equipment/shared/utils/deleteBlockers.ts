@@ -67,7 +67,7 @@ const METADATA_LIST_GROUPS = new Set(['equipment_categories']);
 /**
  * Parses a DRF / Lab Mango delete error into a structured conflict summary.
  * Supports the standard flattened `error.details` list (`stations_total`, `stations[0]`,
- * `equipment_categories[0]`, …) as well as legacy message-only 409 conflicts.
+ * `equipment_categories[0]`, …) as well as 409 conflicts that carry only a message (e.g. a protected reference).
  */
 export function parseBlockedDeleteError(
   err: unknown,

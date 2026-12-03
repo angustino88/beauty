@@ -5,7 +5,6 @@ import {
   DesktopOutlined,
   ExclamationCircleFilled,
   InfoCircleFilled,
-  SoundFilled,
 } from '@ant-design/icons';
 import { Button, Drawer, Grid, Popover, Segmented, Skeleton, Switch, Tooltip } from 'antd';
 import { useState } from 'react';
@@ -32,7 +31,6 @@ const ICONS: Record<InboxKind, React.ReactNode> = {
   info: <InfoCircleFilled />,
   warning: <ExclamationCircleFilled />,
   error: <CloseCircleFilled />,
-  announcement: <SoundFilled />,
 };
 
 function NotificationRow({ item, onOpen }: { item: InboxItem; onOpen: (item: InboxItem) => void }) {

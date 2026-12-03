@@ -5,13 +5,11 @@ import {
   Space,
   Typography,
   Select,
-  Tooltip,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   PlusOutlined,
   ReloadOutlined,
-  EyeOutlined,
   DollarOutlined,
   WalletOutlined,
   CalendarOutlined,
@@ -35,7 +33,6 @@ import {
 } from '../api';
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
-import { RecordExpensePaymentModal } from '../components/RecordExpensePaymentModal';
 import tableStyles from '@/components/tables/AppTable.module.css';
 
 const EMPTY_EXPENSES: IExpense[] = [];
@@ -51,7 +48,6 @@ export const ExpensesPage: React.FC = () => {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<IExpense | null>(null);
-  const [quickPaymentExpense, setQuickPaymentExpense] = useState<IExpense | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
@@ -173,33 +169,6 @@ export const ExpensesPage: React.FC = () => {
       dataIndex: 'supplier',
       key: 'supplier',
       render: (sup?: string) => sup || <Typography.Text type="secondary">—</Typography.Text>,
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      align: 'center',
-      width: 160,
-      render: (_: unknown, record: IExpense) => (
-        <Space size={6}>
-          <Tooltip title="View expense details and payment history">
-            <Button
-              size="small"
-              icon={<EyeOutlined />}
-              onClick={() => setSelectedExpense(record)}
-            >
-              Details
-            </Button>
-          </Tooltip>
-          <Tooltip title={`Record a payment for ${record.name}`}>
-            <Button
-              size="small"
-              icon={<DollarOutlined />}
-              aria-label={`Record payment for ${record.name}`}
-              onClick={() => setQuickPaymentExpense(record)}
-            />
-          </Tooltip>
-        </Space>
-      ),
     },
   ];
 
@@ -343,6 +312,17 @@ export const ExpensesPage: React.FC = () => {
           rowKey="id"
           columns={columns}
           dataSource={filteredExpenses}
+          onRow={(record) => ({
+            className: tableStyles.clickableRow,
+            tabIndex: 0,
+            onClick: () => setSelectedExpense(record),
+            onKeyDown: (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setSelectedExpense(record);
+              }
+            },
+          })}
           loading={expensesLoading}
           pagination={{
             current: page,
@@ -353,7 +333,7 @@ export const ExpensesPage: React.FC = () => {
           }}
           onChange={handleTableChange}
           className={`${tableStyles.table} ${styles.tableWrap}`}
-          scroll={{ x: 1070 }}
+          scroll={{ x: 910 }}
           size="middle"
         />
       </section>
@@ -373,16 +353,6 @@ export const ExpensesPage: React.FC = () => {
         onClose={() => setSelectedExpense(null)}
       />
 
-      {quickPaymentExpense && (
-        <RecordExpensePaymentModal
-          open={Boolean(quickPaymentExpense)}
-          expenseId={quickPaymentExpense.id}
-          expenseName={quickPaymentExpense.name}
-          currency={quickPaymentExpense.currency}
-          onClose={() => setQuickPaymentExpense(null)}
-          onSuccess={() => void refetch()}
-        />
-      )}
     </div>
   );
 };

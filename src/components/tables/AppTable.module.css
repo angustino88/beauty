@@ -293,3 +293,7 @@
     padding: 10px 12px;
   }
 }
+
+/* Rows that open a detail view on click (requisitions, expenses). */
+.clickableRow > td { cursor: pointer; }
+.clickableRow:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: -2px; }

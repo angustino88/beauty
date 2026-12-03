@@ -144,8 +144,8 @@ export function useDashboardState(): DashboardState {
       if (extra.action !== 'filter') return;
       setPage(1);
       setSummaryStatus(null); // column filter overrides summary card selection
-      const rawSampleValues = (filters['lab_equipment__samples_list'] as string[] | null) ?? [];
-      const rawLicenseValues = (filters['lab_equipment__license_list'] as string[] | null) ?? [];
+      const rawSampleValues = (filters['samples'] as string[] | null) ?? [];
+      const rawLicenseValues = (filters['licenses'] as string[] | null) ?? [];
       setColumnFilters({
         status: (filters['status'] as string[] | null) ?? [],
         lab_group_ids: ((filters['bench_group'] as Array<string | number> | null) ?? []).map(Number),

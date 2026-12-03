@@ -1,8 +1,8 @@
 import React from 'react';
 import {
   ApiOutlined, AppstoreOutlined, CodeSandboxOutlined, BankOutlined, BarChartOutlined, BuildOutlined,
-  BugOutlined, CalendarOutlined, CustomerServiceOutlined, DatabaseOutlined,
-  DesktopOutlined, ExperimentOutlined, FileProtectOutlined, HeatMapOutlined,
+  BugOutlined, CalendarOutlined, ContainerOutlined, CustomerServiceOutlined, DatabaseOutlined,
+  DesktopOutlined, ExperimentOutlined, FileProtectOutlined, FileTextOutlined, HeatMapOutlined,
   HistoryOutlined, HomeOutlined, InboxOutlined, LaptopOutlined, LayoutOutlined,
   PieChartOutlined, SafetyOutlined, SettingOutlined, ShoppingCartOutlined, SkinOutlined,
   ThunderboltOutlined, ToolOutlined, TrophyOutlined, WalletOutlined, WifiOutlined, ProfileOutlined,
@@ -12,7 +12,8 @@ import { navigationSections } from './navigation';
 /** The symbol of each section and page: the sidebar and any default image shown for a resource use these. */
 export const sectionIcons: Record<string, React.ReactNode> = {
   spaces: <BankOutlined />,
-  equipment: <DesktopOutlined />, finance: <WalletOutlined />, insights: <BarChartOutlined />,
+  equipment: <DesktopOutlined />, procurement: <ShoppingCartOutlined />, finance: <WalletOutlined />,
+  insights: <BarChartOutlined />,
   telemetry: <WifiOutlined />,
 };
 
@@ -25,9 +26,9 @@ export const pageIcons: Record<string, React.ReactNode> = {
   accessories: <AppstoreOutlined />, samples: <ExperimentOutlined />, furniture: <SkinOutlined />,
   instruments: <ToolOutlined />, laboratory: <BuildOutlined />, mechanical: <SettingOutlined />,
   other: <InboxOutlined />, licenses: <FileProtectOutlined />,
-  purchases: <ShoppingCartOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
+  requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
-  'support-tickets': <CustomerServiceOutlined />,
+  'service-desk': <CustomerServiceOutlined />,
   'telemetry-devices': <WifiOutlined />, 'device-profiles': <ProfileOutlined />,
 };
 

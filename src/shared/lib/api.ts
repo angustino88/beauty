@@ -168,14 +168,14 @@ export const baseApi = createApi({
     'Monitoring', 'LicenseCheck',
     // Leaderboard
     'Leaderboard',
-    // Support desk
-    'SupportTicket',
+    // Service desk
+    'ServiceDeskTicket',
     // Analytics
     'Analytics',
     // Telemetry (sensors, gateways, device profiles)
     'TelemetryDevice', 'TelemetryProfile', 'TelemetryTarget',
     // Procurement & Finance
-    'Purchase',
+    'Requisition',
     'Expense',
     'FinanceReport',
   ],

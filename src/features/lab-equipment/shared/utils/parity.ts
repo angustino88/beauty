@@ -1,22 +1,11 @@
 type UnknownRecord = Record<string, unknown>;
-import { equipmentStatusValue } from './equipmentStatus';
+import { EQUIPMENT_DISPLAY_STATUSES, equipmentStatusValue } from './equipmentStatus';
 
 const isRecord = (value: unknown): value is UnknownRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Lifecycle options from the equipment change-status contract. */
-export const EQUIPMENT_STATUS_FILTER_OPTIONS = [
-  { text: "In Use", value: "in_use" },
-  { text: "Available", value: "available" },
-  { text: "Transferred", value: "transferred" },
-  { text: "Borrowed", value: "borrowed" },
-  { text: "Maintenance", value: "maintenance" },
-  { text: "Broken", value: "broken" },
-  { text: "Calibration Overdue", value: "calibration_overdue" },
-  { text: "Lost", value: "lost" },
-  { text: "Retired", value: "retired" },
-  { text: "On Order", value: "on_order" },
-];
+/** Status filter options: the equipment display statuses the backend filters by. */
+export const EQUIPMENT_STATUS_FILTER_OPTIONS = EQUIPMENT_DISPLAY_STATUSES.map(({ value, label }) => ({ text: label, value }));
 
 /** Hardcoded status filter options for License page (from backend STATUS_TYPES). */
 export const LICENSE_STATUS_FILTER_OPTIONS = [
@@ -32,75 +21,32 @@ export const LICENSE_STATUS_FILTER_OPTIONS = [
 export const normalizeStatusValue = (value: unknown) =>
   equipmentStatusValue(value);
 
+/** Equipment `display_status` (a choice), or a license's `status`, normalized to its value. */
 export const readStatusFromRecord = (record: unknown) => {
   if (!isRecord(record)) return "";
-
-  const currentStatus = isRecord(record.current_status)
-    ? record.current_status
-    : null;
-  return normalizeStatusValue(
-    record.status ??
-    currentStatus?.status_type ??
-      currentStatus?.status ??
-      '',
-  );
+  return normalizeStatusValue(record.display_status ?? record.status ?? "");
 };
 
-export const readStatusDataFromRecord = (record: unknown): UnknownRecord => {
-  if (!isRecord(record)) return {};
+const relationName = (value: unknown): string =>
+  isRecord(value) && typeof value.name === "string" ? value.name : "";
 
-  const currentStatus = isRecord(record.current_status)
-    ? record.current_status
-    : null;
-  if (!currentStatus) return {};
-
-  if (isRecord(currentStatus.status_data)) return currentStatus.status_data;
-  return currentStatus;
-};
-
+/** One line of context for the status: where an in-use unit is placed, or who borrowed it. */
 export const buildEquipmentInfo = (record: unknown): string => {
+  if (!isRecord(record)) return "";
   const status = readStatusFromRecord(record);
-  const statusData = readStatusDataFromRecord(record);
-
-  const computerName = isRecord(record)
-    ? record.computer_name ??
-      (isRecord(record.computer) ? record.computer.computer_name : undefined) ??
-      (isRecord(record.lab_equipment) && isRecord(record.lab_equipment.computer)
-        ? record.lab_equipment.computer.computer_name
-        : undefined) ??
-      statusData.computer_name
-    : undefined;
-
-  switch (status) {
-    case "available":
-    case "free":
-    case "active":
-    case "online":
-      return "Ready for use";
-    case "in_use":
-    case "occupied":
-      return [
-        `Lab: ${String(statusData.lab_name ?? "")}`.trim(),
-        computerName !== null && computerName !== undefined && computerName !== ""
-          ? `(${String(computerName)})`
-          : "",
-      ].filter(Boolean).join(" ");
-    case "in_storage":
-      return `Location: ${String(statusData.location ?? "")}`.trim();
-    case "transferred":
-      return `Transfer to: ${String(statusData.transfer_to ?? "")}`.trim();
-    case "borrowed":
-      return `Borrower: ${String(statusData.borrower ?? "")}`.trim();
-    case "maintenance":
-      return `Reason: ${String(statusData.reason ?? "")}`.trim();
-    case "broken":
-    case "lost":
-      return String(statusData.description ?? "");
-    case "on_order":
-      return String(statusData.status ?? "");
-    default:
-      return "";
+  if (status === "in_use" && isRecord(record.placement)) {
+    const place = relationName(record.placement.bench) || relationName(record.placement.station)
+      || relationName(record.placement.room);
+    return place ? `Placed at ${place}` : "";
   }
+  if (status === "borrowed" && isRecord(record.loan)) {
+    const borrower = isRecord(record.loan.borrower)
+      ? String(record.loan.borrower.display_name ?? record.loan.borrower.username ?? "")
+      : String(record.loan.borrower_name ?? "");
+    const due = typeof record.loan.due_at === "string" ? ` · due ${record.loan.due_at.slice(0, 10)}` : "";
+    return borrower ? `Borrower: ${borrower}${due}` : "";
+  }
+  return "";
 };
 
 export const sortRowsByIdAsc = <T extends { id: number | string }>(rows: T[]) =>

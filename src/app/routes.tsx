@@ -59,14 +59,14 @@ const LabAnalytics = lazy(
 const LabMonitoring = lazy(
   () => import("@/features/lab-monitoring/pages/LabMonitoring"),
 );
-const SupportTickets = lazy(
-  () => import("@/features/lab-support/pages/SupportTickets"),
+const ServiceDeskTickets = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskTickets"),
 );
-const SupportWorkLogs = lazy(
-  () => import("@/features/lab-support/pages/SupportWorkLogs"),
+const ServiceDeskWorkLogs = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskWorkLogs"),
 );
-const SupportTicketDetail = lazy(
-  () => import("@/features/lab-support/pages/SupportTicketDetail"),
+const ServiceDeskTicketDetail = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskTicketDetail"),
 );
 const Leaderboard = lazy(
   () => import("@/features/leaderboard/pages/Leaderboard"),
@@ -81,8 +81,11 @@ const DeviceProfilesPage = lazy(
 );
 
 // Finance & Procurement
-const PurchasesPage = lazy(
-  () => import("@/features/purchase/pages/PurchasesPage"),
+const RequisitionsPage = lazy(
+  () => import("@/features/requisition/pages/RequisitionsPage"),
+);
+const ReceivingPage = lazy(
+  () => import("@/features/requisition/pages/ReceivingPage"),
 );
 const ExpensesPage = lazy(
   () => import("@/features/expense/pages/ExpensesPage"),
@@ -318,10 +321,18 @@ export default function AppRoutes() {
 
         {/* Finance & Procurement (coordinator + admin only) */}
         <Route
-          path="/purchases"
+          path="/requisitions"
           element={
             <PermissionRoute permission="finance.manage">
-              <PurchasesPage />
+              <RequisitionsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/receiving"
+          element={
+            <PermissionRoute permission="finance.manage">
+              <ReceivingPage />
             </PermissionRoute>
           }
         />
@@ -342,10 +353,10 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Support Tickets + Leaderboard */}
-        <Route path="/support-tickets" element={<SupportTickets />} />
-        <Route path="/support-tickets/work-logs" element={<SupportWorkLogs />} />
-        <Route path="/support-tickets/:key" element={<SupportTicketDetail />} />
+        {/* Service Desk + Leaderboard */}
+        <Route path="/service-desk" element={<ServiceDeskTickets />} />
+        <Route path="/service-desk/work-logs" element={<ServiceDeskWorkLogs />} />
+        <Route path="/service-desk/:key" element={<ServiceDeskTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
       </Route>
 

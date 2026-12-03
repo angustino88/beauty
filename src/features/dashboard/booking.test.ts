@@ -24,3 +24,9 @@ test('finished, cancelled or out-of-window bookings do not count', () => {
   assert.equal(isCurrentlyBooked({ id: 1, booking_code: 'B1', status: 'reserved', ...past, user: null }), false);
   assert.equal(isCurrentlyBooked(null), false);
 });
+
+test('only the statuses the API sends count as booked', () => {
+  for (const status of ['active', 'available', 'in-progress']) {
+    assert.equal(isCurrentlyBooked({ id: 1, booking_code: 'B1', status, ...window(), user: null }), false, status);
+  }
+});

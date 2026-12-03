@@ -137,7 +137,7 @@ export const benchApi = baseApi.injectEndpoints({
         const items = Array.isArray(data.results) ? data.results : Array.isArray(data) ? data : [];
         return items.map((g: Record<string, unknown>) => ({
           id: (g.id as number) ?? 0,
-          name: String(g.name || g.lab_group_name || ""),
+          name: String(g.name || ""),
         }));
       },
     }),
