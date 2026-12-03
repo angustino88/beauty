@@ -348,6 +348,26 @@
   text-align: left;
 }
 
+/* A stat card that applies its filter: the same card, as a button. */
+button.statCard {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+button.statCard:hover,
+button.statCard:focus-visible {
+  border-color: var(--lm-danger, #d92d20);
+  outline: none;
+}
+
+button.statCard[aria-pressed='true'] {
+  border-color: var(--lm-danger, #d92d20);
+  box-shadow: inset 0 0 0 1px var(--lm-danger, #d92d20);
+}
+
 .statCopy {
   display: flex;
   flex-direction: column;

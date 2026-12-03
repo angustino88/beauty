@@ -80,6 +80,8 @@ export interface ServiceDeskTicketQueryParams {
   external_reference?: string;
   resolution_code?: string;
   unassigned?: boolean;
+  /** Unfinished and past the resolution SLA or the due date. */
+  overdue?: boolean;
   no_team?: boolean;
   watcher_id?: number;
   ordering?: string;

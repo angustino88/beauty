@@ -298,84 +298,54 @@ export function getTicketTypeMeta(ticketType: unknown): TicketTypeMeta {
   }
 }
 
+interface SlaClock {
+  state?: string;
+  due_at?: string | null;
+}
+
+const fmtDue = (value: string | null | undefined) => {
+  const time = value ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(time) ? new Date(time).toLocaleString() : '';
+};
+
+/**
+ * Badge for the server's SLA summary: `{state, response: {state, due_at}, resolution: {state, due_at}, paused}`.
+ * The server decides the state (none, ok, at_risk, breached, paused, met); this only words it.
+ */
 export function getTicketSlaMeta(sla: unknown, statusMeta?: TicketStatusMeta): TicketSlaMeta {
-  if (!sla || typeof sla !== 'object') {
-    return { state: 'none', label: 'No SLA', tone: 'neutral' };
-  }
-  const rec = sla as Record<string, unknown>;
-  if (rec.state === 'none') {
-    return { state: 'none', label: 'No SLA', tone: 'neutral' };
-  }
-  const responseBreached = Boolean(rec.response_breached || rec.response_breached_at);
-  const resolutionBreached = Boolean(rec.resolution_breached || rec.resolution_breached_at);
-  const isPaused = Boolean(rec.is_paused || rec.paused || rec.sla_paused_at);
+  if (!sla || typeof sla !== 'object') return { state: 'none', label: 'No SLA', tone: 'neutral' };
+  const rec = sla as { state?: string; response?: SlaClock; resolution?: SlaClock; paused?: boolean };
+  const resolution = rec.resolution ?? {};
+  const response = rec.response ?? {};
+  // The clock that sets the overall state names it: resolution first, it is the one people track.
+  const clock = [resolution, response].find((c) => c.state === rec.state) ?? resolution;
+  const which = clock === response ? 'Response' : 'Resolution';
+  const due = fmtDue(clock.due_at);
 
-  if (responseBreached || resolutionBreached) {
-    return {
-      state: 'breached',
-      label: resolutionBreached ? 'Resolution SLA Breached' : 'Response SLA Breached',
-      tone: 'danger',
-      detail: 'Target response or resolution window was exceeded.',
-    };
-  }
-
-  if (statusMeta?.isTerminal) {
-    return {
-      state: 'on_track',
-      label: 'SLA Met',
-      tone: 'success',
-      detail: 'Completed within SLA targets.',
-    };
-  }
-
-  if (isPaused || statusMeta?.variant === 'waiting') {
-    return {
-      state: 'paused',
-      label: 'SLA Paused',
-      tone: 'reserved',
-      detail: 'SLA timer is paused while waiting.',
-    };
-  }
-
-  const dueStr = typeof rec.resolution_due_at === 'string' ? rec.resolution_due_at : typeof rec.response_due_at === 'string' ? rec.response_due_at : '';
-  if (dueStr) {
-    const dueTime = Date.parse(dueStr);
-    if (Number.isFinite(dueTime)) {
-      const diffMinutes = Math.round((dueTime - Date.now()) / 60000);
-      if (diffMinutes < 0) {
-        return {
-          state: 'breached',
-          label: 'SLA Overdue',
-          tone: 'danger',
-          detail: `Due ${new Date(dueTime).toLocaleString()}`,
-        };
-      }
-      if (diffMinutes <= 120) {
-        return {
-          state: 'at_risk',
-          label: `Due in ${diffMinutes}m`,
-          tone: 'warning',
-          detail: `Target: ${new Date(dueTime).toLocaleString()}`,
-        };
-      }
+  switch (rec.state) {
+    case 'breached':
+      return {
+        state: 'breached',
+        label: `${which} SLA breached`,
+        tone: 'danger',
+        detail: due ? `${which} was due ${due}` : 'The target time was exceeded.',
+      };
+    case 'at_risk':
+      return { state: 'at_risk', label: 'SLA at risk', tone: 'warning', detail: due ? `${which} due ${due}` : undefined };
+    case 'paused':
+      return { state: 'paused', label: 'SLA paused', tone: 'reserved', detail: 'The SLA clock is paused while waiting.' };
+    case 'met':
+      return { state: 'on_track', label: 'SLA met', tone: 'success', detail: 'Completed within the SLA targets.' };
+    case 'ok':
       return {
         state: 'on_track',
-        label: 'SLA On Track',
+        label: statusMeta?.isTerminal ? 'SLA met' : 'SLA on track',
         tone: 'success',
-        detail: `Target: ${new Date(dueTime).toLocaleString()}`,
+        detail: due ? `${which} due ${due}` : undefined,
       };
-    }
+    default:
+      return { state: 'none', label: 'No SLA', tone: 'neutral' };
   }
-
-  if (Object.keys(rec).length > 0 && rec.enabled !== false) {
-    return {
-      state: 'on_track',
-      label: 'SLA Active',
-      tone: 'success',
-    };
-  }
-
-  return { state: 'none', label: 'No SLA', tone: 'neutral' };
 }
 
 export function getWorkflowAction(transition: AvailableTicketTransitionRead, currentState?: string) {

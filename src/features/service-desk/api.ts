@@ -152,6 +152,7 @@ function toGeneratedTicketQuery(params: ServiceDeskTicketQueryParams): ServiceDe
     teamId: params.team_id,
     ticketType: params.ticket_type,
     unassigned: params.unassigned,
+    overdue: params.overdue,
     updatedAfter: params.updated_after,
     updatedBefore: params.updated_before,
     urgency: params.urgency,

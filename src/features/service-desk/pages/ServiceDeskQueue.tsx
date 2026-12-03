@@ -111,6 +111,7 @@ export default function ServiceDeskTickets() {
   const createdTo = isoDay(params.get('to'));
   // `sort=-created_at` style, as the API's `ordering`; none means the server default (priority, then oldest).
   const sort = parseSort(params.get('sort'));
+  const overdueOnly = params.get('overdue') === '1';
   const owner = params.get('owner');
   const ownershipScope: OwnershipScope =
     owner === 'unassigned' || owner === 'mine' || owner === 'requested_by_me' ? owner : 'all';
@@ -144,6 +145,7 @@ export default function ServiceDeskTickets() {
       created_after: createdFrom ? dayjs(createdFrom).startOf('day').toISOString() : undefined,
       created_before: createdTo ? dayjs(createdTo).endOf('day').toISOString() : undefined,
       ordering: sort ? `${sort.order === 'descend' ? '-' : ''}${sort.field}` : undefined,
+      overdue: overdueOnly || undefined,
     };
     if (ownershipScope === 'mine' && currentUserId) {
       params.assignee_id = currentUserId;
@@ -164,6 +166,7 @@ export default function ServiceDeskTickets() {
     createdFrom,
     createdTo,
     sort,
+    overdueOnly,
     ownershipScope,
     currentUserId,
   ]);
@@ -183,11 +186,12 @@ export default function ServiceDeskTickets() {
       categoryIdFilter !== undefined ||
       createdFrom ||
       createdTo ||
+      overdueOnly ||
       ownershipScope !== 'all',
   );
 
   const clearFilters = () => {
-    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, from: undefined, to: undefined, owner: undefined });
+    updateQueue({ q: undefined, state: undefined, type: undefined, priority: undefined, category: undefined, from: undefined, to: undefined, overdue: undefined, owner: undefined });
   };
 
   const handleRefresh = () => {
@@ -292,23 +296,27 @@ export default function ServiceDeskTickets() {
             <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
           </div>
 
-          <div className={styles.statCard}>
+          <button
+            type="button"
+            className={styles.statCard}
+            aria-pressed={overdueOnly}
+            title={overdueOnly ? 'Show all tickets' : 'Show only overdue tickets'}
+            onClick={() => updateQueue({ overdue: overdueOnly ? undefined : 1 })}
+          >
             <div className={styles.statCopy}>
-              <span className={styles.statLabel}>Resolution overdue</span>
-              <span className={styles.statValue}>{stats.sla?.overdue_resolution ?? 0}</span>
+              <span className={styles.statLabel}>Overdue</span>
+              <span className={styles.statValue}>{stats.overdue}</span>
               <span className={styles.statSubtext}>
-                {stats.sla?.paused ?? 0} paused · {stats.sla?.resolution_breached ?? 0} resolution breached
+                Past SLA or due date · {stats.sla?.paused ?? 0} SLA paused
               </span>
             </div>
             <span
-              className={`${styles.statIconBox} ${
-                (stats.sla?.overdue_resolution ?? 0) > 0 ? styles.toneDanger : styles.toneNeutral
-              }`}
+              className={`${styles.statIconBox} ${stats.overdue > 0 ? styles.toneDanger : styles.toneNeutral}`}
               aria-hidden="true"
             >
               <AlertOutlined />
             </span>
-          </div>
+          </button>
 
           {stats.csat_responses > 0 && (
             <div className={styles.statCard}>
@@ -430,6 +438,16 @@ export default function ServiceDeskTickets() {
                 }}
                 style={{ width: 250 }}
               />
+              <Button
+                icon={<AlertOutlined />}
+                danger={overdueOnly}
+                type={overdueOnly ? 'primary' : 'default'}
+                aria-pressed={overdueOnly}
+                title="Unfinished tickets past their SLA resolution time or due date"
+                onClick={() => updateQueue({ overdue: overdueOnly ? undefined : 1 })}
+              >
+                Overdue
+              </Button>
               {hasActiveFilters && (
                 <Button
                   size="small"

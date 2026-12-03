@@ -104,15 +104,30 @@ test('resolution outcomes follow the request type and historical outcomes retain
   assert.equal(getResolutionLabel('user_error'), 'User error / guidance provided');
 });
 
-test('getTicketSlaMeta reports breached, paused and on-track SLA states', () => {
-  const breached = getTicketSlaMeta({ resolution_breached: true });
+test('getTicketSlaMeta words the server SLA state', () => {
+  const breached = getTicketSlaMeta({
+    state: 'breached',
+    response: { state: 'ok', due_at: '2026-12-02T20:00:00Z' },
+    resolution: { state: 'breached', due_at: '2026-12-03T00:00:00Z' },
+    paused: false,
+  });
   assert.equal(breached.state, 'breached');
+  assert.equal(breached.label, 'Resolution SLA breached');
   assert.equal(breached.tone, 'danger');
 
-  const waitingStatus = getTicketStatusMeta('Waiting for Customer');
-  const paused = getTicketSlaMeta({ paused: true }, waitingStatus);
+  const responseLate = getTicketSlaMeta({
+    state: 'breached',
+    response: { state: 'breached', due_at: '2026-12-02T20:00:00Z' },
+    resolution: { state: 'ok', due_at: '2026-12-09T00:00:00Z' },
+  });
+  assert.equal(responseLate.label, 'Response SLA breached');
+
+  assert.equal(getTicketSlaMeta({ state: 'at_risk', resolution: { state: 'at_risk' } }).tone, 'warning');
+  const paused = getTicketSlaMeta({ state: 'paused', paused: true });
   assert.equal(paused.state, 'paused');
   assert.equal(paused.tone, 'reserved');
+  assert.equal(getTicketSlaMeta({ state: 'ok', resolution: { state: 'ok' } }).label, 'SLA on track');
+  assert.equal(getTicketSlaMeta({ state: 'met' }).label, 'SLA met');
 });
 
 test('formatTicketActivityLines formats status transitions and field change diffs', () => {

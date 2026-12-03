@@ -5837,6 +5837,7 @@ const injectedRtkApi = api.injectEndpoints({
           label: queryArg.label,
           no_team: queryArg.noTeam,
           ordering: queryArg.ordering,
+          overdue: queryArg.overdue,
           page: queryArg.page,
           page_path: queryArg.pagePath,
           page_size: queryArg.pageSize,
@@ -10270,6 +10271,7 @@ export type ServiceDeskTicketsRetrieveApiArg = {
   label?: string;
   noTeam?: boolean;
   ordering?: string;
+  overdue?: boolean;
   page?: number;
   pagePath?: string;
   pageSize?: number;
@@ -21118,6 +21120,8 @@ export type QueueStats = {
   unassigned: number;
   /** Total number of open tickets assigned to the calling agent. */
   mine_open: number;
+  /** Unfinished tickets past their resolution SLA (running, SLA-bound types) or their due date; the same tickets the list returns for `overdue=true`. */
+  overdue: number;
   /** Ticket count grouped by system state. */
   by_state: {
     [key: string]: number;
@@ -21158,6 +21162,8 @@ export type QueueStatsRead = {
   unassigned: number;
   /** Total number of open tickets assigned to the calling agent. */
   mine_open: number;
+  /** Unfinished tickets past their resolution SLA (running, SLA-bound types) or their due date; the same tickets the list returns for `overdue=true`. */
+  overdue: number;
   /** Ticket count grouped by system state. */
   by_state: {
     [key: string]: number;
