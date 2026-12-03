@@ -32,7 +32,7 @@ export function buildEquipmentFormFields({
     { name: 'manufacturer_id', label: 'Manufacturer', type: 'select', options: manufacturerFormOptions },
     { name: 'product_model_id', label: 'Product Model', type: 'select', dependsOn: ['type_id', 'manufacturer_id'], options: modelFormOptions },
     { name: 'serial_number', label: 'Serial Number', type: 'text', placeholder: 'Manufacturer serial number' },
-    { name: 'log_label', label: 'LOG Label', type: 'text', placeholder: 'Legacy asset or log label' },
+    { name: 'log_label', label: 'LOG Label', type: 'text', placeholder: 'Label already on the unit' },
     { name: 'department_id', label: 'Department', type: 'select', options: departmentOptions?.map((d) => ({ label: d.name, value: d.id })) ?? [], onSearch: onDepartmentSearch },
     { name: 'group_id', label: 'Group', type: 'select', dependsOn: ['department_id'], options: groupOptions?.map((group) => ({ label: group.name, value: group.id })) ?? [], onSearch: onGroupSearch },
     { name: 'owner_id', label: 'Owner', type: 'select', placeholder: 'Search by name or username', options: refData?.owners?.map(toUserOption) ?? [] },

@@ -129,8 +129,8 @@ export const processDateLabels = (entries: StatisticsChartEntry[], selectedUnit?
   const unit = selectedUnit ?? ('date' in first ? 'day' : 'week' in first ? 'week' : 'month' in first ? 'month' : 'quarter' in first ? 'quarter' : 'year' in first ? 'year' : '');
   if (!unit) return entries.map((entry) => ({ ...entry, label: 'Current' }));
 
-  let current = dayjs().year(Number(first.year));
-  let end = dayjs().year(Number(last.year));
+  let current = dayjs(`${Number(first.year)}-01-01`);
+  let end = dayjs(`${Number(last.year)}-01-01`);
 
   if (unit === 'day') {
     if (!first.date || !last.date) return entries;
@@ -142,21 +142,18 @@ export const processDateLabels = (entries: StatisticsChartEntry[], selectedUnit?
     end = dayjs(`${last.year}-01-04`).startOf('isoWeek').add(Number(last.week) - 1, 'week');
   } else if (unit === 'month') {
     if (first.year == null || first.month == null || last.year == null || last.month == null) return entries;
-    current = dayjs()
-      .year(Number(first.year))
-      .month(Number(first.month) - 1);
-    end = dayjs()
-      .year(Number(last.year))
-      .month(Number(last.month) - 1);
+    current = dayjs(`${Number(first.year)}-${String(Number(first.month)).padStart(2, '0')}-01`);
+    end = dayjs(`${Number(last.year)}-${String(Number(last.month)).padStart(2, '0')}-01`);
   } else if (unit === 'quarter') {
     if (first.year == null || first.quarter == null || last.year == null || last.quarter == null) return entries;
-    current = dayjs().year(Number(first.year)).quarter(Number(first.quarter));
-    end = dayjs().year(Number(last.year)).quarter(Number(last.quarter));
+    current = dayjs(`${Number(first.year)}-${String((Number(first.quarter) - 1) * 3 + 1).padStart(2, '0')}-01`);
+    end = dayjs(`${Number(last.year)}-${String((Number(last.quarter) - 1) * 3 + 1).padStart(2, '0')}-01`);
   } else if (first.year == null || last.year == null) {
     return entries;
   }
 
   if (!current.isValid() || !end.isValid()) return entries;
+  if (current.isAfter(end)) [current, end] = [end, current];
 
   const entryMap = new Map<string, StatisticsChartEntry>();
   for (const entry of entries) {
@@ -227,7 +224,7 @@ export const generateInterval = (dataSize: number) => {
 
 export const analyticsColumnIndex = {
   labGroup: [
-    { title: "Lab Group", dataIndex: "lab_group_name" },
+    { title: "Lab Group", dataIndex: "lab_group_name", read: (row: { lab_group_name?: string | null }) => row.lab_group_name ?? "Ungrouped" },
     { title: "Entries", dataIndex: "entries" },
   ],
   labEquipmentStatus: [

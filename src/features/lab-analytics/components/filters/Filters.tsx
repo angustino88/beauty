@@ -7,7 +7,6 @@ import styles from './Filters.module.css';
 /*
  * Compact filter bars shown on each chart card (and again in the expanded view). Every change
  * applies at once; there is no submit button. The export button lives in the card header.
- * `onExport` is still accepted for older callers and ignored here.
  */
 
 const { RangePicker } = DatePicker;
@@ -34,19 +33,16 @@ const TOP_OPTIONS = [5, 10, 20, 50].map((value) => ({ value, label: `Top ${value
 interface DurationFilterProps {
   filterParams?: Partial<ChartDurationParams>;
   onChange: (params: ChartDurationParams) => void;
-  onExport?: () => void | Promise<void>;
 }
 
 interface DateFilterProps {
   filterParams?: Partial<ChartDateParams>;
   onChange: (params: ChartDateParams) => void;
-  onExport?: () => void | Promise<void>;
 }
 
 interface UnitFilterProps {
   filterParams?: Partial<ChartParams>;
   onChange: (params: { unit: StatisticUnit }) => void;
-  onExport?: () => void | Promise<void>;
 }
 
 function PeriodPicker({ from, to, onChange }: { from?: string; to?: string; onChange: (from: string, to: string) => void }) {

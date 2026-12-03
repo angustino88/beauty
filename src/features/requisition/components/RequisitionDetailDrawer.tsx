@@ -1,0 +1,694 @@
+import React, { useState } from 'react';
+import {
+  Drawer,
+  Tag,
+  Tabs,
+  Table,
+  Button,
+  Space,
+  Typography,
+  Popconfirm,
+  Tooltip,
+} from 'antd';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
+import {
+  PlusOutlined,
+  DollarOutlined,
+  LinkOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  UnorderedListOutlined,
+  InboxOutlined,
+  PaperClipOutlined,
+  WalletOutlined,
+  HistoryOutlined,
+} from '@ant-design/icons';
+import dayjs from 'dayjs';
+import styles from '@/features/finance/components/FinanceWorkspace.module.css';
+import detailStyles from './RequisitionDetail.module.css';
+import type { IRequisition, IRequisitionItem, IRequisitionTransaction } from '../types';
+import { getItemEtag, getRequisitionEtag } from '../mapper';
+import { useChangeRequisitionStatusMutation, useDownloadRequisitionDocumentMutation, useGetRequisitionDocumentsQuery } from '../receivingApi';
+import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
+import { GoodsReceiptsPanel } from './GoodsReceiptsPanel';
+import { RequisitionDocumentsPanel } from './RequisitionDocumentsPanel';
+import { RequisitionAuditTrail } from './RequisitionAuditTrail';
+import { RevisePricesModal } from './RevisePricesModal';
+import { ReasonModal } from './ReasonModal';
+import { RequisitionObjectHeader } from './RequisitionObjectHeader';
+import { FIELD, referenceLabel } from '../labels';
+import { RefId } from './RefId';
+import { ReceiveGoodsModal } from './ReceiveGoodsModal';
+import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import type { RequisitionDocumentType } from '../types';
+import {
+  useDeleteRequisitionItemMutation,
+  useGetRequisitionByIdQuery,
+  useGetRequisitionItemResourcesQuery,
+  useGetRequisitionItemsQuery,
+  useGetRequisitionTransactionsQuery,
+} from '../api';
+import { AddRequisitionItemModal } from './AddRequisitionItemModal';
+import { EditRequisitionItemModal } from './EditRequisitionItemModal';
+import { EditRequisitionDraftModal } from './EditRequisitionDraftModal';
+import { AddRequisitionTransactionModal } from './AddRequisitionTransactionModal';
+import { AllocateResourceModal } from './AllocateResourceModal';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/status/statusTone';
+
+const AllocatedResourceCell: React.FC<{
+  requisitionItemId: number;
+  currency: string;
+  onAllocate: () => void;
+}> = ({ requisitionItemId, currency, onAllocate }) => {
+  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
+  const resources = data?.data ?? [];
+
+  if (isFetching) {
+    return <Typography.Text type="secondary" style={{ fontSize: 11 }}>Checking...</Typography.Text>;
+  }
+
+  if (resources.length === 0) {
+    return (
+      <Button
+        size="small"
+        type="dashed"
+        icon={<LinkOutlined />}
+        onClick={onAllocate}
+      >
+        Link resource
+      </Button>
+    );
+  }
+
+  return (
+    <Space direction="vertical" size={2}>
+      {resources.map((r) => (
+        <Tag key={r.id} style={{ cursor: 'pointer', padding: '2px 6px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }} onClick={onAllocate}>
+          <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
+          {r.resource_name ? ` — ${r.resource_name}` : ''}
+          {r.acquisition_price ? ` [${currency} ${r.acquisition_price}]` : ''}
+        </Tag>
+      ))}
+      <Button
+        size="small"
+        type="link"
+        icon={<LinkOutlined />}
+        onClick={onAllocate}
+        style={{ padding: 0, fontSize: 11, height: 'auto' }}
+      >
+        + Add Allocation
+      </Button>
+    </Space>
+  );
+};
+
+const AllocatedResourcesSubTable: React.FC<{ requisitionItemId: number; currency: string }> = ({
+  requisitionItemId,
+  currency,
+}) => {
+  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
+  const resources = data?.data ?? [];
+
+  if (isFetching) {
+    return <Typography.Text type="secondary">Loading allocated resources...</Typography.Text>;
+  }
+  if (resources.length === 0) {
+    return (
+      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 12 }}>
+        No physical hardware allocated to this line item yet. Click "Allocate Resource" to link equipment.
+      </Typography.Text>
+    );
+  }
+
+  return (
+    <div style={{ margin: '6px 0', background: 'var(--lm-surface-subtle)', padding: 10, borderRadius: 6, border: '1px solid var(--lm-border-subtle)' }}>
+      <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+        Allocated Assets ({resources.length}):
+      </Typography.Text>
+      <Space wrap size={8}>
+        {resources.map((r) => (
+          <Tag key={r.id} style={{ padding: '4px 8px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}>
+            <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
+            {r.resource_name ? ` — ${r.resource_name}` : ''}
+            {r.acquisition_price ? ` [Price: ${currency} ${r.acquisition_price}]` : ''}
+          </Tag>
+        ))}
+      </Space>
+    </div>
+  );
+};
+
+interface RequisitionDetailDrawerProps {
+  open: boolean;
+  requisition: IRequisition | null;
+  onClose: () => void;
+  /** Tab to show first (default: line items); Receiving Management opens the goods receipts. */
+  initialTab?: 'items' | 'receipts' | 'documents' | 'transactions' | 'audit';
+}
+
+export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = ({
+  open,
+  requisition,
+  onClose,
+  initialTab = 'items',
+}) => {
+  const [isAddItemOpen, setIsAddItemOpen] = useState(false);
+  const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
+  const [allocatingItem, setAllocatingItem] = useState<IRequisitionItem | null>(null);
+  const [editingItem, setEditingItem] = useState<IRequisitionItem | null>(null);
+  const [isEditDraftOpen, setIsEditDraftOpen] = useState(false);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isReviseOpen, setIsReviseOpen] = useState(false);
+  const [isReturnOpen, setIsReturnOpen] = useState(false);
+  const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
+  const [evidenceType, setEvidenceType] = useState<RequisitionDocumentType | null>(null);
+  const [isReceiveOpen, setIsReceiveOpen] = useState(false);
+  const [downloadPdf, { isLoading: printingRequest }] = useDownloadRequisitionDocumentMutation();
+  const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisition?.id ?? 0, { skip: !requisition?.id || !open });
+  const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
+
+  const requisitionId = requisition?.id ?? 0;
+  const { data: freshRequisition } = useGetRequisitionByIdQuery(requisitionId, { skip: !requisitionId || !open });
+  const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
+  const [deleteItem] = useDeleteRequisitionItemMutation();
+
+  const {
+    data: itemsData,
+    isFetching: itemsLoading,
+    refetch: refetchItems,
+  } = useGetRequisitionItemsQuery(
+    { requisitionId },
+    { skip: !requisitionId || !open },
+  );
+
+  const {
+    data: transactionsData,
+    isFetching: transactionsLoading,
+    refetch: refetchTransactions,
+  } = useGetRequisitionTransactionsQuery(
+    { requisitionId },
+    { skip: !requisitionId || !open },
+  );
+
+  if (!order) return null;
+
+  const items = itemsData?.data ?? [];
+  const transactions = transactionsData?.data ?? [];
+
+  const statusLower = (order.status || '').toLowerCase();
+
+  const isDraft = statusLower === 'draft';
+  const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
+  const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
+  const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
+  const hasCompanyReferences = ['submitted', 'ordered', 'received'].includes(statusLower);
+  const requestNo = order.requisition_number;
+  const receiving = order.receiving;
+
+  const handlePrintRequest = async () => {
+    try {
+      const result = await downloadPdf({ url: `/api/labs/requisitions/${order.id}/request-form`, filename: `${requestNo}.pdf` }).unwrap();
+      if (result !== null) throw result;
+    } catch (err) {
+      notify.error('Unable to generate the request form', { description: getApiErrorMessage(err, 'Please try again.') });
+    }
+  };
+
+  const handleReturnToDraft = async (reason: string) => {
+    try {
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'draft', reason }).unwrap();
+      notify.success('Request returned to draft');
+      setIsReturnOpen(false);
+    } catch (err) {
+      notify.error('Unable to return the request', { description: getApiErrorMessage(err, 'Reload the request and try again.') });
+    }
+  };
+
+  const handleCancelOrder = async (reason: string) => {
+    try {
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'cancelled', reason }).unwrap();
+      notify.success('Request cancelled');
+      setIsCancelOpen(false);
+    } catch (err) {
+      notify.error('Unable to cancel the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
+    }
+  };
+
+  const handleDeleteItem = async (item: IRequisitionItem) => {
+    try {
+      await deleteItem({
+        requisitionId,
+        itemId: item.id,
+        ifMatch: getItemEtag(item),
+      }).unwrap();
+      notify.success('Line item deleted');
+      void refetchItems();
+    } catch (err: unknown) {
+      notify.error('Unable to delete line item', {
+        description: getApiErrorMessage(err, 'Please try again.'),
+      });
+    }
+  };
+
+  const agreedTotal = parseFloat(order.total_amount || '0');
+  // The header total is often unknown in a request (the company quotes it); fall back to the priced lines.
+  const estimatedValue = agreedTotal > 0 ? agreedTotal : parseFloat(order.lines_total || '0');
+
+  // Amounts in the line table are shown without the currency code (stated once in the toolbar).
+  const fmtAmount = (value: number) =>
+    new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  const PRIORITY_TONES: Record<string, StatusTone> = { urgent: 'danger', critical: 'danger', high: 'warning', normal: 'neutral', low: 'neutral' };
+
+  const itemColumns = [
+    {
+      title: 'Item',
+      dataIndex: 'description',
+      key: 'description',
+      render: (text: string, record: IRequisitionItem) => (
+        <div className={detailStyles.itemCell}>
+          <div className={detailStyles.itemTitle}>
+            <span>{text}</span>
+            {(record.priority_name || record.priority_code) && (
+              <StatusBadge fit tone={PRIORITY_TONES[(record.priority_code || '').toLowerCase()] ?? 'neutral'} label={record.priority_name || record.priority_code} />
+            )}
+          </div>
+          {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}
+        </div>
+      ),
+    },
+    {
+      title: 'Qty',
+      dataIndex: 'quantity',
+      key: 'quantity',
+      width: 84,
+      align: 'right' as const,
+      render: (qty: number, record: IRequisitionItem) => (
+        <span className={detailStyles.nowrap}>{qty} <span className={detailStyles.unit}>{record.unit || 'pcs'}</span></span>
+      ),
+    },
+    {
+      title: 'Unit price',
+      dataIndex: 'unit_price',
+      key: 'unit_price',
+      width: 132,
+      align: 'right' as const,
+      render: (val: string) => {
+        const amount = Number(val) || 0;
+        return amount > 0
+          ? <span className={detailStyles.num}>{fmtAmount(amount)}</span>
+          : <span className={detailStyles.unsetCell}>To be quoted</span>;
+      },
+    },
+    {
+      title: 'Line total',
+      key: 'line_total',
+      width: 140,
+      align: 'right' as const,
+      render: (_: unknown, record: IRequisitionItem) => {
+        const parsed = parseFloat(record.line_value ?? '');
+        const lineVal = Number.isFinite(parsed) ? parsed : record.quantity * (parseFloat(record.unit_price || '0') || 0);
+        return lineVal > 0
+          ? <strong className={detailStyles.num}>{fmtAmount(lineVal)}</strong>
+          : <span className={detailStyles.unsetCell}>—</span>;
+      },
+    },
+    {
+      title: 'Received',
+      key: 'received',
+      width: 104,
+      render: (_: unknown, record: IRequisitionItem) => {
+        const accepted = record.quantity_accepted ?? 0;
+        const state = accepted >= record.quantity ? 'complete' : accepted > 0 ? 'partial' : 'none';
+        return (
+          <Tooltip title={record.quantity_rejected ? `${record.quantity_rejected} rejected` : undefined}>
+            <span className={`${detailStyles.recvCell} ${detailStyles[`recv_${state}`]}`}>
+              <i aria-hidden="true" />{accepted} / {record.quantity}
+            </span>
+          </Tooltip>
+        );
+      },
+    },
+    {
+      title: 'Assets',
+      key: 'linked_resource',
+      width: 150,
+      render: (_: unknown, record: IRequisitionItem) => (record.quantity_accepted ?? 0) === 0 && (record.allocated_count ?? 0) === 0 ? (
+        <Tooltip title="Assets are linked to units accepted on a goods receipt.">
+          <span className={detailStyles.unsetCell}>After receipt</span>
+        </Tooltip>
+      ) : (
+        <AllocatedResourceCell
+          requisitionItemId={record.id}
+          currency={order.currency}
+          onAllocate={() => setAllocatingItem(record)}
+        />
+      ),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 90,
+      align: 'center' as const,
+      render: (_: unknown, record: IRequisitionItem) => (
+        <Space size={4}>
+          <Tooltip title={isDraft ? 'Edit line item' : 'Only draft lines can be edited'}>
+            <Button
+              size="small"
+              disabled={!isDraft}
+              icon={<EditOutlined />}
+              aria-label={`Edit ${record.description}`}
+              onClick={() => setEditingItem(record)}
+            />
+          </Tooltip>
+          <Popconfirm
+            title="Delete this line item?"
+            description="It is removed from the order. This cannot be undone."
+            onConfirm={() => handleDeleteItem(record)}
+            okText="Delete"
+            okButtonProps={{ danger: true }}
+            disabled={!isDraft}
+          >
+            <Tooltip title={isDraft ? 'Delete line item' : 'Only draft lines can be removed'}>
+              <Button size="small" danger disabled={!isDraft} icon={<DeleteOutlined />} aria-label={`Delete ${record.description}`} />
+            </Tooltip>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
+  const transactionColumns = [
+    {
+      title: 'Type',
+      dataIndex: 'transaction_type',
+      key: 'transaction_type',
+      width: 100,
+      render: (type: string) => (
+        <StatusBadge tone={type === 'refund' ? 'warning' : 'success'} label={type === 'refund' ? 'Refund' : 'Payment'} />
+      ),
+    },
+    {
+      title: 'Amount',
+      dataIndex: 'amount',
+      key: 'amount',
+      render: (amount: string, record: IRequisitionTransaction) => (
+        <strong style={{ color: record.transaction_type === 'refund' ? 'var(--lm-warning-fg)' : 'var(--lm-success-fg)' }}>
+          {record.transaction_type === 'refund' ? '-' : '+'} {order.currency}{' '}
+          {parseFloat(amount || '0').toFixed(2)}
+        </strong>
+      ),
+    },
+    {
+      title: 'Settled Date',
+      dataIndex: 'settled_at',
+      key: 'settled_at',
+      render: (val: string) => (val ? dayjs(val).format('YYYY-MM-DD HH:mm') : '—'),
+    },
+    {
+      title: 'Reference',
+      dataIndex: 'reference',
+      key: 'reference',
+      render: (ref?: string) => ref || <Typography.Text type="secondary">—</Typography.Text>,
+    },
+    {
+      title: 'Notes',
+      dataIndex: 'notes',
+      key: 'notes',
+      render: (notes?: string) => notes || <Typography.Text type="secondary">—</Typography.Text>,
+    },
+  ];
+
+  return (
+    <>
+      <Drawer
+        title={
+          <div className={detailStyles.header}>
+            <small>Requisition</small>
+            <strong>{requestNo}</strong>
+          </div>
+        }
+        className={detailStyles.drawer}
+        placement="right"
+        width="min(920px, 100vw)"
+        open={open}
+        onClose={onClose}
+      >
+        <div className={detailStyles.body}>
+        <RequisitionObjectHeader
+          order={order}
+          items={items}
+          documents={documents}
+          estimatedValue={estimatedValue}
+          actions={{
+            printing: printingRequest,
+            onPrintRequest: () => void handlePrintRequest(),
+            onCommit: allowed.has('submitted')
+              ? () => setReferencesMode('submit')
+              : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
+            onReceive: ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
+            onEdit: isDraft ? () => setIsEditDraftOpen(true) : undefined,
+            onReferences: hasCompanyReferences ? () => setReferencesMode('references') : undefined,
+            onRevisePrices: canRevisePrices ? () => setIsReviseOpen(true) : undefined,
+            onReturnToDraft: allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
+            onCancel: allowed.has('cancelled') ? () => setIsCancelOpen(true) : undefined,
+            onAttachEvidence: (type) => setEvidenceType(type ?? 'other'),
+          }}
+        />
+        <section className={detailStyles.panel} aria-label="Request details">
+          <div className={detailStyles.panelHeading}>
+            <h3>Details</h3>
+            {isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}
+          </div>
+          <div className={detailStyles.details}>
+            <dl className={detailStyles.detailGroup}>
+              <h4>References</h4>
+              <div><dt>{FIELD.requestNo}</dt><dd><RefId value={requestNo} copyable /></dd></div>
+              {isCompanyChannel && (
+                <div><dt>{FIELD.companyPrNo}</dt><dd className={order.company_request_number ? undefined : detailStyles.unset}>{order.company_request_number ? <RefId value={order.company_request_number} copyable /> : 'Not recorded'}</dd></div>
+              )}
+              <div>
+                <dt>{referenceLabel(isCompanyChannel)}</dt>
+                <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number ? <RefId value={order.purchase_order_number} copyable /> : isCompanyChannel ? 'Not reported yet' : 'Not recorded'}</dd>
+              </div>
+              <div>
+                <dt>{order.counterparty_label ?? 'Vendor'}</dt>
+                <dd className={order.supplier ? undefined : detailStyles.unset}>{order.supplier || (isCompanyChannel ? 'Chosen by company' : 'Not recorded')}</dd>
+              </div>
+            </dl>
+            <dl className={detailStyles.detailGroup}>
+              <h4>Dates</h4>
+              <div><dt>{FIELD.requestDate}</dt><dd>{order.request_date ? dayjs(order.request_date).format('DD MMM YYYY') : '—'}</dd></div>
+              {order.channel?.value === 'loan'
+                ? <div><dt>{FIELD.returnDueDate}</dt><dd className={order.loan_return_date ? undefined : detailStyles.unset}>{order.loan_return_date ? dayjs(order.loan_return_date).format('DD MMM YYYY') : 'Not set'}</dd></div>
+                : <div><dt>{FIELD.requiredDate}</dt><dd className={order.needed_by_date ? undefined : detailStyles.unset}>{order.needed_by_date ? dayjs(order.needed_by_date).format('DD MMM YYYY') : 'Not set'}</dd></div>}
+              {isCompanyChannel && (
+                <div><dt>{FIELD.submissionDate}</dt><dd className={order.submitted_at ? undefined : detailStyles.unset}>{order.submitted_at ? dayjs(order.submitted_at).format('DD MMM YYYY, HH:mm') : 'Not sent'}</dd></div>
+              )}
+              <div><dt>{FIELD.lastModified}</dt><dd>{order.updated_at ? dayjs(order.updated_at).format('DD MMM YYYY, HH:mm') : '—'}</dd></div>
+            </dl>
+          </div>
+          {order.notes && (
+            <div className={detailStyles.detailNotes}>
+              <h4>Justification</h4>
+              <p>{order.notes}</p>
+            </div>
+          )}
+        </section>
+        <section className={detailStyles.panel} aria-label="Order line items and payments">
+        <Tabs
+          key={order.id}
+          className={detailStyles.tabs}
+          defaultActiveKey={initialTab}
+          items={[
+            {
+              key: 'items',
+              label: <span className="lm-tab-label"><UnorderedListOutlined />Line items ({itemsData?.pagination?.count ?? items.length})</span>,
+              children: (
+                <div>
+                  <div className={detailStyles.tableToolbar}>
+                    <p>
+                      {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
+                      <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
+                    </p>
+                    {isDraft && (
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => setIsAddItemOpen(true)}
+                      >
+                        Add Line Item
+                      </Button>
+                    )}
+                  </div>
+                  <Table
+                    rowKey="id"
+                    columns={isDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
+                    dataSource={items}
+                    loading={itemsLoading}
+                    locale={{ emptyText: <div className={detailStyles.empty}><strong>No line items yet</strong><p>Add the first item to start recording quantities, prices and assets.</p></div> }}
+                    pagination={false}
+                    size="small"
+                    className={styles.detailTable}
+                    scroll={{ x: 820 }}
+                    expandable={{
+                      expandedRowRender: (record) => (
+                        <AllocatedResourcesSubTable
+                          requisitionItemId={record.id}
+                          currency={order.currency}
+                        />
+                      ),
+                      defaultExpandAllRows: false,
+                    }}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: 'receipts',
+              label: <span className="lm-tab-label"><InboxOutlined />Goods receipts{receiving?.active_receipt_count ? ` (${receiving.active_receipt_count})` : ''}</span>,
+              children: (
+                <GoodsReceiptsPanel
+                  requisitionId={order.id}
+                  status={statusLower}
+                  ifMatch={getRequisitionEtag(order)}
+                  items={items}
+                />
+              ),
+            },
+            {
+              key: 'documents',
+              label: <span className="lm-tab-label"><PaperClipOutlined />Documents{receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}</span>,
+              children: <RequisitionDocumentsPanel requisitionId={order.id} />,
+            },
+            {
+              key: 'transactions',
+              label: <span className="lm-tab-label"><WalletOutlined />Payments ({transactionsData?.pagination?.count ?? transactions.length})</span>,
+              children: (
+                <div>
+                  <div className={detailStyles.tableToolbar}>
+                    <p>Payment and refund records for this order.</p>
+                    <Button
+                      type="primary"
+                      icon={<DollarOutlined />}
+                      onClick={() => setIsAddTransactionOpen(true)}
+                    >
+                      Record Payment / Refund
+                    </Button>
+                  </div>
+                  <Table
+                    rowKey="id"
+                    columns={transactionColumns}
+                    dataSource={transactions}
+                    loading={transactionsLoading}
+                    locale={{ emptyText: <div className={detailStyles.empty}><strong>No payments recorded</strong><p>Record a payment or refund to track settlement for this order.</p></div> }}
+                    pagination={false}
+                    size="small"
+                    className={styles.detailTable}
+                    scroll={{ x: 700 }}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: 'audit',
+              label: <span className="lm-tab-label"><HistoryOutlined />Audit trail</span>,
+              children: <RequisitionAuditTrail requisitionId={order.id} />,
+            },
+          ]}
+        />
+        </section>
+        </div>
+      </Drawer>
+
+      <AddRequisitionItemModal
+        open={isAddItemOpen}
+        requisitionId={order.id}
+        currency={order.currency}
+        onClose={() => setIsAddItemOpen(false)}
+        onSuccess={() => void refetchItems()}
+      />
+
+      <AddRequisitionTransactionModal
+        open={isAddTransactionOpen}
+        requisitionId={order.id}
+        currency={order.currency}
+        onClose={() => setIsAddTransactionOpen(false)}
+        onSuccess={() => void refetchTransactions()}
+      />
+
+      <AllocateResourceModal
+        open={Boolean(allocatingItem)}
+        requisitionItemId={allocatingItem?.id ?? 0}
+        itemDescription={allocatingItem?.description ?? ''}
+        defaultAcquisitionPrice={allocatingItem?.unit_price}
+        currency={order.currency}
+        onClose={() => setAllocatingItem(null)}
+        onSuccess={() => void refetchItems()}
+      />
+
+      <EditRequisitionItemModal
+        open={Boolean(editingItem)}
+        requisitionId={order.id}
+        item={editingItem}
+        currency={order.currency}
+        onClose={() => setEditingItem(null)}
+        onSuccess={() => void refetchItems()}
+      />
+
+      <RevisePricesModal
+        open={isReviseOpen}
+        requisition={order}
+        items={items}
+        onClose={() => setIsReviseOpen(false)}
+      />
+
+      <ReceiveGoodsModal
+        open={isReceiveOpen}
+        requisitionId={order.id}
+        ifMatch={getRequisitionEtag(order)}
+        items={items}
+        onClose={() => setIsReceiveOpen(false)}
+      />
+
+      {evidenceType && (
+        <UploadRequisitionDocumentModal open requisitionId={order.id} defaultType={evidenceType} onClose={() => setEvidenceType(null)} />
+      )}
+
+      {referencesMode && (
+        <CompanyReferencesModal open mode={referencesMode} requisition={order} onClose={() => setReferencesMode(null)} />
+      )}
+
+      <ReasonModal
+        open={isReturnOpen}
+        title="Request returned by the company"
+        description="The request goes back to draft so the lab can change it and send it again."
+        confirmLabel="Return to draft"
+        danger={false}
+        loading={changingStatus}
+        onCancel={() => setIsReturnOpen(false)}
+        onConfirm={handleReturnToDraft}
+      />
+
+      <ReasonModal
+        open={isCancelOpen}
+        title="Cancel this request"
+        description="Cancellation is final. The order and its history stay on record."
+        confirmLabel="Cancel order"
+        loading={changingStatus}
+        onCancel={() => setIsCancelOpen(false)}
+        onConfirm={handleCancelOrder}
+      />
+
+      <EditRequisitionDraftModal
+        open={isEditDraftOpen}
+        requisition={order}
+        onClose={() => setIsEditDraftOpen(false)}
+        onSuccess={() => {
+          void refetchItems();
+          void refetchTransactions();
+        }}
+      />
+    </>
+  );
+};

@@ -23,24 +23,9 @@
 
 .card {
   border-radius: 14px;
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--lm-primary) 12%, transparent);
-  border: 1px solid var(--lm-primary-border);
+  box-shadow: var(--lm-shadow-sm);
+  border: 1px solid var(--lm-border);
   overflow: hidden;
-}
-
-/* Violet active tab */
-:global(.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active) {
-  background: var(--lm-primary) !important;
-  border-color: var(--lm-primary) !important;
-}
-
-:global(.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: #ffffff !important;
-  font-weight: 700;
-}
-
-:global(.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab:not(.ant-tabs-tab-active):hover .ant-tabs-tab-btn) {
-  color: var(--lm-primary) !important;
 }
 
 /* Soft slate segmented control (Weekly / Monthly / All time) */
@@ -52,7 +37,7 @@
 }
 
 .page :global(.ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected):hover) {
-  color: var(--lm-primary) !important;
+  color: var(--lm-primary-fg) !important;
 }
 
 .tableWrap {
@@ -60,12 +45,5 @@
 }
 
 .exportButton {
-  margin-right: 12px;
-  background: var(--lm-primary) !important;
-  border: none !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--lm-primary) 35%, transparent) !important;
-}
-
-.exportButton:hover {
-  background: var(--lm-primary-hover) !important;
+  margin-right: 4px;
 }

@@ -1,6 +1,5 @@
 /* Status pill shared by spaces, equipment, licenses and bookings.
-   Tone classes come from shared/status/statusTone.ts; the overviewGreen etc. and successSubtle
-   names are aliases kept for older call sites. All colours are theme tokens. */
+   Tone classes come from shared/status/statusTone.ts. All colours are theme tokens. */
 .indicator {
   /* Pills hug their label, with a minimum width so short states ("Paid")
      don't look cramped. Columns align on the left edge; text only truncates
@@ -49,35 +48,35 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--indicator-accent) 18%, transparent);
 }
 
-.success, .successSubtle, .overviewGreen {
+.success {
   --indicator-text: var(--lm-success-fg);
   --indicator-accent: var(--lm-success-solid);
   --indicator-background: var(--lm-success-bg);
   --indicator-border: var(--lm-success-border);
 }
 
-.info, .overviewBlue {
+.info {
   --indicator-text: var(--lm-info-fg);
   --indicator-accent: var(--lm-info-solid);
   --indicator-background: var(--lm-info-bg);
   --indicator-border: var(--lm-info-border);
 }
 
-.reserved, .violet, .overviewViolet {
+.reserved {
   --indicator-text: var(--lm-reserved-fg);
   --indicator-accent: var(--lm-reserved-solid);
   --indicator-background: var(--lm-reserved-bg);
   --indicator-border: var(--lm-reserved-border);
 }
 
-.warning, .overviewAmber {
+.warning {
   --indicator-text: var(--lm-warning-fg);
   --indicator-accent: var(--lm-warning-solid);
   --indicator-background: var(--lm-warning-bg);
   --indicator-border: var(--lm-warning-border);
 }
 
-.danger, .overviewRed {
+.danger {
   --indicator-text: var(--lm-danger-fg);
   --indicator-accent: var(--lm-danger-solid);
   --indicator-background: var(--lm-danger-bg);

@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";
 import { WorkbookImportButton } from "@/features/data-import";
-import { printDeviceLabel, printLabInfoLabel } from "@/features/lab-equipment/shared";
+import { printDeviceLabel } from "@/features/lab-equipment/shared";
 import type { MappingState, ResourceMappingRow, TableFilters } from "../types";
 import { useMappingTable } from "../hooks/useMappingTable";
 import { useMappingExport } from "../hooks/useMappingExport";
@@ -39,7 +39,7 @@ const STATE_CARDS: Array<{ state: MappingState; hint: string }> = [
 const printLabels = (row: ResourceMappingRow) => {
   if (row.room) printDeviceLabel({ sku: row.room.sku, name: row.room.name });
   if (row.station) printDeviceLabel({ sku: row.station.sku, name: row.station.name });
-  printLabInfoLabel({ sku: row.bench.sku, lab_name: row.bench.name });
+  printDeviceLabel({ sku: row.bench.sku, name: row.bench.name });
   row.equipment.forEach((item) => printDeviceLabel({ sku: item.sku, name: item.name }));
 };
 

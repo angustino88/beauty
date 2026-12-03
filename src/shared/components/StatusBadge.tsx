@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { toneForStatus, toTone, type StatusTone } from '@/shared/status/statusTone';
+import { toneForStatus, type StatusTone } from '@/shared/status/statusTone';
 import styles from './StatusIndicator.module.css';
 
 interface StatusBadgeProps {
-  /** Tone name, legacy tone class name, or omit to derive it from `status`. */
-  tone?: StatusTone | string;
+  /** Tone; omit to derive it from `status`. */
+  tone?: StatusTone;
   /** Raw status value; used for the tone when `tone` is not given. */
   status?: unknown;
   label: ReactNode;
@@ -19,7 +19,7 @@ interface StatusBadgeProps {
 
 /** The one status pill used in tables, sheets and modals. Fixed width keeps columns aligned. */
 export function StatusBadge({ tone, status, label, title, icon, fit = false, className }: StatusBadgeProps) {
-  const resolved = tone ? toTone(tone) : toneForStatus(status);
+  const resolved = tone ?? toneForStatus(status);
   return (
     <span
       className={[styles.indicator, styles[resolved], fit ? styles.fit : '', className ?? ''].filter(Boolean).join(' ')}

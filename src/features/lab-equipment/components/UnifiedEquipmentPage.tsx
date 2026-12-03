@@ -688,7 +688,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
     cols.push(
       {
-        title: 'Log Label',
+        title: 'LOG Label',
         dataIndex: 'log_label',
         key: 'log_label',
         width: 130,

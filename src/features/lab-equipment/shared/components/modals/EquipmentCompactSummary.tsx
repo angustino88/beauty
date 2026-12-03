@@ -174,7 +174,7 @@ export const EquipmentCompactSummary: React.FC<EquipmentCompactSummaryProps> = (
           ['Type', refLabel(record.type)],
           ['Manufacturer', refLabel(record.manufacturer)],
           ['Model', refLabel(record.product_model)],
-          ['Log label', refLabel(record.log_label)],
+          ['LOG label', refLabel(record.log_label)],
         ]} />
       </DetailSection>
 

@@ -82,11 +82,11 @@ export function RankedList({ items, unit = '', color, formatValue = (v) => forma
             <span className={styles.rank} style={index === 0 ? { background: barColor, color: '#fff', borderColor: barColor } : undefined}>{index + 1}</span>
             <div className={styles.rankedBody}>
               <div className={styles.rankedHead}>
-                <span className={styles.rankedLabel}>{item.label}</span>
+                <span className={styles.rankedLabel} title={typeof item.label === 'string' ? item.label : undefined}>{item.label}</span>
                 <span className={styles.rankedValue}>
                   <strong>{formatValue(item.value)}</strong>{unit && <small>{unit}</small>}
-                  {showShare && !item.max && <em>{formatPercent(item.value, total)}</em>}
-                  {showShare && item.max ? <em>{formatPercent(item.value, item.max)}</em> : null}
+                  {showShare && item.max == null && <em>{formatPercent(item.value, total)}</em>}
+                  {showShare && item.max != null && item.max > 0 ? <em>{formatPercent(item.value, item.max)}</em> : null}
                 </span>
               </div>
               <div className={styles.rankedTrack}>
@@ -106,8 +106,8 @@ export function RankedList({ items, unit = '', color, formatValue = (v) => forma
 export function MiniBars({ values, color, height = 34, highlightLast = true }: {
   values: number[]; color: string; height?: number; highlightLast?: boolean;
 }) {
-  const max = Math.max(...values, 0);
   const shown = values.slice(-24);
+  const max = Math.max(...shown, 0);
   return (
     <div className={styles.miniBars} style={{ height }} aria-hidden="true">
       {shown.map((value, index) => (
@@ -124,7 +124,7 @@ export function MiniBars({ values, color, height = 34, highlightLast = true }: {
   );
 }
 
-export function StatTriplet({ values, format = (v) => formatNumber(v, 0) }: { values: number[]; format?: (value: number) => string }) {
+export function StatTriplet({ values, format = (v) => formatNumber(v, 1) }: { values: number[]; format?: (value: number) => string }) {
   const stats = seriesStats(values);
   if (!stats) return null;
   return (

@@ -31,3 +31,15 @@ test('chart subtitle names the ranking slice and a compact period', () => {
   );
   assert.equal(getChartSubtitle({ log_date: '2026-11-11' }, false), 'Snapshot · 11 Nov 2026');
 });
+
+test('processDateLabels handles descending bucket order without returning empty data', () => {
+  const result = processDateLabels(
+    [
+      { count: 5, date: '2026-11-03' },
+      { count: 2, date: '2026-11-01' },
+    ],
+    'day',
+  );
+  assert.deepEqual(result.map((entry) => entry.label), ['11/01/2026', '11/02/2026', '11/03/2026']);
+  assert.deepEqual(result.map((entry) => entry.count), [2, 0, 5]);
+});

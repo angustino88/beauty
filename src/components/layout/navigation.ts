@@ -56,8 +56,11 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/devices', label: 'Sensors & gateways', icon: 'telemetry-devices' },
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
   ] },
+  { key: 'procurement', label: 'Procurement', requires: 'finance.manage', pages: [
+    { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
+    { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
+  ] },
   { key: 'finance', label: 'Finance', requires: 'finance.manage', pages: [
-    { path: '/purchases', label: 'Purchases', icon: 'purchases' },
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
     { path: '/finance-report', label: 'Finance Report', icon: 'finance-report' },
   ] },
@@ -66,7 +69,7 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
   ] },
   { key: 'help', label: 'Help', pages: [
-    { path: '/support-tickets', label: 'Support Tickets', icon: 'support-tickets' },
+    { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
   ] },
 ];
 

@@ -25,13 +25,13 @@ export const LABS_PERMISSIONS = [
   'assessment.read_any',
   'reference_data.import',
   'agent.manage',
-  'support.handle',
+  'service_desk.handle',
   // Lab Administrator
   'equipment_reference.manage',
   'license_check.manage',
   'workbook.import',
   'telemetry_profile.approve',
-  'support.administer',
+  'service_desk.administer',
   'directory.read',
 ] as const;
 

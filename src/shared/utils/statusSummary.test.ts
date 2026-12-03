@@ -4,9 +4,8 @@ import { groupStatusCounts } from './statusSummary.ts';
 import { equipmentStatusLabel, equipmentStatusTone, equipmentStatusValue } from '../../features/lab-equipment/shared/utils/equipmentStatus.ts';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../../features/lab-equipment/license/licenseStatus.ts';
 
-test('equipment summary merges legacy values by the badge status and color', () => {
+test('equipment summary merges values that share a badge status and color', () => {
   const statuses = groupStatusCounts([
-    { status: { value: 'in_storage', label: 'In Storage' }, count: 3 },
     { status: { value: 'available', label: 'Available' }, count: 4 },
     { status: { value: 'in-use', label: 'In use' }, count: 2 },
     { status: { value: 'in_service', label: 'In Service' }, count: 1 },
@@ -16,13 +15,12 @@ test('equipment summary merges legacy values by the badge status and color', () 
   ], equipmentStatusValue, equipmentStatusLabel);
 
   assert.deepEqual(statuses.map(({ status, count }) => [status.value, status.label, count]), [
-    ['available', 'Available', 7],
+    ['available', 'Available', 4],
     ['in_use', 'In use', 3],
     ['broken', 'Broken', 5],
     ['maintenance', 'Maintenance', 2],
     ['new_status', 'Custom label', 1],
   ]);
-  assert.equal(equipmentStatusTone('in_storage'), equipmentStatusTone('available'));
   assert.equal(equipmentStatusTone('broken'), 'danger');
   assert.equal(equipmentStatusTone('maintenance'), 'warning');
 });

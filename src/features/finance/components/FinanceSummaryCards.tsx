@@ -24,7 +24,7 @@ export const FinanceSummaryCards: React.FC<FinanceSummaryCardsProps> = ({
       <MetricCard label="Budgeted obligations" value={reportSummary ? formatMoney(reportSummary.total_budgeted, currency) : '—'} note={`${reportSummary?.expense_count ?? 0} facility expense items`} icon={<FileDoneOutlined />} />
       <MetricCard label="Settled cash outflow" value={analyticsSummary ? formatMoney(analyticsSummary.combined.payments, currency) : '—'} note="Facility and procurement payments" icon={<ArrowDownOutlined />} accent="#38789a" tint="#eaf3f8" />
       <MetricCard label="Pending obligations" value={reportSummary ? formatMoney(reportSummary.total_pending, currency) : '—'} note="Outstanding facility expense balance" icon={<ClockCircleOutlined />} accent="#aa7532" tint="#fcf3e6" />
-      <MetricCard label="Payment sources" value={analyticsSummary ? formatMoney(expensePaid + procurementPaid, currency) : '—'} note={analyticsSummary ? `Facilities ${formatMoney(expensePaid, currency)} · Purchases ${formatMoney(procurementPaid, currency)}` : 'Facility and procurement payments'} icon={<SwapOutlined />} accent="#7a668f" tint="#f2eff7" />
+      <MetricCard label="Payment sources" value={analyticsSummary ? formatMoney(expensePaid + procurementPaid, currency) : '—'} note={analyticsSummary ? `Facilities ${formatMoney(expensePaid, currency)} · Requisitions ${formatMoney(procurementPaid, currency)}` : 'Facility and procurement payments'} icon={<SwapOutlined />} accent="#7a668f" tint="#f2eff7" />
     </div>
   );
 };

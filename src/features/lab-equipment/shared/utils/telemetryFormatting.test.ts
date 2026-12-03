@@ -49,18 +49,6 @@ describe('normalizeDiskUsageEntry', () => {
       percent: 48,
     });
   });
-
-  it('supports legacy disk_usage schema (total, used)', () => {
-    const drive = normalizeDiskUsageEntry({ name: 'C:', total: 500, used: 200 });
-    assert.deepEqual(drive, {
-      name: 'C:',
-      mountpoint: undefined,
-      totalGb: 500,
-      usedGb: 200,
-      freeGb: 300,
-      percent: 40,
-    });
-  });
 });
 
 describe('classifyWarrantyExpiry', () => {
@@ -146,23 +134,15 @@ describe('parseSystemInfoSections', () => {
     assert.equal(battery?.rows.find((r) => r.key === 'battery.plugged_in')?.value, 'Plugged in (AC)');
   });
 
-  it('also parses dot-notated flattened objects and legacy item/value arrays', () => {
-    const flatParsed = parseSystemInfoSections({
-      'memory.capacity_gb': 2048,
-      'memory.used_gb': 1024,
-      'memory.percent': 50,
-      'network.ip_address': '10.0.0.5',
+  it('reads nested objects and lists other reported fields under Additional Details', () => {
+    const parsed = parseSystemInfoSections({
+      memory: { capacity_gb: 2048, used_gb: 1024, percent: 50 },
+      network: { ip_address: '10.0.0.5' },
       custom_asset_note: 'Rack B',
     });
-    const mem = flatParsed.sections.find((s) => s.id === 'memory');
+    const mem = parsed.sections.find((s) => s.id === 'memory');
     assert.equal(mem?.rows.find((r) => r.key === 'memory.capacity_gb')?.value, '2 TB');
     assert.equal(mem?.rows.find((r) => r.key === 'memory.used_gb')?.value, '1 TB');
-    assert.equal(flatParsed.sections.find((s) => s.id === 'other')?.rows[0]?.value, 'Rack B');
-
-    const legacyParsed = parseSystemInfoSections([
-      { item: 'os_name', value: 'Ubuntu 24.04' },
-      { item: 'bios_version', value: '1.2.3' },
-    ]);
-    assert.deepEqual(legacyParsed.sections.map((s) => s.id), ['os', 'hardware']);
+    assert.equal(parsed.sections.find((s) => s.id === 'other')?.rows[0]?.value, 'Rack B');
   });
 });

@@ -7,7 +7,7 @@ export function FinanceCashFlowBreakdown({ breakdown }: { breakdown?: IFinanceEx
   return (
     <Card className={styles.chartCard} title="Actual cash flow by source and category">
       <Typography.Paragraph type="secondary">
-        Payments and signed refunds, grouped by expense category and source. No currency conversion or purchase commitments.
+        Payments and signed refunds, grouped by expense category and source. No currency conversion or requisition commitments.
       </Typography.Paragraph>
       <Table
         rowKey={(row) => `${row.source}:${row.expense_type}`}

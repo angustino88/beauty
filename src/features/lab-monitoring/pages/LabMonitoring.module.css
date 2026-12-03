@@ -26,31 +26,6 @@
   margin: 0 0 18px;
 }
 
-.tabs :global(.ant-tabs-nav::before) {
-  border-bottom: 1px solid var(--lm-border);
-}
-
-.tabs :global(.ant-tabs-tab) {
-  padding: 10px 2px 12px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--lm-text-tertiary);
-}
-
-.tabs :global(.ant-tabs-tab + .ant-tabs-tab) {
-  margin-left: 28px;
-}
-
-.tabs :global(.ant-tabs-tab-active .ant-tabs-tab-btn) {
-  color: var(--lm-primary-fg, var(--lm-primary));
-  font-weight: 600;
-}
-
-.tabs :global(.ant-tabs-ink-bar) {
-  height: 2px;
-  background: var(--lm-primary);
-}
-
 .panel {
   --table-control-height: 30px;
   --table-accent: var(--lm-primary);

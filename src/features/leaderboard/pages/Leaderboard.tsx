@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Card, Empty, Segmented, Tabs, Typography } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import { ExportOutlined, TrophyOutlined } from '@ant-design/icons';
+import { DesktopOutlined, ExportOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useLeaderboardState } from '../hooks/useLeaderboardState';
@@ -92,7 +92,6 @@ export default function Leaderboard() {
       <Tabs
         activeKey={activeTab}
         onChange={(k) => setActiveTab(k as 'persona' | 'lab')}
-        type="card"
         tabBarExtraContent={{
           right: (
             <Button
@@ -109,7 +108,7 @@ export default function Leaderboard() {
         items={[
           {
             key: 'persona',
-            label: 'Members',
+            label: <span className="lm-tab-label"><TeamOutlined />Members</span>,
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!personaLoading && rankedPersona.length === 0 ? (
@@ -132,7 +131,7 @@ export default function Leaderboard() {
           },
           {
             key: 'lab',
-            label: 'Benches',
+            label: <span className="lm-tab-label"><DesktopOutlined />Benches</span>,
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!labLoading && rankedLab.length === 0 ? (

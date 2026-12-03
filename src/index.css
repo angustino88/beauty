@@ -1,4 +1,5 @@
 @import './shared/styles/tailwind.css';
+@import './shared/styles/antd-overrides.css';
 
 /* Inter is self-hosted (variable font, all weights) so headings and numbers
    render with real weights instead of synthesised bold. */

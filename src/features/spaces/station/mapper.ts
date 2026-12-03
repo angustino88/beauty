@@ -55,7 +55,7 @@ export function mapStationApiItem(raw: unknown): IStation {
     id: asNumber(st.id),
     uid: asNullableString(st.uid) ?? undefined,
     sku: asString(st.sku),
-    name: asString(st.name || st.station_name),
+    name: asString(st.name),
     type: isRecord(st.type) ? { id: asNumber(st.type.id), name: asString(st.type.name) } : null,
     orientation_degrees: asNumber(st.orientation_degrees),
     room: room
@@ -63,7 +63,7 @@ export function mapStationApiItem(raw: unknown): IStation {
           id: asNumber(room.id),
           // Room references carry uid and name; the name is what the list search matches.
           sku: asString(room.sku || room.name),
-          name: asNullableString(room.name || room.room_name),
+          name: asNullableString(room.name),
         }
       : null,
     room_id: asNullableNumber(st.room_id || room?.id),

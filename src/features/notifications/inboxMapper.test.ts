@@ -33,15 +33,15 @@ test('mapInboxItem reads choice references, display_mode, is_dismissible, and re
   assert.equal(mapInboxItem({ id: 3, action_path: '//evil.example' }).actionPath, null);
   assert.equal(mapInboxItem({ id: 4, message_type: 'nonsense' }).kind, 'info');
 
-  // Legacy announcement without explicit display_mode maps to banner.
-  const legacy = mapInboxItem({
+  // A WebSocket payload names the expiry `expiry_date`; without a display mode it is an alert.
+  const pushed = mapInboxItem({
     id: 5,
     message: 'Planned maintenance',
-    message_type: 'announcement',
+    message_type: 'info',
     expiry_date: '2026-11-28T10:00:00Z',
   });
-  assert.equal(legacy.displayMode, 'banner');
-  assert.equal(legacy.expiresAt, '2026-11-28T10:00:00Z');
+  assert.equal(pushed.displayMode, 'alert');
+  assert.equal(pushed.expiresAt, '2026-11-28T10:00:00Z');
 
   // Sticky non-dismissible banner preserves severity tone.
   const sticky = mapInboxItem({
@@ -95,8 +95,7 @@ test('sortBanners orders pinned first, then severity, then newest', () => {
   );
 });
 
-test('toBannerVariant maps legacy announcement to info and preserves severity tones', () => {
-  assert.equal(toBannerVariant('announcement'), 'info');
+test('toBannerVariant preserves severity tones and defaults to info', () => {
   assert.equal(toBannerVariant('warning'), 'warning');
   assert.equal(toBannerVariant('error'), 'error');
   assert.equal(toBannerVariant('success'), 'success');
@@ -117,7 +116,7 @@ test('isInAppPath and actionLabel', () => {
   assert.equal(actionLabel('/booking-calendar?x=1'), 'Book now');
   assert.equal(actionLabel('/dashboard'), 'Open');
   assert.equal(actionLabel('/my-bookings'), 'View booking');
-  assert.equal(actionLabel('/support-tickets/SUP-9'), 'View ticket');
+  assert.equal(actionLabel('/service-desk/SUP-9'), 'View ticket');
   assert.equal(actionLabel('/lab-equipment/license'), 'View licenses');
   assert.equal(actionLabel('/lab-monitoring'), 'Open monitoring');
 });

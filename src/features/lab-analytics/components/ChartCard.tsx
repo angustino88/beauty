@@ -37,6 +37,7 @@ export function ChartCard({
   onOpen,
   onClose,
 }: ChartCardProps) {
+  const loadingBox = <div className={styles.center}><Spin /></div>;
   const errorBox = (
     <InlineAlert variant="error" title="Unable to load chart data" onRetry={onRetry} />
   );
@@ -61,7 +62,7 @@ export function ChartCard({
         </header>
         {filters && !isOpen && <div className={styles.filters}>{filters}</div>}
         <div className={styles.body}>
-          {!isOpen && (loading ? <Spin /> : error ? errorBox : component)}
+          {!isOpen && (loading ? loadingBox : error ? errorBox : component)}
         </div>
       </section>
 
@@ -79,7 +80,7 @@ export function ChartCard({
       >
         {description && <p className={styles.description}>{description}</p>}
         {filters && <div className={styles.modalFilters}>{filters}</div>}
-        {loading ? <Spin /> : error ? errorBox : component}
+        {loading ? loadingBox : error ? errorBox : component}
       </Modal>
     </>
   );

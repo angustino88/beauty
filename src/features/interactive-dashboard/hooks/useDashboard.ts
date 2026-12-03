@@ -33,11 +33,10 @@ const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const dashboardSocketUrl = (token: string) =>
   `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
 const PINNED_KEY = "stationPinnedIds";
-const LEGACY_PINNED_KEY = "rackPinnedIds";
 
 function loadPinned(): number[] {
   try {
-    return JSON.parse(localStorage.getItem(PINNED_KEY) ?? localStorage.getItem(LEGACY_PINNED_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(PINNED_KEY) ?? "[]");
   } catch {
     return [];
   }

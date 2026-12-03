@@ -4,13 +4,15 @@ import { equipmentStatusLabel } from '@/features/lab-equipment/shared/utils/equi
 import type { LabEquipmentStatusSummary } from '../../types';
 
 /** Every status gets its own slice in its status colour, so faults are never hidden in "Others". */
-export function LabEquipmentStatusChart({ statusSummary }: { statusSummary: LabEquipmentStatusSummary[] | undefined }) {
+export function LabEquipmentStatusChart({ statusSummary, expanded = false }: { statusSummary: LabEquipmentStatusSummary[] | undefined; expanded?: boolean }) {
   const theme = useChartTheme();
   const rows = (statusSummary ?? []).filter((row) => Number(row.entries) > 0);
   if (!rows.length) return <ChartEmpty />;
   return (
     <DonutChart
       totalLabel="Equipment"
+      height={expanded ? 320 : 260}
+      legendMaxHeight={expanded ? 420 : 296}
       data={[...rows]
         .sort((a, b) => Number(b.entries) - Number(a.entries))
         .map((row) => ({
