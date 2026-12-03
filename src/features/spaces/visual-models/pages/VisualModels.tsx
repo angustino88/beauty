@@ -15,8 +15,15 @@ import {
   Tabs,
   Tag,
   Typography,
+  theme,
 } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  classifyModelGroup,
+  countModelGroups,
+  MODEL_GROUPS,
+  type ModelGroup,
+} from "../modelGroup";
 import {
   assetCacheKey,
   resolveAsset,
@@ -350,38 +357,19 @@ function AssetDetail({
   );
 }
 
-type ModelGroup = "all" | "embedded" | "furniture" | "it" | "custom";
-
-function classifyModelGroup(asset: VisualModelAsset): Exclude<ModelGroup, "all"> {
-  const name = asset.name.toLowerCase();
-  if (!name.startsWith("reference")) return "custom";
-  if (
-    /oscilloscope|power supply|jtag|debugger|logic|dev board|dut|hil|solder|rework|chamber|rf|spectrum|instrument|vector|vn1630|vn5620|vt system|lauterbach|trace32|powerdebug|segger|j-link|raspberry|stm32|nucleo|ecu|rigol|dp831|toellner|toe\s?89|itech|electronic load|waveform|keysight|fluke|multimeter|microscope|embedded test rack/.test(
-      name,
-    )
-  ) {
-    return "embedded";
-  }
-  if (
-    /workbench|workstation|cabinet|shelving|cart|fume|hood|stool|chair|drawer|gantry|cable/.test(
-      name,
-    )
-  ) {
-    return "furniture";
-  }
-  return "it";
-}
-
 function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
+  const { token } = theme.useToken();
   const [selected, setSelected] = useState<number>();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<ModelGroup>("all");
 
+  const counts = useMemo(() => countModelGroups(assets), [assets]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return assets.filter((item) => {
-      if (group !== "all" && classifyModelGroup(item) !== group) return false;
+      if (group !== "all" && classifyModelGroup(item.name) !== group) return false;
       if (q && !item.name.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -390,7 +378,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
   const asset = filtered.find((item) => item.id === selected) ?? filtered[0];
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "300px 1fr", gap: 16, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" }}>
       <Card
         size="small"
         title={`Library (${filtered.length})`}
@@ -413,19 +401,45 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <Segmented
-            block
-            size="small"
-            value={group}
-            onChange={(val) => setGroup(val as ModelGroup)}
-            options={[
-              { label: "All", value: "all" },
-              { label: "Embedded", value: "embedded" },
-              { label: "Furniture", value: "furniture" },
-              { label: "IT", value: "it" },
-              { label: "Custom", value: "custom" },
-            ]}
-          />
+          <div
+            role="tablist"
+            aria-label="Model categories"
+            style={{ display: "flex", flexWrap: "wrap", gap: 6 }}
+          >
+            {MODEL_GROUPS.map(({ value, label }) => {
+              const active = group === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setGroup(value)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 5,
+                    padding: "3px 9px",
+                    borderRadius: token.borderRadiusSM,
+                    border: `1px solid ${active ? token.colorPrimary : token.colorBorderSecondary}`,
+                    background: active ? token.colorPrimaryBg : token.colorFillAlter,
+                    color: active ? token.colorPrimaryText : token.colorTextSecondary,
+                    fontSize: 12,
+                    fontWeight: active ? 600 : 500,
+                    lineHeight: "18px",
+                    whiteSpace: "nowrap",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <span>{label}</span>
+                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 11 }}>
+                    {counts[value]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </Space>
         <List
           aria-label="Library models"
