@@ -9,7 +9,7 @@ import { useGetTargetOptionsQuery, useGetTelemetryDevicesQuery } from '../api';
 import { AddDeviceWizard } from '../components/AddDeviceWizard';
 import { DeviceDrawer } from '../components/DeviceDrawer';
 import { GatewayModal } from '../components/GatewayModal';
-import { DEVICE_STATE_TONE, TARGET_TYPE_LABEL, describeModbus, timeAgo } from '../format';
+import { DEVICE_STATE_TONE, TARGET_TYPE_LABEL, configStatus, connectivityBadge, describeModbus, timeAgo } from '../format';
 import type { Device, DeviceDetail, DeviceRole, DeviceState } from '../types';
 import styles from './telemetry.module.css';
 
@@ -96,11 +96,21 @@ export default function TelemetryDevicesPage() {
       title: 'Network',
       key: 'network',
       render: (_: unknown, device: Device) => device.role.value === 'gateway'
-        ? <Typography.Text type="secondary">Config v{device.config_version_applied ?? 0}/{device.config_version}</Typography.Text>
+        ? <Typography.Text type="secondary">Config {configStatus(device.config_version_applied, device.config_version).label}</Typography.Text>
         : <span className={styles.mono}>{describeModbus(device.modbus)}</span>,
     },
     { title: 'Measurements', dataIndex: 'channel_count', width: 120, align: 'right' as const },
-    { title: 'Last seen', key: 'seen', width: 120, render: (_: unknown, device: Device) => timeAgo(device.last_seen_at) },
+    {
+      title: 'Health',
+      key: 'seen',
+      width: 150,
+      render: (_: unknown, device: Device) => (
+        <Space direction="vertical" size={0}>
+          <StatusBadge {...connectivityBadge(device.connectivity)} fit />
+          <Typography.Text type="secondary">{timeAgo(device.last_seen_at)}</Typography.Text>
+        </Space>
+      ),
+    },
   ], []);
 
   return (

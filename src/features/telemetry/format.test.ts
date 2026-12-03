@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeModbus, duplicateUnitIds, isMacAddress, isNetworkHost, normalizeDeviceUid, timeAgo } from './format.ts';
+import { configStatus, connectivityBadge, describeModbus, duplicateUnitIds, isMacAddress, isNetworkHost, normalizeDeviceUid, timeAgo } from './format.ts';
 
 test('MAC addresses are normalized like the backend; serials are only trimmed', () => {
   assert.equal(normalizeDeviceUid(' a4-cf-12-9b-00-21 '), 'A4:CF:12:9B:00:21');
@@ -47,4 +47,18 @@ test('last-seen times read naturally', () => {
   assert.equal(timeAgo('2026-11-20T09:45:00Z', now), '15 min ago');
   assert.equal(timeAgo('2026-11-19T10:00:00Z', now), '24 h ago');
   assert.equal(timeAgo('2026-11-15T10:00:00Z', now), '5 d ago');
+});
+
+test('connectivity shows the server state, and unknown when an older backend sends none', () => {
+  assert.deepEqual(connectivityBadge({ value: 'online', label: 'Online' }), { tone: 'success', label: 'Online' });
+  assert.deepEqual(connectivityBadge({ value: 'stale', label: 'Stale' }), { tone: 'warning', label: 'Stale' });
+  assert.deepEqual(connectivityBadge({ value: 'offline', label: 'Offline' }), { tone: 'danger', label: 'Offline' });
+  assert.deepEqual(connectivityBadge(undefined), { tone: 'neutral', label: 'Unknown' });
+});
+
+test('a gateway that never reported a configuration is not shown as behind', () => {
+  assert.equal(configStatus(null, 3).label, 'Not reported yet');
+  assert.equal(configStatus(null, 3).tone, 'neutral');
+  assert.equal(configStatus(3, 3).tone, 'success');
+  assert.equal(configStatus(2, 3).label, 'v2 of v3');
 });

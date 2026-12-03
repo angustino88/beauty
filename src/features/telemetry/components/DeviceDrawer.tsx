@@ -33,7 +33,7 @@ import {
   useUpdateSourceMutation,
 } from '../api';
 import { readApiProblem, toFormErrors } from '../errors';
-import { DEVICE_STATE_TONE, TARGET_TYPE_LABEL, describeModbus, isNetworkHost, timeAgo } from '../format';
+import { DEVICE_STATE_TONE, TARGET_TYPE_LABEL, configStatus, connectivityBadge, describeModbus, isNetworkHost, timeAgo } from '../format';
 import type { Channel, DeviceDetail } from '../types';
 import { TargetPicker, type TargetValue } from './TargetPicker';
 
@@ -390,11 +390,10 @@ export function DeviceDrawer({ deviceId, onClose, onClaim }: DeviceDrawerProps) 
                     {
                       key: 'config',
                       label: 'Configuration',
-                      children: device.config_version_applied === device.config_version
-                        ? <StatusBadge tone="success" label={`Up to date (v${device.config_version})`} fit />
-                        : <StatusBadge tone="warning" label={`v${device.config_version_applied ?? 0} of v${device.config_version}`} title="The gateway has not loaded the latest configuration yet." fit />,
+                      children: <StatusBadge {...configStatus(device.config_version_applied, device.config_version)} fit />,
                     },
                   ]),
+              { key: 'health', label: 'Connectivity', children: <StatusBadge {...connectivityBadge(device.connectivity)} fit /> },
               { key: 'seen', label: 'Last seen', children: timeAgo(device.last_seen_at) },
               { key: 'manufacturer', label: 'Manufacturer', children: device.manufacturer || '—' },
             ]}

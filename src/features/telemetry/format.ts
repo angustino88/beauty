@@ -1,6 +1,6 @@
 /** Pure display helpers for telemetry screens (unit-tested in format.test.ts). */
 import type { StatusTone } from '@/shared/status/statusTone';
-import type { DeviceState, ModbusSettings, TargetType } from './types';
+import type { Choice, Connectivity, DeviceState, ModbusSettings, TargetType } from './types';
 
 const MAC = /^[0-9A-F]{2}([:-]?[0-9A-F]{2}){5}$/;
 
@@ -30,6 +30,26 @@ export const DEVICE_STATE_TONE: Record<DeviceState, StatusTone> = {
   discovered: 'warning',
   retired: 'neutral',
 };
+
+export const CONNECTIVITY_TONE: Record<Connectivity, StatusTone> = {
+  online: 'success',
+  stale: 'warning',
+  offline: 'danger',
+  unknown: 'neutral',
+};
+
+/** Badge content for a device's connectivity; an older backend that sends none reads as unknown. */
+export function connectivityBadge(connectivity: Choice<Connectivity> | undefined): { tone: StatusTone; label: string } {
+  if (!connectivity) return { tone: 'neutral', label: 'Unknown' };
+  return { tone: CONNECTIVITY_TONE[connectivity.value] ?? 'neutral', label: connectivity.label };
+}
+
+/** Whether a gateway runs the newest configuration; `null` until it has reported one. */
+export function configStatus(applied: number | null, current: number): { tone: StatusTone; label: string; title?: string } {
+  if (applied == null) return { tone: 'neutral', label: 'Not reported yet', title: 'The gateway has not sent data with a configuration version yet.' };
+  if (applied === current) return { tone: 'success', label: `Up to date (v${current})` };
+  return { tone: 'warning', label: `v${applied} of v${current}`, title: 'The gateway has not loaded the latest configuration yet.' };
+}
 
 export const PROFILE_STATUS_TONE: Record<'draft' | 'approved', StatusTone> = {
   approved: 'success',

@@ -48,6 +48,8 @@ export type DeviceRole = 'gateway' | 'source';
 export type DeviceState = 'discovered' | 'claimed' | 'retired';
 export type GatewayKind = 'room_host' | 'station_pc' | 'equipment_agent';
 export type SourceKind = 'modbus_tcp';
+/** Derived by the backend from `last_seen_at`; separate from `state` and from the equipment's status. */
+export type Connectivity = 'online' | 'stale' | 'offline' | 'unknown';
 
 export interface Device {
   id: number;
@@ -69,6 +71,8 @@ export interface Device {
   last_seen_address: string;
   first_seen_at: string | null;
   last_seen_at: string | null;
+  /** Absent from backends older than the device-health change. */
+  connectivity?: Choice<Connectivity>;
   created_at: string;
   updated_at: string;
 }
