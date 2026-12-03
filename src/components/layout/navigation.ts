@@ -55,6 +55,7 @@ export const navigationSections: NavigationSection[] = [
   { key: 'telemetry', label: 'Telemetry', requires: 'lab_operations.manage', pages: [
     { path: '/telemetry/devices', label: 'Sensors & gateways', icon: 'telemetry-devices' },
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
+    { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
   { key: 'procurement', label: 'Procurement', requires: 'finance.manage', pages: [
     { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
@@ -90,4 +91,4 @@ export function searchNavigationPages(query: string, sections: NavigationSection
       const text = `${section.label} ${page.label}`.toLowerCase();
       return terms.every((term) => text.includes(term));
     });
-}
+}

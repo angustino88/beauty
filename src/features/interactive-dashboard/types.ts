@@ -129,6 +129,8 @@ export interface TopBarProps {
   powerUsage: number | null;
   rackUnitUtilization?: number | null;
   isLive?: boolean;
+  /** The room's telemetry gateway and whether it reports (operators only). */
+  gateway?: { name: string; connectivity: 'online' | 'stale' | 'offline' | 'unknown' } | null;
   roomName?: string;
   currentRoomId?: number;
   rooms?: Array<{ id: number; name: string }>;

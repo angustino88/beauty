@@ -30,6 +30,7 @@ import {
   useRetireDeviceMutation,
   useUnbindChannelMutation,
   useUpdateChannelMutation,
+  useUpdateGatewayMutation,
   useUpdateSourceMutation,
 } from '../api';
 import { readApiProblem, toFormErrors } from '../errors';
@@ -392,6 +393,7 @@ export function DeviceDrawer({ deviceId, onClose, onClaim }: DeviceDrawerProps) 
                       label: 'Configuration',
                       children: <StatusBadge {...configStatus(device.config_version_applied, device.config_version)} fit />,
                     },
+                    { key: 'intervals', label: 'Poll · push', children: <GatewayIntervals device={device} /> },
                   ]),
               { key: 'health', label: 'Connectivity', children: <StatusBadge {...connectivityBadge(device.connectivity)} fit /> },
               { key: 'seen', label: 'Last seen', children: timeAgo(device.last_seen_at) },
@@ -412,6 +414,67 @@ export function DeviceDrawer({ deviceId, onClose, onClaim }: DeviceDrawerProps) 
         </>
       )}
     </Drawer>
+  );
+}
+
+/** A gateway's poll and push intervals; saving bumps its configuration version so the gateway picks them up. */
+function GatewayIntervals({ device }: { device: DeviceDetail }) {
+  const [update, state] = useUpdateGatewayMutation();
+  const [open, setOpen] = useState(false);
+  const [form] = Form.useForm<{ poll_interval_s: number; push_interval_s: number }>();
+  if (device.poll_interval_s == null || device.push_interval_s == null) return <>—</>;
+  const editable = device.state.value === 'claimed';
+
+  const save = async () => {
+    const values = await form.validateFields();
+    try {
+      await update({ id: device.id, ...values }).unwrap();
+      notify.success('Gateway intervals saved', { description: 'The gateway applies them at its next configuration pull.' });
+      setOpen(false);
+    } catch (error) {
+      notify.error('Unable to save intervals', { description: readApiProblem(error).message });
+    }
+  };
+
+  const seconds = { min: 1, max: 3600, precision: 0, addonAfter: 's', style: { width: 130 } } as const;
+  return (
+    <Space size={4}>
+      <span>{device.poll_interval_s} s · {device.push_interval_s} s</span>
+      {editable && (
+        <Popover
+          trigger="click"
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (next) form.setFieldsValue({ poll_interval_s: device.poll_interval_s, push_interval_s: device.push_interval_s });
+          }}
+          title="Reading intervals"
+          content={(
+            <Form form={form} layout="vertical" size="small" style={{ width: 280 }}>
+              <Form.Item name="poll_interval_s" label="Read sensors every" rules={[{ required: true }]}>
+                <InputNumber {...seconds} />
+              </Form.Item>
+              <Form.Item
+                name="push_interval_s"
+                label="Send readings every"
+                rules={[{ required: true }]}
+                extra="A reading counts as stale after three polls plus one push (at least a minute)."
+              >
+                <InputNumber {...seconds} />
+              </Form.Item>
+              <Space>
+                <Button type="primary" loading={state.isLoading} onClick={() => void save()}>Save</Button>
+                <Button onClick={() => setOpen(false)}>Cancel</Button>
+              </Space>
+            </Form>
+          )}
+        >
+          <Tooltip title="Change intervals">
+            <Button type="text" size="small" icon={<EditOutlined />} aria-label="Change intervals" />
+          </Tooltip>
+        </Popover>
+      )}
+    </Space>
   );
 }
 

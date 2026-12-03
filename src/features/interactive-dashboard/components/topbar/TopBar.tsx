@@ -12,7 +12,7 @@ function VDivider() {
 }
 
 export function TopBar({
-    stationCount, temperature, humidity, powerUsage, rackUnitUtilization, isLive = false,
+    stationCount, temperature, humidity, powerUsage, rackUnitUtilization, isLive = false, gateway,
     roomName = 'SERVER ROOM A', currentRoomId, rooms = [], onSelectRoom, locationString,
     notifications, onFilterStatus, onPrev, onNext, onBack,
 }: TopBarProps) {
@@ -154,6 +154,23 @@ export function TopBar({
                         {isLive ? 'Live' : 'Snapshot'}
                     </span>
                 </div>
+                {gateway && (
+                    <>
+                        <VDivider />
+                        <div
+                            title={`Gateway ${gateway.name}: ${gateway.connectivity}`}
+                            style={{ display: 'flex', alignItems: 'center', gap: '5px', margin: '0 10px 0 4px' }}
+                        >
+                            <span style={{ width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0, background: GATEWAY_COLOR[gateway.connectivity] }} />
+                            <span style={{
+                                fontFamily: theme.font, fontSize: '10px', fontWeight: 700,
+                                letterSpacing: '0.16em', textTransform: 'uppercase', color: theme.label,
+                            }}>
+                                Gateway {gateway.connectivity}
+                            </span>
+                        </div>
+                    </>
+                )}
                 <VDivider />
                 <span style={{ fontFamily: theme.font, fontSize: '16px', fontWeight: 700, letterSpacing: '0.06em', color: theme.text, fontVariantNumeric: 'tabular-nums' }}>
                     {time}
@@ -162,6 +179,8 @@ export function TopBar({
         </div>
     );
 }
+
+const GATEWAY_COLOR = { online: theme.ok, stale: theme.warn, offline: theme.crit, unknown: theme.label } as const;
 
 function formatTime(d: Date): string {
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });

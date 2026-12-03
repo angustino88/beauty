@@ -100,6 +100,8 @@ export function Screen() {
     slotAnchors,
     floor,
     roomConditions,
+    sceneRoom,
+    gateway,
     roomModels,
     pinnedIds,
     togglePin,
@@ -294,11 +296,13 @@ export function Screen() {
     }
   };
 
-  // Live room conditions from telemetry win over the room record's own values.
-  const roomTemp = roomConditions?.temperature_c ?? currentRoom?.temperature ?? null;
-  const roomHumidity = roomConditions?.humidity_percent ?? currentRoom?.humidity ?? null;
+  // Live room conditions win over the room record's own values: the server scene (operators) first,
+  // then the layout's telemetry conditions.
+  const roomTemp = sceneRoom?.temperature ?? roomConditions?.temperature_c ?? currentRoom?.temperature ?? null;
+  const roomHumidity = sceneRoom?.humidity ?? roomConditions?.humidity_percent ?? currentRoom?.humidity ?? null;
   const roomPower =
-    roomConditions?.power_w != null ? roomConditions.power_w / 1000 : (currentRoom?.power_usage ?? null);
+    sceneRoom?.powerKw ??
+    (roomConditions?.power_w != null ? roomConditions.power_w / 1000 : (currentRoom?.power_usage ?? null));
   const isLive = Boolean(roomConditions?.observed_at || rollup.liveStationCount > 0);
 
   const clearEditState = useCallback(() => {
@@ -382,6 +386,7 @@ export function Screen() {
         powerUsage={roomPower}
         rackUnitUtilization={rollup.rackUtilization}
         isLive={isLive}
+        gateway={gateway ? { name: gateway.equipment?.name ?? gateway.device_uid, connectivity: gateway.connectivity?.value ?? 'unknown' } : null}
         roomName={currentRoom?.name}
         currentRoomId={currentRoom?.id}
         rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}

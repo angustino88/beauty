@@ -25,7 +25,8 @@ import {
   toRoomSlug,
 } from "../utils/stationMapper";
 import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
-import { withStationInfo } from "../utils/stationMapper";
+import { applyScene, sceneRoomConditions, withStationInfo } from "../utils/stationMapper";
+import { useRoomTelemetry } from "./useRoomTelemetry";
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
 const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
@@ -146,6 +147,12 @@ export function useDashboard() {
     refetch: refetchLayout,
   } = useGetRoomDashboardLayoutQuery(currentRoom ? { id: currentRoom.id, reader: !operator } : skipToken);
 
+  const scene = useRoomTelemetry(currentRoom?.id ?? null, operator);
+  const sceneStations = useMemo(
+    () => new Map((scene?.stations ?? []).map((row) => [row.id, row])),
+    [scene?.stations],
+  );
+
   const floor: FloorSpec = useMemo(
     () =>
       floorSpec(
@@ -218,8 +225,8 @@ export function useDashboard() {
       }, info));
     }
 
-    setStationState(next);
-  }, [allStations, currentRoom, layoutData, slotAnchors, floor.measured]);
+    setStationState(next.map((station) => applyScene(station, sceneStations.get(station.id))));
+  }, [allStations, currentRoom, layoutData, slotAnchors, floor.measured, sceneStations]);
 
   const moveStation = useCallback(
     (id: number, position: [number, number, number]) => {
@@ -368,6 +375,8 @@ export function useDashboard() {
     slotAnchors,
     floor,
     roomConditions: layoutData?.room.conditions ?? null,
+    sceneRoom: sceneRoomConditions(scene?.room),
+    gateway: scene?.gateway ?? null,
     roomModels: layoutData ? layoutData.visualModels : EMPTY_MODELS,
     pinnedIds,
     togglePin,
