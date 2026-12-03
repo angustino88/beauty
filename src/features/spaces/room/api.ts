@@ -120,6 +120,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
     });
 
     return {
+      visualModels: data.visual_models as IRoomDashboardLayout["visualModels"],
       room: {
         id: (room.id as number) ?? 0,
         sku: (room.sku as string) ?? null,
@@ -141,6 +142,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
         stations.map((st) => [
           st.id as number,
           {
+            type: st.type as IDashboardStationInfo["type"],
             capacity: st.capacity as IDashboardStationInfo["capacity"],
             rack: (st.rack as IDashboardStationInfo["rack"]) ?? [],
             conditions: (st.conditions as IDashboardConditions | null | undefined) ?? null,
@@ -276,9 +278,26 @@ export const roomRtkApi = baseApi.injectEndpoints({
       transformResponse: normalizeFilterFacets,
       providesTags: invalidateList(TAG),
     }),
-    getRoomDashboardLayout: build.query<IRoomDashboardLayout, number>({
-      async queryFn(id, _api, _extra, fetchWithBQ) {
-        const url = `/api/labs/rooms/${id}/mapping`;
+    getDashboardRoomNames: build.query<IRoomListResponse, void>({
+      async queryFn(_arg, _api, _extra, fetchWithBQ) {
+        const rooms: IRoom[] = [];
+        for (let page = 1; ; page++) {
+          const response = await fetchWithBQ({
+            url: "/api/labs/dashboard/rooms",
+            params: { page, page_size: 100 },
+          });
+          if (response.error) return { error: response.error };
+          const batch = mapRoomListApiResponse(response.data);
+          rooms.push(...batch.data);
+          if (!batch.data.length || rooms.length >= batch.total_count) {
+            return { data: { total_count: batch.total_count, data: rooms } };
+          }
+        }
+      },
+    }),
+    getRoomDashboardLayout: build.query<IRoomDashboardLayout, { id: number; reader: boolean }>({
+      async queryFn({ id, reader }, _api, _extra, fetchWithBQ) {
+        const url = reader ? `/api/labs/dashboard/rooms/${id}/layout` : `/api/labs/rooms/${id}/mapping`;
         const first = await fetchWithBQ({ url, params: { page_size: 100 } });
         if (first.error) return { error: first.error };
         const page = first.data as MappingPage;
@@ -292,12 +311,21 @@ export const roomRtkApi = baseApi.injectEndpoints({
           if (next.error) return { error: next.error };
           const batch = next.data as MappingPage;
           for (const key of pending) data[key] = [...data[key], ...batch.data[key]];
+          if (batch.data.visual_models) {
+            const models = [...(data.visual_models ?? []), ...batch.data.visual_models] as NonNullable<IRoomDashboardLayout["visualModels"]>;
+            data.visual_models = [...new Map(models.map(model => [model.id, model])).values()];
+          }
           pagination = batch.meta.pagination;
           pending = pending.filter(key => pagination[key]?.next_cursor);
         }
         return { data: mapDashboardLayout({ data }) };
       },
-      providesTags: (_result, _error, id) => [{ type: "Room", id: `layout-${id}` }],
+      providesTags: (result, _error, { id }) => [
+        { type: "Room", id: `layout-${id}` },
+        { type: "Room", id: "visual-models" },
+        ...Object.values(result?.contents ?? {}).flatMap(slots => slots.flatMap(slot =>
+          slot.benches.map(bench => ({ type: "ResourceMapping" as const, id: `bench-layout-${bench.id}` })))),
+      ],
     }),
   }),
   overrideExisting: false,
@@ -316,6 +344,7 @@ export const {
   useGetRoomHistoryQuery,
   useGetRoomFiltersQuery,
   useGetRoomDashboardLayoutQuery,
+  useGetDashboardRoomNamesQuery,
 } = roomRtkApi;
 
 export function useGetRoomByIdWrapper(

@@ -1,58 +1,34 @@
 import { ImportedModel } from "../../models/ImportedModel";
 import { useVisualModel } from "../../models/useVisualModel";
-import { useEffect, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import { BenchAssembly, type Bench, type BenchLayout } from "./BenchAssembly";
+import { BenchAssembly, type Bench } from "./BenchAssembly";
 import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
 
-type BenchView = "iso" | "top" | "front";
+import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
+import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, type BenchPosition } from "../../utils/benchGeometry";
 
-const layoutKey = (benchId: number) => `labmango.bench-layout.${benchId}`;
+const views = { iso: "3D", top: "Top", front: "Front" } as const;
+type BenchView = keyof typeof views;
 
-function loadLayout(benchId: number): BenchLayout {
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(layoutKey(benchId)) ?? "{}");
-    if (!raw || typeof raw !== "object") return {};
-    const layout: BenchLayout = {};
-    for (const [key, value] of Object.entries(raw)) {
-      if (
-        Array.isArray(value) &&
-        value.length === 2 &&
-        value.every((n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 0.5)
-      )
-        layout[Number(key)] = [value[0], value[1]];
-    }
-    return layout;
-  } catch {
-    return {};
-  }
-}
-
-function saveLayout(benchId: number, layout: BenchLayout) {
-  try {
-    if (Object.keys(layout).length) localStorage.setItem(layoutKey(benchId), JSON.stringify(layout));
-    else localStorage.removeItem(layoutKey(benchId));
-  } catch {
-    // Storage unavailable (private mode / quota); the layout stays for this session only.
-  }
-}
-
-function BenchCamera({ view, targetY }: { view: BenchView; targetY: number }) {
+function BenchCamera({ view, targetY, shelfRise }: { view: BenchView; targetY: number; shelfRise: number }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef<THREE.Vector3 | null>(null);
+  const aspect = useThree(({ size }) => size.width / Math.max(1, size.height));
+  const distance = (view === "top" ? 1 : Math.max(1, (shelfRise + 1.5) / 3)) / Math.max(0.55, Math.min(1, aspect));
 
   useEffect(() => {
     goal.current =
       view === "top"
-        ? new THREE.Vector3(0, targetY + 3.8, 0.01)
+        ? new THREE.Vector3(0, targetY + 3.45 * distance, 0.01)
         : view === "front"
-          ? new THREE.Vector3(0, targetY + 0.55, 3.6)
-          : new THREE.Vector3(2.8, targetY + 2.0, 3.4);
-  }, [view, targetY]);
+          ? new THREE.Vector3(0, targetY, 4.55 * distance)
+          : new THREE.Vector3(2.5 * distance, targetY + 1.9 * distance, 3.45 * distance);
+  }, [view, targetY, distance]);
 
   useFrame((state, delta) => {
     if (!goal.current || !controls.current) return;
@@ -71,7 +47,8 @@ function BenchCamera({ view, targetY }: { view: BenchView; targetY: number }) {
       makeDefault
       target={[0, targetY, 0]}
       minDistance={0.6}
-      maxDistance={9}
+      maxDistance={11}
+      enableRotate={view === "iso"}
       maxPolarAngle={Math.PI * 0.5}
       onStart={() => {
         goal.current = null;
@@ -98,20 +75,130 @@ export function BenchInspector({
   const [showLabels, setShowLabels] = useState(false);
   const [id, setId] = useState<number>();
   const [view, setView] = useState<BenchView>("iso");
-  const [arrange, setArrange] = useState(false);
-  const [layout, setLayout] = useState<BenchLayout>(() => loadLayout(bench.id));
-  const device = bench.equipment.find((item) => item.id === id);
-  const moveDevice = (deviceId: number, fraction: [number, number]) =>
-    setLayout((current) => {
-      const next = { ...current, [deviceId]: fraction };
-      saveLayout(bench.id, next);
-      return next;
-    });
-  const resetLayout = () => {
-    saveLayout(bench.id, {});
-    setLayout({});
-  };
-  const arrangeProps = { layout, editable: arrange, onMove: moveDevice };
+  const [activeLevel, setActiveLevel] = useState(0);
+  const [destination, setDestination] = useState<number>();
+  const destinationId = useId();
+  const [moveStatus, setMoveStatus] = useState("");
+  const editor = useBenchLayoutEditor(bench.id);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [moveError, setMoveError] = useState("");
+  const arrange = !!editor.draft;
+  const { snapshot, positions } = editor;
+  const surfaces = snapshot?.surfaces ?? bench.surfaces ?? [DEFAULT_SURFACE];
+  const baseSurface = surfaces.find(s => s.level === 0) ?? DEFAULT_SURFACE;
+  const tiers = [...surfaces].sort((a, b) => a.level - b.level);
+  const activeTier = tiers.find(tier => tier.level === activeLevel) ?? baseSurface;
+  const items = new Map(snapshot?.items.map(item => [item.equipment_id, item]));
+  const devices = snapshot
+    ? bench.equipment.filter(device => {
+        const item = items.get(device.id);
+        return item && item.assignment_id === device.bench_assignment?.id;
+      })
+    : bench.equipment;
+  const device = devices.find(item => item.id === id);
+  const selectedItem = device && items.get(device.id);
+  const stored = device && (positions ? positions[device.id] : device.bench_assignment?.layout);
+  const surface = tiers.find(tier => tier.level === stored?.level) ?? baseSurface;
+  const position = selectedItem && snapshot
+    ? clampPosition(stored ?? automaticPosition(snapshot.items.indexOf(selectedItem), snapshot.items.length, baseSurface),
+        surface, selectedItem.footprint_mm)
+    : undefined;
+  const equipmentByTier = new Map(tiers.map(tier => [tier.level, devices.filter(item => {
+    const placed = positions ? positions[item.id] : item.bench_assignment?.layout;
+    return tier.level === (tiers.find(t => t.level === placed?.level)?.level ?? 0);
+  })]));
+  const destinations = position && selectedItem ? tiers.filter(tier => tier.level !== surface.level).map(tier => ({
+    tier,
+    position: positionOnTier(position, surface, tier, selectedItem.footprint_mm),
+  })) : [];
+  const nextPlacement = destinations.find(option => option.tier.level === destination);
+  const outside = snapshot?.items.filter(item => {
+    const target = positions?.[item.equipment_id];
+    if (!target) return false;
+    const level = snapshot.surfaces.find(s => s.level === target.level);
+    return !level || !fitsSurface(target, level, item.footprint_mm);
+  });
+  const scale = Math.min(3 / baseSurface.width_mm, 1.7 / baseSurface.depth_mm);
+  const frameWidth = baseSurface.width_mm * scale;
+  const frameDepth = baseSurface.depth_mm * scale;
+  const editable = arrange && editor.allowed && !editor.saving && !editor.stale;
+  const planLevel = view === "top" ? activeTier.level : undefined;
+  const hasSavedOverlap = id !== undefined && editor.current?.warnings
+    .some(warning => warning.code === "overlap" && warning.equipment_ids.includes(id));
+
+  function selectDevice(deviceId?: number) {
+    setId(deviceId);
+    setDestination(undefined);
+    setMoveStatus("");
+    setMoveError("");
+    if (deviceId === undefined) return;
+    const placed = positions ? positions[deviceId] : devices.find(d => d.id === deviceId)?.bench_assignment?.layout;
+    setActiveLevel(placed?.level ?? 0);
+  }
+  function showTier(level: number) {
+    setActiveLevel(level);
+    setView("top");
+  }
+  function begin(importLocal = false) {
+    setMoveError("");
+    setMoveStatus("");
+    setDestination(undefined);
+    editor.start(importLocal);
+    showTier(device ? surface.level : activeTier.level);
+  }
+  function moveDevice(deviceId: number, target: BenchPosition) {
+    editor.change({ [deviceId]: target });
+    setMoveError("");
+  }
+  function moveToTier() {
+    if (!editable || !selectedItem || !device || !nextPlacement?.position) return;
+    moveDevice(selectedItem.equipment_id, nextPlacement.position);
+    showTier(nextPlacement.tier.level);
+    setDestination(undefined);
+    setMoveStatus(`${device.name || device.sku} moved to ${nextPlacement.tier.name}. Save layout to apply.`);
+  }
+  function stepHistory(direction: "undo" | "redo") {
+    const target = editor.draft?.[direction].at(-1);
+    if (target && id !== undefined) setActiveLevel(target[id]?.level ?? 0);
+    editor[direction]();
+    setDestination(undefined);
+    setMoveStatus("");
+    setMoveError("");
+  }
+  function adjust(updates: Partial<BenchPosition>) {
+    if (!editable || !selectedItem || !position) return;
+    const next = clampPosition({ ...position, ...updates }, surface, selectedItem.footprint_mm);
+    if (!fitsSurface(next, surface, selectedItem.footprint_mm)) {
+      setMoveError("This device’s footprint does not fit at that angle.");
+      return;
+    }
+    moveDevice(selectedItem.equipment_id, next);
+  }
+  function shortcuts(event: KeyboardEvent<HTMLDialogElement>) {
+    if (!editable || event.altKey || event.ctrlKey || event.metaKey ||
+        (event.target instanceof HTMLElement && event.target.closest("select, input, textarea, [contenteditable=true]"))) return;
+    if (!position) return;
+    const step = event.shiftKey ? 1 : 10;
+    switch (event.key.toLowerCase()) {
+      case "arrowleft": adjust({ x_mm: position.x_mm - step }); break;
+      case "arrowright": adjust({ x_mm: position.x_mm + step }); break;
+      case "arrowup": adjust({ y_mm: position.y_mm + step }); break;
+      case "arrowdown": adjust({ y_mm: position.y_mm - step }); break;
+      case "r": adjust({ rotation_deg: (position.rotation_deg + 90) % 360 }); break;
+      default: return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  function close() {
+    if (editor.saving) return;
+    if (editor.dirty) setConfirmClose(true);
+    else onClose();
+  }
+  const displayBench = { ...bench, equipment: devices };
+  const arrangeProps = { layout: positions, surfaces, planLevel,
+    footprints: snapshot && Object.fromEntries(snapshot.items.map(item => [item.equipment_id, item.footprint_mm])),
+    editable, onMove: moveDevice };
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -120,18 +207,18 @@ export function BenchInspector({
   const fallback = (
     <>
       <BenchAssembly
-        bench={bench}
+        bench={displayBench}
         width={3}
         depth={1.7}
         selected={id}
         showLabels={showLabels}
-        onInspect={setId}
+        onInspect={selectDevice}
         {...arrangeProps}
       />
-      {!custom && <group position={[0, -0.96, 0]}><BenchFrame width={3} height={0.96} depth={1.7}/></group>}
-      {!custom &&
-        [-1.38, 1.38].flatMap((x) =>
-          [-0.74, 0.74].map((z) => (
+      {planLevel === undefined && !custom && <group position={[0, -0.96, 0]}><BenchFrame width={frameWidth} height={0.96} depth={frameDepth}/></group>}
+      {planLevel === undefined && !custom &&
+        [-frameWidth * 0.46, frameWidth * 0.46].flatMap((x) =>
+          [-frameDepth * 0.435, frameDepth * 0.435].map((z) => (
             <Part
               key={x + "," + z}
               position={[x, -0.48, z]}
@@ -142,130 +229,211 @@ export function BenchInspector({
         )}
     </>
   );
-  const targetY = stationModel || custom ? 0.65 : 0;
+  const shelfRise = (tiers.at(-1)?.height_mm ?? 0) * scale;
+  const targetY = planLevel === undefined
+    ? Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    : 0;
 
   return (
     <dialog
       ref={ref}
       className="dcim-bench-dialog"
       aria-label={bench.name}
-      onCancel={onClose}
+      onKeyDown={shortcuts}
+      onCancel={event => { event.preventDefault(); close(); }}
     >
       <header>
         <div>
           <small>{location}</small>
           <h2>{bench.name}</h2>
+          {editor.current?.updated_at && (
+            <small>Last saved {editor.current.updated_by && `by ${editor.current.updated_by.name} `}
+              · {new Date(editor.current.updated_at).toLocaleString()}</small>
+          )}
         </div>
-        <div className="dcim-inspector-controls">
-          {(["iso", "top", "front"] as const).map((v) => (
-            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
-              {v === "iso" ? "3D" : v === "top" ? "Top" : "Front"}
-            </button>
-          ))}
-          <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
-          <button autoFocus onClick={onClose}>
-            Back to room
-          </button>
-        </div>
+        <button autoFocus onClick={close} disabled={editor.saving}>Back to room</button>
       </header>
-      <div className="dcim-bench-canvas" data-arranging={arrange || undefined}>
-        {arrange && (
-          <p className="dcim-bench-hint" role="status">
-            Drag devices across the work surface to align them. Positions are saved in this browser.
-          </p>
-        )}
-        <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
-          <color attach="background" args={["#0d1929"]} />
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={2.2} color="#dceeff" position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-            <Lightformer form="rect" intensity={1.1} color="#7dd3fc" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
-          </Environment>
-          <ambientLight intensity={0.75} />
-          <directionalLight position={[3, 6, 4]} intensity={1.8} castShadow />
-          {stationModel && !custom ? (
-            <ImportedModel
-              model={stationModel}
-              dimensions={[3, 1.5, 1.7]}
-              fallback={fallback}
-            >
-              {(height, footprint) => (
-                <group position={[0, height + 0.01, 0]}>
-                  <BenchAssembly
-                    bench={bench}
-                    width={footprint[0]}
-                    depth={footprint[1]}
-                    selected={id}
-                    showLabels={showLabels}
-                    onInspect={setId}
-                    {...arrangeProps}
-                  />
-                </group>
+
+      <div className="dcim-bench-workspace">
+        <section className="dcim-bench-stage" aria-label="Bench preview">
+          <div className="dcim-bench-viewbar">
+            <div className="dcim-inspector-controls" role="group" aria-label="View">
+              {(Object.keys(views) as BenchView[]).map(preset => (
+                <button key={preset} aria-pressed={view === preset}
+                  onClick={() => setView(preset)}>
+                  {views[preset]}
+                </button>
+              ))}
+            </div>
+            <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
+          </div>
+          <div className="dcim-bench-canvas">
+            <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
+            <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
+              <color attach="background" args={["#0d1929"]} />
+              <Environment resolution={256} frames={1}>
+                <Lightformer form="rect" intensity={2.2} color="#dceeff" position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
+                <Lightformer form="rect" intensity={1.1} color="#7dd3fc" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+              </Environment>
+              <ambientLight intensity={0.75} />
+              <directionalLight position={[3, 6, 4]} intensity={1.8} castShadow />
+              {planLevel === undefined && stationModel && !custom ? (
+                <ImportedModel
+                  model={stationModel}
+                  dimensions={[3, 1.5, 1.7]}
+                  fallback={fallback}
+                >
+                  {(height, footprint) => (
+                    <group position={[0, height + 0.01, 0]}>
+                      <BenchAssembly
+                        bench={displayBench}
+                        width={footprint[0]}
+                        depth={footprint[1]}
+                        selected={id}
+                        showLabels={showLabels}
+                        onInspect={selectDevice}
+                        {...arrangeProps}
+                      />
+                    </group>
+                  )}
+                </ImportedModel>
+              ) : (
+                fallback
               )}
-            </ImportedModel>
-          ) : (
-            fallback
-          )}
-          <ContactShadows position={[0, stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />
-          <BenchCamera view={view} targetY={targetY} />
-        </Canvas>
-      </div>
-      <footer className="dcim-bench-footer">
-        <label className="dcim-bench-picker">
-          <span>Equipment ({bench.equipment.length})</span>
-          <select
-            value={id ?? ""}
-            disabled={!bench.equipment.length}
-            onChange={(e) => setId(e.target.value ? Number(e.target.value) : undefined)}
-          >
-            <option value="">
-              {bench.equipment.length
-                ? "Select a device"
-                : "No equipment assigned"}
-            </option>
-            {bench.equipment.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name || item.sku}
-              </option>
-            ))}
-          </select>
-        </label>
-        {device ? (
-          <dl className="dcim-bench-details">
-            <div>
-              <dt>Category</dt>
-              <dd>{device.category?.name || "Uncategorized"}</dd>
-            </div>
-            <div>
-              <dt>SKU</dt>
-              <dd>{device.sku}</dd>
-            </div>
-            <div>
-              <dt>Role</dt>
-              <dd>{device.bench_assignment?.role || "—"}</dd>
-            </div>
-          </dl>
-        ) : (
-          <p className="dcim-bench-empty">
-            {bench.equipment.length
-              ? "Click a device on the bench or pick one from the list."
-              : "This bench has no equipment."}
+              {planLevel === undefined && <ContactShadows position={[0, stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+              <BenchCamera view={view} targetY={targetY} shelfRise={shelfRise} />
+            </Canvas>
+          </div>
+          <p className="dcim-bench-view-help">
+            {editable ? "Drag within a tier to align. Alt bypasses snapping. Arrow keys move 10 mm (Shift: 1 mm). R rotates."
+              : view === "top" ? "Choose a tier to inspect it from above." : view === "iso" ? "Drag to orbit. Scroll to zoom." : "Front view · Scroll to zoom."}
           </p>
-        )}
-        <div className="dcim-bench-actions">
-          <button
-            type="button"
-            aria-pressed={arrange}
-            disabled={!bench.equipment.length}
-            onClick={() => setArrange((value) => !value)}
-          >
-            {arrange ? "Done" : "Arrange devices"}
-          </button>
-          {Object.keys(layout).length > 0 && (
-            <button type="button" onClick={resetLayout}>
-              Reset layout
+        </section>
+
+        <aside className="dcim-bench-panel" aria-label="Bench tiers and equipment">
+          <section>
+            <h3>Tiers <span>{tiers.length}</span></h3>
+            <ul className="dcim-bench-tiers">
+              {tiers.map(tier => {
+                const count = equipmentByTier.get(tier.level)?.length ?? 0;
+                return <li key={tier.level}>
+                  <button aria-pressed={planLevel === tier.level} onClick={() => showTier(tier.level)}>
+                    <strong>{tier.name}</strong>
+                    <span>{count} {count === 1 ? "device" : "devices"}</span>
+                    <small>{tier.width_mm} × {tier.depth_mm} mm{tier.height_mm ? ` · +${tier.height_mm} mm` : ""}</small>
+                  </button>
+                </li>;
+              })}
+            </ul>
+            {editor.allowed && tiers.length === 1 && <p>Add shelves under <strong>Edit Bench → Bench layout</strong>.</p>}
+          </section>
+          <section>
+            <h3>Equipment <span>{devices.length}</span></h3>
+            <select aria-label="Equipment" className="dcim-bench-equipment" value={device?.id ?? ""} disabled={!devices.length}
+              onChange={event => selectDevice(event.target.value ? Number(event.target.value) : undefined)}>
+              <option value="">{devices.length ? "Select equipment" : "No equipment assigned"}</option>
+              {tiers.map(tier => {
+                const equipment = equipmentByTier.get(tier.level) ?? [];
+                return equipment.length > 0 && <optgroup key={tier.level} label={tier.name}>
+                  {equipment.map(item => <option key={item.id} value={item.id}>{item.name || item.sku}</option>)}
+                </optgroup>;
+              })}
+            </select>
+            {device && <dl className="dcim-bench-details">
+              <div><dt>Asset</dt><dd>{device.sku}</dd></div>
+              <div><dt>Current tier</dt><dd>{surface.name}</dd></div>
+              {selectedItem && <div><dt>Footprint</dt>
+                <dd>{selectedItem.footprint_mm.width} × {selectedItem.footprint_mm.depth} mm</dd></div>}
+              {position && <div><dt>Position</dt>
+                <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
+            </dl>}
+            {!arrange && hasSavedOverlap && <p className="dcim-bench-warning">This device overlaps another saved footprint on its tier.</p>}
+          </section>
+          {arrange && device && position && <section aria-label="Position controls">
+            {destinations.length > 0 && <div className="dcim-bench-transfer">
+              <label htmlFor={destinationId}>Move to tier</label>
+              <select id={destinationId} disabled={!editable} value={destination ?? ""}
+                onChange={event => setDestination(event.target.value ? Number(event.target.value) : undefined)}>
+                <option value="">Choose a destination</option>
+                {destinations.map(({tier, position}) => <option key={tier.level} value={tier.level} disabled={!position}>
+                  {tier.name}{position ? "" : " · footprint too large"}
+                </option>)}
+              </select>
+              <button disabled={!editable || !nextPlacement?.position} onClick={moveToTier}>Move device</button>
+            </div>}
+            <div className="dcim-bench-position-actions">
+              <button disabled={!editable} onClick={() => adjust({ rotation_deg: (position.rotation_deg + 90) % 360 })}>Rotate 90°</button>
+              <button disabled={!editable || !stored} onClick={() => {
+                editor.change({ [device.id]: null });
+                setDestination(undefined);
+                setMoveStatus("");
+                setActiveLevel(0);
+              }}>Use automatic position</button>
+            </div>
+            {moveError && <p className="dcim-bench-warning" role="status">{moveError}</p>}
+            {moveStatus && <p role="status">{moveStatus}</p>}
+          </section>}
+          {arrange && !device && <p>Select a device to move it to another tier.</p>}
+        </aside>
+      </div>
+
+      <footer className="dcim-bench-footer">
+        <div className="dcim-bench-footer-actions">
+          <span role="status">{editor.queryError ? "Layout unavailable" : editor.fetching && !snapshot ? "Loading layout…" : arrange
+              ? editor.dirty ? "Unsaved changes" : "Editing layout" : editor.allowed ? "Shared layout" : "Read-only layout"}</span>
+          {!arrange && editor.allowed && <button className="dcim-layout-save" disabled={!devices.length}
+            onClick={() => begin()}>Arrange devices</button>}
+          {arrange && <div className="dcim-layout-row">
+            <button disabled={!editable || !editor.draft?.undo.length} onClick={() => stepHistory("undo")}>Undo</button>
+            <button disabled={!editable || !editor.draft?.redo.length} onClick={() => stepHistory("redo")}>Redo</button>
+            <button disabled={!editable || !Object.values(positions ?? {}).some(Boolean)}
+              onClick={() => {
+                if (!snapshot) return;
+                editor.change(Object.fromEntries(snapshot.items.map(item => [item.equipment_id, null])));
+                setActiveLevel(0);
+                setDestination(undefined);
+                setMoveStatus("");
+              }}>Reset layout</button>
+            <button disabled={editor.saving} onClick={() => {
+              setConfirmClose(false);
+              setActiveLevel(device ? editor.current?.items.find(item => item.equipment_id === device.id)?.position?.level ?? 0 : activeLevel);
+              editor.end();
+            }}>Discard</button>
+            <button className="dcim-layout-save" disabled={!editable || !editor.dirty || !!outside?.length}
+              onClick={() => { setConfirmClose(false); void editor.save(); }}>
+              {editor.saving ? "Saving…" : "Save layout"}
             </button>
-          )}
+          </div>}
         </div>
+        {editor.canImport && (
+          <div className="dcim-layout-row">
+            <span>This browser has a local layout for this bench.</span>
+            <button onClick={() => begin(true)}>Import local layout</button>
+            <button onClick={editor.forgetLegacy}>Dismiss</button>
+          </div>
+        )}
+        {editor.stale && (
+          <div className="dcim-layout-row" role="status">
+            <span>The shared layout changed{editor.current?.updated_by ? ` · ${editor.current.updated_by.name}` : ""}. Your edits are still here.</span>
+            {editor.refreshed && editor.allowed ? <>
+              <button onClick={editor.reload}>Discard edits and reload</button>
+              {editor.rebased && <button onClick={editor.reapply}>Reapply my edits to latest layout</button>}
+            </> : <button disabled={editor.fetching} onClick={editor.refetch}>Refresh layout</button>}
+          </div>
+        )}
+        {editor.queryError && <div className="dcim-layout-row" role="alert">
+          <span>{editor.queryError}</span><button disabled={editor.fetching} onClick={editor.refetch}>Retry</button>
+        </div>}
+        {!!outside?.length && <p className="dcim-layout-row" role="status">
+          Outside the configured surface: {outside.map(i => devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`).join(", ")}.
+          {editable && " Move these devices or use automatic positions before saving."}
+        </p>}
+        {editor.problem && <p className="dcim-layout-row" role="alert">{editor.problem}</p>}
+        {confirmClose && <div className="dcim-layout-row" role="alert">
+          <span>Discard unsaved changes and return to the room?</span>
+          <button onClick={() => setConfirmClose(false)}>Keep editing</button>
+          <button onClick={onClose}>Discard and close</button>
+        </div>}
       </footer>
     </dialog>
   );

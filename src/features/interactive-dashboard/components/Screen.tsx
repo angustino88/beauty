@@ -18,8 +18,6 @@ import {
   Layers,
   Map as MapIcon,
   PanelRightOpen,
-  Pause,
-  Play,
   RotateCcw,
   Scan,
   Sparkles,
@@ -31,6 +29,8 @@ import { SceneEffects, SceneLighting, type RenderQuality } from "./scene/SceneEf
 import { HeatmapLayer } from "./scene/HeatmapLayer";
 import { AirflowLayer } from "./scene/AirflowLayer";
 import { MiniMap } from "./hud/MiniMap";
+import { RoomTour } from "./hud/RoomTour";
+import { roomTourStops } from "../utils/roomTour";
 import {
   HEAT_STOPS,
   OVERLAY_LABELS,
@@ -79,14 +79,6 @@ const INITIAL_PLAN: CapacityRequirement = {
 };
 
 export function Screen() {
-  return (
-    <ModelLibraryProvider>
-      <DashboardScreen />
-    </ModelLibraryProvider>
-  );
-}
-
-function DashboardScreen() {
   ensureAnimations();
   const navigate = useNavigate();
   const canEditLayout = usePermission("lab_operations.manage");
@@ -108,6 +100,7 @@ function DashboardScreen() {
     slotAnchors,
     floor,
     roomConditions,
+    roomModels,
     pinnedIds,
     togglePin,
   } = useDashboard();
@@ -159,9 +152,28 @@ function DashboardScreen() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   // Camera follows the selected station until Fit or a view change shows the whole room again.
   const [focusSelected, setFocusSelected] = useState(false);
-  const [touring, setTouring] = useState(false);
+  const [tour, setTour] = useState<{ roomId: number; stationId: number | null } | null>(null);
+  const tourButton = useRef<HTMLButtonElement>(null);
+  const placedStations = useMemo(() => roomTourStops(visibleStations), [visibleStations]);
+  const touring = tour !== null && tour.roomId === currentRoom?.id && !isEditMode && placedStations.length > 0;
+  const tourIndex = touring ? placedStations.findIndex(station => station.id === tour.stationId) + 1 : 0;
+  const tourStation = tourIndex ? placedStations[tourIndex - 1] : null;
+  const scenePreset = touring ? "isometric" : preset;
+  const sceneProjection = touring ? "perspective" : projection;
+  const sceneSelection = touring ? tourStation?.id ?? null : selectedId;
+
+  const exitTour = useCallback(() => {
+    setTour(null);
+    tourButton.current?.focus();
+  }, []);
+  function stepTour(direction: -1 | 1) {
+    if (!touring) return;
+    const next = Math.max(0, Math.min(placedStations.length, tourIndex + direction));
+    setTour({ roomId: tour.roomId, stationId: placedStations[next - 1]?.id ?? null });
+  }
   const selectStation = useCallback(
     (stationId: number) => {
+      setTour(null);
       setSelection({ roomId: currentRoom?.id, stationId });
       setFocusSelected(true);
       setSidebarOpen(true);
@@ -202,21 +214,6 @@ function DashboardScreen() {
     return new Set(matches.filter((m) => m.fits).map((m) => m.station.id));
   }, [planActive, visibleStations, capacityPlan]);
 
-  // Guided tour: visit each placed station in turn until stopped.
-  useEffect(() => {
-    if (!touring || isEditMode || !visibleStations.length) return;
-    let index = Math.max(0, visibleStations.findIndex((station) => station.id === selectedId));
-    const visit = () => {
-      const station = visibleStations[index % visibleStations.length];
-      setSelection({ roomId: currentRoom?.id, stationId: station.id });
-      setFocusSelected(true);
-      index += 1;
-    };
-    visit();
-    const timer = window.setInterval(visit, 4500);
-    return () => window.clearInterval(timer);
-  }, [touring, isEditMode, visibleStations.length, currentRoom?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Keyboard shortcuts for fast DCIM navigation (ignored while typing in form inputs).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -230,24 +227,30 @@ function DashboardScreen() {
       ) {
         return;
       }
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+          document.querySelector("dialog[open]")) return;
       const key = event.key.toLowerCase();
       if (key === "1") {
+        setTour(null);
         setPreset("isometric");
         setFocusSelected(false);
       } else if (key === "2") {
+        setTour(null);
         setPreset("top");
         setFocusSelected(false);
       } else if (key === "3") {
+        setTour(null);
         setPreset("front");
         setFocusSelected(false);
       } else if (key === "4") {
+        setTour(null);
         setPreset("rear");
         setFocusSelected(false);
       } else if (key === "p") {
-        setProjection((p) => (p === "ortho" ? "perspective" : "ortho"));
+        setTour(null);
+        setProjection(sceneProjection === "ortho" ? "perspective" : "ortho");
       } else if (key === "f") {
-        setTouring(false);
+        setTour(null);
         setFocusSelected(false);
         setCameraReset((k) => k + 1);
       } else if (key === "l") {
@@ -261,15 +264,19 @@ function DashboardScreen() {
       } else if (key === "?") {
         setShowShortcuts((v) => !v);
       } else if (key === "escape") {
+        if (touring) {
+          exitTour();
+          return;
+        }
         setShowShortcuts(false);
-        setTouring(false);
+        setTour(null);
         setFocusSelected(false);
         setSelection(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [exitTour, sceneProjection, touring]);
 
   const handleSnapshot = () => {
     const canvas = canvasHostRef.current?.querySelector("canvas");
@@ -300,6 +307,7 @@ function DashboardScreen() {
   }, []);
 
   const handleFilterStatus = (status: StationStatus) => {
+    setTour(null);
     setSidebarOpen(true);
     setSelection(null);
     setFocusSelected(false);
@@ -327,6 +335,7 @@ function DashboardScreen() {
         });
         return;
       }
+      setTour(null);
       handleToggleEdit();
       return;
     }
@@ -356,7 +365,7 @@ function DashboardScreen() {
     handleToggleEdit();
   };
 
-  return (
+  const dashboard = (
     <div
       className="dcim-dashboard"
       style={{
@@ -376,14 +385,14 @@ function DashboardScreen() {
         roomName={currentRoom?.name}
         currentRoomId={currentRoom?.id}
         rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
-        onSelectRoom={selectRoom}
+        onSelectRoom={roomId => { setTour(null); selectRoom(roomId); }}
         locationString={
           currentRoom?.location_info?.location_string ?? undefined
         }
         notifications={notifications}
         onFilterStatus={handleFilterStatus}
-        onPrev={goPrev}
-        onNext={goNext}
+        onPrev={() => { setTour(null); goPrev(); }}
+        onNext={() => { setTour(null); goNext(); }}
         onBack={() => navigate(-1)}
       />
 
@@ -425,7 +434,7 @@ function DashboardScreen() {
           </div>
         )}
 
-        <div className="dcim-map" ref={canvasHostRef}>
+        <div className={touring ? "dcim-map is-touring" : "dcim-map"} ref={canvasHostRef}>
           <div className="dcim-map-header">
             <div>
               <span className="dcim-eyebrow">
@@ -433,9 +442,8 @@ function DashboardScreen() {
               </span>
               <h1>{currentRoom?.name ?? "Room overview"}</h1>
               <p>
-                {visibleStations.length} placed stations ·{" "}
-                {Math.max(0, slotAnchors.length - visibleStations.length)} empty
-                slots
+                {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
+                {slotAnchors.filter(slot => slot.slotType === "station" && slot.status === "usable" && slot.occupiedStationId === null).length} open slots
                 {floor.measured
                   ? ` · ${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m`
                   : ""}
@@ -451,7 +459,7 @@ function DashboardScreen() {
                 </span>
               )}
               <span className="dcim-schematic">
-                {projection === "perspective" ? "Perspective" : "Orthographic"} ·{" "}
+                {sceneProjection === "perspective" ? "Perspective" : "Orthographic"} ·{" "}
                 {quality === "high" ? "Enhanced" : "Standard"}
               </span>
             </div>
@@ -467,10 +475,11 @@ function DashboardScreen() {
                 <button
                   key={view}
                   onClick={() => {
+                    setTour(null);
                     setPreset(view);
                     setFocusSelected(false);
                   }}
-                  aria-pressed={preset === view}
+                  aria-pressed={scenePreset === view}
                 >
                   {view === "isometric" ? <Box size={14} /> : <Scan size={14} />}
                   {view === "isometric"
@@ -483,18 +492,19 @@ function DashboardScreen() {
                 </button>
               ))}
               <button
-                onClick={() =>
-                  setProjection((p) => (p === "ortho" ? "perspective" : "ortho"))
-                }
-                aria-pressed={projection === "perspective"}
+                onClick={() => {
+                  setTour(null);
+                  setProjection(sceneProjection === "ortho" ? "perspective" : "ortho");
+                }}
+                aria-pressed={sceneProjection === "perspective"}
                 title="Switch Orthographic / Perspective camera (P)"
               >
                 <Compass size={14} />
-                {projection === "perspective" ? "Persp" : "Ortho"}
+                {sceneProjection === "perspective" ? "Persp" : "Ortho"}
               </button>
               <button
                 onClick={() => {
-                  setTouring(false);
+                  setTour(null);
                   setFocusSelected(false);
                   setCameraReset((key) => key + 1);
                 }}
@@ -586,13 +596,17 @@ function DashboardScreen() {
                 Map
               </button>
               <button
-                onClick={() => setTouring((value) => !value)}
+                ref={tourButton}
+                onClick={() => {
+                  if (touring) exitTour();
+                  else if (currentRoom) setTour({ roomId: currentRoom.id, stationId: null });
+                }}
                 aria-pressed={touring}
-                disabled={isEditMode || !visibleStations.length}
-                title="Guided station tour"
+                aria-controls={touring ? "dcim-room-tour" : undefined}
+                disabled={isEditMode || loading || !currentRoom || !placedStations.length}
               >
-                {touring ? <Pause size={14} /> : <Play size={14} />}
-                {touring ? "Stop" : "Tour"}
+                <Compass size={14} />
+                Room tour
               </button>
               <button
                 onClick={() => changeQuality(quality === "high" ? "standard" : "high")}
@@ -618,6 +632,13 @@ function DashboardScreen() {
                 <HelpCircle size={14} />
               </button>
             </div>
+            {touring && (
+              <RoomTour station={tourStation} index={tourIndex} count={placedStations.length}
+                onStep={stepTour} onInspect={stationId => {
+                  setSidebarTab("inventory");
+                  selectStation(stationId);
+                }} onExit={exitTour} />
+            )}
           </div>
 
           <Canvas
@@ -628,10 +649,9 @@ function DashboardScreen() {
               toneMapping: THREE.ACESFilmicToneMapping,
               toneMappingExposure: 1.05,
             }}
-            style={{ flex: 1, height: "100%" }}
-            onPointerMissed={() => setTouring(false)}
+            style={{ flex: 1, height: touring ? "auto" : "100%", minHeight: 0 }}
           >
-            {projection === "ortho" ? (
+            {sceneProjection === "ortho" ? (
               <OrthographicCamera
                 makeDefault
                 near={0.1}
@@ -689,11 +709,11 @@ function DashboardScreen() {
               stations={visibleStations}
             />
             <Suspense fallback={null}>
-              {visibleStations.map((station) => (
+              {placedStations.map((station) => (
                 <StationBox
                   key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
                   station={station}
-                  selected={selectedId === station.id}
+                  selected={sceneSelection === station.id}
                   onSelect={selectStation}
                   showLabels={showLabels}
                   colorMode={colorMode}
@@ -721,27 +741,28 @@ function DashboardScreen() {
                         : "excluded"
                       : null
                   }
-                  dimmed={focus !== null && selectedId !== station.id}
+                  dimmed={sceneSelection !== station.id && (touring ? tourStation !== null : focus !== null)}
                 />
               ))}
             </Suspense>
             <CameraRig
               floor={floor}
-              preset={preset}
-              projection={projection}
+              preset={scenePreset}
+              projection={sceneProjection}
               resetKey={`${currentRoom?.id}-${cameraReset}`}
               enabled={draggingStationId === null}
-              focus={isEditMode ? null : focus}
+              focus={isEditMode || touring ? null : focus}
+              tourStation={tourStation}
             />
             <SceneEffects quality={quality} />
           </Canvas>
 
-          {showMiniMap && !isEditMode && visibleStations.length > 0 && (
+          {showMiniMap && !isEditMode && placedStations.length > 0 && (
             <MiniMap
               floor={floor}
               slots={slotAnchors}
-              stations={visibleStations}
-              selectedId={selectedId}
+              stations={placedStations}
+              selectedId={sceneSelection}
               colorMode={colorMode}
               overlay={overlay}
               matchedIds={matchedIds}
@@ -763,12 +784,12 @@ function DashboardScreen() {
                 <li><kbd>A</kbd> <span>Toggle 3D thermal airflow</span></li>
                 <li><kbd>L</kbd> <span>Toggle station labels</span></li>
                 <li><kbd>M</kbd> <span>Toggle 2D mini-map</span></li>
-                <li><kbd>Esc</kbd> <span>Clear selection / exit focus</span></li>
+                <li><kbd>Esc</kbd> <span>Exit tour / clear selection</span></li>
               </ul>
             </div>
           )}
 
-          {!loading && visibleStations.length === 0 && (
+          {!loading && placedStations.length === 0 && (
             <div className="dcim-map-empty">
               No stations placed
               <span>
@@ -824,7 +845,7 @@ function DashboardScreen() {
           </div>
         </div>
 
-        {!sidebarOpen && (
+        {!sidebarOpen && !touring && (
           <button
             onClick={() => setSidebarOpen(true)}
             title="Show sidebar"
@@ -851,18 +872,19 @@ function DashboardScreen() {
           </button>
         )}
 
-        {sidebarOpen && (
+        {sidebarOpen && !touring && (
           <Sidebar
             stations={visibleStations}
             selectedId={selectedId}
             onSelect={selectStation}
             onClose={() => setSidebarOpen(false)}
             onClearSelection={() => {
-              setTouring(false);
+              setTour(null);
               setSelection(null);
               setFocusSelected(false);
             }}
             onFocus={(id) => {
+              setTour(null);
               setSelection({ roomId: currentRoom?.id, stationId: id });
               setFocusSelected(true);
             }}
@@ -890,4 +912,5 @@ function DashboardScreen() {
       </div>
     </div>
   );
+  return <ModelLibraryProvider roomModels={roomModels}>{dashboard}</ModelLibraryProvider>;
 }

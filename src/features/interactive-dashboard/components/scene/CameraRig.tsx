@@ -1,13 +1,15 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import type { FloorSpec } from "../../types";
+import { tourStationDistance, type TourStation } from "../../utils/roomTour";
 
 export type CameraPreset = "isometric" | "top" | "front" | "rear";
 export type CameraProjection = "ortho" | "perspective";
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const ROOM_TARGET = new Vector3(0, -0.3, 0.5);
 
 function presetDirection(preset: CameraPreset, span: number) {
@@ -28,6 +30,7 @@ export function CameraRig({
   resetKey,
   enabled,
   focus,
+  tourStation,
 }: {
   floor: FloorSpec;
   preset: CameraPreset;
@@ -36,17 +39,38 @@ export function CameraRig({
   enabled: boolean;
   /** Station position to fly to, or null to show the whole room. */
   focus?: [number, number, number] | null;
+  tourStation?: TourStation | null;
 }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const size = useThree((state) => state.size);
   const goal = useRef<{ position: Vector3; target: Vector3; zoom: number } | null>(null);
   const firstFrame = useRef(true);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
+
+  useEffect(() => {
+    const preference = window.matchMedia(REDUCED_MOTION);
+    const handleChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    preference.addEventListener("change", handleChange);
+    return () => preference.removeEventListener("change", handleChange);
+  }, []);
 
   const focusKey = focus ? focus.join(",") : "room";
+  const tourKey = tourStation
+    ? [tourStation.id, ...tourStation.position, ...tourStation.dimensions, tourStation.rotation].join(",")
+    : null;
   useEffect(() => {
     const { floorWidth: w, floorDepth: d } = floor;
     const span = Math.max(w, d);
     const isPersp = projection === "perspective";
+    if (tourStation) {
+      const [x, y, z] = tourStation.position;
+      const target = new Vector3(x, y - 1.4 + tourStation.dimensions[1] / 2, z);
+      const distance = tourStationDistance(tourStation.dimensions, size.width / Math.max(1, size.height));
+      const azimuth = tourStation.rotation + Math.PI / 6;
+      const offset = new Vector3(Math.sin(azimuth), 0.42, Math.cos(azimuth)).normalize().multiplyScalar(distance);
+      goal.current = { position: target.clone().add(offset), target, zoom: 30 };
+      return;
+    }
     const distance = focus
       ? isPersp
         ? 5.2
@@ -75,7 +99,7 @@ export function CameraRig({
       );
     }
     goal.current = { position: target.clone().add(direction), target, zoom: Math.min(zoom, 220) };
-  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, tourKey, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const orbit = controls.current;
@@ -94,7 +118,7 @@ export function CameraRig({
     if (!next || !orbit) return;
     const camera = state.camera;
     // Jump on the first frame so the room never animates in from the default camera.
-    const t = firstFrame.current ? 1 : 1 - Math.exp(-delta * 4.5);
+    const t = firstFrame.current || reducedMotion ? 1 : 1 - Math.exp(-delta * 4.5);
     firstFrame.current = false;
     camera.position.lerp(next.position, t);
     orbit.target.lerp(next.target, t);
@@ -117,7 +141,7 @@ export function CameraRig({
       ref={controls}
       makeDefault
       enabled={enabled}
-      enableDamping
+      enableDamping={!reducedMotion}
       dampingFactor={0.12}
       minZoom={5}
       maxZoom={220}

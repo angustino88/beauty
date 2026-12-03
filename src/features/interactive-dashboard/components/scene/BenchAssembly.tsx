@@ -1,6 +1,5 @@
 import { Html } from "@react-three/drei";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { instrumentFamily } from "../../utils/instrumentFamily";
 import { TestEquipment } from "./TestEquipment";
@@ -9,6 +8,13 @@ import { ImportedModel } from "../../models/ImportedModel";
 import type { StationPosition } from "@/features/spaces/room/stationContents";
 import { LabInstrument } from "./LabInstrument";
 import { Part } from "./Part";
+import { BenchDeviceSlot } from "./BenchDeviceSlot";
+import {
+  automaticPosition, clampPosition, DEFAULT_FOOTPRINT, DEFAULT_SURFACE,
+  type BenchLayout, type BenchPosition, type Footprint, type Surface,
+} from "../../utils/benchGeometry";
+
+export type { BenchLayout } from "../../utils/benchGeometry";
 
 export type Bench = StationPosition["benches"][number];
 type Device = Bench["equipment"][number];
@@ -152,260 +158,134 @@ function SchematicInstrument({
   );
 }
 
-function Instrument({
-  device,
-  selected,
-}: {
-  device: Device;
-  selected: boolean;
-}) {
-  // The server resolves the device's own model, then its product model's, then its category's.
+/** Fit the actual meshes, including connectors and handles, to the declared physical footprint. */
+function FittedSchematic({ footprint, children, family }: { footprint: Footprint; children: ReactNode; family: string }) {
+  const group = useRef<THREE.Group>(null);
+  useLayoutEffect(() => {
+    const content = group.current;
+    if (!content) return;
+    const bounds = new THREE.Box3();
+    const box = new THREE.Box3();
+    content.updateWorldMatrix(true, true);
+    const inverse = content.matrixWorld.clone().invert();
+    const matrix = new THREE.Matrix4();
+    content.traverse(node => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const geometry = node.geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      box.copy(geometry.boundingBox).applyMatrix4(matrix.multiplyMatrices(inverse, node.matrixWorld));
+      bounds.union(box);
+    });
+    if (bounds.isEmpty()) return;
+    const size = bounds.getSize(new THREE.Vector3());
+    if (size.x <= 0 || size.z <= 0) return;
+    content.scale.set(footprint.width / size.x, Math.min(footprint.width / size.x, footprint.depth / size.z), footprint.depth / size.z);
+    const centre = bounds.getCenter(new THREE.Vector3());
+    content.position.set(-centre.x, -bounds.min.y, -centre.z).multiply(content.scale);
+  }, [footprint.width, footprint.depth, family]);
+  return <group ref={group}>{children}</group>;
+}
+
+function Instrument({ device, selected, footprint }: { device: Device; selected: boolean; footprint: Footprint }) {
   const model = useVisualModel(device.visual_model_id);
-  const fallback = <SchematicInstrument device={device} selected={selected} />;
+  const fallback = (
+    <FittedSchematic footprint={footprint} family={instrumentFamily(device.name, device.category?.name)}>
+      <SchematicInstrument device={device} selected={selected} />
+    </FittedSchematic>
+  );
   return model ? (
-    <ImportedModel
-      model={model}
-      dimensions={[0.94, 0.65, 0.66]}
-      fallback={fallback}
-    />
-  ) : (
-    fallback
-  );
+    <ImportedModel model={model} dimensions={[footprint.width, footprint.width, footprint.depth]} fitFootprint fallback={fallback} />
+  ) : fallback;
 }
 
-/** Device position on the bench as a fraction of the work-surface footprint (x, z in -0.5..0.5). */
-export type BenchLayout = Record<number, [number, number]>;
-
-const LIMIT_X = 0.45,
-  LIMIT_Z = 0.41;
-
-function DeviceSlot({
-  name,
-  position,
-  scale,
-  footprint,
-  editable,
-  onGrab,
-  onMove,
-  onClick,
-  children,
-}: {
-  name: string;
-  position: [number, number, number];
-  scale: number;
-  footprint: [number, number];
-  editable: boolean;
-  onGrab?: () => void;
-  onMove?: (fraction: [number, number]) => void;
-  onClick?: (e: ThreeEvent<MouseEvent>) => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<THREE.Group>(null);
-  const getState = useThree((state) => state.get);
-  const setControls = (enabled: boolean) => {
-    const controls = getState().controls as { enabled: boolean } | null;
-    if (controls) controls.enabled = enabled;
-  };
-  const drag = useRef<{ plane: THREE.Plane; offset: THREE.Vector3 } | null>(null);
-  const [live, setLive] = useState<[number, number] | null>(null);
-
-  const end = (e: ThreeEvent<PointerEvent>) => {
-    if (!drag.current) return;
-    drag.current = null;
-    (e.target as Element).releasePointerCapture?.(e.pointerId);
-    setControls(true);
-    document.body.style.cursor = editable ? "grab" : "";
-    if (live) onMove?.([live[0] / footprint[0], live[1] / footprint[1]]);
-    setLive(null);
-  };
-
-  return (
-    <group
-      ref={ref}
-      name={name}
-      position={live ? [live[0], position[1], live[1]] : position}
-      scale={scale}
-      onClick={onClick}
-      onPointerOver={editable ? () => (document.body.style.cursor = "grab") : undefined}
-      onPointerOut={editable ? () => !drag.current && (document.body.style.cursor = "") : undefined}
-      onPointerDown={
-        editable
-          ? (e) => {
-              const group = ref.current;
-              if (!group) return;
-              e.stopPropagation();
-              const world = group.getWorldPosition(new THREE.Vector3());
-              const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.y);
-              const hit = e.ray.intersectPlane(plane, new THREE.Vector3());
-              if (!hit) return;
-              drag.current = { plane, offset: world.sub(hit) };
-              (e.target as Element).setPointerCapture?.(e.pointerId);
-              setControls(false);
-              document.body.style.cursor = "grabbing";
-              onGrab?.();
-            }
-          : undefined
-      }
-      onPointerMove={
-        editable
-          ? (e) => {
-              const state = drag.current;
-              const parent = ref.current?.parent;
-              if (!state || !parent) return;
-              e.stopPropagation();
-              const hit = e.ray.intersectPlane(state.plane, new THREE.Vector3());
-              if (!hit) return;
-              const local = parent.worldToLocal(hit.add(state.offset));
-              const maxX = footprint[0] * LIMIT_X,
-                maxZ = footprint[1] * LIMIT_Z;
-              setLive([
-                THREE.MathUtils.clamp(local.x, -maxX, maxX),
-                THREE.MathUtils.clamp(local.z, -maxZ, maxZ),
-              ]);
-            }
-          : undefined
-      }
-      onPointerUp={editable ? end : undefined}
-      onPointerCancel={editable ? end : undefined}
-    >
-      {children}
-    </group>
-  );
-}
-
-export function BenchAssembly({
-  bench,
-  width,
-  depth,
-  onInspect,
-  selected,
-  showLabels = false,
-  layout,
-  editable = false,
-  onMove,
-}: {
+interface Props {
   bench: Bench;
   width: number;
   depth: number;
   onInspect?: (id: number) => void;
   selected?: number;
   showLabels?: boolean;
-  /** Manual positions; devices without an entry use the automatic grid. */
   layout?: BenchLayout;
-  /** Enables dragging devices across the work surface. */
+  surfaces?: Surface[];
+  /** Isolated overhead plan with physical dimensions for the selected tier. */
+  planLevel?: number;
+  footprints?: Record<number, Footprint>;
   editable?: boolean;
-  onMove?: (id: number, fraction: [number, number]) => void;
-}) {
+  onMove?: (id: number, position: BenchPosition) => void;
+}
+
+export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
+  surfaces = bench.surfaces, planLevel, footprints, editable = false, onMove }: Props) {
   const model = useVisualModel(bench.visual_model_id);
-  const devices = [...bench.equipment].sort(
-    (a, b) =>
-      (a.bench_assignment?.position ?? Infinity) -
-        (b.bench_assignment?.position ?? Infinity) || a.id - b.id,
-  );
-  const cols = Math.min(
-    devices.length || 1,
-    Math.max(1, Math.ceil(Math.sqrt((devices.length * width) / depth))),
-  );
-  const rows = Math.max(1, Math.ceil(devices.length / cols));
-  const unit = Math.min(width, depth);
-  const surface = (
-    <>
-      <Part
-        size={[width, unit * 0.06, depth]}
-        position={[0, unit * 0.03, 0]}
-        color="#b7bdb7"
-      />
-      <Part size={[width * 0.94, unit * 0.008, depth * 0.86]}
-        position={[0, unit * 0.064, depth * 0.015]} color="#356b68" />
-      <Part
-        size={[width, unit * 0.09, depth * 0.05]}
-        position={[0, unit * 0.095, -depth * 0.47]}
-        color={metal}
-      />
-    </>
-  );
-  const content = (
-    surfaceHeight: number,
-    footprint: [number, number] = [width, depth],
-  ) => {
-    const fittedW = (footprint[0] * 0.9) / cols,
-      fittedD = (footprint[1] * 0.82) / rows;
-    const fittedScale = Math.min(fittedW, fittedD / 0.82, 0.6);
-    return (
-      <>
-        {devices.map((device, i) => {
-          const manual = layout?.[device.id];
-          return (
-          <DeviceSlot
-            key={device.id}
-            name={device.name}
-            position={
-              manual
-                ? [manual[0] * footprint[0], surfaceHeight, manual[1] * footprint[1]]
-                : [
-                    ((i % cols) + 0.5 - cols / 2) * fittedW,
-                    surfaceHeight,
-                    (Math.floor(i / cols) + 0.5 - rows / 2) * fittedD,
-                  ]
-            }
-            scale={fittedScale}
-            footprint={footprint}
-            editable={editable}
-            onGrab={onInspect ? () => onInspect(device.id) : undefined}
-            onMove={onMove ? (fraction) => onMove(device.id, fraction) : undefined}
-            onClick={
-              onInspect
-                ? (e) => {
-                    if (e.delta < 5) {
-                      e.stopPropagation();
-                      onInspect(device.id);
-                    }
-                  }
-                : undefined
-            }
-          >
-            {selected === device.id && (
-              <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <ringGeometry args={[0.49, 0.515, 48]}/>
-                <meshBasicMaterial color="#ffc86a" toneMapped={false}/>
-              </mesh>
-            )}
-            {onInspect && (showLabels || selected === device.id) && (
-              <Html center position={[0, 0.8, 0]} zIndexRange={[4, 1]}>
-                <button type="button" className="dcim-device-tag" aria-pressed={selected === device.id}
-                  title={device.name || device.sku} onClick={() => onInspect(device.id)}>
-                  {device.name || device.sku}
-                </button>
-              </Html>
-            )}
-            <Instrument device={device} selected={selected === device.id} />
-          </DeviceSlot>
-          );
-        })}
-      </>
-    );
-  };
-  if (model)
-    return (
-      <group name={bench.name}>
-        <ImportedModel
-          model={model}
-          dimensions={[width, Math.min(width, depth) * 0.8, depth]}
-          fallback={
-            <>
-              {surface}
-              {content(unit * 0.068)}
-            </>
-          }
-        >
-          {(height, footprint) => content(height, footprint)}
-        </ImportedModel>
-      </group>
-    );
-  return (
-    <group name={bench.name}>
-      {surface}
-      {content(unit * 0.068)}
-    </group>
-  );
+  const base = surfaces?.find(s => s.level === 0) ?? DEFAULT_SURFACE;
+  const plan = planLevel === undefined ? undefined : surfaces?.find(s => s.level === planLevel) ?? base;
+  const shelves = (surfaces ?? []).filter(s => s.level > 0);
+  const devices = [...bench.equipment].sort((a, b) =>
+    (a.bench_assignment?.position ?? Infinity) - (b.bench_assignment?.position ?? Infinity) || a.id - b.id);
+  const placed = devices.map((device, index) => {
+    const manual = layout && Object.hasOwn(layout, device.id) ? layout[device.id] : device.bench_assignment?.layout;
+    const surface = surfaces?.find(s => s.level === manual?.level) ?? base;
+    const footprint = footprints?.[device.id] ?? device.footprint_mm ?? DEFAULT_FOOTPRINT;
+    const position = clampPosition(manual ?? automaticPosition(index, devices.length, base), surface, footprint);
+    return { device, surface, footprint, position };
+  });
+
+  function devicesOnSurface(surfaceHeight: number, available: [number, number]) {
+    // Fit the complete physical coordinate system into either scene without stretching rotated equipment.
+    const fit = plan ?? base;
+    const scale = Math.min(available[0] / fit.width_mm, available[1] / fit.depth_mm);
+    const offsetX = plan ? base.width_mm / 2 - plan.origin_x_mm - plan.width_mm / 2 : 0;
+    const offsetZ = plan ? plan.origin_y_mm + (plan.depth_mm - base.depth_mm) / 2 : 0;
+    const displayedSurfaces = plan ? [plan] : shelves;
+    const visible = plan ? placed.filter(item => item.surface.level === plan.level) : placed;
+    return <group position={[scale * offsetX, surfaceHeight - scale * (plan?.height_mm ?? 0), scale * offsetZ]} scale={scale}>
+      {displayedSurfaces.map(s => (
+        <Part key={s.level}
+          position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
+            (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
+          size={[s.width_mm, 12, s.depth_mm]} color={plan ? "#35596a" : "#899b9d"} />
+      ))}
+      {visible.map(item => {
+        const { device, footprint, surface, position } = item;
+        const isSelected = selected === device.id;
+        return <BenchDeviceSlot key={device.id} name={device.name}
+          position={position} surface={surface} base={base} footprint={footprint}
+          editable={editable} selected={isSelected} neighbours={editable ? visible.filter(other => other !== item) : []}
+          onSelect={onInspect ? () => onInspect(device.id) : undefined}
+          onMove={onMove ? next => onMove(device.id, next) : undefined}>
+          {onInspect && (showLabels || isSelected) && (
+            <Html center position={[0, Math.max(footprint.width, footprint.depth) * 0.85, 0]} zIndexRange={[4, 1]}>
+              <button type="button" className="dcim-device-tag" aria-pressed={isSelected}
+                title={device.name || device.sku} onClick={() => onInspect(device.id)}>
+                {device.name || device.sku}
+              </button>
+            </Html>
+          )}
+          <Instrument device={device} selected={isSelected} footprint={footprint} />
+        </BenchDeviceSlot>;
+      })}
+    </group>;
+  }
+
+  if (plan) return devicesOnSurface(0, [width, depth]);
+
+  const scale = Math.min(width / base.width_mm, depth / base.depth_mm);
+  const w = base.width_mm * scale, d = base.depth_mm * scale;
+  const unit = Math.min(w, d);
+  const shelfHeight = Math.max(0, ...shelves.map(s => s.height_mm)) * scale;
+  const schematic = <>
+    <Part size={[w, unit * 0.06, d]} position={[0, unit * 0.03, 0]} color="#b7bdb7" />
+    <Part size={[w * 0.94, unit * 0.008, d * 0.86]} position={[0, unit * 0.064, d * 0.015]} color="#356b68" />
+    <Part size={[w, unit * 0.09, d * 0.05]} position={[0, unit * 0.095, -d * 0.47]} color={metal} />
+    {shelfHeight > 0 && [-1, 1].map(side => (
+      <Part key={side} size={[0.045, shelfHeight, 0.045]}
+        position={[side * (w / 2 - 0.035), unit * 0.068 + shelfHeight / 2, -d / 2 + 0.032]} color="#738a9a" />
+    ))}
+    {devicesOnSurface(unit * 0.068, [w, d])}
+  </>;
+  return <group name={bench.name}>
+    {model ? <ImportedModel model={model} dimensions={[w, unit * 0.8, d]} fallback={schematic}>
+      {devicesOnSurface}
+    </ImportedModel> : schematic}
+  </group>;
 }

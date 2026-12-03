@@ -111,7 +111,7 @@ const visualApi = baseApi
         }),
         transformResponse: (response: { data: VisualModelAsset }) =>
           response.data,
-        invalidatesTags: ["VisualModelAsset"],
+        invalidatesTags: ["VisualModelAsset", { type: "Room", id: "visual-models" }],
       }),
       deleteVisualModelAsset: build.mutation<void, VisualModelAsset>({
         query: (asset) => ({

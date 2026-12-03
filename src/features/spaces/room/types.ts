@@ -187,6 +187,7 @@ export interface IDashboardStationCapacity {
 
 /** What the room mapping adds per station for the DCIM view. */
 export interface IDashboardStationInfo {
+  type?: { id: number; name: string } | null;
   capacity?: IDashboardStationCapacity;
   rack?: IDashboardRackItem[];
   conditions?: IDashboardConditions | null;
@@ -194,6 +195,7 @@ export interface IDashboardStationInfo {
 }
 
 export interface IRoomDashboardLayout {
+  visualModels?: import("@/features/interactive-dashboard/models/resolve").VisualModelSource[];
   contents?: Record<number, import('./stationContents').StationPosition[]>;
   /** 3D library model each station shows (own or its station type's), by station id. */
   station_models?: Record<number, number | null>;

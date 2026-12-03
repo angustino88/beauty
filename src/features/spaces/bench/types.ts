@@ -27,6 +27,9 @@ export interface IBench extends ResourceState {
   location_path?: string | null;
   station?: { id: number; sku: string; name: string } | null;
   room?: { id: number; sku: string; name: string } | null;
+  shelf_count?: number;
+  surface_width_mm?: number | null;
+  surface_depth_mm?: number | null;
   equipment_count?: number;
   equipment_url?: string | null;
   created_at?: string | null;

@@ -11,6 +11,11 @@ export function singleFilterId(values: readonly unknown[] | null | undefined): n
 }
 
 export const BENCH_DETAILS = [
+  { name: 'shelf_count', label: 'Shelves above the work surface', section: 'Bench layout', type: 'number',
+    emptyNumber: 0, placeholder: '0', help: 'Enter a whole number from 0 to 4. Use 2 for two shelves.' },
+  { name: 'surface_width_mm', label: 'Work surface width (mm)', section: 'Bench layout', type: 'number',
+    help: 'Enter both dimensions (100–10,000 mm), or leave both blank to use the station slot or default.' },
+  { name: 'surface_depth_mm', label: 'Work surface depth (mm)', section: 'Bench layout', type: 'number' },
   { name: 'requested_power_w', label: 'Requested power (W)', type: 'number' },
   { name: 'requested_load_kg', label: 'Requested load (kg)', type: 'number' },
   { name: 'requested_cooling_w', label: 'Requested cooling (W)', type: 'number' },

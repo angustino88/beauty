@@ -2,10 +2,16 @@
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { usePermission } from "@/features/auth/hooks/useCan";
+import { useAppDispatch } from "@/app/store";
+import { baseApi, attemptRefreshAccessToken } from "@/shared/lib/api";
+import { useAuthedWebSocket } from "@/shared/ws/useAuthedWebSocket";
+import { getWsBaseUrl } from "@/shared/lib/backendTarget";
 import { skipToken } from "@reduxjs/toolkit/query";
 import {
   useGetRoomDashboardLayoutQuery,
   useGetRoomsQuery,
+  useGetDashboardRoomNamesQuery,
 } from "@/features/spaces/room/api";
 import {
   useGetDashboardStationsQuery,
@@ -22,7 +28,10 @@ import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGri
 import { withStationInfo } from "../utils/stationMapper";
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
+const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
 const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
+const dashboardSocketUrl = (token: string) =>
+  `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
 const PINNED_KEY = "stationPinnedIds";
 
 function loadPinned(): number[] {
@@ -80,8 +89,23 @@ function updateStationState(
 export function useDashboard() {
   const navigate = useNavigate();
   const { roomSlug } = useParams<{ roomSlug?: string }>();
-  const { data: roomsData, isLoading: roomsLoading } =
-    useGetRoomsQuery(ROOM_QUERY);
+  const operator = usePermission("lab_operations.manage");
+  const operationsRooms = useGetRoomsQuery(operator ? ROOM_QUERY : skipToken);
+  const dashboardRooms = useGetDashboardRoomNamesQuery(undefined, { skip: operator });
+  const { data: roomsData, isLoading: roomsLoading } = operator ? operationsRooms : dashboardRooms;
+  const dispatch = useAppDispatch();
+  useAuthedWebSocket({
+    enabled: true,
+    urlFactory: dashboardSocketUrl,
+    onUnauthorized: async () => Boolean(await attemptRefreshAccessToken(dispatch)),
+    onMessage: ({ type, event_type, data }) => {
+      if (type !== "monitoring_update" || event_type !== "bench_layout_updated") return;
+      const id = (data as { bench_id?: number } | null)?.bench_id;
+      if (typeof id === "number") dispatch(baseApi.util.invalidateTags([
+        { type: "Bench", id: `layout-${id}` }, { type: "ResourceMapping", id: `bench-layout-${id}` },
+      ]));
+    },
+  });
   const [placeStation] = usePlaceStationMutation();
 
   const rooms = useMemo(() => roomsData?.data ?? [], [roomsData?.data]);
@@ -114,13 +138,13 @@ export function useDashboard() {
   }, [currentIndex, navigate, roomSlug, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
-  const { currentData: stationsData, isFetching: stationsLoading } = useGetDashboardStationsQuery(currentRoom?.id ?? skipToken);
+  const { currentData: stationsData, isFetching: stationsLoading } = useGetDashboardStationsQuery(operator && currentRoom ? currentRoom.id : skipToken);
   const allStations = useMemo(() => stationsData?.data ?? [], [stationsData?.data]);
   const {
     currentData: layoutData,
     isLoading: layoutLoading,
     refetch: refetchLayout,
-  } = useGetRoomDashboardLayoutQuery(currentRoom?.id ?? skipToken);
+  } = useGetRoomDashboardLayoutQuery(currentRoom ? { id: currentRoom.id, reader: !operator } : skipToken);
 
   const floor: FloorSpec = useMemo(
     () =>
@@ -165,15 +189,19 @@ export function useDashboard() {
           currentRoom,
         );
       const anchor = slotByCode.get(slot.slot_code);
+      const info = layoutData.stations?.[detail.id];
       next.push(
         withStationInfo(
           {
-            ...toStationData(detail, anchor?.position ?? null, slot.slot_code, { trueScale: floor.measured }),
+            ...toStationData(detail, anchor?.position ?? null, slot.slot_code, {
+              trueScale: floor.measured,
+              info,
+              slotRotation: floor.measured ? anchor?.rotation : undefined,
+            }),
             slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
             visualModelId: layoutData.station_models?.[detail.id] ?? null,
           },
-          layoutData.stations?.[detail.id],
-          floor.measured ? anchor?.rotation : undefined,
+          info,
         ),
       );
     }
@@ -182,7 +210,12 @@ export function useDashboard() {
       const detail =
         stationById.get(station.id) ??
         makeFallbackStation(station.id, station.sku, station.name, currentRoom);
-      next.push(toStationData(detail, null, null));
+      const info = layoutData.stations?.[detail.id];
+      next.push(withStationInfo({
+        ...toStationData(detail, null, null, { trueScale: floor.measured, info }),
+        slots: layoutData.contents?.[detail.id],
+        visualModelId: layoutData.station_models?.[detail.id],
+      }, info));
     }
 
     setStationState(next);
@@ -335,6 +368,7 @@ export function useDashboard() {
     slotAnchors,
     floor,
     roomConditions: layoutData?.room.conditions ?? null,
+    roomModels: layoutData ? layoutData.visualModels : EMPTY_MODELS,
     pinnedIds,
     togglePin,
   };

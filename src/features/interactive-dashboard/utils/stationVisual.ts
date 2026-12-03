@@ -25,8 +25,8 @@ export const TYPE_LABELS = {
 export function stationVisual(
   station: Pick<
     IStation,
-    "type" | "width_mm" | "height_mm" | "depth_mm" | "orientation_degrees"
-  >,
+    "type" | "width_mm" | "height_mm" | "depth_mm"
+  > & { orientation_degrees?: number | null },
   { trueScale = false }: { trueScale?: boolean } = {},
 ) {
   const name = station.type?.name?.trim() || null;

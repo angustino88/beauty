@@ -22,14 +22,23 @@ export function toStationData(
     station: IStation,
     position: [number, number, number] | null,
     slotCode: string | null,
-    { trueScale = false }: { trueScale?: boolean } = {},
+    { trueScale = false, info, slotRotation }: {
+        trueScale?: boolean;
+        info?: IDashboardStationInfo;
+        slotRotation?: number;
+    } = {},
 ): StationData {
+    const type = info?.type === undefined ? station.type : info.type;
+    const geometry = { ...(info?.layout ?? station), type };
+    const visual = stationVisual(geometry, { trueScale });
     const temperature = station.temperature ?? null;
     const humidity = station.humidity ?? null;
     const powerUsage = station.power_usage ?? null;
     return {
-        ...stationVisual(station, { trueScale }),
-        stationTypeId: station.type?.id ?? null,
+        ...visual,
+        // The station field defaults to 0, so the measured slot supplies yaw unless a nonzero override exists.
+        rotation: geometry.orientation_degrees ? visual.rotation : slotRotation ?? visual.rotation,
+        stationTypeId: type?.id ?? null,
         benchCount: station.active_bench_count ?? station.bench_count ?? null,
         benchCapacity: station.bench_capacity ?? null,
         id: station.id,
@@ -47,20 +56,17 @@ export function toStationData(
 
 /**
  * Adds what the room mapping knows about a station: live conditions (which replace the station's own
- * fields and re-derive its status), capacity, and rack contents. `slotRotation` orients a station on a
- * measured plan when the station itself has no orientation.
+ * fields and re-derive its status), capacity, and rack contents.
  */
 export function withStationInfo(
     station: StationData,
     info: IDashboardStationInfo | undefined,
-    slotRotation?: number,
 ): StationData {
     if (!info) return station;
     const live = info.conditions;
     const temperature = live?.temperature_c ?? station.temperature;
     const humidity = live?.humidity_percent ?? station.humidity;
     const powerUsage = live?.power_w != null ? live.power_w / 1000 : station.powerUsage;
-    const ownOrientation = info.layout?.orientation_degrees;
     return {
         ...station,
         temperature,
@@ -71,7 +77,6 @@ export function withStationInfo(
         rackItems: info.rack ?? [],
         conditionsAt: live?.observed_at ?? null,
         sensorCount: live?.channel_count ?? 0,
-        rotation: ownOrientation ? station.rotation : (slotRotation ?? station.rotation),
     };
 }
 
