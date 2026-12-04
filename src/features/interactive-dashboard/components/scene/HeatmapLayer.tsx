@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { CanvasTexture } from "three";
 import type { FloorSpec, StationData } from "../../types";
 import { heatColor, normalise, overlayDomain, overlayValue, type Overlay } from "../../utils/overlays";
+import type { SimulatedStationState } from "../../utils/dcimSimulation";
 
 const FLOOR_Y = -1.395;
 const FLOOR_Z_OFFSET = 0.5;
@@ -9,25 +10,30 @@ const RESOLUTION = 256;
 
 /**
  * Floor heatmap: each station with a reading spreads a soft blob of its value across the floor, blended by
- * distance (inverse-distance weighting), and the opacity fades out where no station is near.
+ * distance (inverse-distance weighting). Incorporates live What-If CRAC failure simulated ΔT when active.
  */
 export function HeatmapLayer({
   stations,
   overlay,
   floor,
+  simulatedStations,
 }: {
   stations: StationData[];
   overlay: Overlay;
   floor: FloorSpec;
+  simulatedStations?: Record<number, SimulatedStationState>;
 }) {
   const { floorWidth, floorDepth } = floor;
   const points = useMemo(
     () =>
       stations.flatMap((station) => {
-        const value = overlayValue(station, overlay);
+        let value = overlayValue(station, overlay);
+        if (overlay === "temperature" && simulatedStations?.[station.id]?.simulatedTempC != null) {
+          value = simulatedStations[station.id].simulatedTempC;
+        }
         return station.position && value != null ? [{ x: station.position[0], z: station.position[2], value }] : [];
       }),
-    [stations, overlay],
+    [stations, overlay, simulatedStations],
   );
   const domain = useMemo(() => overlayDomain(stations, overlay), [stations, overlay]);
 
