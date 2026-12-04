@@ -1,5 +1,7 @@
 import { BenchInspector } from "../scene/BenchInspector";
 import { RackInspector } from "../scene/RackInspector";
+import { PowerCablesPanel } from "./PowerCablesPanel";
+import { ThermalSimPanel } from "./ThermalSimPanel";
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -10,6 +12,7 @@ import {
   Compass,
   Crosshair,
   Droplets,
+  Flame,
   Layers,
   LayoutGrid,
   Pencil,
@@ -37,6 +40,7 @@ import {
   matchCapacityPlan,
   type CapacityRequirement,
 } from "../../utils/dcimMetrics";
+import type { SimulatedStationState } from "../../utils/dcimSimulation";
 
 const STATUS_LABELS: Record<StationStatus, string> = {
   ok: "Healthy",
@@ -249,6 +253,7 @@ function RackElevation({
 
 function StationDetail({
   station,
+  simState,
   pinned,
   onBack,
   onFocus,
@@ -257,6 +262,7 @@ function StationDetail({
   onInspectRack,
 }: {
   station: StationData;
+  simState?: SimulatedStationState;
   pinned: boolean;
   onBack: () => void;
   onFocus: () => void;
@@ -268,6 +274,8 @@ function StationDetail({
   const capacity = station.benchCapacity;
   const benches = (station.slots ?? []).flatMap((slot) => slot.benches.map((bench) => ({ slot, bench })));
   const deviceCount = benches.reduce((total, { bench }) => total + bench.equipment.length, 0);
+  const effectiveTemp = simState?.simulatedTempC ?? station.temperature;
+  const effectivePower = simState?.failoverState === "blackout" ? 0 : station.powerUsage;
   return (
     <section className="dcim-detail" aria-label={`${station.name} details`}>
       <button className="dcim-back" onClick={onBack}>
@@ -275,9 +283,13 @@ function StationDetail({
         All stations
       </button>
       <div className="dcim-detail-hero">
-        <span className={`dcim-status-pill is-${station.status}`}>
-          <i style={{ background: STATUS_COLORS[station.status] }} />
-          {STATUS_LABELS[station.status]}
+        <span className={`dcim-status-pill is-${simState?.failoverState === "blackout" ? "critical" : station.status}`}>
+          <i style={{ background: STATUS_COLORS[simState?.failoverState === "blackout" ? "critical" : station.status] }} />
+          {simState?.failoverState === "blackout"
+            ? "Simulated blackout"
+            : simState?.failoverState === "failover"
+              ? "2N Failover active"
+              : STATUS_LABELS[station.status]}
         </span>
         <h3>{station.name}</h3>
         <p>
@@ -307,8 +319,8 @@ function StationDetail({
       <div className="dcim-metrics">
         <MetricTile
           icon={<Thermometer size={13} />}
-          label="Temp"
-          value={station.temperature}
+          label={simState?.deltaTempC ? `Temp (+${simState.deltaTempC.toFixed(1)})` : "Temp"}
+          value={effectiveTemp}
           unit="°C"
           digits={1}
           thresholds={STATION_THRESHOLDS.temperature}
@@ -326,12 +338,39 @@ function StationDetail({
         <MetricTile
           icon={<Zap size={13} />}
           label="Power"
-          value={station.powerUsage}
+          value={effectivePower}
           unit="kW"
           digits={1}
           max={Math.max(10, station.powerUsage ?? 0)}
         />
       </div>
+
+      {simState && (
+        <div className="dcim-twin-badges">
+          <span className={`dcim-state-chip is-${simState.failoverState === "blackout" ? "failed" : simState.failoverState === "failover" || simState.failoverState === "spof" ? "warning" : "healthy"}`}>
+            Power:{" "}
+            {simState.configuredFeeds.length === 0
+              ? "Unlinked"
+              : simState.failoverState === "blackout"
+                ? "BLACKOUT"
+                : simState.failoverState === "failover"
+                  ? `Failover (${simState.activeFeeds.map((f) => (f === "feed_a" ? "A" : "B")).join("+")})`
+                  : simState.configuredFeeds.length === 2
+                    ? "2N Redundant (A+B)"
+                    : `SPOF (${simState.configuredFeeds[0] === "feed_a" ? "A only" : "B only"})`}
+          </span>
+          {simState.ashrae.status !== "unknown" && (
+            <span
+              className={`dcim-state-chip is-${simState.ashrae.status === "recommended" || simState.ashrae.status === "allowable" ? "healthy" : "failed"}`}
+              title={simState.ashrae.reason}
+            >
+              ASHRAE: {simState.ashrae.status.replace("_", " ")}
+              {simState.ashrae.dewPointC != null ? ` · DP ${simState.ashrae.dewPointC.toFixed(1)}°C` : ""}
+              {simState.ashrae.exhaustTempC != null ? ` · Exh ~${simState.ashrae.exhaustTempC.toFixed(0)}°C` : ""}
+            </span>
+          )}
+        </div>
+      )}
 
       <p className="dcim-live">
         {station.conditionsAt ? (
@@ -690,9 +729,13 @@ function AlertsPanel({
 }
 
 export function Sidebar({
+  roomId,
+  floor,
   stations,
   selectedId,
+  selectedNodeId,
   onSelect,
+  onSelectNode,
   onClose,
   onClearSelection,
   onFocus,
@@ -704,6 +747,20 @@ export function Sidebar({
   onStatusFilterChange,
   capacityPlan,
   onCapacityPlanChange,
+  topology,
+  simulation,
+  failedNodeIds,
+  onToggleNodeFailure,
+  onResetFailures,
+  onBootstrapTopology,
+  onCreateNode,
+  onDeleteNode,
+  onCreateLink,
+  onDeleteLink,
+  onCreateZone,
+  onDeleteZone,
+  cableFilter = "all",
+  onCableFilterChange,
   isEditMode,
   isDeleteMode,
   unplacedCount,
@@ -744,7 +801,13 @@ export function Sidebar({
     return result;
   }, [stations]);
 
-  const alertCount = useMemo(() => deriveStationAlerts(stations).length, [stations]);
+  const alertCount = useMemo(
+    () =>
+      deriveStationAlerts(stations).length +
+      (simulation?.blackoutStationIds.length ?? 0) +
+      (simulation?.overloadedNodeIds.length ?? 0),
+    [stations, simulation],
+  );
 
   const types = useMemo(
     () =>
@@ -765,7 +828,7 @@ export function Sidebar({
     <aside className="dcim-sidebar" aria-label="DCIM operations panel">
       <div className="dcim-sidebar-header">
         <div>
-          <span className="dcim-eyebrow">DCIM OPERATIONS</span>
+          <span className="dcim-eyebrow">DCIM DIGITAL TWIN</span>
           <h2>
             Stations <span>{stations.length}</span>
           </h2>
@@ -776,29 +839,26 @@ export function Sidebar({
       </div>
 
       {!selected && (
-        <div className="dcim-tabs" role="tablist" aria-label="Operations views">
-          <button
-            role="tab"
-            aria-selected={activeTab === "inventory"}
-            onClick={() => setTab("inventory")}
-          >
-            <Layers size={13} />
-            Inventory
+        <div className="dcim-tabs dcim-tabs-5" role="tablist" aria-label="Operations views">
+          <button role="tab" aria-selected={activeTab === "inventory"} onClick={() => setTab("inventory")}>
+            <Layers size={12} />
+            Assets
           </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === "planner"}
-            onClick={() => setTab("planner")}
-          >
-            <Compass size={13} />
-            Planner
+          <button role="tab" aria-selected={activeTab === "power"} onClick={() => setTab("power")}>
+            <Zap size={12} />
+            Power
           </button>
-          <button
-            role="tab"
-            aria-selected={activeTab === "alerts"}
-            onClick={() => setTab("alerts")}
-          >
-            <AlertTriangle size={13} />
+          <button role="tab" aria-selected={activeTab === "thermal"} onClick={() => setTab("thermal")}>
+            <Flame size={12} />
+            Twin
+            {(failedNodeIds?.size ?? 0) > 0 && <b className="dcim-tab-badge">{failedNodeIds!.size}</b>}
+          </button>
+          <button role="tab" aria-selected={activeTab === "planner"} onClick={() => setTab("planner")}>
+            <Compass size={12} />
+            Plan
+          </button>
+          <button role="tab" aria-selected={activeTab === "alerts"} onClick={() => setTab("alerts")}>
+            <AlertTriangle size={12} />
             Alerts
             {alertCount > 0 && <b className="dcim-tab-badge">{alertCount}</b>}
           </button>
@@ -810,6 +870,7 @@ export function Sidebar({
           <StationDetail
             key={selected.id}
             station={selected}
+            simState={simulation?.stationsById[selected.id]}
             pinned={pinnedIds.includes(selected.id)}
             onBack={() => onClearSelection?.()}
             onFocus={() => onFocus?.(selected.id)}
@@ -818,6 +879,38 @@ export function Sidebar({
             onInspectRack={(itemId) => setRackInspectItem({ open: true, itemId: itemId ?? null })}
           />
         </div>
+      ) : activeTab === "power" ? (
+        <PowerCablesPanel
+          topology={topology}
+          simulation={simulation}
+          stations={stations}
+          floor={floor}
+          selectedNodeId={selectedNodeId}
+          canEdit={Boolean(topology?.can_edit ?? canEdit)}
+          cableFilter={cableFilter}
+          onCableFilterChange={(next) => onCableFilterChange?.(next)}
+          onSelectNode={(nid) => onSelectNode?.(nid)}
+          onSelectStation={onSelect}
+          onBootstrap={onBootstrapTopology}
+          onCreateNode={onCreateNode}
+          onDeleteNode={onDeleteNode}
+          onCreateLink={onCreateLink}
+          onDeleteLink={onDeleteLink}
+        />
+      ) : activeTab === "thermal" ? (
+        <ThermalSimPanel
+          topology={topology}
+          simulation={simulation}
+          stations={stations}
+          floor={floor}
+          failedNodeIds={failedNodeIds ?? new Set()}
+          canEdit={Boolean(topology?.can_edit ?? canEdit)}
+          onToggleNodeFailure={(nid) => onToggleNodeFailure?.(nid)}
+          onResetFailures={() => onResetFailures?.()}
+          onSelectStation={onSelect}
+          onCreateZone={onCreateZone}
+          onDeleteZone={onDeleteZone}
+        />
       ) : activeTab === "planner" ? (
         <CapacityPlannerPanel
           stations={stations}
@@ -895,6 +988,7 @@ export function Sidebar({
         <BenchInspector
           key={activeBench.id}
           bench={activeBench}
+          roomId={roomId}
           stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
           location={[selected.name, slot.label].join(" / ")}
           onClose={() => setBenchId(null)}
@@ -905,6 +999,8 @@ export function Sidebar({
         <RackInspector
           key={`rack-${selected.id}`}
           station={selected}
+          roomId={roomId}
+          canEdit={canEdit}
           initialEquipmentId={rackInspectItem.itemId}
           onClose={() => setRackInspectItem({ open: false, itemId: null })}
         />
