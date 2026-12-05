@@ -10,7 +10,8 @@ import type {
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
-import type { DcimSimulationResult } from "../../utils/dcimSimulation";
+import { displayedPue, type DcimSimulationResult } from "../../utils/dcimSimulation";
+import { RoomEnergyCard } from "./RoomEnergyCard";
 
 const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
   { value: "ups", label: "UPS" },
@@ -23,6 +24,7 @@ const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
 ];
 
 export function PowerCablesPanel({
+  roomId,
   topology,
   simulation,
   stations,
@@ -39,6 +41,7 @@ export function PowerCablesPanel({
   onCreateLink,
   onDeleteLink,
 }: {
+  roomId?: number;
   topology?: RoomDcimTopology | null;
   simulation?: DcimSimulationResult;
   stations: StationData[];
@@ -80,7 +83,8 @@ export function PowerCablesPanel({
   const feedB = simulation?.feedBLoadW ?? topology?.power_summary.feed_b_load_w ?? 0;
   const totalBus = feedA + feedB;
   const shareA = totalBus > 0 ? Math.round((feedA / totalBus) * 100) : 50;
-  const pue = simulation?.projectedPue ?? topology?.power_summary.estimated_pue ?? null;
+  const pue = displayedPue(topology?.power_summary, simulation);
+  const estimatedLoads = simulation?.estimatedLoadStationIds.length ?? 0;
   const spofIds = simulation?.spofStationIds ?? topology?.power_summary.spof_station_ids ?? [];
 
   const runBootstrap = async (replace = false) => {
@@ -159,8 +163,15 @@ export function PowerCablesPanel({
       <div className="dcim-rollup-card">
         <div className="dcim-rollup-grid">
           <div>
-            <span>PROJECTED PUE</span>
-            <strong>{pue != null ? pue.toFixed(2) : "—"}</strong>
+            <span>PUE</span>
+            <strong>
+              {pue != null ? pue.value.toFixed(2) : "—"}
+              {pue && (
+                <em className="dcim-pue-basis" data-basis={pue.basis}>
+                  {pue.basis}
+                </em>
+              )}
+            </strong>
           </div>
           <div>
             <span>IT LOAD</span>
@@ -184,7 +195,19 @@ export function PowerCablesPanel({
             <i style={{ width: `${100 - shareA}%`, background: "#f59e0b" }} />
           </span>
         </div>
+        {estimatedLoads > 0 && (
+          <p className="dcim-estimate-note">
+            <AlertTriangle size={11} />
+            <span>
+              {estimatedLoads} of {stations.length} station{stations.length === 1 ? "" : "s"}{" "}
+              {estimatedLoads === 1 ? "has" : "have"} no live power reading. Allocated capacity or a default stands
+              in, so loads and What-If results are estimates.
+            </span>
+          </p>
+        )}
       </div>
+
+      <RoomEnergyCard roomId={roomId} />
 
       {/* Empty-room one-click 2N topology bootstrap */}
       {nodes.length === 0 ? (

@@ -248,6 +248,30 @@ export interface HistoryParams {
   include_descendants?: boolean;
 }
 
+/** Metered consumption of a counter metric (`energy_wh` by default) over a period; no cost. */
+export interface Energy {
+  target: TargetRef;
+  metric: { id: MetricKey; name: string };
+  unit: string;
+  interval: Choice<'hour' | 'day'>;
+  starts_at: string;
+  ends_at: string;
+  /** Decimal string in `unit`. */
+  consumption: string;
+  channel_count: number;
+  buckets: Array<{ starts_at: string; value: string }>;
+  targets: Array<{ target: TargetRef | null; value: string }>;
+}
+
+export interface EnergyParams {
+  type: TargetType;
+  id: number;
+  interval?: 'hour' | 'day';
+  from?: string;
+  to?: string;
+  include_descendants?: boolean;
+}
+
 export interface MetricState {
   value: string | null;
   observed_at: string | null;

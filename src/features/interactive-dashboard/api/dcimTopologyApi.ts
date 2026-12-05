@@ -80,7 +80,14 @@ export interface DcimPowerSummary {
   it_load_w: number;
   feed_a_load_w: number;
   feed_b_load_w: number;
+  /** Fixed-ratio estimate from the IT load. */
   estimated_pue: number | null;
+  /** Metered room feed over metered IT load; null unless the feed and every placed station are metered. */
+  measured_pue: number | null;
+  pue_basis: 'measured' | 'estimated' | null;
+  /** Current power of the channels bound to the room's own feed, if any. */
+  facility_power_w: number | null;
+  metered_station_count: number;
   redundant_station_count: number;
   unfed_station_count: number;
   spof_station_ids: number[];

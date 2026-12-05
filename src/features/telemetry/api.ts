@@ -6,6 +6,8 @@ import type {
   DeviceDetail,
   DeviceListParams,
   DeviceProfile,
+  Energy,
+  EnergyParams,
   History,
   HistoryParams,
   LatestReadings,
@@ -201,6 +203,12 @@ export const telemetryApi = baseApi.injectEndpoints({
       transformResponse: unwrap<History>,
     }),
 
+    getTargetEnergy: build.query<Energy, EnergyParams>({
+      query: ({ type, id, ...params }) => `${BASE}/targets/${type}/${id}/energy${query(params)}`,
+      transformResponse: unwrap<Energy>,
+      providesTags: [{ type: TARGET, id: 'ALL' }],
+    }),
+
     // ---- room scene and thresholds (§7.5) ------------------------------------------------------
     getRoomScene: build.query<RoomScene, number>({
       query: (roomId) => `${BASE}/rooms/${roomId}/scene`,
@@ -264,6 +272,7 @@ export const {
   useGetTargetOptionsQuery,
   useGetTargetLatestQuery,
   useGetTargetHistoryQuery,
+  useGetTargetEnergyQuery,
   useGetRoomSceneQuery,
   useGetThresholdsQuery,
   useCreateThresholdMutation,

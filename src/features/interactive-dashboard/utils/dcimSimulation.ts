@@ -49,8 +49,12 @@ export interface SimulatedLinkState {
   lengthM: number;
 }
 
+/** Where a station's load comes from: a live reading, its allocated capacity, or a default guess. */
+export type StationLoadSource = 'measured' | 'allocated' | 'assumed';
+
 export interface SimulatedStationState {
   stationId: number;
+  loadSource: StationLoadSource;
   activeFeeds: ('feed_a' | 'feed_b')[];
   configuredFeeds: ('feed_a' | 'feed_b')[];
   failoverState: StationFailoverState;
@@ -69,12 +73,16 @@ export interface DcimSimulationResult {
   spofStationIds: number[];
   overloadedNodeIds: number[];
   thermalExcursionStationIds: number[];
+  /** Stations whose load is not measured (allocated capacity or a default), so results there are estimates. */
+  estimatedLoadStationIds: number[];
   feedALoadW: number;
   feedBLoadW: number;
   totalItLoadW: number;
   activeCoolingCapacityW: number;
   coolingDeficitW: number;
   projectedPue: number | null;
+  /** The same formula with nothing failed, so a projection can be applied as a change to a measured PUE. */
+  baselinePue: number | null;
   hasActiveFailures: boolean;
 }
 
@@ -351,11 +359,15 @@ export function traceTopologyCircuit(
   return { nodeIds, stationIds, linkIds };
 }
 
-function stationBaseLoadW(station: StationData): number {
-  if (station.powerUsage != null && station.powerUsage > 0) return station.powerUsage * 1000;
+/** Default loads for a station with neither a reading nor allocated capacity. */
+const ASSUMED_RACK_LOAD_W = 3500;
+const ASSUMED_STATION_LOAD_W = 800;
+
+export function stationBaseLoad(station: StationData): { watts: number; source: StationLoadSource } {
+  if (station.powerUsage != null && station.powerUsage > 0) return { watts: station.powerUsage * 1000, source: 'measured' };
   const allocated = (station.capacity?.power_installed_w ?? 0) + (station.capacity?.power_reserved_w ?? 0);
-  if (allocated > 0) return allocated;
-  return station.modelKind === 'rack' ? 3500 : 800;
+  if (allocated > 0) return { watts: allocated, source: 'allocated' };
+  return { watts: station.modelKind === 'rack' ? ASSUMED_RACK_LOAD_W : ASSUMED_STATION_LOAD_W, source: 'assumed' };
 }
 
 /**
@@ -431,6 +443,7 @@ export function simulateDcimState(
       activeFeeds: ('feed_a' | 'feed_b')[];
       failoverState: StationFailoverState;
       baseLoadW: number;
+      loadSource: StationLoadSource;
     }
   >();
 
@@ -441,8 +454,10 @@ export function simulateDcimState(
   const failoverStationIds: number[] = [];
   const spofStationIds: number[] = [];
 
+  const estimatedLoadStationIds: number[] = [];
   for (const station of stations) {
-    const load = stationBaseLoadW(station);
+    const { watts: load, source: loadSource } = stationBaseLoad(station);
+    if (loadSource !== 'measured') estimatedLoadStationIds.push(station.id);
     totalItLoadW += load;
     const incoming = stationPowerLinks.get(station.id) ?? [];
     const configuredSet = new Set<'feed_a' | 'feed_b'>();
@@ -493,7 +508,7 @@ export function simulateDcimState(
       }
     }
 
-    stationDraft.set(station.id, { configuredFeeds, activeFeeds, failoverState, baseLoadW: load });
+    stationDraft.set(station.id, { configuredFeeds, activeFeeds, failoverState, baseLoadW: load, loadSource });
   }
 
   // 3. Roll loads upstream along active power links (station → busway → PDU → UPS).
@@ -584,6 +599,7 @@ export function simulateDcimState(
 
     stationsById[station.id] = {
       stationId: station.id,
+      loadSource: draft.loadSource,
       configuredFeeds: draft.configuredFeeds,
       activeFeeds: draft.activeFeeds,
       failoverState: draft.failoverState,
@@ -659,12 +675,10 @@ export function simulateDcimState(
     (sum, st) => sum + (stationsById[st.id]?.failoverState === 'blackout' ? 0 : stationsById[st.id]?.baseLoadW ?? 0),
     0,
   );
-  const projectedPue =
-    liveItLoad > 0
-      ? Math.round(
-          ((liveItLoad + liveItLoad * (0.22 + lostCoolingRatio * 0.14) + liveItLoad * 0.07 + 400) / liveItLoad) * 100,
-        ) / 100
-      : null;
+  const pueOf = (load: number, lostCooling: number) =>
+    load > 0 ? Math.round(((load + load * (0.22 + lostCooling * 0.14) + load * 0.07 + 400) / load) * 100) / 100 : null;
+  const projectedPue = pueOf(liveItLoad, lostCoolingRatio);
+  const baselinePue = pueOf(totalItLoadW, 0);
 
   return {
     nodesById,
@@ -675,12 +689,38 @@ export function simulateDcimState(
     spofStationIds,
     overloadedNodeIds,
     thermalExcursionStationIds,
+    estimatedLoadStationIds,
     feedALoadW: Math.round(feedALoadW),
     feedBLoadW: Math.round(feedBLoadW),
     totalItLoadW: Math.round(totalItLoadW),
     activeCoolingCapacityW,
     coolingDeficitW: Math.round(coolingDeficitW),
     projectedPue,
+    baselinePue,
     hasActiveFailures: failedNodeIds.size > 0,
   };
+}
+
+export type PueBasis = 'measured' | 'estimated' | 'projected';
+
+/**
+ * The PUE the power panel shows, and what it rests on:
+ * - `projected` while a What-If failure is active: the simulator's change from its own no-failure figure,
+ *   applied to the measured (or else estimated) PUE, so a failure never reads better than the room today;
+ * - `measured` when the server metered both the room feed and every station;
+ * - `estimated` otherwise (fixed overhead ratios over the IT load).
+ */
+export function displayedPue(
+  summary: Pick<RoomDcimTopology['power_summary'], 'estimated_pue' | 'measured_pue'> | null | undefined,
+  simulation: Pick<DcimSimulationResult, 'hasActiveFailures' | 'projectedPue' | 'baselinePue'> | null | undefined,
+): { value: number; basis: PueBasis } | null {
+  if (simulation?.hasActiveFailures && simulation.projectedPue != null) {
+    const today = summary?.measured_pue ?? summary?.estimated_pue ?? simulation.baselinePue;
+    const change = simulation.baselinePue != null ? simulation.projectedPue - simulation.baselinePue : 0;
+    const value = today != null ? today + change : simulation.projectedPue;
+    return { value: Math.max(1, Math.round(value * 100) / 100), basis: 'projected' };
+  }
+  if (summary?.measured_pue != null) return { value: summary.measured_pue, basis: 'measured' };
+  const estimated = summary?.estimated_pue ?? simulation?.projectedPue ?? null;
+  return estimated != null ? { value: estimated, basis: 'estimated' } : null;
 }

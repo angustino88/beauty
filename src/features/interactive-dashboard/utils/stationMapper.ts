@@ -97,12 +97,17 @@ export function applyScene(station: StationData, scene: SceneStation | undefined
     const temperature = sceneNumber(scene.metrics.temperature_c?.value);
     const humidity = sceneNumber(scene.metrics.humidity_percent?.value);
     const watts = sceneNumber(scene.metrics.power_w?.value);
+    const states = Object.values(scene.metrics).filter((state) => state != null);
+    // The scene is refetched on every push, so its newest observation is the station's freshness.
+    const observed = states.map((state) => state.observed_at).filter((at): at is string => at != null).sort();
     return {
         ...station,
         temperature: temperature ?? station.temperature,
         humidity: humidity ?? station.humidity,
         powerUsage: watts != null ? watts / 1000 : station.powerUsage,
         status: scene.level.value,
+        conditionsAt: observed.at(-1) ?? station.conditionsAt,
+        sensorCount: states.length ? states.reduce((sum, state) => sum + state.channel_count, 0) : station.sensorCount,
     };
 }
 

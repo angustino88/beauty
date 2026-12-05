@@ -2219,3 +2219,82 @@
   color: #fde68a;
 }
 
+
+/* Metered room energy (telemetry energy_wh) and PUE basis in the power panel */
+.dcim-energy-card {
+  margin: 0 18px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #223852;
+  background: #0f1e33;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dcim-energy-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  color: #7d96b2;
+}
+.dcim-energy-head em {
+  margin-left: auto;
+  font-style: normal;
+  letter-spacing: 0;
+  font-weight: 500;
+}
+.dcim-energy-empty {
+  margin: 0;
+  font-size: 11px;
+  color: var(--panel-muted);
+}
+.dcim-energy-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 34px;
+}
+.dcim-energy-bars i {
+  flex: 1;
+  min-width: 2px;
+  border-radius: 2px 2px 0 0;
+  background: #34d399;
+  opacity: 0.8;
+}
+.dcim-pue-basis {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  border: 1px solid currentColor;
+}
+.dcim-pue-basis[data-basis="measured"] { color: #34d399; }
+.dcim-pue-basis[data-basis="estimated"] { color: #94a3b8; }
+.dcim-pue-basis[data-basis="projected"] { color: #f59e0b; }
+.dcim-estimate-note {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 10px;
+  line-height: 1.35;
+  color: #f8c66b;
+}
+/* The cable filter sits directly in the power panel (elsewhere it is inside a padded form). */
+.dcim-planner > .dcim-planner-face {
+  padding: 2px 18px 8px;
+}
+/* Node code above its name and feed, not run together on one line. */
+.dcim-topo-row-main > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}

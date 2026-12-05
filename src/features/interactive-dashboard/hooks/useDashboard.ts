@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { getApiErrorMessage, notify } from "@/shared/notifications";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { useAppDispatch } from "@/app/store";
@@ -41,6 +41,7 @@ import {
 import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
 import { applyScene, sceneRoomConditions } from "../utils/stationMapper";
 import { useRoomTelemetry } from "./useRoomTelemetry";
+import { dashboardInvalidations, type DashboardContext } from "../utils/dashboardEvents";
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
 const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
@@ -48,6 +49,11 @@ const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const dashboardSocketUrl = (token: string) =>
   `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
 const PINNED_KEY = "stationPinnedIds";
+/**
+ * The topology's power and thermal summaries are computed from live telemetry on the server, so they age
+ * with the readings; the response carries an ETag, which keeps an unchanged poll at a 304.
+ */
+const TOPOLOGY_REFRESH_MS = 60_000;
 
 function loadPinned(): number[] {
   try {
@@ -109,22 +115,15 @@ export function useDashboard() {
   const dashboardRooms = useGetDashboardRoomNamesQuery(undefined, { skip: operator });
   const { data: roomsData, isLoading: roomsLoading } = operator ? operationsRooms : dashboardRooms;
   const dispatch = useAppDispatch();
-  // One dashboard socket: bench layouts and the room's DCIM topology refresh from its events.
+  // One dashboard socket: bench layouts, rack mounts and the room's DCIM topology refresh from its events.
+  const eventContext = useRef<DashboardContext>({ roomId: null, stationIds: new Set() });
   useAuthedWebSocket({
     enabled: true,
     urlFactory: dashboardSocketUrl,
     onUnauthorized: async () => Boolean(await attemptRefreshAccessToken(dispatch)),
-    onMessage: ({ type, event_type, data }) => {
-      if (type !== "monitoring_update") return;
-      if (event_type === "bench_layout_updated") {
-        const id = (data as { bench_id?: number } | null)?.bench_id;
-        if (typeof id === "number") dispatch(baseApi.util.invalidateTags([
-          { type: "Bench", id: `layout-${id}` }, { type: "ResourceMapping", id: `bench-layout-${id}` },
-        ]));
-      } else if (event_type === "dcim_topology_updated") {
-        const roomId = (data as { room_id?: number } | null)?.room_id;
-        if (typeof roomId === "number") dispatch(baseApi.util.invalidateTags([{ type: "DcimTopology", id: roomId }]));
-      }
+    onMessage: (message) => {
+      const tags = dashboardInvalidations(message, eventContext.current);
+      if (tags.length) dispatch(baseApi.util.invalidateTags(tags));
     },
   });
   const [placeStation] = usePlaceStationMutation();
@@ -176,7 +175,7 @@ export function useDashboard() {
   const {
     currentData: topologyData,
     isFetching: topologyLoading,
-  } = useGetRoomDcimTopologyQuery(currentRoom?.id ?? skipToken);
+  } = useGetRoomDcimTopologyQuery(currentRoom?.id ?? skipToken, { pollingInterval: TOPOLOGY_REFRESH_MS });
 
   const [bootstrapTopologyMut] = useBootstrapRoomTopologyMutation();
   const [createNodeMut] = useCreateDcimNodeMutation();
@@ -439,6 +438,13 @@ export function useDashboard() {
     },
     [currentRoom, deleteZoneMut],
   );
+
+  useEffect(() => {
+    eventContext.current = {
+      roomId: currentRoom?.id ?? null,
+      stationIds: new Set(stationState.map((station) => station.id)),
+    };
+  }, [currentRoom?.id, stationState]);
 
   const stations = useMemo(() => stationState.filter((station) => station.position != null), [stationState]);
   const unplacedCount = useMemo(() => stationState.filter((station) => station.position == null).length, [stationState]);

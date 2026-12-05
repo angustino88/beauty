@@ -28,6 +28,15 @@ function scene(metrics: SceneStation["metrics"], level: MetricState["level"]["va
 }
 
 describe("applyScene", () => {
+  it("takes the newest observation as the station's freshness", () => {
+    const at = (value: string, observed_at: string) => ({ ...metric(value), observed_at });
+    const merged = applyScene(
+      { ...station, conditionsAt: "2026-01-01T00:00:00Z" },
+      scene({ power_w: at("5", "2026-12-05T10:00:05Z"), temperature_c: at("21", "2026-12-05T10:00:09Z") }, "ok"),
+    );
+    assert.equal(merged.conditionsAt, "2026-12-05T10:00:09Z");
+  });
+
   it("keeps the client fallback when the scene has no row for the station", () => {
     assert.equal(applyScene(station, undefined), station);
   });
@@ -37,6 +46,7 @@ describe("applyScene", () => {
     assert.equal(merged.powerUsage, 1.7);
     assert.equal(merged.temperature, 24.5);
     assert.equal(merged.humidity, 40); // not in the scene: the station's own value stays
+    assert.equal(merged.sensorCount, 2);
     assert.equal(merged.status, "warning");
   });
 

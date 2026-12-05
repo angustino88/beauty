@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   buildCablePath,
   computeDewPointC,
+  displayedPue,
   evaluateAshraeStation,
   simulateDcimState,
+  stationBaseLoad,
   traceTopologyCircuit,
 } from './dcimSimulation.ts';
 import type { RoomDcimTopology } from '../api/dcimTopologyApi.ts';
@@ -63,6 +65,10 @@ function makeTopology(): RoomDcimTopology {
       feed_a_load_w: 9000,
       feed_b_load_w: 3000,
       estimated_pue: 1.35,
+      measured_pue: null,
+      pue_basis: 'estimated',
+      facility_power_w: null,
+      metered_station_count: 0,
       redundant_station_count: 1,
       unfed_station_count: 0,
       spof_station_ids: [2],
@@ -302,5 +308,39 @@ describe('dcimSimulation engine', () => {
     assert.ok(overhead.points.length >= 4);
     assert.ok(overhead.lengthM > 2);
     assert.ok(underfloor.lengthM > 2);
+  });
+});
+
+describe('load sources and displayed PUE', () => {
+  const base = {
+    id: 1, name: 'R1', temperature: null, humidity: null, powerUsage: null, status: 'unknown', position: null,
+    slotCode: null, manufacturer: null, model: null, stationType: null, modelKind: 'rack', dimensions: [1, 2, 1],
+    rotation: 0, benchCount: null, benchCapacity: null,
+  } as unknown as StationData;
+
+  it('prefers a live reading, then allocated capacity, then a default', () => {
+    assert.deepEqual(stationBaseLoad({ ...base, powerUsage: 2.5 }), { watts: 2500, source: 'measured' });
+    const allocated = { ...base, capacity: { power_installed_w: 1200, power_reserved_w: 300 } } as unknown as StationData;
+    assert.deepEqual(stationBaseLoad(allocated), { watts: 1500, source: 'allocated' });
+    assert.deepEqual(stationBaseLoad(base), { watts: 3500, source: 'assumed' });
+    assert.deepEqual(stationBaseLoad({ ...base, modelKind: 'table' }), { watts: 800, source: 'assumed' });
+  });
+
+  it('shows projected during a What-If failure, else measured, else estimated', () => {
+    const summary = { estimated_pue: 1.52, measured_pue: 1.41 };
+    const idle = { hasActiveFailures: false, projectedPue: 1.5, baselinePue: 1.5 };
+    // The failure's change (+0.3 over the simulator's own baseline) is applied to the measured PUE.
+    assert.deepEqual(displayedPue(summary, { hasActiveFailures: true, projectedPue: 1.8, baselinePue: 1.5 }), {
+      value: 1.71,
+      basis: 'projected',
+    });
+    // A blackout lowers the simulated IT load; the projection never goes below 1.
+    assert.deepEqual(displayedPue({ estimated_pue: 1.05, measured_pue: null }, {
+      hasActiveFailures: true, projectedPue: 1.2, baselinePue: 1.5,
+    }), { value: 1, basis: 'projected' });
+    assert.deepEqual(displayedPue(summary, idle), { value: 1.41, basis: 'measured' });
+    assert.deepEqual(displayedPue({ estimated_pue: 1.52, measured_pue: null }, idle), { value: 1.52, basis: 'estimated' });
+    assert.deepEqual(displayedPue(null, idle), { value: 1.5, basis: 'estimated' });
+    assert.equal(displayedPue(null, null), null);
   });
 });

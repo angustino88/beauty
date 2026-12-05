@@ -390,7 +390,7 @@ function StationDetail({
       <div className="dcim-capacity">
         <h4 className="dcim-section-title">Capacity</h4>
         <CapacityRow
-          label="Power"
+          label="Allocated power"
           used={(station.capacity?.power_installed_w ?? 0) + (station.capacity?.power_reserved_w ?? 0)}
           rated={station.capacity?.power_capacity_w}
           format={(value) => `${(value / 1000).toFixed(1)} kW`}
@@ -881,6 +881,7 @@ export function Sidebar({
         </div>
       ) : activeTab === "power" ? (
         <PowerCablesPanel
+          roomId={roomId}
           topology={topology}
           simulation={simulation}
           stations={stations}
