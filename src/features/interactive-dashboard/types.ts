@@ -1,4 +1,13 @@
 import type { StationStatus } from "./config/stationThresholds";
+import type {
+  CreateDcimContainmentZonePayload,
+  CreateDcimLinkPayload,
+  CreateDcimNodePayload,
+  RoomDcimTopology,
+} from "./api/dcimTopologyApi";
+import type { DcimSimulationResult, StationFailoverState } from "./utils/dcimSimulation";
+
+export type CableFilter = 'all' | 'power' | 'network' | 'cooling';
 
 /** View model for a placed station — consumed by all dashboard UI components. */
 export interface StationData {
@@ -89,15 +98,25 @@ export interface StationBoxProps {
   planMatch?: 'match' | 'excluded' | null;
   /** Another station is focused: fade this one back. */
   dimmed?: boolean;
+  /** What-If power failover state from the DCIM topology simulator. */
+  failoverState?: StationFailoverState;
+  /** Simulated temperature rise (°C) during a What-If cooling failure. */
+  simulatedDeltaC?: number;
+  /** Highlighted by the active power/cable circuit trace. */
+  traced?: boolean;
 }
 
-export type SidebarTab = 'inventory' | 'planner' | 'alerts';
+export type SidebarTab = 'inventory' | 'power' | 'thermal' | 'planner' | 'alerts';
 
 /** Props for the Sidebar panel. */
 export interface SidebarProps {
+  roomId?: number;
+  floor: FloorSpec;
   stations: StationData[];
   selectedId: number | null;
+  selectedNodeId?: number | null;
   onSelect: (id: number) => void;
+  onSelectNode?: (nodeId: number | null) => void;
   onClose: () => void;
   /** Return from a station's details to the list. */
   onClearSelection?: () => void;
@@ -111,6 +130,20 @@ export interface SidebarProps {
   onStatusFilterChange?: (status: StationStatus | null) => void;
   capacityPlan?: import('./utils/dcimMetrics').CapacityRequirement;
   onCapacityPlanChange?: (next: import('./utils/dcimMetrics').CapacityRequirement) => void;
+  topology?: RoomDcimTopology | null;
+  simulation?: DcimSimulationResult;
+  failedNodeIds?: ReadonlySet<number>;
+  onToggleNodeFailure?: (nodeId: number) => void;
+  onResetFailures?: () => void;
+  onBootstrapTopology?: (replace?: boolean) => Promise<void>;
+  onCreateNode?: (body: CreateDcimNodePayload) => Promise<void>;
+  onDeleteNode?: (nodeId: number) => Promise<void>;
+  onCreateLink?: (body: CreateDcimLinkPayload) => Promise<void>;
+  onDeleteLink?: (linkId: number) => Promise<void>;
+  onCreateZone?: (body: CreateDcimContainmentZonePayload) => Promise<void>;
+  onDeleteZone?: (zoneId: number) => Promise<void>;
+  cableFilter?: CableFilter;
+  onCableFilterChange?: (next: CableFilter) => void;
   isEditMode: boolean;
   canEdit?: boolean;
   isDeleteMode: boolean;
@@ -152,6 +185,8 @@ export interface StationLabelProps {
   status: StationStatus;
   pinned: boolean;
   onTogglePin: () => void;
+  failoverState?: StationFailoverState;
+  simulatedDeltaC?: number;
 }
 
 /** Props for the floating action button group. */

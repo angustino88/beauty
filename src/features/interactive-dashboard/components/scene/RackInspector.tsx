@@ -3,9 +3,16 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
+import { getApiErrorMessage, notify } from "@/shared/notifications";
+import {
+  useGetRackMountCandidatesQuery,
+  useMountRackEquipmentMutation,
+  useUnmountRackEquipmentMutation,
+} from "../../api/dcimTopologyApi";
 import type { StationData } from "../../types";
 import { categoryColor } from "../../utils/categoryColor";
 import { findContiguousFreeU } from "../../utils/dcimMetrics";
+import { heatHex, normalise } from "../../utils/overlays";
 import { SceneText } from "./SceneText";
 
 type RackView = "iso" | "front" | "rear";
@@ -59,16 +66,22 @@ function RackChassis3D({
   selectedId,
   onSelect,
   xray,
+  thermalTint,
   showFreeBlocks,
+  editMode,
   faceFilter,
+  onPickFreeU,
 }: {
   units: number;
   items: NonNullable<StationData["rackItems"]>;
   selectedId: number | null;
   onSelect: (id: number) => void;
   xray: boolean;
+  thermalTint: boolean;
   showFreeBlocks: boolean;
+  editMode: boolean;
   faceFilter: "front" | "rear";
+  onPickFreeU?: (startU: number) => void;
 }) {
   const bottom = 0.12;
   const usableH = RACK_H - 0.24;
@@ -76,6 +89,10 @@ function RackChassis3D({
   const freeRanges = useMemo(
     () => findContiguousFreeU(units, items, faceFilter),
     [units, items, faceFilter],
+  );
+  const maxPower = useMemo(
+    () => Math.max(500, ...items.map((item) => item.power_draw_w ?? 0)),
+    [items],
   );
 
   return (
@@ -89,6 +106,16 @@ function RackChassis3D({
         <boxGeometry args={[RACK_W, 0.1, RACK_D]} />
         <meshStandardMaterial color="#1e2f44" metalness={0.5} roughness={0.45} />
       </mesh>
+      {/* Vertical rear rack PDUs (Left = Feed A Cyan, Right = Feed B Amber) */}
+      <mesh position={[-(RACK_W / 2 - 0.055), RACK_H / 2, -(RACK_D / 2 - 0.08)]}>
+        <boxGeometry args={[0.03, usableH * 0.92, 0.03]} />
+        <meshStandardMaterial color="#0c4a6e" emissive="#38bdf8" emissiveIntensity={0.65} toneMapped={false} />
+      </mesh>
+      <mesh position={[RACK_W / 2 - 0.055, RACK_H / 2, -(RACK_D / 2 - 0.08)]}>
+        <boxGeometry args={[0.03, usableH * 0.92, 0.03]} />
+        <meshStandardMaterial color="#78350f" emissive="#f59e0b" emissiveIntensity={0.65} toneMapped={false} />
+      </mesh>
+
       {/* Corner frame uprights */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
@@ -116,7 +143,7 @@ function RackChassis3D({
           />
         </mesh>
       ))}
-      {/* Mounting rails (front and rear) */}
+      {/* Mounting rails */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <mesh
@@ -128,7 +155,7 @@ function RackChassis3D({
           </mesh>
         )),
       )}
-      {/* U-number ruler along front-left & rear-right rails */}
+      {/* U-number ruler */}
       {Array.from({ length: units }, (_, i) => i + 1)
         .filter((u) => u === 1 || u === units || u % 5 === 0)
         .map((u) => {
@@ -158,35 +185,53 @@ function RackChassis3D({
           );
         })}
 
-      {/* Free contiguous U blocks */}
-      {showFreeBlocks &&
+      {/* Free contiguous U blocks — clickable in Edit mode to move/mount into that exact slot */}
+      {(showFreeBlocks || editMode) &&
         freeRanges.map((range) => {
           const h = range.sizeU * unitH * 0.96;
           const y = bottom + (range.startU - 1) * unitH + (range.sizeU * unitH) / 2;
           const z = faceFilter === "rear" ? -(RACK_D / 2 - 0.07) : RACK_D / 2 - 0.07;
           return (
-            <group key={`free-${range.startU}`} position={[0, y, z]}>
+            <group
+              key={`free-${range.startU}`}
+              position={[0, y, z]}
+              onClick={
+                editMode && onPickFreeU
+                  ? (e) => {
+                      if (e.delta < 5) {
+                        e.stopPropagation();
+                        onPickFreeU(range.startU);
+                      }
+                    }
+                  : undefined
+              }
+            >
               <mesh>
-                <boxGeometry args={[RACK_W - 0.14, h, 0.024]} />
-                <meshBasicMaterial color="#10b981" transparent opacity={0.18} depthWrite={false} />
+                <boxGeometry args={[RACK_W - 0.14, h, 0.028]} />
+                <meshBasicMaterial
+                  color={editMode ? "#34d399" : "#10b981"}
+                  transparent
+                  opacity={editMode ? 0.28 : 0.16}
+                  depthWrite={false}
+                />
               </mesh>
               {range.sizeU >= 2 && (
                 <SceneText
-                  position={[0, 0, faceFilter === "rear" ? -0.016 : 0.016]}
+                  position={[0, 0, faceFilter === "rear" ? -0.018 : 0.018]}
                   rotation={[0, faceFilter === "rear" ? Math.PI : 0, 0]}
-                  fontSize={0.036}
+                  fontSize={0.034}
                   color="#6ee7b7"
                   anchorX="center"
                   anchorY="middle"
                 >
-                  {`${range.sizeU}U FREE (U${range.startU}–${range.endU})`}
+                  {editMode ? `CLICK TO PLACE · U${range.startU}–${range.endU}` : `${range.sizeU}U FREE (U${range.startU}–${range.endU})`}
                 </SceneText>
               )}
             </group>
           );
         })}
 
-      {/* Mounted equipment chassis */}
+      {/* Mounted equipment chassis with detailed faceplates & optional thermal load tint */}
       {items.map((item) => {
         const isRear = (item.rack_face || "front").toLowerCase() === "rear";
         const faceSign = isRear ? -1 : 1;
@@ -196,6 +241,12 @@ function RackChassis3D({
         const z = faceSign * (RACK_D / 2 - depth / 2 - 0.05);
         const accent = categoryColor(item.category);
         const isSelected = selectedId === item.equipment_id;
+        const thermalColor =
+          thermalTint && item.power_draw_w != null
+            ? heatHex(normalise(item.power_draw_w, [0, maxPower]))
+            : null;
+        const isSwitch = /switch|network|patch|router/i.test(`${item.category ?? ""} ${item.name}`);
+
         return (
           <group
             key={item.equipment_id}
@@ -211,32 +262,53 @@ function RackChassis3D({
             <mesh castShadow receiveShadow>
               <boxGeometry args={[RACK_W - 0.14, h, depth]} />
               <meshStandardMaterial
-                color={isSelected ? "#1d3a5c" : "#162436"}
+                color={thermalColor ?? (isSelected ? "#1d3a5c" : "#162436")}
                 metalness={0.65}
                 roughness={0.4}
-                emissive={isSelected ? "#38bdf8" : "#000000"}
-                emissiveIntensity={isSelected ? 0.35 : 0}
+                emissive={isSelected ? "#38bdf8" : thermalColor ?? "#000000"}
+                emissiveIntensity={isSelected ? 0.38 : thermalColor ? 0.25 : 0}
               />
             </mesh>
-            {/* Front bezel & category strip */}
+            {/* Front bezel */}
             <mesh position={[0, 0, faceSign * (depth / 2 + 0.004)]}>
               <boxGeometry args={[RACK_W - 0.12, h * 0.94, 0.008]} />
               <meshStandardMaterial color="#0f1b2b" metalness={0.5} roughness={0.45} />
             </mesh>
-            <mesh position={[-(RACK_W - 0.16) / 2 + 0.015, 0, faceSign * (depth / 2 + 0.01)]}>
+            {/* Drive bays or switch port bank detailing */}
+            {isSwitch
+              ? Array.from({ length: 8 }, (_, idx) => (
+                  <mesh
+                    key={idx}
+                    position={[-0.14 + idx * 0.04, -h * 0.12, faceSign * (depth / 2 + 0.01)]}
+                  >
+                    <boxGeometry args={[0.026, Math.min(0.016, h * 0.34), 0.006]} />
+                    <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.45} />
+                  </mesh>
+                ))
+              : Array.from({ length: 4 }, (_, idx) => (
+                  <mesh
+                    key={idx}
+                    position={[-0.15 + idx * 0.095, -h * 0.16, faceSign * (depth / 2 + 0.01)]}
+                  >
+                    <boxGeometry args={[0.08, Math.min(0.018, h * 0.26), 0.005]} />
+                    <meshStandardMaterial color="#24384e" metalness={0.7} roughness={0.35} />
+                  </mesh>
+                ))}
+            {/* Category accent bar */}
+            <mesh position={[-(RACK_W - 0.16) / 2 + 0.015, 0, faceSign * (depth / 2 + 0.011)]}>
               <boxGeometry args={[0.018, h * 0.72, 0.006]} />
               <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.2} toneMapped={false} />
             </mesh>
             {/* Status LED */}
-            <mesh position={[(RACK_W - 0.16) / 2 - 0.025, 0, faceSign * (depth / 2 + 0.01)]}>
+            <mesh position={[(RACK_W - 0.16) / 2 - 0.025, 0, faceSign * (depth / 2 + 0.011)]}>
               <boxGeometry args={[0.014, Math.min(0.014, h * 0.35), 0.006]} />
               <meshStandardMaterial color="#34d399" emissive="#34d399" emissiveIntensity={1.6} toneMapped={false} />
             </mesh>
             {/* Unit label on bezel */}
             <SceneText
-              position={[0, 0, faceSign * (depth / 2 + 0.012)]}
+              position={[0, h * 0.12, faceSign * (depth / 2 + 0.013)]}
               rotation={[0, isRear ? Math.PI : 0, 0]}
-              fontSize={Math.min(0.032, h * 0.45)}
+              fontSize={Math.min(0.029, h * 0.38)}
               color={isSelected ? "#e0f2fe" : "#cbd5e1"}
               anchorX="center"
               anchorY="middle"
@@ -252,10 +324,14 @@ function RackChassis3D({
 
 export function RackInspector({
   station,
+  roomId,
+  canEdit = false,
   initialEquipmentId,
   onClose,
 }: {
   station: StationData;
+  roomId?: number;
+  canEdit?: boolean;
   initialEquipmentId?: number | null;
   onClose: () => void;
 }) {
@@ -267,7 +343,19 @@ export function RackInspector({
   );
   const [view, setView] = useState<RackView>("iso");
   const [xray, setXray] = useState(false);
+  const [thermalTint, setThermalTint] = useState(false);
   const [showFree, setShowFree] = useState(true);
+  const [editMode, setEditMode] = useState(false);
+
+  // Move / Mount controls state.
+  const [targetU, setTargetU] = useState<number>(1);
+  const [targetHeight, setTargetHeight] = useState<number>(2);
+  const [targetFace, setTargetFace] = useState<"front" | "rear">("front");
+  const [mountEquipmentId, setMountEquipmentId] = useState<string>("");
+
+  const [mountEquipment, { isLoading: mounting }] = useMountRackEquipmentMutation();
+  const [unmountEquipment, { isLoading: unmounting }] = useUnmountRackEquipmentMutation();
+  const { data: candidates = [] } = useGetRackMountCandidatesQuery({}, { skip: !editMode || !canEdit });
 
   useEffect(() => {
     const dialog = ref.current;
@@ -276,6 +364,17 @@ export function RackInspector({
   }, []);
 
   const selectedItem = items.find((i) => i.equipment_id === selectedId) ?? null;
+
+  const selectItem = (eqId: number | null) => {
+    setSelectedId(eqId);
+    const found = items.find((i) => i.equipment_id === eqId);
+    if (found) {
+      setTargetU(found.rack_unit);
+      setTargetHeight(found.rack_unit_height);
+      setTargetFace(found.rack_face === "rear" ? "rear" : "front");
+    }
+  };
+
   const faceFilter: "front" | "rear" = view === "rear" ? "rear" : "front";
   const freeRanges = useMemo(
     () => findContiguousFreeU(units, items, faceFilter),
@@ -283,6 +382,71 @@ export function RackInspector({
   );
   const maxFreeU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);
   const powerRated = station.capacity?.power_capacity_w ?? 0;
+
+  const handleMoveSelected = async (overrideU?: number) => {
+    if (!selectedItem) return;
+    const nextU = overrideU ?? targetU;
+    try {
+      await mountEquipment({
+        equipmentId: selectedItem.equipment_id,
+        roomId,
+        body: {
+          station_id: station.id,
+          rack_unit: nextU,
+          rack_unit_height: targetHeight,
+          rack_face: targetFace,
+        },
+      }).unwrap();
+      setTargetU(nextU);
+      notify.success(`Moved ${selectedItem.name || selectedItem.sku} to U${nextU}`);
+    } catch (err: unknown) {
+      notify.error("Unable to move rack unit", {
+        description: getApiErrorMessage(err, "Check that target U-slots are free and within rack height."),
+      });
+    }
+  };
+
+  const handleMountNew = async () => {
+    const eqId = Number(mountEquipmentId);
+    if (!eqId) return;
+    try {
+      await mountEquipment({
+        equipmentId: eqId,
+        roomId,
+        body: {
+          station_id: station.id,
+          rack_unit: targetU,
+          rack_unit_height: targetHeight,
+          rack_face: targetFace,
+        },
+      }).unwrap();
+      setMountEquipmentId("");
+      notify.success(`Mounted equipment at U${targetU} (${targetHeight}U ${targetFace})`);
+    } catch (err: unknown) {
+      notify.error("Unable to mount equipment", {
+        description: getApiErrorMessage(err, "Target rack units may already be occupied."),
+      });
+    }
+  };
+
+  const handleUnmount = async () => {
+    if (!selectedItem) return;
+    try {
+      await unmountEquipment({ equipmentId: selectedItem.equipment_id, roomId }).unwrap();
+      setSelectedId(null);
+      notify.success(`Unmounted ${selectedItem.name || selectedItem.sku}`);
+    } catch (err: unknown) {
+      notify.error("Unable to unmount equipment", {
+        description: getApiErrorMessage(err, "Please try again."),
+      });
+    }
+  };
+
+  const mountedIds = useMemo(() => new Set(items.map((i) => i.equipment_id)), [items]);
+  const unmountedCandidates = useMemo(
+    () => candidates.filter((c) => !mountedIds.has(c.id)),
+    [candidates, mountedIds],
+  );
 
   return (
     <dialog
@@ -294,33 +458,44 @@ export function RackInspector({
       <header>
         <div>
           <small>
-            3D RACK ELEVATION · {units}U · SLOT {station.slotCode ?? "UNPLACED"}
+            3D RACK ELEVATION · {units}U · SLOT {station.slotCode ?? "UNPLACED"} · A/B rPDU RAILS
           </small>
           <h2>{station.name}</h2>
         </div>
         <div className="dcim-inspector-controls">
           {(["iso", "front", "rear"] as const).map((v) => (
-            <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-            >
+            <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
               {v === "iso" ? "3D" : v === "front" ? "Front" : "Rear"}
             </button>
           ))}
           <button aria-pressed={xray} onClick={() => setXray((x) => !x)}>
             X-Ray
           </button>
+          <button aria-pressed={thermalTint} onClick={() => setThermalTint((t) => !t)}>
+            Watts
+          </button>
           <button aria-pressed={showFree} onClick={() => setShowFree((f) => !f)}>
             Free U
           </button>
+          {canEdit && (
+            <button aria-pressed={editMode} onClick={() => setEditMode((e) => !e)}>
+              {editMode ? "Done Editing" : "Edit Rack"}
+            </button>
+          )}
           <button autoFocus onClick={onClose}>
             Close
           </button>
         </div>
       </header>
 
-      <div className="dcim-bench-canvas">
+      <div className="dcim-bench-canvas" data-arranging={editMode || undefined}>
+        {editMode && (
+          <p className="dcim-bench-hint" role="status">
+            {selectedItem
+              ? `Editing ${selectedItem.name || selectedItem.sku}: click any green Free U block in 3D or use controls below to relocate.`
+              : "Click a mounted chassis to relocate/unmount, or mount new equipment below."}
+          </p>
+        )}
         <Canvas camera={{ position: [2.2, 1.28, 2.85], fov: 40 }} shadows dpr={[1, 2]}>
           <color attach="background" args={["#0b1523"]} />
           <Environment resolution={256} frames={1}>
@@ -336,26 +511,93 @@ export function RackInspector({
             units={units}
             items={items}
             selectedId={selectedId}
-            onSelect={setSelectedId}
+            onSelect={selectItem}
             xray={xray}
+            thermalTint={thermalTint}
             showFreeBlocks={showFree}
+            editMode={editMode}
             faceFilter={faceFilter}
+            onPickFreeU={(startU) => {
+              setTargetU(startU);
+              if (selectedItem) void handleMoveSelected(startU);
+            }}
           />
           <ContactShadows position={[0, 0.002, 0]} scale={4} blur={2.2} opacity={0.6} color="#020617" />
           <InspectorCamera view={view} />
         </Canvas>
       </div>
 
+      {editMode && canEdit && (
+        <div className="dcim-bench-editbar">
+          <label>
+            Start U
+            <input
+              type="number"
+              min={1}
+              max={units}
+              value={targetU}
+              onChange={(e) => setTargetU(Math.max(1, Math.min(units, Number(e.target.value) || 1)))}
+              style={{ width: 64 }}
+            />
+          </label>
+          <label>
+            Height (U)
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={targetHeight}
+              onChange={(e) => setTargetHeight(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
+              style={{ width: 58 }}
+            />
+          </label>
+          <label>
+            Face
+            <select value={targetFace} onChange={(e) => setTargetFace(e.target.value as "front" | "rear")}>
+              <option value="front">Front</option>
+              <option value="rear">Rear</option>
+            </select>
+          </label>
+          {selectedItem && (
+            <>
+              <button type="button" className="is-primary" disabled={mounting} onClick={() => void handleMoveSelected()}>
+                {mounting ? "Moving…" : `Move to U${targetU}`}
+              </button>
+              <button type="button" className="is-danger" disabled={unmounting} onClick={() => void handleUnmount()}>
+                {unmounting ? "Removing…" : "Unmount"}
+              </button>
+            </>
+          )}
+          <span className="dcim-editbar-sep" />
+          <label>
+            Mount unit
+            <select value={mountEquipmentId} onChange={(e) => setMountEquipmentId(e.target.value)}>
+              <option value="">Select equipment…</option>
+              {unmountedCandidates.map((eq) => (
+                <option key={eq.id} value={eq.id}>
+                  {eq.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={!mountEquipmentId || mounting}
+            onClick={() => void handleMountNew()}
+          >
+            Mount @ U{targetU}
+          </button>
+        </div>
+      )}
+
       <footer className="dcim-rack-dialog-footer">
         <label>
           Mounted unit{" "}
           <select
             value={selectedId ?? ""}
-            onChange={(e) => setSelectedId(e.target.value ? Number(e.target.value) : null)}
+            onChange={(e) => selectItem(e.target.value ? Number(e.target.value) : null)}
           >
-            <option value="">
-              {items.length ? "Select mounted unit" : "No rack-mounted units"}
-            </option>
+            <option value="">{items.length ? "Select mounted unit" : "No rack-mounted units"}</option>
             {items.map((item) => (
               <option key={item.equipment_id} value={item.equipment_id}>
                 U{item.rack_unit}

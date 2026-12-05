@@ -1650,3 +1650,572 @@
   .dcim-tour-exit { order: 0; align-self: start; }
   .dcim-tour-actions { order: 1; flex-basis: 100%; }
 }
+/* ---------- Super DCIM 3D: 5-Tab Bar, Simulation Banner & 3D HUD Badges ---------- */
+.dcim-tabs.dcim-tabs-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 0 12px 10px;
+}
+.dcim-tabs.dcim-tabs-5 button {
+  padding: 6px 4px;
+  font-size: 10px;
+  gap: 3px;
+  white-space: nowrap;
+}
+.dcim-sim-banner {
+  position: absolute;
+  top: 216px;
+  left: 28px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #ef4444aa;
+  background: rgba(69, 10, 10, 0.92);
+  color: #fecaca;
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.dcim-sim-banner strong {
+  color: #fff;
+  font-weight: 600;
+}
+.dcim-sim-banner button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid #f87171;
+  background: #7f1d1d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+}
+.dcim-sim-banner button:hover {
+  background: #991b1b;
+}
+.dcim-infra-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  border: 1px solid #334e6c;
+  border-left: 3px solid #38bdf8;
+  background: rgba(14, 27, 45, 0.92);
+  color: #e2edf9;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.dcim-infra-badge strong {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.dcim-infra-badge span {
+  font-size: 9px;
+  color: #93c5fd;
+  font-variant-numeric: tabular-nums;
+}
+.dcim-infra-badge.is-failed,
+.dcim-infra-badge.is-overloaded {
+  border-color: #ef4444;
+  background: rgba(69, 10, 10, 0.92);
+}
+.dcim-infra-badge.is-failed span,
+.dcim-infra-badge.is-overloaded span {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.dcim-infra-badge.is-deenergized {
+  border-color: #475569;
+  opacity: 0.85;
+}
+.dcim-infra-badge.is-warning span {
+  color: #fde68a;
+}
+.dcim-label-sim {
+  display: inline-block;
+  margin-top: 1px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  width: fit-content;
+}
+.dcim-label-sim.is-critical {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+.dcim-label-sim.is-warning {
+  background: #78350f;
+  color: #fde68a;
+}
+.dcim-measure-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #22d3ee;
+  background: rgba(8, 28, 44, 0.94);
+  color: #ecfeff;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.dcim-measure-pill strong {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #67e8f9;
+}
+.dcim-measure-pill small {
+  font-size: 9px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+.dcim-measure-pill.is-preview {
+  border-style: dashed;
+  opacity: 0.9;
+}
+
+/* ---------- Power/Cables & Thermal Twin Sidebar Panels ---------- */
+.dcim-topo-empty {
+  margin: 14px 18px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed #2c4a6b;
+  background: var(--panel-card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dcim-topo-empty strong {
+  font-size: 13px;
+  color: #e2f2ff;
+}
+.dcim-topo-empty p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--panel-muted);
+}
+.dcim-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  border: 1px solid #38bdf8;
+  background: #0e4a6e;
+  color: #e0f4ff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.dcim-btn-primary:hover {
+  background: #135d8a;
+}
+.dcim-bus-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1b2c41;
+}
+.dcim-spof-card {
+  margin: 0 18px 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #78350f;
+  background: rgba(120, 53, 15, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dcim-spof-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fbbf24;
+  font-size: 11px;
+}
+.dcim-spof-card p {
+  margin: 0;
+  font-size: 11px;
+  color: #fde68a;
+}
+.dcim-spof-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dcim-spof-chips button {
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #b45309;
+  background: rgba(180, 83, 9, 0.25);
+  color: #fef3c7;
+  font-size: 10px;
+  font-weight: 600;
+}
+.dcim-spof-chips button.is-crit {
+  border-color: #ef4444;
+  background: rgba(185, 28, 28, 0.35);
+  color: #fecaca;
+}
+.dcim-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8ea3bb;
+}
+.dcim-subhead-actions {
+  display: inline-flex;
+  gap: 5px;
+}
+.dcim-subhead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #2b4461;
+  background: #142840;
+  color: #bae6fd;
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dcim-subhead button:hover {
+  border-color: #38bdf8;
+  background: #1a3757;
+}
+.dcim-mini-form {
+  margin: 0 18px 10px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid #2b4461;
+  background: #0d1b2d;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.dcim-mini-form input,
+.dcim-mini-form select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #28415e;
+  background: #091321;
+  color: #e2edf9;
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+.dcim-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.dcim-mini-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.dcim-mini-check input {
+  width: auto;
+}
+.dcim-topo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 18px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dcim-topo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-card);
+}
+.dcim-topo-row.is-active {
+  border-color: #38bdf8;
+  background: #143250;
+}
+.dcim-topo-row-main {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dcim-topo-row-main strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2edf9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dcim-topo-row-main small {
+  font-size: 10px;
+  color: var(--panel-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dcim-row-del {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #94a3b8;
+}
+.dcim-row-del:hover {
+  border-color: #ef4444aa;
+  background: rgba(185, 28, 28, 0.25);
+  color: #fca5a5;
+}
+.dcim-state-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: #1e293b;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.dcim-state-chip.is-healthy,
+.dcim-state-chip.is-active {
+  background: #0f3a2e;
+  color: #6ee7b7;
+}
+.dcim-state-chip.is-warning,
+.dcim-state-chip.is-failover {
+  background: #452908;
+  color: #fcd34d;
+}
+.dcim-state-chip.is-failed,
+.dcim-state-chip.is-overloaded {
+  background: #4c111e;
+  color: #fda4af;
+}
+.dcim-state-chip.is-deenergized,
+.dcim-state-chip.is-dead {
+  background: #1e293b;
+  color: #94a3b8;
+}
+.dcim-twin-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.dcim-ashrae-note {
+  margin: 0;
+  font-size: 10px;
+  color: #93c5fd;
+  line-height: 1.4;
+}
+
+/* ---------- Thermal & What-If Fault Simulator Card ---------- */
+.dcim-sim-card {
+  margin: 0 18px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #263d5a;
+  background: #0f1e33;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dcim-sim-desc {
+  margin: 0;
+  font-size: 11px;
+  color: var(--panel-muted);
+  line-height: 1.4;
+}
+.dcim-sim-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dcim-sim-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #263d59;
+  background: #13253d;
+  color: #dceafa;
+  font-size: 11px;
+  text-align: left;
+}
+.dcim-sim-toggle:hover {
+  border-color: #38bdf8;
+}
+.dcim-sim-toggle span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dcim-sim-toggle small {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #6ee7b7;
+}
+.dcim-sim-toggle.is-tripped {
+  border-color: #ef4444;
+  background: rgba(127, 29, 29, 0.45);
+  color: #fecaca;
+}
+.dcim-sim-toggle.is-tripped small {
+  color: #fca5a5;
+}
+.dcim-sim-impact {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #233852;
+}
+.dcim-sim-impact > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #0b1626;
+}
+.dcim-sim-impact span {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--panel-muted);
+}
+.dcim-sim-impact span.is-crit {
+  color: #fda4af;
+}
+.dcim-sim-impact span.is-warn {
+  color: #fde68a;
+}
+.dcim-sim-impact strong {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Interactive 3D Bench & Rack Editor Controls ---------- */
+.dcim-bench-editbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 20px;
+  border-top: 1px solid #2a4158;
+  border-bottom: 1px solid #2a4158;
+  background: #102033;
+  font-size: 11px;
+}
+.dcim-bench-editbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a8c4d4;
+}
+.dcim-bench-editbar select,
+.dcim-bench-editbar input {
+  border: 1px solid #45627b;
+  background: #172b40;
+  color: #e2edf9;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.dcim-bench-editbar button.is-primary,
+.dcim-bench-dialog button.is-primary {
+  border-color: #38bdf8;
+  background: #0e4a6e;
+  color: #e0f4ff;
+  font-weight: 600;
+}
+.dcim-bench-editbar button.is-danger,
+.dcim-bench-dialog button.is-danger {
+  border-color: #ef4444;
+  background: #5c1922;
+  color: #fecaca;
+}
+.dcim-editbar-sep {
+  width: 1px;
+  height: 18px;
+  background: #2f475f;
+  margin: 0 2px;
+}
+.dcim-bench-coords {
+  margin-left: auto;
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.dcim-bench-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 20px;
+  background: rgba(127, 29, 29, 0.4);
+  border-bottom: 1px solid #ef4444;
+  color: #fecaca;
+  font-size: 12px;
+}
+.dcim-bench-warn-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #452908;
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 600;
+}
+.dcim-bench-dialog .dcim-device-tag.is-warn {
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+

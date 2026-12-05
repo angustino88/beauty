@@ -20,12 +20,26 @@ import {
 import type { IStation } from "@/features/spaces/station/types";
 import type { IRoom } from "@/features/spaces/room/types";
 import {
+  useBootstrapRoomTopologyMutation,
+  useCreateDcimContainmentZoneMutation,
+  useCreateDcimLinkMutation,
+  useCreateDcimNodeMutation,
+  useDeleteDcimContainmentZoneMutation,
+  useDeleteDcimLinkMutation,
+  useDeleteDcimNodeMutation,
+  useGetRoomDcimTopologyQuery,
+  type CreateDcimContainmentZonePayload,
+  type CreateDcimLinkPayload,
+  type CreateDcimNodePayload,
+} from "../api/dcimTopologyApi";
+import {
   deriveNotifications,
   toStationData,
   toRoomSlug,
+  withStationInfo,
 } from "../utils/stationMapper";
 import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
-import { applyScene, sceneRoomConditions, withStationInfo } from "../utils/stationMapper";
+import { applyScene, sceneRoomConditions } from "../utils/stationMapper";
 import { useRoomTelemetry } from "./useRoomTelemetry";
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
@@ -68,11 +82,11 @@ function makeFallbackStation(
     remark: "",
     primary_owner: null,
     lab_audit: null,
-    lifecycle_status: { value: 'in_service', label: 'In service' },
-    access_policy: { value: 'open', label: 'Open' },
-    condition: { value: 'operational', label: 'Operational' },
-    availability: { value: 'available', blocked_by: null, condition: null, reason: null },
-    activity_status: { value: 'idle', label: 'Idle' },
+    lifecycle_status: { value: "in_service", label: "In service" },
+    access_policy: { value: "open", label: "Open" },
+    condition: { value: "operational", label: "Operational" },
+    availability: { value: "available", blocked_by: null, condition: null, reason: null },
+    activity_status: { value: "idle", label: "Idle" },
   };
 }
 
@@ -95,16 +109,22 @@ export function useDashboard() {
   const dashboardRooms = useGetDashboardRoomNamesQuery(undefined, { skip: operator });
   const { data: roomsData, isLoading: roomsLoading } = operator ? operationsRooms : dashboardRooms;
   const dispatch = useAppDispatch();
+  // One dashboard socket: bench layouts and the room's DCIM topology refresh from its events.
   useAuthedWebSocket({
     enabled: true,
     urlFactory: dashboardSocketUrl,
     onUnauthorized: async () => Boolean(await attemptRefreshAccessToken(dispatch)),
     onMessage: ({ type, event_type, data }) => {
-      if (type !== "monitoring_update" || event_type !== "bench_layout_updated") return;
-      const id = (data as { bench_id?: number } | null)?.bench_id;
-      if (typeof id === "number") dispatch(baseApi.util.invalidateTags([
-        { type: "Bench", id: `layout-${id}` }, { type: "ResourceMapping", id: `bench-layout-${id}` },
-      ]));
+      if (type !== "monitoring_update") return;
+      if (event_type === "bench_layout_updated") {
+        const id = (data as { bench_id?: number } | null)?.bench_id;
+        if (typeof id === "number") dispatch(baseApi.util.invalidateTags([
+          { type: "Bench", id: `layout-${id}` }, { type: "ResourceMapping", id: `bench-layout-${id}` },
+        ]));
+      } else if (event_type === "dcim_topology_updated") {
+        const roomId = (data as { room_id?: number } | null)?.room_id;
+        if (typeof roomId === "number") dispatch(baseApi.util.invalidateTags([{ type: "DcimTopology", id: roomId }]));
+      }
     },
   });
   const [placeStation] = usePlaceStationMutation();
@@ -153,6 +173,19 @@ export function useDashboard() {
     [scene?.stations],
   );
 
+  const {
+    currentData: topologyData,
+    isFetching: topologyLoading,
+  } = useGetRoomDcimTopologyQuery(currentRoom?.id ?? skipToken);
+
+  const [bootstrapTopologyMut] = useBootstrapRoomTopologyMutation();
+  const [createNodeMut] = useCreateDcimNodeMutation();
+  const [deleteNodeMut] = useDeleteDcimNodeMutation();
+  const [createLinkMut] = useCreateDcimLinkMutation();
+  const [deleteLinkMut] = useDeleteDcimLinkMutation();
+  const [createZoneMut] = useCreateDcimContainmentZoneMutation();
+  const [deleteZoneMut] = useDeleteDcimContainmentZoneMutation();
+
   const floor: FloorSpec = useMemo(
     () =>
       floorSpec(
@@ -177,24 +210,15 @@ export function useDashboard() {
       return;
     }
 
-    const stationById = new Map<number, IStation>(
-      allStations.map((station) => [station.id, station]),
-    );
-    const slotByCode = new Map(
-      slotAnchors.map((slot) => [slot.slotCode, slot]),
-    );
+    const stationById = new Map<number, IStation>(allStations.map((station) => [station.id, station]));
+    const slotByCode = new Map(slotAnchors.map((slot) => [slot.slotCode, slot]));
     const next: StationData[] = [];
 
     for (const slot of layoutData.slots) {
       if (!slot.rack) continue;
       const detail =
         stationById.get(slot.rack.id) ??
-        makeFallbackStation(
-          slot.rack.id,
-          slot.rack.sku,
-          slot.rack.name,
-          currentRoom,
-        );
+        makeFallbackStation(slot.rack.id, slot.rack.sku, slot.rack.name, currentRoom);
       const anchor = slotByCode.get(slot.slot_code);
       const info = layoutData.stations?.[detail.id];
       next.push(
@@ -239,9 +263,7 @@ export function useDashboard() {
         return;
       }
 
-      setStationState((prev) =>
-        updateStationState(prev, id, targetSlot.position, targetSlot.slotCode),
-      );
+      setStationState((prev) => updateStationState(prev, id, targetSlot.position, targetSlot.slotCode));
       void placeStation({ stationId: id, body: { room_id: currentRoom.id, slot_id: targetSlot.id } })
         .unwrap()
         .then(() => {
@@ -270,9 +292,7 @@ export function useDashboard() {
         .filter((station) => station.position != null && station.slotCode)
         .map((station) => station.slotCode as string),
     );
-    const firstEmptySlot = slotAnchors.find(
-      (slot) => !occupiedSlotCodes.has(slot.slotCode),
-    );
+    const firstEmptySlot = slotAnchors.find((slot) => !occupiedSlotCodes.has(slot.slotCode));
     if (!firstEmptySlot) return null;
 
     let addedId: number | null = null;
@@ -315,16 +335,113 @@ export function useDashboard() {
     [placeStation, refetchLayout],
   );
 
-  const stations = useMemo(
-    () => stationState.filter((station) => station.position != null),
-    [stationState],
+  const bootstrapTopology = useCallback(
+    async (isReplace = false) => {
+      if (!currentRoom) return;
+      try {
+        await bootstrapTopologyMut({ roomId: currentRoom.id, is_replace: isReplace }).unwrap();
+        notify.success(isReplace ? "Rebuilt 2N facility topology" : "Bootstrapped 2N power, cooling & containment topology");
+      } catch (err: unknown) {
+        notify.error("Unable to bootstrap DCIM topology", {
+          description: getApiErrorMessage(err, "Check permissions and try again."),
+        });
+      }
+    },
+    [currentRoom, bootstrapTopologyMut],
   );
 
-  const unplacedCount = useMemo(
-    () => stationState.filter((station) => station.position == null).length,
-    [stationState],
+  const createNode = useCallback(
+    async (body: CreateDcimNodePayload) => {
+      if (!currentRoom) return;
+      try {
+        await createNodeMut({ roomId: currentRoom.id, body }).unwrap();
+        notify.success(`Added facility node ${body.code.toUpperCase()}`);
+      } catch (err: unknown) {
+        notify.error("Unable to add facility node", {
+          description: getApiErrorMessage(err, "Check code uniqueness and coordinates."),
+        });
+      }
+    },
+    [currentRoom, createNodeMut],
   );
 
+  const deleteNode = useCallback(
+    async (nodeId: number) => {
+      if (!currentRoom) return;
+      try {
+        await deleteNodeMut({ nodeId, roomId: currentRoom.id }).unwrap();
+        notify.success("Removed facility node");
+      } catch (err: unknown) {
+        notify.error("Unable to remove facility node", {
+          description: getApiErrorMessage(err, "Please try again."),
+        });
+      }
+    },
+    [currentRoom, deleteNodeMut],
+  );
+
+  const createLink = useCallback(
+    async (body: CreateDcimLinkPayload) => {
+      if (!currentRoom) return;
+      try {
+        await createLinkMut({ roomId: currentRoom.id, body }).unwrap();
+        notify.success("Connected topology circuit");
+      } catch (err: unknown) {
+        notify.error("Unable to create cable link", {
+          description: getApiErrorMessage(err, "Verify endpoints belong to this room."),
+        });
+      }
+    },
+    [currentRoom, createLinkMut],
+  );
+
+  const deleteLink = useCallback(
+    async (linkId: number) => {
+      if (!currentRoom) return;
+      try {
+        await deleteLinkMut({ linkId, roomId: currentRoom.id }).unwrap();
+        notify.success("Removed topology link");
+      } catch (err: unknown) {
+        notify.error("Unable to remove link", {
+          description: getApiErrorMessage(err, "Please try again."),
+        });
+      }
+    },
+    [currentRoom, deleteLinkMut],
+  );
+
+  const createZone = useCallback(
+    async (body: CreateDcimContainmentZonePayload) => {
+      if (!currentRoom) return;
+      try {
+        await createZoneMut({ roomId: currentRoom.id, body }).unwrap();
+        notify.success(`Added containment zone ${body.code.toUpperCase()}`);
+      } catch (err: unknown) {
+        notify.error("Unable to create containment zone", {
+          description: getApiErrorMessage(err, "Verify unique code and valid temperature range."),
+        });
+      }
+    },
+    [currentRoom, createZoneMut],
+  );
+
+  const deleteZone = useCallback(
+    async (zoneId: number) => {
+      if (!currentRoom) return;
+      try {
+        await deleteZoneMut({ zoneId, roomId: currentRoom.id }).unwrap();
+        notify.success("Removed containment zone");
+      } catch (err: unknown) {
+        notify.error("Unable to remove containment zone", {
+          description: getApiErrorMessage(err, "Please try again."),
+        });
+      }
+    },
+    [currentRoom, deleteZoneMut],
+  );
+
+  const stations = useMemo(() => stationState.filter((station) => station.position != null), [stationState]);
+  const unplacedCount = useMemo(() => stationState.filter((station) => station.position == null).length, [stationState]);
   const notifications = useMemo(() => deriveNotifications(stations), [stations]);
 
   const goPrev = useCallback(() => {
@@ -342,30 +459,32 @@ export function useDashboard() {
   const selectRoom = useCallback(
     (roomId: number) => {
       const target = rooms.find((room) => room.id === roomId);
-      if (target) {
-        navigate(`/dashboard/3d/${toRoomSlug(target.name)}`);
-      }
+      if (target) navigate(`/dashboard/3d/${toRoomSlug(target.name)}`);
     },
     [navigate, rooms],
   );
 
   const togglePin = useCallback((id: number) => {
-    setPinnedIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((value) => value !== id)
-        : [...prev, id];
-      return next;
-    });
+    setPinnedIds((prev) => (prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id]));
   }, []);
 
   return {
     stations,
     loading: roomsLoading || stationsLoading || layoutLoading,
+    topologyLoading,
+    topology: topologyData ?? null,
     notifications,
     moveStation,
     addStation,
     cancelAdd,
     deleteStation,
+    bootstrapTopology,
+    createNode,
+    deleteNode,
+    createLink,
+    deleteLink,
+    createZone,
+    deleteZone,
     unplacedCount,
     rooms,
     currentRoom,
