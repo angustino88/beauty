@@ -77,6 +77,7 @@ import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
 import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
+import { PERSPECTIVE_FOV_DEG } from "../utils/cameraFit";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
@@ -869,7 +870,7 @@ export function Screen() {
             ) : (
               <PerspectiveCamera
                 makeDefault
-                fov={42}
+                fov={PERSPECTIVE_FOV_DEG}
                 near={0.1}
                 far={500}
                 position={[14, 12, 14]}

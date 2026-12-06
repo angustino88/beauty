@@ -11,6 +11,7 @@ import type {
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
 import { displayedPue, type DcimSimulationResult } from "../../utils/dcimSimulation";
+import { feedRedundancy } from "../../utils/feedRedundancy";
 import { RoomEnergyCard } from "./RoomEnergyCard";
 
 const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
@@ -78,6 +79,11 @@ export function PowerCablesPanel({
   const [dstTarget, setDstTarget] = useState<string>("");
 
   const nodes = topology?.nodes ?? [];
+  const feeds = feedRedundancy(
+    stations.map((station) => station.id),
+    simulation?.stationsById,
+  );
+  const stationName = (id: number) => stations.find((station) => station.id === id)?.name ?? `#${id}`;
   const links = topology?.links ?? [];
   const feedA = simulation?.feedALoadW ?? topology?.power_summary.feed_a_load_w ?? 0;
   const feedB = simulation?.feedBLoadW ?? topology?.power_summary.feed_b_load_w ?? 0;
@@ -206,6 +212,44 @@ export function PowerCablesPanel({
           </p>
         )}
       </div>
+
+      {nodes.length > 0 && stations.length > 0 && (
+        <div className="dcim-energy-card dcim-feed-card" aria-label="Power feed redundancy">
+          <div className="dcim-energy-head">
+            <Zap size={13} />
+            <span>FEED REDUNDANCY · 2N</span>
+            <em>
+              {feeds.single.length + feeds.unfed.length === 0 ? "All dual-corded" : `${feeds.dual.length} of ${stations.length} dual-corded`}
+            </em>
+          </div>
+          <div className="dcim-feed-counts">
+            <span data-tone="ok"><b>{feeds.dual.length}</b> A+B</span>
+            <span data-tone={feeds.single.length ? "warn" : "ok"}><b>{feeds.single.length}</b> single feed</span>
+            <span data-tone={feeds.unfed.length ? "crit" : "ok"}><b>{feeds.unfed.length}</b> no feed</span>
+          </div>
+          {feeds.unfed.length > 0 && (
+            <p className="dcim-feed-note" data-tone="crit">
+              No power circuit in the topology: add an A and a B link from a PDU or busway.
+            </p>
+          )}
+          {feeds.single.length > 0 && (
+            <p className="dcim-feed-note" data-tone="warn">
+              One bus only: a single point of failure. Add the second feed for 2N.
+            </p>
+          )}
+          {feeds.single.length + feeds.unfed.length > 0 && (
+            <div className="dcim-feed-chips">
+              {[...feeds.unfed.map((id) => [id, "crit"] as const), ...feeds.single.map((id) => [id, "warn"] as const)].map(
+                ([id, tone]) => (
+                  <button key={id} type="button" data-tone={tone} onClick={() => onSelectStation(id)}>
+                    {stationName(id)}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <RoomEnergyCard roomId={roomId} />
 
