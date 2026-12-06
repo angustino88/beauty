@@ -271,8 +271,9 @@ export function useDashboard() {
         .catch((err: unknown) => {
           const status = (err as { status?: number }).status;
           if (status === 409) {
-            notify.warning("Slot already occupied", {
-              description: "Choose an empty slot and try again.",
+            // Taken slot, or a spot the station cannot physically stand on (overlap, past a wall).
+            notify.warning("Station not moved", {
+              description: getApiErrorMessage(err, "Choose another slot and try again."),
             });
           } else {
             notify.error("Unable to place station", {
