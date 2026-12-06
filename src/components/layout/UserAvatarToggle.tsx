@@ -1,6 +1,7 @@
-import { Avatar, Button, Popconfirm, Popover, Upload, Tooltip, type UploadProps } from 'antd';
-import { CloudUploadOutlined, DeleteOutlined, DownOutlined, LoadingOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import React, { useState } from 'react';
+import { Avatar, Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
+import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { ChevronsUpDown } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 import styleCss from './layout.module.css';
 import { useUploadAvatarMutation, useRemoveAvatarMutation } from '@/features/auth/api';
 import { useLogout } from '@/features/auth/hooks';
@@ -11,15 +12,33 @@ interface UserAvatarToggleProps {
   username: string;
   displayName: string;
   avatar: string | null;
+  roles?: string[];
   collapsed: boolean;
   onUploadSuccess?: (url: string) => void;
   onRemoveSuccess?: () => void;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  coord: 'Coordinator',
+  member: 'Member',
+};
+
+function formatRoleLabel(roles?: string[]): string | null {
+  if (!roles || roles.length === 0) return null;
+  const raw = roles[0]?.trim().toLowerCase();
+  if (!raw) return null;
+  if (ROLE_LABELS[raw]) return ROLE_LABELS[raw];
+  return raw
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   username,
   displayName,
   avatar,
+  roles,
   collapsed,
   onUploadSuccess,
   onRemoveSuccess,
@@ -34,6 +53,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const hasRealAvatar = !!avatar;
   const accountName = displayName.trim() || username;
   const accountEmail = username.includes('@') ? username : `${username}@bosch.com`;
+  const primaryRole = useMemo(() => formatRoleLabel(roles), [roles]);
 
   const beforeUpload = (file: File): boolean | typeof Upload.LIST_IGNORE | Promise<boolean | typeof Upload.LIST_IGNORE> => {
     const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
@@ -121,11 +141,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const avatarNode = (
     <div className={styleCss.userAvatar}>
       <Avatar
-        size={44}
+        size={34}
         alt={`${accountName} avatar`}
         src={!uploading ? avatarSrc || undefined : undefined}
         icon={uploading ? <LoadingOutlined /> : !avatarSrc ? <UserOutlined /> : undefined}
       />
+      <span className={styleCss.userAvatarOnlineDot} aria-hidden="true" />
     </div>
   );
 
@@ -143,7 +164,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
       <div className={styleCss.accountMenuHeader}>
         <div className={styleCss.accountMenuAvatar}>
           <Avatar
-            size={56}
+            size={46}
             alt={`${accountName} avatar`}
             src={!uploading ? avatarSrc || undefined : undefined}
             icon={uploading ? <LoadingOutlined /> : !avatarSrc ? <UserOutlined /> : undefined}
@@ -153,10 +174,15 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         <div className={styleCss.accountMenuIdentity}>
           <strong title={accountName}>{accountName}</strong>
           <span title={accountEmail}>{accountEmail}</span>
-          <span className={styleCss.accountMenuStatus}>
-            <i aria-hidden="true" />
-            Signed in
-          </span>
+          <div className={styleCss.accountMenuBadges}>
+            <span className={styleCss.accountMenuStatus}>
+              <i aria-hidden="true" />
+              Signed in
+            </span>
+            {primaryRole && (
+              <span className={styleCss.accountMenuRole}>{primaryRole}</span>
+            )}
+          </div>
         </div>
       </div>
       <div className={styleCss.accountMenuBody}>
@@ -208,6 +234,27 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
     </div>
   );
 
+  const triggerButton = (
+    <button
+      className={`${styleCss.accountTrigger} ${collapsed ? styleCss.accountTriggerCollapsed : ''}`}
+      type="button"
+      aria-label={`Open account menu for ${accountName}`}
+      aria-haspopup="dialog"
+      aria-expanded={popoverOpen}
+    >
+      {avatarNode}
+      {!collapsed && (
+        <>
+          <div className={styleCss.userIdentity}>
+            <span className={styleCss.displayName} title={accountName}>{accountName}</span>
+            <span className={styleCss.username} title={accountEmail}>{accountEmail}</span>
+          </div>
+          <ChevronsUpDown size={14} className={styleCss.accountMenuIcon} aria-hidden="true" />
+        </>
+      )}
+    </button>
+  );
+
   return (
     <div className={`${styleCss.usernameContainer} ${collapsed ? styleCss.usernameContainerCollapsed : ''}`}>
       <Popover
@@ -217,29 +264,20 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         open={popoverOpen}
         onOpenChange={setPopoverOpen}
         arrow={false}
+        destroyOnHidden
+        styles={{ container: { padding: 0, background: 'transparent', boxShadow: 'none' } }}
       >
-        <button
-          className={`${styleCss.accountTrigger} ${collapsed ? styleCss.accountTriggerCollapsed : ''}`}
-          type="button"
-          aria-label={`Open account menu for ${accountName}`}
-          aria-expanded={popoverOpen}
-        >
-          {avatarNode}
-          {!collapsed && (
-            <>
-              <div className={styleCss.userIdentity}>
-                <Tooltip title={accountName} placement="top">
-                  <span className={styleCss.displayName}>{accountName}</span>
-                </Tooltip>
-                <span className={styleCss.username}>{accountEmail}</span>
-              </div>
-              <DownOutlined className={styleCss.accountMenuIcon} aria-hidden="true" />
-            </>
-          )}
-        </button>
+        {collapsed ? (
+          <Tooltip title={popoverOpen ? undefined : accountName} placement="right">
+            {triggerButton}
+          </Tooltip>
+        ) : (
+          triggerButton
+        )}
       </Popover>
     </div>
   );
 };
 
 export default React.memo(UserAvatarToggle);
+

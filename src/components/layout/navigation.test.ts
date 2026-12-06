@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findNavigationPage, getNavigationSections, searchNavigationPages } from './navigation.ts';
+import {
+  findNavigationPage,
+  getNavigationSections,
+  groupNavigationSections,
+  searchNavigationPages,
+  splitHighlightSegments,
+} from './navigation.ts';
+import {
+  MAX_PINNED_PAGES,
+  MAX_RECENT_PAGES,
+  recordRecentPath,
+  resolveVisiblePaths,
+  togglePinnedPath,
+} from './navigationPrefs.ts';
 import type { LabsPermission } from '../../features/auth/permissions.ts';
 
 const nobody = () => false;
@@ -50,6 +63,7 @@ test('search matches page and section names regardless of case or whitespace', (
   );
   assert.equal(searchNavigationPages('no-such-page', sections).length, 0);
 });
+
 test('each section follows its own permission', () => {
   const operator = getNavigationSections(holding('lab_operations.manage')).map(({ key }) => key);
   assert.ok(operator.includes('spaces'));
@@ -62,3 +76,65 @@ test('each section follows its own permission', () => {
   assert.ok(finance.includes('procurement'));
   assert.ok(!finance.includes('spaces'));
 });
+
+test('groupNavigationSections organizes sections into non-empty domain groups', () => {
+  const publicGroups = groupNavigationSections(getNavigationSections(nobody));
+  assert.deepEqual(publicGroups.map(({ key }) => key), ['overview', 'booking', 'support']);
+
+  const allGroups = groupNavigationSections(getNavigationSections(everything));
+  assert.deepEqual(allGroups.map(({ key }) => key), [
+    'overview', 'booking', 'operations', 'finance', 'support',
+  ]);
+  const operationsGroup = allGroups.find(({ key }) => key === 'operations');
+  assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
+    'spaces', 'equipment', 'telemetry', 'insights',
+  ]);
+  const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
+  assert.equal(totalGroupedSections, 12);
+});
+
+test('splitHighlightSegments highlights matched query terms case-insensitively', () => {
+  assert.deepEqual(splitHighlightSegments('Booking Calendar', 'cal'), [
+    { text: 'Booking ', matched: false },
+    { text: 'Cal', matched: true },
+    { text: 'endar', matched: false },
+  ]);
+  assert.deepEqual(splitHighlightSegments('Finance Report', 'fin rep'), [
+    { text: 'Fin', matched: true },
+    { text: 'ance ', matched: false },
+    { text: 'Rep', matched: true },
+    { text: 'ort', matched: false },
+  ]);
+  assert.deepEqual(splitHighlightSegments('Dashboard', '   '), [
+    { text: 'Dashboard', matched: false },
+  ]);
+});
+
+test('pinned and recent path helpers enforce limits, deduplication, and permissions', () => {
+  let pinned: string[] = [];
+  pinned = togglePinnedPath(pinned, '/dashboard');
+  pinned = togglePinnedPath(pinned, '/spaces/station');
+  assert.deepEqual(pinned, ['/spaces/station', '/dashboard']);
+  assert.deepEqual(togglePinnedPath(pinned, '/dashboard'), ['/spaces/station']);
+
+  let capped: string[] = [];
+  for (let i = 0; i < MAX_PINNED_PAGES + 3; i += 1) {
+    capped = togglePinnedPath(capped, `/p/${i}`);
+  }
+  assert.equal(capped.length, MAX_PINNED_PAGES);
+
+  let recent: string[] = [];
+  for (let i = 0; i < MAX_RECENT_PAGES + 2; i += 1) {
+    recent = recordRecentPath(recent, `/r/${i}`);
+  }
+  assert.equal(recent.length, MAX_RECENT_PAGES);
+  recent = recordRecentPath(recent, '/r/2');
+  assert.equal(recent[0], '/r/2');
+  assert.equal(recent.filter((p) => p === '/r/2').length, 1);
+
+  const publicSections = getNavigationSections(nobody);
+  const resolved = resolveVisiblePaths(['/spaces/station', '/dashboard', '/missing'], publicSections);
+  assert.deepEqual(resolved.map(({ page }) => page.path), ['/dashboard']);
+});
+
+
