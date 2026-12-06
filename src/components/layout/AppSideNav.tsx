@@ -18,12 +18,20 @@ import {
   groupNavigationSections,
   type NavigationSection,
 } from './navigation';
-import type { ResolvedNavigationItem } from './navigationPrefs';
-import { pageIcons, sectionIcons } from './pageIcons';
+import {
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
+  type ResolvedNavigationItem,
+} from './navigationPrefs';
+import { navPageIcons, navSectionIcons } from './navIcons';
 
 interface AppSideNavProps {
   collapsed: boolean;
   setCollapsed: (value: boolean) => void;
+  sidebarWidth: number;
+  resizing: boolean;
+  onStartResize: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onResetWidth: () => void;
   sections: NavigationSection[];
   pinnedItems: ResolvedNavigationItem[];
   pinnedPaths: readonly string[];
@@ -36,6 +44,10 @@ interface AppSideNavProps {
 const AppSideNav = ({
   collapsed,
   setCollapsed,
+  sidebarWidth,
+  resizing,
+  onStartResize,
+  onResetWidth,
   sections,
   pinnedItems,
   pinnedPaths,
@@ -172,7 +184,7 @@ const AppSideNav = ({
             onClick={handleDestinationClick}
           >
             <span className={styleCss.navIcon} aria-hidden="true">
-              {pageIcons[page.icon]}
+              {navPageIcons[page.icon]}
             </span>
             <span className={styleCss.navLabel}>{page.label}</span>
           </Link>
@@ -197,7 +209,7 @@ const AppSideNav = ({
           onClick={() => toggleSection(section.key)}
         >
           <span className={styleCss.navIcon} aria-hidden="true">
-            {sectionIcons[section.key]}
+            {navSectionIcons[section.key]}
           </span>
           <span className={styleCss.navLabel}>{section.label}</span>
           <span className={styleCss.navSectionMeta}>
@@ -235,7 +247,7 @@ const AppSideNav = ({
                       onClick={handleDestinationClick}
                     >
                       <span className={styleCss.navSubIcon} aria-hidden="true">
-                        {pageIcons[page.icon]}
+                        {navPageIcons[page.icon]}
                       </span>
                       <span className={styleCss.navLabel}>{page.label}</span>
                     </Link>
@@ -264,7 +276,7 @@ const AppSideNav = ({
             onClick={handleDestinationClick}
           >
             <span className={styleCss.navIcon} aria-hidden="true">
-              {pageIcons[page.icon]}
+              {navPageIcons[page.icon]}
             </span>
           </Link>
         </Tooltip>
@@ -293,7 +305,7 @@ const AppSideNav = ({
                 onClick={handleDestinationClick}
               >
                 <span className={styleCss.navIcon} aria-hidden="true">
-                  {pageIcons[page.icon]}
+                  {navPageIcons[page.icon]}
                 </span>
                 <span className={styleCss.navLabel}>{page.label}</span>
               </Link>
@@ -323,7 +335,7 @@ const AppSideNav = ({
           className={`${styleCss.railLink} ${hasActiveChild ? styleCss.railLinkActive : ''}`}
         >
           <span className={styleCss.navIcon} aria-hidden="true">
-            {sectionIcons[section.key]}
+            {navSectionIcons[section.key]}
           </span>
           {hasActiveChild && <span className={styleCss.railActivePip} aria-hidden="true" />}
         </button>
@@ -343,7 +355,7 @@ const AppSideNav = ({
       <Layout.Sider
         collapsed={collapsed}
         collapsedWidth={68}
-        width={260}
+        width={sidebarWidth}
         className={styleCss.sidebar}
       >
         <nav className={styleCss.sidebarInner} aria-label="Main navigation">
@@ -355,14 +367,14 @@ const AppSideNav = ({
           >
             {collapsed ? (
               <>
-                <Tooltip title={`Expand navigation (${collapseShortcutLabel})`} placement="right">
+                <Tooltip title={`Expand navigation ([ or ${collapseShortcutLabel})`} placement="right">
                   <button
                     type="button"
                     aria-label="Expand navigation"
                     className={styleCss.railActionBtn}
                     onClick={() => setCollapsed(false)}
                   >
-                    <PanelLeftOpen size={16} aria-hidden="true" />
+                    <PanelLeftOpen size={16} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </Tooltip>
                 <Tooltip title={`Quick jump (${shortcutLabel})`} placement="right">
@@ -372,7 +384,7 @@ const AppSideNav = ({
                     className={`${styleCss.railActionBtn} ${styleCss.railSearchBtn}`}
                     onClick={onOpenPalette}
                   >
-                    <Search size={15} aria-hidden="true" />
+                    <Search size={15} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>
@@ -384,21 +396,21 @@ const AppSideNav = ({
                   aria-label={`Quick jump to any page (${shortcutLabel})`}
                   onClick={onOpenPalette}
                 >
-                  <Search size={14} className={styleCss.searchIcon} aria-hidden="true" />
+                  <Search size={14} strokeWidth={1.8} className={styleCss.searchIcon} aria-hidden="true" />
                   <span className={styleCss.searchTriggerText}>Quick jump...</span>
                   <kbd className={styleCss.searchKbd} aria-hidden="true">
                     {shortcutLabel}
                   </kbd>
                 </button>
 
-                <Tooltip title={`Collapse navigation (${collapseShortcutLabel})`} placement="right">
+                <Tooltip title={`Collapse navigation ([ or ${collapseShortcutLabel})`} placement="right">
                   <button
                     type="button"
                     aria-label="Collapse navigation"
                     className={styleCss.collapseBtn}
                     onClick={() => setCollapsed(true)}
                   >
-                    <PanelLeftClose size={16} aria-hidden="true" />
+                    <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>
@@ -430,7 +442,7 @@ const AppSideNav = ({
                             onClick={handleDestinationClick}
                           >
                             <span className={styleCss.navIcon} aria-hidden="true">
-                              {pageIcons[page.icon]}
+                              {navPageIcons[page.icon]}
                             </span>
                             <span className={styleCss.navLabel}>{page.label}</span>
                             {section.pages.length > 1 && (
@@ -479,6 +491,22 @@ const AppSideNav = ({
               onRemoveSuccess={() => dispatch(meActions.setAvatar(null))}
             />
           </div>
+
+          {/* Drag-to-resize edge handle (desktop expanded mode) */}
+          {!collapsed && !isMobile && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize navigation sidebar (double-click to reset)"
+              aria-valuemin={MIN_SIDEBAR_WIDTH}
+              aria-valuemax={MAX_SIDEBAR_WIDTH}
+              aria-valuenow={sidebarWidth}
+              title="Drag to resize · Double-click to reset"
+              className={`${styleCss.resizeHandle} ${resizing ? styleCss.resizeHandleActive : ''}`}
+              onMouseDown={onStartResize}
+              onDoubleClick={onResetWidth}
+            />
+          )}
         </nav>
       </Layout.Sider>
     </>
@@ -486,5 +514,6 @@ const AppSideNav = ({
 };
 
 export default React.memo(AppSideNav);
+
 
 

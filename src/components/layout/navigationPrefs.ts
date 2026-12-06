@@ -3,13 +3,24 @@ import type { NavigationPage, NavigationSection } from './navigation';
 export const PINNED_STORAGE_KEY = 'labmango:nav:pinned';
 export const RECENT_STORAGE_KEY = 'labmango:nav:recent';
 export const COLLAPSED_STORAGE_KEY = 'labmango:nav:collapsed';
+export const SIDEBAR_WIDTH_STORAGE_KEY = 'labmango:nav:width';
 
 export const MAX_PINNED_PAGES = 6;
 export const MAX_RECENT_PAGES = 5;
 
+export const DEFAULT_SIDEBAR_WIDTH = 256;
+export const MIN_SIDEBAR_WIDTH = 220;
+export const MAX_SIDEBAR_WIDTH = 320;
+export const SIDEBAR_SNAP_COLLAPSE_WIDTH = 160;
+
 export interface ResolvedNavigationItem {
   section: NavigationSection;
   page: NavigationPage;
+}
+
+export function clampSidebarWidth(width: number): number {
+  if (!Number.isFinite(width)) return DEFAULT_SIDEBAR_WIDTH;
+  return Math.round(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, width)));
 }
 
 export function togglePinnedPath(pinned: readonly string[], path: string): string[] {
@@ -75,6 +86,24 @@ export function readStoredCollapsed(): boolean | null {
 export function writeStoredCollapsed(collapsed: boolean): void {
   try {
     window.localStorage.setItem(COLLAPSED_STORAGE_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Ignore blocked storage.
+  }
+}
+
+export function readStoredSidebarWidth(): number {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+    if (!raw) return DEFAULT_SIDEBAR_WIDTH;
+    return clampSidebarWidth(Number(raw));
+  } catch {
+    return DEFAULT_SIDEBAR_WIDTH;
+  }
+}
+
+export function writeStoredSidebarWidth(width: number): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(clampSidebarWidth(width)));
   } catch {
     // Ignore blocked storage.
   }

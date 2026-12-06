@@ -8,8 +8,12 @@ import {
   splitHighlightSegments,
 } from './navigation.ts';
 import {
+  DEFAULT_SIDEBAR_WIDTH,
   MAX_PINNED_PAGES,
   MAX_RECENT_PAGES,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
+  clampSidebarWidth,
   recordRecentPath,
   resolveVisiblePaths,
   togglePinnedPath,
@@ -135,6 +139,14 @@ test('pinned and recent path helpers enforce limits, deduplication, and permissi
   const publicSections = getNavigationSections(nobody);
   const resolved = resolveVisiblePaths(['/spaces/station', '/dashboard', '/missing'], publicSections);
   assert.deepEqual(resolved.map(({ page }) => page.path), ['/dashboard']);
+});
+
+test('clampSidebarWidth enforces min/max bounds and falls back on invalid values', () => {
+  assert.equal(clampSidebarWidth(100), MIN_SIDEBAR_WIDTH);
+  assert.equal(clampSidebarWidth(500), MAX_SIDEBAR_WIDTH);
+  assert.equal(clampSidebarWidth(274.6), 275);
+  assert.equal(clampSidebarWidth(Number.NaN), DEFAULT_SIDEBAR_WIDTH);
+  assert.equal(clampSidebarWidth(Number.POSITIVE_INFINITY), DEFAULT_SIDEBAR_WIDTH);
 });
 
 

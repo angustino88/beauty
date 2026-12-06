@@ -1,25 +1,23 @@
 import { Popover, Tooltip } from 'antd';
-import { ChevronDown, ChevronRight, Pin, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pin } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styleCss from './layout.module.css';
 import { navigationGroups, type NavigationPage, type NavigationSection } from './navigation';
-import { pageIcons } from './pageIcons';
+import { navPageIcons } from './navIcons';
 
 interface NavBreadcrumbBarProps {
   active: { section: NavigationSection; page: NavigationPage } | undefined;
+  collapsed: boolean;
   isPinned: boolean;
   onTogglePin: (path: string) => void;
-  onOpenPalette: () => void;
-  shortcutLabel: string;
 }
 
 const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
   active,
+  collapsed,
   isPinned,
   onTogglePin,
-  onOpenPalette,
-  shortcutLabel,
 }) => {
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
@@ -32,6 +30,9 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
 
   const { section, page } = active;
   const hasSiblings = section.pages.length > 1;
+
+  // Keep top-level pages clean when the expanded sidebar already shows active context.
+  if (!hasSiblings && !collapsed) return null;
 
   const siblingMenu = hasSiblings ? (
     <div className={styleCss.crumbMenu} role="menu" aria-label={`Switch page in ${section.label}`}>
@@ -52,7 +53,7 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
               onClick={() => setSwitcherOpen(false)}
             >
               <span className={styleCss.navIcon} aria-hidden="true">
-                {pageIcons[sibling.icon]}
+                {navPageIcons[sibling.icon]}
               </span>
               <span className={styleCss.navLabel}>{sibling.label}</span>
             </Link>
@@ -98,7 +99,7 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
               aria-label={`Current page: ${page.label}. Switch page in ${section.label}`}
             >
               <span className={styleCss.crumbCurrentIcon} aria-hidden="true">
-                {pageIcons[page.icon]}
+                {navPageIcons[page.icon]}
               </span>
               <span>{page.label}</span>
               <ChevronDown size={13} className={styleCss.crumbChevron} aria-hidden="true" />
@@ -107,7 +108,7 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
         ) : (
           <span className={styleCss.crumbCurrent} aria-current="page">
             <span className={styleCss.crumbCurrentIcon} aria-hidden="true">
-              {pageIcons[page.icon]}
+              {navPageIcons[page.icon]}
             </span>
             <span>{page.label}</span>
           </span>
@@ -123,24 +124,14 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
             aria-pressed={isPinned}
             onClick={() => onTogglePin(page.path)}
           >
-            <Pin size={13} aria-hidden="true" />
+            <Pin size={12} aria-hidden="true" />
             <span>{isPinned ? 'Pinned' : 'Pin'}</span>
           </button>
         </Tooltip>
-
-        <button
-          type="button"
-          className={styleCss.crumbJumpBtn}
-          aria-label={`Quick jump (${shortcutLabel})`}
-          onClick={onOpenPalette}
-        >
-          <Search size={12} aria-hidden="true" />
-          <span>Jump</span>
-          <kbd>{shortcutLabel}</kbd>
-        </button>
       </div>
     </div>
   );
 };
 
 export default React.memo(NavBreadcrumbBar);
+

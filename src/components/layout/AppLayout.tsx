@@ -1,24 +1,30 @@
 import { useMsal } from "@azure/msal-react";
 import { Layout } from "antd";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import AppHeader from "./AppHeader";
 import AppSideNav from "./AppSideNav";
+import MobileNavDock from "./MobileNavDock";
 import NavBreadcrumbBar from "./NavBreadcrumbBar";
 import NavCommandPalette from "./NavCommandPalette";
 import styleCss from "./layout.module.css";
 import { OfflineNotification } from "./OfflineNotification";
 import { findNavigationPage, getNavigationSections } from "./navigation";
 import {
+  DEFAULT_SIDEBAR_WIDTH,
   PINNED_STORAGE_KEY,
   RECENT_STORAGE_KEY,
+  SIDEBAR_SNAP_COLLAPSE_WIDTH,
+  clampSidebarWidth,
   readStoredCollapsed,
   readStoredPaths,
+  readStoredSidebarWidth,
   recordRecentPath,
   resolveVisiblePaths,
   togglePinnedPath,
   writeStoredCollapsed,
   writeStoredPaths,
+  writeStoredSidebarWidth,
 } from "./navigationPrefs";
 import { useGetMeQuery } from "@/features/auth/api";
 import { useCan } from "@/features/auth/hooks/useCan";
@@ -50,6 +56,8 @@ export function AppLayout() {
     if (window.matchMedia("(max-width: 1000px)").matches) return true;
     return readStoredCollapsed() ?? false;
   });
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
+  const [resizing, setResizing] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pinnedPaths, setPinnedPaths] = useState<string[]>(() =>
     readStoredPaths(PINNED_STORAGE_KEY),
@@ -116,6 +124,49 @@ export function AppLayout() {
     });
   }, []);
 
+  const handleResetWidth = useCallback(() => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    writeStoredSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+  }, []);
+
+  const handleStartResize = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setResizing(true);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    let latestWidth = sidebarWidth;
+    let snappedCollapsed = false;
+
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      if (moveEvent.clientX < SIDEBAR_SNAP_COLLAPSE_WIDTH) {
+        snappedCollapsed = true;
+        setCollapsed(true);
+        return;
+      }
+      if (snappedCollapsed) {
+        snappedCollapsed = false;
+        setCollapsed(false);
+      }
+      latestWidth = clampSidebarWidth(moveEvent.clientX);
+      setSidebarWidth(latestWidth);
+    };
+
+    const handleMouseUp = () => {
+      setResizing(false);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      if (!snappedCollapsed) {
+        writeStoredSidebarWidth(latestWidth);
+      }
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+  }, [setCollapsed, sidebarWidth]);
+
   const handleTogglePin = useCallback((path: string) => {
     setPinnedPaths((current) => {
       const next = togglePinnedPath(current, path);
@@ -124,23 +175,35 @@ export function AppLayout() {
     });
   }, []);
 
-  // Global navigation shortcuts: Ctrl/Cmd+K for Command Palette, Ctrl/Cmd+B for Sidebar toggle.
+  // Global navigation shortcuts: Ctrl/Cmd+K for Command Palette, '[' or Ctrl/Cmd+B for Sidebar toggle.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const modifier = event.metaKey || event.ctrlKey;
-      if (!modifier || event.altKey || event.shiftKey) return;
-      const key = event.key.toLowerCase();
-      if (key === "k") {
-        event.preventDefault();
-        setPaletteOpen((open) => !open);
-      } else if (key === "b" && !isEditableElement(event.target)) {
+      if (modifier && !event.altKey && !event.shiftKey) {
+        const key = event.key.toLowerCase();
+        if (key === "k") {
+          event.preventDefault();
+          setPaletteOpen((open) => !open);
+        } else if (key === "b" && !isEditableElement(event.target)) {
+          event.preventDefault();
+          handleToggleCollapsed();
+        }
+        return;
+      }
+      if (
+        !modifier &&
+        !event.altKey &&
+        event.key === "[" &&
+        !paletteOpen &&
+        !isEditableElement(event.target)
+      ) {
         event.preventDefault();
         handleToggleCollapsed();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleToggleCollapsed]);
+  }, [handleToggleCollapsed, paletteOpen]);
 
   // React StrictMode runs effects twice in development; the ref keeps it to one visit per login.
   const visitLoggedRef = useRef(false);
@@ -171,14 +234,28 @@ export function AppLayout() {
     }
   }, [meData, dispatch, instance, accounts]);
 
+  const layoutStyle = useMemo(
+    () => ({ "--lm-sidebar-width": `${sidebarWidth}px` }) as CSSProperties,
+    [sidebarWidth],
+  );
+
   return (
-    <Layout className={collapsed ? styleCss.layoutCollapsed : styleCss.layout}>
+    <Layout
+      style={layoutStyle}
+      className={`${collapsed ? styleCss.layoutCollapsed : styleCss.layout} ${
+        resizing ? styleCss.layoutResizing : ""
+      }`}
+    >
       <OfflineNotification />
       <div className="header__headliner" />
       <AppHeader />
       <AppSideNav
         collapsed={collapsed}
         setCollapsed={setCollapsed}
+        sidebarWidth={sidebarWidth}
+        resizing={resizing}
+        onStartResize={handleStartResize}
+        onResetWidth={handleResetWidth}
         sections={sections}
         pinnedItems={pinnedItems}
         pinnedPaths={pinnedPaths}
@@ -191,10 +268,9 @@ export function AppLayout() {
         <NotificationBanner />
         <NavBreadcrumbBar
           active={activeNav}
+          collapsed={collapsed}
           isPinned={activePath ? pinnedPaths.includes(activePath) : false}
           onTogglePin={handleTogglePin}
-          onOpenPalette={() => setPaletteOpen(true)}
-          shortcutLabel={shortcutLabel}
         />
         <Suspense fallback={<FullscreenLoading />}>
           {" "}
@@ -202,6 +278,11 @@ export function AppLayout() {
           <Outlet />
         </Suspense>
       </Content>
+      <MobileNavDock
+        menuOpen={!collapsed}
+        onToggleMenu={handleToggleCollapsed}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
       <NavCommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
@@ -218,4 +299,5 @@ export function AppLayout() {
     </Layout>
   );
 }
+
 
