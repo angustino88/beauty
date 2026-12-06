@@ -1,5 +1,6 @@
 import { BenchInspector } from "../scene/BenchInspector";
 import { RackInspector } from "../scene/RackInspector";
+import { PlacementReviewCard } from "./PlacementReviewCard";
 import { PowerCablesPanel } from "./PowerCablesPanel";
 import { ThermalSimPanel } from "./ThermalSimPanel";
 import { useMemo, useState } from "react";
@@ -913,12 +914,15 @@ export function Sidebar({
           onDeleteZone={onDeleteZone}
         />
       ) : activeTab === "planner" ? (
-        <CapacityPlannerPanel
-          stations={stations}
-          plan={capacityPlan ?? EMPTY_PLAN}
-          onChange={(next) => onCapacityPlanChange?.(next)}
-          onSelect={onSelect}
-        />
+        <>
+          <PlacementReviewCard roomId={roomId} onSelect={onSelect} />
+          <CapacityPlannerPanel
+            stations={stations}
+            plan={capacityPlan ?? EMPTY_PLAN}
+            onChange={(next) => onCapacityPlanChange?.(next)}
+            onSelect={onSelect}
+          />
+        </>
       ) : activeTab === "alerts" ? (
         <AlertsPanel stations={stations} onSelect={onSelect} />
       ) : (

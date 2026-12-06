@@ -74,6 +74,9 @@ import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
+import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
@@ -239,6 +242,18 @@ export function Screen() {
   const [tour, setTour] = useState<{ roomId: number; stationId: number | null } | null>(null);
   const tourButton = useRef<HTMLButtonElement>(null);
   const placedStations = useMemo(() => roomTourStops(visibleStations), [visibleStations]);
+  // While a station is dragged, the server previews the placement rules for the slot it would drop into.
+  const previewSlot =
+    draggingStationId !== null && nearestSlotCode ? slotAnchors.find((slot) => slot.slotCode === nearestSlotCode) : undefined;
+  const { currentData: dropReview } = useGetRoomPlacementReviewQuery(
+    previewSlot && currentRoom && draggingStationId !== null
+      ? { roomId: currentRoom.id, stationId: draggingStationId, slotId: previewSlot.id }
+      : skipToken,
+  );
+  const dropPreview =
+    previewSlot && dropReview?.preview_station_id === draggingStationId
+      ? previewLine(dropReview.stations.find((station) => station.station_id === draggingStationId))
+      : null;
   const touring = tour !== null && tour.roomId === currentRoom?.id && !isEditMode && placedStations.length > 0;
   const tourIndex = touring ? placedStations.findIndex(station => station.id === tour.stationId) + 1 : 0;
   const tourStation = tourIndex ? placedStations[tourIndex - 1] : null;
@@ -942,6 +957,7 @@ export function Screen() {
               isEditMode={isEditMode}
               isDragging={draggingStationId !== null}
               nearestSlotCode={nearestSlotCode}
+              nearestColor={dropPreview ? SEVERITY_COLOR[dropPreview.severity] : undefined}
               draggingStationId={draggingStationId}
               stations={visibleStations}
             />
@@ -1001,6 +1017,16 @@ export function Screen() {
             />
             <SceneEffects quality={quality} />
           </Canvas>
+
+          {dropPreview && (
+            <div
+              className="dcim-drop-preview"
+              role="status"
+              style={{ borderColor: SEVERITY_COLOR[dropPreview.severity] }}
+            >
+              {dropPreview.text}
+            </div>
+          )}
 
           {showMiniMap && !isEditMode && placedStations.length > 0 && (
             <MiniMap
