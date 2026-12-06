@@ -5,7 +5,7 @@ import {
   DesktopOutlined, ExperimentOutlined, FileProtectOutlined, FileTextOutlined, HeatMapOutlined,
   HistoryOutlined, HomeOutlined, InboxOutlined, LaptopOutlined, LayoutOutlined,
   PieChartOutlined, SafetyOutlined, SettingOutlined, ShoppingCartOutlined, SkinOutlined,
-  ThunderboltOutlined, ToolOutlined, TrophyOutlined, WalletOutlined, WifiOutlined, ProfileOutlined,
+  ThunderboltOutlined, ToolOutlined, TrophyOutlined, WalletOutlined, WifiOutlined, ProfileOutlined, AlertOutlined,
 } from '@ant-design/icons';
 import { navigationSections } from './navigation';
 
@@ -29,7 +29,7 @@ export const pageIcons: Record<string, React.ReactNode> = {
   requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
   'service-desk': <CustomerServiceOutlined />,
-  'telemetry-devices': <WifiOutlined />, 'device-profiles': <ProfileOutlined />,
+  'telemetry-devices': <WifiOutlined />, 'device-profiles': <ProfileOutlined />, 'telemetry-thresholds': <AlertOutlined />,
 };
 
 /** The symbol of the page a resource lives on: `room`, `station`, `bench`, `license`, or an equipment category key. */

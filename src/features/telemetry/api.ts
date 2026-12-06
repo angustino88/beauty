@@ -6,19 +6,30 @@ import type {
   DeviceDetail,
   DeviceListParams,
   DeviceProfile,
+  Energy,
+  EnergyParams,
+  History,
+  HistoryParams,
+  LatestReadings,
   Metric,
   ModbusSettingsInput,
   Page,
   ProfileCreateInput,
+  RoomScene,
   SourceCreateInput,
   TargetOverview,
   TargetType,
+  Threshold,
+  ThresholdBounds,
+  ThresholdCreateInput,
 } from './types';
 
 const BASE = '/api/labs/telemetry';
 const DEVICE = 'TelemetryDevice' as const;
 const PROFILE = 'TelemetryProfile' as const;
 const TARGET = 'TelemetryTarget' as const;
+const THRESHOLD = 'TelemetryThreshold' as const;
+const SCENE = 'TelemetryScene' as const;
 
 type Envelope<T> = { data: T };
 const unwrap = <T,>(response: Envelope<T>): T => response.data;
@@ -123,6 +134,11 @@ export const telemetryApi = baseApi.injectEndpoints({
       transformResponse: unwrap<DeviceDetail>,
       invalidatesTags: () => deviceChanged(),
     }),
+    updateGateway: build.mutation<DeviceDetail, { id: number; poll_interval_s?: number; push_interval_s?: number }>({
+      query: ({ id, ...body }) => ({ url: `${BASE}/gateways/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<DeviceDetail>,
+      invalidatesTags: (_result, _error, { id }) => deviceChanged(id),
+    }),
     bindGatewayScope: build.mutation<unknown, { id: number; target_type: TargetType; target_id: number }>({
       query: ({ id, ...body }) => ({ url: `${BASE}/gateways/${id}/actions/bind-scope`, method: 'POST', body }),
       invalidatesTags: (_result, _error, { id }) => deviceChanged(id),
@@ -176,6 +192,51 @@ export const telemetryApi = baseApi.injectEndpoints({
       providesTags: [{ type: TARGET, id: 'ALL' }],
     }),
 
+    // ---- measurements: current values and history (§7.2) --------------------------------------
+    getTargetLatest: build.query<LatestReadings, { type: TargetType; id: number; metrics?: string; include_descendants?: boolean }>({
+      query: ({ type, id, ...params }) => `${BASE}/targets/${type}/${id}/latest${query(params)}`,
+      transformResponse: unwrap<LatestReadings>,
+      providesTags: [{ type: TARGET, id: 'ALL' }],
+    }),
+    getTargetHistory: build.query<History, HistoryParams>({
+      query: ({ type, id, ...params }) => `${BASE}/targets/${type}/${id}/history${query(params)}`,
+      transformResponse: unwrap<History>,
+    }),
+
+    getTargetEnergy: build.query<Energy, EnergyParams>({
+      query: ({ type, id, ...params }) => `${BASE}/targets/${type}/${id}/energy${query(params)}`,
+      transformResponse: unwrap<Energy>,
+      providesTags: [{ type: TARGET, id: 'ALL' }],
+    }),
+
+    // ---- room scene and thresholds (§7.5) ------------------------------------------------------
+    getRoomScene: build.query<RoomScene, number>({
+      query: (roomId) => `${BASE}/rooms/${roomId}/scene`,
+      transformResponse: unwrap<RoomScene>,
+      providesTags: (_result, _error, roomId) => [{ type: SCENE, id: roomId }, { type: SCENE, id: 'ALL' }],
+    }),
+    getThresholds: build.query<Page<Threshold>, { metric_id?: string; page?: number; page_size?: number }>({
+      query: (params) => `${BASE}/thresholds${query({ page_size: 100, ...params })}`,
+      providesTags: (result) => [
+        ...(result?.data ?? []).map(({ id }) => ({ type: THRESHOLD, id })),
+        { type: THRESHOLD, id: 'LIST' },
+      ],
+    }),
+    createThreshold: build.mutation<Threshold, ThresholdCreateInput>({
+      query: (body) => ({ url: `${BASE}/thresholds`, method: 'POST', body }),
+      transformResponse: unwrap<Threshold>,
+      invalidatesTags: [{ type: THRESHOLD, id: 'LIST' }, { type: SCENE, id: 'ALL' }],
+    }),
+    updateThreshold: build.mutation<Threshold, { id: number; body: ThresholdBounds }>({
+      query: ({ id, body }) => ({ url: `${BASE}/thresholds/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<Threshold>,
+      invalidatesTags: (_result, _error, { id }) => [{ type: THRESHOLD, id }, { type: SCENE, id: 'ALL' }],
+    }),
+    deleteThreshold: build.mutation<void, number>({
+      query: (id) => ({ url: `${BASE}/thresholds/${id}`, method: 'DELETE' }),
+      invalidatesTags: [{ type: THRESHOLD, id: 'LIST' }, { type: SCENE, id: 'ALL' }],
+    }),
+
     // ---- selector data from existing features (OPT-2: {id, sku, name}) -------------------------
     getTargetOptions: build.query<OptionItem[], { type: TargetType; q?: string; room_id?: number }>({
       query: ({ type, q, room_id }) => {
@@ -201,6 +262,7 @@ export const {
   useRetireDeviceMutation,
   useRegisterGatewayMutation,
   useBindGatewayScopeMutation,
+  useUpdateGatewayMutation,
   useCreateChannelsFromProfileMutation,
   useBindSourceTargetMutation,
   useUpdateChannelMutation,
@@ -208,4 +270,12 @@ export const {
   useUnbindChannelMutation,
   useGetTargetTelemetryQuery,
   useGetTargetOptionsQuery,
+  useGetTargetLatestQuery,
+  useGetTargetHistoryQuery,
+  useGetTargetEnergyQuery,
+  useGetRoomSceneQuery,
+  useGetThresholdsQuery,
+  useCreateThresholdMutation,
+  useUpdateThresholdMutation,
+  useDeleteThresholdMutation,
 } = telemetryApi;

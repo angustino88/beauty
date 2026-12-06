@@ -23,7 +23,6 @@ export function useAuthedWebSocket({
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
-  const cancelledRef = useRef(false);
 
   // Keep latest callbacks in refs so identity changes (e.g. React Router's useNavigate on
   // route transitions) never tear down and reconnect an active WebSocket.
@@ -52,7 +51,9 @@ export function useAuthedWebSocket({
   }, []);
 
   useEffect(() => {
-    cancelledRef.current = false;
+    // Per connection, not a shared ref: a socket closed by this cleanup can still fire onclose after the next
+    // run has started, and must not reconnect (that leaked a second socket on every token refresh).
+    let cancelled = false;
     clearReconnectTimer();
 
     if (!enabled || !accessToken) {
@@ -69,7 +70,7 @@ export function useAuthedWebSocket({
     };
 
     const connect = () => {
-      if (cancelledRef.current || !accessToken) return;
+      if (cancelled || !accessToken) return;
 
       const ws = new WebSocket(urlFactory(accessToken));
       wsRef.current = ws;
@@ -94,12 +95,13 @@ export function useAuthedWebSocket({
 
       ws.onclose = (event) => {
         callbacksRef.current.onClose?.(event);
-        if (cancelledRef.current) return;
+        if (cancelled) return;
 
         const handleReconnect = async () => {
           const handleUnauthorized = callbacksRef.current.onUnauthorized;
           if (isUnauthorizedClose(event) && handleUnauthorized) {
             const recovered = await handleUnauthorized();
+            if (cancelled) return;
             if (recovered) {
               reconnectAttemptRef.current = 0;
               return;
@@ -116,10 +118,16 @@ export function useAuthedWebSocket({
     connect();
 
     return () => {
-      cancelledRef.current = true;
+      cancelled = true;
       clearReconnectTimer();
-      wsRef.current?.close();
+      const ws = wsRef.current;
       wsRef.current = null;
+      if (ws) {
+        // Detach first: messages still in flight on the old socket belong to the previous connection.
+        ws.onmessage = null;
+        ws.onerror = null;
+        ws.close();
+      }
     };
   }, [accessToken, enabled, clearReconnectTimer, urlFactory]);
 }

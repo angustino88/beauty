@@ -79,6 +79,9 @@ const TelemetryDevicesPage = lazy(
 const DeviceProfilesPage = lazy(
   () => import("@/features/telemetry/pages/DeviceProfilesPage"),
 );
+const TelemetryThresholdsPage = lazy(
+  () => import("@/features/telemetry/pages/TelemetryThresholdsPage"),
+);
 
 // Finance & Procurement
 const RequisitionsPage = lazy(
@@ -189,6 +192,14 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <DeviceProfilesPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/telemetry/thresholds"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <TelemetryThresholdsPage />
             </PermissionRoute>
           }
         />

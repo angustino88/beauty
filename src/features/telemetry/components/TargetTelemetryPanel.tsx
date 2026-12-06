@@ -9,6 +9,7 @@ import { DEVICE_STATE_TONE, TARGET_TYPE_LABEL, describeModbus } from '../format'
 import type { Channel, DeviceDetail, TargetType } from '../types';
 import { AddDeviceWizard } from './AddDeviceWizard';
 import { DeviceDrawer } from './DeviceDrawer';
+import { TargetHistory } from './TargetHistory';
 
 interface TargetTelemetryPanelProps {
   type: TargetType;
@@ -90,6 +91,8 @@ export function TargetTelemetryPanel({ type, id, name }: TargetTelemetryPanelPro
           ]}
         />
       </div>
+
+      {(data?.channels.length ?? 0) > 0 && <TargetHistory type={type} id={id} />}
 
       <DeviceDrawer deviceId={deviceId} onClose={() => setDeviceId(null)} onClaim={(device) => { setClaimDevice(device); setWizardOpen(true); }} />
       <AddDeviceWizard

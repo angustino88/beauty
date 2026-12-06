@@ -7,27 +7,38 @@ import {
   type CameraProjection,
 } from "./scene/CameraRig";
 import {
+  AlertTriangle,
   Box,
+  Cable,
   Camera,
   CircleOff,
   Compass,
   Droplets,
   Eye,
+  Flame,
   Gauge,
   HelpCircle,
   Layers,
   Map as MapIcon,
   PanelRightOpen,
   RotateCcw,
+  Ruler,
   Scan,
+  Snowflake,
   Sparkles,
   Thermometer,
+  Trash2,
   Wind,
   Zap,
 } from "lucide-react";
 import { SceneEffects, SceneLighting, type RenderQuality } from "./scene/SceneEffects";
 import { HeatmapLayer } from "./scene/HeatmapLayer";
 import { AirflowLayer } from "./scene/AirflowLayer";
+import { InfrastructureLayer } from "./scene/InfrastructureLayer";
+import { CableTracingLayer } from "./scene/CableTracingLayer";
+import { ContainmentLayer } from "./scene/ContainmentLayer";
+import { VolumetricThermalLayer } from "./scene/VolumetricThermalLayer";
+import { MeasurementLayer, type MeasurementSegment } from "./scene/MeasurementLayer";
 import { MiniMap } from "./hud/MiniMap";
 import { RoomTour } from "./hud/RoomTour";
 import { roomTourStops } from "../utils/roomTour";
@@ -46,6 +57,7 @@ import {
   matchCapacityPlan,
   type CapacityRequirement,
 } from "../utils/dcimMetrics";
+import { simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
 import {
   STATUS_COLORS,
@@ -62,6 +74,10 @@ import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
+import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
+import { PERSPECTIVE_FOV_DEG } from "../utils/cameraFit";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
@@ -86,11 +102,19 @@ export function Screen() {
   const {
     stations,
     loading,
+    topology,
     notifications,
     moveStation,
     addStation,
     cancelAdd,
     deleteStation,
+    bootstrapTopology,
+    createNode,
+    deleteNode,
+    createLink,
+    deleteLink,
+    createZone,
+    deleteZone,
     unplacedCount,
     rooms,
     currentRoom,
@@ -100,6 +124,8 @@ export function Screen() {
     slotAnchors,
     floor,
     roomConditions,
+    sceneRoom,
+    gateway,
     roomModels,
     pinnedIds,
     togglePin,
@@ -133,6 +159,63 @@ export function Screen() {
       ? (selection?.stationId ?? null)
       : null;
 
+  const [nodeSelection, setNodeSelection] = useState<{
+    roomId: number | undefined;
+    nodeId: number;
+  } | null>(null);
+  const selectedNodeId =
+    nodeSelection && currentRoom && nodeSelection.roomId === currentRoom.id
+      ? nodeSelection.nodeId
+      : null;
+
+  const [failureState, setFailureState] = useState<{
+    roomId: number | undefined;
+    ids: number[];
+  }>({ roomId: undefined, ids: [] });
+  const failedNodeIds = useMemo(
+    () => new Set(failureState.roomId === currentRoom?.id ? failureState.ids : []),
+    [failureState, currentRoom?.id],
+  );
+
+  const toggleNodeFailure = useCallback(
+    (nodeId: number) => {
+      setFailureState((prev) => {
+        const cur = prev.roomId === currentRoom?.id ? prev.ids : [];
+        const next = cur.includes(nodeId) ? cur.filter((id) => id !== nodeId) : [...cur, nodeId];
+        return { roomId: currentRoom?.id, ids: next };
+      });
+    },
+    [currentRoom?.id],
+  );
+
+  const resetFailures = useCallback(() => {
+    setFailureState({ roomId: currentRoom?.id, ids: [] });
+  }, [currentRoom?.id]);
+
+  const [measureState, setMeasureState] = useState<{
+    roomId: number | undefined;
+    segments: MeasurementSegment[];
+  }>({ roomId: undefined, segments: [] });
+  const measurements = useMemo(
+    () => (measureState.roomId === currentRoom?.id ? measureState.segments : []),
+    [measureState, currentRoom?.id],
+  );
+  const addMeasurement = useCallback(
+    (start: [number, number, number], end: [number, number, number]) => {
+      setMeasureState((prev) => {
+        const cur = prev.roomId === currentRoom?.id ? prev.segments : [];
+        return {
+          roomId: currentRoom?.id,
+          segments: [...cur, { id: Date.now() + cur.length, start, end }],
+        };
+      });
+    },
+    [currentRoom?.id],
+  );
+  const clearMeasurements = useCallback(() => {
+    setMeasureState({ roomId: currentRoom?.id, segments: [] });
+  }, [currentRoom?.id]);
+
   const [preset, setPreset] = useState<CameraPreset>("isometric");
   const [projection, setProjection] = useState<CameraProjection>("ortho");
   const [cameraReset, setCameraReset] = useState(0);
@@ -148,6 +231,11 @@ export function Screen() {
   const [overlay, setOverlay] = useState<Overlay>("none");
   const [xrayMode, setXrayMode] = useState(false);
   const [showAirflow, setShowAirflow] = useState(false);
+  const [showPowerCables, setShowPowerCables] = useState(true);
+  const [cableFilter, setCableFilter] = useState<"all" | "power" | "network" | "cooling">("all");
+  const [showContainment, setShowContainment] = useState(true);
+  const [showVolumetricThermal, setShowVolumetricThermal] = useState(false);
+  const [measureMode, setMeasureMode] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   // Camera follows the selected station until Fit or a view change shows the whole room again.
@@ -155,6 +243,18 @@ export function Screen() {
   const [tour, setTour] = useState<{ roomId: number; stationId: number | null } | null>(null);
   const tourButton = useRef<HTMLButtonElement>(null);
   const placedStations = useMemo(() => roomTourStops(visibleStations), [visibleStations]);
+  // While a station is dragged, the server previews the placement rules for the slot it would drop into.
+  const previewSlot =
+    draggingStationId !== null && nearestSlotCode ? slotAnchors.find((slot) => slot.slotCode === nearestSlotCode) : undefined;
+  const { currentData: dropReview } = useGetRoomPlacementReviewQuery(
+    previewSlot && currentRoom && draggingStationId !== null
+      ? { roomId: currentRoom.id, stationId: draggingStationId, slotId: previewSlot.id }
+      : skipToken,
+  );
+  const dropPreview =
+    previewSlot && dropReview?.preview_station_id === draggingStationId
+      ? previewLine(dropReview.stations.find((station) => station.station_id === draggingStationId))
+      : null;
   const touring = tour !== null && tour.roomId === currentRoom?.id && !isEditMode && placedStations.length > 0;
   const tourIndex = touring ? placedStations.findIndex(station => station.id === tour.stationId) + 1 : 0;
   const tourStation = tourIndex ? placedStations[tourIndex - 1] : null;
@@ -174,11 +274,30 @@ export function Screen() {
   const selectStation = useCallback(
     (stationId: number) => {
       setTour(null);
+      setNodeSelection(null);
       setSelection({ roomId: currentRoom?.id, stationId });
       setFocusSelected(true);
       setSidebarOpen(true);
     },
     [currentRoom?.id],
+  );
+  const selectNode = useCallback(
+    (nodeId: number | null) => {
+      if (nodeId == null) {
+        setNodeSelection(null);
+        return;
+      }
+      setSelection(null);
+      setFocusSelected(false);
+      setNodeSelection({ roomId: currentRoom?.id, nodeId });
+      setSidebarOpen(true);
+      const node = topology?.nodes.find((n) => n.id === nodeId);
+      setSidebarTab((cur) => {
+        if (cur === "power" || cur === "thermal") return cur;
+        return node?.kind.value === "crac" || node?.kind.value === "crah" ? "thermal" : "power";
+      });
+    },
+    [currentRoom?.id, topology?.nodes],
   );
   // An explicit Effects choice is kept; without one, effects start on and switch off if frames drop.
   const [qualityChoice, setQualityChoice] = useState<RenderQuality | null>(() => {
@@ -207,6 +326,21 @@ export function Screen() {
   const floorSize = Math.max(floor.floorWidth, floor.floorDepth) + 2;
 
   const rollup = useMemo(() => computeRoomRollup(visibleStations), [visibleStations]);
+  const simulation = useMemo(
+    () => simulateDcimState(topology, visibleStations, failedNodeIds, floor),
+    [topology, visibleStations, failedNodeIds, floor],
+  );
+  const traceFocusKey =
+    selectedNodeId != null
+      ? `node:${selectedNodeId}`
+      : selectedId != null
+        ? `station:${selectedId}`
+        : null;
+  const circuitTrace = useMemo(
+    () => traceTopologyCircuit(traceFocusKey, topology?.links ?? []),
+    [traceFocusKey, topology?.links],
+  );
+
   const planActive = sidebarTab === "planner" && hasCapacityRequirement(capacityPlan) && !isEditMode;
   const matchedIds = useMemo(() => {
     if (!planActive) return null;
@@ -259,6 +393,14 @@ export function Screen() {
         setXrayMode((v) => !v);
       } else if (key === "a") {
         setShowAirflow((v) => !v);
+      } else if (key === "c") {
+        setShowPowerCables((v) => !v);
+      } else if (key === "z") {
+        setShowContainment((v) => !v);
+      } else if (key === "v") {
+        setShowVolumetricThermal((v) => !v);
+      } else if (key === "r") {
+        setMeasureMode((v) => !v);
       } else if (key === "m") {
         setShowMiniMap((v) => !v);
       } else if (key === "?") {
@@ -271,7 +413,9 @@ export function Screen() {
         setShowShortcuts(false);
         setTour(null);
         setFocusSelected(false);
+        setMeasureMode(false);
         setSelection(null);
+        setNodeSelection(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -294,11 +438,13 @@ export function Screen() {
     }
   };
 
-  // Live room conditions from telemetry win over the room record's own values.
-  const roomTemp = roomConditions?.temperature_c ?? currentRoom?.temperature ?? null;
-  const roomHumidity = roomConditions?.humidity_percent ?? currentRoom?.humidity ?? null;
+  // Live room conditions win over the room record's own values: the server scene (operators) first,
+  // then the layout's telemetry conditions.
+  const roomTemp = sceneRoom?.temperature ?? roomConditions?.temperature_c ?? currentRoom?.temperature ?? null;
+  const roomHumidity = sceneRoom?.humidity ?? roomConditions?.humidity_percent ?? currentRoom?.humidity ?? null;
   const roomPower =
-    roomConditions?.power_w != null ? roomConditions.power_w / 1000 : (currentRoom?.power_usage ?? null);
+    sceneRoom?.powerKw ??
+    (roomConditions?.power_w != null ? roomConditions.power_w / 1000 : (currentRoom?.power_usage ?? null));
   const isLive = Boolean(roomConditions?.observed_at || rollup.liveStationCount > 0);
 
   const clearEditState = useCallback(() => {
@@ -382,6 +528,7 @@ export function Screen() {
         powerUsage={roomPower}
         rackUnitUtilization={rollup.rackUtilization}
         isLive={isLive}
+        gateway={gateway ? { name: gateway.equipment?.name ?? gateway.device_uid, connectivity: gateway.connectivity?.value ?? 'unknown' } : null}
         roomName={currentRoom?.name}
         currentRoomId={currentRoom?.id}
         rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
@@ -551,6 +698,30 @@ export function Screen() {
 
             <div>
               <button
+                onClick={() => setShowPowerCables((v) => !v)}
+                aria-pressed={showPowerCables}
+                title="3D power chain, overhead busways, UPS/PDU & structured cabling (C)"
+              >
+                <Cable size={14} />
+                Power/Cables
+              </button>
+              <button
+                onClick={() => setShowContainment((v) => !v)}
+                aria-pressed={showContainment}
+                title="3D hot/cold aisle containment enclosures & perforated tiles (Z)"
+              >
+                <Snowflake size={14} />
+                Containment
+              </button>
+              <button
+                onClick={() => setShowVolumetricThermal((v) => !v)}
+                aria-pressed={showVolumetricThermal}
+                title="3D height-stratified volumetric thermal plumes (V)"
+              >
+                <Flame size={14} />
+                3D Plumes
+              </button>
+              <button
                 onClick={() => setXrayMode((v) => !v)}
                 aria-pressed={xrayMode}
                 title="Analytical thermal/capacity X-Ray shells (X)"
@@ -566,6 +737,24 @@ export function Screen() {
                 <Wind size={14} />
                 Airflow
               </button>
+              <button
+                onClick={() => setMeasureMode((v) => !v)}
+                aria-pressed={measureMode}
+                disabled={isEditMode}
+                title="3D laser tape measure on floor (R)"
+              >
+                <Ruler size={14} />
+                Ruler
+              </button>
+              {measurements.length > 0 && (
+                <button
+                  onClick={clearMeasurements}
+                  title="Clear pinned 3D laser measurements"
+                  aria-label="Clear measurements"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
               <button
                 onClick={() => setShowLabels((value) => !value)}
                 aria-pressed={showLabels}
@@ -641,6 +830,22 @@ export function Screen() {
             )}
           </div>
 
+          {simulation.hasActiveFailures && (
+            <div className="dcim-sim-banner" role="status" aria-live="polite">
+              <AlertTriangle size={15} />
+              <strong>What-If Fault Simulation</strong>
+              <span>
+                {failedNodeIds.size} failed · {simulation.blackoutStationIds.length} blackout ·{" "}
+                {simulation.overloadedNodeIds.length} overloaded ·{" "}
+                {simulation.failoverStationIds.length} on 2N failover ·{" "}
+                {simulation.thermalExcursionStationIds.length} ASHRAE excursion
+              </span>
+              <button type="button" onClick={resetFailures}>
+                <RotateCcw size={12} /> Restore all
+              </button>
+            </div>
+          )}
+
           <Canvas
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
@@ -650,6 +855,9 @@ export function Screen() {
               toneMappingExposure: 1.05,
             }}
             style={{ flex: 1, height: touring ? "auto" : "100%", minHeight: 0 }}
+            onPointerMissed={() => {
+              if (!measureMode) setNodeSelection(null);
+            }}
           >
             {sceneProjection === "ortho" ? (
               <OrthographicCamera
@@ -662,7 +870,7 @@ export function Screen() {
             ) : (
               <PerspectiveCamera
                 makeDefault
-                fov={42}
+                fov={PERSPECTIVE_FOV_DEG}
                 near={0.1}
                 far={500}
                 position={[14, 12, 14]}
@@ -691,59 +899,113 @@ export function Screen() {
                 stations={visibleStations}
                 overlay={overlay}
                 floor={floor}
+                simulatedStations={simulation.stationsById}
               />
             )}
-            {showAirflow && !isEditMode && <AirflowLayer stations={visibleStations} />}
+            {showAirflow && !isEditMode && (
+              <AirflowLayer
+                stations={visibleStations}
+                simulatedStations={simulation.stationsById}
+                simulatedNodes={simulation.nodesById}
+                floor={floor}
+              />
+            )}
+            {showVolumetricThermal && !isEditMode && (
+              <VolumetricThermalLayer
+                stations={visibleStations}
+                simulatedStations={simulation.stationsById}
+                floor={floor}
+              />
+            )}
             <RoomFloor floor={floor} />
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
               {!isEditMode && <FloorZones slots={slotAnchors} />}
               {showLabels && <FloorRuler floor={floor} slots={slotAnchors} />}
+              {showContainment && !isEditMode && topology && topology.containment_zones.length > 0 && (
+                <ContainmentLayer zones={topology.containment_zones} floor={floor} />
+              )}
             </Suspense>
+            {showPowerCables && !isEditMode && topology && (
+              <>
+                <InfrastructureLayer
+                  nodes={topology.nodes}
+                  nodesById={simulation.nodesById}
+                  floor={floor}
+                  selectedNodeId={selectedNodeId}
+                  tracedNodeIds={circuitTrace.nodeIds}
+                  showLabels={showLabels}
+                  onSelectNode={(id) => selectNode(id)}
+                />
+                <CableTracingLayer
+                  links={topology.links}
+                  linksById={simulation.linksById}
+                  tracedLinkIds={circuitTrace.linkIds}
+                  filterType={cableFilter}
+                />
+              </>
+            )}
+            {!isEditMode && (
+              <MeasurementLayer
+                active={measureMode}
+                floor={floor}
+                segments={measurements}
+                onAddSegment={addMeasurement}
+              />
+            )}
             <SlotGridOverlay
               slots={slotAnchors}
               isEditMode={isEditMode}
               isDragging={draggingStationId !== null}
               nearestSlotCode={nearestSlotCode}
+              nearestColor={dropPreview ? SEVERITY_COLOR[dropPreview.severity] : undefined}
               draggingStationId={draggingStationId}
               stations={visibleStations}
             />
             <Suspense fallback={null}>
-              {placedStations.map((station) => (
-                <StationBox
-                  key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
-                  station={station}
-                  selected={sceneSelection === station.id}
-                  onSelect={selectStation}
-                  showLabels={showLabels}
-                  colorMode={colorMode}
-                  slots={slotAnchors}
-                  isEditMode={isEditMode}
-                  isDeleteMode={isDeleteMode}
-                  onMove={handleMove}
-                  onDelete={handleDelete}
-                  onDragStateChange={(id, dragging) => {
-                    setDraggingStationId(dragging ? id : null);
-                    if (!dragging) setNearestSlotCode(null);
-                  }}
-                  onNearestSlotChange={setNearestSlotCode}
-                  pinned={pinnedIds.includes(station.id)}
-                  onTogglePin={togglePin}
-                  overlayLevel={(() => {
-                    const value = overlayValue(station, overlay);
-                    return value == null || isEditMode ? null : normalise(value, domain);
-                  })()}
-                  xrayMode={xrayMode}
-                  planMatch={
-                    matchedIds
-                      ? matchedIds.has(station.id)
-                        ? "match"
-                        : "excluded"
-                      : null
-                  }
-                  dimmed={sceneSelection !== station.id && (touring ? tourStation !== null : focus !== null)}
-                />
-              ))}
+              {placedStations.map((station) => {
+                const simStation = simulation.stationsById[station.id];
+                return (
+                  <StationBox
+                    key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
+                    station={station}
+                    selected={sceneSelection === station.id}
+                    onSelect={selectStation}
+                    showLabels={showLabels}
+                    colorMode={colorMode}
+                    slots={slotAnchors}
+                    isEditMode={isEditMode}
+                    isDeleteMode={isDeleteMode}
+                    onMove={handleMove}
+                    onDelete={handleDelete}
+                    onDragStateChange={(id, dragging) => {
+                      setDraggingStationId(dragging ? id : null);
+                      if (!dragging) setNearestSlotCode(null);
+                    }}
+                    onNearestSlotChange={setNearestSlotCode}
+                    pinned={pinnedIds.includes(station.id)}
+                    onTogglePin={togglePin}
+                    overlayLevel={(() => {
+                      // During a What-If cooling failure the temperature overlay shows the simulated value.
+                      const simulated = overlay === "temperature" ? simStation?.simulatedTempC : null;
+                      const value = simulated ?? overlayValue(station, overlay);
+                      return value == null || isEditMode ? null : normalise(value, domain);
+                    })()}
+                    xrayMode={xrayMode}
+                    planMatch={
+                      matchedIds
+                        ? matchedIds.has(station.id)
+                          ? "match"
+                          : "excluded"
+                        : null
+                    }
+                    dimmed={sceneSelection !== station.id && (touring ? tourStation !== null : focus !== null)}
+                    failoverState={simStation?.failoverState}
+                    simulatedDeltaC={simStation?.deltaTempC}
+                    traced={circuitTrace.stationIds.has(station.id)}
+                  />
+                );
+              })}
             </Suspense>
             <CameraRig
               floor={floor}
@@ -756,6 +1018,16 @@ export function Screen() {
             />
             <SceneEffects quality={quality} />
           </Canvas>
+
+          {dropPreview && (
+            <div
+              className="dcim-drop-preview"
+              role="status"
+              style={{ borderColor: SEVERITY_COLOR[dropPreview.severity] }}
+            >
+              {dropPreview.text}
+            </div>
+          )}
 
           {showMiniMap && !isEditMode && placedStations.length > 0 && (
             <MiniMap
@@ -780,11 +1052,15 @@ export function Screen() {
                 <li><kbd>1</kbd>–<kbd>4</kbd> <span>3D / Top / Front / Rear view</span></li>
                 <li><kbd>P</kbd> <span>Orthographic / Perspective</span></li>
                 <li><kbd>F</kbd> <span>Fit full room</span></li>
+                <li><kbd>C</kbd> <span>Toggle 3D power & cables</span></li>
+                <li><kbd>Z</kbd> <span>Toggle hot/cold containment</span></li>
+                <li><kbd>V</kbd> <span>Toggle 3D volumetric thermal plumes</span></li>
                 <li><kbd>X</kbd> <span>Toggle analytical X-Ray</span></li>
                 <li><kbd>A</kbd> <span>Toggle 3D thermal airflow</span></li>
+                <li><kbd>R</kbd> <span>Toggle 3D laser tape measure</span></li>
                 <li><kbd>L</kbd> <span>Toggle station labels</span></li>
                 <li><kbd>M</kbd> <span>Toggle 2D mini-map</span></li>
-                <li><kbd>Esc</kbd> <span>Exit tour / clear selection</span></li>
+                <li><kbd>Esc</kbd> <span>Exit tour / clear selection / exit ruler</span></li>
               </ul>
             </div>
           )}
@@ -840,7 +1116,9 @@ export function Screen() {
             <span>
               {isEditMode
                 ? "Drag to an available slot · Save to apply"
-                : "Drag to orbit · Scroll to zoom · Click to inspect · Press ? for shortcuts"}
+                : measureMode
+                  ? "Laser tape active · Click any two floor points to measure (50 mm snap) · Press R or Esc to exit"
+                  : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
             </span>
           </div>
         </div>
@@ -874,17 +1152,23 @@ export function Screen() {
 
         {sidebarOpen && !touring && (
           <Sidebar
+            roomId={currentRoom?.id}
+            floor={floor}
             stations={visibleStations}
             selectedId={selectedId}
+            selectedNodeId={selectedNodeId}
             onSelect={selectStation}
+            onSelectNode={selectNode}
             onClose={() => setSidebarOpen(false)}
             onClearSelection={() => {
               setTour(null);
               setSelection(null);
+              setNodeSelection(null);
               setFocusSelected(false);
             }}
             onFocus={(id) => {
               setTour(null);
+              setNodeSelection(null);
               setSelection({ roomId: currentRoom?.id, stationId: id });
               setFocusSelected(true);
             }}
@@ -896,6 +1180,20 @@ export function Screen() {
             onStatusFilterChange={setStatusFilter}
             capacityPlan={capacityPlan}
             onCapacityPlanChange={setCapacityPlan}
+            topology={topology}
+            simulation={simulation}
+            failedNodeIds={failedNodeIds}
+            onToggleNodeFailure={toggleNodeFailure}
+            onResetFailures={resetFailures}
+            onBootstrapTopology={bootstrapTopology}
+            onCreateNode={createNode}
+            onDeleteNode={deleteNode}
+            onCreateLink={createLink}
+            onDeleteLink={deleteLink}
+            onCreateZone={createZone}
+            onDeleteZone={deleteZone}
+            cableFilter={cableFilter}
+            onCableFilterChange={setCableFilter}
             isEditMode={isEditMode}
             canEdit={canEditLayout}
             isDeleteMode={isDeleteMode}

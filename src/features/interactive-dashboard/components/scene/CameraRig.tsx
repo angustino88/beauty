@@ -5,12 +5,15 @@ import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import type { FloorSpec } from "../../types";
 import { tourStationDistance, type TourStation } from "../../utils/roomTour";
+import { isometricDirection, isometricFitDistance } from "../../utils/cameraFit";
 
 export type CameraPreset = "isometric" | "top" | "front" | "rear";
 export type CameraProjection = "ortho" | "perspective";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const ROOM_TARGET = new Vector3(0, -0.3, 0.5);
+/** Share of the canvas height that the overlays leave clear in the room overview. */
+const OVERVIEW_CLEAR_SHARE = 0.68;
 
 function presetDirection(preset: CameraPreset, span: number) {
   if (preset === "top") return new Vector3(0, span, 0.001);
@@ -78,7 +81,13 @@ export function CameraRig({
       : isPersp
         ? Math.max(8, span * 1.15)
         : span;
-    const direction = presetDirection(preset, distance);
+    let direction = presetDirection(preset, distance);
+    if (!focus && isPersp && preset === "isometric") {
+      // The whole room (the Fit button and the tour's overview stop): fit the floor to the frame.
+      // The toolbars and the tour banner cover the top of the canvas: fit the room into the part left clear.
+      const fit = isometricFitDistance(w, d, size.width / Math.max(1, size.height), { heightShare: OVERVIEW_CLEAR_SHARE });
+      direction = new Vector3(...isometricDirection()).multiplyScalar(fit);
+    }
     let target = ROOM_TARGET.clone();
     let zoom: number;
     if (focus) {

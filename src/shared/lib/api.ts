@@ -153,7 +153,7 @@ export const baseApi = createApi({
     'Me',
     // Equipment & Spaces
     'Equipment',
-    'ResourceMapping', 'Bench', 'Station', 'Room', 'License', 'ChangeLog',
+    'ResourceMapping', 'Bench', 'Station', 'Room', 'DcimTopology', 'License', 'ChangeLog',
     // Computing agents
     'Agent', 'AgentGrant',
     // Dashboard
@@ -173,7 +173,7 @@ export const baseApi = createApi({
     // Analytics
     'Analytics',
     // Telemetry (sensors, gateways, device profiles)
-    'TelemetryDevice', 'TelemetryProfile', 'TelemetryTarget',
+    'TelemetryDevice', 'TelemetryProfile', 'TelemetryTarget', 'TelemetryThreshold', 'TelemetryScene',
     // Procurement & Finance
     'Requisition',
     'Expense',

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useLoader } from "@react-three/fiber";
 import { SRGBColorSpace, TextureLoader } from "three";
 import { Part } from "./Part";
@@ -19,8 +20,13 @@ export function LabInstrument({
   kind: keyof typeof panels;
   selected: boolean;
 }) {
-  const texture = useLoader(TextureLoader, panels[kind]);
-  texture.colorSpace = SRGBColorSpace;
+  const loaded = useLoader(TextureLoader, panels[kind]);
+  // The loader's texture is cached and shared, so the sRGB copy is made here rather than mutating it.
+  const texture = useMemo(() => {
+    const copy = loaded.clone();
+    copy.colorSpace = SRGBColorSpace;
+    return copy;
+  }, [loaded]);
   const trim = selected ? "#ffc65e" : "#506273";
   if (kind === "board") {
     return (

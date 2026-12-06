@@ -3,6 +3,7 @@ import { getStationStatus, type StationStatus } from '../config/stationThreshold
 import { stationVisual } from './stationVisual.ts';
 import type { StationData, NotificationCounts } from '../types';
 import type { IDashboardStationInfo } from '../../spaces/room/types';
+import type { SceneStation, SceneTarget } from '../../telemetry/types';
 
 export function toRoomSlug(name: string): string {
     return name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
@@ -77,6 +78,48 @@ export function withStationInfo(
         rackItems: info.rack ?? [],
         conditionsAt: live?.observed_at ?? null,
         sensorCount: live?.channel_count ?? 0,
+    };
+}
+
+function sceneNumber(value: string | null | undefined): number | null {
+    if (value == null) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Replaces a station's values and status with the server's room scene (operators only): the server applies
+ * the configured thresholds, so the colours match every other client. Power arrives in watts; the 3D view
+ * shows kW. Without a scene row the station keeps the client-side fallback.
+ */
+export function applyScene(station: StationData, scene: SceneStation | undefined): StationData {
+    if (!scene) return station;
+    const temperature = sceneNumber(scene.metrics.temperature_c?.value);
+    const humidity = sceneNumber(scene.metrics.humidity_percent?.value);
+    const watts = sceneNumber(scene.metrics.power_w?.value);
+    const states = Object.values(scene.metrics).filter((state) => state != null);
+    // The scene is refetched on every push, so its newest observation is the station's freshness.
+    const observed = states.map((state) => state.observed_at).filter((at): at is string => at != null).sort();
+    return {
+        ...station,
+        temperature: temperature ?? station.temperature,
+        humidity: humidity ?? station.humidity,
+        powerUsage: watts != null ? watts / 1000 : station.powerUsage,
+        status: scene.level.value,
+        conditionsAt: observed.at(-1) ?? station.conditionsAt,
+        sensorCount: states.length ? states.reduce((sum, state) => sum + state.channel_count, 0) : station.sensorCount,
+    };
+}
+
+/** Room values for the top bar from the scene: temperature °C, humidity %, power kW. */
+export function sceneRoomConditions(room: SceneTarget | undefined) {
+    if (!room) return null;
+    const watts = sceneNumber(room.metrics.power_w?.value);
+    return {
+        temperature: sceneNumber(room.metrics.temperature_c?.value),
+        humidity: sceneNumber(room.metrics.humidity_percent?.value),
+        powerKw: watts != null ? watts / 1000 : null,
+        level: room.level.value,
     };
 }
 

@@ -28,6 +28,8 @@ interface SlotGridOverlayProps {
     isEditMode:      boolean;
     isDragging:      boolean;
     nearestSlotCode?: string | null;
+    /** Colour of the drop target, from the placement preview (red error, amber warning, green clear). */
+    nearestColor?: string;
     draggingStationId?:  number | null;
     stations?:           StationData[];
 }
@@ -35,7 +37,7 @@ interface SlotGridOverlayProps {
 /** Edit-mode slot targets: free, occupied and the nearest drop target, each at its real footprint. */
 export function SlotGridOverlay({
     slots, isEditMode, isDragging,
-    nearestSlotCode = null, draggingStationId = null,
+    nearestSlotCode = null, nearestColor = '#fbbf24', draggingStationId = null,
     stations = [],
 }: SlotGridOverlayProps) {
     const stationNameBySlot = useMemo(() => {
@@ -57,7 +59,7 @@ export function SlotGridOverlay({
                     const [w, d]     = slot.size;
                     const textSize   = Math.max(0.07, Math.min(w, d) * 0.11);
 
-                    const color         = isNearest ? '#fbbf24' : isOccupied ? '#60a5fa' : '#34d399';
+                    const color         = isNearest ? nearestColor : isOccupied ? '#60a5fa' : '#34d399';
                     const fillOpacity   = isOccupied ? 0.22 : 0.18;
                     const borderOpacity = isNearest ? 1.0 : isOccupied ? 0.75 : 0.6;
                     const corners: [number, number][] = [

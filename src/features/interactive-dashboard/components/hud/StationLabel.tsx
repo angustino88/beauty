@@ -9,7 +9,10 @@ export function StationLabel({
   status,
   pinned,
   onTogglePin,
+  failoverState,
+  simulatedDeltaC = 0,
 }: StationLabelProps) {
+  const showSimTag = failoverState === "blackout" || failoverState === "failover" || simulatedDeltaC > 0.2;
   return (
     <button
       className="dcim-station-label"
@@ -22,6 +25,15 @@ export function StationLabel({
       style={{ borderLeftColor: STATUS_COLORS[status] }}
     >
       <strong>{name}</strong>
+      {showSimTag && (
+        <span className={`dcim-label-sim is-${failoverState === "blackout" ? "critical" : "warning"}`}>
+          {failoverState === "blackout"
+            ? "BLACKOUT"
+            : failoverState === "failover"
+              ? "2N FAILOVER"
+              : `+${simulatedDeltaC.toFixed(1)} °C SIM`}
+        </span>
+      )}
       {pinned && (
         <span>
           {temperature == null ? "—" : `${temperature.toFixed(1)} °C`} ·{" "}
