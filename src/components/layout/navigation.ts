@@ -1,5 +1,12 @@
 import type { LabsPermission } from '@/features/auth/permissions';
 
+export type NavigationGroupKey =
+  | 'overview'
+  | 'booking'
+  | 'operations'
+  | 'finance'
+  | 'support';
+
 export interface NavigationPage {
   path: string;
   label: string;
@@ -9,35 +16,50 @@ export interface NavigationPage {
 export interface NavigationSection {
   key: string;
   label: string;
+  group: NavigationGroupKey;
   /** The permission the section's pages need; omitted for pages every signed-in user sees. */
   requires?: LabsPermission;
   pages: NavigationPage[];
 }
 
+export interface NavigationGroup {
+  key: NavigationGroupKey;
+  label: string;
+  sections: NavigationSection[];
+}
+
+export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: string }> = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'booking', label: 'Booking' },
+  { key: 'operations', label: 'Lab Operations' },
+  { key: 'finance', label: 'Procurement & Finance' },
+  { key: 'support', label: 'Support' },
+];
+
 export const navigationSections: NavigationSection[] = [
-  { key: 'dashboard', label: 'Dashboard', pages: [
+  { key: 'dashboard', label: 'Dashboard', group: 'overview', pages: [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   ] },
-  { key: '3d-dashboard', label: '3D Dashboard', pages: [
+  { key: '3d-dashboard', label: '3D Dashboard', group: 'overview', pages: [
     { path: '/dashboard/3d', label: '3D Dashboard', icon: '3d-dashboard' },
   ] },
-  { key: 'leaderboard', label: 'Leaderboard', pages: [
+  { key: 'leaderboard', label: 'Leaderboard', group: 'overview', pages: [
     { path: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   ] },
-  { key: 'booking-calendar', label: 'Booking Calendar', pages: [
+  { key: 'booking-calendar', label: 'Booking Calendar', group: 'booking', pages: [
     { path: '/booking-calendar', label: 'Booking Calendar', icon: 'booking-calendar' },
   ] },
-  { key: 'my-bookings', label: 'My Bookings', pages: [
+  { key: 'my-bookings', label: 'My Bookings', group: 'booking', pages: [
     { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
   ] },
-  { key: 'spaces', label: 'Spaces', requires: 'lab_operations.manage', pages: [
+  { key: 'spaces', label: 'Spaces', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },
     { path: '/spaces/station', label: 'Stations', icon: 'stations' },
     { path: '/spaces/bench', label: 'Benches', icon: 'benches' },
     { path: '/spaces/3d-models', label: '3D models', icon: '3d-models' },
   ] },
-  { key: 'equipment', label: 'Equipment', requires: 'lab_operations.manage', pages: [
+  { key: 'equipment', label: 'Equipment', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/lab-equipment/computing', label: 'Computing', icon: 'computing' },
     { path: '/lab-equipment/display', label: 'Display', icon: 'display' },
     { path: '/lab-equipment/debugging', label: 'Debugging', icon: 'debugging' },
@@ -52,30 +74,39 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-equipment/other', label: 'Other', icon: 'other' },
     { path: '/lab-equipment/license', label: 'Licenses', icon: 'licenses' },
   ] },
-  { key: 'telemetry', label: 'Telemetry', requires: 'lab_operations.manage', pages: [
+  { key: 'telemetry', label: 'Telemetry', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/telemetry/devices', label: 'Sensors & gateways', icon: 'telemetry-devices' },
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'procurement', label: 'Procurement', requires: 'finance.manage', pages: [
+  { key: 'procurement', label: 'Procurement', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
     { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
   ] },
-  { key: 'finance', label: 'Finance', requires: 'finance.manage', pages: [
+  { key: 'finance', label: 'Finance', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
     { path: '/finance-report', label: 'Finance Report', icon: 'finance-report' },
   ] },
-  { key: 'insights', label: 'Insights', requires: 'lab_operations.manage', pages: [
+  { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
     { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
   ] },
-  { key: 'help', label: 'Help', pages: [
+  { key: 'help', label: 'Help', group: 'support', pages: [
     { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
   ] },
 ];
 
 export function getNavigationSections(can: (permission: LabsPermission) => boolean) {
   return navigationSections.filter((section) => !section.requires || can(section.requires));
+}
+
+export function groupNavigationSections(sections: NavigationSection[]): NavigationGroup[] {
+  return navigationGroups
+    .map((group) => ({
+      ...group,
+      sections: sections.filter((section) => section.group === group.key),
+    }))
+    .filter((group) => group.sections.length > 0);
 }
 
 export function findNavigationPage(pathname: string, sections: NavigationSection[]) {
@@ -92,3 +123,44 @@ export function searchNavigationPages(query: string, sections: NavigationSection
       return terms.every((term) => text.includes(term));
     });
 }
+
+export interface HighlightSegment {
+  text: string;
+  matched: boolean;
+}
+
+export function splitHighlightSegments(text: string, query: string): HighlightSegment[] {
+  const terms = Array.from(new Set(query.trim().toLowerCase().split(/\s+/).filter(Boolean)));
+  if (terms.length === 0 || text.length === 0) {
+    return [{ text, matched: false }];
+  }
+
+  const lower = text.toLowerCase();
+  const mask = new Array<boolean>(text.length).fill(false);
+
+  for (const term of terms) {
+    let start = 0;
+    while (start < lower.length) {
+      const index = lower.indexOf(term, start);
+      if (index === -1) break;
+      for (let i = index; i < index + term.length; i += 1) {
+        mask[i] = true;
+      }
+      start = index + 1;
+    }
+  }
+
+  const segments: HighlightSegment[] = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    const matched = mask[cursor];
+    let end = cursor + 1;
+    while (end < text.length && mask[end] === matched) {
+      end += 1;
+    }
+    segments.push({ text: text.slice(cursor, end), matched });
+    cursor = end;
+  }
+  return segments;
+}
+
