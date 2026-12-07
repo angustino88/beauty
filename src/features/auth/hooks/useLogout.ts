@@ -10,6 +10,7 @@ import { useLogoutMutation } from '../api';
 import { notificationActions } from '@/features/notifications/notificationSlice';
 import { clearShownAlerts } from '@/features/notifications/shownAlerts';
 import { clearSelectedBackend } from '@/shared/lib/backendTarget';
+import { clearPendingSelection } from '../session/pendingBackendSelection';
 
 export interface LogoutResult {
   /** Full logout: API blacklist → MSAL clear → Redux clear */
@@ -28,8 +29,10 @@ export function useLogout(): LogoutResult {
     resetBootstrapAuthState();
     clearCsrfToken();
     clearShownAlerts();
-    // Router mode: the next sign-in asks the Router again (the user may belong to another backend by then).
+    // Router mode: the next sign-in asks the Tenant Resolver again (the user's backends may have changed).
+    // clearCsrfToken above runs first: the token is stored per backend prefix.
     clearSelectedBackend();
+    clearPendingSelection();
     dispatch(authActions.logout());
     dispatch(meActions.clearMe());
     dispatch(notificationActions.clearNotifications());

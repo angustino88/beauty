@@ -1,27 +1,34 @@
 /**
  * Where the frontend sends its API, WebSocket and refresh-token requests.
  *
- * `VITE_API_MODE` switches between the two deployments:
+ * Two deployments:
  *
- * - `direct` (default): one backend at `VITE_API_URL`. Single-department deployment, no Router.
- * - `router`: several department backends behind the LabMango Router at `VITE_ROUTER_URL`. After Microsoft
- *   sign-in the frontend asks the Router which backend owns the user
- *   (`POST {VITE_ROUTER_URL}/routing/resolve/user`) and then talks to that backend through
- *   the Router's prefix: `{VITE_ROUTER_URL}/t/<prefix_key>/api/...`. The choice is remembered in
- *   localStorage so a reload (or a new tab) reaches the same backend, and it is cleared on sign-out.
+ * - `direct` (default): one backend at `VITE_API_URL`. Single-department deployment, no routing.
+ * - `router`: several department backends behind the LabMango Tenant Resolver and its nginx at `VITE_ROUTER_URL`.
+ *   After Microsoft sign-in the frontend asks the resolver which backends the user may use
+ *   (`POST {VITE_ROUTER_URL}/routing/auth/backend-info/by-id-token/`), lets the user pick one when there are
+ *   several, and then talks to that backend through its prefix: `{VITE_ROUTER_URL}/t/<prefix_key>/api/...`.
+ *   The resolver endpoint is the only call made without a prefix.
+ *
+ * Router mode is chosen with `VITE_API_MODE=router`, or with `VITE_FEATURE_DYNAMIC_BACKEND_ROUTING` (old name
+ * `VITE_DYNAMIC_BACKEND_ROUTING`) set to `1`, `true`, `yes` or `on`. The resolver's origin is `VITE_ROUTER_URL`,
+ * else `VITE_API_URL`, else the page's own origin.
+ *
+ * The chosen backend is remembered in localStorage so a reload (or a new tab) reaches the same backend, and it
+ * is cleared on sign-out. A tab keeps the backend it signed in to even if another tab signs in elsewhere.
  *
  * Everything that builds a backend URL goes through {@link getApiBaseUrl} / {@link getWsBaseUrl}.
  */
 
 export type ApiMode = 'direct' | 'router';
 
-/** The backend the Router resolved for the signed-in user. */
+/** A backend the resolver allows for the signed-in user. */
 export interface RoutedBackend {
-  /** The backend's logical id (`BACKEND_ID`). */
+  /** The backend's `prefix_key` (the `<id>` of `/t/<id>`). */
   backendId: string;
-  /** Display name of the backend. */
+  /** Display name of the backend (`backend_name`). */
   name: string;
-  /** Path prefix on the Router, `/t/<prefix_key>`. */
+  /** Path prefix on the resolver's nginx, `/t/<prefix_key>`. */
   prefix: string;
 }
 
@@ -29,9 +36,12 @@ export interface BackendTargetConfig {
   mode: ApiMode;
   /** Backend origin in direct mode (`VITE_API_URL`). */
   apiUrl: string;
-  /** Router origin in router mode (`VITE_ROUTER_URL`). */
+  /** Resolver/nginx origin in router mode (`VITE_ROUTER_URL`, else `VITE_API_URL`). */
   routerUrl: string;
 }
+
+/** Path of the resolver lookup on the resolver's nginx (rewritten to `/api/routing/...` there). */
+export const RESOLVER_BY_ID_TOKEN_PATH = '/routing/auth/backend-info/by-id-token/';
 
 const STORAGE_KEY = 'labmango.routedBackend';
 
@@ -44,9 +54,17 @@ function viteEnv(): Env {
 
 const trimSlash = (url: string): string => url.trim().replace(/\/+$/, '');
 
-export function resolveApiMode(raw: unknown): ApiMode {
+const TRUTHY = new Set(['1', 'true', 'yes', 'on']);
+
+/** `1`, `true`, `yes`, `on` (any case, surrounding spaces ignored). */
+export function isTruthyFlag(raw: unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  return typeof raw === 'string' && TRUTHY.has(raw.trim().toLowerCase());
+}
+
+export function resolveApiMode(raw: unknown, routingFlag: unknown = undefined): ApiMode {
   const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return value === 'router' ? 'router' : 'direct';
+  return value === 'router' || isTruthyFlag(routingFlag) ? 'router' : 'direct';
 }
 
 /** Origin of the page; used when the frontend is served behind its own nginx that proxies the API. */
@@ -55,16 +73,17 @@ function pageOrigin(): string {
 }
 
 /**
- * Empty `VITE_API_URL` / `VITE_ROUTER_URL` mean "same origin": the frontend's nginx proxies `/api/`, `/ws/`
- * (direct mode) or `/routing/`, `/t/` (router mode), so no CORS is involved.
+ * Empty `VITE_API_URL` / `VITE_ROUTER_URL` mean "same origin": the frontend's nginx proxies `/api/`, `/ws/`,
+ * `/media/` (direct mode) or `/routing/`, `/t/` (router mode), so no CORS is involved.
  */
 export function readConfig(env: Env = viteEnv(), origin: string = pageOrigin()): BackendTargetConfig {
   const str = (name: string): string => (typeof env[name] === 'string' ? (env[name] as string) : '');
-  const mode = resolveApiMode(env.VITE_API_MODE);
+  const flag = env.VITE_FEATURE_DYNAMIC_BACKEND_ROUTING ?? env.VITE_DYNAMIC_BACKEND_ROUTING;
+  const mode = resolveApiMode(env.VITE_API_MODE, flag);
   return {
     mode,
     apiUrl: trimSlash(str('VITE_API_URL') || origin),
-    routerUrl: trimSlash(str('VITE_ROUTER_URL') || origin),
+    routerUrl: trimSlash(str('VITE_ROUTER_URL') || str('VITE_API_URL') || origin),
   };
 }
 
@@ -74,9 +93,16 @@ export function joinUrl(base: string, path: string): string {
   return `${trimSlash(base)}/${path.replace(/^\/+/, '')}`;
 }
 
-/** A prefix the Router may return: `/t/<prefix_key>` only (never a host, never `..`). */
+/** A prefix the resolver may return: `/t/<prefix_key>` only (never a host, never `..`). */
 export function isSafePrefix(prefix: unknown): prefix is string {
   return typeof prefix === 'string' && /^\/t\/[A-Za-z0-9_-]{1,100}$/.test(prefix);
+}
+
+/** `t/42/`, `/t/42`, ` /t/42/ ` → `/t/42`; anything that is not a single `/t/<key>` segment → `null`. */
+export function normalizeBackendPrefix(prefix: unknown): string | null {
+  if (typeof prefix !== 'string') return null;
+  const normalized = `/${prefix.trim().replace(/^\/+/, '').replace(/\/+$/, '')}`;
+  return isSafePrefix(normalized) ? normalized : null;
 }
 
 // ------------------------------------------------------------------ selected backend (router mode)
@@ -89,25 +115,45 @@ function storage(): Storage | null {
   }
 }
 
-export function getSelectedBackend(): RoutedBackend | null {
+/** Reads and validates a stored selection. */
+function parseStoredBackend(raw: string | null | undefined): RoutedBackend | null {
+  if (!raw) return null;
   try {
-    const raw = storage()?.getItem(STORAGE_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<RoutedBackend>;
-    if (!isSafePrefix(parsed.prefix)) return null;
-    return { backendId: String(parsed.backendId ?? ''), name: String(parsed.name ?? ''), prefix: parsed.prefix };
+    const prefix = normalizeBackendPrefix(parsed.prefix);
+    if (!prefix) return null;
+    return { backendId: String(parsed.backendId ?? prefix.slice(3)), name: String(parsed.name ?? ''), prefix };
   } catch {
     return null;
   }
 }
 
-export function setSelectedBackend(backend: RoutedBackend): void {
+/**
+ * This tab's backend. Read from localStorage once (on reload or in a new tab) and then kept in memory, so a
+ * sign-in to another backend in a second tab does not move this tab's requests to a backend its access token
+ * does not belong to.
+ */
+let memorySelection: RoutedBackend | null = null;
+
+export function getSelectedBackend(): RoutedBackend | null {
+  if (memorySelection) return memorySelection;
   try {
-    storage()?.setItem(STORAGE_KEY, JSON.stringify(backend));
+    memorySelection = parseStoredBackend(storage()?.getItem(STORAGE_KEY));
   } catch {
-    // Storage may be unavailable (private mode); the session then lasts until the next reload.
+    memorySelection = null;
   }
-  memorySelection = backend;
+  return memorySelection;
+}
+
+export function setSelectedBackend(backend: RoutedBackend): void {
+  const prefix = normalizeBackendPrefix(backend.prefix);
+  if (!prefix) throw new BackendRoutingError('The resolver returned an invalid backend prefix.', null, 'invalid_prefix');
+  memorySelection = { ...backend, prefix };
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(memorySelection));
+  } catch {
+    // Storage may be unavailable (private mode); the selection then lasts until the next reload.
+  }
 }
 
 export function clearSelectedBackend(): void {
@@ -119,8 +165,10 @@ export function clearSelectedBackend(): void {
   }
 }
 
-/** Fallback when localStorage cannot be written. */
-let memorySelection: RoutedBackend | null = null;
+/** Forgets this tab's in-memory selection so the next read comes from storage (tests, sign-out in another tab). */
+export function resetSelectedBackendCache(): void {
+  memorySelection = null;
+}
 
 // ------------------------------------------------------------------ base URLs
 
@@ -134,14 +182,14 @@ export function isRouterMode(): boolean {
   return readConfig().mode === 'router';
 }
 
-/** True when API calls can be made: always in direct mode, after the Router resolved a backend in router mode. */
+/** True when API calls can be made: always in direct mode, once a backend is chosen in router mode. */
 export function hasBackendTarget(): boolean {
-  return !isRouterMode() || (getSelectedBackend() ?? memorySelection) !== null;
+  return !isRouterMode() || getSelectedBackend() !== null;
 }
 
-/** Base of every backend request: `VITE_API_URL`, or `VITE_ROUTER_URL/t/<prefix_key>` in router mode. */
+/** Base of every backend request: `VITE_API_URL`, or `<resolver origin>/t/<prefix_key>` in router mode. */
 export function getApiBaseUrl(): string {
-  return apiBaseUrlFor(readConfig(), getSelectedBackend() ?? memorySelection);
+  return apiBaseUrlFor(readConfig(), getSelectedBackend());
 }
 
 /** Same as {@link getApiBaseUrl} with `ws(s)://`. */
@@ -149,13 +197,14 @@ export function getWsBaseUrl(): string {
   return getApiBaseUrl().replace(/^http/, 'ws');
 }
 
-// ------------------------------------------------------------------ Router lookup
+// ------------------------------------------------------------------ resolver lookup
+
+export type BackendRoutingErrorCode = 'no_backend' | 'invalid_token' | 'unreachable' | 'invalid_prefix' | 'lookup_failed';
 
 export class BackendRoutingError extends Error {
   readonly status: number | null;
-  /** Error code of the Router (`not_routed`, `ambiguous_route`, `invalid_token`, ...), when it answered. */
-  readonly code: string | null;
-  constructor(message: string, status: number | null, code: string | null = null) {
+  readonly code: BackendRoutingErrorCode;
+  constructor(message: string, status: number | null, code: BackendRoutingErrorCode) {
     super(message);
     this.name = 'BackendRoutingError';
     this.status = status;
@@ -163,66 +212,76 @@ export class BackendRoutingError extends Error {
   }
 }
 
+export const NO_BACKEND_MESSAGE = 'You do not have access to any LabMango backend.';
+export const LOOKUP_FAILED_MESSAGE = 'Could not find your backend.';
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** The `data` of a successful `POST /routing/resolve/user`, or `null` when it is not a usable route. */
-export function parseRoute(data: unknown): RoutedBackend | null {
-  if (!data || typeof data !== 'object') return null;
-  const d = data as { backend_id?: unknown; name?: unknown; prefix?: unknown };
-  if (!isSafePrefix(d.prefix)) return null;
-  return { backendId: String(d.backend_id ?? ''), name: String(d.name ?? ''), prefix: d.prefix };
+/**
+ * The `mappings` of a resolver answer (`{"mappings": [{"backend_name", "prefix"}]}`), validated: entries with a
+ * prefix other than `/t/<prefix_key>` are dropped, and a prefix listed twice is kept once.
+ */
+export function parseMappings(body: unknown): RoutedBackend[] {
+  const list = (body as { mappings?: unknown } | null)?.mappings;
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const out: RoutedBackend[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const m = item as { backend_name?: unknown; prefix?: unknown };
+    const prefix = normalizeBackendPrefix(m.prefix);
+    if (!prefix || seen.has(prefix)) continue;
+    seen.add(prefix);
+    const backendId = prefix.slice('/t/'.length);
+    const name = typeof m.backend_name === 'string' && m.backend_name.trim() ? m.backend_name.trim() : backendId;
+    out.push({ backendId, name, prefix });
+  }
+  return out;
 }
 
-/** Asks the Router which backend serves the user of `idToken` (the Microsoft ID token from MSAL). */
-export async function resolveBackendForIdToken(
+/**
+ * Asks the Tenant Resolver which backends the user of `idToken` (the Microsoft ID token from MSAL) may use.
+ * Always resolves to at least one backend; every failure is a {@link BackendRoutingError}.
+ */
+export async function resolveBackendsForIdToken(
   idToken: string,
   options: { routerUrl?: string; fetchImpl?: FetchLike } = {},
-): Promise<RoutedBackend> {
+): Promise<RoutedBackend[]> {
   const routerUrl = options.routerUrl ?? readConfig().routerUrl;
   const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
   if (!routerUrl) {
-    throw new BackendRoutingError('VITE_ROUTER_URL is not configured.', null);
+    throw new BackendRoutingError('VITE_ROUTER_URL is not configured.', null, 'lookup_failed');
   }
   let response: Response;
   try {
-    response = await fetchImpl(joinUrl(routerUrl, '/routing/resolve/user'), {
+    response = await fetchImpl(joinUrl(routerUrl, RESOLVER_BY_ID_TOKEN_PATH), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ id_token: idToken }),
     });
   } catch {
-    throw new BackendRoutingError('The LabMango router is unreachable. Check your connection and try again.', null);
+    throw new BackendRoutingError(
+      'The LabMango routing service is unreachable. Check your connection and try again.',
+      null,
+      'unreachable',
+    );
   }
-  const body = (await response.json().catch(() => null)) as
-    | { data?: unknown; error?: { code?: unknown; message?: unknown } }
-    | null;
+  const body: unknown = await response.json().catch(() => null);
   if (response.ok) {
-    const route = parseRoute(body?.data);
-    if (route) return route;
-    throw new BackendRoutingError('The router returned no usable backend.', response.status);
+    const mappings = parseMappings(body);
+    if (mappings.length > 0) return mappings;
+    throw new BackendRoutingError(NO_BACKEND_MESSAGE, response.status, 'no_backend');
   }
-  const code = typeof body?.error?.code === 'string' ? body.error.code : null;
-  const message = typeof body?.error?.message === 'string' ? body.error.message : null;
-  if (code === 'not_routed') {
+  if (response.status === 404) {
+    throw new BackendRoutingError(NO_BACKEND_MESSAGE, response.status, 'no_backend');
+  }
+  if (response.status === 400) {
+    // `{"detail": "Microsoft Token is invalid or expired"}` or a missing tid/oid claim.
     throw new BackendRoutingError(
-      'Your account is not assigned to a lab yet. Please contact your lab administrator.',
+      'Microsoft sign-in could not be verified. Please sign in again.',
       response.status,
-      code,
+      'invalid_token',
     );
   }
-  if (code === 'ambiguous_route') {
-    throw new BackendRoutingError(
-      'Your account is assigned to more than one lab. Please contact your lab administrator.',
-      response.status,
-      code,
-    );
-  }
-  if (code === 'invalid_token') {
-    throw new BackendRoutingError('Microsoft sign-in could not be verified. Please try again.', response.status, code);
-  }
-  throw new BackendRoutingError(
-    message ?? `The router answered with an error (${response.status}).`,
-    response.status,
-    code,
-  );
+  throw new BackendRoutingError(LOOKUP_FAILED_MESSAGE, response.status, 'lookup_failed');
 }

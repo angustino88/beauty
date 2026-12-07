@@ -95,7 +95,10 @@ export default function SsoLoginPage() {
   useEffect(() => {
     if (isLoggedIn || bootstrapStatus === "loading") return;
     if (inProgress === InteractionStatus.None) {
-      void autoLogin();
+      void autoLogin().then((outcome) => {
+        // Router mode, several backends: the user picks one before the token exchange.
+        if (outcome === "select-backend") navigate("/login/backend-select", { replace: true });
+      });
     }
     // Only run when inProgress transitions to None (startup done, redirect processed)
     // eslint-disable-next-line react-hooks/exhaustive-deps

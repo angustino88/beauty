@@ -143,6 +143,37 @@ export const useLoginStyles = createStyles(({ css, token }) => ({
     }
   `,
 
+  backendList: css`
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  `,
+
+  backendOption: css`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: auto;
+    padding: 12px 16px;
+    text-align: left;
+    white-space: normal;
+  `,
+
+  backendName: css`
+    font-weight: 600;
+    color: ${token.colorText};
+    word-break: break-word;
+  `,
+
+  backendKey: css`
+    color: ${token.colorTextTertiary};
+    font-size: 12px;
+    font-family: ${token.fontFamilyCode};
+  `,
+
   helpFooter: css`
     display: flex;
     align-items: center;

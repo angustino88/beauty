@@ -8,15 +8,23 @@ browser never makes cross-origin calls and no CORS setup is needed.
 | `VITE_API_MODE` | Deployment | nginx proxies | to |
 |---|---|---|---|
 | `direct` (default) | one backend | `/api/`, `/ws/`, `/media/` | `BACKEND_UPSTREAM` (the backend) |
-| `router` | several department backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the LabMango Router's nginx) |
+| `router` | several department backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the Tenant Resolver's nginx) |
 
 Leave `VITE_API_URL` and `VITE_ROUTER_URL` empty to use the page's own origin (recommended). Set them only
 when the frontend must call another origin directly; that origin then has to allow the frontend in its CORS
 settings.
 
-In router mode the app signs in with Microsoft, calls `POST /routing/resolve/user` with the ID token, and then
-sends every request to `/t/<prefix_key>/...`; the Router's nginx forwards it to the user's backend. See the
-Router's `docs/deployment.md` for the Router side.
+In router mode the app signs in with Microsoft, calls `POST /routing/auth/backend-info/by-id-token/` with the ID
+token, lets the user pick a backend if the answer lists several, and then sends every request to
+`/t/<prefix_key>/...`; the resolver's nginx strips the prefix and forwards it to that backend. See the Tenant
+Resolver's `docs/HUONG_DAN_TRIEN_KHAI.md` for the resolver side. On the resolver:
+
+- `AAD_AUDIENCE` must equal `VITE_CLIENT_ID` (the resolver validates the frontend's ID token).
+- Every backend needs a URL on the resolver's `/admin/`, otherwise `/t/<prefix_key>/` answers 404.
+- With the recommended same-origin setup no CORS entry is needed. If `VITE_ROUTER_URL` points at the resolver's
+  own domain, add the frontend origin to `map $http_origin $cors_origin` in the resolver's nginx.
+- `ROUTER_UPSTREAM` is the resolver nginx's public server (local compose: `http://host.docker.internal:8080`); its
+  internal `:8080` server in production answers 404 to `/routing/`.
 
 ## 2. Files
 
@@ -35,11 +43,11 @@ Router's `docs/deployment.md` for the Router side.
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `VITE_API_MODE` | build and nginx | `direct` or `router` |
+| `VITE_API_MODE` | build and nginx | `direct` or `router` (`VITE_FEATURE_DYNAMIC_BACKEND_ROUTING=true` also selects router mode in the bundle, but nginx follows `VITE_API_MODE`) |
 | `VITE_API_URL`, `VITE_ROUTER_URL` | build | empty = same origin |
 | `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI`, `VITE_APP_URL` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
 | `BACKEND_UPSTREAM` | nginx | backend URL for direct mode, e.g. `https://host.docker.internal:8443` |
-| `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com` |
+| `ROUTER_UPSTREAM` | nginx | Tenant Resolver nginx URL for router mode, e.g. `https://resolver.example.com` |
 | `SERVER_NAME` | nginx | public host name, e.g. `labmango.com` |
 | `SSL_DIR`, `SSL_CERT_NAME` | nginx | certificate `$SSL_DIR/$SSL_CERT_NAME.crt` and `.key` (default `./ssl_certificates/labmango.*`) |
 | `DEV_PROXY_TARGET` | `npm run dev` | where the Vite dev server proxies the API paths |
@@ -78,4 +86,5 @@ with its own certificate); use an internal network between the frontend and the 
 | `GET /assets/<hash>.js` | `200`, `Cache-Control: public, max-age=31536000, immutable` |
 | `GET /static/...` | `404` |
 | direct: `GET /api/csrf-token` | answered by the backend |
-| router: `POST /routing/resolve/user` | answered by the Router: `{"data": {"backend_id", "name", "prefix"}}` |
+| router: `POST /routing/auth/backend-info/by-id-token/` | answered by the resolver: `{"mappings": [{"backend_name", "prefix"}]}`, or `404 {"detail": ...}` |
+| router: `GET /t/<prefix_key>/api/csrf-token` | answered by that backend (not `index.html`) |

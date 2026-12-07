@@ -7,6 +7,7 @@ import PermissionRoute from "@/components/routing/PermissionRoute";
 
 // Auth
 const SsoLoginPage = lazy(() => import("@/features/auth/pages/SsoLoginPage"));
+const BackendSelectPage = lazy(() => import("@/features/auth/pages/BackendSelectPage"));
 const AuthRedirectPage = lazy(
   () => import("@/features/auth/pages/AuthRedirectPage"),
 );
@@ -103,6 +104,7 @@ export default function AppRoutes() {
     <Routes>
       {/* Auth */}
       <Route path="/login" element={<SsoLoginPage />} />
+      <Route path="/login/backend-select" element={<BackendSelectPage />} />
       <Route path="/auth/redirect" element={<AuthRedirectPage />} />
       <Route path="/about" element={<AuthRedirectPage />} />
 
