@@ -67,7 +67,7 @@ Tenant Resolver and its nginx. Copy `.env.example` for the full list.
 Router mode sign-in:
 
 1. Microsoft sign-in (MSAL) with a one-time nonce (only its SHA-256 goes to Microsoft).
-2. `POST /routing/auth/backend-info/by-id-token/` with `{"id_token": "..."}` (the only call without a prefix) →
+2. `POST /routing/resolve/user` with `{"id_token": "..."}` (the only call without a prefix) →
    `{"mappings": [{"backend_name", "prefix": "/t/<prefix_key>"}]}`.
    - 404 or no mappings: "You do not have access to any LabMango backend."; 400: the ID token was rejected;
      anything else: "Could not find your backend."

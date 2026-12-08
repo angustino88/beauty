@@ -147,7 +147,7 @@ test('resolver lookup posts the ID token without a prefix', async () => {
     { backendId: 'abc', name: 'Lab A', prefix: '/t/abc' },
     { backendId: 'def', name: 'Lab B', prefix: '/t/def' },
   ]);
-  assert.equal(seen.url, 'https://gw/routing/auth/backend-info/by-id-token/');
+  assert.equal(seen.url, 'https://gw/routing/resolve/user');
   assert.equal(seen.init?.method, 'POST');
   assert.equal(seen.init?.body, JSON.stringify({ id_token: 'tok' }));
 });

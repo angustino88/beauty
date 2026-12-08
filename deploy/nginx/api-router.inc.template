@@ -1,5 +1,5 @@
 # VITE_API_MODE=router: several backends behind the Tenant Resolver's nginx at ${ROUTER_UPSTREAM}. The app asks
-# POST /routing/auth/backend-info/by-id-token/ which backends the user may use, then calls /t/<prefix_key>/...
+# POST /routing/resolve/user which backends the user may use, then calls /t/<prefix_key>/...
 # (API, /ws/ WebSockets, /media/) on its own origin; the resolver's nginx strips the prefix, forwards to the
 # backend and scopes the backend's cookies to /t/<prefix_key>/. Without these two locations the requests would
 # fall through to the SPA and get index.html.

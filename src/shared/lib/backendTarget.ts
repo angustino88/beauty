@@ -6,7 +6,7 @@
  * - `direct` (default): one backend at `VITE_API_URL`. Single-department deployment, no routing.
  * - `router`: several department backends behind the LabMango Tenant Resolver and its nginx at `VITE_ROUTER_URL`.
  *   After Microsoft sign-in the frontend asks the resolver which backends the user may use
- *   (`POST {VITE_ROUTER_URL}/routing/auth/backend-info/by-id-token/`), lets the user pick one when there are
+ *   (`POST {VITE_ROUTER_URL}/routing/resolve/user`), lets the user pick one when there are
  *   several, and then talks to that backend through its prefix: `{VITE_ROUTER_URL}/t/<prefix_key>/api/...`.
  *   The resolver endpoint is the only call made without a prefix.
  *
@@ -40,8 +40,8 @@ export interface BackendTargetConfig {
   routerUrl: string;
 }
 
-/** Path of the resolver lookup on the resolver's nginx (rewritten to `/api/routing/...` there). */
-export const RESOLVER_BY_ID_TOKEN_PATH = '/routing/auth/backend-info/by-id-token/';
+/** Path of the resolver lookup on the resolver's nginx (`POST /routing/resolve/user`, no trailing slash). */
+export const RESOLVER_BY_ID_TOKEN_PATH = '/routing/resolve/user';
 
 const STORAGE_KEY = 'labmango.routedBackend';
 

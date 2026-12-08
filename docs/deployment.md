@@ -14,10 +14,10 @@ Leave `VITE_API_URL` and `VITE_ROUTER_URL` empty to use the page's own origin (r
 when the frontend must call another origin directly; that origin then has to allow the frontend in its CORS
 settings.
 
-In router mode the app signs in with Microsoft, calls `POST /routing/auth/backend-info/by-id-token/` with the ID
+In router mode the app signs in with Microsoft, calls `POST /routing/resolve/user` with the ID
 token, lets the user pick a backend if the answer lists several, and then sends every request to
 `/t/<prefix_key>/...`; the resolver's nginx strips the prefix and forwards it to that backend. See the Tenant
-Resolver's `docs/HUONG_DAN_TRIEN_KHAI.md` for the resolver side. On the resolver:
+Resolver's `docs/deployment.md` for the resolver side. On the resolver:
 
 - `AAD_AUDIENCE` must equal `VITE_CLIENT_ID` (the resolver validates the frontend's ID token).
 - Every backend needs a URL on the resolver's `/admin/`, otherwise `/t/<prefix_key>/` answers 404.
@@ -86,5 +86,5 @@ with its own certificate); use an internal network between the frontend and the 
 | `GET /assets/<hash>.js` | `200`, `Cache-Control: public, max-age=31536000, immutable` |
 | `GET /static/...` | `404` |
 | direct: `GET /api/csrf-token` | answered by the backend |
-| router: `POST /routing/auth/backend-info/by-id-token/` | answered by the resolver: `{"mappings": [{"backend_name", "prefix"}]}`, or `404 {"detail": ...}` |
+| router: `POST /routing/resolve/user` | answered by the resolver: `{"mappings": [{"backend_name", "prefix"}]}`, or `404 {"detail": ...}` |
 | router: `GET /t/<prefix_key>/api/csrf-token` | answered by that backend (not `index.html`) |
