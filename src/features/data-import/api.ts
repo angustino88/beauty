@@ -63,8 +63,8 @@ function saveBlob(blob: Blob, fileName: string) {
 }
 
 // Multi-sheet workbook check/apply/export can process thousands of rows in a single transaction;
-// give them 3 minutes instead of the default 30-second API timeout.
-const WORKBOOK_TIMEOUT_MS = 180_000;
+// give them 18 minutes instead of the default 30-second API timeout.
+const WORKBOOK_TIMEOUT_MS = 1080_000;
 
 export const workbookImportApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
