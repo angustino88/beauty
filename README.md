@@ -52,20 +52,36 @@ application server). The agent setup dialog puts it in the enroll command; witho
 
 For exact values per environment, use secure internal channels and contact the team lead.
 
-### Direct backend or Router (`VITE_API_MODE`)
+### Direct backend or Tenant Resolver routing (`VITE_API_MODE`)
 
-The frontend works with one backend directly or with several department backends behind the
-[LabMango Router](https://github.com/angustino88/router). Copy `.env.example` for the full list.
+The frontend works with one backend directly or with several department backends behind the LabMango
+Tenant Resolver and its nginx. Copy `.env.example` for the full list.
 
 | `VITE_API_MODE` | Use when | Requests go to |
 |---|---|---|
 | `direct` (default) | one backend | `/api/...` on the frontend origin, proxied to the backend |
-| `router` | several department backends | `/t/<prefix_key>/api/...` on the frontend origin, proxied to the Router |
+| `router` | several department backends | `/t/<prefix_key>/api/...` on the frontend origin, proxied to the resolver's nginx |
 
-In router mode the sign-in flow is: Microsoft sign-in (MSAL) → `POST /routing/resolve/user` with the ID token →
-`{"data": {"backend_id", "name", "prefix"}}` → sign-in, the API, WebSockets and token refresh use that prefix. The
-chosen backend is kept in localStorage (`labmango.routedBackend`) until sign-out. All backend URLs are built by
-`src/shared/lib/backendTarget.ts`; do not read `VITE_API_URL` anywhere else.
+`VITE_FEATURE_DYNAMIC_BACKEND_ROUTING=true` (old name `VITE_DYNAMIC_BACKEND_ROUTING`) also turns router mode on.
+
+Router mode sign-in:
+
+1. Microsoft sign-in (MSAL) with a one-time nonce (only its SHA-256 goes to Microsoft).
+2. `POST /routing/resolve/user` with `{"id_token": "..."}` (the only call without a prefix) →
+   `{"mappings": [{"backend_name", "prefix": "/t/<prefix_key>"}]}`.
+   - 404 or no mappings: "You do not have access to any LabMango backend."; 400: the ID token was rejected;
+     anything else: "Could not find your backend."
+   - One backend: chosen at once. Several: `/login/backend-select` lists them (the ID token and nonce secret wait
+     in sessionStorage, `lm:backend:*`).
+3. `GET /t/<prefix_key>/api/csrf-token`, then `POST /t/<prefix_key>/api/aad-login` → access token; the refresh
+   token is an HttpOnly cookie scoped to `/t/<prefix_key>/` by the resolver's nginx.
+4. The API, WebSockets, media and `/api/refresh-token` use that prefix until sign-out.
+
+The nonce secret works once: if the exchange with the chosen backend fails, the selection page is locked and asks
+the user to sign in again. The chosen backend is kept in localStorage (`labmango.routedBackend`) so a reload or a
+new tab reaches the same backend; a tab keeps its backend even when another tab signs in to a different one. The
+CSRF token is stored per prefix. All backend URLs are built by `src/shared/lib/backendTarget.ts`; do not read
+`VITE_API_URL` anywhere else.
 
 ### Docker
 

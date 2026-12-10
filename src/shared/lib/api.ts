@@ -60,10 +60,7 @@ const readAccessToken = (payload: unknown): string | null => {
 
 type DispatchLike = (action: { type: string; payload?: string }) => void;
 
-export async function attemptRefreshAccessToken(
-  dispatch: DispatchLike,
-  getState?: () => ApiAuthState,
-): Promise<string | null> {
+export async function attemptRefreshAccessToken(dispatch: DispatchLike): Promise<string | null> {
   return refreshOnce(async () => {
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -77,11 +74,13 @@ export async function attemptRefreshAccessToken(
       });
 
       if (!response.ok) {
-        const currentToken = getState?.().auth.accessToken
-        if(!currentToken) {
-        dispatch({ type: 'auth/logout' });
+        // Never retry with the expired access token. The refresh cookie is gone or rejected (401/403): the
+        // session is over. Any other status (backend or routing hiccup): keep the user signed in and let the
+        // original request fail; the next 401 tries again.
+        if (response.status === 401 || response.status === 403) {
+          dispatch({ type: 'auth/logout' });
         }
-        return currentToken ?? null;
+        return null;
       }
 
       const payload = await response.json().catch(() => ({}));
@@ -121,10 +120,7 @@ const baseQueryWithReauth: BaseQueryFn<
     if(!canAttemptRefresh) return result; // Don't attempt refresh if user isn't logged in or bootstrap not done
 
 
-    const token = await attemptRefreshAccessToken(
-      api.dispatch as DispatchLike,
-      api.getState as () => ApiAuthState,
-    );
+    const token = await attemptRefreshAccessToken(api.dispatch as DispatchLike);
 
     if (token) {
       result = await rawBaseQuery(args, api, extraOptions);
