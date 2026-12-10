@@ -1,6 +1,17 @@
 .dcim-dashboard {
-  background: #0b1523;
-  color: #e2e8f0;
+  --dcim-bg: #0b1523;
+  --dcim-surface: #142237;
+  --dcim-surface-elevated: #1c2e48;
+  --dcim-border: #2b3c53;
+  --dcim-border-strong: #304158;
+  --dcim-text: #e2e8f0;
+  --dcim-text-strong: #edf5ff;
+  --dcim-text-muted: #93a8c0;
+  --dcim-text-subtle: #8197b0;
+  --dcim-accent: var(--lm-primary);
+  --dcim-focus: var(--lm-focus);
+  background: var(--dcim-bg);
+  color: var(--dcim-text);
   font-family: var(--lm-font-sans), sans-serif;
 }
 .dcim-dashboard button {
@@ -8,7 +19,7 @@
 }
 .dcim-dashboard button:focus-visible,
 .dcim-dashboard input:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--dcim-focus);
   outline-offset: 3px;
 }
 .dcim-dashboard button:disabled {

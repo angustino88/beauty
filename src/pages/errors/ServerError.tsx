@@ -1,7 +1,9 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 export default function ServerError() {
+  useDocumentTitle('Service unavailable');
   const navigate = useNavigate();
 
   return (

@@ -85,6 +85,8 @@ import type { StationStatus } from "../config/stationThresholds";
 import { theme } from "../theme";
 import { ensureAnimations } from "../animations";
 import { usePermission } from "@/features/auth/hooks/useCan";
+import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
+import { reportClientError } from "@/shared/lib/telemetry";
 
 const INITIAL_PLAN: CapacityRequirement = {
   requiredU: 0,
@@ -99,6 +101,12 @@ export function Screen() {
   const navigate = useNavigate();
   const canEditLayout = usePermission("lab_operations.manage");
   const canvasHostRef = useRef<HTMLDivElement>(null);
+  const threeSnapshotRef = useRef<{
+    gl: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.Camera;
+  } | null>(null);
+  const [webglContextLost, setWebglContextLost] = useState(false);
   const {
     stations,
     loading,
@@ -423,9 +431,13 @@ export function Screen() {
   }, [exitTour, sceneProjection, touring]);
 
   const handleSnapshot = () => {
-    const canvas = canvasHostRef.current?.querySelector("canvas");
+    const ctx = threeSnapshotRef.current;
+    const canvas = ctx?.gl.domElement ?? canvasHostRef.current?.querySelector("canvas");
     if (!canvas) return;
     try {
+      if (ctx) {
+        ctx.gl.render(ctx.scene, ctx.camera);
+      }
       const url = canvas.toDataURL("image/png");
       const link = document.createElement("a");
       const slug = (currentRoom?.name ?? "dcim-room").toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -846,13 +858,31 @@ export function Screen() {
             </div>
           )}
 
+          <ErrorBoundary variant="canvas" source="InteractiveDashboardCanvas" resetKey={currentRoom?.id ?? 0}>
+          {webglContextLost && (
+            <div className="dcim-map-empty" role="alert">
+              WebGL rendering context lost
+              <span>Graphics context interrupted. Waiting for recovery or reload the page.</span>
+            </div>
+          )}
           <Canvas
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
             gl={{
-              preserveDrawingBuffer: true,
               toneMapping: THREE.ACESFilmicToneMapping,
               toneMappingExposure: 1.05,
+            }}
+            onCreated={({ gl, scene, camera }) => {
+              threeSnapshotRef.current = { gl, scene, camera };
+              const dom = gl.domElement;
+              dom.addEventListener("webglcontextlost", (event) => {
+                event.preventDefault();
+                setWebglContextLost(true);
+                reportClientError("webgl_context_lost", "WebGL context lost in 3D dashboard", "Screen");
+              });
+              dom.addEventListener("webglcontextrestored", () => {
+                setWebglContextLost(false);
+              });
             }}
             style={{ flex: 1, height: touring ? "auto" : "100%", minHeight: 0 }}
             onPointerMissed={() => {
@@ -1018,6 +1048,7 @@ export function Screen() {
             />
             <SceneEffects quality={quality} />
           </Canvas>
+          </ErrorBoundary>
 
           {dropPreview && (
             <div
@@ -1046,7 +1077,7 @@ export function Screen() {
             <div className="dcim-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts">
               <div className="dcim-shortcuts-head">
                 <strong>DCIM Shortcuts</strong>
-                <button onClick={() => setShowShortcuts(false)}>✕</button>
+                <button type="button" aria-label="Close keyboard shortcuts" onClick={() => setShowShortcuts(false)}>✕</button>
               </div>
               <ul>
                 <li><kbd>1</kbd>–<kbd>4</kbd> <span>3D / Top / Front / Rear view</span></li>

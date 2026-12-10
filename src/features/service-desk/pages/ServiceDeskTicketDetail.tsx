@@ -12,7 +12,6 @@ import {
   Space,
   Spin,
   Tabs,
-  Timeline,
   Tooltip,
   Typography,
   Upload,
@@ -41,6 +40,8 @@ import {
 import { useAppDispatch } from '@/app/store';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
+import { formatDateTime } from '@/shared/utils/formatDate';
 import {
   generatedApi,
   useServiceDeskCannedResponsesRetrieveQuery,
@@ -58,7 +59,6 @@ import {
   useServiceDeskTicketsWatchersCreateByKeyMutation,
   useUsersRetrieveQuery,
   type PatchedTicketUpdateRequest,
-  type TicketActivityRead,
   type TicketDetailRead,
   type TicketTypeEnum,
   type UrgencyEnum,
@@ -76,6 +76,8 @@ import {
   toServiceDeskAttachments,
 } from '../attachments';
 import { TicketAttachments } from '../components/TicketAttachments';
+import { TicketActivityTab } from '../components/TicketActivityTab';
+import { TicketRecordDetails } from '../components/TicketRecordDetails';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
@@ -96,19 +98,13 @@ import {
 import {
   IMPACT_URGENCY_OPTIONS,
   TICKET_TYPE_OPTIONS,
-  formatTicketActivityLines,
   getTicketStatusMeta,
   getResolutionLabel,
 } from '../ticketPresentation';
 
-const formatDate = (value?: string | null) =>
-  value ? new Date(value).toLocaleString() : '–';
+const formatDate = formatDateTime;
 
 const errorMessage = (error: unknown) => apiErrorMessage(error);
-
-function activityLabel(activity: TicketActivityRead) {
-  return activity.event_type.label;
-}
 
 export default function ServiceDeskTicketDetail() {
   const { key } = useParams<{ key: string }>();
@@ -150,8 +146,6 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [isEditingLabels, setIsEditingLabels] = useState(false);
   const [labelsDraft, setLabelsDraft] = useState<string[]>([]);
-  const [isEditingExtRef, setIsEditingExtRef] = useState(false);
-  const [extRefDraft, setExtRefDraft] = useState('');
 
   const [enqueueWrite] = useState(() => createTicketWriteQueue<TicketDetailRead>());
   const pendingFields = useRef(new Set<string>());
@@ -178,6 +172,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   } = useServiceDeskTicketsActivityRetrieveByKeyQuery(ticketArg);
 
   const ticket = detail?.data;
+  useDocumentTitle(ticket ? `${ticket.key} · ${ticket.subject}` : key);
   const isRequester = Boolean(
     currentUserId && ticket?.requester?.id === currentUserId,
   );
@@ -1185,67 +1180,12 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         <span>Activity ({activityList.length})</span>
                       </Space>
                     ),
-                    children: activityError ? (
-                      <InlineAlert
-                        variant="error"
-                        title="Unable to load ticket activity"
+                    children: (
+                      <TicketActivityTab
+                        activities={activityList}
+                        isError={activityError}
                         onRetry={() => void refetchActivity()}
-                      />
-                    ) : activityList.length ? (
-                      <div style={{ paddingTop: 8 }}>
-                        <Timeline
-                          items={activityList.map((event) => {
-                            const resolveUserName = (raw: string) => {
-                              const match = userDirectoryByUsername.get(
-                                raw.trim().toLowerCase(),
-                              );
-                              return match
-                                ? userLabel(match) || raw
-                                : raw;
-                            };
-                            const matchedActor = userDirectoryByUsername.get(
-                              (event.actor_name || '').trim().toLowerCase(),
-                            );
-                            const details = formatTicketActivityLines(
-                              event,
-                              resolveUserName,
-                            );
-                            return {
-                              key: event.id,
-                              children: (
-                                <div className={styles.activityItem}>
-                                  <div className={styles.activityTitle}>
-                                    {matchedActor ? (
-                                      <TicketUserChip user={matchedActor} />
-                                    ) : (
-                                      <strong>{event.actor_name}</strong>
-                                    )}
-                                    <span>·</span>
-                                    <span>{activityLabel(event)}</span>
-                                    <Typography.Text
-                                      type="secondary"
-                                      style={{ fontSize: 11.5 }}
-                                    >
-                                      {formatDate(event.occurred_at)}
-                                    </Typography.Text>
-                                  </div>
-                                  {details.length > 0 && (
-                                    <div className={styles.activityDetailList}>
-                                      {details.map((line, idx) => (
-                                        <span key={idx}>{line}</span>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
-                              ),
-                            };
-                          })}
-                        />
-                      </div>
-                    ) : (
-                      <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No activity recorded yet"
+                        userDirectoryByUsername={userDirectoryByUsername}
                       />
                     ),
                   },
@@ -1660,147 +1600,12 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
             </div>
 
             {/* Section 3: Metadata & External Reference */}
-            <div className={styles.sidebarSection}>
-              <h3 className={styles.sidebarSectionTitle}>Record Details</h3>
-              <dl className={styles.metaList}>
-                <div className={styles.metaRow}>
-                  <dt>Requester</dt>
-                  <dd>
-                    <TicketUserChip user={ticket.requester} />
-                  </dd>
-                </div>
-                <div className={styles.metaRow}>
-                  <dt>Created</dt>
-                  <dd>{formatDate(ticket.created_at)}</dd>
-                </div>
-                <div className={styles.metaRow}>
-                  <dt>Updated</dt>
-                  <dd>{formatDate(ticket.updated_at)}</dd>
-                </div>
-                {ticket.first_response_at && (
-                  <div className={styles.metaRow}>
-                    <dt>First response</dt>
-                    <dd>{formatDate(ticket.first_response_at)}</dd>
-                  </div>
-                )}
-                {ticket.resolved_at && (
-                  <div className={styles.metaRow}>
-                    <dt>Resolved</dt>
-                    <dd>{formatDate(ticket.resolved_at)}</dd>
-                  </div>
-                )}
-                {ticket.closed_at && (
-                  <div className={styles.metaRow}>
-                    <dt>Closed</dt>
-                    <dd>{formatDate(ticket.closed_at)}</dd>
-                  </div>
-                )}
-              </dl>
-
-              {/* External Reference */}
-              <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-                <div className={styles.fieldLabelRow}>
-                  <span className={styles.fieldLabel}>External Reference</span>
-                  {canEditCoreFields && !isEditingExtRef && (
-                    <button
-                      type="button"
-                      className={styles.quickActionBtn}
-                      onClick={() => {
-                        setExtRefDraft(ticket.external_reference || '');
-                        setIsEditingExtRef(true);
-                      }}
-                    >
-                      {ticket.external_reference ? 'Edit' : '+ Add'}
-                    </button>
-                  )}
-                </div>
-                {isEditingExtRef ? (
-                  <Space.Compact style={{ width: '100%' }}>
-                    <Input
-                      size="small"
-                      aria-label="External reference"
-                      disabled={isSaving('external_reference')}
-                      placeholder="Vendor RMA / case ID"
-                      value={extRefDraft}
-                      onChange={(e) => setExtRefDraft(e.target.value)}
-                    />
-                    <Button
-                      size="small"
-                      type="primary"
-                      loading={isSaving('external_reference')}
-                      onClick={() => {
-                        void handleFieldPatch(
-                          'external_reference',
-                          { external_reference: extRefDraft.trim() },
-                          'External reference updated',
-                        ).then((ok) => {
-                          if (ok) setIsEditingExtRef(false);
-                        });
-                      }}
-                    >
-                      Save
-                    </Button>
-                    <Button
-                      size="small"
-                      disabled={isSaving('external_reference')}
-                      onClick={() => setIsEditingExtRef(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </Space.Compact>
-                ) : (
-                  <Typography.Text
-                    type={ticket.external_reference ? undefined : 'secondary'}
-                    style={{ fontSize: 12.5 }}
-                  >
-                    {ticket.external_reference || 'None'}
-                  </Typography.Text>
-                )}
-              </div>
-
-              {/* Submission Context (Page Path & Client Diagnostics) */}
-              {(ticket.page_path || (ticket.client_context && Object.keys(ticket.client_context).length > 0)) && (
-                <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-                  <span className={styles.fieldLabel}>Submission Context</span>
-                  <dl className={styles.metaList}>
-                    {ticket.page_path && (
-                      <div className={styles.metaRow}>
-                        <dt>Page</dt>
-                        <dd>
-                          <Link to={ticket.page_path} style={{ fontSize: 12.5 }}>
-                            {ticket.page_path}
-                          </Link>
-                        </dd>
-                      </div>
-                    )}
-                    {ticket.client_context &&
-                      Object.entries(ticket.client_context).map(([ctxKey, ctxValue]) => (
-                        <div key={ctxKey} className={styles.metaRow}>
-                          <dt style={{ textTransform: 'capitalize' }}>
-                            {ctxKey.replaceAll('_', ' ')}
-                          </dt>
-                          <dd>{ctxValue}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                </div>
-              )}
-
-              {/* Linked Lab Resources */}
-              {(ticket.resource_links?.length ?? 0) > 0 && (
-                <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-                  <span className={styles.fieldLabel}>Linked Lab Resources</span>
-                  <Space size={6} wrap>
-                    {ticket.resource_links.map((link) => (
-                      <span key={link.id} className={styles.categoryChip}>
-                        {link.badge ||
-                          `${link.resource.type}: ${link.resource.name}`}
-                      </span>
-                    ))}
-                  </Space>
-                </div>
-              )}
-            </div>
+            <TicketRecordDetails
+              ticket={ticket}
+              canEditCoreFields={canEditCoreFields}
+              isSavingExternalRef={isSaving('external_reference')}
+              onPatchField={handleFieldPatch}
+            />
           </div>
         </aside>
       </div>
