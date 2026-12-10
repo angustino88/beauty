@@ -26,7 +26,7 @@ function EquipmentFacetDropdown({ selectedKeys, setSelectedKeys, confirm, clearF
     <div style={{ width: 280, padding: 12 }} onKeyDown={(event) => event.stopPropagation()}>
       <Input aria-label="Search filter options" placeholder="Search options" allowClear value={search} onChange={(event) => setSearch(event.target.value)} />
       <div style={{ maxHeight: 280, overflowY: 'auto', paddingBlock: 12 }}>
-        {loading ? <Spin size="small" tip="Loading options" /> : facet.isError ? (
+        {loading ? <Spin size="small" description="Loading options" /> : facet.isError ? (
           <InlineAlert variant="error" compact title="Unable to load options" onRetry={() => void facet.refetch()} />
         ) : visible.length ? visible.map((option) => (
           <div key={option.id} style={{ paddingBlock: 5 }}>

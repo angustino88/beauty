@@ -1,5 +1,15 @@
 import { EventType, InteractionType, PublicClientApplication, type AuthenticationResult, type Configuration } from '@azure/msal-browser';
+import { readMsalEnv } from '@/shared/config/env';
 import { clearLoginCredentials, storeRedirectIdToken } from './session/loginNonce';
+
+const fallbackOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+const msalEnv = readMsalEnv(undefined, fallbackOrigin);
+
+if (!msalEnv.isConfigured && import.meta.env.DEV) {
+  console.warn(
+    `[LabMango] Missing MSAL environment variables: ${msalEnv.missingKeys.join(', ')}. Copy .env.example to .env.local.`,
+  );
+}
 
 // MSAL v5 configuration
 // Credentials loaded from VITE_* env vars (not REACT_APP_* — this is Vite, not CRA)
@@ -7,11 +17,9 @@ import { clearLoginCredentials, storeRedirectIdToken } from './session/loginNonc
 // Prod redirect URI → VITE_REDIRECT_URI in .env.production
 const msalConfiguration: Configuration = {
   auth: {
-    clientId: import.meta.env.VITE_CLIENT_ID as string,
-    authority: `https://login.microsoftonline.com/${import.meta.env.VITE_TENANT_ID as string}`,
-    // Always use VITE_REDIRECT_URI — dev uses http://localhost:3000/about (already
-    // registered in Azure AD from old project), prod uses the registered prod URI.
-    redirectUri: import.meta.env.VITE_REDIRECT_URI as string,
+    clientId: msalEnv.clientId,
+    authority: msalEnv.authority,
+    redirectUri: msalEnv.redirectUri,
     postLogoutRedirectUri: '/login',
   },
   cache: {

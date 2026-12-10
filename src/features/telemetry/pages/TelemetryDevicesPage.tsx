@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { InlineAlert } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetTargetOptionsQuery, useGetTelemetryDevicesQuery } from '../api';
 import { AddDeviceWizard } from '../components/AddDeviceWizard';
@@ -34,10 +35,10 @@ export default function TelemetryDevicesPage() {
   const roomId = params.get('room_id') ? Number(params.get('room_id')) : undefined;
   const role = (params.get('role') as DeviceRole | null) ?? undefined;
   const state = (params.get('state') as DeviceState | null) ?? undefined;
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
   const q = useDebouncedValue(search, 400).trim() || undefined;
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [page, setPage] = useState(() => Math.max(1, Number(params.get('page')) || 1));
+  const [pageSize, setPageSize] = useState(() => Math.max(1, Number(params.get('page_size')) || 20));
   const [openDeviceId, setOpenDeviceId] = useState<number | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [claimDevice, setClaimDevice] = useState<DeviceDetail | null>(null);
@@ -47,11 +48,12 @@ export default function TelemetryDevicesPage() {
     const next = new URLSearchParams(params);
     if (value === undefined || value === '') next.delete(key);
     else next.set(key, String(value));
+    next.delete('page');
     setParams(next, { replace: true });
     setPage(1);
   };
 
-  const { data, isFetching } = useGetTelemetryDevicesQuery({ role, state, room_id: roomId, q, page, page_size: pageSize });
+  const { data, isFetching, isError, refetch } = useGetTelemetryDevicesQuery({ role, state, room_id: roomId, q, page, page_size: pageSize });
   const scope = { room_id: roomId, page_size: 1 };
   const gateways = useGetTelemetryDevicesQuery({ ...scope, role: 'gateway' });
   const inUse = useGetTelemetryDevicesQuery({ ...scope, role: 'source', state: 'claimed' });
@@ -126,6 +128,15 @@ export default function TelemetryDevicesPage() {
         }
       />
 
+      {isError && (
+        <InlineAlert
+          variant="error"
+          title="Unable to load telemetry devices"
+          description="Check your connection or retry."
+          onRetry={() => void refetch()}
+        />
+      )}
+
       <div className={styles.tiles}>
         <SummaryTile label="Gateways" value={count(gateways)} hint="PCs reading rooms" onClick={() => setFilter('role', 'gateway')} />
         <SummaryTile label="Devices in use" value={count(inUse)} hint="Claimed and installed" onClick={() => { setFilter('role', 'source'); }} />
@@ -167,7 +178,11 @@ export default function TelemetryDevicesPage() {
           placeholder="MAC, model, asset or IP"
           style={{ width: 260, marginLeft: 'auto' }}
           value={search}
-          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+          onChange={(event) => {
+            const value = event.target.value;
+            setSearch(value);
+            setFilter('q', value.trim() || undefined);
+          }}
         />
       </div>
 
@@ -183,7 +198,17 @@ export default function TelemetryDevicesPage() {
           pageSize,
           total: data?.meta?.pagination?.count ?? 0,
           showSizeChanger: true,
-          onChange: (nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize); },
+          onChange: (nextPage, nextSize) => {
+            const effectivePage = nextSize === pageSize ? nextPage : 1;
+            setPage(effectivePage);
+            setPageSize(nextSize);
+            const next = new URLSearchParams(params);
+            if (effectivePage > 1) next.set('page', String(effectivePage));
+            else next.delete('page');
+            if (nextSize !== 20) next.set('page_size', String(nextSize));
+            else next.delete('page_size');
+            setParams(next, { replace: true });
+          },
         }}
         locale={{
           emptyText: (

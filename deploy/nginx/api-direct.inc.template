@@ -6,6 +6,7 @@ location /api/ {
 }
 
 location /ws/ {
+    access_log off;
     proxy_pass ${BACKEND_UPSTREAM};
     include /etc/nginx/snippets/proxy.inc;
 }

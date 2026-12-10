@@ -7,7 +7,7 @@ import { FollowBookingButton } from '@/features/booking/slot-alerts/FollowBookin
 import { useIsOwnBooking } from '@/features/booking/slot-alerts/useIsOwnBooking';
 import type { DashboardBench, DashboardBenchDetail } from '../../types';
 import InfoModal from './InfoModal';
-import { useInfoModalStyles } from './InfoModal.styles';
+import styles from './InfoModal.module.css';
 
 export interface BenchDetailModalProps {
   modalBenchId: number | null;
@@ -26,7 +26,6 @@ export const BenchDetailModal = memo(function BenchDetailModal({
   isDetailFetching,
 }: BenchDetailModalProps) {
   const navigate = useNavigate();
-  const { styles } = useInfoModalStyles();
   const current = benchDetail?.current_booking;
   const isCurrentRunning = !!current && dayjs(current.ends_at).isAfter(dayjs());
   const { isOwn, isChecking } = useIsOwnBooking(

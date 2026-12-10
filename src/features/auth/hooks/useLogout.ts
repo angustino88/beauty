@@ -10,6 +10,7 @@ import { useLogoutMutation } from '../api';
 import { notificationActions } from '@/features/notifications/notificationSlice';
 import { clearShownAlerts } from '@/features/notifications/shownAlerts';
 import { clearSelectedBackend } from '@/shared/lib/backendTarget';
+import { baseApi } from '@/shared/lib/api';
 
 export interface LogoutResult {
   /** Full logout: API blacklist → MSAL clear → Redux clear */
@@ -33,6 +34,7 @@ export function useLogout(): LogoutResult {
     dispatch(authActions.logout());
     dispatch(meActions.clearMe());
     dispatch(notificationActions.clearNotifications());
+    dispatch(baseApi.util.resetApiState());
   }, [dispatch]);
 
   // Navigation to /login happens automatically via AppSideNav's

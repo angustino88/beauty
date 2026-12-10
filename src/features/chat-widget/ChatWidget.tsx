@@ -15,8 +15,14 @@ import { ChatMessageList } from './components/ChatMessageList';
 import { ChatChoices } from './components/ChatChoices';
 import { ChatCommandMenu } from './components/ChatCommandMenu';
 import { InlineAlert } from '@/shared/notifications';
+import { resolveChatbotWsUrl } from '@/shared/config/env';
 
 export const ChatWidget: React.FC = () => {
+  if (!resolveChatbotWsUrl()) return null;
+  return <ConfiguredChatWidget />;
+};
+
+const ConfiguredChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [inputValue, setInputValue] = useState('');

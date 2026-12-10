@@ -16,7 +16,7 @@ import { MappingVisualization } from '@/features/spaces/mapping/components/Mappi
 import { useGetBenchMappingQuery } from '@/features/spaces/mapping/api';
 import dayjs from 'dayjs';
 import { LabStatus } from '@/components/display/LabStatus';
-import { useInfoModalStyles } from './InfoModal.styles';
+import styles from './InfoModal.module.css';
 
 /** "45 min", "3 h 20 min", "2 d 4 h": precise enough to read at a glance next to the status. */
 function formatElapsed(since: string, now: dayjs.Dayjs = dayjs()): string {
@@ -48,7 +48,6 @@ interface InfoModalProps {
 }
 
 export default function InfoModal({ data, row }: InfoModalProps) {
-  const { styles } = useInfoModalStyles();
   const status = (data.computing?.activity_status || 'unknown').toLowerCase();
   // Only offline and inactive have a meaningful start: how long the bench has been unreachable or idle.
   const statusSince = status === 'offline' || status === 'inactive' ? data.computing?.status_started_at : null;

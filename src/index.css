@@ -5,16 +5,18 @@
    render with real weights instead of synthesised bold. */
 @import '@fontsource-variable/inter/wght.css';
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-html, body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
 }
 
 body {
