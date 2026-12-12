@@ -1,10 +1,12 @@
-import { type ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { Spin } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useGetMeQuery } from '@/features/auth/api';
 import { holds, type LabsPermission } from '@/features/auth/permissions';
-import AccessDenied from '@/pages/errors/AccessDenied';
+import { PageLoadingFallback } from '@/components/layout/PageLoadingFallback';
 import { resolvePermissionRouteState } from './permissionRouteState';
+
+const AccessDenied = lazy(() => import('@/pages/errors/AccessDenied'));
 
 interface PermissionRouteProps {
   children: ReactNode;
@@ -37,7 +39,11 @@ export default function PermissionRoute({ children, permission }: PermissionRout
   }
 
   if (decision === 'denied') {
-    return <AccessDenied />;
+    return (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <AccessDenied />
+      </Suspense>
+    );
   }
 
   return <>{children}</>;

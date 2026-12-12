@@ -1,17 +1,23 @@
-import { useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { InlineAlert } from "@/shared/notifications";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { PageLoadingFallback } from "@/components/layout/PageLoadingFallback";
 import { DashboardSummary } from "../components/DashboardSummary";
 import { BenchTable } from "../components/BenchTable";
 import { UpNextTiles } from "@/features/booking/slot-alerts";
 import { BenchDetailModal } from "../components/modals/BenchDetailModal";
-import NotFound from "@/pages/errors/NotFound";
-import ServerError from "@/pages/errors/ServerError";
 import { useGetDashboardPageQuery, useGetDashboardSummaryQuery } from "../api";
 import { useDashboardState } from "../hooks/useDashboardState";
 import { useDashboardFavorites } from "../hooks/useDashboardFavorites";
 import { useBenchDetailModal } from "../hooks/useBenchDetailModal";
+import {
+  getDashboardErrorStatusCode,
+  shouldShowDashboardInlineError,
+} from "../dashboardError";
 import type { DerivedDashboardStats, DashboardBench } from "../types";
+
+const NotFound = lazy(() => import("@/pages/errors/NotFound"));
+const ServerError = lazy(() => import("@/pages/errors/ServerError"));
 
 const EMPTY_STATS: DerivedDashboardStats = {
   totalCount: 0,
@@ -24,15 +30,9 @@ const EMPTY_STATS: DerivedDashboardStats = {
 
 const EMPTY_DATA: DashboardBench[] = [];
 
-const getStatusCode = (error: unknown): number | null => {
-  if (!error || typeof error !== "object" || !("status" in error)) return null;
-  const status = (error as { status: unknown }).status;
-  return typeof status === "number" ? status : null;
-};
-
 export default function Dashboard() {
   const { data: summaryData, error: summaryError } =
-    useGetDashboardSummaryQuery();
+    useGetDashboardSummaryQuery(undefined, { refetchOnFocus: true });
 
   const derivedStats = useMemo<DerivedDashboardStats>(() => {
     if (!summaryData) return EMPTY_STATS;
@@ -58,7 +58,7 @@ export default function Dashboard() {
     isError,
     error: pageError,
     refetch,
-  } = useGetDashboardPageQuery(state.queryParams);
+  } = useGetDashboardPageQuery(state.queryParams, { refetchOnFocus: true });
 
   // Sample and license filters have no server-side parameter: their options come from, and they
   // narrow, the loaded page. Items sharing a label are grouped so one choice covers all of them.
@@ -96,14 +96,23 @@ export default function Dashboard() {
   const { handleFavoriteClick } = useDashboardFavorites();
   const { modalBenchId, openModal, closeModal, benchDetail, isDetailFetching } =
     useBenchDetailModal();
-  const statusCode = getStatusCode(pageError) ?? getStatusCode(summaryError);
+  const statusCode =
+    getDashboardErrorStatusCode(pageError) ?? getDashboardErrorStatusCode(summaryError);
 
   // Render error in-place without changing URL
   if (statusCode === 404) {
-    return <NotFound />;
+    return (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <NotFound />
+      </Suspense>
+    );
   }
   if (statusCode !== null && statusCode >= 500) {
-    return <ServerError />;
+    return (
+      <Suspense fallback={<PageLoadingFallback />}>
+        <ServerError />
+      </Suspense>
+    );
   }
 
   return (
@@ -113,17 +122,14 @@ export default function Dashboard() {
         description="Live status of every bench. Click a row for details, or use the status chips to filter."
       />
 
-      {isError &&
-        statusCode !== 404 &&
-        statusCode !== null &&
-        statusCode < 500 && (
-          <InlineAlert
-            variant="error"
-            title="Unable to load dashboard data"
-            description="Check your network connection and retry."
-            onRetry={() => void refetch()}
-          />
-        )}
+      {shouldShowDashboardInlineError(isError, statusCode) && (
+        <InlineAlert
+          variant="error"
+          title="Unable to load dashboard data"
+          description="Check your network connection and retry."
+          onRetry={() => void refetch()}
+        />
+      )}
 
       <DashboardSummary
         stats={derivedStats}

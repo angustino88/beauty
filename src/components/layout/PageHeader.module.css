@@ -1,0 +1,80 @@
+.header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 10px;
+}
+
+.wrapControls {
+  flex-wrap: wrap;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--lm-bg);
+}
+
+.copy {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.breadcrumb {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--lm-text-tertiary);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iconTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+}
+
+.title {
+  margin: 0;
+  color: var(--lm-text);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+}
+
+.description {
+  margin: 2px 0 0;
+  color: var(--lm-text-tertiary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.controls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.controlsWrap {
+  flex: 1 1 min(480px, 100%);
+  flex-wrap: wrap;
+}

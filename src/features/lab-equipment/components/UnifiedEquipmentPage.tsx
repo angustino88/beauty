@@ -3,11 +3,12 @@ import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tooltip, Popover, Progress, Modal, Form, Select, Input, InputNumber, Button } from 'antd';
+import { Tooltip, Popover, Progress } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { EquipmentPlacementModal } from './EquipmentPlacementModal';
 import type { EquipmentCategoryConfig } from '../categories/registry';
 import type {
   EquipmentItem,
@@ -32,7 +33,6 @@ import {
 } from '../api/equipmentApi';
 import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
 import { useLabsEquipmentStatusChangesRetrieveByEquipmentIdQuery } from '@/shared/api/generated/api';
-import type { EquipmentPlacementWrite } from '@/shared/api/generated/api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import EquipmentPageLayout from '../shared/components/layout/EquipmentPageLayout';
 import EquipmentInventoryOverview from '../shared/components/cards/EquipmentInventoryOverview';
@@ -110,9 +110,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(10);
   const [placementItem, setPlacementItem] = useState<EquipmentItem | null>(null);
-  const [placementForm] = Form.useForm<EquipmentPlacementWrite & { target: 'room' | 'station' | 'bench' | 'note'; target_id?: number }>();
-  const placementTarget = Form.useWatch('target', placementForm);
-  const [placementSearch, setPlacementSearch] = useState('');
   const [departmentSearch, setDepartmentSearch] = useState('');
   const [groupSearch, setGroupSearch] = useState('');
   const [statusLocationSearch, setStatusLocationSearch] = useState('');
@@ -134,20 +131,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     ? [editingItem.group.id]
     : undefined;
   const { currentData: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
-  const placementIncludeIds = placementItem?.placement && placementItem.placement.target_type.value === placementTarget
-    ? [placementTarget === 'bench' ? placementItem.placement.bench?.id
-      : placementTarget === 'station' ? placementItem.placement.station?.id
-        : placementTarget === 'room' ? placementItem.placement.room?.id : undefined]
-      .filter((id): id is number => typeof id === 'number')
-    : undefined;
-  const placementArgs = { q: placementSearch || undefined, includeIds: placementIncludeIds };
-  const { data: roomOptions, isFetching: loadingRooms } = useLabsRoomsOptionsRetrieveQuery(placementArgs, { skip: !placementItem || placementTarget !== 'room' });
   const statusLocationArgs = { q: statusLocationSearch || undefined };
-  const { data: stationOptions, isFetching: loadingStations } = useLabsStationsOptionsRetrieveQuery(placementArgs, { skip: !placementItem || placementTarget !== 'station' });
   const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
-  const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(statusModalOpen ? statusLocationArgs : placementArgs, { skip: (!placementItem && !statusModalOpen) || (!statusModalOpen && placementTarget !== 'bench') });
-  const placementOptions = placementTarget === 'room' ? roomOptions?.data : placementTarget === 'station' ? stationOptions?.data : benchOptions?.data;
+  const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const normalizedFilters = useMemo(() => Object.fromEntries(
     Object.entries(filters).map(([key, values]) => [key, values?.map((value) => String(value)) ?? null]),
   ), [filters]);
@@ -233,8 +220,8 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   }, []);
 
   // Equipment status history is separate from resource-audit history.
-  const [updatePlacement, { isLoading: updatingPlacement }] = useLabsEquipmentPlacementUpdateByEquipmentIdMutation();
-  const [clearPlacement, { isLoading: clearingPlacement }] = useLabsEquipmentPlacementDestroyByEquipmentIdMutation();
+  const [updatePlacement] = useLabsEquipmentPlacementUpdateByEquipmentIdMutation();
+  const [clearPlacement] = useLabsEquipmentPlacementDestroyByEquipmentIdMutation();
   const [handOverEquipment] = useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation();
   const [returnEquipment] = useLabsEquipmentActionsReturnCreateByEquipmentIdMutation();
   const { data: freshStatusRecord, refetch: refetchStatusRecord } = useGetEquipmentDetailQuery(
@@ -544,19 +531,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           key: 'change-placement',
           label: 'Change placement',
           icon: <SwapOutlined />,
-          onClick: () => {
-            setPlacementSearch('');
-            placementForm.resetFields();
-            setPlacementItem(record);
-            const placement = record.placement;
-            placementForm.setFieldsValue({
-              target: (placement?.target_type?.value ?? 'note') as 'note' | 'room' | 'station' | 'bench',
-              target_id: placement?.bench?.id ?? placement?.station?.id ?? placement?.room?.id,
-              location_note: placement?.location_note ?? '',
-              role: placement?.role ?? '',
-              position: placement?.position ?? undefined,
-            });
-          },
+          onClick: () => setPlacementItem(record),
         },
         {
           key: 'change-state',
@@ -566,7 +541,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       ],
     });
-  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, placementForm, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
+  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
 
   // Columns definition matching complete field parity with all equipment fields
   const columns = useMemo<ColumnsType<EquipmentItem>>(() => {
@@ -984,51 +959,13 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         }}
       />
 
-      <Modal title={`Placement: ${placementItem?.sku ?? ''}`} open={placementItem !== null} onCancel={() => setPlacementItem(null)}
-        onOk={() => placementForm.submit()} okText="Save placement" confirmLoading={updatingPlacement} destroyOnHidden
-        footer={(_, { OkBtn, CancelBtn }) => <><Button loading={clearingPlacement} disabled={!placementItem?.placement} onClick={async () => {
-          if (!placementItem) return;
-          try {
-            await clearPlacement({ equipmentId: placementItem.id }).unwrap();
-            await refetchList();
-            setPlacementItem(null);
-            notify.success('Placement cleared', { code: placementItem.sku || undefined });
-          } catch (error) {
-            notify.error('Unable to clear placement', {
-              description: getApiErrorMessage(error, 'Please try again.'),
-            });
-          }
-        }}>Clear placement</Button><CancelBtn /><OkBtn /></>}>
-        <Form form={placementForm} layout="vertical" onFinish={async (values) => {
-          if (!placementItem) return;
-          const { target, target_id, location_note, role, position } = values;
-          const targetId = target === 'room' || target === 'station' || target === 'bench' ? target_id : undefined;
-          const equipmentPlacementWrite: EquipmentPlacementWrite = {
-            ...(targetId !== undefined ? { [`${target}_id`]: targetId } : {}),
-            location_note: location_note?.trim(), role, position,
-          };
-          try {
-            await updatePlacement({ equipmentId: placementItem.id, equipmentPlacementWrite }).unwrap();
-            refetchList();
-            setPlacementItem(null);
-            notify.success('Placement updated', { code: placementItem.sku || undefined });
-          } catch (error) {
-            notify.error('Unable to update placement', {
-              description: getApiErrorMessage(error, 'Please try again.'),
-            });
-          }
-        }}>
-          <Form.Item name="target" label="Location type" rules={[{ required: true }]}>
-            <Select options={['room', 'station', 'bench', 'note'].map((target) => ({ value: target, label: target[0].toUpperCase() + target.slice(1) }))} onChange={() => { placementForm.setFieldValue('target_id', undefined); setPlacementSearch(''); }} />
-          </Form.Item>
-          {placementTarget !== 'note' && <Form.Item name="target_id" label={`${placementTarget ?? 'Location'} ID`} rules={[{ required: true, type: 'number', min: 1 }]}>
-            <Select showSearch filterOption={false} onSearch={setPlacementSearch} loading={loadingRooms || loadingStations || loadingBenches} options={placementOptions?.map(({ id, name, sku }) => ({ value: id, label: sku ? `${sku} — ${name}` : name })) ?? []} placeholder={`Search ${placementTarget ?? 'location'} by name or SKU`} />
-          </Form.Item>}
-          <Form.Item name="location_note" label="Location note" rules={placementTarget === 'note' ? [{ required: true }] : []}><Input /></Form.Item>
-          <Form.Item name="role" label="Role"><Input /></Form.Item>
-          <Form.Item name="position" label="Position"><InputNumber min={0} precision={0} style={{ width: '100%' }} /></Form.Item>
-        </Form>
-      </Modal>
+      <EquipmentPlacementModal
+        item={placementItem}
+        onClose={() => setPlacementItem(null)}
+        onChanged={() => {
+          void refetchList();
+        }}
+      />
 
       {/* EquipmentFormModal for Create / Edit with complete field parity */}
       <EquipmentFormModal

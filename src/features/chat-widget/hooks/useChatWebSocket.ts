@@ -6,13 +6,14 @@ import type {
   IncomingMessage,
   OutgoingMessage,
 } from "../types/chat";
+import { resolveChatbotWsUrl } from "@/shared/config/env";
 import {
   TAB_ID,
   setChatSessionId,
   clearAllChatStorage,
 } from "../utils/chatStorage";
 
-const WS_URL = `${String(import.meta.env.VITE_WS_URL_CHATBOT)}/booking`;
+const WS_URL = resolveChatbotWsUrl();
 const PING_INTERVAL = 30_000;
 
 interface Options {
@@ -96,6 +97,12 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
 
   // Connect (imperative — called from component click handlers)
   const connect = useCallback(() => {
+    if (!WS_URL) {
+      setStatus("error");
+      setError("The booking assistant is not configured for this environment.");
+      return;
+    }
+
     // Already open or mid-handshake → nothing to do
     const state = wsRef.current?.readyState;
     if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
@@ -106,7 +113,14 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
     setStatus("connecting");
     setError(null);
 
-    const ws = new WebSocket(WS_URL);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(WS_URL);
+    } catch {
+      setStatus("error");
+      setError("Unable to connect to the assistant. Invalid assistant endpoint.");
+      return;
+    }
     wsRef.current = ws;
 
     ws.onopen = () => {

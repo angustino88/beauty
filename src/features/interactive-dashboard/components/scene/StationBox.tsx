@@ -211,9 +211,15 @@ function StationBoxComponent({
 
       {isDeleteMode && (
         <Html position={[0, 1.8, 0]} center style={{ pointerEvents: "all" }}>
-          <div onClick={() => onDelete(station.id)} title={`Delete ${station.name}`} style={deleteBtnStyle}>
+          <button
+            type="button"
+            onClick={() => onDelete(station.id)}
+            title={`Delete ${station.name}`}
+            aria-label={`Delete ${station.name}`}
+            style={deleteBtnStyle}
+          >
             ✕
-          </div>
+          </button>
         </Html>
       )}
 

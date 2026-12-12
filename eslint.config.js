@@ -18,5 +18,30 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'antd-style',
+              message: 'Use CSS Modules with --lm-* design tokens instead of antd-style.',
+            },
+            {
+              name: 'axios',
+              message: 'Use RTK Query (baseApi / generatedApi) instead of axios.',
+            },
+            {
+              name: 'zustand',
+              message: 'Use Redux Toolkit / React state instead of adding a parallel store.',
+            },
+            {
+              name: 'redux-persist',
+              message: 'Do not use redux-persist; keep auth tokens in memory and UI preferences in targeted storage helpers.',
+            },
+          ],
+        },
+      ],
+    },
   },
 ])

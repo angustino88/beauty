@@ -1,6 +1,5 @@
 import { Layout, Tooltip } from 'antd';
-import { MoonOutlined, SunOutlined } from '@ant-design/icons';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, Moon, Sun } from 'lucide-react';
 import React, { Suspense, lazy, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { LogoBosch, LogoLabMango } from '@/components/svg';
@@ -71,7 +70,7 @@ const AppHeader = () => {
               aria-label={themeLabel}
               aria-pressed={isDark}
             >
-              {isDark ? <SunOutlined /> : <MoonOutlined />}
+              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
             </button>
           </Tooltip>
         </div>

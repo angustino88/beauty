@@ -1,0 +1,147 @@
+.customTableStyles:global(.ant-card) {
+  border-radius: 12px;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.customTableStyles :global(.toolbar) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.customTableStyles :global(.benchSearch) {
+  flex: 1 1 320px;
+}
+
+.customTableStyles :global(.toolbarActions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.customTableStyles :global(.ant-table-container) {
+  border: 1px solid var(--lm-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.customTableStyles :global(.ant-table-thead > tr > th) {
+  background: var(--lm-surface-subtle) !important;
+  border-bottom: 1px solid var(--lm-border) !important;
+  color: var(--lm-text-secondary) !important;
+  font-weight: 600 !important;
+  font-size: 13px;
+  padding: 10px 12px !important;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.customTableStyles :global(.ant-table-thead > tr > th .ant-table-column-sorters) {
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  align-items: center;
+}
+
+.customTableStyles :global(.ant-table-thead > tr > th .ant-table-filter-column) {
+  padding: 0 !important;
+  margin: 0 !important;
+  align-items: center;
+}
+
+.customTableStyles :global(.ant-table-thead .ant-table-filter-trigger) {
+  color: var(--lm-text-tertiary);
+}
+
+.customTableStyles :global(.ant-table-thead .ant-table-filter-trigger.active) {
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+}
+
+.customTableStyles :global(.ant-table-thead > tr > th .ant-table-column-title) {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.customTableStyles :global(.ant-table-tbody > tr > td) {
+  border-bottom: 1px solid var(--lm-border-subtle);
+  color: var(--lm-text);
+  padding: 10px 12px;
+}
+
+.customTableStyles :global(.ant-table-tbody > tr.ant-table-row) {
+  cursor: pointer;
+}
+
+.customTableStyles :global(.ant-table-tbody > tr:hover > td) {
+  background: var(--lm-surface-subtle) !important;
+  transition: background 120ms ease;
+}
+
+.customTableStyles :global(.ant-table-tbody > tr.ant-table-row-selected > td) {
+  background: var(--lm-primary-bg) !important;
+}
+
+.customTableStyles :global(.resourceTags) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.customTableStyles :global(.benchName) {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  color: var(--lm-primary-fg);
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.customTableStyles :global(.benchName:hover) {
+  color: var(--lm-primary-hover);
+}
+
+.customTableStyles :global(.benchName:focus-visible) {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 2px;
+}
+
+.customTableStyles :global(.benchGroup) {
+  display: block;
+  max-inline-size: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customTableStyles :global(.ant-table-pagination) {
+  margin-bottom: 0;
+}
+
+.customTableStyles :global(.ant-pagination-total-text) {
+  color: var(--lm-text-secondary);
+}
+
+@media (max-width: 575px) {
+  .customTableStyles:global(.ant-card) > :global(.ant-card-body) {
+    padding: 12px;
+  }
+
+  .customTableStyles :global(.ant-table-pagination) {
+    row-gap: 8px;
+  }
+}
+
+.favoriteActiveBtn:hover :global(.anticon) {
+  color: var(--lm-primary) !important;
+}
