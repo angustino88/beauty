@@ -1,7 +1,9 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 export default function AccessDenied() {
+  useDocumentTitle('Access denied');
   const navigate = useNavigate();
 
   return (
@@ -10,8 +12,8 @@ export default function AccessDenied() {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        height: '100vh',
-        width: '100vw',
+        minHeight: '60vh',
+        width: '100%',
       }}
     >
       <Result

@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import type { LabSessionLogEntry } from '../types';
 
 export interface ExcelColumn<T = unknown> {
@@ -7,6 +8,9 @@ export interface ExcelColumn<T = unknown> {
   width?: number;
   read?: (row: T) => string | number | null | undefined;
 }
+
+const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const FORMULA_TRIGGER_PATTERN = /^[\t\r ]*[=+\-@]/;
 
 const minutes = (value: number | null) => (value == null ? '' : value);
 const LabSessionLogColumnIndex: ExcelColumn<LabSessionLogEntry>[] = [
@@ -27,13 +31,33 @@ const LabSessionLogColumnIndex: ExcelColumn<LabSessionLogEntry>[] = [
   { title: 'Booking status', dataIndex: 'booking', read: (row) => row.booking?.status?.label ?? '' },
 ];
 
-function resolvePath(obj: unknown, path: string | string[]): string {
+/** Neutralizes spreadsheet formula injection (CWE-1236) in user-supplied cell text. */
+export function sanitizeSpreadsheetCell(value: string | number | null | undefined): string | number {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') return value;
+  const text = String(value);
+  return FORMULA_TRIGGER_PATTERN.test(text) ? `'${text}` : text;
+}
+
+export function resolveExportPath(obj: unknown, path: string | string[]): string {
   const keys = Array.isArray(path) ? path : [path];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const val = keys.reduce<any>((acc, k) => (acc != null ? acc[k] : null), obj);
-  if (val == null) return '';
-  if (typeof val === 'object') return val.username ?? val.displayname ?? JSON.stringify(val);
-  return String(val);
+  let current: unknown = obj;
+  for (const key of keys) {
+    if (current !== null && typeof current === 'object' && key in current) {
+      current = (current as Record<string, unknown>)[key];
+    } else {
+      current = null;
+      break;
+    }
+  }
+  if (current === null || current === undefined) return '';
+  if (typeof current === 'object') {
+    const record = current as Record<string, unknown>;
+    if (typeof record.username === 'string') return record.username;
+    if (typeof record.displayname === 'string') return record.displayname;
+    return JSON.stringify(current);
+  }
+  return String(current);
 }
 
 export async function exportRowsToExcel<T>(rows: T[], columns: ExcelColumn<T>[], fileName: string, sheetName = fileName): Promise<void> {
@@ -52,10 +76,9 @@ export async function exportRowsToExcel<T>(rows: T[], columns: ExcelColumn<T>[],
   for (const row of rows) {
     ws.addRow(columns.map((col) => {
       if (col.read) {
-        const value = col.read(row);
-        return value == null ? '' : String(value);
+        return sanitizeSpreadsheetCell(col.read(row));
       }
-      return resolvePath(row, col.dataIndex);
+      return sanitizeSpreadsheetCell(resolveExportPath(row, col.dataIndex));
     }));
   }
 
@@ -73,7 +96,7 @@ export async function exportRowsToExcel<T>(rows: T[], columns: ExcelColumn<T>[],
   });
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: 'application/octet-stream' });
+  const blob = new Blob([buffer], { type: XLSX_MIME_TYPE });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -88,11 +111,17 @@ export async function exportSessionLogExcel(rows: LabSessionLogEntry[], fileName
   await exportRowsToExcel(rows, LabSessionLogColumnIndex, fileName, 'Lab Session Log');
 }
 
-export function exportChartAsSVG(ref: React.RefObject<HTMLElement>, filename: string): void {
+export function exportChartAsSVG(ref: RefObject<HTMLElement>, filename: string): void {
   if (!ref.current) return;
-  const element = ref.current.querySelector('.recharts-responsive-container');
-  if (!element) return;
-  const chartUrl = new XMLSerializer().serializeToString(element);
+  const svgElement =
+    ref.current.querySelector<SVGSVGElement>('.recharts-responsive-container svg')
+    ?? ref.current.querySelector<SVGSVGElement>('svg');
+  if (!svgElement) return;
+  const clone = svgElement.cloneNode(true) as SVGSVGElement;
+  if (!clone.getAttribute('xmlns')) {
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  }
+  const chartUrl = new XMLSerializer().serializeToString(clone);
   const chartBlob = new Blob([chartUrl], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(chartBlob);
   const a = document.createElement('a');

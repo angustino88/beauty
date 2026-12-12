@@ -29,7 +29,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   <div className={styles.messageList} ref={listRef}>
     {status === 'connecting' && (
       <div className={styles.loadingContainer}>
-        <Spin tip="Connecting..." />
+        <Spin description="Connecting..." />
       </div>
     )}
 

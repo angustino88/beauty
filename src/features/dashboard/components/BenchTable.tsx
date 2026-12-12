@@ -10,7 +10,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";
-import { useBenchTableStyles } from "./BenchTable.styles";
+import styles from "./BenchTable.module.css";
 import { buildColumns } from "./BenchTable.columns";
 import { useDashboardRealtime } from "../hooks/useDashboardRealtime";
 import { useFilterDropdownGuard } from "../hooks/useFilterDropdownGuard";
@@ -47,7 +47,6 @@ export const BenchTable = memo(function BenchTable({
   sampleFilters,
   licenseFilters,
 }: BenchTableProps) {
-  const { styles } = useBenchTableStyles();
   const { lg, sm } = Grid.useBreakpoint();
   const navigate = useNavigate();
 
@@ -96,7 +95,7 @@ export const BenchTable = memo(function BenchTable({
         openModal,
         pinActions: Boolean(lg),
         navigate,
-        styles,
+        styles: { favoriteActiveBtn: styles.favoriteActiveBtn },
       }),
     [
       state,
@@ -108,7 +107,6 @@ export const BenchTable = memo(function BenchTable({
       openModal,
       lg,
       navigate,
-      styles,
     ],
   );
 

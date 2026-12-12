@@ -35,7 +35,9 @@ import { ChatWidget } from "@/features/chat-widget";
 import { useNotificationsWebSocket } from "@/features/notifications/hooks/useNotificationsWebSocket";
 import { useAppDispatch } from "@/app/store";
 import { NotificationBanner } from "@/features/notifications/components/NotificationBanner";
-import { FullscreenLoading } from "./FullscreenLoading";
+import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
+import { PageLoadingFallback } from "./PageLoadingFallback";
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { useLabsAnalyticsLabVisitsCreateMutation } from "@/shared/api/generated/api";
 import { baseApi } from "@/shared/lib/api";
 
@@ -80,6 +82,7 @@ export function AppLayout() {
     () => findNavigationPage(pathname, sections),
     [pathname, sections],
   );
+  useDocumentTitle(activeNav?.page.label);
   const activePath = activeNav?.page.path ?? null;
 
   if (activePath && recentState.lastPath !== activePath) {
@@ -246,6 +249,9 @@ export function AppLayout() {
         resizing ? styleCss.layoutResizing : ""
       }`}
     >
+      <a href="#main-content" className={styleCss.skipLink}>
+        Skip to main content
+      </a>
       <OfflineNotification />
       <div className="header__headliner" />
       <AppHeader />
@@ -264,7 +270,7 @@ export function AppLayout() {
         shortcutLabel={shortcutLabel}
         collapseShortcutLabel={collapseShortcutLabel}
       />
-      <Content className={styleCss.content}>
+      <Content id="main-content" tabIndex={-1} className={styleCss.content}>
         <NotificationBanner />
         <NavBreadcrumbBar
           active={activeNav}
@@ -272,11 +278,11 @@ export function AppLayout() {
           isPinned={activePath ? pinnedPaths.includes(activePath) : false}
           onTogglePin={handleTogglePin}
         />
-        <Suspense fallback={<FullscreenLoading />}>
-          {" "}
-          {/* ← fix blank screen */}
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary variant="inline" source="AppLayout" resetKey={pathname}>
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </Content>
       <MobileNavDock
         menuOpen={!collapsed}

@@ -1978,3 +1978,25 @@
     animation: none;
   }
 }
+
+.skipLink {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 2500;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--lm-primary);
+  color: var(--lm-on-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--lm-shadow-md);
+}
+
+.skipLink:focus {
+  top: 10px;
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 2px;
+}
+

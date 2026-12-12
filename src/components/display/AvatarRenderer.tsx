@@ -1,13 +1,14 @@
 import { Avatar, Tooltip } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import { useMemo } from 'react';
-import { baseApi } from '@/shared/lib/api';
-import type { UsersRetrieveApiResponse } from '@/shared/api/generated/api';
+import { useGetAvatarByUsernameQuery } from '@/shared/api/userAvatarApi';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 
 interface AvatarRendererProps {
   username: string;
   displayname?: string;
+  /** Optional avatar path already present in the parent payload (skips extra API lookup). */
+  avatarUrl?: string | null;
 }
 
 function getInitials(displayname?: string, username?: string): string {
@@ -29,33 +30,25 @@ function toneForUsername(username: string): (typeof AVATAR_TONES)[number] {
   return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
 }
 
-const avatarLookupApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    getAvatarByUsername: build.query<string | null, string>({
-      query: (username) => ({ url: '/api/users', params: { username } }),
-      transformResponse: (response: UsersRetrieveApiResponse, _meta, username) => {
-        const list = Array.isArray(response?.data) ? response.data : [];
-        const user = list.find((item) => item?.username === username);
-        return getAvatarUrl(user?.avatar_url ?? null, username);
-      },
-      keepUnusedDataFor: 300,
-    }),
-  }),
-  overrideExisting: false,
-});
-
-const { useGetAvatarByUsernameQuery } = avatarLookupApi;
-
-export function AvatarRenderer({ username, displayname }: AvatarRendererProps) {
+export function AvatarRenderer({ username, displayname, avatarUrl }: AvatarRendererProps) {
   const initials = useMemo(() => getInitials(displayname, username), [displayname, username]);
   const tone = useMemo(() => toneForUsername(username), [username]);
-  const { data: avatarSrc } = useGetAvatarByUsernameQuery(username, { skip: !username });
+  const providedSrc = useMemo(
+    () => (avatarUrl ? getAvatarUrl(avatarUrl, username) : null),
+    [avatarUrl, username],
+  );
+  const { data: fetchedSrc } = useGetAvatarByUsernameQuery(username, {
+    skip: !username || Boolean(providedSrc),
+    refetchOnFocus: false,
+    refetchOnMountOrArgChange: false,
+  });
+  const avatarSrc = providedSrc ?? fetchedSrc ?? undefined;
 
   return (
     <Tooltip title={displayname || username}>
       <Avatar
         size={32}
-        src={avatarSrc ?? undefined}
+        src={avatarSrc}
         style={{
           backgroundColor: avatarSrc ? 'var(--lm-surface-muted)' : `var(--lm-${tone}-bg)`,
           color: `var(--lm-${tone}-fg)`,

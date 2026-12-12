@@ -1,8 +1,12 @@
-import { Typography } from 'antd';
 import type { CSSProperties, ReactNode } from 'react';
+import styles from './PageHeader.module.css';
 
 interface PageHeaderProps {
   title: string;
+  /** Optional contextual eyebrow/breadcrumb line above the heading. */
+  breadcrumb?: ReactNode;
+  /** Optional leading icon rendered inside a tinted accent tile. */
+  icon?: ReactNode;
   /** One line under the title: what the page is for. */
   description?: ReactNode;
   controls?: ReactNode;
@@ -11,38 +15,46 @@ interface PageHeaderProps {
   wrapControls?: boolean;
 }
 
-export function PageHeader({ title, description, controls, style, sticky, wrapControls }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  breadcrumb,
+  icon,
+  description,
+  controls,
+  style,
+  sticky,
+  wrapControls,
+}: PageHeaderProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        flexWrap: wrapControls ? 'wrap' : undefined,
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
-        padding: '2px 0 10px',
-        ...(sticky
-          ? { position: 'sticky', top: 0, zIndex: 10, background: 'inherit' }
-          : {}),
-      }}
+    <header
+      className={[
+        styles.header,
+        wrapControls ? styles.wrapControls : '',
+        sticky ? styles.sticky : '',
+      ].filter(Boolean).join(' ')}
     >
-      <div style={{ flex: '0 1 auto', minWidth: 0 }}>
-        <Typography.Title
-          level={4}
-          style={{ margin: 0, fontWeight: 600, fontSize: 20, letterSpacing: '-0.015em', ...style?.title }}
-        >
-          {title}
-        </Typography.Title>
-        {description && (
-          <div style={{ marginTop: 2, color: 'var(--lm-text-tertiary)', fontSize: 13 }}>{description}</div>
-        )}
+      <div className={styles.copy}>
+        {breadcrumb && <div className={styles.breadcrumb}>{breadcrumb}</div>}
+        <div className={styles.titleRow}>
+          {icon && (
+            <span className={styles.iconTile} aria-hidden="true">
+              {icon}
+            </span>
+          )}
+          <h1 className={styles.title} style={style?.title}>
+            {title}
+          </h1>
+        </div>
+        {description && <p className={styles.description}>{description}</p>}
       </div>
       {controls && (
-        <div style={{ flex: wrapControls ? '1 1 min(480px, 100%)' : 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', ...style?.controls }}>
+        <div
+          className={`${styles.controls} ${wrapControls ? styles.controlsWrap : ''}`}
+          style={style?.controls}
+        >
           {controls}
         </div>
       )}
-    </div>
+    </header>
   );
 }
