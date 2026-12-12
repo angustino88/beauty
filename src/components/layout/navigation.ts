@@ -136,7 +136,7 @@ export function splitHighlightSegments(text: string, query: string): HighlightSe
   }
 
   const lower = text.toLowerCase();
-  const mask = new Array<boolean>(text.length).fill(false);
+  const mask = Array.from({ length: text.length }, () => false);
 
   for (const term of terms) {
     let start = 0;

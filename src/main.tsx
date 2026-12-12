@@ -7,8 +7,11 @@ import { store } from "./app/store";
 import { msalInstance } from "./features/auth/msalConfig";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { installClientTelemetry, reportClientError } from "@/shared/lib/telemetry";
+import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
 import App from "./App.tsx";
 import "./index.css";
+
+installWebVitalsTelemetry();
 
 try {
   const initialTheme = window.localStorage.getItem("labmango:theme") === "dark" ? "dark" : "light";

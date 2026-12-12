@@ -10,6 +10,7 @@ import { useLogoutMutation } from '../api';
 import { notificationActions } from '@/features/notifications/notificationSlice';
 import { clearShownAlerts } from '@/features/notifications/shownAlerts';
 import { clearSelectedBackend } from '@/shared/lib/backendTarget';
+import { publishCrossTabEvent } from '@/shared/lib/crossTabSync';
 import { baseApi } from '@/shared/lib/api';
 
 export interface LogoutResult {
@@ -45,6 +46,7 @@ export function useLogout(): LogoutResult {
     } catch {
       // Backend logout failure is non-fatal — proceed to clear client state
     }
+    publishCrossTabEvent({ type: 'logout' });
     handleClearRedux();
     try {
       await instance.logoutRedirect({ postLogoutRedirectUri: '/login' });

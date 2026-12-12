@@ -46,6 +46,7 @@ export function CameraRig({
 }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
   const goal = useRef<{ position: Vector3; target: Vector3; zoom: number } | null>(null);
   const firstFrame = useRef(true);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
@@ -72,6 +73,7 @@ export function CameraRig({
       const azimuth = tourStation.rotation + Math.PI / 6;
       const offset = new Vector3(Math.sin(azimuth), 0.42, Math.cos(azimuth)).normalize().multiplyScalar(distance);
       goal.current = { position: target.clone().add(offset), target, zoom: 30 };
+      invalidate();
       return;
     }
     const distance = focus
@@ -108,7 +110,8 @@ export function CameraRig({
       );
     }
     goal.current = { position: target.clone().add(direction), target, zoom: Math.min(zoom, 220) };
-  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, tourKey, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
+    invalidate();
+  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, tourKey, size.width, size.height, invalidate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const orbit = controls.current;
@@ -142,7 +145,11 @@ export function CameraRig({
       camera.position.distanceToSquared(next.position) < 1e-4 &&
       orbit.target.distanceToSquared(next.target) < 1e-4 &&
       (!(camera instanceof OrthographicCamera) || Math.abs(camera.zoom - next.zoom) < 0.05);
-    if (settled) goal.current = null;
+    if (settled) {
+      goal.current = null;
+    } else {
+      state.invalidate();
+    }
   });
 
   return (

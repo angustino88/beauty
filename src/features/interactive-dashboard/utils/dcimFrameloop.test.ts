@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveDcimFrameloop } from './dcimFrameloop.ts';
+
+test('resolveDcimFrameloop uses demand mode when static and always mode when animated layers are active', () => {
+  assert.equal(
+    resolveDcimFrameloop({
+      showAirflow: false,
+      showCables: false,
+      showVolumetric: false,
+      touring: false,
+      hasActiveFailures: false,
+    }),
+    'demand',
+  );
+
+  assert.equal(
+    resolveDcimFrameloop({
+      showAirflow: true,
+      showCables: false,
+      showVolumetric: false,
+      touring: false,
+      hasActiveFailures: false,
+    }),
+    'always',
+  );
+
+  assert.equal(
+    resolveDcimFrameloop({
+      showAirflow: false,
+      showCables: false,
+      showVolumetric: false,
+      touring: true,
+      hasActiveFailures: false,
+    }),
+    'always',
+  );
+});

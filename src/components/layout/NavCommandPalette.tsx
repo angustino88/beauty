@@ -10,10 +10,11 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { notify } from '@/shared/notifications';
+import { prefetchRoute } from '@/shared/routing/routePrefetch';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import styleCss from './layout.module.css';
 import {
@@ -118,7 +119,8 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  const trimmedQuery = query.trim();
+  const deferredQuery = useDeferredValue(query);
+  const trimmedQuery = deferredQuery.trim();
   const selectionKey = `${filter}:${trimmedQuery}`;
   const pinnedSet = useMemo(() => new Set(pinnedPaths), [pinnedPaths]);
 
@@ -481,7 +483,10 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
                       className={`${styleCss.paletteOption} ${
                         isHighlighted ? styleCss.paletteOptionActive : ''
                       }`}
-                      onMouseEnter={() => setSelection({ key: selectionKey, index: flatIndex })}
+                      onMouseEnter={() => {
+                        setSelection({ key: selectionKey, index: flatIndex });
+                        if (entry.path) prefetchRoute(entry.path);
+                      }}
                       onClick={entry.onSelect}
                     >
                       <span className={styleCss.paletteOptionIcon} aria-hidden="true">

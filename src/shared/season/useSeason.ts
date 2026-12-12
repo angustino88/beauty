@@ -57,19 +57,20 @@ export function useSeasonController(): SeasonController {
   const [animationsEnabled, setAnimationsEnabledState] = useState<boolean>(readStoredMotionEnabled);
   const [reducedMotion, setReducedMotion] = useState<boolean>(readPrefersReducedMotion);
 
+  const [mountDate] = useState<Date>(() => new Date());
   const querySeason = useMemo(() => readQuerySeason(), []);
   const envSeason = import.meta.env.VITE_SEASON as string | undefined;
 
-  const calendarSeason = useMemo(() => seasonForDate(new Date()), []);
+  const calendarSeason = useMemo(() => seasonForDate(mountDate), [mountDate]);
 
   const season = useMemo(
     () =>
-      resolveSeasonWithPriority(new Date(), {
+      resolveSeasonWithPriority(mountDate, {
         query: querySeason,
         stored: preference,
         env: envSeason,
       }),
-    [querySeason, preference, envSeason],
+    [mountDate, querySeason, preference, envSeason],
   );
 
   useEffect(() => {
