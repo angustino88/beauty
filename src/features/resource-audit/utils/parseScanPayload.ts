@@ -237,6 +237,118 @@ function escapeCsvCell(raw: string): string {
   return neutralized;
 }
 
+/**
+ * Ranked instant local catalog typeahead for manual search in the scanner omnibar.
+ * Prioritizes SKU / serial prefixes over substring matches in name or location.
+ */
+export function searchCatalogTypeahead(
+  catalog: readonly CatalogResource[],
+  rawQuery: string,
+  limit = 6,
+): CatalogResource[] {
+  const needle = sanitizeRawScan(rawQuery).toLowerCase();
+  if (needle.length < 2 || catalog.length === 0) return [];
+
+  const scored: Array<{ item: CatalogResource; rank: number }> = [];
+  for (const item of catalog) {
+    const sku = item.sku.trim().toLowerCase();
+    const serial = item.serialNumber.trim().toLowerCase();
+    const name = item.name.trim().toLowerCase();
+    const location = item.location.trim().toLowerCase();
+    const uid = item.uid.toLowerCase();
+
+    let rank = -1;
+    if (sku === needle || serial === needle || uid === needle) {
+      rank = 0;
+    } else if (sku.startsWith(needle) || serial.startsWith(needle)) {
+      rank = 1;
+    } else if (name.startsWith(needle)) {
+      rank = 2;
+    } else if (sku.includes(needle) || serial.includes(needle)) {
+      rank = 3;
+    } else if (name.includes(needle)) {
+      rank = 4;
+    } else if (location.includes(needle) || uid.startsWith(needle)) {
+      rank = 5;
+    }
+
+    if (rank >= 0) {
+      scored.push({ item, rank });
+    }
+  }
+
+  scored.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return (a.item.sku || a.item.name).localeCompare(b.item.sku || b.item.name);
+  });
+
+  return scored.slice(0, limit).map((entry) => entry.item);
+}
+
+/** Splits semicolon-delimited quick remarks into trimmed non-empty segments. */
+function splitRemarkSegments(text: string): string[] {
+  return text
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** Checks whether a quick-remark chip is already present in the remarks text. */
+export function hasRemarkChip(current: string, chip: string): boolean {
+  const target = chip.trim().toLowerCase();
+  if (!target) return false;
+  return splitRemarkSegments(current).some((segment) => segment.toLowerCase() === target);
+}
+
+/**
+ * Toggles a quick-remark chip inside a semicolon-delimited remarks string.
+ * Clicking an active chip removes only that segment; clicking an inactive chip appends it.
+ */
+export function toggleRemarkChip(current: string, chip: string, maxLength = 255): string {
+  const target = chip.trim();
+  if (!target) return current;
+  const targetLower = target.toLowerCase();
+  const segments = splitRemarkSegments(current);
+  const exists = segments.some((segment) => segment.toLowerCase() === targetLower);
+
+  if (exists) {
+    return segments
+      .filter((segment) => segment.toLowerCase() !== targetLower)
+      .join('; ');
+  }
+
+  const next = [...segments, target].join('; ');
+  return next.slice(0, maxLength);
+}
+
+/**
+ * Prevents single-key verdict shortcuts (1/2/3) from firing in the middle of a rapid
+ * USB HID barcode scanner keystroke burst.
+ */
+export function isShortcutBlockedByUsbBurst(
+  nowMs: number,
+  lastPrintableKeyMs: number,
+  maxGapMs = USB_SCANNER_MAX_GAP_MS,
+): boolean {
+  if (lastPrintableKeyMs <= 0) return false;
+  const delta = nowMs - lastPrintableKeyMs;
+  return delta >= 0 && delta <= maxGapMs;
+}
+
+/**
+ * Derives the live sync status of a session entry against the current IndexedDB outbox keys.
+ * Ensures entries recorded offline automatically reflect "synced" once flushed.
+ */
+export function resolveSessionSyncStatus(
+  entry: Pick<SessionAuditEntry, 'idempotencyKey' | 'syncStatus'>,
+  pendingKeys: ReadonlySet<string>,
+): SessionAuditEntry['syncStatus'] {
+  if (entry.syncStatus === 'queued' && !pendingKeys.has(entry.idempotencyKey)) {
+    return 'synced';
+  }
+  return entry.syncStatus;
+}
+
 /** Exports the current audit session entries to RFC 4180 CSV with CWE-1236 formula protection. */
 export function buildSessionAuditCsv(entries: readonly SessionAuditEntry[]): string {
   const header = [
@@ -267,3 +379,37 @@ export function buildSessionAuditCsv(entries: readonly SessionAuditEntry[]): str
   ]);
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
+
+export interface AuditLogCsvRow {
+  id: number;
+  auditedAt: string;
+  resourceType: string;
+  resourceName: string;
+  result: string;
+  auditor: string;
+  remarks: string;
+}
+
+/** Exports Audit Log rows to RFC 4180 CSV with CWE-1236 formula protection. */
+export function buildAuditLogCsv(entries: readonly AuditLogCsvRow[]): string {
+  const header = [
+    'Audit ID',
+    'Audited At',
+    'Resource Type',
+    'Resource Name',
+    'Result',
+    'Auditor',
+    'Remarks',
+  ];
+  const rows = entries.map((entry) => [
+    String(entry.id),
+    entry.auditedAt,
+    entry.resourceType,
+    entry.resourceName,
+    entry.result,
+    entry.auditor,
+    entry.remarks,
+  ]);
+  return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+}
+

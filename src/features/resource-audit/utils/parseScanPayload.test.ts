@@ -1,11 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildAuditLogCsv,
   buildSessionAuditCsv,
   feedUsbScannerKey,
+  hasRemarkChip,
+  isShortcutBlockedByUsbBurst,
   matchCatalogResources,
   parseScanPayload,
+  resolveSessionSyncStatus,
   sanitizeRawScan,
+  searchCatalogTypeahead,
+  toggleRemarkChip,
 } from './parseScanPayload.ts';
 import type { CatalogResource, SessionAuditEntry } from '../types.ts';
 
@@ -137,3 +143,61 @@ test('buildSessionAuditCsv neutralizes formula injection and escapes commas and 
   assert.ok(csv.includes('"\'=HYPERLINK(""http://evil"")"') || csv.includes("'=HYPERLINK"));
   assert.ok(csv.includes('"Scope, ""Pro"""'));
 });
+
+test('searchCatalogTypeahead ranks SKU prefixes above substring name/location matches', () => {
+  assert.deepEqual(searchCatalogTypeahead(SAMPLE_CATALOG, 'c'), []);
+  const skuPrefix = searchCatalogTypeahead(SAMPLE_CATALOG, 'CMP');
+  assert.equal(skuPrefix.length, 1);
+  assert.equal(skuPrefix[0].sku, 'CMP-0041');
+
+  const adas = searchCatalogTypeahead(SAMPLE_CATALOG, 'ADAS');
+  assert.equal(adas.length, 2);
+  assert.equal(adas[0].sku, 'BCH-ADAS-01');
+  assert.equal(adas[1].sku, 'CMP-0041');
+});
+
+test('toggleRemarkChip toggles semicolon-delimited chips on and off without corrupting notes', () => {
+  let text = toggleRemarkChip('', 'Verified in place');
+  assert.equal(text, 'Verified in place');
+  assert.equal(hasRemarkChip(text, 'verified in place'), true);
+
+  text = toggleRemarkChip(text, 'Needs calibration');
+  assert.equal(text, 'Verified in place; Needs calibration');
+
+  text = toggleRemarkChip(text, 'Verified in place');
+  assert.equal(text, 'Needs calibration');
+  assert.equal(hasRemarkChip(text, 'Verified in place'), false);
+});
+
+test('isShortcutBlockedByUsbBurst blocks rapid HID bursts and permits deliberate human presses', () => {
+  assert.equal(isShortcutBlockedByUsbBurst(1050, 0), false);
+  assert.equal(isShortcutBlockedByUsbBurst(1050, 1030), true);
+  assert.equal(isShortcutBlockedByUsbBurst(1300, 1000), false);
+});
+
+test('resolveSessionSyncStatus transitions queued entries to synced once flushed from outbox', () => {
+  const queuedEntry = { idempotencyKey: 'k-1', syncStatus: 'queued' as const };
+  assert.equal(resolveSessionSyncStatus(queuedEntry, new Set(['k-1'])), 'queued');
+  assert.equal(resolveSessionSyncStatus(queuedEntry, new Set()), 'synced');
+  assert.equal(
+    resolveSessionSyncStatus({ idempotencyKey: 'k-2', syncStatus: 'error' }, new Set()),
+    'error',
+  );
+});
+
+test('buildAuditLogCsv exports audit history rows with CWE-1236 formula protection', () => {
+  const csv = buildAuditLogCsv([
+    {
+      id: 42,
+      auditedAt: '2026-12-12T13:53:00Z',
+      resourceType: 'equipment',
+      resourceName: 'Keysight Scope',
+      result: 'FAIL',
+      auditor: 'Alex Chen',
+      remarks: '=SUM(A1:A2)',
+    },
+  ]);
+  assert.ok(csv.startsWith('Audit ID,Audited At,Resource Type,Resource Name,Result,Auditor,Remarks'));
+  assert.ok(csv.includes("'=SUM(A1:A2)"));
+});
+

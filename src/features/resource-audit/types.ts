@@ -95,3 +95,26 @@ export const QUICK_AUDIT_REMARKS: ReadonlyArray<string> = [
   'Missing accessory or cable',
   'Needs calibration',
 ];
+
+export const QUICK_REMARKS_BY_RESULT: Record<AuditResult, ReadonlyArray<string>> = {
+  PASS: [
+    'Verified in place',
+    'Label readable & intact',
+    'Calibration current',
+    'Location confirmed',
+  ],
+  FAIL: [
+    'Label damaged or unreadable',
+    'Location mismatch',
+    'Physical damage noted',
+    'Missing accessory or cable',
+    'Needs calibration',
+  ],
+  NOT_ASSESSED: [
+    'In use during audit',
+    'Room or cabinet locked',
+    'Temporarily loaned out',
+    'Label unreachable',
+  ],
+};
+

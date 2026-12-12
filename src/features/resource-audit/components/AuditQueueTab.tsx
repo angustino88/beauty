@@ -1,13 +1,25 @@
-import { Button, Empty, Popconfirm, Space, Table, Tag, Typography } from 'antd';
+import { Button, Popconfirm, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CloudOff, Database, RefreshCw, RotateCcw, Trash2, UploadCloud } from 'lucide-react';
+import {
+  CheckCircle2,
+  CloudOff,
+  Database,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  UploadCloud,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import dayjs from 'dayjs';
 import { InlineAlert } from '@/shared/notifications';
 import {
   AUDIT_RESOURCE_TYPE_OPTIONS,
+  type AuditableResourceType,
   type CatalogStats,
   type PendingAuditRecord,
 } from '../types';
+import { AuditResourceBadge, AuditResultBadge } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
 
 interface AuditQueueTabProps {
@@ -25,10 +37,12 @@ interface AuditQueueTabProps {
   onClearCatalog: () => Promise<void>;
 }
 
-const RESULT_COLOR: Record<string, string> = {
-  PASS: 'success',
-  FAIL: 'error',
-  NOT_ASSESSED: 'warning',
+const TYPE_TONE_CLASS: Record<AuditableResourceType, string> = {
+  equipment: styles.resTypeEquipment,
+  bench: styles.resTypeBench,
+  station: styles.resTypeStation,
+  room: styles.resTypeRoom,
+  license: styles.resTypeLicense,
 };
 
 export function AuditQueueTab({
@@ -45,25 +59,36 @@ export function AuditQueueTab({
   onFullSync,
   onClearCatalog,
 }: AuditQueueTabProps) {
+  const hasQueuedItems = pendingQueue.length > 0;
+
   const queueColumns: ColumnsType<PendingAuditRecord> = [
     {
-      title: 'Captured At',
+      title: 'Captured',
       dataIndex: 'auditedAt',
       key: 'auditedAt',
-      width: 165,
-      render: (value: string) => dayjs(value).format('MMM D, HH:mm:ss'),
+      width: 102,
+      render: (value: string) => {
+        const dt = dayjs(value);
+        return (
+          <div className={styles.dateCell} title={dt.format('YYYY-MM-DD HH:mm:ss')}>
+            <span className={styles.dateCellPrimary}>{dt.format('MMM D')}</span>
+            <span className={styles.dateCellSub}>{dt.format('HH:mm:ss')}</span>
+          </div>
+        );
+      },
     },
     {
       title: 'Resource',
       key: 'resource',
+      width: 270,
       render: (_: unknown, row) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Space size={6}>
-            <Tag color="purple" style={{ marginInlineEnd: 0, textTransform: 'capitalize' }}>
-              {row.target.resourceType}
-            </Tag>
-            <span style={{ fontWeight: 600 }}>{row.target.name || row.target.sku}</span>
-          </Space>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+          <div className={styles.resourceCell}>
+            <AuditResourceBadge type={row.target.resourceType} compact />
+            <span className={styles.resourceCellName} title={row.target.name || row.target.sku}>
+              {row.target.name || row.target.sku}
+            </span>
+          </div>
           <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
             {row.target.sku || row.target.uid}
           </Typography.Text>
@@ -71,40 +96,45 @@ export function AuditQueueTab({
       ),
     },
     {
-      title: 'Result',
+      title: 'Verdict',
       dataIndex: 'result',
       key: 'result',
-      width: 130,
-      render: (result: string) => (
-        <Tag color={RESULT_COLOR[result] ?? 'default'} style={{ marginInlineEnd: 0 }}>
-          {result}
-        </Tag>
-      ),
+      width: 112,
+      render: (result: string) => <AuditResultBadge result={result} />,
     },
     {
       title: 'Remarks',
       dataIndex: 'remarks',
       key: 'remarks',
-      render: (remarks: string) => remarks || <Typography.Text type="secondary">—</Typography.Text>,
+      ellipsis: { showTitle: true },
+      render: (remarks: string) =>
+        remarks ? (
+          <span style={{ color: 'var(--lm-text-secondary)' }}>{remarks}</span>
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        ),
     },
     {
-      title: 'Status',
+      title: 'Sync Status',
       key: 'status',
       render: (_: unknown, row) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ fontSize: 12, color: 'var(--lm-text-secondary)' }}>
             {row.lastError || 'Queued for upload'}
           </span>
-          <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
-            Key: {row.idempotencyKey.slice(0, 14)}…
-          </Typography.Text>
+          <Tooltip title={`Idempotency-Key: ${row.idempotencyKey}`}>
+            <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
+              Ref {row.idempotencyKey.slice(0, 12)}…
+              {row.attempts > 0 ? ` · ${row.attempts} ${row.attempts === 1 ? 'retry' : 'retries'}` : ''}
+            </Typography.Text>
+          </Tooltip>
         </div>
       ),
     },
     {
       title: 'Actions',
       key: 'actions',
-      width: 130,
+      width: 114,
       align: 'right',
       render: (_: unknown, row) => (
         <Space size={4}>
@@ -118,12 +148,20 @@ export function AuditQueueTab({
           </Button>
           <Popconfirm
             title="Discard queued audit?"
-            description="This audit has not reached the server yet."
+            description="This audit has not been uploaded to the server yet."
             okText="Discard"
             okButtonProps={{ danger: true }}
             onConfirm={() => void onDiscardItem(row.idempotencyKey)}
           >
-            <Button size="small" type="text" danger icon={<Trash2 size={14} />} aria-label="Discard queued audit" />
+            <Tooltip title="Discard queued audit">
+              <Button
+                size="small"
+                type="text"
+                danger
+                icon={<Trash2 size={14} />}
+                aria-label="Discard queued audit"
+              />
+            </Tooltip>
           </Popconfirm>
         </Space>
       ),
@@ -131,21 +169,91 @@ export function AuditQueueTab({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className={styles.panel}>
-        <div className={styles.scanBarHeader}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-              Pending Offline Audit Queue ({pendingQueue.length})
+    <div className={styles.syncStack}>
+      {/* Top 3-Segment Readiness Summary */}
+      <div className={styles.readinessStrip} role="region" aria-label="Offline audit readiness">
+        <div className={styles.readinessCell}>
+          <span
+            className={`${styles.readinessIcon} ${
+              isOnline ? styles.readinessIconSuccess : styles.readinessIconWarning
+            }`}
+            aria-hidden="true"
+          >
+            {isOnline ? <Wifi size={17} /> : <WifiOff size={17} />}
+          </span>
+          <div className={styles.readinessCopy}>
+            <span className={styles.readinessLabel}>Connectivity</span>
+            <span className={styles.readinessValue}>{isOnline ? 'Online' : 'Offline Mode'}</span>
+            <span className={styles.readinessSub}>
+              {isOnline
+                ? 'Live lookups and immediate audit uploads active'
+                : 'Using local catalog and persistent device queue'}
+            </span>
+          </div>
+        </div>
+
+        <div className={styles.readinessCell}>
+          <span
+            className={`${styles.readinessIcon} ${
+              catalogStats.total > 0 ? styles.readinessIconInfo : styles.readinessIconWarning
+            }`}
+            aria-hidden="true"
+          >
+            <Database size={17} />
+          </span>
+          <div className={styles.readinessCopy}>
+            <span className={styles.readinessLabel}>Offline Catalog</span>
+            <span className={styles.readinessValue}>
+              {catalogStats.total.toLocaleString()} asset{catalogStats.total === 1 ? '' : 's'}
+            </span>
+            <span className={styles.readinessSub}>
+              {isSyncingCatalog
+                ? `Syncing page ${Math.max(1, syncPagesLoaded)}…`
+                : catalogStats.lastSyncAt
+                  ? `Synced ${dayjs(catalogStats.lastSyncAt).format('MMM D, YYYY HH:mm')}`
+                  : 'Download once before entering shielded labs'}
+            </span>
+          </div>
+        </div>
+
+        <div className={styles.readinessCell}>
+          <span
+            className={`${styles.readinessIcon} ${
+              hasQueuedItems ? styles.readinessIconWarning : styles.readinessIconSuccess
+            }`}
+            aria-hidden="true"
+          >
+            {hasQueuedItems ? <UploadCloud size={17} /> : <CheckCircle2 size={17} />}
+          </span>
+          <div className={styles.readinessCopy}>
+            <span className={styles.readinessLabel}>Outbox Queue</span>
+            <span className={styles.readinessValue}>
+              {hasQueuedItems ? `${pendingQueue.length} pending` : 'All synced'}
+            </span>
+            <span className={styles.readinessSub}>
+              {hasQueuedItems
+                ? 'Protected with per-scan duplicate-safe keys'
+                : 'No pending local audits awaiting upload'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Pending Offline Audit Queue */}
+      <div className={styles.syncPanel}>
+        <div className={styles.syncPanelHeader}>
+          <div className={styles.registerTitleGroup}>
+            <h3 className={styles.registerTitle}>
+              Pending Offline Queue ({pendingQueue.length})
             </h3>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              Every queued record carries a unique <code>Idempotency-Key</code> so retries never create duplicate server audits.
-            </Typography.Text>
+            <span className={styles.registerSubtitle}>
+              Offline audits persist in local browser storage and upload automatically without duplicates on reconnect.
+            </span>
           </div>
           <Button
-            type="primary"
+            type={hasQueuedItems ? 'primary' : 'default'}
             icon={<UploadCloud size={15} />}
-            disabled={!isOnline || pendingQueue.length === 0}
+            disabled={!isOnline || !hasQueuedItems}
             loading={isFlushingQueue}
             onClick={() => void onFlushQueue()}
           >
@@ -153,56 +261,64 @@ export function AuditQueueTab({
           </Button>
         </div>
 
-        {!isOnline && pendingQueue.length > 0 && (
-          <InlineAlert
-            variant="warning"
-            title="Offline — queue will auto-sync on reconnect"
-            description={`${pendingQueue.length} audit${pendingQueue.length === 1 ? '' : 's'} safely persisted in local browser storage.`}
-          />
-        )}
-
-        {pendingQueue.length === 0 ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="All recorded audits are synced with the server."
-          />
+        {!hasQueuedItems ? (
+          <div className={styles.syncPanelBody}>
+            <div className={styles.syncedEmptyState}>
+              <CheckCircle2 size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <strong style={{ fontSize: 13.5 }}>All audits are synced with Lab Mango</strong>
+                <span style={{ fontSize: 12, opacity: 0.9 }}>
+                  If your connection drops mid-audit, scans will queue here automatically.
+                </span>
+              </div>
+            </div>
+          </div>
         ) : (
-          <Table<PendingAuditRecord>
-            rowKey="idempotencyKey"
-            columns={queueColumns}
-            dataSource={pendingQueue}
-            size="small"
-            pagination={false}
-            scroll={{ x: 760 }}
-          />
+          <>
+            {!isOnline && (
+              <div style={{ padding: '12px 16px 0' }}>
+                <InlineAlert
+                  variant="warning"
+                  title="Offline — queued audits will upload automatically when reconnected"
+                  description={`${pendingQueue.length} audit${pendingQueue.length === 1 ? '' : 's'} safely stored on this device.`}
+                />
+              </div>
+            )}
+            <Table<PendingAuditRecord>
+              className={styles.auditTable}
+              rowKey="idempotencyKey"
+              columns={queueColumns}
+              dataSource={pendingQueue}
+              size="middle"
+              pagination={false}
+              scroll={{ x: 780 }}
+            />
+          </>
         )}
       </div>
 
-      <div className={styles.panel}>
-        <div className={styles.scanBarHeader}>
-          <div>
-            <Space size={8}>
-              <Database size={16} aria-hidden="true" />
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-                Offline Resource Catalog Cache
-              </h3>
-            </Space>
-            <div style={{ fontSize: 12, color: 'var(--lm-text-tertiary)', marginTop: 2 }}>
+      {/* Offline Resource Catalog Cache */}
+      <div className={styles.syncPanel}>
+        <div className={styles.syncPanelHeader}>
+          <div className={styles.registerTitleGroup}>
+            <h3 className={styles.registerTitle}>Local Catalog Index</h3>
+            <span className={styles.registerSubtitle}>
               {catalogStats.lastSyncAt
-                ? `Last synced ${dayjs(catalogStats.lastSyncAt).format('MMM D, YYYY HH:mm:ss')} · ${catalogStats.total.toLocaleString()} assets cached`
-                : 'Not yet synced locally. Sync once before walking into shielded or low-signal labs.'}
-            </div>
+                ? `Last updated ${dayjs(catalogStats.lastSyncAt).format('MMM D, YYYY HH:mm:ss')} · ${catalogStats.total.toLocaleString()} indexed assets`
+                : 'Not yet downloaded. Sync once for instant (<1ms) USB barcode lookups.'}
+            </span>
           </div>
+
           <Space wrap>
             <Button
-              type="primary"
+              type={!hasQueuedItems ? 'primary' : 'default'}
               icon={<RefreshCw size={14} />}
               disabled={!isOnline}
               loading={isSyncingCatalog}
               onClick={() => void onIncrementalSync()}
             >
               {isSyncingCatalog
-                ? `Syncing (page ${Math.max(1, syncPagesLoaded)})...`
+                ? `Syncing (page ${Math.max(1, syncPagesLoaded)})…`
                 : catalogStats.lastSyncAt
                   ? 'Incremental Sync'
                   : 'Download Catalog'}
@@ -226,15 +342,32 @@ export function AuditQueueTab({
           </Space>
         </div>
 
-        <div className={styles.catalogTypeGrid}>
-          {AUDIT_RESOURCE_TYPE_OPTIONS.map((item) => (
-            <div key={item.value} className={styles.kpiCard}>
-              <span className={styles.kpiLabel}>{item.label}</span>
-              <span className={styles.kpiValue}>
-                {(catalogStats.byType[item.value] ?? 0).toLocaleString()}
-              </span>
-            </div>
-          ))}
+        <div className={styles.syncPanelBody}>
+          <div className={styles.catalogTypeGrid}>
+            {AUDIT_RESOURCE_TYPE_OPTIONS.map((item) => {
+              const count = catalogStats.byType[item.value] ?? 0;
+              const share =
+                catalogStats.total > 0 ? Math.round((count / catalogStats.total) * 100) : 0;
+              return (
+                <div
+                  key={item.value}
+                  className={`${styles.catalogTypeCard} ${TYPE_TONE_CLASS[item.value]}`}
+                >
+                  <div className={styles.catalogTypeTop}>
+                    <AuditResourceBadge type={item.value} compact />
+                    <span className={styles.catalogTypePct}>{share}%</span>
+                  </div>
+                  <span className={styles.catalogTypeCount}>{count.toLocaleString()}</span>
+                  <div className={styles.catalogTypeBarTrack} aria-hidden="true">
+                    <div
+                      className={styles.catalogTypeBarFill}
+                      style={{ width: `${share}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
