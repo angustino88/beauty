@@ -24,6 +24,7 @@ import {
   type ResolvedNavigationItem,
 } from './navigationPrefs';
 import { navPageIcons, navSectionIcons } from './navIcons';
+import { prefetchRoute } from '@/shared/routing/routePrefetch';
 
 interface AppSideNavProps {
   collapsed: boolean;
@@ -181,6 +182,8 @@ const AppSideNav = ({
             to={page.path}
             aria-current={isSelected ? 'page' : undefined}
             className={`${styleCss.navLink} ${isSelected ? styleCss.navLinkActive : ''}`}
+            onMouseEnter={() => prefetchRoute(page.path)}
+            onFocus={() => prefetchRoute(page.path)}
             onClick={handleDestinationClick}
           >
             <span className={styleCss.navIcon} aria-hidden="true">
@@ -244,6 +247,8 @@ const AppSideNav = ({
                       tabIndex={isOpen ? 0 : -1}
                       aria-current={isSelected ? 'page' : undefined}
                       className={`${styleCss.navSubLink} ${isSelected ? styleCss.navSubLinkActive : ''}`}
+                      onMouseEnter={() => prefetchRoute(page.path)}
+                      onFocus={() => prefetchRoute(page.path)}
                       onClick={handleDestinationClick}
                     >
                       <span className={styleCss.navSubIcon} aria-hidden="true">
@@ -273,6 +278,8 @@ const AppSideNav = ({
             aria-label={page.label}
             aria-current={isSelected ? 'page' : undefined}
             className={`${styleCss.railLink} ${isSelected ? styleCss.railLinkActive : ''}`}
+            onMouseEnter={() => prefetchRoute(page.path)}
+            onFocus={() => prefetchRoute(page.path)}
             onClick={handleDestinationClick}
           >
             <span className={styleCss.navIcon} aria-hidden="true">
@@ -302,6 +309,8 @@ const AppSideNav = ({
                 role="menuitem"
                 aria-current={isSelected ? 'page' : undefined}
                 className={`${styleCss.flyoutLink} ${isSelected ? styleCss.flyoutLinkActive : ''}`}
+                onMouseEnter={() => prefetchRoute(page.path)}
+                onFocus={() => prefetchRoute(page.path)}
                 onClick={handleDestinationClick}
               >
                 <span className={styleCss.navIcon} aria-hidden="true">
@@ -439,6 +448,8 @@ const AppSideNav = ({
                             to={page.path}
                             aria-current={isSelected ? 'page' : undefined}
                             className={`${styleCss.navLink} ${isSelected ? styleCss.navLinkActive : ''}`}
+                            onMouseEnter={() => prefetchRoute(page.path)}
+                            onFocus={() => prefetchRoute(page.path)}
                             onClick={handleDestinationClick}
                           >
                             <span className={styleCss.navIcon} aria-hidden="true">

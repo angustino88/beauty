@@ -7,8 +7,11 @@ import { MsalProvider } from "@azure/msal-react";
 import { store, persistor } from "./app/store";
 import { msalInstance } from "./features/auth/msalConfig";
 import { FullscreenLoading } from "@/components/layout/FullscreenLoading";
+import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
 import App from "./App.tsx";
 import "./index.css";
+
+installWebVitalsTelemetry();
 
 try {
   const initialTheme = window.localStorage.getItem("labmango:theme") === "dark" ? "dark" : "light";

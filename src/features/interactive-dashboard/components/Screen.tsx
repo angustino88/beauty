@@ -65,10 +65,11 @@ import {
   TYPE_LABELS,
 } from "../utils/stationVisual";
 import "../dcim.css";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useNavigate } from "react-router-dom";
 import { confirmAction, notify } from "@/shared/notifications";
+import { resolveDcimFrameloop } from "../utils/dcimFrameloop";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
@@ -297,7 +298,7 @@ export function Screen() {
         return node?.kind.value === "crac" || node?.kind.value === "crah" ? "thermal" : "power";
       });
     },
-    [currentRoom?.id, topology?.nodes],
+    [currentRoom?.id, topology],
   );
   // An explicit Effects choice is kept; without one, effects start on and switch off if frames drop.
   const [qualityChoice, setQualityChoice] = useState<RenderQuality | null>(() => {
@@ -847,6 +848,13 @@ export function Screen() {
           )}
 
           <Canvas
+            frameloop={resolveDcimFrameloop({
+              showAirflow: showAirflow && !isEditMode,
+              showCables: showPowerCables && !isEditMode,
+              showVolumetric: showVolumetricThermal && !isEditMode,
+              touring,
+              hasActiveFailures: simulation.hasActiveFailures,
+            })}
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
             gl={{
@@ -1150,7 +1158,7 @@ export function Screen() {
           </button>
         )}
 
-        {sidebarOpen && !touring && (
+        <Activity mode={sidebarOpen && !touring ? "visible" : "hidden"}>
           <Sidebar
             roomId={currentRoom?.id}
             floor={floor}
@@ -1206,7 +1214,7 @@ export function Screen() {
               handleSave();
             }}
           />
-        )}
+        </Activity>
       </div>
     </div>
   );

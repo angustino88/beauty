@@ -1057,7 +1057,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           open={statusModalOpen}
           record={{
             ...statusItem,
-            ...(freshStatusRecord ?? {}),
+            ...freshStatusRecord,
           }}
           key={statusItem.id}
           capabilities={categoryDetail?.data.capabilities?.map((capability) => capability.value) ?? []}
