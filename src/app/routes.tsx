@@ -83,6 +83,11 @@ const TelemetryThresholdsPage = lazy(
   () => import("@/features/telemetry/pages/TelemetryThresholdsPage"),
 );
 
+// Resource Auditing (QR / USB barcode scanner & audit log)
+const ResourceAuditPage = lazy(
+  () => import("@/features/resource-audit/pages/ResourceAuditPage"),
+);
+
 // Finance & Procurement
 const RequisitionsPage = lazy(
   () => import("@/features/requisition/pages/RequisitionsPage"),
@@ -200,6 +205,16 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <TelemetryThresholdsPage />
+            </PermissionRoute>
+          }
+        />
+
+        {/* Inventory Audit (USB barcode & QR scanner + audit log) */}
+        <Route
+          path="/audit"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <ResourceAuditPage />
             </PermissionRoute>
           }
         />

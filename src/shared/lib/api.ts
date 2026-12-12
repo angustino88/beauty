@@ -178,6 +178,8 @@ export const baseApi = createApi({
     'Requisition',
     'Expense',
     'FinanceReport',
+    // Resource auditing
+    'ResourceAudit',
   ],
   endpoints: () => ({}),
 });
