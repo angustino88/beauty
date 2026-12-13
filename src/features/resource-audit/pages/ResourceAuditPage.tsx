@@ -1007,6 +1007,7 @@ export default function ResourceAuditPage() {
                           isOnline={isOnline}
                           isSubmitting={isRecording}
                           duplicateEntry={activeDuplicateEntry}
+                          activeScopeLocation={scopeLocation}
                           scopeMismatchLocation={scopeMismatchLocation}
                           initialResult={activeInitialResult}
                           initialRemarks={activeInitialRemarks}
@@ -1029,6 +1030,9 @@ export default function ResourceAuditPage() {
                               <div className={styles.rapidLastMeta}>
                                 <AuditResourceBadge type={lastRapidEntry.target.resourceType} compact />
                                 <span className={styles.mono}>{lastRapidEntry.target.sku}</span>
+                                {lastRapidEntry.target.location && (
+                                  <span>· {lastRapidEntry.target.location}</span>
+                                )}
                                 <span>· {dayjs(lastRapidEntry.auditedAt).format('HH:mm:ss')}</span>
                               </div>
                             </div>

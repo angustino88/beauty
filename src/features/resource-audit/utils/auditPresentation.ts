@@ -71,24 +71,29 @@ export interface ExpiryBadgeMeta {
 
 export function getLicenseExpiryMeta(
   expiresAt: string | null | undefined,
+  nowMs?: number,
 ): ExpiryBadgeMeta | null {
   if (!expiresAt) return null;
   const parsed = dayjs(expiresAt);
   if (!parsed.isValid()) return null;
-  const daysLeft = parsed.startOf('day').diff(dayjs().startOf('day'), 'day');
+  const refNow = nowMs != null ? dayjs(nowMs) : dayjs();
+  const daysLeft = parsed.startOf('day').diff(refNow.startOf('day'), 'day');
   const formatted = parsed.format('MMM D, YYYY');
   if (daysLeft < 0) {
     return {
       label: `Expired ${formatted}`,
       tone: 'danger',
-      detail: `Expired ${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} ago`,
+      detail: `License expired ${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} ago (${formatted})`,
     };
   }
   if (daysLeft <= 30) {
     return {
       label: daysLeft === 0 ? 'Expires today' : `Expires in ${daysLeft}d`,
       tone: 'warning',
-      detail: `Expires on ${formatted}`,
+      detail:
+        daysLeft === 0
+          ? `License expires today (${formatted})`
+          : `License expires in ${daysLeft}d (${formatted})`,
     };
   }
   return {

@@ -624,7 +624,7 @@
 .targetSection {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .targetIdentityRow {
@@ -705,36 +705,66 @@
   white-space: nowrap;
 }
 
-.loanBanner {
+/* Smart Attention Signals (exception-first — hidden when healthy) */
+
+.smartAlertList {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 7px 11px;
-  border-radius: 8px;
-  font-size: 12px;
-  background: var(--lm-reserved-bg);
-  border: 1px solid var(--lm-reserved-border);
-  color: var(--lm-reserved-fg);
+  flex-direction: column;
+  gap: 4px;
 }
 
-.loanBannerOverdue {
+.smartAlertRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.smartAlertText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .smartAlertText {
+    white-space: normal;
+  }
+}
+
+.smartAlertDanger {
   background: var(--lm-danger-bg);
   border-color: var(--lm-danger-border);
   color: var(--lm-danger-fg);
 }
 
-.loanBannerLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
+.smartAlertWarning {
+  background: var(--lm-warning-bg);
+  border-color: var(--lm-warning-border);
+  color: var(--lm-warning-fg);
+}
+
+.smartAlertReserved {
+  background: var(--lm-reserved-bg);
+  border-color: var(--lm-reserved-border);
+  color: var(--lm-reserved-fg);
+}
+
+.smartAlertInfo {
+  background: var(--lm-info-bg);
+  border-color: var(--lm-info-border);
+  color: var(--lm-info-fg);
 }
 
 .disclosureBar {
   border-top: 1px solid var(--lm-border-subtle);
-  padding-top: 10px;
+  padding-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -830,19 +860,157 @@
   color: var(--lm-text);
 }
 
-.factsStrip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 1px;
-  background: var(--lm-border-subtle);
+/* Smart Adaptive Info Surface */
+
+.smartInfoPanel {
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 9px;
+  border-radius: 10px;
+  background: var(--lm-surface-subtle);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-.factCell {
+.smartContextRows {
+  padding: 7px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.smartContextRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.smartContextMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.smartContextIcon {
+  color: var(--lm-text-tertiary);
+  flex-shrink: 0;
+}
+
+.locationBreadcrumb {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.breadcrumbNode {
+  color: var(--lm-text-secondary);
+  font-weight: 500;
+}
+
+.breadcrumbLeaf {
+  color: var(--lm-text);
+  font-weight: 600;
+}
+
+.breadcrumbSep {
+  color: var(--lm-text-tertiary);
+  flex-shrink: 0;
+}
+
+.smartMuted {
+  font-size: 12.5px;
+  color: var(--lm-text-tertiary);
+}
+
+.scopePillMatch,
+.scopePillWarn {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.scopePillMatch {
+  background: var(--lm-success-bg);
+  color: var(--lm-success-fg);
+  border: 1px solid var(--lm-success-border);
+}
+
+.scopePillWarn {
+  background: var(--lm-warning-bg);
+  color: var(--lm-warning-fg);
+  border: 1px solid var(--lm-warning-border);
+}
+
+.smartCustodyGroup {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.contextDot {
+  color: var(--lm-text-tertiary);
+}
+
+.smartDepartment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lm-text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Adaptive Type-Aware Highlights Strip */
+
+.smartSpecsStrip {
+  display: grid;
+  gap: 1px;
+  background: var(--lm-border-subtle);
+  border-top: 1px solid var(--lm-border-subtle);
+}
+
+.smartSpecsCols1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.smartSpecsCols2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.smartSpecsCols3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.smartSpecsCols4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .smartSpecsCols3,
+  .smartSpecsCols4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.smartSpecCell {
   background: var(--lm-surface-subtle);
-  padding: 8px 11px;
+  padding: 7px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -857,26 +1025,95 @@
   color: var(--lm-text-tertiary);
 }
 
-.factValue {
-  display: flex;
+.smartSpecValue {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 5px;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--lm-text);
   min-width: 0;
 }
 
-.factValueInline {
-  display: flex;
+.smartSpecCopyBtn {
+  display: inline-flex;
   align-items: center;
-  flex-wrap: nowrap;
   gap: 5px;
+  padding: 0;
+  border: none;
+  background: transparent;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--lm-text);
+  cursor: pointer;
   min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+
+.smartSpecCopyBtn:hover {
+  color: var(--lm-primary-fg);
+}
+
+.smartCopyIcon {
+  color: var(--lm-text-tertiary);
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: opacity 120ms ease;
+}
+
+.smartSpecCopyBtn:hover .smartCopyIcon {
+  opacity: 1;
+  color: var(--lm-primary-fg);
+}
+
+.smartCopyDone {
+  color: var(--lm-success-fg);
+  flex-shrink: 0;
+}
+
+.smartSpecDanger {
+  color: var(--lm-danger-fg);
+}
+
+.smartSpecWarning {
+  color: var(--lm-warning-fg);
+}
+
+.smartSpecSuccess {
+  color: var(--lm-success-fg);
+}
+
+.smartSpecInfo {
+  color: var(--lm-info-fg);
+}
+
+.smartMeterTrack {
+  width: 100%;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: var(--lm-surface-muted);
+  overflow: hidden;
+}
+
+.smartMeterFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+
+.smartMeterNormal {
+  background: var(--lm-primary);
+}
+
+.smartMeterWarning {
+  background: var(--lm-warning-solid);
+}
+
+.smartMeterDanger {
+  background: var(--lm-danger-solid);
 }
 
 .factValueText {
@@ -910,7 +1147,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 44px;
+  height: 41px;
   padding: 0 10px;
   border-radius: 9px;
   border: 1.5px solid var(--lm-border);
