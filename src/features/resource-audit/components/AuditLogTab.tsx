@@ -48,7 +48,7 @@ import {
   hasRemarkChip,
   toggleRemarkChip,
 } from '../utils/parseScanPayload';
-import { AuditResourceBadge, AuditResultBadge } from './AuditBadges';
+import { AuditResourceBadge, AuditResultBadge, AuditUserCell } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
 
 interface AuditLogTabProps {
@@ -181,12 +181,12 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     {
       title: 'Resource',
       key: 'resource',
-      width: 300,
+      width: 310,
       render: (_: unknown, row) => {
         const name = row.resource?.name || `#${row.resource?.id ?? ''}`;
         return (
-          <div className={styles.resourceCell}>
-            <AuditResourceBadge type={row.resource?.type} compact />
+          <div className={styles.resourceCellStack}>
+            <AuditResourceBadge type={row.resource?.type} compact fixedWidth />
             <span className={styles.resourceCellName} title={name}>
               {name}
             </span>
@@ -205,12 +205,8 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     {
       title: 'Auditor',
       key: 'auditor',
-      width: 136,
-      render: (_: unknown, row) => (
-        <span style={{ color: 'var(--lm-text-secondary)', fontWeight: 500 }}>
-          {userLabel(row.auditor) || '—'}
-        </span>
-      ),
+      width: 175,
+      render: (_: unknown, row) => <AuditUserCell user={row.auditor} size={24} />,
     },
     {
       title: 'Remarks',

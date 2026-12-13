@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input, Spin, Tooltip } from 'antd';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Image, Input, Spin, Tooltip } from 'antd';
 import {
+  AlertTriangle,
   CalendarClock,
   Check,
   CheckCircle2,
@@ -8,17 +9,19 @@ import {
   ChevronUp,
   Copy,
   HelpCircle,
+  Info,
   MapPin,
   Plus,
   Send,
+  UserCheck,
   X,
   XCircle,
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { InlineAlert } from '@/shared/notifications';
-import { userLabel } from '@/shared/utils/userRef';
 import { useGetResourceAuditsBySkuQuery, useGetResourceAuditsByUidQuery } from '../api';
+import { useAuditResourceDetails } from '../hooks/useAuditResourceDetails';
 import {
   AUDIT_RESULT_OPTIONS,
   QUICK_REMARKS_BY_RESULT,
@@ -29,7 +32,6 @@ import {
 import {
   formatAssetStateLabel,
   formatAuditResultLabel,
-  getLicenseExpiryMeta,
 } from '../utils/auditPresentation';
 import {
   hasRemarkChip,
@@ -40,6 +42,7 @@ import {
   AuditResourceBadge,
   AuditResourceIconTile,
   AuditResultBadge,
+  AuditUserCell,
 } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
 
@@ -70,10 +73,13 @@ export function AuditTargetCard({
   const [result, setResult] = useState<AuditResult>(initialResult);
   const [remarks, setRemarks] = useState(initialRemarks);
   const [copiedSku, setCopiedSku] = useState(false);
+  const [specsOpen, setSpecsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const lastPrintableKeyMsRef = useRef<number>(0);
   const copyTimerRef = useRef<number | null>(null);
+
+  const { details, isLoadingDetails } = useAuditResourceDetails(target, isOnline);
 
   const uidHistory = useGetResourceAuditsByUidQuery(
     { uid: target.uid ?? '', page: 1, pageSize: 5 },
@@ -114,7 +120,7 @@ export function AuditTargetCard({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
-      if (targetEl?.closest('.ant-modal, .ant-drawer')) return;
+      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
 
       const inTextInput =
         targetEl?.tagName === 'INPUT'
@@ -160,28 +166,38 @@ export function AuditTargetCard({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSubmitting, onClearTarget, onRecord, remarks, result]);
 
-  const statusLabel = formatAssetStateLabel(target.status);
-  const conditionLabel = formatAssetStateLabel(target.condition);
+  const statusLabel = formatAssetStateLabel(details.status);
+  const conditionLabel = formatAssetStateLabel(details.condition);
   const showConditionSeparately =
     Boolean(conditionLabel)
     && conditionLabel.toLowerCase() !== statusLabel.toLowerCase()
     && conditionLabel.toLowerCase() !== 'operational';
 
-  const expiryMeta = useMemo(
-    () => getLicenseExpiryMeta(target.expiresAt),
-    [target.expiresAt],
-  );
-
   const recommendedRemarks = QUICK_REMARKS_BY_RESULT[result];
   const latestAudit = recentAudits[0];
   const activeResultLabel = formatAuditResultLabel(result);
 
+  const hasExtraInfo =
+    details.extraSpecs.length > 0 || Boolean(details.notes) || Boolean(target.uid);
+
   return (
     <div className={styles.targetSection} data-testid="audit-target-card">
-      {/* Clean Identity Header */}
+      {/* Resource Identity Header (Photo Thumbnail / Type Icon + Name + Model Subtitle) */}
       <div className={styles.targetIdentityRow}>
         <div className={styles.targetIdentityMain}>
-          <AuditResourceIconTile type={target.resourceType} size={18} />
+          {details.imageUrl ? (
+            <div className={styles.targetThumbnailWrap}>
+              <Image
+                src={details.imageUrl}
+                alt={target.name || target.sku}
+                width={46}
+                height={46}
+              />
+            </div>
+          ) : (
+            <AuditResourceIconTile type={target.resourceType} size={19} />
+          )}
+
           <div className={styles.targetTitleBlock}>
             <div className={styles.targetBadges}>
               <AuditResourceBadge type={target.resourceType} compact />
@@ -193,8 +209,15 @@ export function AuditTargetCard({
                   </button>
                 </Tooltip>
               )}
+              {isLoadingDetails && <Spin size="small" />}
             </div>
+
             <h3 className={styles.targetName}>{target.name || target.sku}</h3>
+            {details.subtitle && (
+              <span className={styles.targetSubtitle} title={details.subtitle}>
+                {details.subtitle}
+              </span>
+            )}
           </div>
         </div>
 
@@ -209,11 +232,34 @@ export function AuditTargetCard({
         </Tooltip>
       </div>
 
+      {/* Active Loan Alert (when equipment is currently loaned out) */}
+      {details.activeLoan && (
+        <div
+          className={`${styles.loanBanner} ${details.activeLoan.isOverdue ? styles.loanBannerOverdue : ''}`}
+          role="status"
+        >
+          <span className={styles.loanBannerLeft}>
+            {details.activeLoan.isOverdue ? (
+              <AlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+            ) : (
+              <UserCheck size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+            )}
+            <span>
+              <strong>{details.activeLoan.isOverdue ? 'Loan overdue' : 'On loan'}:</strong>{' '}
+              {details.activeLoan.borrowerName}
+            </span>
+          </span>
+          {details.activeLoan.dueLabel && (
+            <span style={{ fontWeight: 600 }}>Due {details.activeLoan.dueLabel}</span>
+          )}
+        </div>
+      )}
+
       {scopeMismatchLocation && (
         <InlineAlert
           variant="warning"
           title={`Outside "${scopeMismatchLocation}" scope`}
-          description={`Expected location: ${target.location || 'Unassigned'}.`}
+          description={`Expected location: ${details.location || 'Unassigned'}.`}
         />
       )}
 
@@ -224,15 +270,15 @@ export function AuditTargetCard({
         />
       )}
 
-      {/* Compact Single-Row Facts */}
-      <div className={styles.factsStrip}>
+      {/* Structured Resource Information Grid */}
+      <div className={styles.factsStrip} data-testid="audit-resource-info">
         <div className={styles.factCell}>
           <span className={styles.factLabel}>Location</span>
-          <span className={styles.factValueInline} title={target.location || 'Unassigned'}>
-            {target.location ? (
+          <span className={styles.factValueInline} title={details.location || 'Unassigned'}>
+            {details.location ? (
               <>
                 <MapPin size={12} aria-hidden="true" style={{ color: 'var(--lm-text-tertiary)', flexShrink: 0 }} />
-                <span className={styles.factValueText}>{target.location}</span>
+                <span className={styles.factValueText}>{details.location}</span>
               </>
             ) : (
               <span style={{ color: 'var(--lm-text-tertiary)' }}>—</span>
@@ -240,12 +286,18 @@ export function AuditTargetCard({
           </span>
         </div>
 
-        {target.serialNumber && (
+        {(details.owner || details.department) && (
           <div className={styles.factCell}>
-            <span className={styles.factLabel}>Serial</span>
-            <span className={`${styles.factValueInline} ${styles.mono}`} title={target.serialNumber}>
-              <span className={styles.factValueText}>{target.serialNumber}</span>
-            </span>
+            <span className={styles.factLabel}>{details.owner ? 'Owner' : 'Department'}</span>
+            <div className={styles.factValueInline}>
+              {details.owner ? (
+                <AuditUserCell user={details.owner} size={20} />
+              ) : (
+                <span className={styles.factValueText} title={details.department}>
+                  {details.department}
+                </span>
+              )}
+            </div>
           </div>
         )}
 
@@ -255,7 +307,7 @@ export function AuditTargetCard({
             {statusLabel ? (
               <StatusBadge
                 fit
-                status={target.status}
+                status={details.status}
                 label={statusLabel}
                 className={styles.compactStatusBadge}
               />
@@ -265,27 +317,60 @@ export function AuditTargetCard({
             {showConditionSeparately && (
               <StatusBadge
                 fit
-                status={target.condition}
+                status={details.condition}
                 label={conditionLabel}
+                className={styles.compactStatusBadge}
+              />
+            )}
+            {details.calibrationBadge && (
+              <StatusBadge
+                fit
+                tone={details.calibrationBadge.tone}
+                label={details.calibrationBadge.label}
+                title={details.calibrationBadge.detail}
+                className={styles.compactStatusBadge}
+              />
+            )}
+            {details.expiryBadge && (
+              <StatusBadge
+                fit
+                tone={details.expiryBadge.tone}
+                label={details.expiryBadge.label}
+                title={details.expiryBadge.detail}
+                icon={<CalendarClock size={12} />}
                 className={styles.compactStatusBadge}
               />
             )}
           </div>
         </div>
 
-        {expiryMeta && (
+        {details.serialNumber && (
           <div className={styles.factCell}>
-            <span className={styles.factLabel}>Expiry</span>
-            <div className={styles.factValue}>
-              <StatusBadge
-                fit
-                tone={expiryMeta.tone}
-                label={expiryMeta.label}
-                title={expiryMeta.detail}
-                icon={<CalendarClock size={12} />}
-                className={styles.compactStatusBadge}
-              />
-            </div>
+            <span className={styles.factLabel}>Serial</span>
+            <span className={`${styles.factValueInline} ${styles.mono}`} title={details.serialNumber}>
+              <span className={styles.factValueText}>{details.serialNumber}</span>
+            </span>
+          </div>
+        )}
+
+        {details.owner && details.department && (
+          <div className={styles.factCell}>
+            <span className={styles.factLabel}>Department</span>
+            <span className={styles.factValueInline} title={details.department}>
+              <span className={styles.factValueText}>{details.department}</span>
+            </span>
+          </div>
+        )}
+
+        {details.primaryMetric && (
+          <div className={styles.factCell}>
+            <span className={styles.factLabel}>{details.primaryMetric.label}</span>
+            <span
+              className={`${styles.factValueInline} ${details.primaryMetric.mono ? styles.mono : ''}`}
+              title={details.primaryMetric.value}
+            >
+              <span className={styles.factValueText}>{details.primaryMetric.value}</span>
+            </span>
           </div>
         )}
       </div>
@@ -373,31 +458,76 @@ export function AuditTargetCard({
         </div>
       </div>
 
-      {/* Collapsible Prior Audits Disclosure */}
-      {isOnline && (historyQuery.isFetching || recentAudits.length > 0) && (
-        <div className={styles.historyToggleRow}>
-          <button
-            type="button"
-            className={styles.historyToggleBtn}
-            aria-expanded={historyOpen}
-            onClick={() => setHistoryOpen((prev) => !prev)}
-          >
-            <span>
-              {historyQuery.isFetching ? (
-                <Spin size="small" />
-              ) : latestAudit ? (
-                <>
-                  Last audit: <strong>{formatAuditResultLabel(latestAudit.result?.value, latestAudit.result?.label)}</strong>
-                  {' · '}
-                  {dayjs(latestAudit.audited_at).format('MMM D, YYYY')}
-                  {recentAudits.length > 1 ? ` (${recentAudits.length} total)` : ''}
-                </>
-              ) : null}
-            </span>
-            {!historyQuery.isFetching && (
-              historyOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />
+      {/* Collapsible Resource Specs & Prior Audits Bar */}
+      {(hasExtraInfo || (isOnline && (historyQuery.isFetching || recentAudits.length > 0))) && (
+        <div className={styles.disclosureBar}>
+          <div className={styles.disclosureActions}>
+            {isOnline && (historyQuery.isFetching || recentAudits.length > 0) ? (
+              <button
+                type="button"
+                className={styles.disclosureBtn}
+                aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen((prev) => !prev)}
+              >
+                {historyQuery.isFetching ? (
+                  <Spin size="small" />
+                ) : latestAudit ? (
+                  <>
+                    <span>
+                      Last audit: <strong>{formatAuditResultLabel(latestAudit.result?.value, latestAudit.result?.label)}</strong>
+                      {' · '}
+                      {dayjs(latestAudit.audited_at).format('MMM D, YYYY')}
+                    </span>
+                    {historyOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+                  </>
+                ) : null}
+              </button>
+            ) : (
+              <span />
             )}
-          </button>
+
+            {hasExtraInfo && (
+              <button
+                type="button"
+                className={styles.disclosureBtn}
+                aria-expanded={specsOpen}
+                onClick={() => setSpecsOpen((prev) => !prev)}
+              >
+                <Info size={13} aria-hidden="true" />
+                <span>More details</span>
+                {specsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+              </button>
+            )}
+          </div>
+
+          {specsOpen && hasExtraInfo && (
+            <div className={styles.extraSpecsBox}>
+              <div className={styles.extraSpecsGrid}>
+                {details.extraSpecs.map((spec) => (
+                  <div key={spec.label} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <span className={styles.factLabel}>{spec.label}</span>
+                    <span
+                      className={spec.mono ? styles.mono : undefined}
+                      style={{ fontSize: 12, color: 'var(--lm-text)' }}
+                    >
+                      {spec.value}
+                    </span>
+                  </div>
+                ))}
+                {target.uid && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <span className={styles.factLabel}>UID</span>
+                    <span className={styles.mono} style={{ fontSize: 11.5, color: 'var(--lm-text-secondary)' }}>
+                      {target.uid}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {details.notes && (
+                <div className={styles.extraNotes}>{details.notes}</div>
+              )}
+            </div>
+          )}
 
           {historyOpen && recentAudits.length > 0 && (
             <div className={styles.historyList}>
@@ -409,9 +539,7 @@ export function AuditTargetCard({
                       label={entry.result?.label}
                       compact
                     />
-                    <span className={styles.historyAuditor}>
-                      {userLabel(entry.auditor) || 'Auditor'}
-                    </span>
+                    <AuditUserCell user={entry.auditor} size={20} emptyLabel="Auditor" />
                     {entry.remarks && (
                       <span className={styles.historyRemark} title={entry.remarks}>
                         {entry.remarks}

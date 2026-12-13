@@ -148,9 +148,31 @@
 
 .resourceTypeBadgeCompact {
   min-height: 20px;
-  padding: 0 6px;
+  padding: 0 7px;
   font-size: 11px;
-  gap: 4px;
+  gap: 5px;
+}
+
+.resourceTypeBadgeFixed {
+  min-width: 92px;
+  justify-content: flex-start;
+}
+
+.userCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.userCellName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--lm-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .resTypeEquipment {
@@ -620,9 +642,9 @@
 }
 
 .targetIconTile {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -630,6 +652,32 @@
   color: var(--res-fg);
   background: var(--res-bg);
   border: 1px solid var(--res-border);
+}
+
+.targetThumbnailWrap {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface-subtle);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.targetThumbnailWrap :global(.ant-image) {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.targetThumbnailWrap :global(.ant-image-img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .targetTitleBlock {
@@ -647,6 +695,111 @@
   color: var(--lm-text);
   line-height: 1.25;
   word-break: break-word;
+}
+
+.targetSubtitle {
+  font-size: 12px;
+  color: var(--lm-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loanBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--lm-reserved-bg);
+  border: 1px solid var(--lm-reserved-border);
+  color: var(--lm-reserved-fg);
+}
+
+.loanBannerOverdue {
+  background: var(--lm-danger-bg);
+  border-color: var(--lm-danger-border);
+  color: var(--lm-danger-fg);
+}
+
+.loanBannerLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.disclosureBar {
+  border-top: 1px solid var(--lm-border-subtle);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.disclosureActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.disclosureBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--lm-text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.disclosureBtn:hover {
+  color: var(--lm-text);
+}
+
+.extraSpecsBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--lm-surface-subtle);
+  border: 1px solid var(--lm-border-subtle);
+}
+
+.extraSpecsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 12px;
+}
+
+.extraNotes {
+  font-size: 12px;
+  color: var(--lm-text-secondary);
+  line-height: 1.45;
+  padding-top: 6px;
+  border-top: 1px solid var(--lm-border-subtle);
+}
+
+.resourceCellStack {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.resourceCellTextCol {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
 }
 
 .targetBadges {

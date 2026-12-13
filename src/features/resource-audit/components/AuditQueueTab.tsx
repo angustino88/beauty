@@ -76,18 +76,18 @@ export function AuditQueueTab({
     {
       title: 'Resource',
       key: 'resource',
-      width: 270,
+      width: 290,
       render: (_: unknown, row) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-          <div className={styles.resourceCell}>
-            <AuditResourceBadge type={row.target.resourceType} compact />
+        <div className={styles.resourceCellStack}>
+          <AuditResourceBadge type={row.target.resourceType} compact fixedWidth />
+          <div className={styles.resourceCellTextCol}>
             <span className={styles.resourceCellName} title={row.target.name || row.target.sku}>
               {row.target.name || row.target.sku}
             </span>
+            <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
+              {row.target.sku || row.target.uid}
+            </Typography.Text>
           </div>
-          <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
-            {row.target.sku || row.target.uid}
-          </Typography.Text>
         </div>
       ),
     },

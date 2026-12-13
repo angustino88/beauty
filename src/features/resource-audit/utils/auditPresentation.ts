@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
-import type { StatusTone } from '@/shared/status/statusTone';
-import type { AuditableResourceType } from '../types';
+import type { StatusTone } from '../../../shared/status/statusTone.ts';
+import type { AuditableResourceType } from '../types.ts';
 
 export function normalizeAuditResourceType(
   raw?: string | null,
