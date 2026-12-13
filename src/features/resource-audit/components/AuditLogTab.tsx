@@ -59,7 +59,7 @@ const RESULT_SEGMENT_OPTIONS = [
   { label: 'All', value: 'ALL' },
   { label: 'Pass', value: 'PASS' },
   { label: 'Fail', value: 'FAIL' },
-  { label: 'Not assessed', value: 'NOT_ASSESSED' },
+  { label: 'N/A', value: 'NOT_ASSESSED' },
 ];
 
 export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
@@ -115,9 +115,9 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         },
       }).unwrap();
       setEditing(null);
-      notify.success('Audit record updated');
+      notify.success('Audit updated');
     } catch (error) {
-      notify.error('Could not update audit record', {
+      notify.error('Could not update audit', {
         description: getApiErrorMessage(error, 'Please try again.'),
       });
     }
@@ -126,9 +126,9 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
   const handleDelete = async (auditId: number) => {
     try {
       await deleteAudit(auditId).unwrap();
-      notify.success('Audit record deleted');
+      notify.success('Audit deleted');
     } catch (error) {
-      notify.error('Could not delete audit record', {
+      notify.error('Could not delete audit', {
         description: getApiErrorMessage(error, 'Please try again.'),
       });
     }
@@ -154,23 +154,20 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `labmango-audit-log-page-${page}-${dayjs().format('YYYY-MM-DD')}.csv`;
+    link.download = `labmango-audit-log-${dayjs().format('YYYY-MM-DD')}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    notify.success('Audit log CSV exported', {
-      key: 'audit-log-export',
-      description: `${rows.length} visible ${rows.length === 1 ? 'record' : 'records'} downloaded.`,
-    });
+    notify.success('CSV exported', { key: 'audit-log-export' });
   };
 
   const columns: ColumnsType<ResourceAuditItemRead> = [
     {
-      title: 'Audited At',
+      title: 'Date',
       dataIndex: 'audited_at',
       key: 'audited_at',
-      width: 126,
+      width: 124,
       render: (value: string) => {
         const dt = dayjs(value);
         return (
@@ -198,9 +195,9 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
       },
     },
     {
-      title: 'Verdict',
+      title: 'Result',
       key: 'result',
-      width: 124,
+      width: 142,
       render: (_: unknown, row) => (
         <AuditResultBadge result={row.result?.value} label={row.result?.label} />
       ),
@@ -228,14 +225,14 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         ),
     },
     {
-      title: 'Actions',
+      title: '',
       key: 'actions',
-      width: 108,
+      width: 104,
       align: 'right',
       render: (_: unknown, row) => (
         <Space size={2}>
           {onInspectResource && row.resource?.name && (
-            <Tooltip title="Open in Scanner to re-audit">
+            <Tooltip title="Re-audit in Scanner">
               <Button
                 size="small"
                 type="text"
@@ -245,7 +242,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
               />
             </Tooltip>
           )}
-          <Tooltip title="Edit audit record">
+          <Tooltip title="Edit">
             <Button
               size="small"
               type="text"
@@ -256,12 +253,11 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
           </Tooltip>
           <Popconfirm
             title="Delete audit record?"
-            description="This permanently removes the recorded audit entry."
             okText="Delete"
             okButtonProps={{ danger: true, loading: deleting }}
             onConfirm={() => void handleDelete(row.id)}
           >
-            <Tooltip title="Delete audit record">
+            <Tooltip title="Delete">
               <Button
                 size="small"
                 type="text"
@@ -280,37 +276,13 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
 
   return (
     <div className={styles.registerPanel}>
-      <div className={styles.registerHeader}>
-        <div className={styles.registerTitleGroup}>
-          <h3 className={styles.registerTitle}>Audit History</h3>
-          <span className={styles.registerSubtitle} role="status">
-            {isError
-              ? 'Unable to load records'
-              : isFetching
-                ? 'Refreshing audit records…'
-                : `${total.toLocaleString()} audit record${total === 1 ? '' : 's'}${hasActiveFilters ? ' matching filters' : ''}`}
-          </span>
-        </div>
-
-        <Segmented
-          size="small"
-          aria-label="Filter audit log by verdict"
-          value={resultFilter}
-          options={RESULT_SEGMENT_OPTIONS}
-          onChange={(val) => {
-            setResultFilter(String(val));
-            setPage(1);
-          }}
-        />
-      </div>
-
       <div className={styles.registerToolbar}>
         <div className={styles.toolbarFilters}>
           <Input
             allowClear
-            style={{ flex: '1 1 240px', maxWidth: 340 }}
+            style={{ flex: '1 1 220px', maxWidth: 300 }}
             prefix={<Search size={14} aria-hidden="true" style={{ color: 'var(--lm-text-tertiary)' }} />}
-            placeholder="Search remarks, auditor, or resource…"
+            placeholder="Search resource, auditor, note…"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -319,8 +291,8 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
           />
           <Select
             allowClear
-            style={{ width: 155 }}
-            placeholder="All asset types"
+            style={{ width: 140 }}
+            placeholder="All types"
             value={resourceType}
             onChange={(value) => {
               setResourceType(value);
@@ -328,40 +300,49 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
             }}
             options={AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           />
+          <Segmented
+            size="small"
+            aria-label="Filter by result"
+            value={resultFilter}
+            options={RESULT_SEGMENT_OPTIONS}
+            onChange={(val) => {
+              setResultFilter(String(val));
+              setPage(1);
+            }}
+          />
           {hasActiveFilters && (
-            <Button
-              size="middle"
-              type="text"
-              icon={<RotateCcw size={13} />}
-              onClick={clearFilters}
-            >
+            <Button size="small" type="text" icon={<RotateCcw size={13} />} onClick={clearFilters}>
               Reset
             </Button>
           )}
         </div>
 
         <div className={styles.toolbarActions}>
-          <Tooltip title="Export current page to CSV">
+          <Tooltip title="Export CSV">
             <Button
               icon={<Download size={14} />}
               disabled={rows.length === 0}
               onClick={handleExportCsv}
             >
-              Export CSV
+              CSV
             </Button>
           </Tooltip>
-          <Button icon={<RefreshCw size={14} />} loading={isFetching} onClick={() => void refetch()}>
-            Refresh
-          </Button>
+          <Tooltip title="Refresh">
+            <Button
+              icon={<RefreshCw size={14} />}
+              loading={isFetching}
+              aria-label="Refresh audit log"
+              onClick={() => void refetch()}
+            />
+          </Tooltip>
         </div>
       </div>
 
       {isError && (
-        <div style={{ padding: '12px 16px 0' }}>
+        <div style={{ padding: '12px 14px 0' }}>
           <InlineAlert
             variant="error"
             title="Unable to load audit log"
-            description="Check your connection or permissions and try again."
             onRetry={() => void refetch()}
           />
         </div>
@@ -374,13 +355,13 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         dataSource={rows}
         loading={isFetching}
         size="middle"
-        scroll={{ x: 840 }}
+        scroll={{ x: 820 }}
         pagination={{
           current: page,
           pageSize,
           total,
           showSizeChanger: true,
-          showTotal: (count) => `${count.toLocaleString()} audit record${count === 1 ? '' : 's'}`,
+          showTotal: (count) => `${count.toLocaleString()} records`,
           onChange: (nextPage, nextSize) => {
             setPage(nextPage);
             setPageSize(nextSize);
@@ -393,13 +374,13 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         open={editing !== null}
         onCancel={() => setEditing(null)}
         onOk={() => void handleSaveEdit()}
-        okText="Save changes"
+        okText="Save"
         confirmLoading={saving}
         destroyOnHidden
-        width={520}
+        width={500}
       >
         {editing && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className={styles.editModalAssetBanner}>
               <div className={styles.resourceCell}>
                 <AuditResourceBadge type={editing.resource?.type} compact />
@@ -413,8 +394,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
             </div>
 
             <div className={styles.verdictBlock}>
-              <span className={styles.sectionEyebrow}>Audit Verdict</span>
-              <div className={styles.resultPicker} role="radiogroup" aria-label="Edit audit verdict">
+              <div className={styles.resultPicker} role="radiogroup" aria-label="Edit verdict">
                 {AUDIT_RESULT_OPTIONS.map((option) => {
                   const selected = editResult === option.value;
                   const activeClass =
@@ -464,11 +444,10 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
               <Input.TextArea
                 value={editRemarks}
                 onChange={(event) => setEditRemarks(event.target.value)}
-                placeholder="Optional audit remarks (max 255 characters)…"
+                placeholder="Optional note…"
                 maxLength={255}
-                showCount
                 autoSize={{ minRows: 2, maxRows: 4 }}
-                aria-label="Edit audit remarks"
+                aria-label="Edit remarks"
               />
             </div>
           </div>
