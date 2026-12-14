@@ -20,7 +20,7 @@ import { useRoomLocationOptions } from "../hooks/useRoomLocationOptions";
 import { useRoomTable } from "../hooks/useRoomTable";
 import { useRoomForm } from "../hooks/useRoomForm";
 import { buildRoomColumns, buildRoomFormFields, toRoomFormValues } from "../columns/roomColumns";
-import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
 import { normalizeStatusKey } from "@/shared/status/statusTone";
 
@@ -43,7 +43,6 @@ const toRoomUpdatePayload = (values: Record<string, unknown>): IRoomPayload & Re
 
 export default function RoomPage() {
   const canManageLabOperations = usePermission("lab_operations.manage");
-  const canIn = useCanIn();
 
   const table = useRoomTable();
   const form = useRoomForm();
@@ -75,7 +74,6 @@ export default function RoomPage() {
 
   const actionsRenderer = createActionsRenderer<IRoom>({
     canManageLabOperations,
-    canChange: (record) => canIn('lab_operations.manage', record.department?.id ?? null),
     deleting: form.deleting || form.forceDeleting,
     onEdit: (id) => setEditingRoom(table.rows.find((room) => room.id === id) ?? null),
     onDelete: (_id, record) => setDeleteModal({ item: record, mode: 'standard' }),

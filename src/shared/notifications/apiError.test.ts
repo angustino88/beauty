@@ -314,9 +314,4 @@ test('unwraps Error.cause and suppresses internal snake_case error codes', () =>
   );
 });
 
-test('a department scope refusal shows the server message', () => {
-  const message = 'You can change only records of the departments you are assigned to.';
-  const error = { status: 403, data: { error: { code: 'department_scope', message, details: [] } } };
-  assert.equal(getApiErrorMessage(error), message);
-  assert.equal(normalizeApiError(error).isPermissionError, true);
-});
+

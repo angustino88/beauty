@@ -222,8 +222,6 @@ export function renderLicenseName(licenses: Array<{ id: number; name?: string | 
 /** Standard actions column renderer */
 export function createActionsRenderer<TRecord extends { id: number }>(options: {
   canManageLabOperations: boolean;
-  /** Whether the user may change this record (department scope); hides Edit and Delete when false. */
-  canChange?: (record: TRecord) => boolean;
   deleting: boolean;
   onEdit: (id: number) => void;
   onDelete: (id: number, record: TRecord) => void;
@@ -255,11 +253,9 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
       });
     }
     menuItems.push(...(options.extraMenuItems?.(record) ?? []));
-    const canChange = options.canChange?.(record) ?? true;
 
     return (
       <Space size={4} onClick={(event) => event.stopPropagation()}>
-        {canChange && (
         <Tooltip title={`Edit ${label}`}>
           <Button
             aria-label={`Edit ${label}`}
@@ -271,8 +267,7 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
             }}
           />
         </Tooltip>
-        )}
-        {options.canManageLabOperations && canChange && (
+        {options.canManageLabOperations && (
           <Tooltip title={`Delete ${label}`}>
             <Button
               aria-label={`Delete ${label}`}

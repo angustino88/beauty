@@ -24,14 +24,13 @@ import { useStationTable } from "../hooks/useStationTable";
 import { useStationForm } from "../hooks/useStationForm";
 import { buildStationColumns } from "../columns/stationColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
-import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { buildRoomSlotOptions, getRoomSlotsHint } from "../../shared/slotOptions";
 import { NO_AUTO_REFRESH_QUERY_OPTIONS, toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
 import { normalizeStatusKey } from "@/shared/status/statusTone";
 
 export default function StationPage() {
   const canManageLabOperations = usePermission("lab_operations.manage");
-  const canIn = useCanIn();
 
   const table = useStationTable();
   const form = useStationForm();
@@ -141,7 +140,6 @@ export default function StationPage() {
 
   const actionsRenderer = createActionsRenderer<IStation>({
     canManageLabOperations,
-    canChange: (record) => canIn('lab_operations.manage', record.department?.id ?? null),
     onEdit: (id) => setEditingStation(table.rows.find((station) => station.id === id) ?? null),
     deleting: form.deleting || form.forceDeleting,
     onDelete: (_id, record) => setDeleteModal({ item: record, mode: 'standard' }),

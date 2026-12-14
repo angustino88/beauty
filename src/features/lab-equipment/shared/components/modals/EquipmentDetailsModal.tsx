@@ -34,7 +34,7 @@ import { useGetEquipmentDetailQuery } from '../../../api/equipmentApi';
 import presentation from './EquipmentDetailsModal.module.css';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTelemetryPanel';
-import { useCanIn } from '@/features/auth/hooks/useCan';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import SystemInfoPanel from '../telemetry/SystemInfoPanel';
 import { formatStorageGb, normalizeDiskUsageEntry } from '../../utils/telemetryFormatting';
 
@@ -376,16 +376,6 @@ const renderInformation = (value: string) => {
   );
 };
 
-/** The record's owning department id: `department` as a reference or an id, else `department_id`. */
-function departmentIdOf(record: Record<string, unknown> | null | undefined): number | null {
-  const department = record?.department ?? record?.department_id;
-  if (typeof department === 'number') return department;
-  if (department && typeof department === 'object' && typeof (department as { id?: unknown }).id === 'number') {
-    return (department as { id: number }).id;
-  }
-  return null;
-}
-
 export default function EquipmentDetailsModal({
   open,
   equipmentType,
@@ -403,9 +393,7 @@ export default function EquipmentDetailsModal({
   const getPopupContainer = useCallback((trigger?: HTMLElement) => (
     overlayHost.current ?? trigger?.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body
   ), []);
-  // Department scope: a coordinator changes only records of their departments (the server still decides).
-  const canIn = useCanIn();
-  const canManageLabOperations = canIn('lab_operations.manage', departmentIdOf(selectedRecord));
+  const canManageLabOperations = usePermission('lab_operations.manage');
 
   const isEquipment = ['computing', 'display', 'debugging', 'networking', 'power', 'accessory', 'sample', 'furniture', 'instrument', 'laboratory', 'mechanical', 'other'].includes(equipmentType);
   const selectedId = Number(selectedRecord?.id);
@@ -574,7 +562,7 @@ export default function EquipmentDetailsModal({
           {canManageLabOperations && normalizedSpaceType && (
             <UiButton variant="outline" size="sm" onClick={() => setLifecycleModalOpen(true)}><Settings2 />Change lifecycle</UiButton>
           )}
-          {onEdit && canManageLabOperations && (
+          {onEdit && (
             <UiButton size="sm" onClick={onEdit}><Pencil />Edit {displayType}</UiButton>
           )}
           </div>

@@ -106,8 +106,6 @@ export interface BenchBookingItem {
     id: number;
     name: string;
   } | null;
-  /** Department of the booked bench; approval and coordinators' changes follow it. Null when it has none. */
-  department?: { id: number; name: string } | null;
   computer: {
     id?: number;
     computer_name?: string | null;

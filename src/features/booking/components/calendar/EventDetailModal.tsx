@@ -11,12 +11,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';
 import { formatBenchLabel } from '../../utils/benchChoiceOption';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
-import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { BenchBookingEdit } from '../BenchBookingEdit';
 import { FollowBookingButton } from '../../slot-alerts/FollowBookingButton';
 import type { BenchBookingItem } from '../../types';
 import { actualEnd } from '../../utils/bookingTimes';
-import { canChangeBooking } from '../../utils/bookingAccess';
 
 interface EventDetailModalProps {
   eventId?: string | number;
@@ -35,7 +34,6 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
 }) => {
   const { id: myUserId } = useAuthState();
   const canManageAny = usePermission('bench_booking.manage_any');
-  const canIn = useCanIn();
   const [fetchBooking, { data: fetchedBooking, isFetching }] = useLazyGetBenchBookingByIdQuery();
   const booking = listedBooking ?? fetchedBooking;
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
@@ -52,11 +50,6 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
       ((myUserId != null && booking.creator?.id === myUserId) ||
         canManageAny),
     [booking, myUserId, canManageAny],
-  );
-  // Editing follows department scope; the code above stays visible to whoever the server sends it to.
-  const canEdit = useMemo(
-    () => !!booking && canChangeBooking(booking, myUserId, canIn),
-    [booking, myUserId, canIn],
   );
 
   const formatBookingDuration = () => {
@@ -103,7 +96,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               <Typography.Text strong style={{ fontSize: '14px', color: 'var(--lm-text)', margin: 0 }}>
                 {projectName}{reason ? ` - ${reason}` : ''}
               </Typography.Text>
-              {canEdit &&
+              {hasPermission &&
                 !['completed', 'expired', 'cancelled', 'done'].includes(booking.status || '') && (
                 <Tooltip title="Edit booking">
                   <Button

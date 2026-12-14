@@ -73,7 +73,7 @@ import {
 import { userLabel } from '@/shared/utils/userRef';
 import { AgentHealthCell, ComputingAgentDialog, liveAgentsByEquipment, useGetComputingAgentsQuery, type AgentComputer } from '../agents';
 import MonitoredDevicesPopover from './MonitoredDevicesPopover';
-import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 
 export interface UnifiedEquipmentPageProps {
@@ -87,7 +87,6 @@ const toSelectOptions = (items?: Array<{ id: number; name: string }>) =>
 /** Shared equipment category controller; default export is the route entry point. */
 export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ config }) => {
   const canManageLabOperations = usePermission('lab_operations.manage');
-  const canIn = useCanIn();
 
   // Table state: pagination, search, column filters
   const [page, setPage] = useState(1);
@@ -512,7 +511,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const actionsRenderer = useMemo(() => {
     return createActionsRenderer<EquipmentItem>({
       canManageLabOperations,
-      canChange: (record) => canIn('lab_operations.manage', record.department?.id ?? null),
       deleting: isDeleting || isForceDeleting,
       onEdit: handleOpenEdit,
       onDelete: handleOpenDeleteModal,
@@ -543,7 +541,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       ],
     });
-  }, [canManageLabOperations, canIn, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
+  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
 
   // Columns definition matching complete field parity with all equipment fields
   const columns = useMemo<ColumnsType<EquipmentItem>>(() => {

@@ -49,13 +49,6 @@ function normalizeListResponse<T>(res: unknown): { total_count: number; data: T[
   return { total_count: total, data: list };
 }
 
-function mapDepartment(raw: unknown): BenchBookingItem['department'] {
-  if (!raw || typeof raw !== 'object') return null;
-  const { id, name } = raw as { id?: unknown; name?: unknown };
-  if (typeof id !== 'number') return null;
-  return { id, name: typeof name === 'string' ? name : '' };
-}
-
 export function mapBookingItem(raw: unknown): BenchBookingItem {
   const item = (raw as Record<string, unknown>) ?? {};
   const bench = (item.bench as Record<string, unknown>) ?? null;
@@ -161,7 +154,6 @@ export function mapBookingItem(raw: unknown): BenchBookingItem {
     creator: normalizedCreator,
     approval_by: normalizedApprovalBy,
     project: project || projectName ? { id: projectId, name: projectName } : null,
-    department: mapDepartment(item.department),
     reason: reasonText,
     computer: item.computer as BenchBookingItem['computer'],
     created_at: (item.created_at || '') as string,

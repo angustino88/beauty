@@ -8,8 +8,6 @@ import { useLogout } from '@/features/auth/hooks';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { getAvailableBackends, getSelectedBackend, isRouterMode } from '@/shared/lib/backendTarget';
-import { useCan, useDepartmentScope } from '@/features/auth/hooks/useCan';
-import { DEPARTMENT_SCOPED_PERMISSIONS, departmentScopeLabel } from '@/features/auth/permissions';
 
 interface UserAvatarToggleProps {
   username: string;
@@ -60,12 +58,6 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const accountName = displayName.trim() || username;
   const accountEmail = username.includes('@') ? username : `${username}@bosch.com`;
   const primaryRole = useMemo(() => formatRoleLabel(roles), [roles]);
-  const can = useCan();
-  const departmentScope = useDepartmentScope();
-  const departmentsLabel = useMemo(
-    () => departmentScopeLabel(departmentScope, [...DEPARTMENT_SCOPED_PERMISSIONS].some((permission) => can(permission))),
-    [departmentScope, can],
-  );
 
   const beforeUpload = (file: File): boolean | typeof Upload.LIST_IGNORE | Promise<boolean | typeof Upload.LIST_IGNORE> => {
     const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
@@ -241,11 +233,6 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         {currentWorkspace && (
           <span className={styleCss.accountMenuWorkspace} title={currentWorkspace.name || currentWorkspace.backendId}>
             Workspace: {currentWorkspace.name || currentWorkspace.backendId}
-          </span>
-        )}
-        {departmentsLabel && (
-          <span className={styleCss.accountMenuWorkspace} title={`You can change records of: ${departmentsLabel}`}>
-            Departments: {departmentsLabel}
           </span>
         )}
         {canSwitchWorkspace && (
