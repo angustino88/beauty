@@ -1,8 +1,7 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Dropdown,
-  Input,
   Modal,
   Segmented,
   Select,
@@ -13,7 +12,6 @@ import {
 } from 'antd';
 import {
   Ban,
-  Camera,
   CheckCircle2,
   CloudOff,
   Download,
@@ -24,7 +22,6 @@ import {
   Plus,
   RefreshCw,
   ScanBarcode,
-  Search,
   SlidersHorizontal,
   UploadCloud,
   Volume2,
@@ -60,6 +57,7 @@ import {
 } from '../components/AuditTargetCard';
 import { CameraQrModal } from '../components/CameraQrModal';
 import { CompleteSessionModal } from '../components/CompleteSessionModal';
+import { ScanOmnibar, type ScanOmnibarHandle } from '../components/ScanOmnibar';
 import { SessionChecklistPanel } from '../components/SessionChecklistPanel';
 import {
   StartAuditSessionModal,
@@ -101,7 +99,6 @@ import {
   matchCatalogResources,
   parseScanPayload,
   resolveSessionSyncStatus,
-  searchCatalogTypeahead,
 } from '../utils/parseScanPayload';
 import styles from './ResourceAuditPage.module.css';
 
@@ -227,9 +224,6 @@ function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...a
 
 export default function ResourceAuditPage() {
   const [activeTab, setActiveTab] = useState<'scanner' | 'log' | 'sync'>('scanner');
-  const [scanInput, setScanInput] = useState('');
-  const [scanInputFocused, setScanInputFocused] = useState(false);
-  const [typeaheadIndex, setTypeaheadIndex] = useState(-1);
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [scanMode, setScanMode] = useState<ScanMode>('inspect');
 
@@ -268,6 +262,7 @@ export default function ResourceAuditPage() {
   const [scanFlashTick, setScanFlashTick] = useState(0);
 
   const scanInputRef = useRef<InputRef | null>(null);
+  const omnibarRef = useRef<ScanOmnibarHandle | null>(null);
   const autoSyncedOnceRef = useRef(false);
 
   const rapidPassMode = scanMode === 'rapid';
@@ -495,13 +490,6 @@ export default function ResourceAuditPage() {
     return map;
   }, [resolvedSessionEntries]);
 
-  // Searching the whole catalog per keystroke is the costliest part of typing; let React keep the
-  // input responsive and compute suggestions at lower priority.
-  const deferredScanInput = useDeferredValue(scanInput);
-  const typeaheadMatches = useMemo(() => {
-    if (!scanInputFocused) return [];
-    return searchCatalogTypeahead(catalog, deferredScanInput, 6);
-  }, [catalog, deferredScanInput, scanInputFocused]);
 
   const openStartModal = useCallback((preset: StartSessionPreset | null = null) => {
     setStartModalPreset(preset);
@@ -523,8 +511,7 @@ export default function ResourceAuditPage() {
       setActiveTarget(target);
       setCandidates([]);
       setLookupError(null);
-      setScanInput('');
-      setTypeaheadIndex(-1);
+      omnibarRef.current?.clear();
       blurScanInput();
     },
     [blurScanInput],
@@ -612,7 +599,6 @@ export default function ResourceAuditPage() {
     async (target: ResolvedAuditTarget, allowRapidPass: boolean) => {
       setLookupError(null);
       setCandidates([]);
-      setTypeaheadIndex(-1);
 
       const uidLower = target.uid?.toLowerCase() ?? '';
       const serverItem = activeSession && uidLower ? sessionItemByUid.get(uidLower) : undefined;
@@ -664,8 +650,7 @@ export default function ResourceAuditPage() {
       if (parsed.kind === 'empty') return;
 
       setScanFlashTick((n) => n + 1);
-      setScanInput('');
-      setTypeaheadIndex(-1);
+      omnibarRef.current?.clear();
       setLookupError(null);
       setCandidates([]);
 
@@ -1070,38 +1055,6 @@ export default function ResourceAuditPage() {
     return groups;
   }, [closedSessions, openSessions]);
 
-  const handleOmnibarKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Escape') {
-      if (typeaheadMatches.length > 0) {
-        event.preventDefault();
-        setScanInput('');
-        setTypeaheadIndex(-1);
-        return;
-      }
-      if (candidates.length > 0) {
-        event.preventDefault();
-        setCandidates([]);
-        return;
-      }
-    }
-
-    if (typeaheadMatches.length === 0) return;
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setTypeaheadIndex((prev) => (prev + 1) % typeaheadMatches.length);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setTypeaheadIndex((prev) =>
-        prev <= 0 ? typeaheadMatches.length - 1 : prev - 1,
-      );
-    } else if (event.key === 'Enter' && typeaheadIndex >= 0 && typeaheadIndex < typeaheadMatches.length) {
-      event.preventDefault();
-      const picked = typeaheadMatches[typeaheadIndex];
-      void selectTarget(catalogItemToTarget(picked, 'typeahead'), false);
-    }
-  };
-
   const allowMissingForActiveTarget = Boolean(
     activeAllowMissing
       || activeInitialResult === 'MISSING'
@@ -1120,6 +1073,18 @@ export default function ResourceAuditPage() {
       });
     },
   );
+  const handleOmnibarSubmit = useStableCallback((value: string) => {
+    void handleScanValue(value);
+  });
+  const handleOmnibarPick = useStableCallback((item: CatalogResource) => {
+    void selectTarget(catalogItemToTarget(item, 'typeahead'), false);
+  });
+  const handleOmnibarEscape = useStableCallback(() => {
+    if (candidates.length === 0) return false;
+    setCandidates([]);
+    return true;
+  });
+  const handleOpenCamera = useCallback(() => setCameraOpen(true), []);
   const handleResetAdhocRun = useStableCallback(() => handleClearSession());
   const handleInspectCatalogItem = useStableCallback((item: CatalogResource, flagMissing: boolean) =>
     openTargetForInspection(
@@ -1538,105 +1503,20 @@ export default function ResourceAuditPage() {
                   {/* LEFT COLUMN: Scanner Deck */}
                   <div className={styles.scannerDeck}>
                     <div className={styles.omnibarSection}>
-                      <form
-                        className={styles.scanForm}
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          void handleScanValue(scanInput);
-                        }}
-                      >
-                        <div className={styles.scanInputContainer}>
-                          <div
-                            key={scanFlashTick > 0 ? `flash-${scanFlashTick}` : 'idle'}
-                            className={`${styles.scanInputBox} ${scanFlashTick > 0 ? styles.scanInputFlash : ''}`}
-                          >
-                            <Input
-                              id={SCAN_INPUT_ID}
-                              ref={scanInputRef}
-                              size="large"
-                              allowClear
-                              autoComplete="off"
-                              value={scanInput}
-                              onFocus={() => setScanInputFocused(true)}
-                              onBlur={() => {
-                                window.setTimeout(() => setScanInputFocused(false), 140);
-                              }}
-                              onChange={(event) => {
-                                setScanInput(event.target.value);
-                                setTypeaheadIndex(-1);
-                              }}
-                              onKeyDown={handleOmnibarKeyDown}
-                              prefix={(
-                                <span className={styles.scanPrefixIcon}>
-                                  <ScanBarcode size={17} aria-hidden="true" />
-                                </span>
-                              )}
-                              suffix={
-                                !scanInput && !scanInputFocused ? (
-                                  <span className={styles.kbd} aria-hidden="true">/</span>
-                                ) : undefined
-                              }
-                              placeholder={
-                                activeSession
-                                  ? 'Scan or search…'
-                                  : 'Scan QR / barcode or search SKU…'
-                              }
-                              aria-label="Scan barcode or search by SKU, serial number, or name"
-                            />
-                          </div>
-                        </div>
-
-                        <Button
-                          type="primary"
-                          size="large"
-                          htmlType="submit"
-                          className={styles.scanActionBtn}
-                          icon={<Search size={15} />}
-                          loading={isLookingUp}
-                        >
-                          Lookup
-                        </Button>
-
-                        <Tooltip title={cameraSupported ? 'Camera scanner' : 'Requires Chrome or Edge'}>
-                          <Button
-                            size="large"
-                            className={styles.scanActionBtn}
-                            icon={<Camera size={15} />}
-                            onClick={() => setCameraOpen(true)}
-                          >
-                            Camera
-                          </Button>
-                        </Tooltip>
-
-                        {typeaheadMatches.length > 0 && (
-                          <div className={styles.typeaheadMenu} role="listbox" aria-label="Suggestions">
-                            {typeaheadMatches.map((item, idx) => (
-                              <button
-                                key={item.uid}
-                                type="button"
-                                role="option"
-                                aria-selected={idx === typeaheadIndex}
-                                className={`${styles.typeaheadItem} ${idx === typeaheadIndex ? styles.typeaheadItemActive : ''}`}
-                                onMouseDown={(e) => {
-                                  e.preventDefault();
-                                  void selectTarget(catalogItemToTarget(item, 'typeahead'), false);
-                                }}
-                              >
-                                <div className={styles.typeaheadItemMain}>
-                                  <span className={styles.typeaheadItemTitle}>
-                                    {item.name || item.sku}
-                                  </span>
-                                  <span className={styles.typeaheadItemMeta}>
-                                    <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
-                                    {item.location ? ` · ${item.location}` : ''}
-                                  </span>
-                                </div>
-                                <AuditResourceBadge type={item.resourceType} compact />
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </form>
+                      <ScanOmnibar
+                        handle={omnibarRef}
+                        inputRef={scanInputRef}
+                        inputId={SCAN_INPUT_ID}
+                        catalog={catalog}
+                        placeholder={activeSession ? 'Scan or search…' : 'Scan QR / barcode or search SKU…'}
+                        flashTick={scanFlashTick}
+                        isLookingUp={isLookingUp}
+                        cameraSupported={cameraSupported}
+                        onSubmit={handleOmnibarSubmit}
+                        onPick={handleOmnibarPick}
+                        onEscape={handleOmnibarEscape}
+                        onOpenCamera={handleOpenCamera}
+                      />
 
                       <div className={styles.modeToolbar}>
                         <Segmented
