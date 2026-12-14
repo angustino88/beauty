@@ -20,6 +20,8 @@ import {
   getSelectedBackend,
   isSafePrefix,
   joinUrl,
+  orderChoices,
+  pingBackend,
   parseRoute,
   parseRouteList,
   preselectedChoice,
@@ -30,6 +32,7 @@ import {
   setAvailableBackends,
   setPreferredBackendPrefix,
   setSelectedBackend,
+  signalBars,
 } from './backendTarget.ts';
 
 test('mode switch defaults to direct', () => {
@@ -172,7 +175,7 @@ test('without choices (disabled, older Router, one left) the original answer sta
         routerUrl: 'https://router',
         fetchImpl: routerFetch({ '/routing/resolve/user': [409, conflict], '/routing/resolve/user/choices': choices }),
       }),
-      (e: unknown) => e instanceof BackendRoutingError && e.code === 'ambiguous_route' && /more than one lab/.test(e.message),
+      (e: unknown) => e instanceof BackendRoutingError && e.code === 'ambiguous_route' && /more than one department/.test(e.message),
     );
   }
   // The conflict was fixed between the two calls: one lab left, sign in there.
@@ -211,4 +214,45 @@ test('the last choice is preselected only while it is still offered, and survive
   clearSelectedBackend();
   assert.deepEqual(getAvailableBackends(), []);
   assert.equal(getPreferredBackendPrefix(), LAB_B.prefix);
+});
+
+test('a department ping keeps the faster of two answers and hits /t/<prefix>/healthz without credentials', async () => {
+  const seen: { url: string; init?: RequestInit }[] = [];
+  let clock = 0;
+  const durations = [120, 35];
+  const status = await pingBackend(LAB_A, {
+    routerUrl: 'https://router/',
+    now: () => clock,
+    fetchImpl: async (url, init) => {
+      seen.push({ url, init });
+      clock += durations.shift() ?? 0;
+      return new Response('OK', { status: 200 });
+    },
+  });
+  assert.deepEqual(status, { state: 'online', latencyMs: 35 });
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].url, 'https://router/t/aaa/healthz');
+  assert.equal(seen[0].init?.credentials, 'omit');
+  assert.equal(seen[0].init?.cache, 'no-store');
+});
+
+test('a department that errors, answers non-2xx or times out is offline', async () => {
+  const opts = { routerUrl: 'https://router' };
+  assert.deepEqual(await pingBackend(LAB_A, { ...opts, fetchImpl: async () => new Response('', { status: 502 }) }), { state: 'offline' });
+  assert.deepEqual(await pingBackend(LAB_A, { ...opts, fetchImpl: async () => { throw new TypeError('down'); } }), { state: 'offline' });
+  const hanging = (_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+  assert.deepEqual(await pingBackend(LAB_A, { ...opts, timeoutMs: 10, fetchImpl: hanging }), { state: 'offline' });
+});
+
+test('signal bars follow latency, and the last-used department is listed first', () => {
+  assert.deepEqual(
+    [20, 150, 300, 900].map((latencyMs) => signalBars({ state: 'online', latencyMs })),
+    [4, 3, 2, 1],
+  );
+  assert.equal(signalBars({ state: 'offline' }), 0);
+  assert.equal(signalBars({ state: 'checking' }), 0);
+  const LAB_C = { backendId: 'dept_c', name: 'Lab C', prefix: '/t/ccc' };
+  assert.deepEqual(orderChoices([LAB_A, LAB_B, LAB_C], LAB_C.prefix), [LAB_C, LAB_A, LAB_B]);
+  assert.deepEqual(orderChoices([LAB_A, LAB_B], null), [LAB_A, LAB_B]);
 });

@@ -9,7 +9,7 @@ interface AuthState {
   bootstrapStatus: 'loading' | 'authenticated' | 'unauthenticated';
   logging: boolean;
   error: string | null;
-  /** Router mode: the user belongs to several labs and must choose one to finish signing in. */
+  /** Router mode: the user belongs to several departments and must choose one to finish signing in. */
   backendChoices: RoutedBackend[] | null;
 }
 

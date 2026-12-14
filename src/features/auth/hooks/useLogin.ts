@@ -24,7 +24,7 @@ const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI as string;
 let autoLoginStarted = false;
 
 /**
- * Credentials of a sign-in waiting for the user to choose a lab (router mode). Memory only: a reload drops
+ * Credentials of a sign-in waiting for the user to choose a department (router mode). Memory only: a reload drops
  * them and the user signs in again, because the redirect credentials can be consumed only once.
  */
 let pendingLogin: { idToken: string; nonceSecret: string; choices: RoutedBackend[] } | null = null;
@@ -76,7 +76,7 @@ export function useLogin() {
         if (isRouterMode()) clearSelectedBackend();
         const message = getApiErrorMessage(
           error,
-          "We could not complete sign-in. Please try again or contact your lab administrator.",
+          "We could not complete sign-in. Please try again or contact your administrator.",
         );
         dispatch(authActions.setError(message));
         throw error;
@@ -103,14 +103,14 @@ export function useLogin() {
         clearSelectedBackend();
         dispatch(
           authActions.setError(
-            getApiErrorMessage(error, "We could not complete sign-in. Please try again or contact your lab administrator."),
+            getApiErrorMessage(error, "We could not complete sign-in. Please try again or contact your administrator."),
           ),
         );
         dispatch(authActions.setLogging(false));
         throw error;
       }
       if (route.kind === "choose") {
-        // Several labs: wait for the user to pick one (chooseBackend).
+        // Several departments: wait for the user to pick one (chooseBackend).
         pendingLogin = { idToken, nonceSecret, choices: route.choices };
         dispatch(authActions.setBackendChoices(route.choices));
         dispatch(authActions.setLogging(false));
@@ -122,11 +122,11 @@ export function useLogin() {
     [dispatch, completeLogin],
   );
 
-  /** Finishes a sign-in that waits for a lab choice. */
+  /** Finishes a sign-in that waits for a department choice. */
   const chooseBackend = useCallback(
     async (backend: RoutedBackend) => {
       const pending = pendingLogin;
-      // Only a lab the Router offered for this sign-in can be chosen.
+      // Only a department the Router offered for this sign-in can be chosen.
       const offered = pending?.choices.find((c) => c.prefix === backend.prefix);
       pendingLogin = null;
       dispatch(authActions.setBackendChoices(null));
@@ -145,7 +145,7 @@ export function useLogin() {
     [dispatch, completeLogin],
   );
 
-  /** Abandons a sign-in that waits for a lab choice. */
+  /** Abandons a sign-in that waits for a department choice. */
   const cancelBackendChoice = useCallback(() => {
     pendingLogin = null;
     clearSelectedBackend();

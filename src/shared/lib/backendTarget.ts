@@ -12,8 +12,9 @@
  *
  * A user who belongs to several departments gets `409 ambiguous_route` from the Router. When the Router allows
  * it (`ROUTING_USER_BACKEND_CHOICE`), {@link resolveUserRoute} then fetches the list of that user's backends
- * (`POST /routing/resolve/user/choices`) and the sign-in page lets the user choose one. The last choice is
- * remembered (not cleared on sign-out) only to preselect it next time.
+ * (`POST /routing/resolve/user/choices`) and the sign-in page lets the user choose a department, like a server
+ * list: each one is pinged ({@link pingBackend}) to show whether it is up and how fast it answers. The last
+ * choice is remembered (not cleared on sign-out) only to preselect it next time.
  *
  * Everything that builds a backend URL goes through {@link getApiBaseUrl} / {@link getWsBaseUrl}.
  */
@@ -143,7 +144,7 @@ export function setAvailableBackends(backends: RoutedBackend[]): void {
   try {
     storage()?.setItem(AVAILABLE_KEY, JSON.stringify(backends));
   } catch {
-    // Storage unavailable: "Switch lab" is then not offered; signing out and in still shows the choice.
+    // Storage unavailable: "Switch department" is then not offered; signing out and in still shows the choice.
   }
 }
 
@@ -285,14 +286,14 @@ export async function resolveBackendForIdToken(idToken: string, options: RouterO
   const message = typeof body?.error?.message === 'string' ? body.error.message : null;
   if (code === 'not_routed') {
     throw new BackendRoutingError(
-      'Your account is not assigned to a lab yet. Please contact your lab administrator.',
+      'Your account is not assigned to a department yet. Please contact your administrator.',
       response.status,
       code,
     );
   }
   if (code === 'ambiguous_route') {
     throw new BackendRoutingError(
-      'Your account is assigned to more than one lab. Please contact your lab administrator.',
+      'Your account is assigned to more than one department. Please contact your administrator.',
       response.status,
       code,
     );
@@ -331,4 +332,61 @@ export async function resolveUserRoute(idToken: string, options: RouterOptions =
     if (choices.length === 1) return { kind: 'routed', backend: choices[0] };
     throw error;
   }
+}
+
+// ------------------------------------------------------------------ department status (server list)
+
+export type BackendStatus =
+  | { state: 'checking' }
+  | { state: 'online'; latencyMs: number }
+  | { state: 'offline' };
+
+/** How long one ping may take before the department counts as offline. */
+export const PING_TIMEOUT_MS = 4000;
+
+/**
+ * Pings a department through the Router (`GET /t/<prefix_key>/healthz`, no credentials) twice and keeps the
+ * faster answer, so connection set-up does not count as latency. Any error, timeout or non-2xx is offline.
+ */
+export async function pingBackend(
+  backend: RoutedBackend,
+  options: RouterOptions & { timeoutMs?: number; now?: () => number; attempts?: number } = {},
+): Promise<BackendStatus> {
+  const routerUrl = options.routerUrl ?? readConfig().routerUrl;
+  const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const now = options.now ?? (() => (typeof performance === 'undefined' ? Date.now() : performance.now()));
+  const url = joinUrl(joinUrl(routerUrl, backend.prefix), '/healthz');
+  let best: number | null = null;
+  for (let attempt = 0; attempt < (options.attempts ?? 2); attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? PING_TIMEOUT_MS);
+    const started = now();
+    try {
+      const response = await fetchImpl(url, { method: 'GET', cache: 'no-store', credentials: 'omit', signal: controller.signal });
+      if (!response.ok) return { state: 'offline' };
+      const elapsed = Math.max(0, Math.round(now() - started));
+      best = best === null ? elapsed : Math.min(best, elapsed);
+    } catch {
+      return { state: 'offline' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return best === null ? { state: 'offline' } : { state: 'online', latencyMs: best };
+}
+
+/** Signal bars (0..4) for a status: 4 under 80 ms, 3 under 200 ms, 2 under 500 ms, else 1; offline 0. */
+export function signalBars(status: BackendStatus): number {
+  if (status.state !== 'online') return 0;
+  const ms = status.latencyMs;
+  if (ms < 80) return 4;
+  if (ms < 200) return 3;
+  if (ms < 500) return 2;
+  return 1;
+}
+
+/** The department used last first, the others in the Router's order (by name). */
+export function orderChoices(choices: RoutedBackend[], preferredPrefix: string | null): RoutedBackend[] {
+  const preferred = choices.filter((c) => c.prefix === preferredPrefix);
+  return [...preferred, ...choices.filter((c) => c.prefix !== preferredPrefix)];
 }

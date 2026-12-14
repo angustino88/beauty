@@ -48,10 +48,10 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const [loggingOut, setLoggingOut] = useState(false);
   const [uploadAvatar, { isLoading: uploading }] = useUploadAvatarMutation();
   const [removeAvatar, { isLoading: removing }] = useRemoveAvatarMutation();
-  const { handleFullLogout, handleSwitchLab } = useLogout();
-  // Router mode: the lab this session belongs to, and whether the user can choose another one.
-  const currentLab = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
-  const canSwitchLab = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
+  const { handleFullLogout, handleSwitchDepartment } = useLogout();
+  // Router mode: the department this session belongs to, and whether the user can choose another one.
+  const currentDepartment = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
+  const canSwitchDepartment = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
 
   const avatarSrc = getAvatarUrl(avatar, username);
   const hasRealAvatar = !!avatar;
@@ -139,7 +139,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const handleSwitch = async () => {
     setLoggingOut(true);
     setPopoverOpen(false);
-    await handleSwitchLab();
+    await handleSwitchDepartment();
   };
 
   const handleLogout = async () => {
@@ -230,12 +230,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         )}
         <div className={styleCss.accountMenuDivider} />
         <span className={styleCss.accountMenuSectionLabel}>Session</span>
-        {currentLab && (
-          <span className={styleCss.accountMenuLab} title={currentLab.name || currentLab.backendId}>
-            Lab: {currentLab.name || currentLab.backendId}
+        {currentDepartment && (
+          <span className={styleCss.accountMenuDepartment} title={currentDepartment.name || currentDepartment.backendId}>
+            Department: {currentDepartment.name || currentDepartment.backendId}
           </span>
         )}
-        {canSwitchLab && (
+        {canSwitchDepartment && (
           <Button
             className={styleCss.accountMenuAction}
             type="text"
@@ -244,7 +244,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
             disabled={loggingOut}
             onClick={() => void handleSwitch()}
           >
-            Switch lab
+            Switch department
           </Button>
         )}
         <Button

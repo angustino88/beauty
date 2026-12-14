@@ -65,8 +65,9 @@ The frontend works with one backend directly or with several department backends
 In router mode the sign-in flow is: Microsoft sign-in (MSAL) → `POST /routing/resolve/user` with the ID token →
 `{"data": {"backend_id", "name", "prefix"}}` → sign-in, the API, WebSockets and token refresh use that prefix. The
 chosen backend is kept in localStorage (`labmango.routedBackend`) until sign-out. A user in several departments
-chooses a lab when the Router offers the list (`POST /routing/resolve/user/choices`, after a `409`); the last
-choice is remembered in `labmango.preferredBackend` to preselect it. All backend URLs are built by
+picks one on a "Select a department" screen when the Router offers the list (`POST /routing/resolve/user/choices`,
+after a `409`); each department's status and latency come from its `/t/<prefix>/healthz`, and the last choice is
+remembered in `labmango.preferredBackend` to preselect it. All backend URLs are built by
 `src/shared/lib/backendTarget.ts`; do not read `VITE_API_URL` anywhere else.
 
 ### Docker

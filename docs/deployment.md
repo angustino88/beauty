@@ -20,8 +20,11 @@ Router's `docs/deployment.md` for the Router side.
 
 A user who belongs to several departments gets `409 ambiguous_route`. If the Router allows it
 (`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
-"Choose a lab" step on the sign-in page (the lab chosen last is preselected), and the account menu offers
-"Switch lab". Otherwise the user sees "Your account is assigned to more than one lab".
+"Select a department" screen on the sign-in page, and the account menu offers "Switch department". The screen
+lists each department with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
+the Router, sent without credentials; the department chosen last is listed first and preselected. Offline
+departments stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
+more than one department".
 
 ## 2. Files
 
