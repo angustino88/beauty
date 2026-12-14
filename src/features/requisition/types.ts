@@ -124,10 +124,26 @@ export interface ICollaboratorCandidate extends IUserRef {
   email: string;
 }
 
+/** Line fields editable in the requisition sheet (also the presence "editing" hint). */
+export type SheetField = 'description' | 'quantity' | 'unit' | 'unit_price' | 'purpose' | 'priority_id' | 'notes';
+
+/** Someone online is editing one cell of a line right now. */
+export interface IRequisitionEditing {
+  user: IUserRef;
+  item_id: number;
+  field: SheetField;
+}
+
 export interface IRequisitionPresence {
   version: number;
   online: IUserRef[];
+  editing: IRequisitionEditing[];
 }
+
+/** A message on ws/requisitions/{id}: a committed change (refetch) or who is online and editing what. */
+export type RequisitionLiveMessage =
+  | { kind: 'changed'; version: number | null; item_id: number | null; action: string; actor: IUserRef | null }
+  | { kind: 'presence'; online: IUserRef[]; editing: IRequisitionEditing[] };
 
 export interface IChoice {
   value: string;
@@ -385,9 +401,10 @@ export interface IUpdateRequisitionItemPayload {
   quantity?: number;
   currency: string;
   unit_price?: string;
-  unit?: string;
-  purpose?: string;
-  priority_id?: number;
+  /** `null` clears the unit, purpose or priority (PATCH). */
+  unit?: string | null;
+  purpose?: string | null;
+  priority_id?: number | null;
   notes?: string;
 }
 

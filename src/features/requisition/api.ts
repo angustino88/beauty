@@ -18,6 +18,7 @@ import type {
   IRequisitionTransaction,
   IUpdateRequisitionDraftHeaderPayload,
   IUpdateRequisitionItemPayload,
+  SheetField,
 } from './types';
 import {
   mapCollaboratorCandidates,
@@ -252,13 +253,14 @@ export const requisitionApi = baseApi.injectEndpoints({
       ],
     }),
 
-    /** Every line of one requisition (at most 500, unpaginated): the Excel export needs them all. */
+    /** Every line of one requisition (at most 500, unpaginated): the sheet and the Excel export need them all. */
     getAllRequisitionLines: build.query<IRequisitionItem[], number>({
       query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/items/draft` }),
       transformResponse: (res: unknown) => {
         const rows = (res as { data?: unknown })?.data ?? res;
         return Array.isArray(rows) ? rows.map(mapRequisitionItem) : [];
       },
+      providesTags: (_res, _err, requisitionId) => [{ type: 'Requisition', id: `items-${requisitionId}` }],
       keepUnusedDataFor: 0,
     }),
 
@@ -309,10 +311,18 @@ export const requisitionApi = baseApi.injectEndpoints({
     }),
 
     /** Heartbeat while a requisition is open; never invalidates (the caller refetches on a version change). */
-    reportRequisitionPresence: build.mutation<IRequisitionPresence, number>({
-      query: (requisitionId) => ({
+    reportRequisitionPresence: build.mutation<
+      IRequisitionPresence,
+      { requisitionId: number; editing?: { itemId: number; field: SheetField } | null; leaving?: boolean }
+    >({
+      query: ({ requisitionId, editing, leaving }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/report-presence`,
         method: 'POST',
+        body: {
+          editing_item_id: editing?.itemId ?? null,
+          editing_field: editing?.field ?? null,
+          ...(leaving ? { leaving: true } : {}),
+        },
       }),
       transformResponse: (res: unknown) => mapRequisitionPresence(res),
     }),
@@ -336,6 +346,7 @@ export const {
   useCreateRequisitionItemResourceMutation,
   useLazyGetRequisitionLineQuery,
   useLazyGetAllRequisitionLinesQuery,
+  useGetAllRequisitionLinesQuery,
   useGetRequisitionCollaboratorsQuery,
   useGetCollaboratorCandidatesQuery,
   useSetRequisitionCollaboratorMutation,

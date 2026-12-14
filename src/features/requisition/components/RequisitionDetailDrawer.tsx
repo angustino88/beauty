@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import {
   Alert,
   Avatar,
@@ -10,6 +11,7 @@ import {
   Space,
   Typography,
   Popconfirm,
+  Segmented,
   Tooltip,
 } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -44,8 +46,11 @@ import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
 import type { RequisitionDocumentType } from '../types';
 import {
+  requisitionApi,
   useDeleteRequisitionItemMutation,
+  useGetAllRequisitionLinesQuery,
   useGetRequisitionByIdQuery,
+  useGetRequisitionPrioritiesQuery,
   useGetRequisitionItemResourcesQuery,
   useGetRequisitionItemsQuery,
   useGetRequisitionTransactionsQuery,
@@ -57,7 +62,9 @@ import { EditRequisitionDraftModal } from './EditRequisitionDraftModal';
 import { AddRequisitionTransactionModal } from './AddRequisitionTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
 import { ShareRequisitionModal } from './ShareRequisitionModal';
-import { useRequisitionPresence } from '../hooks/useRequisitionPresence';
+import { useRequisitionLive, type EditingCell } from '../hooks/useRequisitionLive';
+import { RequisitionSheet } from './RequisitionSheet';
+import { initials, userColor } from '../sheet';
 import { downloadRequisitionWorkbook } from '../workbook';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -173,6 +180,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
+  const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
+  const dispatch = useDispatch();
   const { id: currentUserId } = useAuthState();
   const [loadAllLines] = useLazyGetAllRequisitionLinesQuery();
   const [downloadPdf, { isLoading: printingRequest }] = useDownloadRequisitionDocumentMutation();
@@ -204,11 +214,32 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     { skip: !requisitionId || !open },
   );
 
-  // Someone else saved a new version: reload the header and lines (open forms keep their own values).
-  const online = useRequisitionPresence(requisitionId, open, freshRequisition?.version, () => {
-    void refetchRequisition();
-    void refetchItems();
+  const draftNow = (order?.status || '').toLowerCase() === 'draft';
+  const showSheet = draftNow && linesView === 'sheet';
+  const { data: sheetLines = [], isFetching: sheetLoading } = useGetAllRequisitionLinesQuery(requisitionId, {
+    skip: !requisitionId || !open || !showSheet,
   });
+  const { data: priorities = [] } = useGetRequisitionPrioritiesQuery(undefined, { skip: !open || !showSheet });
+
+  // Someone else saved: reload the header and lines (open forms and the cell being edited keep their own values).
+  const live = useRequisitionLive({
+    requisitionId,
+    open,
+    loadedVersion: freshRequisition?.version,
+    currentUserId,
+    editing: showSheet ? editingCell : null,
+    onRemoteChange: () => {
+      dispatch(
+        requisitionApi.util.invalidateTags([
+          { type: 'Requisition', id: requisitionId },
+          { type: 'Requisition', id: `items-${requisitionId}` },
+          { type: 'Requisition', id: `collaborators-${requisitionId}` },
+        ]),
+      );
+    },
+  });
+  const online = live.online;
+  const editingNames = new Map(live.editing.map((entry) => [entry.user.id, entry]));
 
   if (!order) return null;
 
@@ -470,11 +501,26 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         }
         extra={
           online.length > 0 && (
-            <Tooltip title={`Open now: ${online.map((user) => (user.id === currentUserId ? `${user.name} (you)` : user.name)).join(', ')}`}>
+            <Tooltip
+              title={
+                <>
+                  Open now:
+                  {online.map((user) => {
+                    const cell = editingNames.get(user.id);
+                    return (
+                      <div key={user.id}>
+                        {user.id === currentUserId ? `${user.name} (you)` : user.name}
+                        {cell ? ` — editing line ${sheetLines.findIndex((line) => line.id === cell.item_id) + 1 || ''}` : ''}
+                      </div>
+                    );
+                  })}
+                </>
+              }
+            >
               <Avatar.Group max={{ count: 4 }} size="small" aria-label={`${online.length} people have this requisition open`}>
                 {online.map((user) => (
-                  <Avatar key={user.id} size="small">
-                    {user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'}
+                  <Avatar key={user.id} size="small" style={{ background: userColor(user.id), color: '#fff' }}>
+                    {initials(user.name)}
                   </Avatar>
                 ))}
               </Avatar.Group>
@@ -483,7 +529,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         }
         className={detailStyles.drawer}
         placement="right"
-        width="min(920px, 100vw)"
+        width={showSheet ? 'min(1240px, 100vw)' : 'min(920px, 100vw)'}
         open={open}
         onClose={onClose}
       >
@@ -579,16 +625,43 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                       {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
                       <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
                     </p>
-                    {canEditDraft && (
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => setIsAddItemOpen(true)}
-                      >
-                        Add Line Item
-                      </Button>
-                    )}
+                    <Space>
+                      {isDraft && (
+                        <Segmented
+                          size="small"
+                          value={linesView}
+                          onChange={(value) => setLinesView(value as 'sheet' | 'table')}
+                          options={[
+                            { label: 'Sheet', value: 'sheet' },
+                            { label: 'Table', value: 'table' },
+                          ]}
+                        />
+                      )}
+                      {canEditDraft && !showSheet && (
+                        <Button
+                          type="primary"
+                          icon={<PlusOutlined />}
+                          onClick={() => setIsAddItemOpen(true)}
+                        >
+                          Add Line Item
+                        </Button>
+                      )}
+                    </Space>
                   </div>
+                  {showSheet ? (
+                    <RequisitionSheet
+                      requisitionId={order.id}
+                      currency={order.currency}
+                      lines={sheetLines}
+                      loading={sheetLoading}
+                      readOnly={!canEditDraft}
+                      priorities={priorities}
+                      remoteEditing={live.editing}
+                      changes={live.changes}
+                      connected={live.connected}
+                      onEditingChange={setEditingCell}
+                    />
+                  ) : (
                   <Table
                     rowKey="id"
                     columns={canEditDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
@@ -609,6 +682,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                       defaultExpandAllRows: false,
                     }}
                   />
+                  )}
                 </div>
               ),
             },

@@ -5,8 +5,11 @@ import type {
   IRequisitionAccess,
   IRequisitionCollaborator,
   IRequisitionCollaborators,
+  IRequisitionEditing,
   IRequisitionPresence,
   IUserRef,
+  RequisitionLiveMessage,
+  SheetField,
   RequisitionAccessRole,
   IRequisitionItem,
   IRequisitionItemResource,
@@ -135,12 +138,49 @@ export function mapCollaboratorCandidates(raw: unknown): ICollaboratorCandidate[
   });
 }
 
+const SHEET_FIELDS: readonly SheetField[] = ['description', 'quantity', 'unit', 'unit_price', 'purpose', 'priority_id', 'notes'];
+
+function mapUserRefs(raw: unknown): IUserRef[] {
+  return Array.isArray(raw) ? raw.map(mapUserRef).filter((u): u is IUserRef => u !== null) : [];
+}
+
+function mapEditing(raw: unknown): IRequisitionEditing[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry) => {
+    const rec = (entry ?? {}) as Record<string, unknown>;
+    const user = mapUserRef(rec.user);
+    const field = mapChoice(rec.field)?.value as SheetField;
+    if (!user || typeof rec.item_id !== 'number' || !SHEET_FIELDS.includes(field)) return [];
+    return [{ user, item_id: rec.item_id, field }];
+  });
+}
+
 export function mapRequisitionPresence(raw: unknown): IRequisitionPresence {
   const rec = ((raw as { data?: unknown })?.data ?? raw) as Record<string, unknown> | null;
   return {
     version: typeof rec?.version === 'number' ? rec.version : 0,
-    online: Array.isArray(rec?.online) ? rec.online.map(mapUserRef).filter((u): u is IUserRef => u !== null) : [],
+    online: mapUserRefs(rec?.online),
+    editing: mapEditing(rec?.editing),
   };
+}
+
+/** Reads one ws/requisitions/{id} message; heartbeats and unknown types read as null. */
+export function mapRequisitionLiveMessage(raw: unknown): RequisitionLiveMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  if (rec.type === 'requisition.changed') {
+    return {
+      kind: 'changed',
+      version: typeof rec.version === 'number' ? rec.version : null,
+      item_id: typeof rec.item_id === 'number' ? rec.item_id : null,
+      action: typeof rec.action === 'string' ? rec.action : '',
+      actor: mapUserRef(rec.actor),
+    };
+  }
+  if (rec.type === 'requisition.presence') {
+    return { kind: 'presence', online: mapUserRefs(rec.online), editing: mapEditing(rec.editing) };
+  }
+  return null;
 }
 
 export function mapRequisition(raw: unknown): IRequisition {
