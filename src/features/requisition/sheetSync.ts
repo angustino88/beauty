@@ -151,3 +151,39 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
   return chunks;
 }
+
+/** Unsaved changes kept in the browser per tab, so a reload or crash does not lose them. */
+export interface StoredQueue {
+  at: number;
+  /** Changes not sent yet. */
+  changes: SheetChange[];
+  /** Changes in a request whose answer never arrived: they may or may not be saved. */
+  sending: SheetChange[];
+}
+
+export const QUEUE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** Guards against storage written by another version of the app (or edited by hand). */
+export function isSheetChange(value: unknown): value is SheetChange {
+  if (!isRecord(value)) return false;
+  if (value.kind === 'create') return isRecord(value.patch);
+  if (value.kind === 'delete') return typeof value.itemId === 'number' && typeof value.version === 'number';
+  return value.kind === 'update' && typeof value.itemId === 'number' && isRecord(value.patch) && isRecord(value.expected);
+}
+
+/**
+ * What to send again after a reload. Edits and removals are always safe to resend: they only apply over the values
+ * and versions the person saw, so ones already saved come back as "nothing to do". A new line whose request was
+ * cut off may already exist, so it is not created twice; the person is told to check instead.
+ */
+export function restorableChanges(stored: unknown, now: number): { changes: SheetChange[]; unsureCreates: number } {
+  if (!isRecord(stored) || typeof stored.at !== 'number' || now - stored.at > QUEUE_TTL_MS) return { changes: [], unsureCreates: 0 };
+  const list = (value: unknown) => (Array.isArray(value) ? value.filter(isSheetChange) : []);
+  const sending = list(stored.sending);
+  return {
+    changes: [...sending.filter((change) => change.kind !== 'create'), ...list(stored.changes)],
+    unsureCreates: sending.filter((change) => change.kind === 'create').length,
+  };
+}

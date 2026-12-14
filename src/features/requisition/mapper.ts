@@ -12,6 +12,7 @@ import type {
   ILineChangesResult,
   LineConflictReason,
   SheetField,
+  ILineCellChange,
   RequisitionAccessRole,
   IRequisitionItem,
   IRequisitionItemResource,
@@ -154,6 +155,17 @@ function mapEditing(raw: unknown): IRequisitionEditing[] {
     const field = mapChoice(rec.field)?.value as SheetField;
     if (!user || typeof rec.item_id !== 'number' || !SHEET_FIELDS.includes(field)) return [];
     return [{ user, item_id: rec.item_id, field, is_typing: rec.is_typing === true }];
+  });
+}
+
+export function mapLineCellChanges(raw: unknown): ILineCellChange[] {
+  const rows = (raw as { data?: unknown })?.data ?? raw;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((entry) => {
+    const rec = (entry ?? {}) as Record<string, unknown>;
+    const field = mapChoice(rec.field)?.value as SheetField;
+    if (typeof rec.item_id !== 'number' || !SHEET_FIELDS.includes(field) || typeof rec.changed_at !== 'string') return [];
+    return [{ item_id: rec.item_id, field, actor: mapUserRef(rec.actor), changed_at: rec.changed_at, is_creation: rec.is_creation === true }];
   });
 }
 

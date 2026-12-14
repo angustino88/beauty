@@ -1,32 +1,55 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button, Popconfirm, Popover, Tooltip } from 'antd';
-import { DeleteOutlined, RedoOutlined, UndoOutlined } from '@ant-design/icons';
+import {
+  CheckCircleFilled,
+  CloseOutlined,
+  DeleteOutlined,
+  DisconnectOutlined,
+  ExclamationCircleFilled,
+  LoadingOutlined,
+  QuestionCircleOutlined,
+  RedoOutlined,
+  UndoOutlined,
+} from '@ant-design/icons';
 import { notify } from '@/shared/notifications';
 import styles from './RequisitionSheet.module.css';
-import type { IRequisitionEditing, IRequisitionItem, IRequisitionPriority, SheetField } from '../types';
+import type { ILineCellChange, IRequisitionEditing, IRequisitionItem, IRequisitionPriority, IUserRef, SheetField } from '../types';
 import {
+  EMPTY_VIEW,
   SHEET_COLUMNS,
   UNIT_SUGGESTIONS,
+  activeFilters,
+  arrangeView,
   cellValue,
+  describeChange,
   displayValue,
   editValue,
   fillGrid,
+  fillTarget,
   inRange,
+  initials,
+  isViewActive,
   parseCell,
   parseTsv,
   planClear,
+  planFill,
   planPaste,
   rangeOf,
   rangeToTsv,
+  rowsInView,
   sameValue,
   userColor,
   type CellRange,
   type CellValue,
+  type PastePlan,
   type PasteUpdate,
+  type SheetView,
 } from '../sheet';
 import type { CellConflict, LinePatch, SheetChange } from '../sheetSync';
 import { useSheetSync } from '../hooks/useSheetSync';
 import type { EditingCell, RemoteChange } from '../hooks/useRequisitionLive';
+import { SheetColumnMenu } from './SheetColumnMenu';
+import { CellHoverCard, type CellHoverCardHandle } from './CellHoverCard';
 
 const NEW_ROW = -1;
 
@@ -46,6 +69,20 @@ interface Edit extends Pos {
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? '⌘' : 'Ctrl';
 
+const SHORTCUTS: [string, string][] = [
+  ['Enter · F2 · type', 'Edit the cell'],
+  ['Esc', 'Cancel the edit'],
+  ['Tab · Shift+Tab', 'Next / previous cell'],
+  ['Shift+arrows · drag', 'Select a range'],
+  [`${MOD}+arrows`, 'Jump to the edge'],
+  [`${MOD}+A`, 'Select all lines'],
+  ['Delete', 'Clear optional cells'],
+  [`${MOD}+C · ${MOD}+V`, 'Copy and paste (works with Excel)'],
+  [`${MOD}+D`, 'Fill down from the top of the selection'],
+  [`${MOD}+Z · ${MOD}+Y`, 'Undo · redo your changes'],
+  ['Drag the corner square', 'Fill (double-click: down to the last line)'],
+];
+
 const fmt = (value: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
@@ -55,6 +92,8 @@ const timeAgo = (at: number) => {
   const seconds = Math.round((Date.now() - at) / 1000);
   return seconds < 10 ? 'just now' : seconds < 60 ? `${seconds} s ago` : `${Math.round(seconds / 60)} min ago`;
 };
+
+const cellKey = (itemId: number, field: SheetField) => `${itemId}:${field}`;
 
 /** A copy of a line showing the person's unsaved values, so paste and clear compare with what is on screen. */
 function asShown(line: IRequisitionItem, valueOf: (line: IRequisitionItem, field: SheetField) => CellValue): IRequisitionItem {
@@ -79,17 +118,26 @@ const toEdits = (updates: PasteUpdate[]): SheetChange[] =>
     expected: Object.fromEntries(fields.map((field) => [field, cellValue(item, field)])) as LinePatch,
   }));
 
+const sameOrder = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
 interface RequisitionSheetProps {
   requisitionId: number;
   currency: string;
   lines: IRequisitionItem[];
   loading: boolean;
+  /** The lines have loaded at least once. */
+  ready: boolean;
   readOnly: boolean;
   priorities: IRequisitionPriority[];
+  currentUserId: number | null | undefined;
+  /** People with the requisition open (the caller included). */
+  online: IUserRef[];
   /** Cells other people have selected or are typing in. */
   remoteEditing: IRequisitionEditing[];
   /** Lines other people changed moments ago (highlighted). */
   changes: RemoteChange[];
+  /** Who last changed each cell, from the audit trail. */
+  cellChanges: ILineCellChange[];
   /** The latest change by someone else, for screen readers. */
   announcement: string;
   connected: boolean;
@@ -99,30 +147,46 @@ interface RequisitionSheetProps {
 /**
  * Spreadsheet editing of a draft's lines, shared live with everyone who has the requisition open.
  *
- * Keyboard: arrows move (Shift extends, Ctrl/⌘ jumps to the edge), Enter/F2 or typing edits, Tab moves on,
- * Delete clears, Ctrl/⌘+Z / Y undo and redo, Ctrl/⌘+A selects all, copy and paste work with Excel.
- * Saving is automatic and ordered (`useSheetSync`); other people's cursors and saves appear as they happen.
+ * Saving is automatic and ordered (`useSheetSync`), survives a reload, and never overwrites a cell someone else
+ * changed meanwhile. Sort and filter are this person's own view. Other people's cursors and saves appear as they
+ * happen; hovering a cell tells who changed it last.
  */
 export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   requisitionId,
   currency,
   lines,
   loading,
+  ready,
   readOnly,
   priorities,
+  currentUserId,
+  online,
   remoteEditing,
   changes,
+  cellChanges,
   announcement,
   connected,
   onEditingChange,
 }) => {
-  const sync = useSheetSync({ requisitionId, currency, lines, enabled: !readOnly });
-  const rows = sync.rows;
+  const sync = useSheetSync({
+    requisitionId,
+    currency,
+    lines,
+    enabled: !readOnly,
+    ready,
+    storageKey: currentUserId ? `lm:sheet-queue:${requisitionId}:${currentUserId}` : null,
+  });
+  const [view, setView] = useState<SheetView>(EMPTY_VIEW);
+  // The order the view produced when it was applied (kept until applied again, as in Excel).
+  const [arranged, setArranged] = useState<{ order: number[]; existed: ReadonlySet<number> } | null>(null);
+  const rows = useMemo(() => rowsInView(sync.rows, arranged?.order ?? null, arranged?.existed ?? null), [sync.rows, arranged]);
   const [cursor, setCursor] = useState<Pos | null>(null);
   const [anchor, setAnchor] = useState<Pos | null>(null);
   const [edit, setEditState] = useState<Edit | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [fill, setFill] = useState<{ source: CellRange; to: { row: number; col: number } } | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const hoverRef = useRef<CellHoverCardHandle>(null);
   // The edit currently open, read by event handlers (a blur after Enter must not save twice).
   const openEdit = useRef<Edit | null>(null);
   const setEdit = (next: Edit | null) => {
@@ -134,7 +198,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const byId = useMemo(() => new Map(rows.map((line) => [line.id, line])), [rows]);
   const indexOf = (itemId: number) => rowIds.indexOf(itemId);
 
-  // Positions whose line disappeared (removed by someone) fall back to nothing selected.
+  // Positions whose line disappeared (removed by someone, or filtered out) fall back to nothing selected.
   const active = cursor && indexOf(cursor.itemId) >= 0 ? cursor : null;
   const range: CellRange | null = useMemo(() => {
     if (!active) return null;
@@ -143,11 +207,13 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   }, [active, anchor, rowIds]);
   const multi = range !== null && (range.top !== range.bottom || range.left !== range.right);
   const selectedLines = range ? rows.slice(range.top, Math.min(range.bottom, rows.length - 1) + 1) : [];
+  const fillRange = fill ? fillTarget(fill.source, fill.to, rows.length - 1) : null;
+  const canFill = !readOnly && !edit && range !== null && range.top < rows.length;
 
   const remoteByCell = useMemo(() => {
     const map = new Map<string, IRequisitionEditing[]>();
     for (const entry of remoteEditing) {
-      const key = `${entry.item_id}:${entry.field}`;
+      const key = cellKey(entry.item_id, entry.field);
       map.set(key, [...(map.get(key) ?? []), entry]);
     }
     return map;
@@ -158,9 +224,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     return map;
   }, [changes]);
   const conflictByCell = useMemo(
-    () => new Map(sync.conflicts.map((conflict) => [`${conflict.itemId}:${conflict.field}`, conflict])),
+    () => new Map(sync.conflicts.map((conflict) => [cellKey(conflict.itemId, conflict.field), conflict])),
     [sync.conflicts],
   );
+  const history = useMemo(
+    () => new Map(cellChanges.map((change) => [cellKey(change.item_id, change.field), change])),
+    [cellChanges],
+  );
+  const others = online.filter((user) => user.id !== currentUserId);
 
   const cursorRow = active?.itemId;
   const cursorCol = active?.col;
@@ -190,6 +261,11 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     report(pos, false);
   };
 
+  const selectRange = (target: CellRange) => {
+    setAnchor({ itemId: rowIds[target.top], col: target.left });
+    setCursor({ itemId: rowIds[target.bottom], col: target.right });
+  };
+
   const moveBy = (rowDelta: number, colDelta: number, extend = false, from: Pos | null = active) => {
     if (rowIds.length === 0) return;
     const row = from ? indexOf(from.itemId) : 0;
@@ -217,7 +293,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const field = SHEET_COLUMNS[pos.col].field;
     const line = pos.itemId === NEW_ROW ? null : byId.get(pos.itemId);
     if (pos.itemId !== NEW_ROW && !line) return;
-    if (line && conflictByCell.has(`${line.id}:${field}`)) return; // decide the conflict first
+    if (line && conflictByCell.has(cellKey(line.id, field))) return; // decide the conflict first
+    hoverRef.current?.hide();
     const expected = line ? sync.valueOf(line, field) : null;
     setAnchor(pos);
     setCursor(pos);
@@ -261,6 +338,25 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
 
   const shownRows = () => rows.map((line) => asShown(line, sync.valueOf));
 
+  /** Queues a paste or fill and reports what was left out. */
+  const submitPlan = (plan: PastePlan, what: string) => {
+    const total = plan.updates.length + plan.creates.length;
+    if (total === 0) {
+      notify.info(plan.errors.length ? `Nothing ${what}: ${plan.errors[0].error.toLowerCase()}` : 'Nothing to change');
+      return false;
+    }
+    sync.submit([
+      ...toEdits(plan.updates),
+      ...plan.creates.map((patch): SheetChange => ({ kind: 'create', patch: patch as LinePatch })),
+    ]);
+    const skipped = [
+      plan.errors.length && `${plan.errors.length} invalid cell${plan.errors.length === 1 ? '' : 's'}`,
+      plan.skippedRows && `${plan.skippedRows} new row${plan.skippedRows === 1 ? '' : 's'} without an item name`,
+    ].filter(Boolean);
+    if (skipped.length) notify.warning(`Some cells were not ${what}`, { description: `${skipped.join(', ')}.` });
+    return true;
+  };
+
   const clearRange = () => {
     if (!range || readOnly) return;
     const updates = planClear(shownRows(), range, priorities);
@@ -271,10 +367,52 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     sync.submit(toEdits(updates));
   };
 
+  const fillInto = (source: CellRange, target: CellRange | null) => {
+    if (!target || readOnly) return;
+    if (submitPlan(planFill(shownRows(), source, target, priorities), 'filled')) selectRange(target);
+  };
+
+  const fillDown = () => {
+    if (!range || range.top >= rows.length) return;
+    const bottom = Math.min(range.bottom, rows.length - 1);
+    if (bottom === range.top) return;
+    fillInto({ ...range, bottom: range.top }, { ...range, bottom });
+  };
+
+  const finishFill = useEffectEvent(() => {
+    if (!fill) return;
+    const target = fillTarget(fill.source, fill.to, rows.length - 1);
+    setFill(null);
+    fillInto(fill.source, target);
+  });
+  const filling = fill !== null;
+  useEffect(() => {
+    if (!filling) return undefined;
+    const up = () => finishFill();
+    window.addEventListener('mouseup', up);
+    return () => window.removeEventListener('mouseup', up);
+  }, [filling]);
+
   const deleteLines = (targets: IRequisitionItem[]) => {
     sync.submit(targets.map((line) => ({ kind: 'delete', itemId: line.id, version: line.version ?? 1 })));
     setAnchor(null);
   };
+
+  const applyView = (next: SheetView) => {
+    setView(next);
+    if (!isViewActive(next)) {
+      setArranged(null);
+      return;
+    }
+    const current = sync.rows.map((line) => asShown(line, sync.valueOf));
+    setArranged({ order: arrangeView(current, next, priorities), existed: new Set(current.map((line) => line.id)) });
+  };
+  const viewOrder = useMemo(
+    () => (arranged ? arrangeView(sync.rows, view, priorities) : null),
+    [arranged, sync.rows, view, priorities],
+  );
+  const viewStale = arranged !== null && viewOrder !== null && !sameOrder(viewOrder, rows.map((line) => line.id));
+  const hiddenCount = sync.rows.length - rows.length;
 
   const onGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (edit) return; // the editor handles its own keys
@@ -288,6 +426,11 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     if (mod && key.toLowerCase() === 'y') {
       event.preventDefault();
       if (!readOnly) sync.redo();
+      return;
+    }
+    if (mod && key.toLowerCase() === 'd') {
+      event.preventDefault();
+      if (!readOnly) fillDown();
       return;
     }
     if (mod && key.toLowerCase() === 'a') {
@@ -324,7 +467,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       Escape: () => setAnchor(active),
     };
     const handler = handlers[key];
-    if (handler) {
+    // Esc on a single cell is left to the drawer (it closes).
+    if (handler && !(key === 'Escape' && !multi)) {
       event.preventDefault();
       handler();
       return;
@@ -339,6 +483,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     if (!edit) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       stopEditing(edit);
       focusGrid();
     } else if (event.key === 'Enter' || event.key === 'Tab') {
@@ -365,31 +510,20 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     event.preventDefault();
     const target = range ?? { top: 0, left: 0, bottom: 0, right: 0 };
     const grid = fillGrid(text, target) ?? parseTsv(text);
-    const plan = planPaste(shownRows(), target.top, target.left, grid, priorities);
-    const total = plan.updates.length + plan.creates.length;
-    if (total === 0) {
-      notify.info(plan.errors.length ? `Nothing pasted: ${plan.errors[0].error.toLowerCase()}` : 'Nothing to change');
-      return;
-    }
-    sync.submit([
-      ...toEdits(plan.updates),
-      ...plan.creates.map((patch): SheetChange => ({ kind: 'create', patch: patch as LinePatch })),
-    ]);
-    const skipped = [
-      plan.errors.length && `${plan.errors.length} invalid cell${plan.errors.length === 1 ? '' : 's'}`,
-      plan.skippedRows && `${plan.skippedRows} new row${plan.skippedRows === 1 ? '' : 's'} without an item name`,
-    ].filter(Boolean);
-    if (skipped.length) notify.warning('Some pasted cells were skipped', { description: `${skipped.join(', ')}.` });
+    if (!submitPlan(planPaste(shownRows(), target.top, target.left, grid, priorities), 'pasted')) return;
     // Select what was pasted.
     const lastRow = Math.min(target.top + grid.length - 1, rowIds.length - 1);
     const lastCol = Math.min(target.left + Math.max(...grid.map((cells) => cells.length)) - 1, SHEET_COLUMNS.length - 1);
-    setAnchor({ itemId: rowIds[target.top], col: target.left });
-    setCursor({ itemId: rowIds[lastRow], col: lastCol });
+    selectRange({ top: target.top, left: target.left, bottom: lastRow, right: lastCol });
   };
 
-  const jumpTo = (conflict: CellConflict) => {
-    const col = SHEET_COLUMNS.findIndex((column) => column.field === conflict.field);
-    select({ itemId: conflict.itemId, col });
+  const jumpTo = (itemId: number, field: SheetField) => {
+    const col = SHEET_COLUMNS.findIndex((column) => column.field === field);
+    if (indexOf(itemId) < 0) {
+      notify.info('That line is hidden by your filter');
+      return;
+    }
+    select({ itemId, col });
     focusGrid();
   };
 
@@ -447,7 +581,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const column = SHEET_COLUMNS[colIndex];
     const isCursor = active?.itemId === rowId && active.col === colIndex;
     const isEditing = edit?.itemId === rowId && edit.col === colIndex;
-    const key = `${rowId}:${column.field}`;
+    const key = cellKey(rowId, column.field);
     const remote = line ? remoteByCell.get(key) : undefined;
     const typingRemote = remote?.find((entry) => entry.is_typing);
     const conflict = line ? conflictByCell.get(key) : undefined;
@@ -457,11 +591,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const unpriced = column.field === 'unit_price' && Number(value) === 0;
     const text = line && !unpriced ? displayValue(column.field, value, priorities) : '';
     const selected = range !== null && multi && inRange(range, rowIndex, colIndex);
+    const inFill = fillRange !== null && fill !== null && inRange(fillRange, rowIndex, colIndex) && !inRange(fill.source, rowIndex, colIndex);
+    const isFillCorner = canFill && !fill && range !== null && rowIndex === Math.min(range.bottom, rows.length - 1) && colIndex === range.right;
     const classes = [
       styles.cell,
       numeric ? styles.num : '',
       readOnly ? styles.readonlyCell : '',
       selected ? styles.selected : '',
+      inFill ? styles.fillPreview : '',
       isCursor ? styles.active : '',
       state === 'saving' ? styles.pending : '',
       state === 'failed' ? styles.failedCell : '',
@@ -496,16 +633,19 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         data-col={colIndex}
         className={classes.filter(Boolean).join(' ')}
         style={remoteColor ? ({ '--remote-color': remoteColor } as React.CSSProperties) : undefined}
-        title={!isEditing && text.length > 24 ? text : state === 'failed' ? 'Not saved — use Retry above' : undefined}
         onMouseDown={(event) => {
           if (isEditing || event.button !== 0) return;
+          hoverRef.current?.hide();
           // An open editor elsewhere saves on its own blur.
           select({ itemId: rowId, col: colIndex }, event.shiftKey);
           setDragging(true);
         }}
-        onMouseEnter={() => {
-          if (dragging && !edit) select({ itemId: rowId, col: colIndex }, true);
+        onMouseEnter={(event) => {
+          if (fill) setFill({ ...fill, to: { row: rowIndex, col: colIndex } });
+          else if (dragging && !edit) select({ itemId: rowId, col: colIndex }, true);
+          else if (line && !isEditing && history.has(key)) hoverRef.current?.show(event.currentTarget, key);
         }}
+        onMouseLeave={() => hoverRef.current?.hide()}
         onDoubleClick={() => startEdit({ itemId: rowId, col: colIndex })}
       >
         {content}
@@ -514,6 +654,23 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
             {remote.map((entry) => firstName(entry.user.name)).join(', ')}
             {typingRemote ? ' ✎' : ''}
           </i>
+        )}
+        {isFillCorner && range && (
+          <span
+            className={styles.fillHandle}
+            role="presentation"
+            title="Drag to fill · double-click to fill down"
+            onMouseDown={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+              hoverRef.current?.hide();
+              setFill({ source: range, to: { row: rowIndex, col: colIndex } });
+            }}
+            onDoubleClick={(event) => {
+              event.stopPropagation();
+              fillInto(range, rows.length - 1 > range.bottom ? { ...range, bottom: rows.length - 1 } : null);
+            }}
+          />
         )}
       </td>
     );
@@ -547,48 +704,73 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     );
   };
 
+  // The formula bar: where the cursor is, its full value and who changed it last.
+  const activeLine = active && active.itemId !== NEW_ROW ? byId.get(active.itemId) : undefined;
+  const activeColumn = active ? SHEET_COLUMNS[active.col] : undefined;
+  const activeHistory = activeLine && activeColumn ? history.get(cellKey(activeLine.id, activeColumn.field)) : undefined;
+  const activeText =
+    activeLine && activeColumn ? displayValue(activeColumn.field, sync.valueOf(activeLine, activeColumn.field), priorities) : '';
+
   const { status } = sync;
-  const statusText = status.offline
-    ? 'Offline — changes are kept and sent when you reconnect'
+  const statusView = status.offline
+    ? { icon: <DisconnectOutlined />, text: 'Offline — changes are kept and sent when you reconnect', tone: styles.statusWarn }
     : status.failed
-      ? `${status.failed} change${status.failed === 1 ? '' : 's'} not saved`
+      ? { icon: <ExclamationCircleFilled />, text: `${status.failed} change${status.failed === 1 ? '' : 's'} not saved`, tone: styles.statusError }
       : status.saving
-        ? 'Saving…'
+        ? { icon: <LoadingOutlined />, text: 'Saving…', tone: '' }
         : status.lastSavedAt
-          ? `All changes saved · ${timeAgo(status.lastSavedAt)}`
-          : '';
+          ? { icon: <CheckCircleFilled />, text: `All changes saved · ${timeAgo(status.lastSavedAt)}`, tone: styles.statusOk }
+          : null;
+
+  const editingOf = (user: IUserRef) => remoteEditing.find((entry) => entry.user.id === user.id);
 
   return (
     <div className={styles.sheet}>
       <div className={styles.bar}>
-        {readOnly ? (
-          <p className={styles.hint}>Read only. Other people’s changes appear as they save them.</p>
-        ) : (
-          <div className={styles.tools}>
-            <Tooltip title={`Undo (${MOD}+Z)`}>
-              <Button size="small" icon={<UndoOutlined />} aria-label="Undo" disabled={!sync.canUndo} onClick={() => sync.undo()} />
-            </Tooltip>
-            <Tooltip title={`Redo (${MOD}+Y)`}>
-              <Button size="small" icon={<RedoOutlined />} aria-label="Redo" disabled={!sync.canRedo} onClick={() => sync.redo()} />
-            </Tooltip>
-            <Popconfirm
-              title={`Delete ${selectedLines.length === 1 ? 'this line' : `${selectedLines.length} lines`}?`}
-              description="You can undo this."
-              okText="Delete"
-              okButtonProps={{ danger: true }}
-              disabled={selectedLines.length === 0}
-              onConfirm={() => deleteLines(selectedLines)}
-            >
-              <Button size="small" danger icon={<DeleteOutlined />} disabled={selectedLines.length === 0}>
-                {selectedLines.length > 1 ? `Delete ${selectedLines.length} lines` : 'Delete line'}
-              </Button>
-            </Popconfirm>
-            <span
-              className={`${styles.status} ${status.failed || status.offline ? styles.statusWarn : ''}`}
-              role="status"
-              aria-live="polite"
-            >
-              {statusText}
+        <div className={styles.tools}>
+          {!readOnly && (
+            <>
+              <Tooltip title={`Undo (${MOD}+Z)`}>
+                <Button size="small" icon={<UndoOutlined />} aria-label="Undo" disabled={!sync.canUndo} onClick={() => sync.undo()} />
+              </Tooltip>
+              <Tooltip title={`Redo (${MOD}+Y)`}>
+                <Button size="small" icon={<RedoOutlined />} aria-label="Redo" disabled={!sync.canRedo} onClick={() => sync.redo()} />
+              </Tooltip>
+              <span className={styles.toolDivider} />
+              <Popconfirm
+                title={`Delete ${selectedLines.length === 1 ? 'this line' : `${selectedLines.length} lines`}?`}
+                description="You can undo this."
+                okText="Delete"
+                okButtonProps={{ danger: true }}
+                disabled={selectedLines.length === 0}
+                onConfirm={() => deleteLines(selectedLines)}
+              >
+                <Button size="small" danger icon={<DeleteOutlined />} disabled={selectedLines.length === 0}>
+                  {selectedLines.length > 1 ? `Delete ${selectedLines.length} lines` : 'Delete line'}
+                </Button>
+              </Popconfirm>
+            </>
+          )}
+          {isViewActive(view) && (
+            <span className={styles.viewChip}>
+              {view.sort && `Sorted by ${SHEET_COLUMNS.find((column) => column.field === view.sort?.field)?.label}`}
+              {view.sort && activeFilters(view).length > 0 && ' · '}
+              {activeFilters(view).length > 0 && `${activeFilters(view).length} filter${activeFilters(view).length === 1 ? '' : 's'}`}
+              {viewStale && (
+                <Button size="small" type="link" onClick={() => applyView(view)}>
+                  Re-apply
+                </Button>
+              )}
+              <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear sort and filters" onClick={() => applyView(EMPTY_VIEW)} />
+            </span>
+          )}
+          {readOnly && <span className={styles.readOnlyNote}>Read only — changes by others appear as they save them</span>}
+        </div>
+        <div className={styles.tools}>
+          {!readOnly && statusView && (
+            <span className={`${styles.status} ${statusView.tone}`} role="status" aria-live="polite">
+              {statusView.icon}
+              {statusView.text}
               {status.failed > 0 && !status.offline && (
                 <>
                   <Button size="small" type="link" onClick={sync.retryFailed}>Retry</Button>
@@ -596,22 +778,79 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 </>
               )}
             </span>
-          </div>
-        )}
-        <span className={`${styles.live} ${connected ? styles.liveOn : ''}`}>
-          {connected ? 'Live' : 'Reconnecting… changes still sync every 10 s'}
-        </span>
+          )}
+          {others.length > 0 && (
+            <span className={styles.people} aria-label="Also here">
+              {others.map((user) => {
+                const where = editingOf(user);
+                const line = where ? rows.findIndex((row) => row.id === where.item_id) + 1 : 0;
+                const label = where
+                  ? `${user.name} — ${SHEET_COLUMNS.find((column) => column.field === where.field)?.label}${line ? `, line ${line}` : ''}${where.is_typing ? ' (typing)' : ''}`
+                  : `${user.name} — viewing`;
+                return (
+                  <Tooltip key={user.id} title={where ? `${label}. Click to go there.` : label}>
+                    <button
+                      type="button"
+                      className={`${styles.person} ${where?.is_typing ? styles.personTyping : ''}`}
+                      style={{ '--remote-color': userColor(user.id) } as React.CSSProperties}
+                      aria-label={label}
+                      onClick={() => where && jumpTo(where.item_id, where.field)}
+                    >
+                      {initials(user.name)}
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </span>
+          )}
+          <span className={`${styles.live} ${connected ? styles.liveOn : ''}`}>
+            {connected ? 'Live' : 'Reconnecting…'}
+          </span>
+          <Popover
+            trigger="click"
+            placement="bottomRight"
+            title="Keyboard shortcuts"
+            content={
+              <table className={styles.shortcuts}>
+                <tbody>
+                  {SHORTCUTS.map(([keys, what]) => (
+                    <tr key={keys}>
+                      <th scope="row">{keys}</th>
+                      <td>{what}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            }
+          >
+            <Button size="small" type="text" icon={<QuestionCircleOutlined />} aria-label="Keyboard shortcuts" />
+          </Popover>
+        </div>
       </div>
       {sync.conflicts.length > 0 && (
         <div className={styles.conflictBar} role="alert">
+          <ExclamationCircleFilled />
           {sync.conflicts.length === 1 ? 'A cell needs' : `${sync.conflicts.length} cells need`} your decision: someone
           else saved it while you were editing.
-          <Button size="small" type="link" onClick={() => jumpTo(sync.conflicts[0])}>Review</Button>
+          <Button size="small" type="link" onClick={() => jumpTo((sync.conflicts[0] as CellConflict).itemId, sync.conflicts[0].field)}>
+            Review
+          </Button>
         </div>
       )}
+      <div className={styles.formulaBar} aria-live="off">
+        <span className={styles.cellName}>
+          {activeColumn ? `${activeColumn.label}${active?.itemId === NEW_ROW ? ' · new line' : ` · line ${indexOf(active!.itemId) + 1}`}` : '—'}
+        </span>
+        <span className={styles.formulaValue} title={activeText}>
+          {multi && range ? `${selectedLines.length} line${selectedLines.length === 1 ? '' : 's'} × ${range.right - range.left + 1} column${range.right === range.left ? '' : 's'} selected` : activeText}
+        </span>
+        <span className={styles.formulaMeta}>
+          {!multi && activeHistory ? describeChange(activeHistory, currentUserId) : ''}
+        </span>
+      </div>
       <div
         ref={scrollerRef}
-        className={`${styles.scroller} ${dragging ? styles.noSelect : ''}`}
+        className={`${styles.scroller} ${dragging || fill ? styles.noSelect : ''}`}
         tabIndex={0}
         role="grid"
         aria-label="Requisition lines"
@@ -619,14 +858,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         aria-colcount={SHEET_COLUMNS.length + 2}
         aria-multiselectable
         aria-busy={loading}
-        aria-describedby={`sheet-keys-${requisitionId}`}
         onKeyDown={onGridKeyDown}
         onCopy={onCopy}
         onPaste={onPaste}
+        onScroll={() => hoverRef.current?.hide()}
       >
         <table className={styles.grid}>
           <colgroup>
-            <col style={{ width: 40 }} />
+            <col style={{ width: 44 }} />
             {SHEET_COLUMNS.map((column) => (
               <col key={column.field} style={{ width: column.width }} />
             ))}
@@ -635,16 +874,21 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           <thead>
             <tr role="row">
               <th className={styles.rowHead} role="columnheader" aria-label="Line number">#</th>
-              {SHEET_COLUMNS.map((column) => (
-                <th
-                  key={column.field}
-                  role="columnheader"
-                  className={column.kind === 'int' || column.kind === 'money' ? styles.num : undefined}
-                >
-                  {column.field === 'unit_price' ? `${column.label} (${currency})` : column.label}
-                  {column.required && !readOnly && <span className={styles.required} aria-label="required"> *</span>}
-                </th>
-              ))}
+              {SHEET_COLUMNS.map((column) => {
+                const numeric = column.kind === 'int' || column.kind === 'money';
+                const label = column.field === 'unit_price' ? `${column.label} (${currency})` : column.label;
+                return (
+                  <th key={column.field} role="columnheader" className={numeric ? styles.num : undefined}>
+                    <span className={styles.headCell}>
+                      <span className={styles.headLabel}>
+                        {label}
+                        {column.required && !readOnly && <span className={styles.required} aria-label="required"> *</span>}
+                      </span>
+                      <SheetColumnMenu field={column.field} label={column.label} numeric={numeric} view={view} onChange={applyView} />
+                    </span>
+                  </th>
+                );
+              })}
               <th role="columnheader" className={styles.num}>Line total</th>
             </tr>
           </thead>
@@ -668,7 +912,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                     {changedByName ? <Tooltip title={`Updated by ${changedByName}`}>{index + 1}</Tooltip> : index + 1}
                   </th>
                   {SHEET_COLUMNS.map((_, colIndex) => renderCell(line, line.id, index, colIndex))}
-                  <td className={`${styles.num} ${styles.readonlyCell}`}>{lineTotal > 0 ? fmt(lineTotal) : '—'}</td>
+                  <td className={`${styles.num} ${styles.totalCell}`}>{lineTotal > 0 ? fmt(lineTotal) : '—'}</td>
                 </tr>
               );
             })}
@@ -679,24 +923,28 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 <td />
               </tr>
             )}
+            {readOnly && rows.length === 0 && (
+              <tr>
+                <td colSpan={SHEET_COLUMNS.length + 2} className={styles.emptyState}>
+                  {hiddenCount ? 'No line matches your filter.' : 'No lines yet.'}
+                </td>
+              </tr>
+            )}
           </tbody>
           <tfoot>
             <tr className={styles.foot}>
               <td className={styles.rowHead} />
               <td colSpan={SHEET_COLUMNS.length}>
                 {rows.length} line{rows.length === 1 ? '' : 's'}
-                {multi && range && ` · ${selectedLines.length} selected`}
+                {hiddenCount > 0 && ` · ${hiddenCount} hidden by your filter`}
+                {multi && ` · ${selectedLines.length} selected`}
               </td>
               <td className={styles.num}>{fmt(total)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
-      <p id={`sheet-keys-${requisitionId}`} className={styles.hint}>
-        {readOnly
-          ? 'Arrows move · Shift+arrows select · copy works with Excel'
-          : `Enter or type to edit · Tab next cell · Shift+arrows select · Delete clears · ${MOD}+Z undo · paste from Excel`}
-      </p>
+      <CellHoverCard ref={hoverRef} history={history} currentUserId={currentUserId} />
       <div className={styles.srOnly} aria-live="polite">
         {announcement}
       </div>

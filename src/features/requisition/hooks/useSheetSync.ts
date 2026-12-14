@@ -7,7 +7,10 @@ import {
   isEmptyBatch,
   mergeKnown,
   prepareBatch,
+  restorableChanges,
+  QUEUE_TTL_MS,
   type CellConflict,
+  type StoredQueue,
   type LineEdit,
   type LinePatch,
   type SheetChange,
@@ -97,12 +100,59 @@ function inverse(entries: readonly HistoryEntry[], known: ReadonlyMap<number, IR
   return changes;
 }
 
+const TAB_KEY = 'lm:sheet-tab';
+
+/** This tab's id: it survives a reload of the tab (sessionStorage), so the tab picks up its own unsaved changes. */
+function currentTab(): string {
+  try {
+    let id = sessionStorage.getItem(TAB_KEY);
+    if (!id) {
+      id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Math.random()).slice(2);
+      sessionStorage.setItem(TAB_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'tab';
+  }
+}
+
+function readStore(key: string): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Saves (or clears) one tab's unsaved changes and drops entries older than a day. Storage errors are ignored. */
+function writeStore(key: string, tab: string, entry: StoredQueue | null) {
+  try {
+    const all = readStore(key);
+    if (entry) all[tab] = entry;
+    else delete all[tab];
+    const now = Date.now();
+    for (const [name, value] of Object.entries(all)) {
+      const at = (value as { at?: unknown } | null)?.at;
+      if (typeof at !== 'number' || now - at > QUEUE_TTL_MS) delete all[name];
+    }
+    if (Object.keys(all).length) localStorage.setItem(key, JSON.stringify(all));
+    else localStorage.removeItem(key);
+  } catch {
+    // Private mode or a full quota: saving still works, only a reload would lose the queue.
+  }
+}
+
 interface Options {
   requisitionId: number;
   currency: string;
   /** Lines as last loaded from the server, in display order. */
   lines: readonly IRequisitionItem[];
   enabled: boolean;
+  /** The lines have loaded: queued changes wait for them so they are checked against real versions. */
+  ready: boolean;
+  /** Where unsaved changes survive a reload (per requisition and person); null keeps them in memory only. */
+  storageKey: string | null;
 }
 
 /**
@@ -112,9 +162,22 @@ interface Options {
  * - network and server failures retry with backoff, pause while offline, then stay listed with Retry;
  * - leaving the page with unsaved changes asks first.
  */
-export function useSheetSync({ requisitionId, currency, lines, enabled }: Options) {
+export function useSheetSync({ requisitionId, currency, lines, enabled, ready, storageKey }: Options) {
   const [apply] = useApplyRequisitionLineChangesMutation();
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [tab] = useState(currentTab);
+  // Changes this tab had not saved before a reload or crash are queued again first.
+  const [restored] = useState(() =>
+    storageKey && enabled ? restorableChanges(readStore(storageKey)[tab], Date.now()) : { changes: [], unsureCreates: 0 },
+  );
+  const [groups, setGroups] = useState<Group[]>(() =>
+    chunk(restored.changes, BATCH_LIMIT).map((changes, index) => ({
+      id: index + 1,
+      changes,
+      origin: 'edit' as const,
+      onConflict: 'ask' as const,
+      attempts: 0,
+    })),
+  );
   const [failed, setFailed] = useState<Group[]>([]);
   const [conflicts, setConflicts] = useState<CellConflict[]>([]);
   const [saved, setSaved] = useState<{ known: Map<number, IRequisitionItem>; created: number[]; deleted: number[] }>({
@@ -126,7 +189,19 @@ export function useSheetSync({ requisitionId, currency, lines, enabled }: Option
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const [history, setHistory] = useState<{ undo: HistoryEntry[][]; redo: HistoryEntry[][] }>({ undo: [], redo: [] });
-  const nextId = useRef(1);
+  const nextId = useRef(groups.length + 1);
+  useEffect(() => {
+    if (restored.changes.length) {
+      notify.info(`Restored ${restored.changes.length} unsaved change${restored.changes.length === 1 ? '' : 's'}`, {
+        description: 'Saving them now. A cell someone else changed meanwhile will ask you first.',
+      });
+    }
+    if (restored.unsureCreates) {
+      notify.warning(`${restored.unsureCreates} new line${restored.unsureCreates === 1 ? '' : 's'} may not have been saved`, {
+        description: 'The connection was lost while adding them. Check the list before adding them again.',
+      });
+    }
+  }, [restored]);
   const failedRef = useRef(failed);
   useEffect(() => {
     failedRef.current = failed;
@@ -259,7 +334,7 @@ export function useSheetSync({ requisitionId, currency, lines, enabled }: Option
     };
   }, []);
   useEffect(() => {
-    if (!head || busy.current || offline) return;
+    if (!head || busy.current || offline || !ready) return;
     busy.current = true;
     const run = async () => {
       setInFlight(true);
@@ -282,7 +357,15 @@ export function useSheetSync({ requisitionId, currency, lines, enabled }: Option
     window.setTimeout(() => void run(), 0);
     // `send` reads the latest state through refs and setters; the queue advances on its head only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [head, offline]);
+  }, [head, offline, ready]);
+
+  // Keep what is not saved yet in the browser, so a reload or crash does not lose it.
+  useEffect(() => {
+    if (!storageKey) return;
+    const sending = inFlight && groups[0] ? groups[0].changes : [];
+    const waiting = [...(inFlight ? groups.slice(1) : groups), ...failed].flatMap((group) => group.changes);
+    writeStore(storageKey, tab, waiting.length || sending.length ? { at: Date.now(), changes: waiting, sending } : null);
+  }, [storageKey, tab, groups, failed, inFlight]);
 
   useEffect(() => {
     const onOnline = () => {

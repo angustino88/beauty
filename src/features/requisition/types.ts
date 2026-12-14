@@ -127,6 +127,17 @@ export interface ICollaboratorCandidate extends IUserRef {
 /** Line fields editable in the requisition sheet (also the presence "editing" hint). */
 export type SheetField = 'description' | 'quantity' | 'unit' | 'unit_price' | 'purpose' | 'priority_id' | 'notes';
 
+/** Who last saved one cell of a line, from the audit trail. */
+export interface ILineCellChange {
+  item_id: number;
+  field: SheetField;
+  /** Null for an API key or a removed account. */
+  actor: IUserRef | null;
+  changed_at: string;
+  /** The line was added with this value rather than edited. */
+  is_creation: boolean;
+}
+
 /** Someone online is editing one cell of a line right now. */
 export interface IRequisitionEditing {
   user: IUserRef;

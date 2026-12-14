@@ -20,6 +20,7 @@ import type {
   IUpdateRequisitionItemPayload,
   SheetField,
   ILineChangesResult,
+  ILineCellChange,
 } from './types';
 import type { BatchBody } from './sheetSync';
 import {
@@ -28,6 +29,7 @@ import {
   mapRequisitionCollaborators,
   mapRequisitionPresence,
   mapLineChangesResult,
+  mapLineCellChanges,
   mapRequisitionItem,
   mapRequisitionItemListResponse,
   mapRequisitionItemResource,
@@ -267,6 +269,14 @@ export const requisitionApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 0,
     }),
 
+    /** Who last changed each cell of the lines; refetched together with the lines. */
+    getRequisitionLineCellChanges: build.query<ILineCellChange[], number>({
+      query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/line-cell-changes` }),
+      transformResponse: (res: unknown) => mapLineCellChanges(res),
+      providesTags: (_res, _err, requisitionId) => [{ type: 'Requisition', id: `items-${requisitionId}` }],
+      keepUnusedDataFor: 0,
+    }),
+
     getRequisitionLine: build.query<IRequisitionItem, { requisitionId: number; itemId: number }>({
       query: ({ requisitionId, itemId }) => ({ url: `/api/labs/requisitions/${requisitionId}/items/${itemId}` }),
       transformResponse: (res: unknown) => mapRequisitionItem((res as { data?: unknown })?.data ?? res),
@@ -370,6 +380,7 @@ export const {
   useLazyGetRequisitionLineQuery,
   useLazyGetAllRequisitionLinesQuery,
   useGetAllRequisitionLinesQuery,
+  useGetRequisitionLineCellChangesQuery,
   useGetRequisitionCollaboratorsQuery,
   useGetCollaboratorCandidatesQuery,
   useSetRequisitionCollaboratorMutation,

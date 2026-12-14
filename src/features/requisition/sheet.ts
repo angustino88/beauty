@@ -1,4 +1,4 @@
-import type { IRequisitionItem, IRequisitionPriority, IUpdateRequisitionItemPayload, SheetField } from './types';
+import type { ILineCellChange, IRequisitionItem, IRequisitionPriority, IUpdateRequisitionItemPayload, SheetField } from './types';
 
 /** Cell logic of the requisition sheet: what each column shows, how typed or pasted text is read, and paste plans. */
 
@@ -324,3 +324,136 @@ export function fillGrid(text: string, range: CellRange): string[][] | null {
     Array.from({ length: range.right - range.left + 1 }, () => grid[0][0]),
   );
 }
+
+const wrap = (value: number, size: number) => ((value % size) + size) % size;
+
+/**
+ * Where dragging the fill handle from `source` to `to` fills: the source stretched along the axis the pointer moved
+ * furthest from it, clamped to the existing lines (row `lastRow`). Null while the pointer is still inside it.
+ */
+export function fillTarget(source: CellRange, to: { row: number; col: number }, lastRow: number): CellRange | null {
+  const down = to.row - source.bottom;
+  const up = source.top - to.row;
+  const right = to.col - source.right;
+  const left = source.left - to.col;
+  const vertical = Math.max(down, up);
+  const horizontal = Math.max(right, left);
+  if (vertical <= 0 && horizontal <= 0) return null;
+  if (vertical >= horizontal) {
+    return down > 0
+      ? { ...source, bottom: Math.min(to.row, lastRow) }
+      : { ...source, top: Math.max(to.row, 0) };
+  }
+  return right > 0
+    ? { ...source, right: Math.min(to.col, SHEET_COLUMNS.length - 1) }
+    : { ...source, left: Math.max(to.col, 0) };
+}
+
+/** Excel's fill handle: repeat the source cells over the target range (unchanged and invalid cells are skipped). */
+export function planFill(
+  lines: readonly IRequisitionItem[],
+  source: CellRange,
+  target: CellRange,
+  priorities: readonly IRequisitionPriority[],
+): PastePlan {
+  const height = source.bottom - source.top + 1;
+  const width = source.right - source.left + 1;
+  const bottom = Math.min(target.bottom, lines.length - 1);
+  const grid: string[][] = [];
+  for (let row = target.top; row <= bottom; row += 1) {
+    const cells: string[] = [];
+    for (let col = target.left; col <= target.right; col += 1) {
+      const fromRow = source.top + wrap(row - source.top, height);
+      const fromCol = source.left + wrap(col - source.left, width);
+      const field = SHEET_COLUMNS[fromCol].field;
+      cells.push(editValue(field, cellValue(lines[fromRow], field), priorities));
+    }
+    grid.push(cells);
+  }
+  return planPaste(lines, target.top, target.left, grid, priorities);
+}
+
+/** One person's way of looking at the sheet: it never changes what others see. */
+export interface SheetView {
+  sort: { field: SheetField; direction: 'asc' | 'desc' } | null;
+  /** Case-insensitive "contains" per column. */
+  filters: Partial<Record<SheetField, string>>;
+}
+
+export const EMPTY_VIEW: SheetView = { sort: null, filters: {} };
+
+export const activeFilters = (view: SheetView) =>
+  (Object.entries(view.filters) as [SheetField, string][]).filter(([, text]) => text.trim() !== '');
+
+export const isViewActive = (view: SheetView) => view.sort !== null || activeFilters(view).length > 0;
+
+function sortKey(line: IRequisitionItem, field: SheetField, priorities: readonly IRequisitionPriority[]): number | string | null {
+  const value = cellValue(line, field);
+  if (value === null || value === '') return null;
+  if (field === 'quantity' || field === 'unit_price') return Number(value);
+  if (field === 'priority_id') {
+    const index = priorities.findIndex((priority) => priority.id === value);
+    return index < 0 ? null : index;
+  }
+  return String(value);
+}
+
+/**
+ * The line ids `view` shows, in order. The sheet keeps this order until the person applies the view again (as Excel
+ * does), so a row does not jump away while someone edits it.
+ */
+export function arrangeView(
+  lines: readonly IRequisitionItem[],
+  view: SheetView,
+  priorities: readonly IRequisitionPriority[],
+): number[] {
+  const filters = activeFilters(view).map(([field, text]) => [field, text.trim().toLocaleLowerCase()] as const);
+  const kept = lines.filter((line) =>
+    filters.every(([field, text]) =>
+      displayValue(field, cellValue(line, field), priorities).toLocaleLowerCase().includes(text),
+    ),
+  );
+  const { sort } = view;
+  if (sort) {
+    const sign = sort.direction === 'asc' ? 1 : -1;
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    kept.sort((a, b) => {
+      const x = sortKey(a, sort.field, priorities);
+      const y = sortKey(b, sort.field, priorities);
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1; // blanks last either way
+      const order = typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y));
+      return sign * order;
+    });
+  }
+  return kept.map((line) => line.id);
+}
+
+/**
+ * Lines in the order a view was applied with. Lines added since (by anyone) are shown at the end, so nothing new is
+ * hidden; removed lines drop out.
+ */
+export function rowsInView<T extends { id: number }>(rows: readonly T[], arranged: readonly number[] | null, existedAtApply: ReadonlySet<number> | null): T[] {
+  if (!arranged || !existedAtApply) return [...rows];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered = arranged.flatMap((id) => byId.get(id) ?? []);
+  const added = rows.filter((row) => !existedAtApply.has(row.id));
+  return [...ordered, ...added];
+}
+
+/** "3 min ago", or a date once it is a day old. */
+export const relativeTime = (iso: string, now = Date.now()) => {
+  const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (seconds < 45) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+};
+
+/** "Changed by Ben Ito · 3 min ago" for the hover card and the formula bar. */
+export const describeChange = (change: ILineCellChange, currentUserId: number | null | undefined, now = Date.now()) => {
+  const who = change.actor ? (change.actor.id === currentUserId ? 'You' : change.actor.name) : 'an API client';
+  return `${change.is_creation ? 'Added by' : 'Changed by'} ${who} · ${relativeTime(change.changed_at, now)}`;
+};
+

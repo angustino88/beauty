@@ -49,6 +49,7 @@ import {
   requisitionApi,
   useDeleteRequisitionItemMutation,
   useGetAllRequisitionLinesQuery,
+  useGetRequisitionLineCellChangesQuery,
   useGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useGetRequisitionItemResourcesQuery,
@@ -216,7 +217,14 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
 
   const draftNow = (order?.status || '').toLowerCase() === 'draft';
   const showSheet = draftNow && linesView === 'sheet';
-  const { data: sheetLines = [], isFetching: sheetLoading } = useGetAllRequisitionLinesQuery(requisitionId, {
+  const {
+    data: sheetLines = [],
+    isFetching: sheetLoading,
+    isSuccess: sheetLoaded,
+  } = useGetAllRequisitionLinesQuery(requisitionId, {
+    skip: !requisitionId || !open || !showSheet,
+  });
+  const { data: cellChanges = [] } = useGetRequisitionLineCellChangesQuery(requisitionId, {
     skip: !requisitionId || !open || !showSheet,
   });
   const { data: priorities = [] } = useGetRequisitionPrioritiesQuery(undefined, { skip: !open || !showSheet });
@@ -650,12 +658,17 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                   </div>
                   {showSheet ? (
                     <RequisitionSheet
+                      key={order.id}
                       requisitionId={order.id}
                       currency={order.currency}
                       lines={sheetLines}
                       loading={sheetLoading}
+                      ready={sheetLoaded}
                       readOnly={!canEditDraft}
                       priorities={priorities}
+                      currentUserId={currentUserId}
+                      online={live.online}
+                      cellChanges={cellChanges}
                       remoteEditing={live.editing}
                       changes={live.changes}
                       announcement={live.announcement}
