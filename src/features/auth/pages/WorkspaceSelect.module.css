@@ -1,4 +1,4 @@
-/* Department selector (router mode, user in several departments): a server-list layout. */
+/* Workspace selector (router mode, user in several workspaces): a server-list layout. */
 .root {
   display: flex;
   flex-direction: column;

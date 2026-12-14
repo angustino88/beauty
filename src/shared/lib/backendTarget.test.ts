@@ -175,7 +175,7 @@ test('without choices (disabled, older Router, one left) the original answer sta
         routerUrl: 'https://router',
         fetchImpl: routerFetch({ '/routing/resolve/user': [409, conflict], '/routing/resolve/user/choices': choices }),
       }),
-      (e: unknown) => e instanceof BackendRoutingError && e.code === 'ambiguous_route' && /more than one department/.test(e.message),
+      (e: unknown) => e instanceof BackendRoutingError && e.code === 'ambiguous_route' && /more than one workspace/.test(e.message),
     );
   }
   // The conflict was fixed between the two calls: one lab left, sign in there.
@@ -216,7 +216,7 @@ test('the last choice is preselected only while it is still offered, and survive
   assert.equal(getPreferredBackendPrefix(), LAB_B.prefix);
 });
 
-test('a department ping keeps the faster of two answers and hits /t/<prefix>/healthz without credentials', async () => {
+test('a workspace ping keeps the faster of two answers and hits /t/<prefix>/healthz without credentials', async () => {
   const seen: { url: string; init?: RequestInit }[] = [];
   let clock = 0;
   const durations = [120, 35];
@@ -236,7 +236,7 @@ test('a department ping keeps the faster of two answers and hits /t/<prefix>/hea
   assert.equal(seen[0].init?.cache, 'no-store');
 });
 
-test('a department that errors, answers non-2xx or times out is offline', async () => {
+test('a workspace that errors, answers non-2xx or times out is offline', async () => {
   const opts = { routerUrl: 'https://router' };
   assert.deepEqual(await pingBackend(LAB_A, { ...opts, fetchImpl: async () => new Response('', { status: 502 }) }), { state: 'offline' });
   assert.deepEqual(await pingBackend(LAB_A, { ...opts, fetchImpl: async () => { throw new TypeError('down'); } }), { state: 'offline' });
@@ -245,7 +245,7 @@ test('a department that errors, answers non-2xx or times out is offline', async 
   assert.deepEqual(await pingBackend(LAB_A, { ...opts, timeoutMs: 10, fetchImpl: hanging }), { state: 'offline' });
 });
 
-test('signal bars follow latency, and the last-used department is listed first', () => {
+test('signal bars follow latency, and the last-used workspace is listed first', () => {
   assert.deepEqual(
     [20, 150, 300, 900].map((latencyMs) => signalBars({ state: 'online', latencyMs })),
     [4, 3, 2, 1],

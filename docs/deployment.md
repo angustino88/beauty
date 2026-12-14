@@ -8,7 +8,7 @@ browser never makes cross-origin calls and no CORS setup is needed.
 | `VITE_API_MODE` | Deployment | nginx proxies | to |
 |---|---|---|---|
 | `direct` (default) | one backend | `/api/`, `/ws/`, `/media/` | `BACKEND_UPSTREAM` (the backend) |
-| `router` | several department backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the LabMango Router's nginx) |
+| `router` | several workspace backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the LabMango Router's nginx) |
 
 Leave `VITE_API_URL` and `VITE_ROUTER_URL` empty to use the page's own origin (recommended). Set them only
 when the frontend must call another origin directly; that origin then has to allow the frontend in its CORS
@@ -18,13 +18,13 @@ In router mode the app signs in with Microsoft, calls `POST /routing/resolve/use
 sends every request to `/t/<prefix_key>/...`; the Router's nginx forwards it to the user's backend. See the
 Router's `docs/deployment.md` for the Router side.
 
-A user who belongs to several departments gets `409 ambiguous_route`. If the Router allows it
+A user who belongs to several workspaces gets `409 ambiguous_route`. If the Router allows it
 (`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
-"Select a department" screen on the sign-in page, and the account menu offers "Switch department". The screen
-lists each department with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
-the Router, sent without credentials; the department chosen last is listed first and preselected. Offline
-departments stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
-more than one department".
+"Select a workspace" screen on the sign-in page, and the account menu offers "Switch workspace". The screen
+lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
+the Router, sent without credentials; the workspace chosen last is listed first and preselected. Offline
+workspaces stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
+more than one workspace".
 
 ## 2. Files
 

@@ -48,10 +48,10 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const [loggingOut, setLoggingOut] = useState(false);
   const [uploadAvatar, { isLoading: uploading }] = useUploadAvatarMutation();
   const [removeAvatar, { isLoading: removing }] = useRemoveAvatarMutation();
-  const { handleFullLogout, handleSwitchDepartment } = useLogout();
-  // Router mode: the department this session belongs to, and whether the user can choose another one.
-  const currentDepartment = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
-  const canSwitchDepartment = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
+  const { handleFullLogout, handleSwitchWorkspace } = useLogout();
+  // Router mode: the workspace this session belongs to, and whether the user can choose another one.
+  const currentWorkspace = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
+  const canSwitchWorkspace = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
 
   const avatarSrc = getAvatarUrl(avatar, username);
   const hasRealAvatar = !!avatar;
@@ -139,7 +139,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const handleSwitch = async () => {
     setLoggingOut(true);
     setPopoverOpen(false);
-    await handleSwitchDepartment();
+    await handleSwitchWorkspace();
   };
 
   const handleLogout = async () => {
@@ -230,12 +230,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         )}
         <div className={styleCss.accountMenuDivider} />
         <span className={styleCss.accountMenuSectionLabel}>Session</span>
-        {currentDepartment && (
-          <span className={styleCss.accountMenuDepartment} title={currentDepartment.name || currentDepartment.backendId}>
-            Department: {currentDepartment.name || currentDepartment.backendId}
+        {currentWorkspace && (
+          <span className={styleCss.accountMenuWorkspace} title={currentWorkspace.name || currentWorkspace.backendId}>
+            Workspace: {currentWorkspace.name || currentWorkspace.backendId}
           </span>
         )}
-        {canSwitchDepartment && (
+        {canSwitchWorkspace && (
           <Button
             className={styleCss.accountMenuAction}
             type="text"
@@ -244,7 +244,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
             disabled={loggingOut}
             onClick={() => void handleSwitch()}
           >
-            Switch department
+            Switch workspace
           </Button>
         )}
         <Button

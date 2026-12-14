@@ -14,7 +14,7 @@ import { useGetMeQuery } from "../api";
 import { useLogin } from "../hooks/useLogin";
 import { resolveUserDisplayName } from "../utils/displayName";
 import { sanitizeReturnPath } from "../utils/returnPath";
-import DepartmentSelect from "./DepartmentSelect";
+import WorkspaceSelect from "./WorkspaceSelect";
 import lockImage from "@/assets/lock.svg";
 import styles from "./SsoLoginPage.module.css";
 
@@ -92,19 +92,19 @@ export default function SsoLoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inProgress, bootstrapStatus, isLoggedIn]);
 
-  const choosingDepartment = !!backendChoices && backendChoices.length > 1 && !isLoading;
+  const choosingWorkspace = !!backendChoices && backendChoices.length > 1 && !isLoading;
 
   return (
     <main className={styles.page}>
-      <Card className={`${styles.card} ${choosingDepartment ? styles.cardWide : ""}`}>
+      <Card className={`${styles.card} ${choosingWorkspace ? styles.cardWide : ""}`}>
         <div className={styles.logoBrand}>
           <LogoBosch />
         </div>
 
         <div className={styles.divider} />
 
-        {choosingDepartment ? (
-          <DepartmentSelect
+        {choosingWorkspace ? (
+          <WorkspaceSelect
             choices={backendChoices}
             onChoose={(backend) => void chooseBackend(backend)}
             onCancel={cancelBackendChoice}

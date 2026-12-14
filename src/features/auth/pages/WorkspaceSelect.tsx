@@ -9,9 +9,9 @@ import {
   type BackendStatus,
   type RoutedBackend,
 } from "@/shared/lib/backendTarget";
-import styles from "./DepartmentSelect.module.css";
+import styles from "./WorkspaceSelect.module.css";
 
-interface DepartmentSelectProps {
+interface WorkspaceSelectProps {
   choices: RoutedBackend[];
   onChoose: (backend: RoutedBackend) => void;
   onCancel: () => void;
@@ -57,16 +57,16 @@ function SignalBars({ status }: { status: BackendStatus }) {
 }
 
 /**
- * Department selector for a user who belongs to several departments (router mode), laid out like a server list:
- * each department is pinged for availability and latency, the one used last comes first and is preselected.
- * Choosing only decides where the user signs in; that department still checks the user's access itself.
+ * Workspace selector for a user who belongs to several workspaces (router mode), laid out like a server list:
+ * each workspace is pinged for availability and latency, the one used last comes first and is preselected.
+ * Choosing only decides where the user signs in; that workspace still checks the user's access itself.
  */
-export default function DepartmentSelect({ choices, onChoose, onCancel }: DepartmentSelectProps) {
+export default function WorkspaceSelect({ choices, onChoose, onCancel }: WorkspaceSelectProps) {
   const titleId = useId();
   const preferredPrefix = useMemo(() => getPreferredBackendPrefix(), []);
-  const departments = useMemo(() => orderChoices(choices, preferredPrefix), [choices, preferredPrefix]);
+  const workspaces = useMemo(() => orderChoices(choices, preferredPrefix), [choices, preferredPrefix]);
   const [selected, setSelected] = useState<string>(
-    () => (departments.find((d) => d.prefix === preferredPrefix) ?? departments[0]).prefix,
+    () => (workspaces.find((d) => d.prefix === preferredPrefix) ?? workspaces[0]).prefix,
   );
   // Ping results tagged with the refresh round they belong to; anything older reads as "checking".
   const [results, setResults] = useState<Record<string, { round: number; status: BackendStatus }>>({});
@@ -75,40 +75,40 @@ export default function DepartmentSelect({ choices, onChoose, onCancel }: Depart
 
   useEffect(() => {
     let cancelled = false;
-    for (const department of departments) {
-      void pingBackend(department).then((status) => {
-        if (!cancelled) setResults((prev) => ({ ...prev, [department.prefix]: { round, status } }));
+    for (const workspace of workspaces) {
+      void pingBackend(workspace).then((status) => {
+        if (!cancelled) setResults((prev) => ({ ...prev, [workspace.prefix]: { round, status } }));
       });
     }
     return () => {
       cancelled = true;
     };
-  }, [departments, round]);
+  }, [workspaces, round]);
 
   const statuses: Record<string, BackendStatus> = Object.fromEntries(
-    departments.map((d) => {
+    workspaces.map((d) => {
       const result = results[d.prefix];
       return [d.prefix, result && result.round === round ? result.status : { state: "checking" }];
     }),
   );
 
-  const chosen = departments.find((d) => d.prefix === selected) ?? null;
+  const chosen = workspaces.find((d) => d.prefix === selected) ?? null;
   const checking = Object.values(statuses).some((s) => s.state === "checking");
   const onlineCount = Object.values(statuses).filter((s) => s.state === "online").length;
 
   const join = useCallback((d: RoutedBackend | null) => d && onChoose(d), [onChoose]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = departments.findIndex((d) => d.prefix === selected);
+    const index = workspaces.findIndex((d) => d.prefix === selected);
     const move = (to: number) => {
-      const next = departments[(to + departments.length) % departments.length];
+      const next = workspaces[(to + workspaces.length) % workspaces.length];
       setSelected(next.prefix);
       rowRefs.current.get(next.prefix)?.focus();
     };
     if (event.key === "ArrowDown" || event.key === "ArrowRight") move(index + 1);
     else if (event.key === "ArrowUp" || event.key === "ArrowLeft") move(index - 1);
     else if (event.key === "Home") move(0);
-    else if (event.key === "End") move(departments.length - 1);
+    else if (event.key === "End") move(workspaces.length - 1);
     else if (event.key === "Enter") join(chosen);
     else return;
     event.preventDefault();
@@ -119,10 +119,10 @@ export default function DepartmentSelect({ choices, onChoose, onCancel }: Depart
       <header className={styles.header}>
         <div>
           <h1 id={titleId} className={styles.title}>
-            Select a department
+            Select a workspace
           </h1>
           <p className={styles.subtitle}>
-            Your account has access to {departments.length} departments.
+            Your account has access to {workspaces.length} workspaces.
           </p>
         </div>
         <Tooltip title="Check status again">
@@ -132,36 +132,36 @@ export default function DepartmentSelect({ choices, onChoose, onCancel }: Depart
             icon={<ReloadOutlined spin={checking} />}
             onClick={() => setRound((r) => r + 1)}
             disabled={checking}
-            aria-label="Refresh department status"
+            aria-label="Refresh workspace status"
           />
         </Tooltip>
       </header>
 
       <div className={styles.columns} aria-hidden="true">
-        <span>Department</span>
+        <span>Workspace</span>
         <span>Status</span>
       </div>
 
       <div role="radiogroup" aria-labelledby={titleId} className={styles.list} onKeyDown={onKeyDown}>
-        {departments.map((department) => {
-          const status = statuses[department.prefix] ?? { state: "checking" };
-          const isSelected = department.prefix === selected;
-          const isLast = department.prefix === preferredPrefix;
-          const name = label(department);
+        {workspaces.map((workspace) => {
+          const status = statuses[workspace.prefix] ?? { state: "checking" };
+          const isSelected = workspace.prefix === selected;
+          const isLast = workspace.prefix === preferredPrefix;
+          const name = label(workspace);
           return (
             <div
-              key={department.prefix}
+              key={workspace.prefix}
               ref={(el) => {
-                if (el) rowRefs.current.set(department.prefix, el);
-                else rowRefs.current.delete(department.prefix);
+                if (el) rowRefs.current.set(workspace.prefix, el);
+                else rowRefs.current.delete(workspace.prefix);
               }}
               role="radio"
               aria-checked={isSelected}
               aria-label={`${name}, ${status.state === "online" ? `online, ${status.latencyMs} milliseconds` : status.state}${isLast ? ", last used" : ""}`}
               tabIndex={isSelected ? 0 : -1}
               className={`${styles.row} ${isSelected ? styles.rowSelected : ""} ${status.state === "offline" ? styles.rowOffline : ""}`}
-              onClick={() => setSelected(department.prefix)}
-              onDoubleClick={() => join(department)}
+              onClick={() => setSelected(workspace.prefix)}
+              onDoubleClick={() => join(workspace)}
             >
               <span className={styles.monogram} aria-hidden="true">
                 {monogram(name)}
@@ -171,8 +171,8 @@ export default function DepartmentSelect({ choices, onChoose, onCancel }: Depart
                   <span className={styles.name}>{name}</span>
                   {isLast && <span className={styles.lastUsed}>Last used</span>}
                 </span>
-                {department.backendId && department.backendId !== name && (
-                  <span className={styles.id}>{department.backendId}</span>
+                {workspace.backendId && workspace.backendId !== name && (
+                  <span className={styles.id}>{workspace.backendId}</span>
                 )}
               </span>
               <span className={`${styles.status} ${statusTone(status)}`}>
@@ -185,7 +185,7 @@ export default function DepartmentSelect({ choices, onChoose, onCancel }: Depart
       </div>
 
       <p className={styles.summary} aria-live="polite">
-        {checking ? "Checking departments…" : `${onlineCount} of ${departments.length} online`}
+        {checking ? "Checking workspaces…" : `${onlineCount} of ${workspaces.length} online`}
         <span className={styles.hint}> · Double-click or press Enter to continue</span>
       </p>
 

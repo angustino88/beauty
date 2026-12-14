@@ -24,7 +24,7 @@ const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI as string;
 let autoLoginStarted = false;
 
 /**
- * Credentials of a sign-in waiting for the user to choose a department (router mode). Memory only: a reload drops
+ * Credentials of a sign-in waiting for the user to choose a workspace (router mode). Memory only: a reload drops
  * them and the user signs in again, because the redirect credentials can be consumed only once.
  */
 let pendingLogin: { idToken: string; nonceSecret: string; choices: RoutedBackend[] } | null = null;
@@ -93,7 +93,7 @@ export function useLogin() {
         await completeLogin(idToken, nonceSecret, null);
         return;
       }
-      // Router mode: ask the Router which department backend owns this user before talking to it.
+      // Router mode: ask the Router which workspace backend owns this user before talking to it.
       dispatch(authActions.setLogging(true));
       dispatch(authActions.setError(null));
       let route;
@@ -110,7 +110,7 @@ export function useLogin() {
         throw error;
       }
       if (route.kind === "choose") {
-        // Several departments: wait for the user to pick one (chooseBackend).
+        // Several workspaces: wait for the user to pick one (chooseBackend).
         pendingLogin = { idToken, nonceSecret, choices: route.choices };
         dispatch(authActions.setBackendChoices(route.choices));
         dispatch(authActions.setLogging(false));
@@ -122,11 +122,11 @@ export function useLogin() {
     [dispatch, completeLogin],
   );
 
-  /** Finishes a sign-in that waits for a department choice. */
+  /** Finishes a sign-in that waits for a workspace choice. */
   const chooseBackend = useCallback(
     async (backend: RoutedBackend) => {
       const pending = pendingLogin;
-      // Only a department the Router offered for this sign-in can be chosen.
+      // Only a workspace the Router offered for this sign-in can be chosen.
       const offered = pending?.choices.find((c) => c.prefix === backend.prefix);
       pendingLogin = null;
       dispatch(authActions.setBackendChoices(null));
@@ -145,7 +145,7 @@ export function useLogin() {
     [dispatch, completeLogin],
   );
 
-  /** Abandons a sign-in that waits for a department choice. */
+  /** Abandons a sign-in that waits for a workspace choice. */
   const cancelBackendChoice = useCallback(() => {
     pendingLogin = null;
     clearSelectedBackend();

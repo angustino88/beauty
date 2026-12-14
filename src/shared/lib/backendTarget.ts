@@ -3,16 +3,16 @@
  *
  * `VITE_API_MODE` switches between the two deployments:
  *
- * - `direct` (default): one backend at `VITE_API_URL`. Single-department deployment, no Router.
- * - `router`: several department backends behind the LabMango Router at `VITE_ROUTER_URL`. After Microsoft
+ * - `direct` (default): one backend at `VITE_API_URL`. Single-workspace deployment, no Router.
+ * - `router`: several workspace backends behind the LabMango Router at `VITE_ROUTER_URL`. After Microsoft
  *   sign-in the frontend asks the Router which backend owns the user
  *   (`POST {VITE_ROUTER_URL}/routing/resolve/user`) and then talks to that backend through
  *   the Router's prefix: `{VITE_ROUTER_URL}/t/<prefix_key>/api/...`. The choice is remembered in
  *   localStorage so a reload (or a new tab) reaches the same backend, and it is cleared on sign-out.
  *
- * A user who belongs to several departments gets `409 ambiguous_route` from the Router. When the Router allows
+ * A user who belongs to several workspaces gets `409 ambiguous_route` from the Router. When the Router allows
  * it (`ROUTING_USER_BACKEND_CHOICE`), {@link resolveUserRoute} then fetches the list of that user's backends
- * (`POST /routing/resolve/user/choices`) and the sign-in page lets the user choose a department, like a server
+ * (`POST /routing/resolve/user/choices`) and the sign-in page lets the user choose a workspace, like a server
  * list: each one is pinged ({@link pingBackend}) to show whether it is up and how fast it answers. The last
  * choice is remembered (not cleared on sign-out) only to preselect it next time.
  *
@@ -40,7 +40,7 @@ export interface BackendTargetConfig {
 }
 
 const STORAGE_KEY = 'labmango.routedBackend';
-/** Backends the signed-in user could choose from (router mode, several departments); cleared on sign-out. */
+/** Backends the signed-in user could choose from (router mode, several workspaces); cleared on sign-out. */
 const AVAILABLE_KEY = 'labmango.availableBackends';
 /** Prefix of the backend the user chose last; kept across sign-outs to preselect it. */
 const PREFERRED_KEY = 'labmango.preferredBackend';
@@ -130,7 +130,7 @@ export function clearSelectedBackend(): void {
   }
 }
 
-/** Backends the signed-in user may switch between (empty unless they belong to several departments). */
+/** Backends the signed-in user may switch between (empty unless they belong to several workspaces). */
 export function getAvailableBackends(): RoutedBackend[] {
   try {
     const raw = storage()?.getItem(AVAILABLE_KEY);
@@ -144,7 +144,7 @@ export function setAvailableBackends(backends: RoutedBackend[]): void {
   try {
     storage()?.setItem(AVAILABLE_KEY, JSON.stringify(backends));
   } catch {
-    // Storage unavailable: "Switch department" is then not offered; signing out and in still shows the choice.
+    // Storage unavailable: "Switch workspace" is then not offered; signing out and in still shows the choice.
   }
 }
 
@@ -286,14 +286,14 @@ export async function resolveBackendForIdToken(idToken: string, options: RouterO
   const message = typeof body?.error?.message === 'string' ? body.error.message : null;
   if (code === 'not_routed') {
     throw new BackendRoutingError(
-      'Your account is not assigned to a department yet. Please contact your administrator.',
+      'Your account is not assigned to a workspace yet. Please contact your administrator.',
       response.status,
       code,
     );
   }
   if (code === 'ambiguous_route') {
     throw new BackendRoutingError(
-      'Your account is assigned to more than one department. Please contact your administrator.',
+      'Your account is assigned to more than one workspace. Please contact your administrator.',
       response.status,
       code,
     );
@@ -308,7 +308,7 @@ export async function resolveBackendForIdToken(idToken: string, options: RouterO
   );
 }
 
-/** Where a user signs in: one backend, or a choice among several (department membership). */
+/** Where a user signs in: one backend, or a choice among several (workspace membership). */
 export type UserRoute = { kind: 'routed'; backend: RoutedBackend } | { kind: 'choose'; choices: RoutedBackend[] };
 
 /**
@@ -334,18 +334,18 @@ export async function resolveUserRoute(idToken: string, options: RouterOptions =
   }
 }
 
-// ------------------------------------------------------------------ department status (server list)
+// ------------------------------------------------------------------ workspace status (server list)
 
 export type BackendStatus =
   | { state: 'checking' }
   | { state: 'online'; latencyMs: number }
   | { state: 'offline' };
 
-/** How long one ping may take before the department counts as offline. */
+/** How long one ping may take before the workspace counts as offline. */
 export const PING_TIMEOUT_MS = 4000;
 
 /**
- * Pings a department through the Router (`GET /t/<prefix_key>/healthz`, no credentials) twice and keeps the
+ * Pings a workspace through the Router (`GET /t/<prefix_key>/healthz`, no credentials) twice and keeps the
  * faster answer, so connection set-up does not count as latency. Any error, timeout or non-2xx is offline.
  */
 export async function pingBackend(
@@ -385,7 +385,7 @@ export function signalBars(status: BackendStatus): number {
   return 1;
 }
 
-/** The department used last first, the others in the Router's order (by name). */
+/** The workspace used last first, the others in the Router's order (by name). */
 export function orderChoices(choices: RoutedBackend[], preferredPrefix: string | null): RoutedBackend[] {
   const preferred = choices.filter((c) => c.prefix === preferredPrefix);
   return [...preferred, ...choices.filter((c) => c.prefix !== preferredPrefix)];

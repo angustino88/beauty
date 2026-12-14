@@ -1805,7 +1805,7 @@
   background: var(--lm-border-subtle);
 }
 
-.accountMenuDepartment {
+.accountMenuWorkspace {
   display: block;
   padding: 2px 9px 6px;
   overflow: hidden;

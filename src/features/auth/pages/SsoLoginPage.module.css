@@ -129,7 +129,7 @@
 }
 
 
-/* Wider card while the department selector is shown */
+/* Wider card while the workspace selector is shown */
 .cardWide {
   width: min(560px, calc(100vw - 32px));
 }
