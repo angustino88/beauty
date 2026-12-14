@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  Alert,
+  Avatar,
   Drawer,
   Tag,
   Tabs,
@@ -47,12 +49,17 @@ import {
   useGetRequisitionItemResourcesQuery,
   useGetRequisitionItemsQuery,
   useGetRequisitionTransactionsQuery,
+  useLazyGetAllRequisitionLinesQuery,
 } from '../api';
 import { AddRequisitionItemModal } from './AddRequisitionItemModal';
 import { EditRequisitionItemModal } from './EditRequisitionItemModal';
 import { EditRequisitionDraftModal } from './EditRequisitionDraftModal';
 import { AddRequisitionTransactionModal } from './AddRequisitionTransactionModal';
 import { AllocateResourceModal } from './AllocateResourceModal';
+import { ShareRequisitionModal } from './ShareRequisitionModal';
+import { useRequisitionPresence } from '../hooks/useRequisitionPresence';
+import { downloadRequisitionWorkbook } from '../workbook';
+import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
 
@@ -164,12 +171,18 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [referencesMode, setReferencesMode] = useState<CompanyReferencesMode | null>(null);
   const [evidenceType, setEvidenceType] = useState<RequisitionDocumentType | null>(null);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const { id: currentUserId } = useAuthState();
+  const [loadAllLines] = useLazyGetAllRequisitionLinesQuery();
   const [downloadPdf, { isLoading: printingRequest }] = useDownloadRequisitionDocumentMutation();
   const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisition?.id ?? 0, { skip: !requisition?.id || !open });
   const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
 
   const requisitionId = requisition?.id ?? 0;
-  const { data: freshRequisition } = useGetRequisitionByIdQuery(requisitionId, { skip: !requisitionId || !open });
+  const { data: freshRequisition, refetch: refetchRequisition } = useGetRequisitionByIdQuery(requisitionId, {
+    skip: !requisitionId || !open,
+  });
   const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
   const [deleteItem] = useDeleteRequisitionItemMutation();
 
@@ -191,6 +204,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     { skip: !requisitionId || !open },
   );
 
+  // Someone else saved a new version: reload the header and lines (open forms keep their own values).
+  const online = useRequisitionPresence(requisitionId, open, freshRequisition?.version, () => {
+    void refetchRequisition();
+    void refetchItems();
+  });
+
   if (!order) return null;
 
   const items = itemsData?.data ?? [];
@@ -199,6 +218,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const statusLower = (order.status || '').toLowerCase();
 
   const isDraft = statusLower === 'draft';
+  // Only the creator and invited editors change a draft; others read it (older APIs send no access: allow).
+  const canEditDraft = isDraft && (order.access ? order.access.can_edit_draft : true);
+  const ownerName = order.owner?.name ?? 'the creator';
+  const lockedDraftHint = `Only ${ownerName} and invited editors can change this draft`;
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
   const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
   const canRevisePrices = ['submitted', 'ordered', 'received'].includes(statusLower);
@@ -232,6 +255,23 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       setIsCancelOpen(false);
     } catch (err) {
       notify.error('Unable to cancel the order', { description: getApiErrorMessage(err, 'Reload the order and try again.') });
+    }
+  };
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const lines = await loadAllLines(order.id).unwrap();
+      const latest = await refetchRequisition().unwrap();
+      if (latest.version !== order.version || lines.length !== latest.item_count) {
+        notify.warning('The requisition changed while exporting', { description: 'Review the latest version, then export again.' });
+        return;
+      }
+      await downloadRequisitionWorkbook(latest, lines);
+    } catch (err) {
+      notify.error('Unable to export to Excel', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -352,10 +392,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       align: 'center' as const,
       render: (_: unknown, record: IRequisitionItem) => (
         <Space size={4}>
-          <Tooltip title={isDraft ? 'Edit line item' : 'Only draft lines can be edited'}>
+          <Tooltip title={canEditDraft ? 'Edit line item' : isDraft ? lockedDraftHint : 'Only draft lines can be edited'}>
             <Button
               size="small"
-              disabled={!isDraft}
+              disabled={!canEditDraft}
               icon={<EditOutlined />}
               aria-label={`Edit ${record.description}`}
               onClick={() => setEditingItem(record)}
@@ -367,10 +407,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             onConfirm={() => handleDeleteItem(record)}
             okText="Delete"
             okButtonProps={{ danger: true }}
-            disabled={!isDraft}
+            disabled={!canEditDraft}
           >
-            <Tooltip title={isDraft ? 'Delete line item' : 'Only draft lines can be removed'}>
-              <Button size="small" danger disabled={!isDraft} icon={<DeleteOutlined />} aria-label={`Delete ${record.description}`} />
+            <Tooltip title={canEditDraft ? 'Delete line item' : isDraft ? lockedDraftHint : 'Only draft lines can be removed'}>
+              <Button size="small" danger disabled={!canEditDraft} icon={<DeleteOutlined />} aria-label={`Delete ${record.description}`} />
             </Tooltip>
           </Popconfirm>
         </Space>
@@ -428,6 +468,19 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             <strong>{requestNo}</strong>
           </div>
         }
+        extra={
+          online.length > 0 && (
+            <Tooltip title={`Open now: ${online.map((user) => (user.id === currentUserId ? `${user.name} (you)` : user.name)).join(', ')}`}>
+              <Avatar.Group max={{ count: 4 }} size="small" aria-label={`${online.length} people have this requisition open`}>
+                {online.map((user) => (
+                  <Avatar key={user.id} size="small">
+                    {user.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'}
+                  </Avatar>
+                ))}
+              </Avatar.Group>
+            </Tooltip>
+          )
+        }
         className={detailStyles.drawer}
         placement="right"
         width="min(920px, 100vw)"
@@ -443,22 +496,37 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           actions={{
             printing: printingRequest,
             onPrintRequest: () => void handlePrintRequest(),
-            onCommit: allowed.has('submitted')
-              ? () => setReferencesMode('submit')
-              : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
+            onCommit: isDraft && !canEditDraft
+              ? undefined
+              : allowed.has('submitted')
+                ? () => setReferencesMode('submit')
+                : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
             onReceive: ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
-            onEdit: isDraft ? () => setIsEditDraftOpen(true) : undefined,
+            onEdit: canEditDraft ? () => setIsEditDraftOpen(true) : undefined,
             onReferences: hasCompanyReferences ? () => setReferencesMode('references') : undefined,
             onRevisePrices: canRevisePrices ? () => setIsReviseOpen(true) : undefined,
             onReturnToDraft: allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
-            onCancel: allowed.has('cancelled') ? () => setIsCancelOpen(true) : undefined,
+            onCancel: allowed.has('cancelled') && (!isDraft || canEditDraft) ? () => setIsCancelOpen(true) : undefined,
             onAttachEvidence: (type) => setEvidenceType(type ?? 'other'),
+            onShare: () => setIsShareOpen(true),
+            shareCount: order.collaborator_count,
+            onExportExcel: () => void handleExportExcel(),
+            exporting,
           }}
         />
+        {isDraft && !canEditDraft && (
+          <Alert
+            type="info"
+            showIcon
+            message={`${lockedDraftHint}.`}
+            description={order.access?.role === 'viewer' ? 'You were invited as a viewer.' : 'Ask them to invite you as an editor.'}
+            action={<Button size="small" onClick={() => setIsShareOpen(true)}>See who</Button>}
+          />
+        )}
         <section className={detailStyles.panel} aria-label="Request details">
           <div className={detailStyles.panelHeading}>
             <h3>Details</h3>
-            {isDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}
+            {canEditDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}
           </div>
           <div className={detailStyles.details}>
             <dl className={detailStyles.detailGroup}>
@@ -511,7 +579,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                       {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
                       <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
                     </p>
-                    {isDraft && (
+                    {canEditDraft && (
                       <Button
                         type="primary"
                         icon={<PlusOutlined />}
@@ -523,7 +591,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                   </div>
                   <Table
                     rowKey="id"
-                    columns={isDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
+                    columns={canEditDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
                     dataSource={items}
                     loading={itemsLoading}
                     locale={{ emptyText: <div className={detailStyles.empty}><strong>No line items yet</strong><p>Add the first item to start recording quantities, prices and assets.</p></div> }}
@@ -678,6 +746,13 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         loading={changingStatus}
         onCancel={() => setIsCancelOpen(false)}
         onConfirm={handleCancelOrder}
+      />
+
+      <ShareRequisitionModal
+        open={isShareOpen}
+        requisition={order}
+        currentUserId={currentUserId ?? undefined}
+        onClose={() => setIsShareOpen(false)}
       />
 
       <EditRequisitionDraftModal

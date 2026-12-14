@@ -6,12 +6,14 @@ import {
   CheckOutlined,
   DownOutlined,
   EditOutlined,
+  FileExcelOutlined,
   FilePdfOutlined,
   InboxOutlined,
   PaperClipOutlined,
   RollbackOutlined,
   StopOutlined,
   TagsOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -34,6 +36,11 @@ export interface RequisitionHeaderActions {
   onCancel?: () => void;
   onAttachEvidence: (type?: RequisitionDocumentType) => void;
   printing?: boolean;
+  /** Opens who works on the draft (invite, roles, leave). */
+  onShare?: () => void;
+  shareCount?: number;
+  onExportExcel?: () => void;
+  exporting?: boolean;
 }
 
 interface Requirement {
@@ -175,6 +182,16 @@ export const RequisitionObjectHeader: React.FC<{
           <Tooltip title="Printable request form (PDF)">
             <Button icon={<FilePdfOutlined />} loading={actions.printing} onClick={actions.onPrintRequest} aria-label="Request form" />
           </Tooltip>
+          {actions.onExportExcel && (
+            <Tooltip title="Download a saved copy (Excel)">
+              <Button icon={<FileExcelOutlined />} loading={actions.exporting} onClick={actions.onExportExcel} aria-label="Export to Excel" />
+            </Tooltip>
+          )}
+          {actions.onShare && (
+            <Button icon={<TeamOutlined />} onClick={actions.onShare}>
+              Share{actions.shareCount ? ` (${actions.shareCount})` : ''}
+            </Button>
+          )}
           {menu && menu.length > 0 && (
             <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
               <Button>

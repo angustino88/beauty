@@ -1,6 +1,13 @@
 import type {
   IChoice,
+  ICollaboratorCandidate,
   IRequisition,
+  IRequisitionAccess,
+  IRequisitionCollaborator,
+  IRequisitionCollaborators,
+  IRequisitionPresence,
+  IUserRef,
+  RequisitionAccessRole,
   IRequisitionItem,
   IRequisitionItemResource,
   IRequisitionListPagination,
@@ -35,35 +42,105 @@ function extractIdFromObject(obj: unknown): number | undefined {
 }
 
 /**
- * Generates or extracts the strong entity tag (ETag) for a requisition draft header.
- * Follows backend format: "requisition-{id}-v{version}"
- * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
+ * Generates or extracts the strong entity tag (ETag) for a requisition.
+ * Follows backend format: "requisition-{id}-v{version}".
+ * Returns '' when the version is unknown: draft writes then fail with 428 instead of
+ * overwriting another person's change (the backend refuses `If-Match: *` on drafts).
  */
 export function getRequisitionEtag(
   requisition: { id: number; version?: number; etag?: string } | null | undefined,
 ): string {
-  if (!requisition) return '*';
+  if (!requisition) return '';
   if (requisition.etag) return requisition.etag;
   if (typeof requisition.version === 'number') {
     return `"requisition-${requisition.id}-v${requisition.version}"`;
   }
-  return '*';
+  return '';
 }
 
 /**
  * Generates or extracts the strong entity tag (ETag) for a requisition line item.
- * Follows backend format: "item-{id}-v{version}"
- * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
+ * Follows backend format: "item-{id}-v{version}". Returns '' when the version is unknown.
  */
 export function getItemEtag(
   item: { id: number; version?: number; etag?: string } | null | undefined,
 ): string {
-  if (!item) return '*';
+  if (!item) return '';
   if (item.etag) return item.etag;
   if (typeof item.version === 'number') {
     return `"item-${item.id}-v${item.version}"`;
   }
-  return '*';
+  return '';
+}
+
+function mapUserRef(raw: unknown): IUserRef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  if (typeof rec.id !== 'number') return null;
+  return { id: rec.id, name: typeof rec.name === 'string' ? rec.name : String(rec.id) };
+}
+
+const ACCESS_ROLES: RequisitionAccessRole[] = ['owner', 'editor', 'viewer', 'finance', 'none'];
+
+export function mapRequisitionAccess(raw: unknown): IRequisitionAccess | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const rec = raw as Record<string, unknown>;
+  const role = mapChoice(rec.role);
+  const value = ACCESS_ROLES.find((candidate) => candidate === role?.value) ?? 'none';
+  return {
+    role: value,
+    role_label: role?.label ?? value,
+    can_edit_draft: rec.can_edit_draft === true,
+    can_manage_collaborators: rec.can_manage_collaborators === true,
+  };
+}
+
+export function mapRequisitionCollaborators(raw: unknown): IRequisitionCollaborators {
+  const envelope = ((raw as { data?: unknown })?.data ?? raw) as Record<string, unknown> | null;
+  const rows = Array.isArray(envelope?.collaborators) ? envelope.collaborators : [];
+  return {
+    owner: mapUserRef(envelope?.owner),
+    access: mapRequisitionAccess(envelope?.access) ?? {
+      role: 'none', role_label: 'No access', can_edit_draft: false, can_manage_collaborators: false,
+    },
+    collaborators: rows.flatMap((row): IRequisitionCollaborator[] => {
+      const rec = row as Record<string, unknown>;
+      const user = mapUserRef(rec.user);
+      const role = mapChoice(rec.role);
+      if (!user || (role?.value !== 'editor' && role?.value !== 'viewer')) return [];
+      return [{
+        user,
+        role: role.value,
+        role_label: role.label,
+        invited_by: mapUserRef(rec.invited_by),
+        created_at: typeof rec.created_at === 'string' ? rec.created_at : '',
+        updated_at: typeof rec.updated_at === 'string' ? rec.updated_at : '',
+      }];
+    }),
+  };
+}
+
+export function mapCollaboratorCandidates(raw: unknown): ICollaboratorCandidate[] {
+  const rows = (raw as { data?: unknown })?.data ?? raw;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row): ICollaboratorCandidate[] => {
+    const user = mapUserRef(row);
+    if (!user) return [];
+    const rec = row as Record<string, unknown>;
+    return [{
+      ...user,
+      username: typeof rec.username === 'string' ? rec.username : '',
+      email: typeof rec.email === 'string' ? rec.email : '',
+    }];
+  });
+}
+
+export function mapRequisitionPresence(raw: unknown): IRequisitionPresence {
+  const rec = ((raw as { data?: unknown })?.data ?? raw) as Record<string, unknown> | null;
+  return {
+    version: typeof rec?.version === 'number' ? rec.version : 0,
+    online: Array.isArray(rec?.online) ? rec.online.map(mapUserRef).filter((u): u is IUserRef => u !== null) : [],
+  };
 }
 
 export function mapRequisition(raw: unknown): IRequisition {
@@ -129,6 +206,9 @@ export function mapRequisition(raw: unknown): IRequisition {
     allowed_transitions: Array.isArray(p.allowed_transitions)
       ? p.allowed_transitions.map(mapChoice).filter((c): c is IChoice => c !== null)
       : undefined,
+    owner: p.owner === undefined ? undefined : mapUserRef(p.owner),
+    access: mapRequisitionAccess(p.access),
+    collaborator_count: typeof p.collaborator_count === 'number' ? p.collaborator_count : undefined,
   };
 }
 

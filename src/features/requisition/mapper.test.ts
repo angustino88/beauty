@@ -120,13 +120,13 @@ test('getRequisitionEtag and getItemEtag construct strong RFC entity tags', () =
   assert.equal(getRequisitionEtag({ id: 4, version: 1 }), '"requisition-4-v1"');
   assert.equal(getRequisitionEtag({ id: 4, version: 3 }), '"requisition-4-v3"');
   assert.equal(getRequisitionEtag({ id: 4, etag: '"custom-etag"' }), '"custom-etag"');
-  assert.equal(getRequisitionEtag({ id: 4 }), '*');
-  assert.equal(getRequisitionEtag(null), '*');
+  assert.equal(getRequisitionEtag({ id: 4 }), '');
+  assert.equal(getRequisitionEtag(null), '');
 
   assert.equal(getItemEtag({ id: 8, version: 2 }), '"item-8-v2"');
   assert.equal(getItemEtag({ id: 8, etag: '"item-etag"' }), '"item-etag"');
-  assert.equal(getItemEtag({ id: 8 }), '*');
-  assert.equal(getItemEtag(undefined), '*');
+  assert.equal(getItemEtag({ id: 8 }), '');
+  assert.equal(getItemEtag(undefined), '');
 });
 
 test('mapRequisitionPriority maps priority options', () => {

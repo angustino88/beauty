@@ -87,6 +87,46 @@ export interface IRequisition {
   lines_total?: string;
   needed_by_date?: string | null;
   submitted_at?: string | null;
+  /** Creator who owns the draft; null when it has no active owner (any coordinator may edit). */
+  owner?: IUserRef | null;
+  /** What the signed-in person may do with this draft and its collaborators. */
+  access?: IRequisitionAccess;
+  collaborator_count?: number;
+}
+
+export type RequisitionAccessRole = 'owner' | 'editor' | 'viewer' | 'finance' | 'none';
+export type CollaboratorRole = 'editor' | 'viewer';
+
+export interface IRequisitionAccess {
+  role: RequisitionAccessRole;
+  role_label: string;
+  can_edit_draft: boolean;
+  can_manage_collaborators: boolean;
+}
+
+export interface IRequisitionCollaborator {
+  user: IUserRef;
+  role: CollaboratorRole;
+  role_label: string;
+  invited_by: IUserRef | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IRequisitionCollaborators {
+  owner: IUserRef | null;
+  access: IRequisitionAccess;
+  collaborators: IRequisitionCollaborator[];
+}
+
+export interface ICollaboratorCandidate extends IUserRef {
+  username: string;
+  email: string;
+}
+
+export interface IRequisitionPresence {
+  version: number;
+  online: IUserRef[];
 }
 
 export interface IChoice {
@@ -297,6 +337,8 @@ export interface IRequisitionListResponse {
 export interface IRequisitionQueryParams {
   page?: number;
   page_size?: number;
+  /** Only requisitions the signed-in person was invited to. */
+  shared_with_me?: boolean;
   search?: string;
   supplier?: string;
   currency?: string;

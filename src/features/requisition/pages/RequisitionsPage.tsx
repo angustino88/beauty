@@ -47,6 +47,7 @@ export const RequisitionsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
+  const [scope, setScope] = useState<'all' | 'shared'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'cancelled'>('all');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedRequisition, setSelectedRequisition] = useState<IRequisition | null>(null);
@@ -57,6 +58,7 @@ export const RequisitionsPage: React.FC = () => {
   const { data, isFetching, refetch } = useGetRequisitionsQuery({
     page,
     page_size: pageSize,
+    shared_with_me: scope === 'shared',
   });
 
   const rawRequisitions = data?.data ?? EMPTY_REQUISITIONS;
@@ -187,7 +189,21 @@ export const RequisitionsPage: React.FC = () => {
       <section className={styles.surface} aria-label="Requisition register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Requisition register</h2><p className={styles.surfaceDescription}>Select a requisition to open it.</p></div>
-          <span className={styles.count}>{totalCount.toLocaleString()} requisitions</span>
+          <Space size={12}>
+            <Segmented
+              aria-label="Which requisitions"
+              value={scope}
+              onChange={(val) => {
+                setScope(val as 'all' | 'shared');
+                setPage(1);
+              }}
+              options={[
+                { label: 'All', value: 'all' },
+                { label: 'Shared with me', value: 'shared' },
+              ]}
+            />
+            <span className={styles.count}>{totalCount.toLocaleString()} requisitions</span>
+          </Space>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.requisitionFilters}>

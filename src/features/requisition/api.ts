@@ -1,6 +1,8 @@
 import { baseApi } from '@/shared/lib/api';
 import { toRequisitionAllocationWire, toRequisitionLineWire, toRequisitionTransactionWire, toRequisitionWire } from './wire.ts';
 import type {
+  CollaboratorRole,
+  ICollaboratorCandidate,
   ICreateRequisitionItemPayload,
   ICreateRequisitionPayload,
   ICreateRequisitionTransactionPayload,
@@ -11,12 +13,17 @@ import type {
   IRequisitionListResponse,
   IRequisitionPriority,
   IRequisitionQueryParams,
+  IRequisitionCollaborators,
+  IRequisitionPresence,
   IRequisitionTransaction,
   IUpdateRequisitionDraftHeaderPayload,
   IUpdateRequisitionItemPayload,
 } from './types';
 import {
+  mapCollaboratorCandidates,
   mapRequisition,
+  mapRequisitionCollaborators,
+  mapRequisitionPresence,
   mapRequisitionItem,
   mapRequisitionItemListResponse,
   mapRequisitionItemResource,
@@ -35,6 +42,7 @@ export const requisitionApi = baseApi.injectEndpoints({
         params: {
           page: params?.page ?? 1,
           page_size: params?.page_size ?? 10,
+          ...(params?.shared_with_me ? { shared_with_me: 'true' } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapRequisitionListResponse(res),
@@ -88,9 +96,8 @@ export const requisitionApi = baseApi.injectEndpoints({
       query: ({ requisitionId, body, ifMatch }) => ({
         url: `/api/labs/requisitions/${requisitionId}/draft`,
         method: 'PATCH',
-        headers: {
-          'If-Match': ifMatch || '*',
-        },
+        // No wildcard: a draft write must name the version it edited (the backend refuses `*`).
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: toRequisitionWire(body),
       }),
       transformResponse: (res: unknown) => {
@@ -144,9 +151,8 @@ export const requisitionApi = baseApi.injectEndpoints({
       query: ({ requisitionId, itemId, body, ifMatch }) => ({
         url: `/api/labs/requisitions/${requisitionId}/items/${itemId}`,
         method: 'PATCH',
-        headers: {
-          'If-Match': ifMatch || '*',
-        },
+        // No wildcard: a draft write must name the version it edited (the backend refuses `*`).
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: toRequisitionLineWire(body),
       }),
       transformResponse: (res: unknown) => {
@@ -167,9 +173,8 @@ export const requisitionApi = baseApi.injectEndpoints({
       query: ({ requisitionId, itemId, ifMatch }) => ({
         url: `/api/labs/requisitions/${requisitionId}/items/${itemId}`,
         method: 'DELETE',
-        headers: {
-          'If-Match': ifMatch || '*',
-        },
+        // No wildcard: a draft write must name the version it edited (the backend refuses `*`).
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
       }),
       invalidatesTags: (_res, _err, { requisitionId }) => [
         { type: 'Requisition', id: `items-${requisitionId}` },
@@ -246,6 +251,71 @@ export const requisitionApi = baseApi.injectEndpoints({
         { type: 'Requisition', id: 'LIST' },
       ],
     }),
+
+    /** Every line of one requisition (at most 500, unpaginated): the Excel export needs them all. */
+    getAllRequisitionLines: build.query<IRequisitionItem[], number>({
+      query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/items/draft` }),
+      transformResponse: (res: unknown) => {
+        const rows = (res as { data?: unknown })?.data ?? res;
+        return Array.isArray(rows) ? rows.map(mapRequisitionItem) : [];
+      },
+      keepUnusedDataFor: 0,
+    }),
+
+    getRequisitionLine: build.query<IRequisitionItem, { requisitionId: number; itemId: number }>({
+      query: ({ requisitionId, itemId }) => ({ url: `/api/labs/requisitions/${requisitionId}/items/${itemId}` }),
+      transformResponse: (res: unknown) => mapRequisitionItem((res as { data?: unknown })?.data ?? res),
+      keepUnusedDataFor: 0,
+    }),
+
+    getRequisitionCollaborators: build.query<IRequisitionCollaborators, number>({
+      query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/collaborators` }),
+      transformResponse: (res: unknown) => mapRequisitionCollaborators(res),
+      providesTags: (_res, _err, requisitionId) => [{ type: 'Requisition', id: `collaborators-${requisitionId}` }],
+    }),
+
+    getCollaboratorCandidates: build.query<ICollaboratorCandidate[], { requisitionId: number; q?: string }>({
+      query: ({ requisitionId, q }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/collaborator-candidates`,
+        params: q ? { q } : undefined,
+      }),
+      transformResponse: (res: unknown) => mapCollaboratorCandidates(res),
+      providesTags: (_res, _err, { requisitionId }) => [{ type: 'Requisition', id: `collaborators-${requisitionId}` }],
+    }),
+
+    setRequisitionCollaborator: build.mutation<void, { requisitionId: number; userId: number; role: CollaboratorRole }>({
+      query: ({ requisitionId, userId, role }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/collaborators/${userId}`,
+        method: 'PUT',
+        body: { role },
+      }),
+      invalidatesTags: (_res, _err, { requisitionId }) => [
+        { type: 'Requisition', id: `collaborators-${requisitionId}` },
+        { type: 'Requisition', id: requisitionId },
+        { type: 'Requisition', id: 'LIST' },
+      ],
+    }),
+
+    removeRequisitionCollaborator: build.mutation<void, { requisitionId: number; userId: number }>({
+      query: ({ requisitionId, userId }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/collaborators/${userId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_res, _err, { requisitionId }) => [
+        { type: 'Requisition', id: `collaborators-${requisitionId}` },
+        { type: 'Requisition', id: requisitionId },
+        { type: 'Requisition', id: 'LIST' },
+      ],
+    }),
+
+    /** Heartbeat while a requisition is open; never invalidates (the caller refetches on a version change). */
+    reportRequisitionPresence: build.mutation<IRequisitionPresence, number>({
+      query: (requisitionId) => ({
+        url: `/api/labs/requisitions/${requisitionId}/actions/report-presence`,
+        method: 'POST',
+      }),
+      transformResponse: (res: unknown) => mapRequisitionPresence(res),
+    }),
   }),
   overrideExisting: false,
 });
@@ -264,4 +334,11 @@ export const {
   useCreateRequisitionTransactionMutation,
   useGetRequisitionItemResourcesQuery,
   useCreateRequisitionItemResourceMutation,
+  useLazyGetRequisitionLineQuery,
+  useLazyGetAllRequisitionLinesQuery,
+  useGetRequisitionCollaboratorsQuery,
+  useGetCollaboratorCandidatesQuery,
+  useSetRequisitionCollaboratorMutation,
+  useRemoveRequisitionCollaboratorMutation,
+  useReportRequisitionPresenceMutation,
 } = requisitionApi;

@@ -76,7 +76,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       query: ({ requisitionId, ifMatch, toStatus, reason, references }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/change-status`,
         method: 'POST',
-        headers: { 'If-Match': ifMatch },
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: { to_status: toStatus, reason: reason ?? '', ...compactReferences(references) },
       }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
@@ -90,7 +90,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       query: ({ requisitionId, ifMatch, references, reason }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/update-references`,
         method: 'POST',
-        headers: { 'If-Match': ifMatch },
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: { ...compactReferences(references), reason: reason ?? '' },
       }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
@@ -171,7 +171,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       query: ({ requisitionId, ifMatch, body }) => ({
         url: `/api/labs/requisitions/${requisitionId}/receipts`,
         method: 'POST',
-        headers: { 'If-Match': ifMatch },
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body,
       }),
       transformResponse: (res: unknown) => mapGoodsReceipt(unwrapData(res)),
@@ -182,7 +182,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       query: ({ requisitionId, receiptId, ifMatch, reason }) => ({
         url: `/api/labs/requisitions/${requisitionId}/receipts/${receiptId}/actions/void`,
         method: 'POST',
-        headers: { 'If-Match': ifMatch },
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: { reason },
       }),
       transformResponse: (res: unknown) => mapGoodsReceipt(unwrapData(res)),
@@ -193,7 +193,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       query: ({ requisitionId, ifMatch, body }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/revise-prices`,
         method: 'POST',
-        headers: { 'If-Match': ifMatch },
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
         body: {
           reason: body.reason,
           ...(body.total_amount !== undefined ? { total: wireMoney(body.total_amount, body.currency) } : {}),
