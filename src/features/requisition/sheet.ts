@@ -256,3 +256,71 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('') || '?';
+
+/** A rectangular selection of cells (row indexes into the lines, column indexes into SHEET_COLUMNS). */
+export interface CellRange {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+export const rangeOf = (a: { row: number; col: number }, b: { row: number; col: number }): CellRange => ({
+  top: Math.min(a.row, b.row),
+  bottom: Math.max(a.row, b.row),
+  left: Math.min(a.col, b.col),
+  right: Math.max(a.col, b.col),
+});
+
+export const inRange = (range: CellRange, row: number, col: number) =>
+  row >= range.top && row <= range.bottom && col >= range.left && col <= range.right;
+
+export const rangeSize = (range: CellRange) => (range.bottom - range.top + 1) * (range.right - range.left + 1);
+
+/** The selected cells as clipboard text (rows beyond the last line are ignored). */
+export function rangeToTsv(
+  lines: readonly IRequisitionItem[],
+  range: CellRange,
+  priorities: readonly IRequisitionPriority[],
+): string {
+  const rows: string[][] = [];
+  for (let row = range.top; row <= Math.min(range.bottom, lines.length - 1); row += 1) {
+    const cells: string[] = [];
+    for (let col = range.left; col <= range.right; col += 1) {
+      const field = SHEET_COLUMNS[col].field;
+      cells.push(editValue(field, cellValue(lines[row], field), priorities));
+    }
+    rows.push(cells);
+  }
+  return toTsv(rows);
+}
+
+/** Clearing a range: optional cells become empty; required cells (item, quantity, price) are left as they are. */
+export function planClear(lines: readonly IRequisitionItem[], range: CellRange, priorities: readonly IRequisitionPriority[]): PasteUpdate[] {
+  const updates: PasteUpdate[] = [];
+  for (let row = range.top; row <= Math.min(range.bottom, lines.length - 1); row += 1) {
+    const item = lines[row];
+    const patch: LinePatch = {};
+    const fields: SheetField[] = [];
+    for (let col = range.left; col <= range.right; col += 1) {
+      const column = SHEET_COLUMNS[col];
+      if (column.required) continue;
+      const parsed = parseCell(column.field, '', priorities);
+      if (parsed.ok && !sameValue(cellValue(item, column.field), parsed.value)) {
+        Object.assign(patch, patchFor(column.field, parsed.value));
+        fields.push(column.field);
+      }
+    }
+    if (fields.length) updates.push({ item, patch, fields });
+  }
+  return updates;
+}
+
+/** Excel's fill: one copied value pasted onto a selection fills every selected cell. */
+export function fillGrid(text: string, range: CellRange): string[][] | null {
+  const grid = parseTsv(text);
+  if (grid.length !== 1 || grid[0].length !== 1 || rangeSize(range) === 1) return null;
+  return Array.from({ length: range.bottom - range.top + 1 }, () =>
+    Array.from({ length: range.right - range.left + 1 }, () => grid[0][0]),
+  );
+}

@@ -9,6 +9,8 @@ import type {
   IRequisitionPresence,
   IUserRef,
   RequisitionLiveMessage,
+  ILineChangesResult,
+  LineConflictReason,
   SheetField,
   RequisitionAccessRole,
   IRequisitionItem,
@@ -151,7 +153,7 @@ function mapEditing(raw: unknown): IRequisitionEditing[] {
     const user = mapUserRef(rec.user);
     const field = mapChoice(rec.field)?.value as SheetField;
     if (!user || typeof rec.item_id !== 'number' || !SHEET_FIELDS.includes(field)) return [];
-    return [{ user, item_id: rec.item_id, field }];
+    return [{ user, item_id: rec.item_id, field, is_typing: rec.is_typing === true }];
   });
 }
 
@@ -173,6 +175,7 @@ export function mapRequisitionLiveMessage(raw: unknown): RequisitionLiveMessage 
       kind: 'changed',
       version: typeof rec.version === 'number' ? rec.version : null,
       item_id: typeof rec.item_id === 'number' ? rec.item_id : null,
+      item_ids: Array.isArray(rec.item_ids) ? rec.item_ids.filter((id): id is number => typeof id === 'number') : [],
       action: typeof rec.action === 'string' ? rec.action : '',
       actor: mapUserRef(rec.actor),
     };
@@ -516,5 +519,25 @@ export function mapRequisitionItemResourceListResponse(raw: unknown): {
       next: (metaPagination?.next ?? null) as string | null,
       previous: (metaPagination?.previous ?? null) as string | null,
     },
+  };
+}
+
+const CONFLICT_REASONS: readonly LineConflictReason[] = ['changed', 'removed', 'locked'];
+
+export function mapLineChangesResult(raw: unknown): ILineChangesResult {
+  const rec = (((raw as { data?: unknown })?.data ?? raw) ?? {}) as Record<string, unknown>;
+  const lines = (value: unknown) => (Array.isArray(value) ? value.map(mapRequisitionItem) : []);
+  return {
+    updated: lines(rec.updated),
+    created: lines(rec.created),
+    deleted: Array.isArray(rec.deleted) ? rec.deleted.filter((id): id is number => typeof id === 'number') : [],
+    conflicts: Array.isArray(rec.conflicts)
+      ? rec.conflicts.flatMap((entry) => {
+          const row = (entry ?? {}) as Record<string, unknown>;
+          const reason = mapChoice(row.reason)?.value as LineConflictReason;
+          if (typeof row.item_id !== 'number' || !CONFLICT_REASONS.includes(reason)) return [];
+          return [{ item_id: row.item_id, reason, current: row.current ? mapRequisitionItem(row.current) : null }];
+        })
+      : [],
   };
 }

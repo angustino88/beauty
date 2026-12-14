@@ -19,12 +19,15 @@ import type {
   IUpdateRequisitionDraftHeaderPayload,
   IUpdateRequisitionItemPayload,
   SheetField,
+  ILineChangesResult,
 } from './types';
+import type { BatchBody } from './sheetSync';
 import {
   mapCollaboratorCandidates,
   mapRequisition,
   mapRequisitionCollaborators,
   mapRequisitionPresence,
+  mapLineChangesResult,
   mapRequisitionItem,
   mapRequisitionItemListResponse,
   mapRequisitionItemResource,
@@ -310,10 +313,29 @@ export const requisitionApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** The sheet's writes: many line edits, new lines and removals in one transaction, each on its own version. */
+    applyRequisitionLineChanges: build.mutation<ILineChangesResult, { requisitionId: number; body: BatchBody }>({
+      query: ({ requisitionId, body }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/actions/apply-line-changes`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (res: unknown) => mapLineChangesResult(res),
+      invalidatesTags: (_res, _err, { requisitionId }) => [
+        { type: 'Requisition', id: `items-${requisitionId}` },
+        { type: 'Requisition', id: requisitionId },
+        { type: 'Requisition', id: 'LIST' },
+      ],
+    }),
+
     /** Heartbeat while a requisition is open; never invalidates (the caller refetches on a version change). */
     reportRequisitionPresence: build.mutation<
       IRequisitionPresence,
-      { requisitionId: number; editing?: { itemId: number; field: SheetField } | null; leaving?: boolean }
+      {
+        requisitionId: number;
+        editing?: { itemId: number; field: SheetField; typing: boolean } | null;
+        leaving?: boolean;
+      }
     >({
       query: ({ requisitionId, editing, leaving }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/report-presence`,
@@ -321,6 +343,7 @@ export const requisitionApi = baseApi.injectEndpoints({
         body: {
           editing_item_id: editing?.itemId ?? null,
           editing_field: editing?.field ?? null,
+          is_typing: editing?.typing ?? false,
           ...(leaving ? { leaving: true } : {}),
         },
       }),
@@ -352,4 +375,5 @@ export const {
   useSetRequisitionCollaboratorMutation,
   useRemoveRequisitionCollaboratorMutation,
   useReportRequisitionPresenceMutation,
+  useApplyRequisitionLineChangesMutation,
 } = requisitionApi;

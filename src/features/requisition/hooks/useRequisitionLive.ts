@@ -10,12 +10,18 @@ import type { IRequisitionEditing, IUserRef, SheetField } from '../types';
 const HEARTBEAT_MS = 10_000;
 /** How long a line someone else changed stays highlighted. */
 const CHANGE_HIGHLIGHT_MS = 4_000;
+/** Moving the selection quickly reports only where it stops. */
+const SELECTION_REPORT_DELAY_MS = 250;
+/** A burst of changes (a paste, several people) reloads once. */
+const RELOAD_COALESCE_MS = 150;
 const NOBODY: IUserRef[] = [];
 const NO_EDITS: IRequisitionEditing[] = [];
 
+/** The cell this person has selected, and whether they are typing in it. */
 export interface EditingCell {
   itemId: number;
   field: SheetField;
+  typing: boolean;
 }
 
 /** A line (or the header, `itemId: null`) someone else changed moments ago. */
@@ -42,6 +48,8 @@ export interface RequisitionLive {
   editing: IRequisitionEditing[];
   /** Lines other people changed in the last few seconds. */
   changes: RemoteChange[];
+  /** The latest change by someone else, worded for a screen reader. */
+  announcement: string;
   /** Changes arrive instantly; otherwise the 10-second heartbeat notices new versions. */
   connected: boolean;
 }
@@ -67,6 +75,7 @@ export function useRequisitionLive({
     editing: NO_EDITS,
   });
   const [changes, setChanges] = useState<RemoteChange[]>([]);
+  const [announcement, setAnnouncement] = useState('');
   const [connection, setConnection] = useState<{ id: number; open: boolean }>({ id: 0, open: false });
   const connected = connection.id === requisitionId && connection.open;
 
@@ -76,11 +85,11 @@ export function useRequisitionLive({
   });
 
   // Report presence (and the cell being edited) now, every 10 seconds, and when the tab becomes visible again.
-  const editingKey = editing ? `${editing.itemId}:${editing.field}` : '';
+  const editingKey = editing ? `${editing.itemId}:${editing.field}:${editing.typing ? 1 : 0}` : '';
   useEffect(() => {
     if (!open || !requisitionId) return undefined;
-    const [itemId, field] = editingKey.split(':');
-    const cell = editingKey ? { itemId: Number(itemId), field: field as SheetField } : null;
+    const [itemId, field, typing] = editingKey.split(':');
+    const cell = editingKey ? { itemId: Number(itemId), field: field as SheetField, typing: typing === '1' } : null;
     let cancelled = false;
     const beat = async () => {
       if (document.visibilityState === 'hidden') return;
@@ -91,7 +100,8 @@ export function useRequisitionLive({
         // Presence is best effort; the next beat retries.
       }
     };
-    void beat();
+    // Typing is reported at once; a moving selection only where it settles.
+    const first = window.setTimeout(() => void beat(), cell && !cell.typing ? SELECTION_REPORT_DELAY_MS : 0);
     const timer = window.setInterval(() => void beat(), HEARTBEAT_MS);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void beat();
@@ -99,6 +109,7 @@ export function useRequisitionLive({
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      window.clearTimeout(first);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
@@ -111,6 +122,21 @@ export function useRequisitionLive({
   }, [open, requisitionId, report]);
 
   // useAuthedWebSocket keeps the latest handlers itself, so plain functions are fine here.
+  const reloadTimer = useRef<number | null>(null);
+  const scheduleReload = () => {
+    if (reloadTimer.current !== null) window.clearTimeout(reloadTimer.current);
+    reloadTimer.current = window.setTimeout(() => {
+      reloadTimer.current = null;
+      onRemoteChange();
+    }, RELOAD_COALESCE_MS);
+  };
+  useEffect(
+    () => () => {
+      if (reloadTimer.current !== null) window.clearTimeout(reloadTimer.current);
+    },
+    [],
+  );
+
   const handleMessage = (raw: unknown) => {
     const message = mapRequisitionLiveMessage(raw);
     if (!message) return;
@@ -118,13 +144,20 @@ export function useRequisitionLive({
       setSeen({ id: requisitionId, online: message.online, editing: message.editing });
       return;
     }
-    if (message.actor && message.actor.id === currentUserId) return; // our own save already refetches
+    // Reload for every change, ours included: the same person may have saved from another tab.
+    scheduleReload();
+    if (message.actor && message.actor.id === currentUserId) return; // no highlight for our own edits
     const now = Date.now();
+    const itemIds = message.item_ids.length ? message.item_ids : [message.item_id];
     setChanges((previous) => [
       ...previous.filter((change) => now - change.at < CHANGE_HIGHLIGHT_MS),
-      { itemId: message.item_id, actor: message.actor, at: now },
+      ...itemIds.map((itemId) => ({ itemId, actor: message.actor, at: now })),
     ]);
-    onRemoteChange();
+    const who = message.actor?.name ?? 'Someone';
+    const lines = message.item_ids.length;
+    setAnnouncement(
+      lines > 1 ? `${who} changed ${lines} lines` : message.item_id ? `${who} changed a line` : `${who} changed the requisition`,
+    );
   };
 
   useEffect(() => {
@@ -144,7 +177,7 @@ export function useRequisitionLive({
   const openedOnce = useRef(0);
   const handleOpen = () => {
     // A reconnect may have missed changes: reload once.
-    if (openedOnce.current === requisitionId) onRemoteChange();
+    if (openedOnce.current === requisitionId) scheduleReload();
     openedOnce.current = requisitionId;
     setConnection({ id: requisitionId, open: true });
   };
@@ -170,6 +203,7 @@ export function useRequisitionLive({
     online: current ? seen.online : NOBODY,
     editing: current ? seen.editing.filter((entry) => entry.user.id !== currentUserId) : NO_EDITS,
     changes,
+    announcement,
     connected,
   };
 }

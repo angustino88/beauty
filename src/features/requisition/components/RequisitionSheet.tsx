@@ -1,71 +1,83 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Popconfirm, Popover, Tooltip } from 'antd';
-import { DeleteOutlined } from '@ant-design/icons';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { DeleteOutlined, RedoOutlined, UndoOutlined } from '@ant-design/icons';
+import { notify } from '@/shared/notifications';
 import styles from './RequisitionSheet.module.css';
-import type {
-  ICreateRequisitionItemPayload,
-  IRequisitionEditing,
-  IRequisitionItem,
-  IRequisitionPriority,
-  IUpdateRequisitionItemPayload,
-  SheetField,
-} from '../types';
-import { getItemEtag } from '../mapper';
-import {
-  useCreateRequisitionItemMutation,
-  useDeleteRequisitionItemMutation,
-  useLazyGetRequisitionLineQuery,
-  useUpdateRequisitionItemMutation,
-} from '../api';
+import type { IRequisitionEditing, IRequisitionItem, IRequisitionPriority, SheetField } from '../types';
 import {
   SHEET_COLUMNS,
   UNIT_SUGGESTIONS,
-  canRebase,
   cellValue,
   displayValue,
   editValue,
+  fillGrid,
+  inRange,
   parseCell,
   parseTsv,
+  planClear,
   planPaste,
+  rangeOf,
+  rangeToTsv,
   sameValue,
-  toTsv,
   userColor,
+  type CellRange,
   type CellValue,
+  type PasteUpdate,
 } from '../sheet';
+import type { CellConflict, LinePatch, SheetChange } from '../sheetSync';
+import { useSheetSync } from '../hooks/useSheetSync';
 import type { EditingCell, RemoteChange } from '../hooks/useRequisitionLive';
 
 const NEW_ROW = -1;
 
-/** The selected cell: a line (by id, so remote inserts and deletes do not move it) or the "new line" row. */
-interface Cursor {
+/** A cell by line id (so remote inserts and removals do not move it) and column index. */
+interface Pos {
   itemId: number;
   col: number;
 }
 
-interface Edit extends Cursor {
+interface Edit extends Pos {
   text: string;
-  /** The line as it was when editing started: its version guards the save. */
-  base: IRequisitionItem | null;
+  /** The value the person saw when they started: the save only applies over it. */
+  expected: CellValue;
   error?: string;
 }
 
-interface Conflict {
-  itemId: number;
-  field: SheetField;
-  mine: CellValue;
-  latest: IRequisitionItem;
-}
-
-type LinePatch = Omit<IUpdateRequisitionItemPayload, 'currency'>;
-
-const cellKey = (itemId: number, field: SheetField) => `${itemId}:${field}`;
-
-const errorStatus = (err: unknown) =>
-  err && typeof err === 'object' && 'status' in err ? (err as { status: unknown }).status : undefined;
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? '⌘' : 'Ctrl';
 
 const fmt = (value: number) =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+
+const firstName = (name: string) => name.split(/\s+/)[0] || name;
+
+const timeAgo = (at: number) => {
+  const seconds = Math.round((Date.now() - at) / 1000);
+  return seconds < 10 ? 'just now' : seconds < 60 ? `${seconds} s ago` : `${Math.round(seconds / 60)} min ago`;
+};
+
+/** A copy of a line showing the person's unsaved values, so paste and clear compare with what is on screen. */
+function asShown(line: IRequisitionItem, valueOf: (line: IRequisitionItem, field: SheetField) => CellValue): IRequisitionItem {
+  const value = (field: SheetField) => valueOf(line, field);
+  return {
+    ...line,
+    description: String(value('description') ?? ''),
+    quantity: Number(value('quantity')),
+    unit: (value('unit') as string | null) ?? undefined,
+    unit_price: String(value('unit_price') ?? '0.00'),
+    purpose: (value('purpose') as string | null) ?? undefined,
+    priority_id: (value('priority_id') as number | null) ?? undefined,
+    notes: String(value('notes') ?? ''),
+  };
+}
+
+const toEdits = (updates: PasteUpdate[]): SheetChange[] =>
+  updates.map(({ item, patch, fields }) => ({
+    kind: 'update',
+    itemId: item.id,
+    patch: patch as LinePatch,
+    expected: Object.fromEntries(fields.map((field) => [field, cellValue(item, field)])) as LinePatch,
+  }));
 
 interface RequisitionSheetProps {
   requisitionId: number;
@@ -74,18 +86,22 @@ interface RequisitionSheetProps {
   loading: boolean;
   readOnly: boolean;
   priorities: IRequisitionPriority[];
-  /** Cells other people are editing right now. */
+  /** Cells other people have selected or are typing in. */
   remoteEditing: IRequisitionEditing[];
   /** Lines other people changed moments ago (highlighted). */
   changes: RemoteChange[];
+  /** The latest change by someone else, for screen readers. */
+  announcement: string;
   connected: boolean;
   onEditingChange: (cell: EditingCell | null) => void;
 }
 
 /**
- * Spreadsheet view of a draft's lines: arrow keys, Tab and Enter move and edit, typing replaces a cell, paste
- * takes a block from Excel. Each cell saves on its own against the version it was edited from; when someone saved
- * the same line meanwhile, the save is retried only if they changed other cells, otherwise the cell asks.
+ * Spreadsheet editing of a draft's lines, shared live with everyone who has the requisition open.
+ *
+ * Keyboard: arrows move (Shift extends, Ctrl/⌘ jumps to the edge), Enter/F2 or typing edits, Tab moves on,
+ * Delete clears, Ctrl/⌘+Z / Y undo and redo, Ctrl/⌘+A selects all, copy and paste work with Excel.
+ * Saving is automatic and ordered (`useSheetSync`); other people's cursors and saves appear as they happen.
  */
 export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   requisitionId,
@@ -96,33 +112,42 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   priorities,
   remoteEditing,
   changes,
+  announcement,
   connected,
   onEditingChange,
 }) => {
-  const [cursor, setCursor] = useState<Cursor | null>(null);
+  const sync = useSheetSync({ requisitionId, currency, lines, enabled: !readOnly });
+  const rows = sync.rows;
+  const [cursor, setCursor] = useState<Pos | null>(null);
+  const [anchor, setAnchor] = useState<Pos | null>(null);
   const [edit, setEditState] = useState<Edit | null>(null);
-  // Optimistic values until the reloaded line carries a newer version than the one edited.
-  const [pending, setPending] = useState<Record<string, { value: CellValue; version: number | undefined }>>({});
-  // The edit currently open, read by event handlers (an input's blur after Enter must not save twice).
+  const [dragging, setDragging] = useState(false);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  // The edit currently open, read by event handlers (a blur after Enter must not save twice).
   const openEdit = useRef<Edit | null>(null);
   const setEdit = (next: Edit | null) => {
     openEdit.current = next;
     setEditState(next);
   };
-  const [conflicts, setConflicts] = useState<Record<string, Conflict>>({});
-  const [pasting, setPasting] = useState(false);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const [updateItem] = useUpdateRequisitionItemMutation();
-  const [createItem] = useCreateRequisitionItemMutation();
-  const [deleteItem] = useDeleteRequisitionItemMutation();
-  const [loadLine] = useLazyGetRequisitionLineQuery();
 
-  const rowIds = useMemo(() => [...lines.map((line) => line.id), ...(readOnly ? [] : [NEW_ROW])], [lines, readOnly]);
-  const byId = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
+  const rowIds = useMemo(() => [...rows.map((line) => line.id), ...(readOnly ? [] : [NEW_ROW])], [rows, readOnly]);
+  const byId = useMemo(() => new Map(rows.map((line) => [line.id, line])), [rows]);
+  const indexOf = (itemId: number) => rowIds.indexOf(itemId);
+
+  // Positions whose line disappeared (removed by someone) fall back to nothing selected.
+  const active = cursor && indexOf(cursor.itemId) >= 0 ? cursor : null;
+  const range: CellRange | null = useMemo(() => {
+    if (!active) return null;
+    const from = anchor && rowIds.includes(anchor.itemId) ? anchor : active;
+    return rangeOf({ row: rowIds.indexOf(from.itemId), col: from.col }, { row: rowIds.indexOf(active.itemId), col: active.col });
+  }, [active, anchor, rowIds]);
+  const multi = range !== null && (range.top !== range.bottom || range.left !== range.right);
+  const selectedLines = range ? rows.slice(range.top, Math.min(range.bottom, rows.length - 1) + 1) : [];
+
   const remoteByCell = useMemo(() => {
     const map = new Map<string, IRequisitionEditing[]>();
     for (const entry of remoteEditing) {
-      const key = cellKey(entry.item_id, entry.field);
+      const key = `${entry.item_id}:${entry.field}`;
       map.set(key, [...(map.get(key) ?? []), entry]);
     }
     return map;
@@ -132,118 +157,81 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     for (const change of changes) if (change.itemId !== null) map.set(change.itemId, change.actor?.name ?? 'someone');
     return map;
   }, [changes]);
+  const conflictByCell = useMemo(
+    () => new Map(sync.conflicts.map((conflict) => [`${conflict.itemId}:${conflict.field}`, conflict])),
+    [sync.conflicts],
+  );
 
-  // The selected line was removed (here or by someone else): keep the cursor on the same row position.
-  const cursorRow = cursor ? rowIds.indexOf(cursor.itemId) : -1;
-  const activeCursor = cursor && cursorRow >= 0 ? cursor : null;
-
-  const cursorRowId = activeCursor?.itemId;
-  const cursorCol = activeCursor?.col;
+  const cursorRow = active?.itemId;
+  const cursorCol = active?.col;
   useEffect(() => {
-    if (cursorRowId === undefined) return;
-    const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-row="${cursorRowId}"][data-col="${cursorCol}"]`);
+    if (cursorRow === undefined) return;
+    const cell = scrollerRef.current?.querySelector<HTMLElement>(`[data-row="${cursorRow}"][data-col="${cursorCol}"]`);
     cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [cursorRowId, cursorCol]);
+  }, [cursorRow, cursorCol]);
+
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const stop = () => setDragging(false);
+    window.addEventListener('mouseup', stop);
+    return () => window.removeEventListener('mouseup', stop);
+  }, [dragging]);
 
   const focusGrid = () => scrollerRef.current?.focus({ preventScroll: true });
 
-  const move = (rowDelta: number, colDelta: number, from: Cursor | null = activeCursor) => {
+  const report = (pos: Pos | null, typing: boolean) => {
+    if (!pos || pos.itemId === NEW_ROW) onEditingChange(null);
+    else onEditingChange({ itemId: pos.itemId, field: SHEET_COLUMNS[pos.col].field, typing });
+  };
+
+  const select = (pos: Pos, extend = false) => {
+    setCursor(pos);
+    if (!extend) setAnchor(pos);
+    report(pos, false);
+  };
+
+  const moveBy = (rowDelta: number, colDelta: number, extend = false, from: Pos | null = active) => {
     if (rowIds.length === 0) return;
-    const row = from ? rowIds.indexOf(from.itemId) : 0;
+    const row = from ? indexOf(from.itemId) : 0;
     let col = (from?.col ?? 0) + colDelta;
-    let nextRow = row + rowDelta;
-    if (col >= SHEET_COLUMNS.length) {
+    let next = row + rowDelta;
+    if (!extend && col >= SHEET_COLUMNS.length) {
       col = 0;
-      nextRow += 1;
-    } else if (col < 0) {
+      next += 1;
+    } else if (!extend && col < 0) {
       col = SHEET_COLUMNS.length - 1;
-      nextRow -= 1;
+      next -= 1;
     }
-    nextRow = Math.max(0, Math.min(rowIds.length - 1, nextRow));
-    setCursor({ itemId: rowIds[nextRow], col });
+    col = Math.max(0, Math.min(SHEET_COLUMNS.length - 1, col));
+    next = Math.max(0, Math.min(rowIds.length - 1, next));
+    select({ itemId: rowIds[next], col }, extend);
   };
 
-  const stopEditing = () => {
+  const stopEditing = (pos: Pos | null) => {
     setEdit(null);
-    onEditingChange(null);
+    report(pos, false);
   };
 
-  const startEdit = (at: Cursor, text?: string) => {
-    if (readOnly || pasting) return;
-    const field = SHEET_COLUMNS[at.col].field;
-    const base = at.itemId === NEW_ROW ? null : (byId.get(at.itemId) ?? null);
-    if (at.itemId !== NEW_ROW && !base) return;
-    if (base && conflicts[cellKey(base.id, field)]) return; // decide the conflict first
-    setEdit({ ...at, base, text: text ?? (base ? editValue(field, cellValue(base, field), priorities) : '') });
-    if (base) onEditingChange({ itemId: base.id, field });
+  const startEdit = (pos: Pos, text?: string) => {
+    if (readOnly) return;
+    const field = SHEET_COLUMNS[pos.col].field;
+    const line = pos.itemId === NEW_ROW ? null : byId.get(pos.itemId);
+    if (pos.itemId !== NEW_ROW && !line) return;
+    if (line && conflictByCell.has(`${line.id}:${field}`)) return; // decide the conflict first
+    const expected = line ? sync.valueOf(line, field) : null;
+    setAnchor(pos);
+    setCursor(pos);
+    setEdit({ ...pos, expected, text: text ?? editValue(field, expected, priorities) });
+    report(pos, true);
   };
 
-  /** Saves `patch` on top of `base`; on a lost race, rebases when the same fields are untouched, else asks. */
-  const save = async (base: IRequisitionItem, patch: LinePatch, fields: SheetField[], attempt = 0): Promise<boolean> => {
-    const keys = fields.map((field) => cellKey(base.id, field));
-    const forget = () =>
-      setPending((previous) => {
-        const next = { ...previous };
-        keys.forEach((key) => delete next[key]);
-        return next;
-      });
-    setPending((previous) => {
-      const next = { ...previous };
-      fields.forEach((field) => {
-        next[cellKey(base.id, field)] = { value: (patch as Record<string, CellValue>)[field], version: base.version };
-      });
-      return next;
-    });
-    try {
-      await updateItem({ requisitionId, itemId: base.id, body: { currency, ...patch }, ifMatch: getItemEtag(base) }).unwrap();
-      return true;
-    } catch (err) {
-      forget();
-      const status = errorStatus(err);
-      if (status === 412 && attempt < 3) {
-        let latest: IRequisitionItem;
-        try {
-          latest = await loadLine({ requisitionId, itemId: base.id }).unwrap();
-        } catch (loadErr) {
-          notify.warning(errorStatus(loadErr) === 404 ? 'Someone removed this line' : 'Unable to reload the line');
-          return false;
-        }
-        if (canRebase(base, latest, fields)) return save(latest, patch, fields, attempt + 1);
-        setConflicts((previous) => {
-          const next = { ...previous };
-          fields.forEach((field) => {
-            next[cellKey(base.id, field)] = {
-              itemId: base.id,
-              field,
-              mine: (patch as Record<string, CellValue>)[field],
-              latest,
-            };
-          });
-          return next;
-        });
-        return false;
-      }
-      if (status === 404) {
-        notify.warning('Someone removed this line', { description: 'Your change was not saved.' });
-        return false;
-      }
-      notify.error('Unable to save the cell', { description: getApiErrorMessage(err, 'Please try again.') });
-      return false;
-    }
-  };
-
-  const createLine = async (patch: LinePatch) => {
-    const body = { quantity: 1, unit_price: '0.00', unit: 'pcs', ...patch, currency } as ICreateRequisitionItemPayload;
-    await createItem({ requisitionId, body }).unwrap();
-  };
-
-  /** Ends the edit, saving it. Returns false (and keeps editing) when the text is not valid. */
+  /** Ends the edit and queues the save. Returns false (and keeps editing) when the text is not valid. */
   const commit = (current: Edit): boolean => {
     const field = SHEET_COLUMNS[current.col].field;
     const parsed = parseCell(field, current.text, priorities);
     if (current.itemId === NEW_ROW) {
       if (!current.text.trim()) {
-        stopEditing();
+        stopEditing(current);
         return true;
       }
       if (field !== 'description') {
@@ -254,62 +242,96 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         setEdit({ ...current, error: parsed.error });
         return false;
       }
-      stopEditing();
-      createLine({ description: String(parsed.value) }).catch((err: unknown) =>
-        notify.error('Unable to add the line', { description: getApiErrorMessage(err, 'Please try again.') }),
-      );
+      stopEditing(current);
+      sync.submit([{ kind: 'create', patch: { description: parsed.value } }]);
       return true;
     }
     if (!parsed.ok) {
       setEdit({ ...current, error: parsed.error });
       return false;
     }
-    stopEditing();
-    const base = current.base!;
-    if (!sameValue(cellValue(base, field), parsed.value)) {
-      void save(base, { [field]: parsed.value } as LinePatch, [field]);
+    stopEditing(current);
+    if (!sameValue(current.expected, parsed.value)) {
+      sync.submit([
+        { kind: 'update', itemId: current.itemId, patch: { [field]: parsed.value }, expected: { [field]: current.expected } },
+      ]);
     }
     return true;
   };
 
-  const clearCell = (at: Cursor) => {
-    const base = byId.get(at.itemId);
-    if (!base || readOnly) return;
-    const field = SHEET_COLUMNS[at.col].field;
-    const parsed = parseCell(field, '', priorities);
-    if (!parsed.ok) {
-      notify.info(parsed.error);
+  const shownRows = () => rows.map((line) => asShown(line, sync.valueOf));
+
+  const clearRange = () => {
+    if (!range || readOnly) return;
+    const updates = planClear(shownRows(), range, priorities);
+    if (updates.length === 0) {
+      if (!multi) notify.info(`${SHEET_COLUMNS[range.left].label} cannot be empty`);
       return;
     }
-    if (!sameValue(cellValue(base, field), parsed.value)) void save(base, { [field]: parsed.value } as LinePatch, [field]);
+    sync.submit(toEdits(updates));
+  };
+
+  const deleteLines = (targets: IRequisitionItem[]) => {
+    sync.submit(targets.map((line) => ({ kind: 'delete', itemId: line.id, version: line.version ?? 1 })));
+    setAnchor(null);
   };
 
   const onGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (edit) return; // the editor handles its own keys
-    const at = activeCursor;
-    const keys: Record<string, () => void> = {
-      ArrowUp: () => move(-1, 0),
-      ArrowDown: () => move(1, 0),
-      ArrowLeft: () => move(0, -1),
-      ArrowRight: () => move(0, 1),
-      Tab: () => move(0, event.shiftKey ? -1 : 1),
-      Home: () => at && setCursor({ ...at, col: 0 }),
-      End: () => at && setCursor({ ...at, col: SHEET_COLUMNS.length - 1 }),
-      Enter: () => (at ? startEdit(at) : move(0, 0)),
-      F2: () => at && startEdit(at),
-      Delete: () => at && clearCell(at),
-      Backspace: () => at && clearCell(at),
-    };
-    const handler = keys[event.key];
-    if (handler) {
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key;
+    if (mod && key.toLowerCase() === 'z') {
       event.preventDefault();
-      if (!at && event.key !== 'Tab') setCursor({ itemId: rowIds[0], col: 0 });
-      else handler();
+      if (!readOnly) (event.shiftKey ? sync.redo : sync.undo)();
       return;
     }
-    if (at && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (mod && key.toLowerCase() === 'y') {
       event.preventDefault();
-      startEdit(at, event.key);
+      if (!readOnly) sync.redo();
+      return;
+    }
+    if (mod && key.toLowerCase() === 'a') {
+      event.preventDefault();
+      if (rows.length === 0) return;
+      setAnchor({ itemId: rows[0].id, col: 0 });
+      setCursor({ itemId: rows[rows.length - 1].id, col: SHEET_COLUMNS.length - 1 });
+      return;
+    }
+    if (!active) {
+      if (key.startsWith('Arrow') || key === 'Enter' || key === 'Tab') {
+        event.preventDefault();
+        if (rowIds.length) select({ itemId: rowIds[0], col: 0 });
+      }
+      return;
+    }
+    const edge = (rowDelta: number, colDelta: number) =>
+      moveBy(rowDelta * rowIds.length, colDelta * SHEET_COLUMNS.length, event.shiftKey);
+    const handlers: Record<string, () => void> = {
+      ArrowUp: () => (mod ? edge(-1, 0) : moveBy(-1, 0, event.shiftKey)),
+      ArrowDown: () => (mod ? edge(1, 0) : moveBy(1, 0, event.shiftKey)),
+      ArrowLeft: () => (mod ? edge(0, -1) : moveBy(0, -1, event.shiftKey)),
+      ArrowRight: () => (mod ? edge(0, 1) : moveBy(0, 1, event.shiftKey)),
+      Tab: () => moveBy(0, event.shiftKey ? -1 : 1),
+      Home: () => (mod ? select({ itemId: rowIds[0], col: 0 }) : select({ ...active, col: 0 })),
+      End: () =>
+        mod
+          ? select({ itemId: rowIds[rowIds.length - 1], col: SHEET_COLUMNS.length - 1 })
+          : select({ ...active, col: SHEET_COLUMNS.length - 1 }),
+      Enter: () => startEdit(active),
+      F2: () => startEdit(active),
+      Delete: clearRange,
+      Backspace: clearRange,
+      Escape: () => setAnchor(active),
+    };
+    const handler = handlers[key];
+    if (handler) {
+      event.preventDefault();
+      handler();
+      return;
+    }
+    if (key.length === 1 && !mod && !event.altKey) {
+      event.preventDefault();
+      startEdit(active, key);
     }
   };
 
@@ -317,109 +339,61 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     if (!edit) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      stopEditing();
+      stopEditing(edit);
       focusGrid();
     } else if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault();
       const current = edit;
-      if (commit(current)) {
-        // A new line moves down to the next new line; other cells move like a spreadsheet.
-        if (current.itemId === NEW_ROW) setCursor({ itemId: NEW_ROW, col: 0 });
-        else move(event.key === 'Enter' ? (event.shiftKey ? -1 : 1) : 0, event.key === 'Tab' ? (event.shiftKey ? -1 : 1) : 0, current);
-        focusGrid();
-      }
+      if (!commit(current)) return;
+      if (current.itemId === NEW_ROW) select({ itemId: NEW_ROW, col: 0 });
+      else if (event.key === 'Enter') moveBy(event.shiftKey ? -1 : 1, 0, false, current);
+      else moveBy(0, event.shiftKey ? -1 : 1, false, current);
+      focusGrid();
     }
   };
 
   const onCopy = (event: React.ClipboardEvent<HTMLDivElement>) => {
-    if (edit || !activeCursor) return;
-    const line = byId.get(activeCursor.itemId);
-    if (!line) return;
-    const field = SHEET_COLUMNS[activeCursor.col].field;
+    if (edit || !range) return;
     event.preventDefault();
-    event.clipboardData.setData('text/plain', toTsv([[editValue(field, cellValue(line, field), priorities)]]));
+    event.clipboardData.setData('text/plain', rangeToTsv(shownRows(), range, priorities));
   };
 
-  const onPaste = async (event: React.ClipboardEvent<HTMLDivElement>) => {
-    if (edit || readOnly || pasting) return;
+  const onPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (edit || readOnly) return;
     const text = event.clipboardData.getData('text/plain');
     if (!text) return;
     event.preventDefault();
-    const start = activeCursor ?? { itemId: rowIds[0], col: 0 };
-    const startRow = start.itemId === NEW_ROW ? lines.length : rowIds.indexOf(start.itemId);
-    const plan = planPaste(lines, startRow, start.col, parseTsv(text), priorities);
-    if (plan.updates.length === 0 && plan.creates.length === 0) {
+    const target = range ?? { top: 0, left: 0, bottom: 0, right: 0 };
+    const grid = fillGrid(text, target) ?? parseTsv(text);
+    const plan = planPaste(shownRows(), target.top, target.left, grid, priorities);
+    const total = plan.updates.length + plan.creates.length;
+    if (total === 0) {
       notify.info(plan.errors.length ? `Nothing pasted: ${plan.errors[0].error.toLowerCase()}` : 'Nothing to change');
       return;
     }
-    setPasting(true);
-    let saved = 0;
-    let added = 0;
-    let failed = 0;
-    try {
-      for (const update of plan.updates) {
-        if (await save(update.item, update.patch, update.fields)) saved += 1;
-        else failed += 1;
-      }
-      for (const patch of plan.creates) {
-        try {
-          await createLine(patch);
-          added += 1;
-        } catch {
-          failed += 1;
-        }
-      }
-    } finally {
-      setPasting(false);
-    }
-    const parts = [
-      saved && `${saved} line${saved === 1 ? '' : 's'} updated`,
-      added && `${added} line${added === 1 ? '' : 's'} added`,
-    ].filter(Boolean);
-    const problems = [
-      plan.errors.length && `${plan.errors.length} cell${plan.errors.length === 1 ? '' : 's'} not valid`,
-      failed && `${failed} not saved`,
+    sync.submit([
+      ...toEdits(plan.updates),
+      ...plan.creates.map((patch): SheetChange => ({ kind: 'create', patch: patch as LinePatch })),
+    ]);
+    const skipped = [
+      plan.errors.length && `${plan.errors.length} invalid cell${plan.errors.length === 1 ? '' : 's'}`,
       plan.skippedRows && `${plan.skippedRows} new row${plan.skippedRows === 1 ? '' : 's'} without an item name`,
     ].filter(Boolean);
-    (problems.length ? notify.warning : notify.success)(parts.join(', ') || 'Nothing pasted', {
-      description: problems.length ? `Skipped: ${problems.join(', ')}.` : undefined,
-    });
+    if (skipped.length) notify.warning('Some pasted cells were skipped', { description: `${skipped.join(', ')}.` });
+    // Select what was pasted.
+    const lastRow = Math.min(target.top + grid.length - 1, rowIds.length - 1);
+    const lastCol = Math.min(target.left + Math.max(...grid.map((cells) => cells.length)) - 1, SHEET_COLUMNS.length - 1);
+    setAnchor({ itemId: rowIds[target.top], col: target.left });
+    setCursor({ itemId: rowIds[lastRow], col: lastCol });
   };
 
-  const resolveConflict = (conflict: Conflict, useMine: boolean) => {
-    const key = cellKey(conflict.itemId, conflict.field);
-    setConflicts((previous) => {
-      const next = { ...previous };
-      delete next[key];
-      return next;
-    });
-    if (useMine) void save(conflict.latest, { [conflict.field]: conflict.mine } as LinePatch, [conflict.field]);
+  const jumpTo = (conflict: CellConflict) => {
+    const col = SHEET_COLUMNS.findIndex((column) => column.field === conflict.field);
+    select({ itemId: conflict.itemId, col });
+    focusGrid();
   };
 
-  const handleDelete = async (line: IRequisitionItem) => {
-    try {
-      await deleteItem({ requisitionId, itemId: line.id, ifMatch: getItemEtag(line) }).unwrap();
-      notify.success('Line deleted');
-    } catch (err) {
-      notify.error('Unable to delete the line', {
-        description:
-          errorStatus(err) === 412
-            ? 'Someone changed this line meanwhile. Review it, then delete again.'
-            : getApiErrorMessage(err, 'Please try again.'),
-      });
-    }
-  };
-
-  const pendingFor = (line: IRequisitionItem, field: SheetField) => {
-    const entry = pending[cellKey(line.id, field)];
-    return entry && entry.version === line.version ? entry : undefined;
-  };
-  const shown = (line: IRequisitionItem, field: SheetField): CellValue => {
-    const entry = pendingFor(line, field);
-    return entry ? entry.value : cellValue(line, field);
-  };
-
-  const total = lines.reduce((sum, line) => sum + Number(shown(line, 'quantity')) * Number(shown(line, 'unit_price')), 0);
+  const total = rows.reduce((sum, line) => sum + Number(sync.valueOf(line, 'quantity')) * Number(sync.valueOf(line, 'unit_price')), 0);
 
   const renderEditor = (current: Edit) => {
     const column = SHEET_COLUMNS[current.col];
@@ -427,7 +401,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const common = {
       autoFocus: true,
       className: `${styles.editor} ${numeric ? styles.num : ''}`,
-      'aria-label': `${column.label}${current.base ? ` of ${current.base.description}` : ' of a new line'}`,
+      'aria-label': `${column.label}${current.itemId === NEW_ROW ? ' of a new line' : ''}`,
       'aria-invalid': Boolean(current.error),
       onKeyDown: onEditorKeyDown,
       onBlur: () => {
@@ -435,7 +409,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         if (commit(current)) return;
         // Leaving an invalid cell drops the edit rather than trapping the person.
         notify.warning(`${column.label} not saved`, { description: current.error ?? 'The value is not valid.' });
-        stopEditing();
+        stopEditing(current);
       },
     };
     if (column.kind === 'priority') {
@@ -444,8 +418,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           {...common}
           value={current.text}
           onChange={(event) => {
-            const next = { ...current, text: event.target.value };
-            commit(next);
+            commit({ ...current, text: event.target.value });
             focusGrid();
           }}
         >
@@ -470,38 +443,44 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     );
   };
 
-  const renderCell = (line: IRequisitionItem | null, rowId: number, colIndex: number) => {
+  const renderCell = (line: IRequisitionItem | null, rowId: number, rowIndex: number, colIndex: number) => {
     const column = SHEET_COLUMNS[colIndex];
-    const isActive = activeCursor?.itemId === rowId && activeCursor.col === colIndex;
+    const isCursor = active?.itemId === rowId && active.col === colIndex;
     const isEditing = edit?.itemId === rowId && edit.col === colIndex;
-    const key = line ? cellKey(line.id, column.field) : '';
+    const key = `${rowId}:${column.field}`;
     const remote = line ? remoteByCell.get(key) : undefined;
-    const conflict = line ? conflicts[key] : undefined;
+    const typingRemote = remote?.find((entry) => entry.is_typing);
+    const conflict = line ? conflictByCell.get(key) : undefined;
+    const state = line ? sync.stateOf(line, column.field) : undefined;
     const numeric = column.kind === 'int' || column.kind === 'money';
-    const value = line ? shown(line, column.field) : null;
-    // An unpriced line reads "To be quoted", as in the table view.
+    const value = line ? sync.valueOf(line, column.field) : null;
     const unpriced = column.field === 'unit_price' && Number(value) === 0;
     const text = line && !unpriced ? displayValue(column.field, value, priorities) : '';
+    const selected = range !== null && multi && inRange(range, rowIndex, colIndex);
     const classes = [
       styles.cell,
       numeric ? styles.num : '',
       readOnly ? styles.readonlyCell : '',
-      isActive ? styles.active : '',
-      line && pendingFor(line, column.field) ? styles.pending : '',
+      selected ? styles.selected : '',
+      isCursor ? styles.active : '',
+      state === 'saving' ? styles.pending : '',
+      state === 'failed' ? styles.failedCell : '',
       conflict ? styles.conflict : '',
-      remote && !isActive ? styles.remote : '',
+      remote && !isCursor ? (typingRemote ? styles.remoteTyping : styles.remote) : '',
       isEditing && edit?.error ? styles.invalid : '',
     ];
+    const remoteColor = remote ? userColor((typingRemote ?? remote[0]).user.id) : undefined;
     let content: React.ReactNode = text || (
       line ? (
-        <span className={styles.empty}>{column.field === 'unit_price' ? 'To be quoted' : ''}</span>
+        <span className={styles.empty}>{unpriced ? 'To be quoted' : ''}</span>
       ) : colIndex === 0 && !readOnly ? (
         <span className={styles.placeholder}>Type to add a line…</span>
       ) : null
     );
     if (isEditing && edit) {
+      const warning = edit.error ?? (typingRemote ? `${typingRemote.user.name} is also typing here` : '');
       content = (
-        <Tooltip open={Boolean(edit.error) || Boolean(remote)} title={edit.error ?? (remote ? `${remote[0].user.name} is editing this cell` : '')}>
+        <Tooltip open={Boolean(warning)} title={warning}>
           {renderEditor(edit)}
         </Tooltip>
       );
@@ -510,23 +489,30 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       <td
         key={column.field}
         role="gridcell"
-        aria-selected={isActive}
+        aria-selected={isCursor || selected}
         aria-readonly={readOnly || undefined}
+        aria-invalid={conflict || state === 'failed' ? true : undefined}
         data-row={rowId}
         data-col={colIndex}
         className={classes.filter(Boolean).join(' ')}
-        style={remote ? ({ '--remote-color': userColor(remote[0].user.id) } as React.CSSProperties) : undefined}
-        title={!isEditing && text.length > 24 ? text : undefined}
-        onMouseDown={() => {
+        style={remoteColor ? ({ '--remote-color': remoteColor } as React.CSSProperties) : undefined}
+        title={!isEditing && text.length > 24 ? text : state === 'failed' ? 'Not saved — use Retry above' : undefined}
+        onMouseDown={(event) => {
+          if (isEditing || event.button !== 0) return;
           // An open editor elsewhere saves on its own blur.
-          if (!isEditing) setCursor({ itemId: rowId, col: colIndex });
+          select({ itemId: rowId, col: colIndex }, event.shiftKey);
+          setDragging(true);
+        }}
+        onMouseEnter={() => {
+          if (dragging && !edit) select({ itemId: rowId, col: colIndex }, true);
         }}
         onDoubleClick={() => startEdit({ itemId: rowId, col: colIndex })}
       >
         {content}
         {remote && !isEditing && (
-          <i className={styles.remoteTag} style={{ '--remote-color': userColor(remote[0].user.id) } as React.CSSProperties}>
-            {remote.map((entry) => entry.user.name.split(/\s+/)[0]).join(', ')}
+          <i className={`${styles.remoteTag} ${typingRemote ? '' : styles.remoteTagQuiet}`}>
+            {remote.map((entry) => firstName(entry.user.name)).join(', ')}
+            {typingRemote ? ' ✎' : ''}
           </i>
         )}
       </td>
@@ -535,22 +521,22 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     return (
       <Popover
         key={column.field}
-        open={isActive}
+        open={isCursor && !edit}
         placement="bottom"
-        title="Changed while you were editing"
+        title="Changed by someone else"
         content={
           <div className={styles.conflictPop}>
-            <p>Someone saved this cell first. Nothing was overwritten.</p>
+            <p>This cell was saved by someone else after you started. Nothing was overwritten.</p>
             <dl>
               <dt>Saved</dt>
-              <dd>{displayValue(column.field, cellValue(conflict.latest, column.field), priorities) || '—'}</dd>
+              <dd>{displayValue(column.field, conflict.saved, priorities) || '—'}</dd>
               <dt>Yours</dt>
               <dd>{displayValue(column.field, conflict.mine, priorities) || '—'}</dd>
             </dl>
-            <Button size="small" onClick={() => resolveConflict(conflict, false)} style={{ marginRight: 8 }}>
+            <Button size="small" onClick={() => sync.resolveConflict(conflict, false)} style={{ marginRight: 8 }}>
               Keep saved
             </Button>
-            <Button size="small" type="primary" onClick={() => resolveConflict(conflict, true)}>
+            <Button size="small" type="primary" onClick={() => sync.resolveConflict(conflict, true)}>
               Use mine
             </Button>
           </div>
@@ -561,35 +547,82 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     );
   };
 
+  const { status } = sync;
+  const statusText = status.offline
+    ? 'Offline — changes are kept and sent when you reconnect'
+    : status.failed
+      ? `${status.failed} change${status.failed === 1 ? '' : 's'} not saved`
+      : status.saving
+        ? 'Saving…'
+        : status.lastSavedAt
+          ? `All changes saved · ${timeAgo(status.lastSavedAt)}`
+          : '';
+
   return (
     <div className={styles.sheet}>
       <div className={styles.bar}>
-        <p className={styles.hint}>
-          {readOnly ? (
-            'Read only. You see other people’s changes as they save them.'
-          ) : (
-            <>
-              <kbd>Enter</kbd> edit · <kbd>Tab</kbd> next cell · <kbd>Esc</kbd> cancel · paste a block from Excel · each cell
-              saves on its own
-            </>
-          )}
-        </p>
+        {readOnly ? (
+          <p className={styles.hint}>Read only. Other people’s changes appear as they save them.</p>
+        ) : (
+          <div className={styles.tools}>
+            <Tooltip title={`Undo (${MOD}+Z)`}>
+              <Button size="small" icon={<UndoOutlined />} aria-label="Undo" disabled={!sync.canUndo} onClick={() => sync.undo()} />
+            </Tooltip>
+            <Tooltip title={`Redo (${MOD}+Y)`}>
+              <Button size="small" icon={<RedoOutlined />} aria-label="Redo" disabled={!sync.canRedo} onClick={() => sync.redo()} />
+            </Tooltip>
+            <Popconfirm
+              title={`Delete ${selectedLines.length === 1 ? 'this line' : `${selectedLines.length} lines`}?`}
+              description="You can undo this."
+              okText="Delete"
+              okButtonProps={{ danger: true }}
+              disabled={selectedLines.length === 0}
+              onConfirm={() => deleteLines(selectedLines)}
+            >
+              <Button size="small" danger icon={<DeleteOutlined />} disabled={selectedLines.length === 0}>
+                {selectedLines.length > 1 ? `Delete ${selectedLines.length} lines` : 'Delete line'}
+              </Button>
+            </Popconfirm>
+            <span
+              className={`${styles.status} ${status.failed || status.offline ? styles.statusWarn : ''}`}
+              role="status"
+              aria-live="polite"
+            >
+              {statusText}
+              {status.failed > 0 && !status.offline && (
+                <>
+                  <Button size="small" type="link" onClick={sync.retryFailed}>Retry</Button>
+                  <Button size="small" type="link" danger onClick={sync.discardFailed}>Discard</Button>
+                </>
+              )}
+            </span>
+          </div>
+        )}
         <span className={`${styles.live} ${connected ? styles.liveOn : ''}`}>
           {connected ? 'Live' : 'Reconnecting… changes still sync every 10 s'}
         </span>
       </div>
+      {sync.conflicts.length > 0 && (
+        <div className={styles.conflictBar} role="alert">
+          {sync.conflicts.length === 1 ? 'A cell needs' : `${sync.conflicts.length} cells need`} your decision: someone
+          else saved it while you were editing.
+          <Button size="small" type="link" onClick={() => jumpTo(sync.conflicts[0])}>Review</Button>
+        </div>
+      )}
       <div
         ref={scrollerRef}
-        className={styles.scroller}
+        className={`${styles.scroller} ${dragging ? styles.noSelect : ''}`}
         tabIndex={0}
         role="grid"
         aria-label="Requisition lines"
         aria-rowcount={rowIds.length + 1}
-        aria-colcount={SHEET_COLUMNS.length + 1}
-        aria-busy={loading || pasting}
+        aria-colcount={SHEET_COLUMNS.length + 2}
+        aria-multiselectable
+        aria-busy={loading}
+        aria-describedby={`sheet-keys-${requisitionId}`}
         onKeyDown={onGridKeyDown}
         onCopy={onCopy}
-        onPaste={(event) => void onPaste(event)}
+        onPaste={onPaste}
       >
         <table className={styles.grid}>
           <colgroup>
@@ -598,7 +631,6 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
               <col key={column.field} style={{ width: column.width }} />
             ))}
             <col style={{ width: 112 }} />
-            {!readOnly && <col style={{ width: 40 }} />}
           </colgroup>
           <thead>
             <tr role="row">
@@ -610,44 +642,40 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                   className={column.kind === 'int' || column.kind === 'money' ? styles.num : undefined}
                 >
                   {column.field === 'unit_price' ? `${column.label} (${currency})` : column.label}
+                  {column.required && !readOnly && <span className={styles.required} aria-label="required"> *</span>}
                 </th>
               ))}
               <th role="columnheader" className={styles.num}>Line total</th>
-              {!readOnly && <th role="columnheader" aria-label="Actions" />}
             </tr>
           </thead>
           <tbody>
-            {lines.map((line, index) => {
+            {rows.map((line, index) => {
               const changedByName = changedBy.get(line.id);
-              const lineTotal = Number(shown(line, 'quantity')) * Number(shown(line, 'unit_price'));
+              const lineTotal = Number(sync.valueOf(line, 'quantity')) * Number(sync.valueOf(line, 'unit_price'));
+              const rowSelected = range !== null && index >= range.top && index <= range.bottom;
               return (
-                <tr key={line.id} role="row" className={changedByName ? styles.flash : undefined}>
-                  <th className={styles.rowHead} scope="row">
+                <tr key={line.id} role="row" aria-rowindex={index + 2} className={changedByName ? styles.flash : undefined}>
+                  <th
+                    className={`${styles.rowHead} ${rowSelected ? styles.rowHeadSelected : ''}`}
+                    scope="row"
+                    onMouseDown={(event) => {
+                      // Clicking a line number selects the whole line (Shift extends).
+                      if (!event.shiftKey) setAnchor({ itemId: line.id, col: 0 });
+                      setCursor({ itemId: line.id, col: SHEET_COLUMNS.length - 1 });
+                      report({ itemId: line.id, col: 0 }, false);
+                    }}
+                  >
                     {changedByName ? <Tooltip title={`Updated by ${changedByName}`}>{index + 1}</Tooltip> : index + 1}
                   </th>
-                  {SHEET_COLUMNS.map((_, colIndex) => renderCell(line, line.id, colIndex))}
+                  {SHEET_COLUMNS.map((_, colIndex) => renderCell(line, line.id, index, colIndex))}
                   <td className={`${styles.num} ${styles.readonlyCell}`}>{lineTotal > 0 ? fmt(lineTotal) : '—'}</td>
-                  {!readOnly && (
-                    <td className={styles.actionsCell}>
-                      <Popconfirm
-                        title="Delete this line?"
-                        description="It is removed from the request."
-                        okText="Delete"
-                        okButtonProps={{ danger: true }}
-                        onConfirm={() => handleDelete(line)}
-                      >
-                        <Button size="small" type="text" danger icon={<DeleteOutlined />} aria-label={`Delete ${line.description}`} />
-                      </Popconfirm>
-                    </td>
-                  )}
                 </tr>
               );
             })}
             {!readOnly && (
               <tr role="row" className={styles.newRow}>
                 <th className={styles.rowHead} scope="row">+</th>
-                {SHEET_COLUMNS.map((_, colIndex) => renderCell(null, NEW_ROW, colIndex))}
-                <td />
+                {SHEET_COLUMNS.map((_, colIndex) => renderCell(null, NEW_ROW, rows.length, colIndex))}
                 <td />
               </tr>
             )}
@@ -656,13 +684,21 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
             <tr className={styles.foot}>
               <td className={styles.rowHead} />
               <td colSpan={SHEET_COLUMNS.length}>
-                {lines.length} line{lines.length === 1 ? '' : 's'}
+                {rows.length} line{rows.length === 1 ? '' : 's'}
+                {multi && range && ` · ${selectedLines.length} selected`}
               </td>
               <td className={styles.num}>{fmt(total)}</td>
-              {!readOnly && <td />}
             </tr>
           </tfoot>
         </table>
+      </div>
+      <p id={`sheet-keys-${requisitionId}`} className={styles.hint}>
+        {readOnly
+          ? 'Arrows move · Shift+arrows select · copy works with Excel'
+          : `Enter or type to edit · Tab next cell · Shift+arrows select · Delete clears · ${MOD}+Z undo · paste from Excel`}
+      </p>
+      <div className={styles.srOnly} aria-live="polite">
+        {announcement}
       </div>
       <datalist id={`units-${requisitionId}`}>
         {UNIT_SUGGESTIONS.map((unit) => (

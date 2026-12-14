@@ -132,6 +132,8 @@ export interface IRequisitionEditing {
   user: IUserRef;
   item_id: number;
   field: SheetField;
+  /** Typing in the cell; otherwise it is only selected. */
+  is_typing: boolean;
 }
 
 export interface IRequisitionPresence {
@@ -142,7 +144,15 @@ export interface IRequisitionPresence {
 
 /** A message on ws/requisitions/{id}: a committed change (refetch) or who is online and editing what. */
 export type RequisitionLiveMessage =
-  | { kind: 'changed'; version: number | null; item_id: number | null; action: string; actor: IUserRef | null }
+  | {
+      kind: 'changed';
+      version: number | null;
+      item_id: number | null;
+      /** Every line the change touched (a batch touches many). */
+      item_ids: number[];
+      action: string;
+      actor: IUserRef | null;
+    }
   | { kind: 'presence'; online: IUserRef[]; editing: IRequisitionEditing[] };
 
 export interface IChoice {
@@ -432,4 +442,15 @@ export interface IAllocateResourcePayload {
   resource_id: number;
   currency: string;
   acquisition_price: string;
+}
+
+export type LineConflictReason = 'changed' | 'removed' | 'locked';
+
+/** Answer of POST /requisitions/{id}/actions/apply-line-changes. */
+export interface ILineChangesResult {
+  updated: IRequisitionItem[];
+  created: IRequisitionItem[];
+  deleted: number[];
+  /** Lines not written because they moved on; the others were applied. */
+  conflicts: { item_id: number; reason: LineConflictReason; current: IRequisitionItem | null }[];
 }

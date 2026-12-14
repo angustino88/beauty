@@ -658,6 +658,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                       priorities={priorities}
                       remoteEditing={live.editing}
                       changes={live.changes}
+                      announcement={live.announcement}
                       connected={live.connected}
                       onEditingChange={setEditingCell}
                     />
