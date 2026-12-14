@@ -18,6 +18,11 @@ export interface LogoutResult {
   handleFullLogout: () => Promise<void>;
   /** Redux-only clear (no API, no MSAL) — for error recovery */
   handleClearRedux: () => void;
+  /**
+   * Router mode, user in several labs: end this lab's session but stay signed in to Microsoft, so the next
+   * sign-in returns at once and shows the lab picker.
+   */
+  handleSwitchLab: () => Promise<void>;
 }
 
 export function useLogout(): LogoutResult {
@@ -55,5 +60,16 @@ export function useLogout(): LogoutResult {
     }
   }, [logoutApi, handleClearRedux, instance]);
 
-  return { handleFullLogout, handleClearRedux };
+  const handleSwitchLab = useCallback(async () => {
+    try {
+      await logoutApi().unwrap();
+    } catch {
+      // Non-fatal, as for a full logout.
+    }
+    // Other tabs use the same lab (shared localStorage), so they sign out too.
+    publishCrossTabEvent({ type: 'logout' });
+    handleClearRedux();
+  }, [logoutApi, handleClearRedux]);
+
+  return { handleFullLogout, handleClearRedux, handleSwitchLab };
 }

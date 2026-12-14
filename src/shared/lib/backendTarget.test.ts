@@ -15,13 +15,20 @@ import {
   apiBaseUrlFor,
   BackendRoutingError,
   clearSelectedBackend,
+  getAvailableBackends,
+  getPreferredBackendPrefix,
   getSelectedBackend,
   isSafePrefix,
   joinUrl,
   parseRoute,
+  parseRouteList,
+  preselectedChoice,
   readConfig,
   resolveApiMode,
   resolveBackendForIdToken,
+  resolveUserRoute,
+  setAvailableBackends,
+  setPreferredBackendPrefix,
   setSelectedBackend,
 } from './backendTarget.ts';
 
@@ -108,4 +115,100 @@ test('router lookup posts the ID token and maps errors', async () => {
     }),
     /unreachable/,
   );
+});
+
+const LAB_A = { backendId: 'dept_a', name: 'Lab A', prefix: '/t/aaa' };
+const LAB_B = { backendId: 'dept_b', name: 'Lab B', prefix: '/t/bbb' };
+const wire = (b: typeof LAB_A) => ({ backend_id: b.backendId, name: b.name, prefix: b.prefix });
+const conflict = { error: { code: 'ambiguous_route', message: 'm', details: [], request_id: 'r' } };
+
+/** Answers by path; records the paths called. */
+function routerFetch(answers: Record<string, [number, unknown]>, calls: string[] = []) {
+  return async (url: string) => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    const [status, body] = answers[path] ?? [404, { error: { code: 'not_found' } }];
+    return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  };
+}
+
+test('choice lists keep only safe, distinct routes', () => {
+  assert.deepEqual(parseRouteList([wire(LAB_A), { prefix: 'https://evil' }, wire(LAB_A), wire(LAB_B)]), [LAB_A, LAB_B]);
+  assert.deepEqual(parseRouteList({ not: 'a list' }), []);
+});
+
+test('a single backend signs in directly, without asking for choices', async () => {
+  const calls: string[] = [];
+  const route = await resolveUserRoute('tok', {
+    routerUrl: 'https://router',
+    fetchImpl: routerFetch({ '/routing/resolve/user': [200, { data: wire(LAB_A) }] }, calls),
+  });
+  assert.deepEqual(route, { kind: 'routed', backend: LAB_A });
+  assert.deepEqual(calls, ['/routing/resolve/user']);
+});
+
+test('a user in several labs gets the choices when the Router offers them', async () => {
+  const calls: string[] = [];
+  const route = await resolveUserRoute('tok', {
+    routerUrl: 'https://router',
+    fetchImpl: routerFetch(
+      {
+        '/routing/resolve/user': [409, conflict],
+        '/routing/resolve/user/choices': [200, { data: [wire(LAB_A), wire(LAB_B)] }],
+      },
+      calls,
+    ),
+  });
+  assert.deepEqual(route, { kind: 'choose', choices: [LAB_A, LAB_B] });
+  assert.deepEqual(calls, ['/routing/resolve/user', '/routing/resolve/user/choices']);
+});
+
+test('without choices (disabled, older Router, one left) the original answer stands', async () => {
+  // Choosing disabled: the Router answers 409 again.
+  const answers: [number, unknown][] = [[409, conflict], [404, { error: { code: 'not_found' } }], [200, { data: [] }]];
+  for (const choices of answers) {
+    await assert.rejects(
+      resolveUserRoute('tok', {
+        routerUrl: 'https://router',
+        fetchImpl: routerFetch({ '/routing/resolve/user': [409, conflict], '/routing/resolve/user/choices': choices }),
+      }),
+      (e: unknown) => e instanceof BackendRoutingError && e.code === 'ambiguous_route' && /more than one lab/.test(e.message),
+    );
+  }
+  // The conflict was fixed between the two calls: one lab left, sign in there.
+  const route = await resolveUserRoute('tok', {
+    routerUrl: 'https://router',
+    fetchImpl: routerFetch({
+      '/routing/resolve/user': [409, conflict],
+      '/routing/resolve/user/choices': [200, { data: [wire(LAB_B)] }],
+    }),
+  });
+  assert.deepEqual(route, { kind: 'routed', backend: LAB_B });
+  // Other errors are not retried as choices.
+  const calls: string[] = [];
+  await assert.rejects(
+    resolveUserRoute('tok', {
+      routerUrl: 'https://router',
+      fetchImpl: routerFetch({ '/routing/resolve/user': [404, { error: { code: 'not_routed' } }] }, calls),
+    }),
+    (e: unknown) => e instanceof BackendRoutingError && e.code === 'not_routed',
+  );
+  assert.deepEqual(calls, ['/routing/resolve/user']);
+});
+
+test('the last choice is preselected only while it is still offered, and survives sign-out', () => {
+  store.clear();
+  assert.equal(preselectedChoice([LAB_A, LAB_B], getPreferredBackendPrefix()), null);
+  setPreferredBackendPrefix(LAB_B.prefix);
+  setPreferredBackendPrefix('https://evil');
+  assert.equal(getPreferredBackendPrefix(), LAB_B.prefix);
+  assert.deepEqual(preselectedChoice([LAB_A, LAB_B], getPreferredBackendPrefix()), LAB_B);
+  assert.equal(preselectedChoice([LAB_A], getPreferredBackendPrefix()), null);
+
+  setSelectedBackend(LAB_B);
+  setAvailableBackends([LAB_A, LAB_B]);
+  assert.deepEqual(getAvailableBackends(), [LAB_A, LAB_B]);
+  clearSelectedBackend();
+  assert.deepEqual(getAvailableBackends(), []);
+  assert.equal(getPreferredBackendPrefix(), LAB_B.prefix);
 });

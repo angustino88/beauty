@@ -1,5 +1,5 @@
 import { Avatar, Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
-import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined, UserOutlined } from '@ant-design/icons';
 import { ChevronsUpDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import styleCss from './layout.module.css';
@@ -7,6 +7,7 @@ import { useUploadAvatarMutation, useRemoveAvatarMutation } from '@/features/aut
 import { useLogout } from '@/features/auth/hooks';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getAvailableBackends, getSelectedBackend, isRouterMode } from '@/shared/lib/backendTarget';
 
 interface UserAvatarToggleProps {
   username: string;
@@ -47,7 +48,10 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const [loggingOut, setLoggingOut] = useState(false);
   const [uploadAvatar, { isLoading: uploading }] = useUploadAvatarMutation();
   const [removeAvatar, { isLoading: removing }] = useRemoveAvatarMutation();
-  const { handleFullLogout } = useLogout();
+  const { handleFullLogout, handleSwitchLab } = useLogout();
+  // Router mode: the lab this session belongs to, and whether the user can choose another one.
+  const currentLab = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
+  const canSwitchLab = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
 
   const avatarSrc = getAvatarUrl(avatar, username);
   const hasRealAvatar = !!avatar;
@@ -130,6 +134,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         description: getApiErrorMessage(err, 'Please try again.'),
       });
     }
+  };
+
+  const handleSwitch = async () => {
+    setLoggingOut(true);
+    setPopoverOpen(false);
+    await handleSwitchLab();
   };
 
   const handleLogout = async () => {
@@ -220,6 +230,23 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         )}
         <div className={styleCss.accountMenuDivider} />
         <span className={styleCss.accountMenuSectionLabel}>Session</span>
+        {currentLab && (
+          <span className={styleCss.accountMenuLab} title={currentLab.name || currentLab.backendId}>
+            Lab: {currentLab.name || currentLab.backendId}
+          </span>
+        )}
+        {canSwitchLab && (
+          <Button
+            className={styleCss.accountMenuAction}
+            type="text"
+            block
+            icon={<SwapOutlined />}
+            disabled={loggingOut}
+            onClick={() => void handleSwitch()}
+          >
+            Switch lab
+          </Button>
+        )}
         <Button
           className={styleCss.accountMenuAction}
           type="text"

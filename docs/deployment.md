@@ -18,6 +18,11 @@ In router mode the app signs in with Microsoft, calls `POST /routing/resolve/use
 sends every request to `/t/<prefix_key>/...`; the Router's nginx forwards it to the user's backend. See the
 Router's `docs/deployment.md` for the Router side.
 
+A user who belongs to several departments gets `409 ambiguous_route`. If the Router allows it
+(`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
+"Choose a lab" step on the sign-in page (the lab chosen last is preselected), and the account menu offers
+"Switch lab". Otherwise the user sees "Your account is assigned to more than one lab".
+
 ## 2. Files
 
 | Path | Purpose |

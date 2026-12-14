@@ -1805,6 +1805,16 @@
   background: var(--lm-border-subtle);
 }
 
+.accountMenuLab {
+  display: block;
+  padding: 2px 9px 6px;
+  overflow: hidden;
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .accountMenuAction {
   display: flex !important;
   height: 36px !important;

@@ -14,6 +14,7 @@ import { useGetMeQuery } from "../api";
 import { useLogin } from "../hooks/useLogin";
 import { resolveUserDisplayName } from "../utils/displayName";
 import { sanitizeReturnPath } from "../utils/returnPath";
+import BackendChoice from "./BackendChoice";
 import lockImage from "@/assets/lock.svg";
 import styles from "./SsoLoginPage.module.css";
 
@@ -31,11 +32,12 @@ export default function SsoLoginPage() {
   const bootstrapStatus = useAppSelector((state) => state.auth.bootstrapStatus);
   const authError = useAppSelector((state) => state.auth.error);
   const logging = useAppSelector((state) => state.auth.logging);
+  const backendChoices = useAppSelector((state) => state.auth.backendChoices);
   const navigate = useNavigate();
   const location = useLocation();
   const helpUrl = resolveHelpUrl();
 
-  const { autoLogin, handleManualLogin } = useLogin();
+  const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice } = useLogin();
   const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, {
     skip: !isLoggedIn || bootstrapStatus !== "authenticated",
   });
@@ -99,7 +101,13 @@ export default function SsoLoginPage() {
 
         <div className={styles.divider} />
 
-        {authError && !isLoading ? (
+        {backendChoices && backendChoices.length > 1 && !isLoading ? (
+          <BackendChoice
+            choices={backendChoices}
+            onChoose={(backend) => void chooseBackend(backend)}
+            onCancel={cancelBackendChoice}
+          />
+        ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
             <div className={styles.restrictedIcon} aria-hidden="true">
               <img className={styles.lockImage} src={lockImage} alt="" />

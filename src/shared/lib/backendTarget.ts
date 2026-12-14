@@ -10,6 +10,11 @@
  *   the Router's prefix: `{VITE_ROUTER_URL}/t/<prefix_key>/api/...`. The choice is remembered in
  *   localStorage so a reload (or a new tab) reaches the same backend, and it is cleared on sign-out.
  *
+ * A user who belongs to several departments gets `409 ambiguous_route` from the Router. When the Router allows
+ * it (`ROUTING_USER_BACKEND_CHOICE`), {@link resolveUserRoute} then fetches the list of that user's backends
+ * (`POST /routing/resolve/user/choices`) and the sign-in page lets the user choose one. The last choice is
+ * remembered (not cleared on sign-out) only to preselect it next time.
+ *
  * Everything that builds a backend URL goes through {@link getApiBaseUrl} / {@link getWsBaseUrl}.
  */
 
@@ -34,6 +39,10 @@ export interface BackendTargetConfig {
 }
 
 const STORAGE_KEY = 'labmango.routedBackend';
+/** Backends the signed-in user could choose from (router mode, several departments); cleared on sign-out. */
+const AVAILABLE_KEY = 'labmango.availableBackends';
+/** Prefix of the backend the user chose last; kept across sign-outs to preselect it. */
+const PREFERRED_KEY = 'labmango.preferredBackend';
 
 type Env = Record<string, string | boolean | undefined>;
 
@@ -114,10 +123,54 @@ export function clearSelectedBackend(): void {
   memorySelection = null;
   try {
     storage()?.removeItem(STORAGE_KEY);
+    storage()?.removeItem(AVAILABLE_KEY);
   } catch {
     // ignore
   }
 }
+
+/** Backends the signed-in user may switch between (empty unless they belong to several departments). */
+export function getAvailableBackends(): RoutedBackend[] {
+  try {
+    const raw = storage()?.getItem(AVAILABLE_KEY);
+    return raw ? parseRouteList(JSON.parse(raw).map(toWire)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setAvailableBackends(backends: RoutedBackend[]): void {
+  try {
+    storage()?.setItem(AVAILABLE_KEY, JSON.stringify(backends));
+  } catch {
+    // Storage unavailable: "Switch lab" is then not offered; signing out and in still shows the choice.
+  }
+}
+
+export function getPreferredBackendPrefix(): string | null {
+  try {
+    const raw = storage()?.getItem(PREFERRED_KEY);
+    return isSafePrefix(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setPreferredBackendPrefix(prefix: string): void {
+  if (!isSafePrefix(prefix)) return;
+  try {
+    storage()?.setItem(PREFERRED_KEY, prefix);
+  } catch {
+    // ignore
+  }
+}
+
+/** The choice to preselect: the remembered one when it is still offered, else none. */
+export function preselectedChoice(choices: RoutedBackend[], preferredPrefix: string | null): RoutedBackend | null {
+  return choices.find((c) => c.prefix === preferredPrefix) ?? null;
+}
+
+const toWire = (b: Partial<RoutedBackend>) => ({ backend_id: b.backendId, name: b.name, prefix: b.prefix });
 
 /** Fallback when localStorage cannot be written. */
 let memorySelection: RoutedBackend | null = null;
@@ -173,11 +226,34 @@ export function parseRoute(data: unknown): RoutedBackend | null {
   return { backendId: String(d.backend_id ?? ''), name: String(d.name ?? ''), prefix: d.prefix };
 }
 
-/** Asks the Router which backend serves the user of `idToken` (the Microsoft ID token from MSAL). */
-export async function resolveBackendForIdToken(
+/** Valid routes of a `choices` answer, without duplicates (same prefix), in the Router's order. */
+export function parseRouteList(data: unknown): RoutedBackend[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const routes: RoutedBackend[] = [];
+  for (const item of data) {
+    const route = parseRoute(item);
+    if (route && !seen.has(route.prefix)) {
+      seen.add(route.prefix);
+      routes.push(route);
+    }
+  }
+  return routes;
+}
+
+interface RouterOptions {
+  routerUrl?: string;
+  fetchImpl?: FetchLike;
+}
+
+type RouterBody = { data?: unknown; error?: { code?: unknown; message?: unknown } } | null;
+
+/** POSTs `{id_token}` to a Router routing endpoint. */
+async function postIdToken(
+  path: string,
   idToken: string,
-  options: { routerUrl?: string; fetchImpl?: FetchLike } = {},
-): Promise<RoutedBackend> {
+  options: RouterOptions,
+): Promise<{ response: Response; body: RouterBody }> {
   const routerUrl = options.routerUrl ?? readConfig().routerUrl;
   const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
   if (!routerUrl) {
@@ -185,7 +261,7 @@ export async function resolveBackendForIdToken(
   }
   let response: Response;
   try {
-    response = await fetchImpl(joinUrl(routerUrl, '/routing/resolve/user'), {
+    response = await fetchImpl(joinUrl(routerUrl, path), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ id_token: idToken }),
@@ -193,9 +269,13 @@ export async function resolveBackendForIdToken(
   } catch {
     throw new BackendRoutingError('The LabMango router is unreachable. Check your connection and try again.', null);
   }
-  const body = (await response.json().catch(() => null)) as
-    | { data?: unknown; error?: { code?: unknown; message?: unknown } }
-    | null;
+  const body = (await response.json().catch(() => null)) as RouterBody;
+  return { response, body };
+}
+
+/** Asks the Router which backend serves the user of `idToken` (the Microsoft ID token from MSAL). */
+export async function resolveBackendForIdToken(idToken: string, options: RouterOptions = {}): Promise<RoutedBackend> {
+  const { response, body } = await postIdToken('/routing/resolve/user', idToken, options);
   if (response.ok) {
     const route = parseRoute(body?.data);
     if (route) return route;
@@ -225,4 +305,30 @@ export async function resolveBackendForIdToken(
     response.status,
     code,
   );
+}
+
+/** Where a user signs in: one backend, or a choice among several (department membership). */
+export type UserRoute = { kind: 'routed'; backend: RoutedBackend } | { kind: 'choose'; choices: RoutedBackend[] };
+
+/**
+ * Resolves the user's backend. A user claimed by several backends gets the list to choose from when the Router
+ * offers it (`POST /routing/resolve/user/choices`); otherwise the original `ambiguous_route` error is thrown,
+ * so an older Router, or one with choosing disabled, keeps the "contact your administrator" message.
+ */
+export async function resolveUserRoute(idToken: string, options: RouterOptions = {}): Promise<UserRoute> {
+  try {
+    return { kind: 'routed', backend: await resolveBackendForIdToken(idToken, options) };
+  } catch (error) {
+    if (!(error instanceof BackendRoutingError) || error.code !== 'ambiguous_route') throw error;
+    let choices: RoutedBackend[] = [];
+    try {
+      const { response, body } = await postIdToken('/routing/resolve/user/choices', idToken, options);
+      if (response.ok) choices = parseRouteList(body?.data);
+    } catch {
+      // Unreachable or unsupported: report the original conflict.
+    }
+    if (choices.length > 1) return { kind: 'choose', choices };
+    if (choices.length === 1) return { kind: 'routed', backend: choices[0] };
+    throw error;
+  }
 }

@@ -127,3 +127,65 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Lab picker (router mode, user in several labs) */
+.choice {
+  display: flex;
+  flex-direction: column;
+}
+
+.choiceTitle {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lm-text);
+  text-align: center;
+}
+
+.choiceList {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.choiceOption {
+  display: flex !important;
+  align-items: center;
+  margin: 0 !important;
+  padding: 10px 12px;
+  border: 1px solid var(--lm-border);
+  border-radius: 8px;
+  background: var(--lm-surface);
+}
+
+.choiceOption:hover {
+  border-color: var(--lm-primary-border);
+}
+
+.choiceOption:has(:global(.ant-radio-checked)) {
+  border-color: var(--lm-primary);
+  background: var(--lm-primary-bg);
+}
+
+.choiceOption:has(:focus-visible) {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 2px;
+}
+
+.choiceName {
+  color: var(--lm-text);
+  font-weight: 500;
+}
+
+.choiceId {
+  margin-left: 8px;
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+}
+
+.choiceActions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
