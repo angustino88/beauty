@@ -82,3 +82,41 @@ test('computeCatalogStats aggregates resource counts by type and preserves lastS
   assert.equal(stats.lastSyncAt, '2026-12-12T08:00:00Z');
   assert.equal(normalizeCatalogResourceType({ value: 'unknown' }), 'equipment');
 });
+
+test('mapWireCatalogItem maps Catalog v2 hierarchy, facets, and last_audit', () => {
+  const mapped = mapWireCatalogItem({
+    id: 42,
+    uid: 'u-v2',
+    resource_type: { value: 'equipment', label: 'Equipment' },
+    sku: 'EQ-42',
+    name: 'Rohde Analyzer',
+    category: { id: 3, name: 'Analyzers' },
+    kind: { id: 9, name: 'VNA' },
+    department: { id: 2, name: 'RF Lab' },
+    group: { id: 5, name: 'Bench Team' },
+    owner: { id: 7, username: 'bob', display_name: 'Bob Tran' },
+    hierarchy: {
+      building: { id: 1, name: 'Bldg A' },
+      room: { id: 10, uid: 'room-uid', name: 'Lab 101' },
+      station: null,
+      bench: { id: 20, uid: 'bench-uid', name: 'Bench 1' },
+      parent_uid: 'bench-uid',
+      location_path: 'Bldg A / Lab 101 / Bench 1',
+    },
+    last_audit: {
+      audited_at: '2026-12-10T09:00:00Z',
+      result: { value: 'MISSING', label: 'Missing' },
+    },
+  });
+
+  assert.equal(mapped.id, 42);
+  assert.equal(mapped.category?.name, 'Analyzers');
+  assert.equal(mapped.kind?.name, 'VNA');
+  assert.equal(mapped.department?.name, 'RF Lab');
+  assert.equal(mapped.owner?.display_name, 'Bob Tran');
+  assert.equal(mapped.hierarchy?.bench?.uid, 'bench-uid');
+  assert.equal(mapped.hierarchy?.parentUid, 'bench-uid');
+  assert.equal(mapped.location, 'Bldg A / Lab 101 / Bench 1');
+  assert.equal(mapped.lastAudit?.result, 'MISSING');
+});
+

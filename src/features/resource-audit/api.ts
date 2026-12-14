@@ -2,11 +2,28 @@ import { baseApi } from '@/shared/lib/api';
 import type {
   AllResourceAuditListSerializersResourceAuditItemPaginatedResponseRead,
   AuditCatalogResponseRead,
+  AuditScopeKindEnum,
+  AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponseRead,
+  AuditScopePreviewRead,
+  AuditSessionActionRequest,
+  AuditSessionCancelActionSerializersAuditSessionDetailResponseRead,
+  AuditSessionCompleteActionSerializersAuditSessionDetailResponseRead,
+  AuditSessionCreateSerializersAuditSessionDetailResponseRead,
+  AuditSessionDetailSerializersAuditSessionDetailResponseRead,
+  AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead,
+  AuditSessionListSerializersAuditSessionPaginatedResponseRead,
+  AuditSessionRead,
+  AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponseRead,
+  AuditSessionScanResponseRead,
+  AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponseRead,
+  AuditSessionSummaryRead,
+  CreateAuditSessionRequest,
+  PatchedUpdateAuditSessionRequest,
   PatchedUpdateResourceAuditRequest,
   RecordResourceAuditRequest,
+  RecordSessionScanRequest,
   ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead,
   ResourceAuditItemRead,
-  ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponseRead,
   ResourceAuditListByUidSerializersResourceAuditItemPaginatedResponseRead,
   ResourceLookupMatchRead,
   ResourceLookupSerializersResourceLookupMatchListResponseRead,
@@ -24,6 +41,9 @@ export interface AuditListQueryArgs {
   resourceType?: string;
   result?: string;
   auditorId?: number;
+  sessionId?: number;
+  dateFrom?: string;
+  dateTo?: string;
   page?: number;
   pageSize?: number;
 }
@@ -39,9 +59,70 @@ export interface RecordAuditByUidResult {
   replayed: boolean;
 }
 
-export interface RecordAuditBySkuArgs {
-  sku: string;
-  body: RecordResourceAuditRequest;
+export interface AuditScopePreviewQueryArgs {
+  scopeKind: AuditScopeKindEnum;
+  rootBuildingId?: number | null;
+  rootRoomId?: number | null;
+  rootStationId?: number | null;
+  rootBenchId?: number | null;
+  includeDescendants?: boolean;
+  includeLicenses?: boolean;
+  resourceTypes?: string[];
+  departmentId?: number | null;
+  groupId?: number | null;
+  ownerId?: number | null;
+  equipmentCategoryId?: number | null;
+  equipmentKindId?: number | null;
+  benchGroupId?: number | null;
+  licenseCategoryId?: number | null;
+  includeInactive?: boolean;
+  resourceUids?: string[];
+  sourceSessionId?: number | null;
+}
+
+export interface AuditSessionListQueryArgs {
+  status?: 'in_progress' | 'completed' | 'cancelled';
+  scopeKind?: AuditScopeKindEnum;
+  startedById?: number;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AuditSessionItemsQueryArgs {
+  sessionId: number;
+  membership?: 'expected' | 'unexpected';
+  status?: 'pending' | 'pass' | 'fail' | 'missing' | 'not_assessed';
+  resourceType?: 'equipment' | 'bench' | 'station' | 'room' | 'license';
+  parentUid?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CreateAuditSessionArgs {
+  body: CreateAuditSessionRequest;
+  idempotencyKey?: string;
+}
+
+export interface CreateAuditSessionResult {
+  session: AuditSessionRead;
+  replayed: boolean;
+}
+
+export interface RecordSessionScanArgs {
+  sessionId: number;
+  body: RecordSessionScanRequest;
+  idempotencyKey: string;
+}
+
+export interface RecordSessionScanResult extends AuditSessionScanResponseRead {
+  replayed: boolean;
+}
+
+function readReplayedHeader(meta: unknown): boolean {
+  const response = (meta as { response?: Response } | undefined)?.response;
+  return response?.headers?.get('Idempotency-Replayed')?.toLowerCase() === 'true';
 }
 
 export const resourceAuditApi = baseApi.injectEndpoints({
@@ -87,19 +168,6 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       ],
     }),
 
-    getResourceAuditsBySku: build.query<
-      ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponseRead,
-      { sku: string; page?: number; pageSize?: number }
-    >({
-      query: ({ sku, page = 1, pageSize = 5 }) => ({
-        url: `/api/labs/resources/sku/${encodeURIComponent(sku)}/audits`,
-        params: { page, page_size: pageSize },
-      }),
-      providesTags: (_res, _err, { sku }) => [
-        { type: 'ResourceAudit', id: `SKU_${sku}` },
-      ],
-    }),
-
     recordResourceAuditByUid: build.mutation<RecordAuditByUidResult, RecordAuditByUidArgs>({
       query: ({ uid, body, idempotencyKey }) => ({
         url: `/api/labs/resources/uid/${encodeURIComponent(uid)}/audits`,
@@ -110,30 +178,13 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       transformResponse: (
         res: ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead,
         meta,
-      ) => {
-        const response = (meta as { response?: Response } | undefined)?.response;
-        const replayed =
-          response?.headers?.get('Idempotency-Replayed')?.toLowerCase() === 'true';
-        return { audit: res.data, replayed };
-      },
+      ) => ({
+        audit: res.data,
+        replayed: readReplayedHeader(meta),
+      }),
       invalidatesTags: (_res, _err, { uid }) => [
         { type: 'ResourceAudit', id: 'LIST' },
         { type: 'ResourceAudit', id: `UID_${uid}` },
-      ],
-    }),
-
-    recordResourceAuditBySku: build.mutation<ResourceAuditItemRead, RecordAuditBySkuArgs>({
-      query: ({ sku, body }) => ({
-        url: `/api/labs/resources/sku/${encodeURIComponent(sku)}/audits`,
-        method: 'POST',
-        body,
-      }),
-      transformResponse: (
-        res: ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead,
-      ) => res.data,
-      invalidatesTags: (_res, _err, { sku }) => [
-        { type: 'ResourceAudit', id: 'LIST' },
-        { type: 'ResourceAudit', id: `SKU_${sku}` },
       ],
     }),
 
@@ -141,13 +192,26 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       AllResourceAuditListSerializersResourceAuditItemPaginatedResponseRead,
       AuditListQueryArgs
     >({
-      query: ({ q, resourceType, result, auditorId, page = 1, pageSize = 20 }) => ({
+      query: ({
+        q,
+        resourceType,
+        result,
+        auditorId,
+        sessionId,
+        dateFrom,
+        dateTo,
+        page = 1,
+        pageSize = 20,
+      }) => ({
         url: '/api/labs/audits',
         params: {
           q: q || undefined,
           resource_type: resourceType || undefined,
           result: result || undefined,
           auditor_id: auditorId,
+          session_id: sessionId,
+          date_from: dateFrom || undefined,
+          date_to: dateTo || undefined,
           page,
           page_size: pageSize,
         },
@@ -167,7 +231,10 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       transformResponse: (
         res: ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead,
       ) => res.data,
-      invalidatesTags: [{ type: 'ResourceAudit', id: 'LIST' }],
+      invalidatesTags: [
+        { type: 'ResourceAudit', id: 'LIST' },
+        { type: 'AuditSession', id: 'LIST' },
+      ],
     }),
 
     deleteResourceAudit: build.mutation<void, number>({
@@ -175,7 +242,222 @@ export const resourceAuditApi = baseApi.injectEndpoints({
         url: `/api/labs/audits/${auditId}`,
         method: 'DELETE',
       }),
-      invalidatesTags: [{ type: 'ResourceAudit', id: 'LIST' }],
+      invalidatesTags: [
+        { type: 'ResourceAudit', id: 'LIST' },
+        { type: 'AuditSession', id: 'LIST' },
+      ],
+    }),
+
+    // --- Scoped & Hierarchical Audit Sessions ---
+
+    previewAuditScope: build.query<AuditScopePreviewRead, AuditScopePreviewQueryArgs>({
+      query: (args) => ({
+        url: '/api/labs/audit-sessions/preview',
+        params: {
+          scope_kind: args.scopeKind,
+          root_building_id: args.rootBuildingId ?? undefined,
+          root_room_id: args.rootRoomId ?? undefined,
+          root_station_id: args.rootStationId ?? undefined,
+          root_bench_id: args.rootBenchId ?? undefined,
+          include_descendants: args.includeDescendants,
+          include_licenses: args.includeLicenses,
+          resource_types:
+            args.resourceTypes && args.resourceTypes.length > 0
+              ? args.resourceTypes.join(',')
+              : undefined,
+          department_id: args.departmentId ?? undefined,
+          group_id: args.groupId ?? undefined,
+          owner_id: args.ownerId ?? undefined,
+          equipment_category_id: args.equipmentCategoryId ?? undefined,
+          equipment_kind_id: args.equipmentKindId ?? undefined,
+          bench_group_id: args.benchGroupId ?? undefined,
+          license_category_id: args.licenseCategoryId ?? undefined,
+          include_inactive: args.includeInactive,
+          resource_uids:
+            args.resourceUids && args.resourceUids.length > 0
+              ? args.resourceUids.join(',')
+              : undefined,
+          source_session_id: args.sourceSessionId ?? undefined,
+        },
+      }),
+      transformResponse: (
+        res: AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponseRead,
+      ) => res.data,
+    }),
+
+    listAuditSessions: build.query<
+      AuditSessionListSerializersAuditSessionPaginatedResponseRead,
+      AuditSessionListQueryArgs | void
+    >({
+      query: (args) => ({
+        url: '/api/labs/audit-sessions',
+        params: {
+          status: args?.status || undefined,
+          scope_kind: args?.scopeKind || undefined,
+          started_by_id: args?.startedById,
+          q: args?.q || undefined,
+          page: args?.page ?? 1,
+          page_size: args?.pageSize ?? 50,
+        },
+      }),
+      providesTags: (res) => [
+        { type: 'AuditSession', id: 'LIST' },
+        ...(res?.data ?? []).map((s) => ({ type: 'AuditSession' as const, id: s.id })),
+      ],
+    }),
+
+    createAuditSession: build.mutation<CreateAuditSessionResult, CreateAuditSessionArgs>({
+      query: ({ body, idempotencyKey }) => ({
+        url: '/api/labs/audit-sessions',
+        method: 'POST',
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+      transformResponse: (
+        res: AuditSessionCreateSerializersAuditSessionDetailResponseRead,
+        meta,
+      ) => ({
+        session: res.data,
+        replayed: readReplayedHeader(meta),
+      }),
+      invalidatesTags: [{ type: 'AuditSession', id: 'LIST' }],
+    }),
+
+    getAuditSession: build.query<AuditSessionRead, number>({
+      query: (sessionId) => ({
+        url: `/api/labs/audit-sessions/${sessionId}`,
+      }),
+      transformResponse: (
+        res: AuditSessionDetailSerializersAuditSessionDetailResponseRead,
+      ) => res.data,
+      providesTags: (_res, _err, sessionId) => [
+        { type: 'AuditSession', id: sessionId },
+      ],
+    }),
+
+    updateAuditSession: build.mutation<
+      AuditSessionRead,
+      { sessionId: number; body: PatchedUpdateAuditSessionRequest }
+    >({
+      query: ({ sessionId, body }) => ({
+        url: `/api/labs/audit-sessions/${sessionId}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (
+        res: AuditSessionDetailSerializersAuditSessionDetailResponseRead,
+      ) => res.data,
+      invalidatesTags: (_res, _err, { sessionId }) => [
+        { type: 'AuditSession', id: 'LIST' },
+        { type: 'AuditSession', id: sessionId },
+      ],
+    }),
+
+    getAuditSessionSummary: build.query<AuditSessionSummaryRead, number>({
+      query: (sessionId) => ({
+        url: `/api/labs/audit-sessions/${sessionId}/summary`,
+      }),
+      transformResponse: (
+        res: AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponseRead,
+      ) => res.data,
+      providesTags: (_res, _err, sessionId) => [
+        { type: 'AuditSession', id: `SUMMARY_${sessionId}` },
+      ],
+    }),
+
+    listAuditSessionItems: build.query<
+      AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead,
+      AuditSessionItemsQueryArgs
+    >({
+      query: ({
+        sessionId,
+        membership,
+        status,
+        resourceType,
+        parentUid,
+        q,
+        page = 1,
+        pageSize = 200,
+      }) => ({
+        url: `/api/labs/audit-sessions/${sessionId}/items`,
+        params: {
+          membership: membership || undefined,
+          status: status || undefined,
+          resource_type: resourceType || undefined,
+          parent_uid: parentUid || undefined,
+          q: q || undefined,
+          page,
+          page_size: pageSize,
+        },
+      }),
+      providesTags: (_res, _err, { sessionId }) => [
+        { type: 'AuditSession', id: `ITEMS_${sessionId}` },
+      ],
+    }),
+
+    recordAuditSessionScan: build.mutation<RecordSessionScanResult, RecordSessionScanArgs>({
+      query: ({ sessionId, body, idempotencyKey }) => ({
+        url: `/api/labs/audit-sessions/${sessionId}/scans`,
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+      transformResponse: (
+        res: AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponseRead,
+        meta,
+      ) => ({
+        ...res.data,
+        replayed: readReplayedHeader(meta),
+      }),
+      invalidatesTags: (_res, _err, { sessionId, body }) => [
+        { type: 'AuditSession', id: 'LIST' },
+        { type: 'AuditSession', id: sessionId },
+        { type: 'AuditSession', id: `SUMMARY_${sessionId}` },
+        { type: 'AuditSession', id: `ITEMS_${sessionId}` },
+        { type: 'ResourceAudit', id: 'LIST' },
+        { type: 'ResourceAudit', id: `UID_${body.resource_uid}` },
+      ],
+    }),
+
+    completeAuditSession: build.mutation<
+      AuditSessionRead,
+      { sessionId: number; body?: AuditSessionActionRequest }
+    >({
+      query: ({ sessionId, body }) => ({
+        url: `/api/labs/audit-sessions/${sessionId}/actions/complete`,
+        method: 'POST',
+        body: body ?? {},
+      }),
+      transformResponse: (
+        res: AuditSessionCompleteActionSerializersAuditSessionDetailResponseRead,
+      ) => res.data,
+      invalidatesTags: (_res, _err, { sessionId }) => [
+        { type: 'AuditSession', id: 'LIST' },
+        { type: 'AuditSession', id: sessionId },
+        { type: 'AuditSession', id: `SUMMARY_${sessionId}` },
+        { type: 'AuditSession', id: `ITEMS_${sessionId}` },
+        { type: 'ResourceAudit', id: 'LIST' },
+      ],
+    }),
+
+    cancelAuditSession: build.mutation<
+      AuditSessionRead,
+      { sessionId: number; body?: AuditSessionActionRequest }
+    >({
+      query: ({ sessionId, body }) => ({
+        url: `/api/labs/audit-sessions/${sessionId}/actions/cancel`,
+        method: 'POST',
+        body: body ?? {},
+      }),
+      transformResponse: (
+        res: AuditSessionCancelActionSerializersAuditSessionDetailResponseRead,
+      ) => res.data,
+      invalidatesTags: (_res, _err, { sessionId }) => [
+        { type: 'AuditSession', id: 'LIST' },
+        { type: 'AuditSession', id: sessionId },
+        { type: 'AuditSession', id: `SUMMARY_${sessionId}` },
+        { type: 'AuditSession', id: `ITEMS_${sessionId}` },
+      ],
     }),
 
     getAuditUserAvatar: build.query<string | null, string>({
@@ -199,11 +481,21 @@ export const {
   useLookupAuditResourcesQuery,
   useLazyLookupAuditResourcesQuery,
   useGetResourceAuditsByUidQuery,
-  useGetResourceAuditsBySkuQuery,
   useRecordResourceAuditByUidMutation,
-  useRecordResourceAuditBySkuMutation,
   useGetAllResourceAuditsQuery,
   useUpdateResourceAuditMutation,
   useDeleteResourceAuditMutation,
+  usePreviewAuditScopeQuery,
+  useLazyPreviewAuditScopeQuery,
+  useListAuditSessionsQuery,
+  useCreateAuditSessionMutation,
+  useGetAuditSessionQuery,
+  useUpdateAuditSessionMutation,
+  useGetAuditSessionSummaryQuery,
+  useListAuditSessionItemsQuery,
+  useLazyListAuditSessionItemsQuery,
+  useRecordAuditSessionScanMutation,
+  useCompleteAuditSessionMutation,
+  useCancelAuditSessionMutation,
   useGetAuditUserAvatarQuery,
 } = resourceAuditApi;

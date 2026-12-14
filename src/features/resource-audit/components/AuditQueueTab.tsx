@@ -114,11 +114,16 @@ export function AuditQueueTab({
       title: 'Status',
       key: 'status',
       render: (_: unknown, row) => (
-        <Tooltip title={`Idempotency-Key: ${row.idempotencyKey}`}>
-          <span style={{ fontSize: 12, color: 'var(--lm-text-secondary)' }}>
-            {row.lastError || 'Queued'}
-          </span>
-        </Tooltip>
+        <div className={styles.auditLogRemarksCell}>
+          {row.sessionTitle && (
+            <span className={styles.sessionRefStaticPill}>{row.sessionTitle}</span>
+          )}
+          <Tooltip title={`Idempotency-Key: ${row.idempotencyKey}`}>
+            <span style={{ fontSize: 12, color: 'var(--lm-text-secondary)' }}>
+              {row.lastError || 'Queued'}
+            </span>
+          </Tooltip>
+        </div>
       ),
     },
     {

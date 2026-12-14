@@ -27,8 +27,12 @@ export function formatAuditResultLabel(value?: string | null, label?: string | n
     case 'FAIL':
     case 'NOK':
       return 'Fail';
+    case 'MISSING':
+      return 'Missing';
     case 'NOT_ASSESSED':
       return 'Not assessed';
+    case 'PENDING':
+      return 'Pending';
     default:
       return value || 'Unknown';
   }
@@ -41,11 +45,55 @@ export function auditResultTone(value?: string | null): StatusTone {
       return 'success';
     case 'FAIL':
     case 'NOK':
+    case 'MISSING':
       return 'danger';
     case 'NOT_ASSESSED':
       return 'warning';
+    case 'PENDING':
     default:
       return 'neutral';
+  }
+}
+
+export function formatSessionStatusLabel(value?: string | null, label?: string | null): string {
+  if (label && label.trim()) return label.trim();
+  switch ((value ?? '').toLowerCase()) {
+    case 'in_progress':
+      return 'In progress';
+    case 'completed':
+      return 'Completed';
+    case 'cancelled':
+      return 'Cancelled';
+    default:
+      return value || 'Unknown';
+  }
+}
+
+export function sessionStatusTone(value?: string | null): StatusTone {
+  switch ((value ?? '').toLowerCase()) {
+    case 'in_progress':
+      return 'info';
+    case 'completed':
+      return 'success';
+    case 'cancelled':
+    default:
+      return 'neutral';
+  }
+}
+
+export function formatScopeKindLabel(value?: string | null, label?: string | null): string {
+  if (label && label.trim()) return label.trim();
+  switch ((value ?? '').toLowerCase()) {
+    case 'container':
+      return 'Space / setup';
+    case 'filter':
+      return 'Category / group';
+    case 'custom':
+      return 'Selected';
+    case 'all':
+      return 'All inventory';
+    default:
+      return value || 'Scope';
   }
 }
 

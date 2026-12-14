@@ -34,6 +34,7 @@ export interface ILicenseAudit {
 
 export interface ILicense {
   id: number;
+  uid?: string;
   sku: string;
   name: string;
   serial_number: string;

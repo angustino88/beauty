@@ -3,6 +3,7 @@ import {
   Button,
   Dropdown,
   Input,
+  Modal,
   Popconfirm,
   Segmented,
   Select,
@@ -13,6 +14,7 @@ import {
 } from 'antd';
 import {
   AlertCircle,
+  Ban,
   Camera,
   CheckCircle2,
   Clock,
@@ -20,7 +22,11 @@ import {
   CloudOff,
   Download,
   Flag,
+  FolderTree,
   History,
+  MoreHorizontal,
+  Play,
+  Plus,
   RefreshCw,
   ScanBarcode,
   Search,
@@ -33,18 +39,42 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { PageHeader } from '@/components/layout/PageHeader';
-import type { ResourceLookupMatchRead } from '@/shared/api/generated/api';
+import type {
+  AuditSessionItemRead,
+  AuditSessionRead,
+  ResourceLookupMatchRead,
+} from '@/shared/api/generated/api';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
-import { useLazyLookupAuditResourcesQuery } from '../api';
+import {
+  useCancelAuditSessionMutation,
+  useCompleteAuditSessionMutation,
+  useGetAuditSessionQuery,
+  useGetAuditSessionSummaryQuery,
+  useLazyLookupAuditResourcesQuery,
+  useListAuditSessionItemsQuery,
+  useListAuditSessionsQuery,
+} from '../api';
 import { AuditResourceBadge, AuditResultBadge } from '../components/AuditBadges';
 import { AuditLogTab } from '../components/AuditLogTab';
 import { AuditQueueTab } from '../components/AuditQueueTab';
-import { AuditTargetCard } from '../components/AuditTargetCard';
+import {
+  AuditTargetCard,
+  type ScanToStartSetupInfo,
+  type SessionUnexpectedInfo,
+} from '../components/AuditTargetCard';
 import { CameraQrModal } from '../components/CameraQrModal';
+import { CompleteSessionModal } from '../components/CompleteSessionModal';
+import { SessionChecklistPanel } from '../components/SessionChecklistPanel';
+import {
+  StartAuditSessionModal,
+  type StartSessionPreset,
+} from '../components/StartAuditSessionModal';
 import { useAuditSync } from '../hooks/useAuditSync';
 import { useUsbBarcodeScanner } from '../hooks/useUsbBarcodeScanner';
 import {
   AUDIT_RESOURCE_TYPE_OPTIONS,
+  type AuditContainerKind,
   type AuditResult,
   type AuditableResourceType,
   type CatalogResource,
@@ -52,13 +82,24 @@ import {
   type SessionAuditEntry,
 } from '../types';
 import { playAuditFeedbackTone } from '../utils/auditFeedback';
-import { formatAuditResultLabel } from '../utils/auditPresentation';
+import {
+  formatAuditResultLabel,
+  formatScopeKindLabel,
+  formatSessionStatusLabel,
+  normalizeAuditResourceType,
+  sessionStatusTone,
+} from '../utils/auditPresentation';
 import {
   buildMissingItemsCsv,
   buildReconciliationCsv,
   computeAuditReconciliation,
   extractScopeLocations,
 } from '../utils/auditReconciliation';
+import {
+  buildLocalScopePreview,
+  buildSessionMissingCsv,
+  buildSessionReportCsv,
+} from '../utils/auditTree';
 import { isNativeCameraScannerSupported } from '../utils/cameraSupport';
 import {
   buildSessionAuditCsv,
@@ -72,6 +113,7 @@ import styles from './ResourceAuditPage.module.css';
 const SCAN_INPUT_ID = 'lm-audit-scan-input';
 const SOUND_PREF_KEY = 'lm:audit:sound';
 const SESSION_STORAGE_KEY = 'lm:audit:session:v1';
+const ACTIVE_SESSION_ID_KEY = 'lm:audit:activeSessionId:v1';
 const MAX_STORED_SESSION_ENTRIES = 400;
 
 type ScanMode = 'inspect' | 'rapid';
@@ -80,6 +122,7 @@ type ChecklistView = 'missing' | 'scanned' | 'issues';
 function catalogItemToTarget(item: CatalogResource, matchKind?: string): ResolvedAuditTarget {
   return {
     uid: item.uid,
+    id: item.id,
     sku: item.sku,
     name: item.name,
     resourceType: item.resourceType,
@@ -93,17 +136,33 @@ function catalogItemToTarget(item: CatalogResource, matchKind?: string): Resolve
   };
 }
 
-function lookupMatchToTarget(match: ResourceLookupMatchRead): ResolvedAuditTarget {
-  const rawType = (match.type?.value ?? '').toLowerCase();
-  const resourceType: AuditableResourceType | 'unknown' =
-    rawType === 'equipment'
-    || rawType === 'bench'
-    || rawType === 'station'
-    || rawType === 'room'
-    || rawType === 'license'
-      ? rawType
-      : 'unknown';
+function sessionItemToTarget(
+  item: AuditSessionItemRead,
+  catalogItem?: CatalogResource,
+): ResolvedAuditTarget {
+  if (catalogItem) {
+    return {
+      ...catalogItemToTarget(catalogItem, 'session'),
+      source: 'session',
+    };
+  }
+  return {
+    uid: item.resource_uid,
+    id: item.resource_object_id,
+    sku: item.expected_sku ?? '',
+    name: item.expected_name ?? item.expected_sku ?? item.resource_uid.slice(0, 8),
+    resourceType: normalizeAuditResourceType(item.resource_type?.value),
+    serialNumber: item.expected_serial_number ?? '',
+    status: '',
+    condition: '',
+    location: item.expected_location_path ?? '',
+    expiresAt: null,
+    source: 'session',
+  };
+}
 
+function lookupMatchToTarget(match: ResourceLookupMatchRead): ResolvedAuditTarget {
+  const resourceType = normalizeAuditResourceType(match.type?.value);
   return {
     uid: match.resource?.uid ?? null,
     id: match.resource?.id,
@@ -136,6 +195,18 @@ function loadStoredSession(): SessionAuditEntry[] {
   }
 }
 
+function loadStoredActiveSessionId(): number | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(ACTIVE_SESSION_ID_KEY);
+    if (!raw) return null;
+    const num = Number(raw);
+    return Number.isInteger(num) && num > 0 ? num : null;
+  } catch {
+    return null;
+  }
+}
+
 function downloadCsvFile(csv: string, filename: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -155,9 +226,20 @@ export default function ResourceAuditPage() {
   const [typeaheadIndex, setTypeaheadIndex] = useState(-1);
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [scanMode, setScanMode] = useState<ScanMode>('inspect');
+
+  // Ad-hoc local filters (used only when no tracked AuditSession is active)
   const [scopeLocation, setScopeLocation] = useState<string | undefined>(undefined);
   const [scopeType, setScopeType] = useState<AuditableResourceType | undefined>(undefined);
   const [checklistView, setChecklistView] = useState<ChecklistView>('missing');
+
+  // Server-backed AuditSession state
+  const [activeSessionId, setActiveSessionId] = useState<number | null>(() =>
+    loadStoredActiveSessionId(),
+  );
+  const [startModalOpen, setStartModalOpen] = useState(false);
+  const [startModalPreset, setStartModalPreset] = useState<StartSessionPreset | null>(null);
+  const [completeModalOpen, setCompleteModalOpen] = useState(false);
+
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(SOUND_PREF_KEY) !== '0';
@@ -171,9 +253,12 @@ export default function ResourceAuditPage() {
   const [activeTarget, setActiveTarget] = useState<ResolvedAuditTarget | null>(null);
   const [activeInitialResult, setActiveInitialResult] = useState<AuditResult>('PASS');
   const [activeInitialRemarks, setActiveInitialRemarks] = useState('');
+  const [activeAllowMissing, setActiveAllowMissing] = useState(false);
   const [candidates, setCandidates] = useState<ResolvedAuditTarget[]>([]);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [sessionEntries, setSessionEntries] = useState<SessionAuditEntry[]>(() => loadStoredSession());
+  const [sessionEntries, setSessionEntries] = useState<SessionAuditEntry[]>(() =>
+    loadStoredSession(),
+  );
   const [lastRapidEntry, setLastRapidEntry] = useState<SessionAuditEntry | null>(null);
   const [scanFlashTick, setScanFlashTick] = useState(0);
 
@@ -200,6 +285,90 @@ export default function ResourceAuditPage() {
   } = useAuditSync();
 
   const [triggerLookup] = useLazyLookupAuditResourcesQuery();
+  const [completeSession, { isLoading: isCompletingSession }] =
+    useCompleteAuditSessionMutation();
+  const [cancelSession, { isLoading: isCancellingSession }] =
+    useCancelAuditSessionMutation();
+
+  const sessionsListQuery = useListAuditSessionsQuery(
+    { page: 1, pageSize: 50 },
+    { skip: !isOnline },
+  );
+  const allSessions = useMemo(
+    () => sessionsListQuery.data?.data ?? [],
+    [sessionsListQuery.data],
+  );
+  const openSessions = useMemo(
+    () => allSessions.filter((s) => s.status?.value === 'in_progress'),
+    [allSessions],
+  );
+  const closedSessions = useMemo(
+    () => allSessions.filter((s) => s.status?.value !== 'in_progress'),
+    [allSessions],
+  );
+
+  const activeSessionQuery = useGetAuditSessionQuery(activeSessionId ?? 0, {
+    skip: activeSessionId == null || !isOnline,
+  });
+  const activeSummaryQuery = useGetAuditSessionSummaryQuery(activeSessionId ?? 0, {
+    skip: activeSessionId == null || !isOnline,
+  });
+  const activeItemsQuery = useListAuditSessionItemsQuery(
+    { sessionId: activeSessionId ?? 0, page: 1, pageSize: 500 },
+    { skip: activeSessionId == null || !isOnline },
+  );
+
+  const isActiveSessionMissing = Boolean(
+    activeSessionId != null
+      && activeSessionQuery.isError
+      && (activeSessionQuery.error as { status?: unknown } | undefined)?.status === 404,
+  );
+
+  const activeSession: AuditSessionRead | null = useMemo(() => {
+    if (activeSessionId == null || isActiveSessionMissing) return null;
+    return (
+      activeSessionQuery.data
+      ?? allSessions.find((s) => s.id === activeSessionId)
+      ?? null
+    );
+  }, [activeSessionId, activeSessionQuery.data, allSessions, isActiveSessionMissing]);
+
+  const activeSessionItems = useMemo(
+    () => (isActiveSessionMissing ? [] : (activeItemsQuery.data?.data ?? [])),
+    [activeItemsQuery.data, isActiveSessionMissing],
+  );
+  const activeSessionSummary = isActiveSessionMissing ? null : (activeSummaryQuery.data ?? null);
+  const isActiveSessionOpen = activeSession?.status?.value === 'in_progress';
+  const isActiveSessionClosed = Boolean(activeSession && !isActiveSessionOpen);
+
+  // Persist activeSessionId to sessionStorage (or clear if server returned 404)
+  useEffect(() => {
+    try {
+      if (activeSessionId != null && !isActiveSessionMissing) {
+        window.sessionStorage.setItem(ACTIVE_SESSION_ID_KEY, String(activeSessionId));
+      } else {
+        window.sessionStorage.removeItem(ACTIVE_SESSION_ID_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeSessionId, isActiveSessionMissing]);
+
+  const catalogByUid = useMemo(() => {
+    const map = new Map<string, CatalogResource>();
+    for (const item of catalog) {
+      map.set(item.uid.toLowerCase(), item);
+    }
+    return map;
+  }, [catalog]);
+
+  const sessionItemByUid = useMemo(() => {
+    const map = new Map<string, AuditSessionItemRead>();
+    for (const item of activeSessionItems) {
+      map.set(item.resource_uid.toLowerCase(), item);
+    }
+    return map;
+  }, [activeSessionItems]);
 
   const focusScanInput = useCallback(() => {
     window.setTimeout(() => {
@@ -234,13 +403,21 @@ export default function ResourceAuditPage() {
   }, [isStorageReady, isOnline, catalog.length, syncCatalog]);
 
   useEffect(() => {
-    if (activeTab === 'scanner' && !cameraOpen && !activeTarget) {
+    if (
+      activeTab === 'scanner'
+      && !cameraOpen
+      && !startModalOpen
+      && !completeModalOpen
+      && !activeTarget
+    ) {
       focusScanInput();
     }
-  }, [activeTab, cameraOpen, activeTarget, focusScanInput]);
+  }, [activeTab, cameraOpen, startModalOpen, completeModalOpen, activeTarget, focusScanInput]);
 
   useEffect(() => {
-    if (activeTab !== 'scanner' || cameraOpen) return () => undefined;
+    if (activeTab !== 'scanner' || cameraOpen || startModalOpen || completeModalOpen) {
+      return () => undefined;
+    }
     const handleSlashFocus = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
@@ -256,7 +433,7 @@ export default function ResourceAuditPage() {
     };
     window.addEventListener('keydown', handleSlashFocus);
     return () => window.removeEventListener('keydown', handleSlashFocus);
-  }, [activeTab, cameraOpen]);
+  }, [activeTab, cameraOpen, completeModalOpen, startModalOpen]);
 
   const toggleSound = () => {
     setSoundEnabled((prev) => {
@@ -311,13 +488,23 @@ export default function ResourceAuditPage() {
     return searchCatalogTypeahead(catalog, scanInput, 6);
   }, [catalog, scanInput, scanInputFocused]);
 
+  const openStartModal = useCallback((preset: StartSessionPreset | null = null) => {
+    setStartModalPreset(preset);
+    setStartModalOpen(true);
+  }, []);
+
   const openTargetForInspection = useCallback(
     (
       target: ResolvedAuditTarget,
-      options: { initialResult?: AuditResult; initialRemarks?: string } = {},
+      options: {
+        initialResult?: AuditResult;
+        initialRemarks?: string;
+        allowMissing?: boolean;
+      } = {},
     ) => {
       setActiveInitialResult(options.initialResult ?? 'PASS');
       setActiveInitialRemarks(options.initialRemarks ?? '');
+      setActiveAllowMissing(Boolean(options.allowMissing));
       setActiveTarget(target);
       setCandidates([]);
       setLookupError(null);
@@ -335,13 +522,22 @@ export default function ResourceAuditPage() {
       remarks: string,
       options: { fromRapidPass?: boolean } = {},
     ) => {
+      if (isActiveSessionClosed) {
+        notify.warning('This session is closed and read-only');
+        return;
+      }
+
       setIsRecording(true);
       try {
-        const outcome = await recordAudit(target, result, remarks);
+        const outcome = await recordAudit(target, result, remarks, {
+          sessionId: activeSession?.id ?? null,
+          sessionTitle: activeSession?.title,
+        });
         const entry: SessionAuditEntry = {
           localId: outcome.idempotencyKey,
           idempotencyKey: outcome.idempotencyKey,
           serverId: outcome.serverId,
+          sessionId: activeSession?.id ?? null,
           target,
           result,
           remarks: remarks.trim(),
@@ -349,7 +545,9 @@ export default function ResourceAuditPage() {
           syncStatus: outcome.syncStatus,
           errorMessage: outcome.errorMessage,
         };
-        setSessionEntries((prev) => [entry, ...prev]);
+        if (!activeSession) {
+          setSessionEntries((prev) => [entry, ...prev]);
+        }
 
         if (outcome.syncStatus === 'error') {
           playAuditFeedbackTone('error', soundEnabled);
@@ -392,7 +590,7 @@ export default function ResourceAuditPage() {
         setIsRecording(false);
       }
     },
-    [recordAudit, soundEnabled, focusScanInput],
+    [activeSession, focusScanInput, isActiveSessionClosed, recordAudit, soundEnabled],
   );
 
   const selectTarget = useCallback(
@@ -400,21 +598,49 @@ export default function ResourceAuditPage() {
       setLookupError(null);
       setCandidates([]);
       setTypeaheadIndex(-1);
-      const existing = sessionMapByTarget.get(targetKey(target));
 
-      if (allowRapidPass && rapidPassMode && !existing) {
+      const uidLower = target.uid?.toLowerCase() ?? '';
+      const serverItem = activeSession && uidLower ? sessionItemByUid.get(uidLower) : undefined;
+      const isUnexpectedInSession = Boolean(
+        activeSession && (!serverItem || serverItem.membership?.value === 'unexpected'),
+      );
+      const alreadyScannedInSession = Boolean(
+        serverItem && serverItem.status?.value !== 'pending',
+      );
+      const adHocExisting = !activeSession ? sessionMapByTarget.get(targetKey(target)) : undefined;
+
+      // Safety: never auto-rapid-pass an unexpected item in a session, a closed session, or an already scanned item.
+      if (
+        allowRapidPass
+        && rapidPassMode
+        && !isActiveSessionClosed
+        && !isUnexpectedInSession
+        && !alreadyScannedInSession
+        && !adHocExisting
+      ) {
         await executeRecord(target, 'PASS', '', { fromRapidPass: true });
         return;
       }
 
-      openTargetForInspection(target);
-      if (existing) {
+      openTargetForInspection(target, {
+        allowMissing: false,
+      });
+      if (alreadyScannedInSession || adHocExisting || isUnexpectedInSession) {
         playAuditFeedbackTone('duplicate', soundEnabled);
       } else {
         playAuditFeedbackTone('scan', soundEnabled);
       }
     },
-    [executeRecord, openTargetForInspection, rapidPassMode, sessionMapByTarget, soundEnabled],
+    [
+      activeSession,
+      executeRecord,
+      isActiveSessionClosed,
+      openTargetForInspection,
+      rapidPassMode,
+      sessionItemByUid,
+      sessionMapByTarget,
+      soundEnabled,
+    ],
   );
 
   const handleScanValue = useCallback(
@@ -490,7 +716,8 @@ export default function ResourceAuditPage() {
   );
 
   useUsbBarcodeScanner({
-    enabled: activeTab === 'scanner' && !cameraOpen,
+    enabled:
+      activeTab === 'scanner' && !cameraOpen && !startModalOpen && !completeModalOpen,
     onScan: (code) => {
       void handleScanValue(code);
     },
@@ -516,6 +743,76 @@ export default function ResourceAuditPage() {
     [catalog, handleScanValue, openTargetForInspection],
   );
 
+  const handleOpenSessionFromLog = useCallback((sessionId: number) => {
+    setActiveSessionId(sessionId);
+    setActiveTarget(null);
+    setActiveTab('scanner');
+  }, []);
+
+  const handleCompleteSession = async (notes: string): Promise<AuditSessionRead | null> => {
+    if (!activeSession) return null;
+    try {
+      const updated = await completeSession({
+        sessionId: activeSession.id,
+        body: notes ? { notes } : {},
+      }).unwrap();
+      setActiveTarget(null);
+      notify.success('Audit session completed', {
+        description:
+          updated.missing_count > 0
+            ? `${updated.missing_count} missing item${updated.missing_count === 1 ? '' : 's'} recorded in Audit Log.`
+            : 'All expected items audited.',
+      });
+      return updated;
+    } catch (error) {
+      notify.error('Could not complete session', {
+        description: getApiErrorMessage(error, 'Please try again.'),
+      });
+      return null;
+    }
+  };
+
+  const handleCancelActiveSession = () => {
+    if (!activeSession) return;
+    Modal.confirm({
+      title: `Cancel "${activeSession.title}"?`,
+      content:
+        'Already recorded scans remain in the Audit Log. Remaining pending items will NOT be marked as Missing.',
+      okText: 'Cancel Session',
+      okButtonProps: { danger: true },
+      cancelText: 'Keep Open',
+      onOk: async () => {
+        try {
+          await cancelSession({ sessionId: activeSession.id, body: {} }).unwrap();
+          setActiveTarget(null);
+          notify.info('Audit session cancelled');
+        } catch (error) {
+          notify.error('Could not cancel session', {
+            description: getApiErrorMessage(error, 'Please try again.'),
+          });
+        }
+      },
+    });
+  };
+
+  const handleExportSessionFull = useCallback(() => {
+    if (!activeSession) return;
+    downloadCsvFile(
+      buildSessionReportCsv({ title: activeSession.title }, activeSessionItems),
+      `labmango-session-${activeSession.id}-report-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`,
+    );
+    notify.success('Session report exported', { key: 'audit-export' });
+  }, [activeSession, activeSessionItems]);
+
+  const handleExportSessionMissing = useCallback(() => {
+    if (!activeSession) return;
+    downloadCsvFile(
+      buildSessionMissingCsv({ title: activeSession.title }, activeSessionItems),
+      `labmango-session-${activeSession.id}-missing-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`,
+    );
+    notify.success('Missing items CSV exported', { key: 'audit-export' });
+  }, [activeSession, activeSessionItems]);
+
   const scopeLabel = useMemo(() => {
     const parts: string[] = [];
     if (scopeLocation) parts.push(scopeLocation);
@@ -523,7 +820,7 @@ export default function ResourceAuditPage() {
     return parts.length > 0 ? parts.join(' · ') : 'All inventory';
   }, [scopeLocation, scopeType]);
 
-  const exportMenuItems: MenuProps['items'] = [
+  const adHocExportMenuItems: MenuProps['items'] = [
     {
       key: 'reconciliation',
       label: `Full Inventory Report (${reconciliation.expectedTotal})`,
@@ -550,47 +847,213 @@ export default function ResourceAuditPage() {
     },
     {
       key: 'session',
-      label: `Session Scans (${resolvedSessionEntries.length})`,
+      label: `Ad-hoc Scans (${resolvedSessionEntries.length})`,
       disabled: resolvedSessionEntries.length === 0,
       onClick: () => {
         downloadCsvFile(
           buildSessionAuditCsv(resolvedSessionEntries),
-          `labmango-audit-session-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`,
+          `labmango-audit-scans-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`,
         );
-        notify.success('Session CSV exported', { key: 'audit-export' });
+        notify.success('Scans CSV exported', { key: 'audit-export' });
       },
     },
   ];
+
+  const sessionExportMenuItems: MenuProps['items'] = activeSession
+    ? [
+        {
+          key: 'session-full',
+          label: `Full Session Report (${activeSessionItems.length})`,
+          disabled: activeSessionItems.length === 0,
+          onClick: handleExportSessionFull,
+        },
+        {
+          key: 'session-missing',
+          label: `Pending / Missing Only (${activeSession.pending_count + activeSession.missing_count})`,
+          disabled: activeSession.pending_count + activeSession.missing_count === 0,
+          onClick: handleExportSessionMissing,
+        },
+      ]
+    : [];
+
+  const sessionOverflowMenuItems: MenuProps['items'] = activeSession
+    ? [
+        ...(isActiveSessionOpen
+          ? [
+              {
+                key: 'cancel-session',
+                label: 'Cancel Session',
+                danger: true,
+                icon: <Ban size={13} />,
+                disabled: isCancellingSession,
+                onClick: handleCancelActiveSession,
+              },
+            ]
+          : []),
+        ...(activeSession.status?.value === 'completed'
+        && activeSession.missing_count + activeSession.fail_count > 0
+          ? [
+              {
+                key: 'followup',
+                label: `Start Follow-up (${activeSession.missing_count + activeSession.fail_count})`,
+                icon: <Play size={13} />,
+                onClick: () =>
+                  openStartModal({
+                    scopeKind: 'custom',
+                    sourceSessionId: activeSession.id,
+                    title: `Follow-up: ${activeSession.title}`,
+                  }),
+              },
+            ]
+          : []),
+        {
+          key: 'switch-adhoc',
+          label: 'Switch to Ad-hoc Mode',
+          onClick: () => {
+            setActiveSessionId(null);
+            setActiveTarget(null);
+          },
+        },
+      ]
+    : [];
 
   const handleClearSession = () => {
     setSessionEntries([]);
     setLastRapidEntry(null);
   };
 
-  const activeDuplicateEntry = activeTarget
-    ? sessionMapByTarget.get(targetKey(activeTarget))
-    : undefined;
+  // Determine target context inside active session vs ad-hoc
+  const activeTargetUidLower = activeTarget?.uid?.toLowerCase() ?? '';
+  const activeSessionTargetItem =
+    activeSession && activeTargetUidLower
+      ? sessionItemByUid.get(activeTargetUidLower)
+      : undefined;
+
+  const sessionUnexpectedInfo: SessionUnexpectedInfo | null = useMemo(() => {
+    if (!activeSession || !activeTarget) return null;
+    if (activeSessionTargetItem && activeSessionTargetItem.membership?.value === 'expected') {
+      return null;
+    }
+    return {
+      sessionTitle: activeSession.title,
+      expectedLocationPath: activeTarget.location || 'Unassigned',
+    };
+  }, [activeSession, activeSessionTargetItem, activeTarget]);
+
+  const inActiveSessionScope = Boolean(
+    activeSession
+      && activeTarget
+      && activeSessionTargetItem?.membership?.value === 'expected',
+  );
+
+  // Scan-to-Start banner when scanning a Room / Station / Bench outside an active session
+  const scanToStartSetup: ScanToStartSetupInfo | null = useMemo(() => {
+    if (activeSession || !activeTarget) return null;
+    const rt = activeTarget.resourceType;
+    if (rt !== 'room' && rt !== 'station' && rt !== 'bench') return null;
+    const catItem = activeTarget.uid ? catalogByUid.get(activeTarget.uid.toLowerCase()) : undefined;
+    const containerId = activeTarget.id ?? catItem?.id;
+    if (containerId == null) return null;
+    const containerKind: AuditContainerKind = rt;
+    const preview = buildLocalScopePreview(catalog, {
+      scopeKind: 'container',
+      rootRoomId: containerKind === 'room' ? containerId : null,
+      rootStationId: containerKind === 'station' ? containerId : null,
+      rootBenchId: containerKind === 'bench' ? containerId : null,
+      includeDescendants: true,
+      includeLicenses: true,
+    });
+    return {
+      containerKind,
+      containerId,
+      containerName: activeTarget.name || activeTarget.sku,
+      itemCount: Math.max(1, preview.totalCount),
+    };
+  }, [activeSession, activeTarget, catalog, catalogByUid]);
+
+  const activeDuplicateEntry = useMemo<SessionAuditEntry | undefined>(() => {
+    if (!activeTarget) return undefined;
+    if (activeSession) {
+      if (
+        activeSessionTargetItem
+        && activeSessionTargetItem.status?.value !== 'pending'
+        && activeSessionTargetItem.scanned_at
+      ) {
+        const mappedResult = (activeSessionTargetItem.status?.value ?? 'pass').toUpperCase() as AuditResult;
+        return {
+          localId: `server-${activeSessionTargetItem.id}`,
+          idempotencyKey: `server-${activeSessionTargetItem.id}`,
+          target: activeTarget,
+          result: mappedResult,
+          remarks: activeSessionTargetItem.remarks ?? '',
+          auditedAt: activeSessionTargetItem.scanned_at,
+          syncStatus: 'synced',
+        };
+      }
+      return undefined;
+    }
+    return sessionMapByTarget.get(targetKey(activeTarget));
+  }, [activeSession, activeSessionTargetItem, activeTarget, sessionMapByTarget]);
 
   const scopeMismatchLocation = useMemo(() => {
-    if (!activeTarget || !scopeLocation) return null;
+    if (activeSession || !activeTarget || !scopeLocation) return null;
     if (activeTarget.location.trim().toLowerCase() === scopeLocation.trim().toLowerCase()) {
       return null;
     }
     return scopeLocation;
-  }, [activeTarget, scopeLocation]);
+  }, [activeSession, activeTarget, scopeLocation]);
 
   const activeTargetId = activeTarget ? targetKey(activeTarget) : null;
   const cameraSupported = isNativeCameraScannerSupported();
 
-  const expectedDenom = Math.max(1, reconciliation.expectedTotal);
-  const passPct = (reconciliation.passCount / expectedDenom) * 100;
-  const failPct = (reconciliation.failCount / expectedDenom) * 100;
-  const warnPct = (reconciliation.notAssessedCount / expectedDenom) * 100;
+  // Metrics for top bar (Session mode vs Ad-hoc mode)
+  const sessionStats = activeSessionSummary ?? activeSession;
+  const sessionDenom = Math.max(1, sessionStats?.expected_count ?? 1);
+  const sessionPassPct = ((sessionStats?.pass_count ?? 0) / sessionDenom) * 100;
+  const sessionFailMissingPct =
+    (((sessionStats?.fail_count ?? 0) + (sessionStats?.missing_count ?? 0)) / sessionDenom) * 100;
+  const sessionWarnPct = ((sessionStats?.not_assessed_count ?? 0) / sessionDenom) * 100;
+
+  const adHocDenom = Math.max(1, reconciliation.expectedTotal);
+  const adHocPassPct = (reconciliation.passCount / adHocDenom) * 100;
+  const adHocFailPct = (reconciliation.failCount / adHocDenom) * 100;
+  const adHocWarnPct = (reconciliation.notAssessedCount / adHocDenom) * 100;
 
   const combinedIssues = useMemo(
     () => [...reconciliation.issueEntries, ...reconciliation.outOfScopeEntries],
     [reconciliation.issueEntries, reconciliation.outOfScopeEntries],
   );
+
+  // Grouped options for the Session Switcher Select
+  const sessionSwitcherOptions = useMemo(() => {
+    const groups: Array<{
+      label: string;
+      options: Array<{ value: number | 'adhoc'; label: string }>;
+    }> = [];
+    if (openSessions.length > 0) {
+      groups.push({
+        label: 'Open Sessions',
+        options: openSessions.map((s) => ({
+          value: s.id,
+          label: `${s.title} (${s.audited_count}/${s.expected_count})`,
+        })),
+      });
+    }
+    if (closedSessions.length > 0) {
+      groups.push({
+        label: 'Recent Closed',
+        options: closedSessions.slice(0, 12).map((s) => ({
+          value: s.id,
+          label: `${s.title} · ${formatSessionStatusLabel(s.status?.value, s.status?.label)}`,
+        })),
+      });
+    }
+    groups.push({
+      label: 'Quick Mode',
+      options: [{ value: 'adhoc', label: 'Ad-hoc Quick Scan (no session)' }],
+    });
+    return groups;
+  }, [closedSessions, openSessions]);
 
   const handleOmnibarKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
@@ -623,6 +1086,14 @@ export default function ResourceAuditPage() {
       void selectTarget(catalogItemToTarget(picked, 'typeahead'), false);
     }
   };
+
+  const allowMissingForActiveTarget = Boolean(
+    activeAllowMissing
+      || activeInitialResult === 'MISSING'
+      || (activeSession
+        && activeSessionTargetItem?.membership?.value === 'expected'
+        && activeTarget?.source === 'session'),
+  );
 
   return (
     <div className={styles.page}>
@@ -714,92 +1185,319 @@ export default function ResourceAuditPage() {
             ),
             children: (
               <>
-                {/* Compact Scope & Inventory Summary Bar */}
-                <div className={styles.summaryStrip} role="region" aria-label="Inventory audit summary">
-                  <div className={styles.scopeControls}>
-                    <Select
-                      allowClear
-                      showSearch
-                      size="middle"
-                      style={{ minWidth: 180, maxWidth: 240 }}
-                      placeholder="All locations"
-                      value={scopeLocation}
-                      onChange={setScopeLocation}
-                      options={locationOptions.map((loc) => ({
-                        value: loc.value,
-                        label: `${loc.value} (${loc.count})`,
-                      }))}
-                      aria-label="Filter audit scope by location"
-                    />
-                    <Select
-                      allowClear
-                      size="middle"
-                      style={{ width: 132 }}
-                      placeholder="All types"
-                      value={scopeType}
-                      onChange={(val) => setScopeType(val as AuditableResourceType | undefined)}
-                      options={AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => ({
-                        value: o.value,
-                        label: o.label,
-                      }))}
-                      aria-label="Filter audit scope by asset type"
-                    />
-                  </div>
+                {/* SESSION CONTROL STRIP (Active AuditSession vs Ad-hoc Quick Mode) */}
+                {activeSession ? (
+                  <div
+                    className={styles.sessionBar}
+                    role="region"
+                    aria-label="Active audit session"
+                    data-testid="active-session-bar"
+                  >
+                    <div className={styles.sessionBarLeft}>
+                      <Select<number | 'adhoc'>
+                        size="middle"
+                        style={{ minWidth: 210, maxWidth: 290 }}
+                        value={activeSession.id}
+                        onChange={(val) => {
+                          if (val === 'adhoc') {
+                            setActiveSessionId(null);
+                          } else {
+                            setActiveSessionId(val);
+                          }
+                          setActiveTarget(null);
+                        }}
+                        options={sessionSwitcherOptions}
+                        aria-label="Switch audit session"
+                      />
 
-                  <div className={styles.summaryMetrics}>
-                    <div className={styles.metricGroup}>
-                      <span className={styles.metricItem}>
-                        <span className={`${styles.metricNum} ${styles.metricPass}`}>
-                          {reconciliation.passCount}
+                      <StatusBadge
+                        fit
+                        tone={sessionStatusTone(activeSession.status?.value)}
+                        label={formatSessionStatusLabel(
+                          activeSession.status?.value,
+                          activeSession.status?.label,
+                        )}
+                        className={styles.compactStatusBadge}
+                      />
+
+                      <span className={styles.sessionScopeChip}>
+                        <FolderTree size={11} aria-hidden="true" />
+                        <span>
+                          {formatScopeKindLabel(
+                            activeSession.scope_kind?.value,
+                            activeSession.scope_kind?.label,
+                          )}
                         </span>
-                        <span>Verified</span>
                       </span>
-                      <span className={styles.metricItem}>
-                        <span
-                          className={`${styles.metricNum} ${
-                            reconciliation.issueCount > 0 ? styles.metricFail : ''
-                          }`}
+
+                      <Tooltip title="Start another audit session">
+                        <Button
+                          size="middle"
+                          icon={<Plus size={14} />}
+                          onClick={() => openStartModal(null)}
+                          aria-label="Start new audit session"
                         >
-                          {reconciliation.issueCount}
-                        </span>
-                        <span>Issues</span>
-                      </span>
-                      <span className={styles.metricItem}>
-                        <span
-                          className={`${styles.metricNum} ${
-                            reconciliation.missingCount > 0 ? styles.metricWarn : styles.metricPass
-                          }`}
-                        >
-                          {reconciliation.missingCount}
-                        </span>
-                        <span>Missing</span>
-                      </span>
+                          New
+                        </Button>
+                      </Tooltip>
                     </div>
 
-                    <div className={styles.progressCompact}>
-                      <div className={styles.progressTrack} aria-hidden="true">
-                        {passPct > 0 && (
-                          <div className={styles.ratioSegPass} style={{ width: `${passPct}%` }} />
+                    <div className={styles.summaryMetrics}>
+                      <div className={styles.metricGroup}>
+                        <span className={styles.metricItem}>
+                          <span className={`${styles.metricNum} ${styles.metricPass}`}>
+                            {sessionStats?.pass_count ?? 0}
+                          </span>
+                          <span>Pass</span>
+                        </span>
+                        <span className={styles.metricItem}>
+                          <span
+                            className={`${styles.metricNum} ${
+                              (sessionStats?.fail_count ?? 0) > 0 ? styles.metricFail : ''
+                            }`}
+                          >
+                            {sessionStats?.fail_count ?? 0}
+                          </span>
+                          <span>Fail</span>
+                        </span>
+                        <span className={styles.metricItem}>
+                          <span
+                            className={`${styles.metricNum} ${
+                              (sessionStats?.missing_count ?? 0) > 0 ? styles.metricFail : ''
+                            }`}
+                          >
+                            {sessionStats?.missing_count ?? 0}
+                          </span>
+                          <span>Missing</span>
+                        </span>
+                        {isActiveSessionOpen && (
+                          <span className={styles.metricItem}>
+                            <span
+                              className={`${styles.metricNum} ${
+                                (sessionStats?.pending_count ?? 0) > 0
+                                  ? styles.metricWarn
+                                  : styles.metricPass
+                              }`}
+                            >
+                              {sessionStats?.pending_count ?? 0}
+                            </span>
+                            <span>Pending</span>
+                          </span>
                         )}
-                        {failPct > 0 && (
-                          <div className={styles.ratioSegFail} style={{ width: `${failPct}%` }} />
-                        )}
-                        {warnPct > 0 && (
-                          <div className={styles.ratioSegWarn} style={{ width: `${warnPct}%` }} />
+                        {(sessionStats?.unexpected_count ?? 0) > 0 && (
+                          <span className={styles.metricItem}>
+                            <span className={`${styles.metricNum} ${styles.metricWarn}`}>
+                              {sessionStats?.unexpected_count ?? 0}
+                            </span>
+                            <span>Extra</span>
+                          </span>
                         )}
                       </div>
-                      <span className={styles.progressLabel}>
-                        {reconciliation.auditedCount}/{reconciliation.expectedTotal} ({reconciliation.progressPct}%)
-                      </span>
+
+                      <div className={styles.progressCompact}>
+                        <div className={styles.progressTrack} aria-hidden="true">
+                          {sessionPassPct > 0 && (
+                            <div
+                              className={styles.ratioSegPass}
+                              style={{ width: `${sessionPassPct}%` }}
+                            />
+                          )}
+                          {sessionFailMissingPct > 0 && (
+                            <div
+                              className={styles.ratioSegFail}
+                              style={{ width: `${sessionFailMissingPct}%` }}
+                            />
+                          )}
+                          {sessionWarnPct > 0 && (
+                            <div
+                              className={styles.ratioSegWarn}
+                              style={{ width: `${sessionWarnPct}%` }}
+                            />
+                          )}
+                        </div>
+                        <span className={styles.progressLabel}>
+                          {sessionStats?.audited_count ?? 0}/{sessionStats?.expected_count ?? 0} (
+                          {sessionStats?.progress_pct ?? 0}%)
+                        </span>
+                      </div>
+
+                      <div className={styles.sessionBarActions}>
+                        <Dropdown menu={{ items: sessionExportMenuItems }} trigger={['click']}>
+                          <Button size="middle" icon={<Download size={14} />}>
+                            Export
+                          </Button>
+                        </Dropdown>
+
+                        {isActiveSessionOpen ? (
+                          <Button
+                            size="middle"
+                            type="primary"
+                            icon={<CheckCircle2 size={14} />}
+                            onClick={() => setCompleteModalOpen(true)}
+                            data-testid="complete-session-btn"
+                          >
+                            Complete
+                          </Button>
+                        ) : activeSession.status?.value === 'completed'
+                          && activeSession.missing_count + activeSession.fail_count > 0 ? (
+                            <Button
+                              size="middle"
+                              type="primary"
+                              icon={<Play size={14} />}
+                              onClick={() =>
+                                openStartModal({
+                                  scopeKind: 'custom',
+                                  sourceSessionId: activeSession.id,
+                                  title: `Follow-up: ${activeSession.title}`,
+                                })
+                              }
+                            >
+                              Follow-up ({activeSession.missing_count + activeSession.fail_count})
+                            </Button>
+                          ) : null}
+
+                        <Dropdown menu={{ items: sessionOverflowMenuItems }} trigger={['click']}>
+                          <Button
+                            size="middle"
+                            icon={<MoreHorizontal size={15} />}
+                            aria-label="Session options"
+                          />
+                        </Dropdown>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={styles.summaryStrip}
+                    role="region"
+                    aria-label="Audit session and scope bar"
+                    data-testid="adhoc-scope-bar"
+                  >
+                    <div className={styles.scopeControls}>
+                      <Button
+                        type="primary"
+                        size="middle"
+                        icon={<Play size={14} />}
+                        disabled={!isOnline}
+                        onClick={() => openStartModal(null)}
+                        data-testid="open-start-session-btn"
+                      >
+                        Start Audit Session
+                      </Button>
+
+                      {allSessions.length > 0 && (
+                        <Select<number>
+                          size="middle"
+                          style={{ minWidth: 185, maxWidth: 245 }}
+                          placeholder={
+                            openSessions.length > 0
+                              ? `Resume open (${openSessions.length})`
+                              : 'Recent sessions'
+                          }
+                          value={undefined}
+                          onChange={(sid) => {
+                            setActiveSessionId(sid);
+                            setActiveTarget(null);
+                          }}
+                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick Mode')}
+                          aria-label="Resume existing audit session"
+                        />
+                      )}
+
+                      <Select
+                        allowClear
+                        showSearch
+                        size="middle"
+                        style={{ minWidth: 165, maxWidth: 215 }}
+                        placeholder="Quick location"
+                        value={scopeLocation}
+                        onChange={setScopeLocation}
+                        options={locationOptions.map((loc) => ({
+                          value: loc.value,
+                          label: `${loc.value} (${loc.count})`,
+                        }))}
+                        aria-label="Filter ad-hoc view by location"
+                      />
+                      <Select
+                        allowClear
+                        size="middle"
+                        style={{ width: 124 }}
+                        placeholder="All types"
+                        value={scopeType}
+                        onChange={(val) => setScopeType(val as AuditableResourceType | undefined)}
+                        options={AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => ({
+                          value: o.value,
+                          label: o.label,
+                        }))}
+                        aria-label="Filter ad-hoc view by asset type"
+                      />
                     </div>
 
-                    <Dropdown menu={{ items: exportMenuItems }} trigger={['click']}>
-                      <Button size="middle" icon={<Download size={14} />}>
-                        Export
-                      </Button>
-                    </Dropdown>
+                    <div className={styles.summaryMetrics}>
+                      <div className={styles.metricGroup}>
+                        <span className={styles.metricItem}>
+                          <span className={`${styles.metricNum} ${styles.metricPass}`}>
+                            {reconciliation.passCount}
+                          </span>
+                          <span>Verified</span>
+                        </span>
+                        <span className={styles.metricItem}>
+                          <span
+                            className={`${styles.metricNum} ${
+                              reconciliation.issueCount > 0 ? styles.metricFail : ''
+                            }`}
+                          >
+                            {reconciliation.issueCount}
+                          </span>
+                          <span>Issues</span>
+                        </span>
+                        <span className={styles.metricItem}>
+                          <span
+                            className={`${styles.metricNum} ${
+                              reconciliation.missingCount > 0 ? styles.metricWarn : styles.metricPass
+                            }`}
+                          >
+                            {reconciliation.missingCount}
+                          </span>
+                          <span>Unscanned</span>
+                        </span>
+                      </div>
+
+                      <div className={styles.progressCompact}>
+                        <div className={styles.progressTrack} aria-hidden="true">
+                          {adHocPassPct > 0 && (
+                            <div
+                              className={styles.ratioSegPass}
+                              style={{ width: `${adHocPassPct}%` }}
+                            />
+                          )}
+                          {adHocFailPct > 0 && (
+                            <div
+                              className={styles.ratioSegFail}
+                              style={{ width: `${adHocFailPct}%` }}
+                            />
+                          )}
+                          {adHocWarnPct > 0 && (
+                            <div
+                              className={styles.ratioSegWarn}
+                              style={{ width: `${adHocWarnPct}%` }}
+                            />
+                          )}
+                        </div>
+                        <span className={styles.progressLabel}>
+                          {reconciliation.auditedCount}/{reconciliation.expectedTotal} (
+                          {reconciliation.progressPct}%)
+                        </span>
+                      </div>
+
+                      <Dropdown menu={{ items: adHocExportMenuItems }} trigger={['click']}>
+                        <Button size="middle" icon={<Download size={14} />}>
+                          Export
+                        </Button>
+                      </Dropdown>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className={styles.scannerWorkspace}>
                   {/* LEFT COLUMN: Scanner Deck */}
@@ -843,7 +1541,11 @@ export default function ResourceAuditPage() {
                                   <span className={styles.kbd} aria-hidden="true">/</span>
                                 ) : undefined
                               }
-                              placeholder="Scan QR / barcode or search SKU…"
+                              placeholder={
+                                activeSession
+                                  ? `Scan item for "${activeSession.title}"…`
+                                  : 'Scan QR / barcode or search SKU…'
+                              }
                               aria-label="Scan barcode or search by SKU, serial number, or name"
                             />
                           </div>
@@ -940,7 +1642,11 @@ export default function ResourceAuditPage() {
                         {rapidPassMode ? (
                           <span className={styles.rapidChip}>
                             <Zap size={12} aria-hidden="true" />
-                            <span>Auto-PASS on scan</span>
+                            <span>
+                              {activeSession
+                                ? 'Auto-PASS in-scope items'
+                                : 'Auto-PASS on scan'}
+                            </span>
                           </span>
                         ) : (
                           <Tooltip title="USB / Bluetooth HID barcode scanners work anywhere on this tab">
@@ -1002,13 +1708,25 @@ export default function ResourceAuditPage() {
 
                       {activeTarget ? (
                         <AuditTargetCard
-                          key={`${targetKey(activeTarget)}-${activeInitialResult}-${activeInitialRemarks}`}
+                          key={`${targetKey(activeTarget)}-${activeInitialResult}-${activeInitialRemarks}-${allowMissingForActiveTarget}-${activeSession?.id ?? 'adhoc'}`}
                           target={activeTarget}
                           isOnline={isOnline}
                           isSubmitting={isRecording}
                           duplicateEntry={activeDuplicateEntry}
-                          activeScopeLocation={scopeLocation}
+                          activeScopeLocation={!activeSession ? scopeLocation : undefined}
                           scopeMismatchLocation={scopeMismatchLocation}
+                          sessionUnexpectedInfo={sessionUnexpectedInfo}
+                          inActiveSessionScope={inActiveSessionScope}
+                          scanToStartSetup={scanToStartSetup}
+                          onStartSetupAudit={(info) =>
+                            openStartModal({
+                              scopeKind: 'container',
+                              containerKind: info.containerKind,
+                              containerId: info.containerId,
+                            })
+                          }
+                          allowMissingVerdict={allowMissingForActiveTarget}
+                          isReadOnly={isActiveSessionClosed}
                           initialResult={activeInitialResult}
                           initialRemarks={activeInitialRemarks}
                           onRecord={(res, rem) => executeRecord(activeTarget, res, rem)}
@@ -1057,13 +1775,52 @@ export default function ResourceAuditPage() {
                             {rapidPassMode ? <Zap size={20} /> : <ScanBarcode size={20} />}
                           </span>
                           <h3 className={styles.standbyTitle}>
-                            {rapidPassMode ? 'Ready for Rapid-Pass scan' : 'Ready to scan'}
+                            {activeSession
+                              ? isActiveSessionClosed
+                                ? `${activeSession.title} (${formatSessionStatusLabel(activeSession.status?.value)})`
+                                : rapidPassMode
+                                  ? `Rapid-Pass: ${activeSession.title}`
+                                  : `Scanning: ${activeSession.title}`
+                              : rapidPassMode
+                                ? 'Ready for Rapid-Pass scan'
+                                : 'Ready to scan'}
                           </h3>
                           <span className={styles.standbySub}>
-                            Scan a label or pick an item from the checklist
+                            {activeSession
+                              ? isActiveSessionClosed
+                                ? 'Select any item in the checklist to review its recorded audit'
+                                : 'Scan a QR/barcode or pick an expected item from the checklist'
+                              : 'Scan a label, scan a Room/Bench QR to audit its setup, or start a scoped session'}
                           </span>
 
-                          {reconciliation.byType.length > 0 && (
+                          {activeSession && activeSessionSummary?.by_type && activeSessionSummary.by_type.length > 0 ? (
+                            <div className={styles.typeBreakdownGrid}>
+                              {activeSessionSummary.by_type.map((bucket) => {
+                                const audited = bucket.expected_count - bucket.pending_count;
+                                return (
+                                  <div
+                                    key={bucket.resource_type?.value ?? 'other'}
+                                    className={styles.typeBreakdownCard}
+                                    style={{ cursor: 'default' }}
+                                  >
+                                    <div className={styles.typeBreakdownTop}>
+                                      <AuditResourceBadge type={bucket.resource_type?.value} compact />
+                                      <span className={styles.typeBreakdownCounts}>
+                                        {audited}/{bucket.expected_count}
+                                      </span>
+                                    </div>
+                                    <span className={styles.typeBreakdownMissing}>
+                                      {bucket.missing_count > 0
+                                        ? `${bucket.missing_count} missing`
+                                        : bucket.pending_count === 0
+                                          ? 'Complete'
+                                          : `${bucket.pending_count} pending`}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : !activeSession && reconciliation.byType.length > 0 ? (
                             <div className={styles.typeBreakdownGrid}>
                               {reconciliation.byType.map((bucket) => (
                                 <button
@@ -1085,213 +1842,237 @@ export default function ResourceAuditPage() {
                                   <span className={styles.typeBreakdownMissing}>
                                     {bucket.missing === 0
                                       ? 'Complete'
-                                      : `${bucket.missing} missing`}
+                                      : `${bucket.missing} unscanned`}
                                   </span>
                                 </button>
                               ))}
                             </div>
-                          )}
+                          ) : null}
                         </div>
                       ) : null}
                     </div>
                   </div>
 
-                  {/* RIGHT COLUMN: Sticky Inventory Checklist (Missing / Scanned / Issues) */}
-                  <aside className={styles.checklistRail} aria-label="Inventory checklist">
-                    <div className={styles.checklistHeader}>
-                      <div className={styles.checklistTopRow}>
-                        <h3 className={styles.checklistTitle}>Inventory Checklist</h3>
-                        <Popconfirm
-                          title="Reset this audit run?"
-                          description="Server audit records are kept."
-                          okText="Reset"
-                          onConfirm={handleClearSession}
-                          disabled={resolvedSessionEntries.length === 0}
-                        >
-                          <Tooltip title="Reset current run">
-                            <Button
-                              size="small"
-                              type="text"
-                              icon={<Trash2 size={13} />}
-                              aria-label="Reset current audit run"
-                              disabled={resolvedSessionEntries.length === 0}
-                            />
-                          </Tooltip>
-                        </Popconfirm>
+                  {/* RIGHT COLUMN: Session Tree/List Checklist OR Ad-hoc Checklist */}
+                  {activeSession ? (
+                    <SessionChecklistPanel
+                      session={activeSession}
+                      items={activeSessionItems}
+                      isLoading={activeItemsQuery.isLoading}
+                      activeTargetUid={activeTarget?.uid ?? null}
+                      onSelectItem={(item, opts) => {
+                        const cat = catalogByUid.get(item.resource_uid.toLowerCase());
+                        openTargetForInspection(sessionItemToTarget(item, cat), {
+                          initialResult: opts?.initialResult,
+                          initialRemarks: opts?.initialRemarks,
+                          allowMissing: item.membership?.value === 'expected',
+                        });
+                      }}
+                    />
+                  ) : (
+                    <aside className={styles.checklistRail} aria-label="Inventory checklist">
+                      <div className={styles.checklistHeader}>
+                        <div className={styles.checklistTopRow}>
+                          <h3 className={styles.checklistTitle}>Inventory Checklist</h3>
+                          <Popconfirm
+                            title="Reset ad-hoc run?"
+                            description="Server audit records are kept."
+                            okText="Reset"
+                            onConfirm={handleClearSession}
+                            disabled={resolvedSessionEntries.length === 0}
+                          >
+                            <Tooltip title="Reset ad-hoc run">
+                              <Button
+                                size="small"
+                                type="text"
+                                icon={<Trash2 size={13} />}
+                                aria-label="Reset current audit run"
+                                disabled={resolvedSessionEntries.length === 0}
+                              />
+                            </Tooltip>
+                          </Popconfirm>
+                        </div>
+
+                        <Segmented
+                          block
+                          size="small"
+                          value={checklistView}
+                          onChange={(val) => setChecklistView(val as ChecklistView)}
+                          options={[
+                            { value: 'missing', label: `Pending (${reconciliation.missingCount})` },
+                            { value: 'scanned', label: `Scanned (${reconciliation.auditedCount})` },
+                            { value: 'issues', label: `Issues (${combinedIssues.length})` },
+                          ]}
+                        />
                       </div>
 
-                      <Segmented
-                        block
-                        size="small"
-                        value={checklistView}
-                        onChange={(val) => setChecklistView(val as ChecklistView)}
-                        options={[
-                          { value: 'missing', label: `Missing (${reconciliation.missingCount})` },
-                          { value: 'scanned', label: `Scanned (${reconciliation.auditedCount})` },
-                          { value: 'issues', label: `Issues (${combinedIssues.length})` },
-                        ]}
-                      />
-                    </div>
-
-                    {checklistView === 'missing' && (
-                      reconciliation.expectedTotal === 0 ? (
-                        <div className={styles.checklistEmpty}>
-                          <span>No items in scope</span>
-                        </div>
-                      ) : reconciliation.missingItems.length === 0 ? (
-                        <div className={styles.checklistComplete}>
-                          <CheckCircle2 size={16} aria-hidden="true" />
-                          <span>All {reconciliation.expectedTotal} items audited</span>
-                        </div>
-                      ) : (
-                        <div className={styles.checklistList}>
-                          {reconciliation.missingItems.map((item) => {
-                            const selected = activeTargetId === item.uid.toLowerCase();
-                            return (
-                              <div
-                                key={item.uid}
-                                className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                              >
-                                <button
-                                  type="button"
-                                  className={styles.checklistRowMain}
-                                  onClick={() => openTargetForInspection(catalogItemToTarget(item, 'checklist'))}
+                      {checklistView === 'missing' && (
+                        reconciliation.expectedTotal === 0 ? (
+                          <div className={styles.checklistEmpty}>
+                            <span>No items in scope</span>
+                          </div>
+                        ) : reconciliation.missingItems.length === 0 ? (
+                          <div className={styles.checklistComplete}>
+                            <CheckCircle2 size={16} aria-hidden="true" />
+                            <span>All {reconciliation.expectedTotal} items audited</span>
+                          </div>
+                        ) : (
+                          <div className={styles.checklistList}>
+                            {reconciliation.missingItems.map((item) => {
+                              const selected = activeTargetId === item.uid.toLowerCase();
+                              return (
+                                <div
+                                  key={item.uid}
+                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
                                 >
-                                  <span className={styles.checklistRowTitle}>
-                                    {item.name || item.sku}
-                                  </span>
-                                  <span className={styles.checklistRowSub}>
-                                    <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
-                                    {item.location ? ` · ${item.location}` : ''}
-                                  </span>
-                                </button>
-                                <div className={styles.checklistRowRight}>
-                                  <AuditResourceBadge type={item.resourceType} compact />
-                                  <Tooltip title="Flag as missing / fail">
-                                    <Button
-                                      size="small"
-                                      type="text"
-                                      danger
-                                      icon={<Flag size={13} />}
-                                      aria-label={`Flag ${item.name || item.sku} as missing`}
-                                      onClick={() =>
-                                        openTargetForInspection(catalogItemToTarget(item, 'checklist'), {
-                                          initialResult: 'FAIL',
-                                          initialRemarks: 'Missing / not found',
-                                        })
-                                      }
-                                    />
-                                  </Tooltip>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )
-                    )}
-
-                    {checklistView === 'scanned' && (
-                      reconciliation.auditedEntries.length === 0 ? (
-                        <div className={styles.checklistEmpty}>
-                          <span>No scanned items yet</span>
-                        </div>
-                      ) : (
-                        <div className={styles.checklistList}>
-                          {reconciliation.auditedEntries.map((entry) => {
-                            const selected = activeTargetId === targetKey(entry.target);
-                            return (
-                              <div
-                                key={entry.localId}
-                                className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                              >
-                                <button
-                                  type="button"
-                                  className={styles.checklistRowMain}
-                                  onClick={() =>
-                                    openTargetForInspection(entry.target, {
-                                      initialResult: entry.result,
-                                      initialRemarks: entry.remarks,
-                                    })
-                                  }
-                                >
-                                  <span className={styles.checklistRowTitle}>
-                                    {entry.target.name || entry.target.sku}
-                                  </span>
-                                  <span className={styles.checklistRowSub}>
-                                    <span className={styles.mono}>
-                                      {entry.target.sku || entry.target.uid?.slice(0, 8)}
+                                  <button
+                                    type="button"
+                                    className={styles.checklistRowMain}
+                                    onClick={() =>
+                                      openTargetForInspection(catalogItemToTarget(item, 'checklist'), {
+                                        allowMissing: true,
+                                      })
+                                    }
+                                  >
+                                    <span className={styles.checklistRowTitle}>
+                                      {item.name || item.sku}
                                     </span>
-                                    {' · '}
-                                    {dayjs(entry.auditedAt).format('HH:mm:ss')}
-                                  </span>
-                                </button>
-                                <div className={styles.checklistRowRight}>
-                                  {entry.syncStatus === 'queued' ? (
-                                    <Tooltip title="Queued offline">
-                                      <Clock size={12} className={styles.syncIconQueued} aria-label="Queued" />
+                                    <span className={styles.checklistRowSub}>
+                                      <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
+                                      {item.location ? ` · ${item.location}` : ''}
+                                    </span>
+                                  </button>
+                                  <div className={styles.checklistRowRight}>
+                                    <AuditResourceBadge type={item.resourceType} compact />
+                                    <Tooltip title="Flag as Missing">
+                                      <Button
+                                        size="small"
+                                        type="text"
+                                        danger
+                                        icon={<Flag size={13} />}
+                                        aria-label={`Flag ${item.name || item.sku} as missing`}
+                                        onClick={() =>
+                                          openTargetForInspection(catalogItemToTarget(item, 'checklist'), {
+                                            initialResult: 'MISSING',
+                                            initialRemarks: 'Not found at expected location',
+                                            allowMissing: true,
+                                          })
+                                        }
+                                      />
                                     </Tooltip>
-                                  ) : entry.syncStatus === 'error' ? (
-                                    <Tooltip title={entry.errorMessage || 'Sync error'}>
-                                      <AlertCircle size={12} className={styles.syncIconError} aria-label="Error" />
-                                    </Tooltip>
-                                  ) : (
-                                    <CloudCheck size={12} className={styles.syncIconSynced} aria-hidden="true" />
-                                  )}
-                                  <AuditResultBadge result={entry.result} compact />
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )
-                    )}
+                              );
+                            })}
+                          </div>
+                        )
+                      )}
 
-                    {checklistView === 'issues' && (
-                      combinedIssues.length === 0 ? (
-                        <div className={styles.checklistEmpty}>
-                          <span>No issues recorded</span>
-                        </div>
-                      ) : (
-                        <div className={styles.checklistList}>
-                          {combinedIssues.map((entry) => {
-                            const selected = activeTargetId === targetKey(entry.target);
-                            const isOutOfScope = reconciliation.outOfScopeEntries.some(
-                              (e) => e.localId === entry.localId,
-                            );
-                            return (
-                              <div
-                                key={entry.localId}
-                                className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                              >
-                                <button
-                                  type="button"
-                                  className={styles.checklistRowMain}
-                                  onClick={() =>
-                                    openTargetForInspection(entry.target, {
-                                      initialResult: entry.result,
-                                      initialRemarks: entry.remarks,
-                                    })
-                                  }
+                      {checklistView === 'scanned' && (
+                        reconciliation.auditedEntries.length === 0 ? (
+                          <div className={styles.checklistEmpty}>
+                            <span>No scanned items yet</span>
+                          </div>
+                        ) : (
+                          <div className={styles.checklistList}>
+                            {reconciliation.auditedEntries.map((entry) => {
+                              const selected = activeTargetId === targetKey(entry.target);
+                              return (
+                                <div
+                                  key={entry.localId}
+                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
                                 >
-                                  <span className={styles.checklistRowTitle}>
-                                    {entry.target.name || entry.target.sku}
-                                  </span>
-                                  <span className={styles.checklistRowSub}>
-                                    {isOutOfScope
-                                      ? `Outside scope · ${entry.target.location || 'Unassigned'}`
-                                      : entry.remarks || entry.target.sku}
-                                  </span>
-                                </button>
-                                <div className={styles.checklistRowRight}>
-                                  <AuditResultBadge result={entry.result} compact />
+                                  <button
+                                    type="button"
+                                    className={styles.checklistRowMain}
+                                    onClick={() =>
+                                      openTargetForInspection(entry.target, {
+                                        initialResult: entry.result,
+                                        initialRemarks: entry.remarks,
+                                        allowMissing: true,
+                                      })
+                                    }
+                                  >
+                                    <span className={styles.checklistRowTitle}>
+                                      {entry.target.name || entry.target.sku}
+                                    </span>
+                                    <span className={styles.checklistRowSub}>
+                                      <span className={styles.mono}>
+                                        {entry.target.sku || entry.target.uid?.slice(0, 8)}
+                                      </span>
+                                      {' · '}
+                                      {dayjs(entry.auditedAt).format('HH:mm:ss')}
+                                    </span>
+                                  </button>
+                                  <div className={styles.checklistRowRight}>
+                                    {entry.syncStatus === 'queued' ? (
+                                      <Tooltip title="Queued offline">
+                                        <Clock size={12} className={styles.syncIconQueued} aria-label="Queued" />
+                                      </Tooltip>
+                                    ) : entry.syncStatus === 'error' ? (
+                                      <Tooltip title={entry.errorMessage || 'Sync error'}>
+                                        <AlertCircle size={12} className={styles.syncIconError} aria-label="Error" />
+                                      </Tooltip>
+                                    ) : (
+                                      <CloudCheck size={12} className={styles.syncIconSynced} aria-hidden="true" />
+                                    )}
+                                    <AuditResultBadge result={entry.result} compact />
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )
-                    )}
-                  </aside>
+                              );
+                            })}
+                          </div>
+                        )
+                      )}
+
+                      {checklistView === 'issues' && (
+                        combinedIssues.length === 0 ? (
+                          <div className={styles.checklistEmpty}>
+                            <span>No issues recorded</span>
+                          </div>
+                        ) : (
+                          <div className={styles.checklistList}>
+                            {combinedIssues.map((entry) => {
+                              const selected = activeTargetId === targetKey(entry.target);
+                              const isOutOfScope = reconciliation.outOfScopeEntries.some(
+                                (e) => e.localId === entry.localId,
+                              );
+                              return (
+                                <div
+                                  key={entry.localId}
+                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
+                                >
+                                  <button
+                                    type="button"
+                                    className={styles.checklistRowMain}
+                                    onClick={() =>
+                                      openTargetForInspection(entry.target, {
+                                        initialResult: entry.result,
+                                        initialRemarks: entry.remarks,
+                                        allowMissing: true,
+                                      })
+                                    }
+                                  >
+                                    <span className={styles.checklistRowTitle}>
+                                      {entry.target.name || entry.target.sku}
+                                    </span>
+                                    <span className={styles.checklistRowSub}>
+                                      {isOutOfScope
+                                        ? `Outside scope · ${entry.target.location || 'Unassigned'}`
+                                        : entry.remarks || entry.target.sku}
+                                    </span>
+                                  </button>
+                                  <div className={styles.checklistRowRight}>
+                                    <AuditResultBadge result={entry.result} compact />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )
+                      )}
+                    </aside>
+                  )}
                 </div>
               </>
             ),
@@ -1307,6 +2088,7 @@ export default function ResourceAuditPage() {
             children: (
               <AuditLogTab
                 onInspectResource={(name, type) => void handleInspectFromAuditLog(name, type)}
+                onOpenSession={handleOpenSessionFromLog}
               />
             ),
           },
@@ -1340,6 +2122,51 @@ export default function ResourceAuditPage() {
           },
         ]}
       />
+
+      <StartAuditSessionModal
+        open={startModalOpen}
+        catalog={catalog}
+        sessions={allSessions}
+        isOnline={isOnline}
+        preset={startModalPreset}
+        onClose={() => {
+          setStartModalOpen(false);
+          setStartModalPreset(null);
+        }}
+        onCreated={(session) => {
+          setStartModalOpen(false);
+          setStartModalPreset(null);
+          setActiveSessionId(session.id);
+          setActiveTarget(null);
+          setActiveTab('scanner');
+        }}
+        onResumeSession={(sessionId) => {
+          setStartModalOpen(false);
+          setStartModalPreset(null);
+          setActiveSessionId(sessionId);
+          setActiveTarget(null);
+          setActiveTab('scanner');
+        }}
+      />
+
+      {activeSession && (
+        <CompleteSessionModal
+          open={completeModalOpen}
+          session={activeSession}
+          isCompleting={isCompletingSession}
+          onClose={() => setCompleteModalOpen(false)}
+          onConfirmComplete={handleCompleteSession}
+          onExportFullCsv={handleExportSessionFull}
+          onExportMissingCsv={handleExportSessionMissing}
+          onStartFollowUp={(sid) =>
+            openStartModal({
+              scopeKind: 'custom',
+              sourceSessionId: sid,
+              title: `Follow-up: ${activeSession.title}`,
+            })
+          }
+        />
+      )}
 
       <CameraQrModal
         open={cameraOpen}

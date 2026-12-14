@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { AuditSessionItemRead, AuditSessionSummaryRead } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useLazyGetAuditCatalogPageQuery,
-  useRecordResourceAuditBySkuMutation,
+  useRecordAuditSessionScanMutation,
   useRecordResourceAuditByUidMutation,
 } from '../api';
 import {
@@ -21,11 +22,18 @@ import type {
   ResolvedAuditTarget,
 } from '../types';
 
+export interface RecordAuditOptions {
+  sessionId?: number | null;
+  sessionTitle?: string;
+}
+
 export interface RecordAuditOutcome {
   idempotencyKey: string;
   auditedAt: string;
   syncStatus: 'synced' | 'replayed' | 'queued' | 'error';
   serverId?: number;
+  sessionItem?: AuditSessionItemRead;
+  sessionSummary?: AuditSessionSummaryRead;
   errorMessage?: string;
 }
 
@@ -59,7 +67,7 @@ export function useAuditSync() {
 
   const [fetchCatalogPage] = useLazyGetAuditCatalogPageQuery();
   const [recordByUid] = useRecordResourceAuditByUidMutation();
-  const [recordBySku] = useRecordResourceAuditBySkuMutation();
+  const [recordSessionScan] = useRecordAuditSessionScanMutation();
 
   const lastSyncAtRef = useRef<string | null>(null);
   const flushingRef = useRef(false);
@@ -95,27 +103,48 @@ export function useAuditSync() {
       remarks: string,
       auditedAt: string,
       idempotencyKey: string,
-    ): Promise<{ serverId: number; replayed: boolean }> => {
-      const body = {
-        result,
-        remarks: remarks.trim(),
-        audited_at: auditedAt,
-      };
-      if (target.uid) {
-        const res = await recordByUid({
-          uid: target.uid,
-          body,
+      sessionId?: number | null,
+    ): Promise<{
+      serverId: number;
+      replayed: boolean;
+      sessionItem?: AuditSessionItemRead;
+      sessionSummary?: AuditSessionSummaryRead;
+    }> => {
+      if (!target.uid) {
+        throw new Error('Resource UID is required to record an audit. Sync the catalog or look up the item online.');
+      }
+
+      if (sessionId != null) {
+        const res = await recordSessionScan({
+          sessionId,
+          body: {
+            resource_uid: target.uid,
+            result,
+            remarks: remarks.trim(),
+            audited_at: auditedAt,
+          },
           idempotencyKey,
         }).unwrap();
-        return { serverId: res.audit.id, replayed: res.replayed };
+        return {
+          serverId: res.audit.id,
+          replayed: res.replayed,
+          sessionItem: res.item,
+          sessionSummary: res.summary,
+        };
       }
-      const audit = await recordBySku({
-        sku: target.sku,
-        body,
+
+      const res = await recordByUid({
+        uid: target.uid,
+        body: {
+          result,
+          remarks: remarks.trim(),
+          audited_at: auditedAt,
+        },
+        idempotencyKey,
       }).unwrap();
-      return { serverId: audit.id, replayed: false };
+      return { serverId: res.audit.id, replayed: res.replayed };
     },
-    [recordByUid, recordBySku],
+    [recordByUid, recordSessionScan],
   );
 
   const flushQueue = useCallback(
@@ -142,6 +171,7 @@ export function useAuditSync() {
               item.remarks,
               item.auditedAt,
               item.idempotencyKey,
+              item.sessionId,
             );
             await removePendingAudit(item.idempotencyKey);
             synced += 1;
@@ -281,13 +311,17 @@ export function useAuditSync() {
       target: ResolvedAuditTarget,
       result: AuditResult,
       remarks: string,
+      options: RecordAuditOptions = {},
     ): Promise<RecordAuditOutcome> => {
       const idempotencyKey = generateIdempotencyKey();
       const auditedAt = new Date().toISOString();
+      const sessionId = options.sessionId ?? null;
 
       const enqueueOffline = async (reason: string): Promise<RecordAuditOutcome> => {
         const record: PendingAuditRecord = {
           idempotencyKey,
+          sessionId,
+          sessionTitle: options.sessionTitle,
           target,
           result,
           remarks: remarks.trim(),
@@ -316,12 +350,15 @@ export function useAuditSync() {
           remarks,
           auditedAt,
           idempotencyKey,
+          sessionId,
         );
         return {
           idempotencyKey,
           auditedAt,
           syncStatus: response.replayed ? 'replayed' : 'synced',
           serverId: response.serverId,
+          sessionItem: response.sessionItem,
+          sessionSummary: response.sessionSummary,
         };
       } catch (error) {
         if (isRetryableNetworkError(error)) {
@@ -347,6 +384,7 @@ export function useAuditSync() {
           item.remarks,
           item.auditedAt,
           item.idempotencyKey,
+          item.sessionId,
         );
         await removePendingAudit(item.idempotencyKey);
         setPendingQueue(await loadPendingAuditQueue());

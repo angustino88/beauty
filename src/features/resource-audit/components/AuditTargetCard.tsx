@@ -10,8 +10,11 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  Flag,
+  FolderTree,
   HelpCircle,
   Info,
+  Lock,
   MapPin,
   Plus,
   Send,
@@ -23,18 +26,18 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { useGetResourceAuditsBySkuQuery, useGetResourceAuditsByUidQuery } from '../api';
+import { useGetResourceAuditsByUidQuery } from '../api';
 import { useAuditResourceDetails } from '../hooks/useAuditResourceDetails';
 import {
   AUDIT_RESULT_OPTIONS,
+  PHYSICAL_SCAN_RESULT_OPTIONS,
   QUICK_REMARKS_BY_RESULT,
+  type AuditContainerKind,
   type AuditResult,
   type ResolvedAuditTarget,
   type SessionAuditEntry,
 } from '../types';
-import {
-  formatAuditResultLabel,
-} from '../utils/auditPresentation';
+import { formatAuditResultLabel } from '../utils/auditPresentation';
 import {
   hasRemarkChip,
   isShortcutBlockedByUsbBurst,
@@ -49,15 +52,38 @@ import {
 } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
 
+export interface ScanToStartSetupInfo {
+  containerKind: AuditContainerKind;
+  containerId: number;
+  containerName: string;
+  itemCount: number;
+}
+
+export interface SessionUnexpectedInfo {
+  sessionTitle: string;
+  expectedLocationPath: string;
+}
+
 interface AuditTargetCardProps {
   target: ResolvedAuditTarget;
   isOnline: boolean;
   isSubmitting: boolean;
   duplicateEntry?: SessionAuditEntry;
-  /** Currently active scope location filter (if any). */
+  /** Currently active ad-hoc scope location filter (if any). */
   activeScopeLocation?: string;
-  /** Non-null when the scanned item belongs to a different location than the active audit scope. */
+  /** Non-null when the scanned item belongs to a different location than the active ad-hoc scope. */
   scopeMismatchLocation?: string | null;
+  /** Non-null when an active AuditSession is open and this item is outside its expected scope. */
+  sessionUnexpectedInfo?: SessionUnexpectedInfo | null;
+  /** True when the active session expects this resource (shows In Scope pill). */
+  inActiveSessionScope?: boolean;
+  /** Non-null when scanning a Room/Station/Bench outside an active session (Scan-to-Start CTA). */
+  scanToStartSetup?: ScanToStartSetupInfo | null;
+  onStartSetupAudit?: (info: ScanToStartSetupInfo) => void;
+  /** Enables the 4th "Missing" verdict button (for expected checklist items or explicit flagging). */
+  allowMissingVerdict?: boolean;
+  /** Disables recording when inspecting an item from a completed/cancelled session. */
+  isReadOnly?: boolean;
   initialResult?: AuditResult;
   initialRemarks?: string;
   onRecord: (result: AuditResult, remarks: string) => Promise<void>;
@@ -96,12 +122,23 @@ export function AuditTargetCard({
   duplicateEntry,
   activeScopeLocation,
   scopeMismatchLocation,
+  sessionUnexpectedInfo,
+  inActiveSessionScope,
+  scanToStartSetup,
+  onStartSetupAudit,
+  allowMissingVerdict = false,
+  isReadOnly = false,
   initialResult = 'PASS',
   initialRemarks = '',
   onRecord,
   onClearTarget,
 }: AuditTargetCardProps) {
-  const [result, setResult] = useState<AuditResult>(initialResult);
+  const showMissingOption = allowMissingVerdict || initialResult === 'MISSING';
+  const verdictOptions = showMissingOption ? AUDIT_RESULT_OPTIONS : PHYSICAL_SCAN_RESULT_OPTIONS;
+
+  const [result, setResult] = useState<AuditResult>(
+    initialResult === 'MISSING' && !showMissingOption ? 'PASS' : initialResult,
+  );
   const [remarks, setRemarks] = useState(initialRemarks);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [specsOpen, setSpecsOpen] = useState(false);
@@ -116,13 +153,8 @@ export function AuditTargetCard({
     { uid: target.uid ?? '', page: 1, pageSize: 5 },
     { skip: !isOnline || !target.uid },
   );
-  const skuHistory = useGetResourceAuditsBySkuQuery(
-    { sku: target.sku, page: 1, pageSize: 5 },
-    { skip: !isOnline || Boolean(target.uid) || !target.sku },
-  );
 
-  const historyQuery = target.uid ? uidHistory : skuHistory;
-  const recentAudits = historyQuery.data?.data ?? [];
+  const recentAudits = uidHistory.data?.data ?? [];
 
   useEffect(() => {
     return () => {
@@ -146,7 +178,7 @@ export function AuditTargetCard({
     }
   }, []);
 
-  // Keyboard shortcuts: [1] Pass, [2] Fail, [3] Not Assessed, Ctrl/Cmd+Enter Record, Esc Clear
+  // Keyboard shortcuts: [1] Pass, [2] Fail, [3] Not Assessed, [4] Missing (when allowed), Ctrl/Cmd+Enter Record, Esc Clear
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
@@ -159,7 +191,7 @@ export function AuditTargetCard({
 
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
-        if (!isSubmitting) {
+        if (!isSubmitting && !isReadOnly) {
           void onRecord(result, remarks);
         }
         return;
@@ -171,7 +203,7 @@ export function AuditTargetCard({
         return;
       }
 
-      if (inTextInput || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (inTextInput || isReadOnly || event.ctrlKey || event.metaKey || event.altKey) return;
 
       const now = performance.now();
       const blockedByBurst = isShortcutBlockedByUsbBurst(now, lastPrintableKeyMsRef.current);
@@ -189,21 +221,32 @@ export function AuditTargetCard({
       } else if (event.key === '3') {
         event.preventDefault();
         setResult('NOT_ASSESSED');
+      } else if (event.key === '4' && showMissingOption) {
+        event.preventDefault();
+        setResult('MISSING');
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSubmitting, onClearTarget, onRecord, remarks, result]);
+  }, [isReadOnly, isSubmitting, onClearTarget, onRecord, remarks, result, showMissingOption]);
 
   const latestAudit = recentAudits[0];
   const activeResultLabel = formatAuditResultLabel(result);
 
-  // Merge audit-run context + resource alerts + prior FAIL reason into one concise attention strip
+  // Merge audit-run context + resource alerts + prior FAIL/MISSING reason into one concise attention strip
   const unifiedAlerts = useMemo<UnifiedAlert[]>(() => {
     const list: UnifiedAlert[] = [];
 
-    if (scopeMismatchLocation) {
+    if (sessionUnexpectedInfo) {
+      list.push({
+        id: 'session-unexpected',
+        tone: 'warning',
+        icon: 'alert',
+        label: `Unexpected in "${sessionUnexpectedInfo.sessionTitle}" — system expects: ${sessionUnexpectedInfo.expectedLocationPath || 'Unassigned'}`,
+        detail: `This item is outside the session scope. Recording logs it as an unexpected scan.`,
+      });
+    } else if (scopeMismatchLocation) {
       list.push({
         id: 'scope-mismatch',
         tone: 'warning',
@@ -226,16 +269,17 @@ export function AuditTargetCard({
       list.push(alert);
     }
 
-    if (latestAudit?.result?.value === 'FAIL') {
+    if (latestAudit?.result?.value === 'FAIL' || latestAudit?.result?.value === 'MISSING') {
       const dateStr = dayjs(latestAudit.audited_at).format('MMM D');
       const remarkSnippet = (latestAudit.remarks || '').trim();
+      const verb = latestAudit.result.value === 'MISSING' ? 'marked missing' : 'failed';
       list.push({
-        id: 'prior-fail',
+        id: 'prior-issue',
         tone: 'danger',
         icon: 'fail',
         label: remarkSnippet
-          ? `Last audit failed (${dateStr}) — ${remarkSnippet}`
-          : `Last audit failed (${dateStr})`,
+          ? `Last audit ${verb} (${dateStr}) — ${remarkSnippet}`
+          : `Last audit ${verb} (${dateStr})`,
         detail: remarkSnippet
           ? `Prior audit on ${dayjs(latestAudit.audited_at).format('MMM D, YYYY')}: ${remarkSnippet}`
           : undefined,
@@ -243,21 +287,28 @@ export function AuditTargetCard({
     }
 
     return list;
-  }, [details.alerts, details.location, duplicateEntry, latestAudit, scopeMismatchLocation]);
+  }, [
+    details.alerts,
+    details.location,
+    duplicateEntry,
+    latestAudit,
+    scopeMismatchLocation,
+    sessionUnexpectedInfo,
+  ]);
 
-  // Context-aware quick remarks (promote relevant alert chips when failing)
+  // Context-aware quick remarks
   const recommendedRemarks = useMemo(() => {
     const base = [...QUICK_REMARKS_BY_RESULT[result]];
     if (result === 'FAIL') {
       if (details.alerts.some((a) => a.id === 'calibration-overdue') && !base.includes('Calibration overdue')) {
         base.unshift('Calibration overdue');
       }
-      if (scopeMismatchLocation && !base.includes('Wrong location')) {
+      if ((scopeMismatchLocation || sessionUnexpectedInfo) && !base.includes('Wrong location')) {
         base.unshift('Wrong location');
       }
     }
     return base;
-  }, [details.alerts, result, scopeMismatchLocation]);
+  }, [details.alerts, result, scopeMismatchLocation, sessionUnexpectedInfo]);
 
   const showLocationRow =
     details.locationSegments.length > 0 || target.resourceType !== 'license';
@@ -273,15 +324,42 @@ export function AuditTargetCard({
   const lastAuditToneClass =
     lastAuditResultVal === 'PASS'
       ? styles.metricPass
-      : lastAuditResultVal === 'FAIL'
+      : lastAuditResultVal === 'FAIL' || lastAuditResultVal === 'MISSING'
         ? styles.metricFail
         : lastAuditResultVal === 'NOT_ASSESSED'
           ? styles.metricWarn
           : '';
 
+  const showScopePill = Boolean(
+    sessionUnexpectedInfo || inActiveSessionScope || activeScopeLocation,
+  );
+  const isOutOfScope = Boolean(sessionUnexpectedInfo || scopeMismatchLocation);
+
   return (
     <div className={styles.targetSection} data-testid="audit-target-card">
-      {/* 1. Smart Identity Header (Photo/Icon + Type + SKU + Primary State + Deduplicated Subtitle) */}
+      {/* Scan-to-Start Banner when scanning a Room / Station / Bench outside a session */}
+      {scanToStartSetup && onStartSetupAudit && (
+        <div className={styles.scanToStartBanner} data-testid="scan-to-start-banner">
+          <div className={styles.scanToStartMain}>
+            <FolderTree size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span>
+              Audit <strong>{scanToStartSetup.containerName}</strong> setup
+              {scanToStartSetup.itemCount > 1
+                ? ` (${scanToStartSetup.itemCount} items incl. nested & licenses)`
+                : ''}
+            </span>
+          </div>
+          <Button
+            size="small"
+            type="primary"
+            onClick={() => onStartSetupAudit(scanToStartSetup)}
+          >
+            Start Setup Audit
+          </Button>
+        </div>
+      )}
+
+      {/* 1. Smart Identity Header */}
       <div className={styles.targetIdentityRow}>
         <div className={styles.targetIdentityMain}>
           {details.imageUrl ? (
@@ -343,7 +421,7 @@ export function AuditTargetCard({
         </Tooltip>
       </div>
 
-      {/* 2. Exception-First Smart Attention Strip (only renders when actionable signals exist) */}
+      {/* 2. Exception-First Smart Attention Strip */}
       {unifiedAlerts.length > 0 && (
         <div className={styles.smartAlertList} role="status" data-testid="audit-smart-alerts">
           {unifiedAlerts.map((alert) => {
@@ -369,7 +447,7 @@ export function AuditTargetCard({
         </div>
       )}
 
-      {/* 3. Smart Adaptive Info Panel (Full-width Breadcrumb Location + Owner/Dept + Type-Aware Specs) */}
+      {/* 3. Smart Adaptive Info Panel */}
       {showInfoPanel && (
         <div className={styles.smartInfoPanel} data-testid="audit-resource-info">
           {showContextSection && (
@@ -406,15 +484,17 @@ export function AuditTargetCard({
                     )}
                   </span>
 
-                  {activeScopeLocation && (
+                  {showScopePill && (
                     <span
                       className={
-                        scopeMismatchLocation
-                          ? styles.scopePillWarn
-                          : styles.scopePillMatch
+                        isOutOfScope ? styles.scopePillWarn : styles.scopePillMatch
                       }
                     >
-                      {scopeMismatchLocation ? 'Out of scope' : 'In scope'}
+                      {sessionUnexpectedInfo
+                        ? 'Unexpected'
+                        : scopeMismatchLocation
+                          ? 'Out of scope'
+                          : 'In scope'}
                     </span>
                   )}
                 </div>
@@ -513,100 +593,114 @@ export function AuditTargetCard({
       )}
 
       {/* 4. Verdict Picker + Context-Aware Quick Remarks + Submit Row */}
-      <div className={styles.verdictBlock}>
-        <div className={styles.resultPicker} role="radiogroup" aria-label="Audit verdict">
-          {AUDIT_RESULT_OPTIONS.map((option) => {
-            const selected = result === option.value;
-            const activeClass =
-              selected && option.value === 'PASS'
-                ? styles.resultButtonPassActive
-                : selected && option.value === 'FAIL'
-                  ? styles.resultButtonFailActive
-                  : selected && option.value === 'NOT_ASSESSED'
-                    ? styles.resultButtonNotAssessedActive
-                    : '';
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                className={`${styles.resultButton} ${activeClass}`}
-                onClick={() => setResult(option.value)}
-              >
-                {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
-                {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
-                {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
-                <span>{option.label}</span>
-                <span className={styles.resultKbd} aria-hidden="true">
-                  {option.shortcut}
-                </span>
-              </button>
-            );
-          })}
+      {isReadOnly ? (
+        <div className={`${styles.smartAlertRow} ${styles.smartAlertInfo}`}>
+          <Lock size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>This session is closed and read-only. Start a follow-up session to re-audit.</span>
         </div>
-
-        {result !== 'PASS' && (
-          <div className={styles.chipRow} aria-label="Quick remarks">
-            {recommendedRemarks.map((chip) => {
-              const active = hasRemarkChip(remarks, chip);
+      ) : (
+        <div className={styles.verdictBlock}>
+          <div
+            className={`${styles.resultPicker} ${
+              verdictOptions.length === 4 ? styles.resultPicker4 : ''
+            }`}
+            role="radiogroup"
+            aria-label="Audit verdict"
+          >
+            {verdictOptions.map((option) => {
+              const selected = result === option.value;
+              const activeClass =
+                selected && option.value === 'PASS'
+                  ? styles.resultButtonPassActive
+                  : selected && (option.value === 'FAIL' || option.value === 'MISSING')
+                    ? styles.resultButtonFailActive
+                    : selected && option.value === 'NOT_ASSESSED'
+                      ? styles.resultButtonNotAssessedActive
+                      : '';
               return (
                 <button
-                  key={chip}
+                  key={option.value}
                   type="button"
-                  aria-pressed={active}
-                  className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
-                  onClick={() => setRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
+                  role="radio"
+                  aria-checked={selected}
+                  className={`${styles.resultButton} ${activeClass}`}
+                  onClick={() => setResult(option.value)}
                 >
-                  {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
-                  <span>{chip}</span>
+                  {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
+                  {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
+                  {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
+                  {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
+                  <span>{option.label}</span>
+                  <span className={styles.resultKbd} aria-hidden="true">
+                    {option.shortcut}
+                  </span>
                 </button>
               );
             })}
           </div>
-        )}
 
-        <div className={styles.noteSubmitRow}>
-          <Input
-            value={remarks}
-            onChange={(event) => setRemarks(event.target.value)}
-            onPressEnter={() => {
-              if (!isSubmitting) void onRecord(result, remarks);
-            }}
-            placeholder="Optional note…"
-            maxLength={255}
-            allowClear
-            size="large"
-            style={{ fontSize: 13 }}
-            aria-label="Audit remarks"
-          />
+          {result !== 'PASS' && (
+            <div className={styles.chipRow} aria-label="Quick remarks">
+              {recommendedRemarks.map((chip) => {
+                const active = hasRemarkChip(remarks, chip);
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    aria-pressed={active}
+                    className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
+                    onClick={() => setRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
+                  >
+                    {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+                    <span>{chip}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <Tooltip title="Ctrl + Enter">
-            <Button
-              type="primary"
-              className={styles.recordBtn}
-              icon={<Send size={14} />}
-              loading={isSubmitting}
-              onClick={() => void onRecord(result, remarks)}
-            >
-              {isOnline ? `Record ${activeResultLabel}` : `Queue ${activeResultLabel}`}
-            </Button>
-          </Tooltip>
+          <div className={styles.noteSubmitRow}>
+            <Input
+              value={remarks}
+              onChange={(event) => setRemarks(event.target.value)}
+              onPressEnter={() => {
+                if (!isSubmitting) void onRecord(result, remarks);
+              }}
+              placeholder="Optional note…"
+              maxLength={255}
+              allowClear
+              size="large"
+              style={{ fontSize: 13 }}
+              aria-label="Audit remarks"
+            />
+
+            <Tooltip title="Ctrl + Enter">
+              <Button
+                type="primary"
+                className={styles.recordBtn}
+                icon={<Send size={14} />}
+                loading={isSubmitting}
+                onClick={() => void onRecord(result, remarks)}
+              >
+                {isOnline ? `Record ${activeResultLabel}` : `Queue ${activeResultLabel}`}
+              </Button>
+            </Tooltip>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 5. Progressive Disclosure: Prior Audits & Zero-Duplicate Overflow Specs */}
-      {(hasExtraInfo || (isOnline && (historyQuery.isFetching || recentAudits.length > 0))) && (
+      {(hasExtraInfo || (isOnline && (uidHistory.isFetching || recentAudits.length > 0))) && (
         <div className={styles.disclosureBar}>
           <div className={styles.disclosureActions}>
-            {isOnline && (historyQuery.isFetching || recentAudits.length > 0) ? (
+            {isOnline && (uidHistory.isFetching || recentAudits.length > 0) ? (
               <button
                 type="button"
                 className={styles.disclosureBtn}
                 aria-expanded={historyOpen}
                 onClick={() => setHistoryOpen((prev) => !prev)}
               >
-                {historyQuery.isFetching ? (
+                {uidHistory.isFetching ? (
                   <Spin size="small" />
                 ) : latestAudit ? (
                   <>

@@ -17,6 +17,8 @@ import {
   CheckCircle2,
   Download,
   Edit2,
+  Flag,
+  FolderTree,
   HelpCircle,
   Plus,
   RefreshCw,
@@ -34,6 +36,7 @@ import { userLabel } from '@/shared/utils/userRef';
 import {
   useDeleteResourceAuditMutation,
   useGetAllResourceAuditsQuery,
+  useListAuditSessionsQuery,
   useUpdateResourceAuditMutation,
 } from '../api';
 import {
@@ -53,18 +56,21 @@ import styles from '../pages/ResourceAuditPage.module.css';
 
 interface AuditLogTabProps {
   onInspectResource?: (resourceName: string, resourceType?: string) => void;
+  onOpenSession?: (sessionId: number) => void;
 }
 
 const RESULT_SEGMENT_OPTIONS = [
   { label: 'All', value: 'ALL' },
   { label: 'Pass', value: 'PASS' },
   { label: 'Fail', value: 'FAIL' },
+  { label: 'Missing', value: 'MISSING' },
   { label: 'N/A', value: 'NOT_ASSESSED' },
 ];
 
-export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
+export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabProps) {
   const [search, setSearch] = useState('');
   const [resourceType, setResourceType] = useState<string | undefined>(undefined);
+  const [sessionId, setSessionId] = useState<number | undefined>(undefined);
   const [resultFilter, setResultFilter] = useState<string>('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -75,9 +81,13 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
   const q = useDebouncedValue(search, 350).trim() || undefined;
   const activeResultParam = resultFilter === 'ALL' ? undefined : resultFilter;
 
+  const { data: sessionsData } = useListAuditSessionsQuery({ page: 1, pageSize: 50 });
+  const sessions = sessionsData?.data ?? [];
+
   const { data, isFetching, isError, refetch } = useGetAllResourceAuditsQuery({
     q,
     resourceType,
+    sessionId,
     result: activeResultParam,
     page,
     pageSize,
@@ -86,11 +96,14 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
   const [updateAudit, { isLoading: saving }] = useUpdateResourceAuditMutation();
   const [deleteAudit, { isLoading: deleting }] = useDeleteResourceAuditMutation();
 
-  const hasActiveFilters = Boolean(search.trim() || resourceType || resultFilter !== 'ALL');
+  const hasActiveFilters = Boolean(
+    search.trim() || resourceType || sessionId != null || resultFilter !== 'ALL',
+  );
 
   const clearFilters = () => {
     setSearch('');
     setResourceType(undefined);
+    setSessionId(undefined);
     setResultFilter('ALL');
     setPage(1);
   };
@@ -99,7 +112,9 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     setEditing(row);
     const val = row.result?.value;
     const normalizedResult: AuditResult =
-      val === 'PASS' || val === 'FAIL' || val === 'NOT_ASSESSED' ? val : 'PASS';
+      val === 'PASS' || val === 'FAIL' || val === 'MISSING' || val === 'NOT_ASSESSED'
+        ? val
+        : 'PASS';
     setEditResult(normalizedResult);
     setEditRemarks(row.remarks ?? '');
   };
@@ -167,7 +182,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
       title: 'Date',
       dataIndex: 'audited_at',
       key: 'audited_at',
-      width: 124,
+      width: 112,
       render: (value: string) => {
         const dt = dayjs(value);
         return (
@@ -181,7 +196,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     {
       title: 'Resource',
       key: 'resource',
-      width: 310,
+      width: 248,
       render: (_: unknown, row) => {
         const name = row.resource?.name || `#${row.resource?.id ?? ''}`;
         return (
@@ -197,7 +212,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     {
       title: 'Result',
       key: 'result',
-      width: 142,
+      width: 108,
       render: (_: unknown, row) => (
         <AuditResultBadge result={row.result?.value} label={row.result?.label} />
       ),
@@ -205,25 +220,40 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
     {
       title: 'Auditor',
       key: 'auditor',
-      width: 175,
+      width: 138,
       render: (_: unknown, row) => <AuditUserCell user={row.auditor} size={24} />,
     },
     {
-      title: 'Remarks',
+      title: 'Remarks & Session',
       dataIndex: 'remarks',
       key: 'remarks',
-      ellipsis: { showTitle: true },
-      render: (remarks?: string) =>
-        remarks ? (
-          <span style={{ color: 'var(--lm-text-secondary)' }}>{remarks}</span>
-        ) : (
-          <Typography.Text type="secondary">—</Typography.Text>
-        ),
+      render: (remarks: string | undefined, row) => (
+        <div className={styles.auditLogRemarksCell}>
+          {row.session && (
+            <button
+              type="button"
+              className={styles.sessionRefPill}
+              title={`Open session: ${row.session.name}`}
+              onClick={() => onOpenSession?.(row.session!.id)}
+            >
+              <FolderTree size={11} aria-hidden="true" />
+              <span>{row.session.name}</span>
+            </button>
+          )}
+          {remarks ? (
+            <span className={styles.auditLogRemarkText} title={remarks}>
+              {remarks}
+            </span>
+          ) : !row.session ? (
+            <Typography.Text type="secondary">—</Typography.Text>
+          ) : null}
+        </div>
+      ),
     },
     {
       title: '',
       key: 'actions',
-      width: 104,
+      width: 96,
       align: 'right',
       render: (_: unknown, row) => (
         <Space size={2}>
@@ -276,7 +306,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         <div className={styles.toolbarFilters}>
           <Input
             allowClear
-            style={{ flex: '1 1 220px', maxWidth: 300 }}
+            style={{ flex: '1 1 200px', maxWidth: 260 }}
             prefix={<Search size={14} aria-hidden="true" style={{ color: 'var(--lm-text-tertiary)' }} />}
             placeholder="Search resource, auditor, note…"
             value={search}
@@ -287,7 +317,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
           />
           <Select
             allowClear
-            style={{ width: 140 }}
+            style={{ width: 132 }}
             placeholder="All types"
             value={resourceType}
             onChange={(value) => {
@@ -296,6 +326,21 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
             }}
             options={AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           />
+          {sessions.length > 0 && (
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              style={{ width: 185 }}
+              placeholder="All sessions"
+              value={sessionId}
+              onChange={(value) => {
+                setSessionId(value);
+                setPage(1);
+              }}
+              options={sessions.map((s) => ({ value: s.id, label: s.title }))}
+            />
+          )}
           <Segmented
             size="small"
             aria-label="Filter by result"
@@ -351,7 +396,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         dataSource={rows}
         loading={isFetching}
         size="middle"
-        scroll={{ x: 820 }}
+        scroll={{ x: 760 }}
         pagination={{
           current: page,
           pageSize,
@@ -373,7 +418,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
         okText="Save"
         confirmLoading={saving}
         destroyOnHidden
-        width={500}
+        width={540}
       >
         {editing && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -390,13 +435,17 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
             </div>
 
             <div className={styles.verdictBlock}>
-              <div className={styles.resultPicker} role="radiogroup" aria-label="Edit verdict">
+              <div
+                className={`${styles.resultPicker} ${styles.resultPicker4}`}
+                role="radiogroup"
+                aria-label="Edit verdict"
+              >
                 {AUDIT_RESULT_OPTIONS.map((option) => {
                   const selected = editResult === option.value;
                   const activeClass =
                     selected && option.value === 'PASS'
                       ? styles.resultButtonPassActive
-                      : selected && option.value === 'FAIL'
+                      : selected && (option.value === 'FAIL' || option.value === 'MISSING')
                         ? styles.resultButtonFailActive
                         : selected && option.value === 'NOT_ASSESSED'
                           ? styles.resultButtonNotAssessedActive
@@ -413,6 +462,7 @@ export function AuditLogTab({ onInspectResource }: AuditLogTabProps) {
                       {option.value === 'PASS' && <CheckCircle2 size={15} aria-hidden="true" />}
                       {option.value === 'FAIL' && <XCircle size={15} aria-hidden="true" />}
                       {option.value === 'NOT_ASSESSED' && <HelpCircle size={15} aria-hidden="true" />}
+                      {option.value === 'MISSING' && <Flag size={14} aria-hidden="true" />}
                       <span>{option.label}</span>
                     </button>
                   );

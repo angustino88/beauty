@@ -155,6 +155,9 @@ export function computeAuditReconciliation(
       failCount += 1;
       bucket.fail += 1;
       issueEntries.push(latest);
+    } else if (latest.result === 'MISSING') {
+      bucket.missing += 1;
+      issueEntries.push(latest);
     } else {
       notAssessedCount += 1;
       bucket.notAssessed += 1;

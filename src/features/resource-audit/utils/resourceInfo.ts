@@ -694,14 +694,15 @@ export function buildAuditedResourceDetails(
     const condition = b.condition?.label || b.condition?.value || base.condition;
     const headerStatus = resolveHeaderStatus(status, condition);
 
-    const candidates: CandidateSpec[] = [
-      {
+    const candidates: CandidateSpec[] = [];
+    if (typeof b.equipment_count === 'number') {
+      candidates.push({
         key: 'equipment-count',
         label: 'Equipment',
         value: `${b.equipment_count} assigned`,
         priority: 100,
-      },
-    ];
+      });
+    }
     if (b.station_slot?.name) {
       candidates.push({
         key: 'slot',
@@ -759,10 +760,13 @@ export function buildAuditedResourceDetails(
       department: joinParts([b.department?.name, b.group?.name]),
       highlights,
       alerts: [],
-      primaryMetric: {
-        label: 'Equipment',
-        value: `${b.equipment_count} assigned`,
-      },
+      primaryMetric:
+        typeof b.equipment_count === 'number'
+          ? {
+              label: 'Equipment',
+              value: `${b.equipment_count} assigned`,
+            }
+          : null,
       secondaryMetric: b.bench_group?.name
         ? { label: 'Group', value: b.bench_group.name }
         : null,

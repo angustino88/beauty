@@ -448,7 +448,7 @@ export const buildLicenseColumns = ({
     key: 'lab_audit',
     width: 180,
     align: 'center' as const,
-    render: (_: unknown, record: ILicense) => <LastAuditCell resourceType="license" resourceId={record.id} />,
+    render: (_: unknown, record: ILicense) => <LastAuditCell resourceUid={record.uid} />,
   },
   {
     title: 'Remark',

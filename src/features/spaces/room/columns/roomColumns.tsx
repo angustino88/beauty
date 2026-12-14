@@ -116,7 +116,7 @@ export const buildRoomColumns = ({
     key: "lab_audit",
     width: 140,
     align: "center" as const,
-    render: (_: unknown, record: IRoom) => <LastAuditCell resourceType="room" resourceId={record.id} />,
+    render: (_: unknown, record: IRoom) => <LastAuditCell resourceUid={record.uid} />,
   },
   ...ownershipColumns<IRoom>(),
   ...specificationColumns<IRoom>([

@@ -90,6 +90,7 @@ export function mapLicenseRead(rawItem: unknown): ILicense {
 
   return {
     id: asNumber(item.id),
+    uid: asString(item.uid) || undefined,
     sku: asString(item.sku),
     name: asString(item.name),
     serial_number: asString(item.serial_number),

@@ -2021,3 +2021,623 @@
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Scoped & Hierarchical Audit Sessions UI (Phase 4)
+   All colors use LabMango semantic tokens (--lm-*) for automatic dark parity.
+   ========================================================================== */
+
+.sessionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--lm-primary-border);
+  background: color-mix(in srgb, var(--lm-primary-bg) 42%, var(--lm-surface));
+}
+
+.sessionBarLeft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sessionBarActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sessionScopeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface);
+  color: var(--lm-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 4-column verdict picker when Missing is available */
+.resultPicker4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.resultPicker4 .resultButton {
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .resultPicker4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Scan-to-Start banner inside AuditTargetCard */
+.scanToStartBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--lm-primary-border);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  font-size: 12.5px;
+}
+
+.scanToStartMain {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+/* Session Checklist Tree View */
+.viewModeIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.treeNodeWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px 7px 10px;
+  border-bottom: 1px solid var(--lm-border-subtle);
+  transition: background 100ms ease;
+}
+
+.treeRow:hover {
+  background: var(--lm-surface-subtle);
+}
+
+.treeToggleBtn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--lm-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.treeToggleBtn:hover {
+  background: var(--lm-surface-muted);
+  color: var(--lm-text);
+}
+
+.treeLeafSpacer {
+  width: 18px;
+  flex-shrink: 0;
+}
+
+.treeRowTitleLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.treeChildren {
+  display: flex;
+  flex-direction: column;
+}
+
+.branchProgressPill {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--lm-surface-muted);
+  border: 1px solid var(--lm-border);
+  color: var(--lm-text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.branchProgressDone {
+  background: var(--lm-success-bg);
+  border-color: var(--lm-success-border);
+  color: var(--lm-success-fg);
+}
+
+.unexpectedRowMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lm-warning-fg);
+}
+
+/* Start Audit Session Modal */
+.sessionModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.scopeSegLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.scopeBuilderSection {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--lm-border-subtle);
+  background: var(--lm-surface-subtle);
+}
+
+.builderFieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.builderFieldLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lm-text-secondary);
+}
+
+.builderGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+@media (max-width: 600px) {
+  .builderGrid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.levelPills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 560px) {
+  .levelPills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.levelPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface);
+  color: var(--lm-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.levelPill:hover {
+  border-color: var(--lm-border-strong);
+  color: var(--lm-text);
+}
+
+.levelPillActive {
+  border-color: var(--lm-primary);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+}
+
+.levelPillCount {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.builderToggleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.builderToggleItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--lm-text-secondary);
+  cursor: pointer;
+}
+
+/* Custom resource multi-select picker */
+.customPickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.selectedChipWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.selectedChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-primary-border);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.selectedChipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.selectedChipMore {
+  font-size: 11.5px;
+  color: var(--lm-text-tertiary);
+  align-self: center;
+  padding: 0 4px;
+}
+
+.customPickerList {
+  max-height: 210px;
+  overflow-y: auto;
+  border: 1px solid var(--lm-border);
+  border-radius: 8px;
+  background: var(--lm-surface);
+  display: flex;
+  flex-direction: column;
+}
+
+.customPickerRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--lm-border-subtle);
+  cursor: pointer;
+}
+
+.customPickerRow:last-child {
+  border-bottom: none;
+}
+
+.customPickerRow:hover {
+  background: var(--lm-surface-subtle);
+}
+
+.customPickerRowSelected {
+  background: var(--lm-primary-bg);
+}
+
+.customPickerInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.customPickerName {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lm-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customPickerMeta {
+  font-size: 11px;
+  color: var(--lm-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Scope Preview Box & Overlap Alert */
+.scopePreviewBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface);
+}
+
+.scopePreviewTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scopePreviewHeadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lm-text);
+}
+
+.scopePreviewTypes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.scopePreviewChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.scopePreviewChipCount {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-text);
+}
+
+.overlapAlert {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-warning-border);
+  background: var(--lm-warning-bg);
+  color: var(--lm-warning-fg);
+}
+
+.overlapHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.overlapList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.overlapRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: var(--lm-surface);
+  border: 1px solid var(--lm-border-subtle);
+}
+
+.overlapRowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.overlapRowTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lm-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overlapRowMeta {
+  font-size: 11px;
+  color: var(--lm-text-tertiary);
+}
+
+/* Complete Session Modal */
+.completeModalBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.completeSessionHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.completeSessionTitle {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--lm-text);
+}
+
+.completeSessionSub {
+  font-size: 12px;
+  color: var(--lm-text-tertiary);
+}
+
+.completeStatGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .completeStatGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.completeStatCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-border-subtle);
+  background: var(--lm-surface-subtle);
+}
+
+.completeStatNum {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-text);
+}
+
+.completeStatLabel {
+  font-size: 11px;
+  color: var(--lm-text-tertiary);
+  white-space: nowrap;
+}
+
+/* Audit Log & Queue Session Pills */
+.auditLogRemarksCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  max-width: 200px;
+}
+
+.sessionRefPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-primary-border);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sessionRefPill:hover {
+  filter: brightness(0.96);
+}
+
+.sessionRefStaticPill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-border);
+  background: var(--lm-surface-subtle);
+  color: var(--lm-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.auditLogRemarkText {
+  color: var(--lm-text-secondary);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}

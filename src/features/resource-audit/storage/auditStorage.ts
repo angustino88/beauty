@@ -1,11 +1,17 @@
 import type {
+  AuditNamedRef,
+  AuditOwnerRef,
+  AuditUidRef,
   AuditableResourceType,
+  CatalogHierarchy,
+  CatalogLastAudit,
   CatalogResource,
   CatalogStats,
   PendingAuditRecord,
 } from '../types.ts';
 
 export interface CatalogDeltaWireItem {
+  id?: number;
   uid: string;
   resource_type?: { value?: string; label?: string } | string | null;
   sku?: string;
@@ -13,8 +19,30 @@ export interface CatalogDeltaWireItem {
   serial_number?: string;
   status?: string;
   condition?: string;
+  category?: { id: number; name: string } | null;
+  kind?: { id: number; name: string } | null;
+  department?: { id: number; name: string } | null;
+  group?: { id: number; name: string } | null;
+  owner?: {
+    id: number;
+    username: string;
+    display_name?: string | null;
+    avatar_url?: string | null;
+  } | null;
+  hierarchy?: {
+    building?: { id: number; name: string } | null;
+    room?: { id: number; uid: string; name: string } | null;
+    station?: { id: number; uid: string; name: string } | null;
+    bench?: { id: number; uid: string; name: string } | null;
+    parent_uid?: string | null;
+    location_path?: string;
+  } | null;
   location?: string;
   expires_at?: string | null;
+  last_audit?: {
+    audited_at?: string;
+    result?: { value?: string; label?: string } | string | null;
+  } | null;
   updated_at?: string;
   is_deleted?: boolean;
 }
@@ -34,8 +62,54 @@ export function normalizeCatalogResourceType(
   return VALID_TYPES.has(value) ? (value as AuditableResourceType) : 'equipment';
 }
 
-export function mapWireCatalogItem(item: CatalogDeltaWireItem): CatalogResource {
+function mapNamedRef(raw?: { id: number; name: string } | null): AuditNamedRef | null {
+  if (!raw || typeof raw.id !== 'number') return null;
+  return { id: raw.id, name: raw.name ?? '' };
+}
+
+function mapUidRef(raw?: { id: number; uid: string; name: string } | null): AuditUidRef | null {
+  if (!raw || typeof raw.id !== 'number' || !raw.uid) return null;
+  return { id: raw.id, uid: raw.uid, name: raw.name ?? '' };
+}
+
+function mapOwnerRef(raw?: CatalogDeltaWireItem['owner']): AuditOwnerRef | null {
+  if (!raw || typeof raw.id !== 'number') return null;
   return {
+    id: raw.id,
+    username: raw.username ?? '',
+    display_name: raw.display_name ?? null,
+    avatar_url: raw.avatar_url ?? null,
+  };
+}
+
+function mapHierarchy(raw?: CatalogDeltaWireItem['hierarchy'], fallbackLocation = ''): CatalogHierarchy | undefined {
+  if (!raw) return undefined;
+  return {
+    building: mapNamedRef(raw.building),
+    room: mapUidRef(raw.room),
+    station: mapUidRef(raw.station),
+    bench: mapUidRef(raw.bench),
+    parentUid: raw.parent_uid ?? null,
+    locationPath: raw.location_path ?? fallbackLocation,
+  };
+}
+
+function mapLastAudit(raw?: CatalogDeltaWireItem['last_audit']): CatalogLastAudit | null {
+  if (!raw || !raw.audited_at) return null;
+  const resultRaw = raw.result;
+  const resultVal = typeof resultRaw === 'string' ? resultRaw : resultRaw?.value ?? '';
+  const resultLabel = typeof resultRaw === 'string' ? resultRaw : resultRaw?.label ?? resultVal;
+  return {
+    auditedAt: raw.audited_at,
+    result: resultVal,
+    resultLabel,
+  };
+}
+
+export function mapWireCatalogItem(item: CatalogDeltaWireItem): CatalogResource {
+  const location = item.location ?? item.hierarchy?.location_path ?? '';
+  return {
+    id: item.id,
     uid: item.uid,
     resourceType: normalizeCatalogResourceType(item.resource_type),
     sku: item.sku ?? '',
@@ -43,8 +117,15 @@ export function mapWireCatalogItem(item: CatalogDeltaWireItem): CatalogResource 
     serialNumber: item.serial_number ?? '',
     status: item.status ?? '',
     condition: item.condition ?? '',
-    location: item.location ?? '',
+    category: mapNamedRef(item.category),
+    kind: mapNamedRef(item.kind),
+    department: mapNamedRef(item.department),
+    group: mapNamedRef(item.group),
+    owner: mapOwnerRef(item.owner),
+    hierarchy: mapHierarchy(item.hierarchy, location),
+    location,
     expiresAt: item.expires_at ?? null,
+    lastAudit: mapLastAudit(item.last_audit),
     updatedAt: item.updated_at ?? '',
   };
 }
@@ -90,16 +171,16 @@ export function computeCatalogStats(
   };
 }
 
-const DB_NAME = 'labmango-resource-audit-v1';
+const DB_NAME = 'labmango-resource-audit-v2';
 const DB_VERSION = 1;
 const STORE_CATALOG = 'catalog';
 const STORE_META = 'meta';
 const STORE_QUEUE = 'queue';
 const META_LAST_SYNC_KEY = 'lastSyncAt';
 
-const FALLBACK_CATALOG_KEY = 'lm:audit:catalog:v1';
-const FALLBACK_META_KEY = 'lm:audit:lastSyncAt:v1';
-const FALLBACK_QUEUE_KEY = 'lm:audit:queue:v1';
+const FALLBACK_CATALOG_KEY = 'lm:audit:catalog:v2';
+const FALLBACK_META_KEY = 'lm:audit:lastSyncAt:v2';
+const FALLBACK_QUEUE_KEY = 'lm:audit:queue:v2';
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
