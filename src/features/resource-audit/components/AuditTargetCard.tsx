@@ -13,7 +13,6 @@ import {
   Flag,
   FolderTree,
   HelpCircle,
-  Info,
   Lock,
   MapPin,
   Plus,
@@ -26,9 +25,11 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { toneForStatus } from '@/shared/status/statusTone';
 import { useGetResourceAuditsByUidQuery } from '../api';
 import { useAuditResourceDetails } from '../hooks/useAuditResourceDetails';
 import {
+  AUDIT_RESOURCE_TYPE_OPTIONS,
   AUDIT_RESULT_OPTIONS,
   PHYSICAL_SCAN_RESULT_OPTIONS,
   QUICK_REMARKS_BY_RESULT,
@@ -45,7 +46,6 @@ import {
 } from '../utils/parseScanPayload';
 import type { ResourceAlertIcon, ResourceAlertTone } from '../utils/resourceInfo';
 import {
-  AuditResourceBadge,
   AuditResourceIconTile,
   AuditResultBadge,
   AuditUserCell,
@@ -69,14 +69,10 @@ interface AuditTargetCardProps {
   isOnline: boolean;
   isSubmitting: boolean;
   duplicateEntry?: SessionAuditEntry;
-  /** Currently active ad-hoc scope location filter (if any). */
-  activeScopeLocation?: string;
   /** Non-null when the scanned item belongs to a different location than the active ad-hoc scope. */
   scopeMismatchLocation?: string | null;
   /** Non-null when an active AuditSession is open and this item is outside its expected scope. */
   sessionUnexpectedInfo?: SessionUnexpectedInfo | null;
-  /** True when the active session expects this resource (shows In Scope pill). */
-  inActiveSessionScope?: boolean;
   /** Non-null when scanning a Room/Station/Bench outside an active session (Scan-to-Start CTA). */
   scanToStartSetup?: ScanToStartSetupInfo | null;
   onStartSetupAudit?: (info: ScanToStartSetupInfo) => void;
@@ -120,10 +116,8 @@ export function AuditTargetCard({
   isOnline,
   isSubmitting,
   duplicateEntry,
-  activeScopeLocation,
   scopeMismatchLocation,
   sessionUnexpectedInfo,
-  inActiveSessionScope,
   scanToStartSetup,
   onStartSetupAudit,
   allowMissingVerdict = false,
@@ -141,8 +135,8 @@ export function AuditTargetCard({
   );
   const [remarks, setRemarks] = useState(initialRemarks);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [specsOpen, setSpecsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const lastPrintableKeyMsRef = useRef<number>(0);
   const copyTimerRef = useRef<number | null>(null);
@@ -243,8 +237,8 @@ export function AuditTargetCard({
         id: 'session-unexpected',
         tone: 'warning',
         icon: 'alert',
-        label: `Unexpected in "${sessionUnexpectedInfo.sessionTitle}" — system expects: ${sessionUnexpectedInfo.expectedLocationPath || 'Unassigned'}`,
-        detail: `This item is outside the session scope. Recording logs it as an unexpected scan.`,
+        label: `Not part of "${sessionUnexpectedInfo.sessionTitle}" — will be logged as Extra`,
+        detail: `System location: ${sessionUnexpectedInfo.expectedLocationPath || 'Unassigned'}. Recording logs it as an unexpected scan.`,
       });
     } else if (scopeMismatchLocation) {
       list.push({
@@ -310,15 +304,30 @@ export function AuditTargetCard({
     return base;
   }, [details.alerts, result, scopeMismatchLocation, sessionUnexpectedInfo]);
 
-  const showLocationRow =
-    details.locationSegments.length > 0 || target.resourceType !== 'license';
-  const showCustodyRow = Boolean(details.owner || details.department);
-  const showContextSection = showLocationRow || showCustodyRow;
-  const showInfoPanel = showContextSection || details.highlights.length > 0;
+  const isOutOfScope = Boolean(sessionUnexpectedInfo || scopeMismatchLocation);
+  const isHealthyStatus = details.headerStatus
+    ? toneForStatus(details.headerStatus.rawStatus) === 'success'
+    : true;
+  const typeLabel =
+    AUDIT_RESOURCE_TYPE_OPTIONS.find((o) => o.value === target.resourceType)?.label ?? '';
+  const metaParts = [
+    details.subtitle || typeLabel,
+    details.serialNumber && details.serialNumber !== target.sku ? `S/N ${details.serialNumber}` : '',
+  ].filter(Boolean);
 
-  const extraCount =
-    details.extraSpecs.length + (details.notes ? 1 : 0) + (target.uid ? 1 : 0);
-  const hasExtraInfo = extraCount > 0;
+  // Attention: show the single most important signal; the rest stay one click away.
+  const primaryAlert = unifiedAlerts[0];
+  const extraAlerts = unifiedAlerts.slice(1);
+  const attentionTone =
+    primaryAlert?.tone === 'danger' ? 'danger' : primaryAlert?.tone === 'warning' ? 'warning' : 'info';
+
+  const detailFacts = [
+    ...details.highlights.filter((h) => h.key !== 'serial').map((h) => ({ label: h.label, value: h.value, mono: h.mono })),
+    ...details.extraSpecs.map((x) => ({ label: x.label, value: x.value, mono: x.mono })),
+  ];
+  const hasHistory = isOnline && recentAudits.length > 0;
+  const hasDetails =
+    Boolean(details.owner || details.department || details.notes || target.uid) || detailFacts.length > 0 || hasHistory;
 
   const lastAuditResultVal = latestAudit?.result?.value;
   const lastAuditToneClass =
@@ -330,83 +339,66 @@ export function AuditTargetCard({
           ? styles.metricWarn
           : '';
 
-  const showScopePill = Boolean(
-    sessionUnexpectedInfo || inActiveSessionScope || activeScopeLocation,
-  );
-  const isOutOfScope = Boolean(sessionUnexpectedInfo || scopeMismatchLocation);
-
   return (
-    <div className={styles.targetSection} data-testid="audit-target-card">
-      {/* Scan-to-Start Banner when scanning a Room / Station / Bench outside a session */}
+    <div className={`${styles.targetSection} ${styles.calmCard}`} data-testid="audit-target-card">
       {scanToStartSetup && onStartSetupAudit && (
         <div className={styles.scanToStartBanner} data-testid="scan-to-start-banner">
           <div className={styles.scanToStartMain}>
             <FolderTree size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               Audit <strong>{scanToStartSetup.containerName}</strong> setup
-              {scanToStartSetup.itemCount > 1
-                ? ` (${scanToStartSetup.itemCount} items incl. nested & licenses)`
-                : ''}
+              {scanToStartSetup.itemCount > 1 ? ` (${scanToStartSetup.itemCount} items)` : ''}
             </span>
           </div>
-          <Button
-            size="small"
-            type="primary"
-            onClick={() => onStartSetupAudit(scanToStartSetup)}
-          >
+          <Button size="small" type="primary" onClick={() => onStartSetupAudit(scanToStartSetup)}>
             Start Setup Audit
           </Button>
         </div>
       )}
 
-      {/* 1. Smart Identity Header */}
-      <div className={styles.targetIdentityRow}>
-        <div className={styles.targetIdentityMain}>
-          {details.imageUrl ? (
-            <div className={styles.targetThumbnailWrap}>
-              <Image
-                src={details.imageUrl}
-                alt={target.name || target.sku}
-                width={46}
-                height={46}
+      {/* 1. Identity: what am I holding? */}
+      <div className={styles.calmHeader}>
+        {details.imageUrl ? (
+          <div className={styles.targetThumbnailWrap}>
+            <Image src={details.imageUrl} alt={target.name || target.sku} width={44} height={44} />
+          </div>
+        ) : (
+          <AuditResourceIconTile type={target.resourceType} size={18} />
+        )}
+
+        <div className={styles.calmTitleBlock}>
+          <div className={styles.calmTitleLine}>
+            <h3 className={styles.calmName} title={target.name || target.sku}>
+              {target.name || target.sku}
+            </h3>
+            {details.headerStatus && !isHealthyStatus && (
+              <StatusBadge
+                fit
+                status={details.headerStatus.rawStatus}
+                label={details.headerStatus.label}
+                className={styles.compactStatusBadge}
               />
-            </div>
-          ) : (
-            <AuditResourceIconTile type={target.resourceType} size={19} />
-          )}
-
-          <div className={styles.targetTitleBlock}>
-            <div className={styles.targetBadges}>
-              <AuditResourceBadge type={target.resourceType} compact />
-              {target.sku && (
-                <Tooltip title={copiedKey === 'sku' ? 'Copied' : 'Copy SKU'}>
-                  <button
-                    type="button"
-                    className={styles.copyChip}
-                    onClick={() => void copyValue('sku', target.sku || target.uid || '')}
-                  >
-                    <span>{target.sku}</span>
-                    {copiedKey === 'sku' ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
-                  </button>
-                </Tooltip>
-              )}
-              {details.headerStatus && (
-                <StatusBadge
-                  fit
-                  status={details.headerStatus.rawStatus}
-                  label={details.headerStatus.label}
-                  className={styles.compactStatusBadge}
-                />
-              )}
-              {isLoadingDetails && <Spin size="small" />}
-            </div>
-
-            <h3 className={styles.targetName}>{target.name || target.sku}</h3>
-            {details.subtitle && (
-              <span className={styles.targetSubtitle} title={details.subtitle}>
-                {details.subtitle}
-              </span>
             )}
+            {isLoadingDetails && <Spin size="small" />}
+          </div>
+          <div className={styles.calmMeta}>
+            {target.sku && (
+              <Tooltip title={copiedKey === 'sku' ? 'Copied' : 'Copy SKU'}>
+                <button
+                  type="button"
+                  className={styles.calmSku}
+                  onClick={() => void copyValue('sku', target.sku || target.uid || '')}
+                >
+                  {target.sku}
+                  {copiedKey === 'sku' && <Check size={11} aria-hidden="true" />}
+                </button>
+              </Tooltip>
+            )}
+            {metaParts.map((part) => (
+              <span key={part} className={styles.calmMetaPart} title={part}>
+                {part}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -421,178 +413,76 @@ export function AuditTargetCard({
         </Tooltip>
       </div>
 
-      {/* 2. Exception-First Smart Attention Strip */}
-      {unifiedAlerts.length > 0 && (
-        <div className={styles.smartAlertList} role="status" data-testid="audit-smart-alerts">
-          {unifiedAlerts.map((alert) => {
-            const toneClass =
-              alert.tone === 'danger'
-                ? styles.smartAlertDanger
-                : alert.tone === 'warning'
-                  ? styles.smartAlertWarning
-                  : alert.tone === 'reserved'
-                    ? styles.smartAlertReserved
-                    : styles.smartAlertInfo;
-            return (
-              <div
-                key={alert.id}
-                className={`${styles.smartAlertRow} ${toneClass}`}
-                title={alert.detail || alert.label}
+      {/* 2. Where should it be? One line; flag only when it is somewhere else. */}
+      {(details.locationSegments.length > 0 || target.resourceType !== 'license') && (
+        <div className={styles.calmLocation} data-testid="audit-resource-info">
+          <MapPin size={13} aria-hidden="true" className={styles.smartContextIcon} />
+          {details.locationSegments.length > 0 ? (
+            <span className={styles.calmLocationText} title={details.location}>
+              {details.locationSegments.slice(0, -1).map((seg, idx) => (
+                <Fragment key={`${seg}-${idx}`}>
+                  <span className={styles.breadcrumbNode}>{seg}</span>
+                  <ChevronRight size={11} aria-hidden="true" className={styles.breadcrumbSep} />
+                </Fragment>
+              ))}
+              <span className={styles.breadcrumbLeaf}>
+                {details.locationSegments[details.locationSegments.length - 1]}
+              </span>
+            </span>
+          ) : (
+            <span className={styles.smartMuted}>Unassigned location</span>
+          )}
+          {isOutOfScope && (
+            <span className={styles.scopePillWarn}>
+              {sessionUnexpectedInfo ? 'Unexpected' : 'Out of scope'}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* 3. Needs attention: one line, the rest on demand. */}
+      {primaryAlert && (
+        <div
+          className={`${styles.calmAttention} ${
+            attentionTone === 'danger'
+              ? styles.calmAttentionDanger
+              : attentionTone === 'warning'
+                ? styles.calmAttentionWarning
+                : styles.calmAttentionInfo
+          }`}
+          role="status"
+          data-testid="audit-smart-alerts"
+        >
+          <div className={styles.calmAttentionMain}>
+            {renderAlertIcon(primaryAlert.icon)}
+            <span className={styles.calmAttentionText} title={primaryAlert.detail || primaryAlert.label}>
+              {primaryAlert.label}
+            </span>
+            {extraAlerts.length > 0 && (
+              <button
+                type="button"
+                className={styles.calmAttentionMore}
+                aria-expanded={alertsOpen}
+                onClick={() => setAlertsOpen((v) => !v)}
               >
-                {renderAlertIcon(alert.icon)}
-                <span className={styles.smartAlertText}>{alert.label}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 3. Smart Adaptive Info Panel */}
-      {showInfoPanel && (
-        <div className={styles.smartInfoPanel} data-testid="audit-resource-info">
-          {showContextSection && (
-            <div className={styles.smartContextRows}>
-              {showLocationRow && (
-                <div className={styles.smartContextRow}>
-                  <span className={styles.smartContextMain}>
-                    <MapPin size={13} aria-hidden="true" className={styles.smartContextIcon} />
-                    {details.locationSegments.length > 0 ? (
-                      <span className={styles.locationBreadcrumb} title={details.location}>
-                        {details.locationSegments.map((seg, idx) => (
-                          <Fragment key={`${seg}-${idx}`}>
-                            {idx > 0 && (
-                              <ChevronRight
-                                size={12}
-                                aria-hidden="true"
-                                className={styles.breadcrumbSep}
-                              />
-                            )}
-                            <span
-                              className={
-                                idx === details.locationSegments.length - 1
-                                  ? styles.breadcrumbLeaf
-                                  : styles.breadcrumbNode
-                              }
-                            >
-                              {seg}
-                            </span>
-                          </Fragment>
-                        ))}
-                      </span>
-                    ) : (
-                      <span className={styles.smartMuted}>Unassigned location</span>
-                    )}
-                  </span>
-
-                  {showScopePill && (
-                    <span
-                      className={
-                        isOutOfScope ? styles.scopePillWarn : styles.scopePillMatch
-                      }
-                    >
-                      {sessionUnexpectedInfo
-                        ? 'Unexpected'
-                        : scopeMismatchLocation
-                          ? 'Out of scope'
-                          : 'In scope'}
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {showCustodyRow && (
-                <div className={styles.smartContextRow}>
-                  <span className={styles.smartCustodyGroup}>
-                    {details.owner && (
-                      <AuditUserCell user={details.owner} size={20} />
-                    )}
-                    {details.owner && details.department && (
-                      <span className={styles.contextDot} aria-hidden="true">·</span>
-                    )}
-                    {details.department && (
-                      <span className={styles.smartDepartment} title={details.department}>
-                        <Building2 size={12} aria-hidden="true" className={styles.smartContextIcon} />
-                        <span>{details.department}</span>
-                      </span>
-                    )}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {details.highlights.length > 0 && (
-            <div
-              className={`${styles.smartSpecsStrip} ${
-                details.highlights.length === 1
-                  ? styles.smartSpecsCols1
-                  : details.highlights.length === 2
-                    ? styles.smartSpecsCols2
-                    : details.highlights.length === 3
-                      ? styles.smartSpecsCols3
-                      : styles.smartSpecsCols4
-              }`}
-              data-testid="audit-smart-highlights"
-            >
-              {details.highlights.map((item) => {
-                const toneClass =
-                  item.tone === 'danger'
-                    ? styles.smartSpecDanger
-                    : item.tone === 'warning'
-                      ? styles.smartSpecWarning
-                      : item.tone === 'success'
-                        ? styles.smartSpecSuccess
-                        : item.tone === 'info'
-                          ? styles.smartSpecInfo
-                          : '';
-                const isCopied = copiedKey === item.key;
-                const meterToneClass =
-                  item.meterPercent != null && item.meterPercent >= 95
-                    ? styles.smartMeterDanger
-                    : item.meterPercent != null && item.meterPercent >= 75
-                      ? styles.smartMeterWarning
-                      : styles.smartMeterNormal;
-
-                return (
-                  <div key={item.key} className={styles.smartSpecCell} title={item.detail || item.value}>
-                    <span className={styles.factLabel}>{item.label}</span>
-                    {item.copyable ? (
-                      <Tooltip title={isCopied ? 'Copied' : `Copy ${item.label}`}>
-                        <button
-                          type="button"
-                          className={`${styles.smartSpecCopyBtn} ${item.mono ? styles.mono : ''} ${toneClass}`}
-                          onClick={() => void copyValue(item.key, item.value)}
-                        >
-                          <span className={styles.factValueText}>{item.value}</span>
-                          {isCopied ? (
-                            <Check size={11} aria-hidden="true" className={styles.smartCopyDone} />
-                          ) : (
-                            <Copy size={11} aria-hidden="true" className={styles.smartCopyIcon} />
-                          )}
-                        </button>
-                      </Tooltip>
-                    ) : (
-                      <span className={`${styles.smartSpecValue} ${item.mono ? styles.mono : ''} ${toneClass}`}>
-                        <span className={styles.factValueText}>{item.value}</span>
-                      </span>
-                    )}
-                    {item.meterPercent != null && (
-                      <div className={styles.smartMeterTrack} aria-hidden="true">
-                        <span
-                          className={`${styles.smartMeterFill} ${meterToneClass}`}
-                          style={{ width: `${item.meterPercent}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                {alertsOpen ? 'Less' : `+${extraAlerts.length} more`}
+              </button>
+            )}
+          </div>
+          {alertsOpen && extraAlerts.length > 0 && (
+            <ul className={styles.calmAttentionList}>
+              {extraAlerts.map((alert) => (
+                <li key={alert.id} title={alert.detail || alert.label}>
+                  {renderAlertIcon(alert.icon)}
+                  <span>{alert.label}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}
 
-      {/* 4. Verdict Picker + Context-Aware Quick Remarks + Submit Row */}
+      {/* 4. The decision. */}
       {isReadOnly ? (
         <div className={`${styles.smartAlertRow} ${styles.smartAlertInfo}`}>
           <Lock size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -601,9 +491,7 @@ export function AuditTargetCard({
       ) : (
         <div className={styles.verdictBlock}>
           <div
-            className={`${styles.resultPicker} ${
-              verdictOptions.length === 4 ? styles.resultPicker4 : ''
-            }`}
+            className={`${styles.resultPicker} ${verdictOptions.length === 4 ? styles.resultPicker4 : ''}`}
             role="radiogroup"
             aria-label="Audit verdict"
           >
@@ -618,23 +506,22 @@ export function AuditTargetCard({
                       ? styles.resultButtonNotAssessedActive
                       : '';
               return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  className={`${styles.resultButton} ${activeClass}`}
-                  onClick={() => setResult(option.value)}
-                >
-                  {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
-                  {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
-                  {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
-                  {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
-                  <span>{option.label}</span>
-                  <span className={styles.resultKbd} aria-hidden="true">
-                    {option.shortcut}
-                  </span>
-                </button>
+                <Tooltip key={option.value} title={`Shortcut: ${option.shortcut}`} mouseEnterDelay={0.6}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-keyshortcuts={option.shortcut}
+                    className={`${styles.resultButton} ${activeClass}`}
+                    onClick={() => setResult(option.value)}
+                  >
+                    {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
+                    {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
+                    {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
+                    {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
+                    <span>{option.label}</span>
+                  </button>
+                </Tooltip>
               );
             })}
           </div>
@@ -666,14 +553,13 @@ export function AuditTargetCard({
               onPressEnter={() => {
                 if (!isSubmitting) void onRecord(result, remarks);
               }}
-              placeholder="Optional note…"
+              placeholder="Add a note (optional)"
               maxLength={255}
               allowClear
               size="large"
               style={{ fontSize: 13 }}
               aria-label="Audit remarks"
             />
-
             <Tooltip title="Ctrl + Enter">
               <Button
                 type="primary"
@@ -689,90 +575,79 @@ export function AuditTargetCard({
         </div>
       )}
 
-      {/* 5. Progressive Disclosure: Prior Audits & Zero-Duplicate Overflow Specs */}
-      {(hasExtraInfo || (isOnline && (uidHistory.isFetching || recentAudits.length > 0))) && (
-        <div className={styles.disclosureBar}>
-          <div className={styles.disclosureActions}>
-            {isOnline && (uidHistory.isFetching || recentAudits.length > 0) ? (
-              <button
-                type="button"
-                className={styles.disclosureBtn}
-                aria-expanded={historyOpen}
-                onClick={() => setHistoryOpen((prev) => !prev)}
-              >
-                {uidHistory.isFetching ? (
-                  <Spin size="small" />
-                ) : latestAudit ? (
-                  <>
-                    <span>
-                      Last audit:{' '}
-                      <strong className={lastAuditToneClass}>
-                        {formatAuditResultLabel(latestAudit.result?.value, latestAudit.result?.label)}
-                      </strong>
-                      {' · '}
-                      {dayjs(latestAudit.audited_at).format('MMM D, YYYY')}
-                    </span>
-                    {historyOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
-                  </>
-                ) : null}
-              </button>
-            ) : (
-              <span />
-            )}
+      {/* 5. Everything else, collapsed. */}
+      {hasDetails && (
+        <div className={styles.calmFooter}>
+          <button
+            type="button"
+            className={styles.disclosureBtn}
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((v) => !v)}
+          >
+            {detailsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+            <span>Details & history</span>
+          </button>
+          {latestAudit && !detailsOpen && (
+            <span className={styles.calmLastAudit}>
+              Last audit{' '}
+              <strong className={lastAuditToneClass}>
+                {formatAuditResultLabel(latestAudit.result?.value, latestAudit.result?.label)}
+              </strong>{' '}
+              · {dayjs(latestAudit.audited_at).format('MMM D')}
+            </span>
+          )}
+          {uidHistory.isFetching && <Spin size="small" />}
+        </div>
+      )}
 
-            {hasExtraInfo && (
-              <button
-                type="button"
-                className={styles.disclosureBtn}
-                aria-expanded={specsOpen}
-                onClick={() => setSpecsOpen((prev) => !prev)}
-              >
-                <Info size={13} aria-hidden="true" />
-                <span>More specs ({extraCount})</span>
-                {specsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
-              </button>
-            )}
-          </div>
-
-          {specsOpen && hasExtraInfo && (
-            <div className={styles.extraSpecsBox}>
-              <div className={styles.extraSpecsGrid}>
-                {details.extraSpecs.map((spec) => (
-                  <div key={spec.label} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <span className={styles.factLabel}>{spec.label}</span>
-                    <span
-                      className={spec.mono ? styles.mono : undefined}
-                      style={{ fontSize: 12, color: 'var(--lm-text)' }}
-                    >
-                      {spec.value}
-                    </span>
-                  </div>
-                ))}
-                {target.uid && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <span className={styles.factLabel}>UID</span>
-                    <span className={styles.mono} style={{ fontSize: 11.5, color: 'var(--lm-text-secondary)' }}>
-                      {target.uid}
-                    </span>
-                  </div>
-                )}
-              </div>
-              {details.notes && (
-                <div className={styles.extraNotes}>{details.notes}</div>
+      {detailsOpen && hasDetails && (
+        <div className={styles.calmDetails} data-testid="audit-smart-highlights">
+          {(details.owner || details.department) && (
+            <div className={styles.calmDetailsCustody}>
+              {details.owner && <AuditUserCell user={details.owner} size={20} />}
+              {details.department && (
+                <span className={styles.smartDepartment} title={details.department}>
+                  <Building2 size={12} aria-hidden="true" className={styles.smartContextIcon} />
+                  <span>{details.department}</span>
+                </span>
               )}
             </div>
           )}
 
-          {historyOpen && recentAudits.length > 0 && (
+          {(detailFacts.length > 0 || target.uid) && (
+            <dl className={styles.calmFacts}>
+              {detailFacts.map((fact) => (
+                <div key={`${fact.label}-${fact.value}`}>
+                  <dt>{fact.label}</dt>
+                  <dd className={fact.mono ? styles.mono : undefined} title={fact.value}>{fact.value}</dd>
+                </div>
+              ))}
+              {target.uid && (
+                <div>
+                  <dt>UID</dt>
+                  <dd className={styles.mono} title={target.uid}>
+                    <button
+                      type="button"
+                      className={styles.calmSku}
+                      onClick={() => void copyValue('uid', target.uid ?? '')}
+                    >
+                      {target.uid.slice(0, 8)}…
+                      {copiedKey === 'uid' ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+                    </button>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+
+          {details.notes && <div className={styles.extraNotes}>{details.notes}</div>}
+
+          {hasHistory && (
             <div className={styles.historyList}>
               {recentAudits.map((entry) => (
                 <div key={entry.id} className={styles.historyRow}>
                   <div className={styles.historyRowMain}>
-                    <AuditResultBadge
-                      result={entry.result?.value}
-                      label={entry.result?.label}
-                      compact
-                    />
+                    <AuditResultBadge result={entry.result?.value} label={entry.result?.label} compact />
                     <AuditUserCell user={entry.auditor} size={20} emptyLabel="Auditor" />
                     {entry.remarks && (
                       <span className={styles.historyRemark} title={entry.remarks}>
@@ -780,9 +655,7 @@ export function AuditTargetCard({
                       </span>
                     )}
                   </div>
-                  <span className={styles.historyDate}>
-                    {dayjs(entry.audited_at).format('MMM D, YYYY HH:mm')}
-                  </span>
+                  <span className={styles.historyDate}>{dayjs(entry.audited_at).format('MMM D, YYYY HH:mm')}</span>
                 </div>
               ))}
             </div>

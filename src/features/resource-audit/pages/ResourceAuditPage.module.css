@@ -2822,3 +2822,230 @@
     opacity: 1;
   }
 }
+
+/* ---------- Calm item card: identity → location → one attention line → verdict → details ---------- */
+.calmCard {
+  gap: 12px;
+}
+
+.calmHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.calmTitleBlock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.calmTitleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.calmName {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--lm-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calmMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--lm-text-tertiary);
+}
+
+.calmMetaPart {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.calmMetaPart::before {
+  content: '·';
+  margin-right: 6px;
+  color: var(--lm-text-quaternary, var(--lm-text-tertiary));
+}
+
+.calmSku {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-family: var(--lm-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  color: var(--lm-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.calmSku:hover {
+  color: var(--lm-primary-fg, var(--lm-primary));
+}
+
+.calmLocation {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.calmLocationText {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.calmAttention {
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  border-left: 3px solid transparent;
+}
+
+.calmAttentionWarning {
+  background: var(--lm-warning-bg);
+  border-left-color: var(--lm-warning-solid);
+  color: var(--lm-warning-fg);
+}
+
+.calmAttentionDanger {
+  background: var(--lm-danger-bg);
+  border-left-color: var(--lm-danger-solid);
+  color: var(--lm-danger-fg, var(--lm-danger-solid));
+}
+
+.calmAttentionInfo {
+  background: var(--lm-info-bg, var(--lm-surface-muted));
+  border-left-color: var(--lm-info-solid, var(--lm-primary));
+  color: var(--lm-text-secondary);
+}
+
+.calmAttentionMain {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.calmAttentionText {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calmAttentionMore {
+  flex-shrink: 0;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.calmAttentionList {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calmAttentionList li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.calmFooter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lm-border-subtle, var(--lm-border));
+}
+
+.calmLastAudit {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--lm-text-tertiary);
+  white-space: nowrap;
+}
+
+.calmDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--lm-surface-muted);
+}
+
+.calmDetailsCustody {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12.5px;
+}
+
+.calmFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.calmFacts > div {
+  min-width: 0;
+}
+
+.calmFacts dt {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lm-text-tertiary);
+}
+
+.calmFacts dd {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+  color: var(--lm-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

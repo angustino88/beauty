@@ -953,12 +953,6 @@ export default function ResourceAuditPage() {
     };
   }, [activeSession, activeSessionTargetItem, activeTarget]);
 
-  const inActiveSessionScope = Boolean(
-    activeSession
-      && activeTarget
-      && activeSessionTargetItem?.membership?.value === 'expected',
-  );
-
   // Scan-to-Start banner when scanning a Room / Station / Bench outside an active session
   const scanToStartSetup: ScanToStartSetupInfo | null = useMemo(() => {
     if (activeSession || !activeTarget) return null;
@@ -1705,10 +1699,8 @@ export default function ResourceAuditPage() {
                           isOnline={isOnline}
                           isSubmitting={isRecording}
                           duplicateEntry={activeDuplicateEntry}
-                          activeScopeLocation={!activeSession ? scopeLocation : undefined}
                           scopeMismatchLocation={scopeMismatchLocation}
                           sessionUnexpectedInfo={sessionUnexpectedInfo}
-                          inActiveSessionScope={inActiveSessionScope}
                           scanToStartSetup={scanToStartSetup}
                           onStartSetupAudit={(info) =>
                             openStartModal({
