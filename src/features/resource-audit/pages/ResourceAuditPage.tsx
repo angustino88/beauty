@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Dropdown,
@@ -217,6 +217,18 @@ function downloadCsvFile(csv: string, filename: string) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Returns a callback with a stable identity that always invokes the latest `fn`.
+ * Lets memoized children (checklist rows, item card) skip re-rendering on every keystroke/scan.
+ */
+function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn);
+  useLayoutEffect(() => {
+    ref.current = fn;
+  });
+  return useCallback((...args: A) => ref.current(...args), []);
 }
 
 export default function ResourceAuditPage() {
@@ -490,10 +502,13 @@ export default function ResourceAuditPage() {
     return map;
   }, [resolvedSessionEntries]);
 
+  // Searching the whole catalog per keystroke is the costliest part of typing; let React keep the
+  // input responsive and compute suggestions at lower priority.
+  const deferredScanInput = useDeferredValue(scanInput);
   const typeaheadMatches = useMemo(() => {
     if (!scanInputFocused) return [];
-    return searchCatalogTypeahead(catalog, scanInput, 6);
-  }, [catalog, scanInput, scanInputFocused]);
+    return searchCatalogTypeahead(catalog, deferredScanInput, 6);
+  }, [catalog, deferredScanInput, scanInputFocused]);
 
   const openStartModal = useCallback((preset: StartSessionPreset | null = null) => {
     setStartModalPreset(preset);
@@ -1102,6 +1117,31 @@ export default function ResourceAuditPage() {
         && activeTarget?.source === 'session'),
   );
 
+  const handleChecklistSelect = useStableCallback(
+    (item: AuditSessionItemRead, opts?: { initialResult?: AuditResult; initialRemarks?: string }) => {
+      const cat = catalogByUid.get(item.resource_uid.toLowerCase());
+      openTargetForInspection(sessionItemToTarget(item, cat), {
+        initialResult: opts?.initialResult,
+        initialRemarks: opts?.initialRemarks,
+        allowMissing: item.membership?.value === 'expected',
+      });
+    },
+  );
+  const handleRecordActiveTarget = useStableCallback(async (res: AuditResult, rem: string) => {
+    if (activeTarget) await executeRecord(activeTarget, res, rem);
+  });
+  const handleClearActiveTarget = useStableCallback(() => {
+    setActiveTarget(null);
+    focusScanInput();
+  });
+  const handleStartSetupAudit = useStableCallback((info: ScanToStartSetupInfo) =>
+    openStartModal({
+      scopeKind: 'container',
+      containerKind: info.containerKind,
+      containerId: info.containerId,
+    }),
+  );
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -1702,22 +1742,13 @@ export default function ResourceAuditPage() {
                           scopeMismatchLocation={scopeMismatchLocation}
                           sessionUnexpectedInfo={sessionUnexpectedInfo}
                           scanToStartSetup={scanToStartSetup}
-                          onStartSetupAudit={(info) =>
-                            openStartModal({
-                              scopeKind: 'container',
-                              containerKind: info.containerKind,
-                              containerId: info.containerId,
-                            })
-                          }
+                          onStartSetupAudit={handleStartSetupAudit}
                           allowMissingVerdict={allowMissingForActiveTarget}
                           isReadOnly={isActiveSessionClosed}
                           initialResult={activeInitialResult}
                           initialRemarks={activeInitialRemarks}
-                          onRecord={(res, rem) => executeRecord(activeTarget, res, rem)}
-                          onClearTarget={() => {
-                            setActiveTarget(null);
-                            focusScanInput();
-                          }}
+                          onRecord={handleRecordActiveTarget}
+                          onClearTarget={handleClearActiveTarget}
                         />
                       ) : candidates.length === 0 && rapidPassMode && lastRapidEntry ? (
                         <div className={styles.rapidLastCard} data-testid="rapid-pass-hud">
@@ -1844,14 +1875,7 @@ export default function ResourceAuditPage() {
                       items={activeSessionItems}
                       isLoading={activeItemsQuery.isLoading}
                       activeTargetUid={activeTarget?.uid ?? null}
-                      onSelectItem={(item, opts) => {
-                        const cat = catalogByUid.get(item.resource_uid.toLowerCase());
-                        openTargetForInspection(sessionItemToTarget(item, cat), {
-                          initialResult: opts?.initialResult,
-                          initialRemarks: opts?.initialRemarks,
-                          allowMissing: item.membership?.value === 'expected',
-                        });
-                      }}
+                      onSelectItem={handleChecklistSelect}
                     />
                   ) : (
                     <aside className={styles.checklistRail} aria-label="Inventory checklist">

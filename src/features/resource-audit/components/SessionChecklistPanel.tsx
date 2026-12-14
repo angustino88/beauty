@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Button, Input, Segmented, Spin, Tooltip } from 'antd';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Input, Segmented, Spin, Tooltip } from 'antd';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -50,7 +50,7 @@ function itemStatusToResult(status?: string | null): AuditResult {
   }
 }
 
-export function SessionChecklistPanel({
+function SessionChecklistPanelImpl({
   session,
   items,
   isLoading,
@@ -141,118 +141,38 @@ export function SessionChecklistPanel({
     return source.filter(matchesSearch);
   }, [issueItems, matchesSearch, pendingItems, scannedItems, tab, unexpectedItems]);
 
-  const toggleBranch = (uid: string) => {
+  const toggleBranch = useCallback((uid: string) => {
     setCollapsedUids((prev) => {
       const next = new Set(prev);
       if (next.has(uid)) next.delete(uid);
       else next.add(uid);
       return next;
     });
-  };
+  }, []);
 
-  const renderTreeNodes = (
-    nodes: readonly AuditTreeNode<AuditSessionItemRead>[],
-    depth = 0,
-  ) =>
-    nodes.map((node) => {
-      const { item } = node;
-      const uidKey = item.resource_uid.toLowerCase();
-      const isSelected = normalizedActiveUid === uidKey;
-      const hasChildren = node.children.length > 0;
-      const isCollapsed = collapsedUids.has(uidKey);
-      const isPending = item.status?.value === 'pending';
+  // Large sessions (thousands of items) would mount thousands of rows at once; render in batches.
+  const [renderLimit, setRenderLimit] = useState(ROW_BATCH);
+  const [renderLimitKey, setRenderLimitKey] = useState('');
+  const limitKey = `${session.id}|${tab}|${layoutMode}|${searchNeedle}`;
+  if (limitKey !== renderLimitKey) {
+    setRenderLimitKey(limitKey);
+    setRenderLimit(ROW_BATCH);
+  }
 
-      return (
-        <div key={item.id} className={styles.treeNodeWrap}>
-          <div
-            className={`${styles.treeRow} ${isSelected ? styles.checklistRowSelected : ''}`}
-            style={{ paddingLeft: 10 + depth * 15 }}
-          >
-            {hasChildren ? (
-              <button
-                type="button"
-                className={styles.treeToggleBtn}
-                aria-expanded={!isCollapsed}
-                aria-label={isCollapsed ? `Expand ${item.expected_name}` : `Collapse ${item.expected_name}`}
-                onClick={() => toggleBranch(uidKey)}
-              >
-                {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-              </button>
-            ) : (
-              <span className={styles.treeLeafSpacer} aria-hidden="true" />
-            )}
-
-            <button
-              type="button"
-              className={styles.checklistRowMain}
-              onClick={() =>
-                onSelectItem(item, {
-                  initialResult: isPending ? 'PASS' : itemStatusToResult(item.status?.value),
-                  initialRemarks: item.remarks ?? '',
-                })
-              }
-            >
-              <span className={styles.treeRowTitleLine}>
-                <AuditResourceBadge type={item.resource_type?.value} compact />
-                <span className={styles.checklistRowTitle}>
-                  {item.expected_name || item.expected_sku || item.resource_uid.slice(0, 8)}
-                </span>
-              </span>
-              <span className={styles.checklistRowSub}>
-                <span className={styles.mono}>
-                  {item.expected_sku || item.resource_uid.slice(0, 8)}
-                </span>
-                {item.remarks ? ` · ${item.remarks}` : ''}
-              </span>
-            </button>
-
-            <div className={styles.checklistRowRight}>
-              {hasChildren && (
-                <Tooltip title={`${node.auditedCount} of ${node.expectedCount} items in this branch audited`}>
-                  <span
-                    className={`${styles.branchProgressPill} ${
-                      node.pendingCount === 0 ? styles.branchProgressDone : ''
-                    }`}
-                  >
-                    {node.auditedCount}/{node.expectedCount}
-                  </span>
-                </Tooltip>
-              )}
-
-              {!isPending ? (
-                <AuditResultBadge
-                  result={item.status?.value?.toUpperCase()}
-                  label={item.status?.label}
-                  compact
-                />
-              ) : isOpenSession ? (
-                <span className={styles.flagSlot}>
-                  <Tooltip title="Flag as Missing">
-                    <Button
-                      size="small"
-                      type="text"
-                      danger
-                      icon={<Flag size={13} />}
-                      aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
-                      onClick={() =>
-                        onSelectItem(item, {
-                          initialResult: 'MISSING',
-                          initialRemarks: 'Not found at expected location',
-                        })
-                      }
-                    />
-                  </Tooltip>
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          {hasChildren && !isCollapsed && (
-            <div className={styles.treeChildren}>{renderTreeNodes(node.children, depth + 1)}</div>
-          )}
-        </div>
-      );
-    });
+  // Flatten the visible (expanded) part of the tree so it can be rendered in batches.
+  const visibleTreeRows = useMemo(() => {
+    const out: { node: AuditTreeNode<AuditSessionItemRead>; depth: number }[] = [];
+    const walk = (nodes: readonly AuditTreeNode<AuditSessionItemRead>[], depth: number) => {
+      for (const node of nodes) {
+        out.push({ node, depth });
+        if (node.children.length > 0 && !collapsedUids.has(node.item.resource_uid.toLowerCase())) {
+          walk(node.children, depth + 1);
+        }
+      }
+    };
+    walk(filteredTree, 0);
+    return out;
+  }, [collapsedUids, filteredTree]);
 
   const showTree = layoutMode === 'tree' && tab !== 'unexpected';
 
@@ -335,7 +255,29 @@ export function SessionChecklistPanel({
           </div>
         ) : (
           <div className={styles.checklistList} data-testid="session-checklist-tree">
-            {renderTreeNodes(filteredTree)}
+            {visibleTreeRows.slice(0, renderLimit).map(({ node, depth }) => {
+              const uidKey = node.item.resource_uid.toLowerCase();
+              return (
+                <ChecklistTreeRow
+                  key={node.item.id}
+                  item={node.item}
+                  depth={depth}
+                  hasChildren={node.children.length > 0}
+                  isCollapsed={collapsedUids.has(uidKey)}
+                  isSelected={normalizedActiveUid === uidKey}
+                  isOpenSession={isOpenSession}
+                  auditedCount={node.auditedCount}
+                  expectedCount={node.expectedCount}
+                  pendingCount={node.pendingCount}
+                  onToggle={toggleBranch}
+                  onSelectItem={onSelectItem}
+                />
+              );
+            })}
+            <ShowMoreRow
+              remaining={visibleTreeRows.length - renderLimit}
+              onMore={() => setRenderLimit((n) => n + ROW_BATCH)}
+            />
           </div>
         )
       ) : flatRows.length === 0 ? (
@@ -350,85 +292,227 @@ export function SessionChecklistPanel({
         </div>
       ) : (
         <div className={styles.checklistList} data-testid="session-checklist-list">
-          {flatRows.map((item) => {
-            const isSelected = normalizedActiveUid === item.resource_uid.toLowerCase();
-            const isPending = item.status?.value === 'pending';
-            const isUnexpected = item.membership?.value === 'unexpected';
-            return (
-              <div
-                key={item.id}
-                className={`${styles.checklistRow} ${isSelected ? styles.checklistRowSelected : ''}`}
-              >
-                <button
-                  type="button"
-                  className={styles.checklistRowMain}
-                  onClick={() =>
-                    onSelectItem(item, {
-                      initialResult: isPending ? 'PASS' : itemStatusToResult(item.status?.value),
-                      initialRemarks: item.remarks ?? '',
-                    })
-                  }
-                >
-                  <span className={styles.checklistRowTitle}>
-                    {item.expected_name || item.expected_sku || item.resource_uid.slice(0, 8)}
-                  </span>
-                  <span className={styles.checklistRowSub}>
-                    {isUnexpected ? (
-                      <span className={styles.unexpectedRowMeta}>
-                        <AlertTriangle size={11} aria-hidden="true" />
-                        <span>
-                          Expected at: {item.expected_location_path || 'Unassigned'}
-                        </span>
-                      </span>
-                    ) : (
-                      <>
-                        <span className={styles.mono}>
-                          {item.expected_sku || item.resource_uid.slice(0, 8)}
-                        </span>
-                        {item.expected_location_path ? ` · ${item.expected_location_path}` : ''}
-                        {item.scanned_at ? ` · ${dayjs(item.scanned_at).format('HH:mm')}` : ''}
-                      </>
-                    )}
-                  </span>
-                </button>
-
-                <div className={styles.checklistRowRight}>
-                  {isPending ? (
-                    <>
-                      <AuditResourceBadge type={item.resource_type?.value} compact />
-                      {isOpenSession && (
-                        <span className={styles.flagSlot}>
-                          <Tooltip title="Flag as Missing">
-                            <Button
-                              size="small"
-                              type="text"
-                              danger
-                              icon={<Flag size={13} />}
-                              aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
-                              onClick={() =>
-                                onSelectItem(item, {
-                                  initialResult: 'MISSING',
-                                  initialRemarks: 'Not found at expected location',
-                                })
-                              }
-                            />
-                          </Tooltip>
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <AuditResultBadge
-                      result={item.status?.value?.toUpperCase()}
-                      label={item.status?.label}
-                      compact
-                    />
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {flatRows.slice(0, renderLimit).map((item) => (
+            <ChecklistListRow
+              key={item.id}
+              item={item}
+              isSelected={normalizedActiveUid === item.resource_uid.toLowerCase()}
+              isOpenSession={isOpenSession}
+              onSelectItem={onSelectItem}
+            />
+          ))}
+          <ShowMoreRow
+            remaining={flatRows.length - renderLimit}
+            onMore={() => setRenderLimit((n) => n + ROW_BATCH)}
+          />
         </div>
       )}
     </aside>
+  );
+}
+
+/** Re-renders only when its own props change (not on every scan-input keystroke of the page). */
+export const SessionChecklistPanel = memo(SessionChecklistPanelImpl);
+
+const ROW_BATCH = 300;
+
+type SelectItemHandler = SessionChecklistPanelProps['onSelectItem'];
+
+function selectForInspect(item: AuditSessionItemRead, onSelectItem: SelectItemHandler) {
+  const isPending = item.status?.value === 'pending';
+  onSelectItem(item, {
+    initialResult: isPending ? 'PASS' : itemStatusToResult(item.status?.value),
+    initialRemarks: item.remarks ?? '',
+  });
+}
+
+function selectForMissing(item: AuditSessionItemRead, onSelectItem: SelectItemHandler) {
+  onSelectItem(item, { initialResult: 'MISSING', initialRemarks: 'Not found at expected location' });
+}
+
+/** Item fields a row displays; rows skip re-rendering when none of them changed. */
+function sameRowItem(a: AuditSessionItemRead, b: AuditSessionItemRead): boolean {
+  return (
+    a === b
+    || (a.id === b.id
+      && a.status?.value === b.status?.value
+      && a.status?.label === b.status?.label
+      && a.remarks === b.remarks
+      && a.scanned_at === b.scanned_at
+      && a.expected_name === b.expected_name
+      && a.expected_sku === b.expected_sku
+      && a.expected_location_path === b.expected_location_path
+      && a.membership?.value === b.membership?.value
+      && a.resource_type?.value === b.resource_type?.value)
+  );
+}
+
+function FlagMissingButton({ item, onSelectItem }: { item: AuditSessionItemRead; onSelectItem: SelectItemHandler }) {
+  return (
+    <span className={styles.flagSlot}>
+      <button
+        type="button"
+        className={styles.flagBtn}
+        title="Flag as Missing"
+        aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
+        onClick={() => selectForMissing(item, onSelectItem)}
+      >
+        <Flag size={13} aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
+
+interface ChecklistTreeRowProps {
+  item: AuditSessionItemRead;
+  depth: number;
+  hasChildren: boolean;
+  isCollapsed: boolean;
+  isSelected: boolean;
+  isOpenSession: boolean;
+  auditedCount: number;
+  expectedCount: number;
+  pendingCount: number;
+  onToggle: (uid: string) => void;
+  onSelectItem: SelectItemHandler;
+}
+
+const ChecklistTreeRow = memo(
+  function ChecklistTreeRow({
+    item,
+    depth,
+    hasChildren,
+    isCollapsed,
+    isSelected,
+    isOpenSession,
+    auditedCount,
+    expectedCount,
+    pendingCount,
+    onToggle,
+    onSelectItem,
+  }: ChecklistTreeRowProps) {
+    const isPending = item.status?.value === 'pending';
+    const label = item.expected_name || item.expected_sku || item.resource_uid.slice(0, 8);
+    return (
+      <div
+        className={`${styles.treeRow} ${isSelected ? styles.checklistRowSelected : ''}`}
+        style={{ paddingLeft: 10 + depth * 15 }}
+      >
+        {hasChildren ? (
+          <button
+            type="button"
+            className={styles.treeToggleBtn}
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? `Expand ${label}` : `Collapse ${label}`}
+            onClick={() => onToggle(item.resource_uid.toLowerCase())}
+          >
+            {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+          </button>
+        ) : (
+          <span className={styles.treeLeafSpacer} aria-hidden="true" />
+        )}
+
+        <button type="button" className={styles.checklistRowMain} onClick={() => selectForInspect(item, onSelectItem)}>
+          <span className={styles.treeRowTitleLine}>
+            <AuditResourceBadge type={item.resource_type?.value} compact />
+            <span className={styles.checklistRowTitle}>{label}</span>
+          </span>
+          <span className={styles.checklistRowSub}>
+            <span className={styles.mono}>{item.expected_sku || item.resource_uid.slice(0, 8)}</span>
+            {item.remarks ? ` · ${item.remarks}` : ''}
+          </span>
+        </button>
+
+        <div className={styles.checklistRowRight}>
+          {hasChildren && (
+            <span
+              className={`${styles.branchProgressPill} ${pendingCount === 0 ? styles.branchProgressDone : ''}`}
+              title={`${auditedCount} of ${expectedCount} items in this branch audited`}
+            >
+              {auditedCount}/{expectedCount}
+            </span>
+          )}
+          {!isPending ? (
+            <AuditResultBadge result={item.status?.value?.toUpperCase()} label={item.status?.label} compact />
+          ) : isOpenSession ? (
+            <FlagMissingButton item={item} onSelectItem={onSelectItem} />
+          ) : null}
+        </div>
+      </div>
+    );
+  },
+  (prev, next) =>
+    sameRowItem(prev.item, next.item)
+    && prev.depth === next.depth
+    && prev.hasChildren === next.hasChildren
+    && prev.isCollapsed === next.isCollapsed
+    && prev.isSelected === next.isSelected
+    && prev.isOpenSession === next.isOpenSession
+    && prev.auditedCount === next.auditedCount
+    && prev.expectedCount === next.expectedCount
+    && prev.pendingCount === next.pendingCount
+    && prev.onToggle === next.onToggle
+    && prev.onSelectItem === next.onSelectItem,
+);
+
+interface ChecklistListRowProps {
+  item: AuditSessionItemRead;
+  isSelected: boolean;
+  isOpenSession: boolean;
+  onSelectItem: SelectItemHandler;
+}
+
+const ChecklistListRow = memo(
+  function ChecklistListRow({ item, isSelected, isOpenSession, onSelectItem }: ChecklistListRowProps) {
+    const isPending = item.status?.value === 'pending';
+    const isUnexpected = item.membership?.value === 'unexpected';
+    return (
+      <div className={`${styles.checklistRow} ${isSelected ? styles.checklistRowSelected : ''}`}>
+        <button type="button" className={styles.checklistRowMain} onClick={() => selectForInspect(item, onSelectItem)}>
+          <span className={styles.checklistRowTitle}>
+            {item.expected_name || item.expected_sku || item.resource_uid.slice(0, 8)}
+          </span>
+          <span className={styles.checklistRowSub}>
+            {isUnexpected ? (
+              <span className={styles.unexpectedRowMeta}>
+                <AlertTriangle size={11} aria-hidden="true" />
+                <span>Expected at: {item.expected_location_path || 'Unassigned'}</span>
+              </span>
+            ) : (
+              <>
+                <span className={styles.mono}>{item.expected_sku || item.resource_uid.slice(0, 8)}</span>
+                {item.expected_location_path ? ` · ${item.expected_location_path}` : ''}
+                {item.scanned_at ? ` · ${dayjs(item.scanned_at).format('HH:mm')}` : ''}
+              </>
+            )}
+          </span>
+        </button>
+
+        <div className={styles.checklistRowRight}>
+          {isPending ? (
+            <>
+              <AuditResourceBadge type={item.resource_type?.value} compact />
+              {isOpenSession && <FlagMissingButton item={item} onSelectItem={onSelectItem} />}
+            </>
+          ) : (
+            <AuditResultBadge result={item.status?.value?.toUpperCase()} label={item.status?.label} compact />
+          )}
+        </div>
+      </div>
+    );
+  },
+  (prev, next) =>
+    sameRowItem(prev.item, next.item)
+    && prev.isSelected === next.isSelected
+    && prev.isOpenSession === next.isOpenSession
+    && prev.onSelectItem === next.onSelectItem,
+);
+
+function ShowMoreRow({ remaining, onMore }: { remaining: number; onMore: () => void }) {
+  if (remaining <= 0) return null;
+  return (
+    <button type="button" className={styles.checklistShowMore} onClick={onMore}>
+      Show {Math.min(remaining, ROW_BATCH)} more · {remaining.toLocaleString()} not shown
+    </button>
   );
 }

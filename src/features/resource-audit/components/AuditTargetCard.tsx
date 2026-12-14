@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Image, Input, Spin, Tooltip } from 'antd';
 import {
   AlertTriangle,
@@ -111,7 +111,7 @@ function renderAlertIcon(icon: UnifiedAlert['icon']) {
   }
 }
 
-export function AuditTargetCard({
+function AuditTargetCardImpl({
   target,
   isOnline,
   isSubmitting,
@@ -665,3 +665,6 @@ export function AuditTargetCard({
     </div>
   );
 }
+
+/** Memoized so typing in the scan box does not re-render the open item card. */
+export const AuditTargetCard = memo(AuditTargetCardImpl);
