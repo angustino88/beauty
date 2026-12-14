@@ -19,6 +19,7 @@ import {
   type AuditTreeNode,
 } from '../utils/auditTree';
 import { AuditResourceBadge, AuditResultBadge } from './AuditBadges';
+import { CHECKLIST_ROW_BATCH, ChecklistShowMore } from './ChecklistShowMore';
 import styles from '../pages/ResourceAuditPage.module.css';
 
 type SessionChecklistTab = 'pending' | 'scanned' | 'issues' | 'unexpected';
@@ -274,7 +275,7 @@ function SessionChecklistPanelImpl({
                 />
               );
             })}
-            <ShowMoreRow
+            <ChecklistShowMore
               remaining={visibleTreeRows.length - renderLimit}
               onMore={() => setRenderLimit((n) => n + ROW_BATCH)}
             />
@@ -301,7 +302,7 @@ function SessionChecklistPanelImpl({
               onSelectItem={onSelectItem}
             />
           ))}
-          <ShowMoreRow
+          <ChecklistShowMore
             remaining={flatRows.length - renderLimit}
             onMore={() => setRenderLimit((n) => n + ROW_BATCH)}
           />
@@ -314,7 +315,7 @@ function SessionChecklistPanelImpl({
 /** Re-renders only when its own props change (not on every scan-input keystroke of the page). */
 export const SessionChecklistPanel = memo(SessionChecklistPanelImpl);
 
-const ROW_BATCH = 300;
+const ROW_BATCH = CHECKLIST_ROW_BATCH;
 
 type SelectItemHandler = SessionChecklistPanelProps['onSelectItem'];
 
@@ -507,12 +508,3 @@ const ChecklistListRow = memo(
     && prev.isOpenSession === next.isOpenSession
     && prev.onSelectItem === next.onSelectItem,
 );
-
-function ShowMoreRow({ remaining, onMore }: { remaining: number; onMore: () => void }) {
-  if (remaining <= 0) return null;
-  return (
-    <button type="button" className={styles.checklistShowMore} onClick={onMore}>
-      Show {Math.min(remaining, ROW_BATCH)} more · {remaining.toLocaleString()} not shown
-    </button>
-  );
-}

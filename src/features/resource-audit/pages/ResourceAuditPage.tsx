@@ -4,7 +4,6 @@ import {
   Dropdown,
   Input,
   Modal,
-  Popconfirm,
   Segmented,
   Select,
   Tabs,
@@ -13,15 +12,11 @@ import {
   type MenuProps,
 } from 'antd';
 import {
-  AlertCircle,
   Ban,
   Camera,
   CheckCircle2,
-  Clock,
-  CloudCheck,
   CloudOff,
   Download,
-  Flag,
   FolderTree,
   History,
   MoreHorizontal,
@@ -31,7 +26,6 @@ import {
   ScanBarcode,
   Search,
   SlidersHorizontal,
-  Trash2,
   UploadCloud,
   Volume2,
   VolumeX,
@@ -55,8 +49,9 @@ import {
   useListAuditSessionItemsQuery,
   useListAuditSessionsQuery,
 } from '../api';
-import { AuditResourceBadge, AuditResultBadge } from '../components/AuditBadges';
+import { AuditResourceBadge } from '../components/AuditBadges';
 import { AuditLogTab } from '../components/AuditLogTab';
+import { AdhocChecklistPanel } from '../components/AdhocChecklistPanel';
 import { AuditQueueTab } from '../components/AuditQueueTab';
 import {
   AuditTargetCard,
@@ -117,7 +112,6 @@ const ACTIVE_SESSION_ID_KEY = 'lm:audit:activeSessionId:v1';
 const MAX_STORED_SESSION_ENTRIES = 400;
 
 type ScanMode = 'inspect' | 'rapid';
-type ChecklistView = 'missing' | 'scanned' | 'issues';
 
 function catalogItemToTarget(item: CatalogResource, matchKind?: string): ResolvedAuditTarget {
   return {
@@ -242,7 +236,6 @@ export default function ResourceAuditPage() {
   // Ad-hoc local filters (used only when no tracked AuditSession is active)
   const [scopeLocation, setScopeLocation] = useState<string | undefined>(undefined);
   const [scopeType, setScopeType] = useState<AuditableResourceType | undefined>(undefined);
-  const [checklistView, setChecklistView] = useState<ChecklistView>('missing');
 
   // Server-backed AuditSession state
   const [activeSessionId, setActiveSessionId] = useState<number | null>(() =>
@@ -1127,6 +1120,22 @@ export default function ResourceAuditPage() {
       });
     },
   );
+  const handleResetAdhocRun = useStableCallback(() => handleClearSession());
+  const handleInspectCatalogItem = useStableCallback((item: CatalogResource, flagMissing: boolean) =>
+    openTargetForInspection(
+      catalogItemToTarget(item, 'checklist'),
+      flagMissing
+        ? { initialResult: 'MISSING', initialRemarks: 'Not found at expected location', allowMissing: true }
+        : { allowMissing: true },
+    ),
+  );
+  const handleInspectEntry = useStableCallback((entry: SessionAuditEntry) =>
+    openTargetForInspection(entry.target, {
+      initialResult: entry.result,
+      initialRemarks: entry.remarks,
+      allowMissing: true,
+    }),
+  );
   const handleRecordActiveTarget = useStableCallback(async (res: AuditResult, rem: string) => {
     if (activeTarget) await executeRecord(activeTarget, res, rem);
   });
@@ -1878,208 +1887,15 @@ export default function ResourceAuditPage() {
                       onSelectItem={handleChecklistSelect}
                     />
                   ) : (
-                    <aside className={styles.checklistRail} aria-label="Inventory checklist">
-                      <div className={styles.checklistHeader}>
-                        <div className={styles.checklistTopRow}>
-                          <h3 className={styles.checklistTitle}>Inventory Checklist</h3>
-                          <Popconfirm
-                            title="Reset ad-hoc run?"
-                            description="Server audit records are kept."
-                            okText="Reset"
-                            onConfirm={handleClearSession}
-                            disabled={resolvedSessionEntries.length === 0}
-                          >
-                            <Tooltip title="Reset ad-hoc run">
-                              <Button
-                                size="small"
-                                type="text"
-                                icon={<Trash2 size={13} />}
-                                aria-label="Reset current audit run"
-                                disabled={resolvedSessionEntries.length === 0}
-                              />
-                            </Tooltip>
-                          </Popconfirm>
-                        </div>
-
-                        <Segmented
-                          block
-                          size="small"
-                          value={checklistView}
-                          onChange={(val) => setChecklistView(val as ChecklistView)}
-                          options={[
-                            { value: 'missing', label: `Pending (${reconciliation.missingCount})` },
-                            { value: 'scanned', label: `Scanned (${reconciliation.auditedCount})` },
-                            { value: 'issues', label: `Issues (${combinedIssues.length})` },
-                          ]}
-                        />
-                      </div>
-
-                      {checklistView === 'missing' && (
-                        reconciliation.expectedTotal === 0 ? (
-                          <div className={styles.checklistEmpty}>
-                            <span>No items in scope</span>
-                          </div>
-                        ) : reconciliation.missingItems.length === 0 ? (
-                          <div className={styles.checklistComplete}>
-                            <CheckCircle2 size={16} aria-hidden="true" />
-                            <span>All {reconciliation.expectedTotal} items audited</span>
-                          </div>
-                        ) : (
-                          <div className={styles.checklistList}>
-                            {reconciliation.missingItems.map((item) => {
-                              const selected = activeTargetId === item.uid.toLowerCase();
-                              return (
-                                <div
-                                  key={item.uid}
-                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                                >
-                                  <button
-                                    type="button"
-                                    className={styles.checklistRowMain}
-                                    onClick={() =>
-                                      openTargetForInspection(catalogItemToTarget(item, 'checklist'), {
-                                        allowMissing: true,
-                                      })
-                                    }
-                                  >
-                                    <span className={styles.checklistRowTitle}>
-                                      {item.name || item.sku}
-                                    </span>
-                                    <span className={styles.checklistRowSub}>
-                                      <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
-                                      {item.location ? ` · ${item.location}` : ''}
-                                    </span>
-                                  </button>
-                                  <div className={styles.checklistRowRight}>
-                                    <AuditResourceBadge type={item.resourceType} compact />
-                                    <Tooltip title="Flag as Missing">
-                                      <Button
-                                        size="small"
-                                        type="text"
-                                        danger
-                                        icon={<Flag size={13} />}
-                                        aria-label={`Flag ${item.name || item.sku} as missing`}
-                                        onClick={() =>
-                                          openTargetForInspection(catalogItemToTarget(item, 'checklist'), {
-                                            initialResult: 'MISSING',
-                                            initialRemarks: 'Not found at expected location',
-                                            allowMissing: true,
-                                          })
-                                        }
-                                      />
-                                    </Tooltip>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )
-                      )}
-
-                      {checklistView === 'scanned' && (
-                        reconciliation.auditedEntries.length === 0 ? (
-                          <div className={styles.checklistEmpty}>
-                            <span>No scanned items yet</span>
-                          </div>
-                        ) : (
-                          <div className={styles.checklistList}>
-                            {reconciliation.auditedEntries.map((entry) => {
-                              const selected = activeTargetId === targetKey(entry.target);
-                              return (
-                                <div
-                                  key={entry.localId}
-                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                                >
-                                  <button
-                                    type="button"
-                                    className={styles.checklistRowMain}
-                                    onClick={() =>
-                                      openTargetForInspection(entry.target, {
-                                        initialResult: entry.result,
-                                        initialRemarks: entry.remarks,
-                                        allowMissing: true,
-                                      })
-                                    }
-                                  >
-                                    <span className={styles.checklistRowTitle}>
-                                      {entry.target.name || entry.target.sku}
-                                    </span>
-                                    <span className={styles.checklistRowSub}>
-                                      <span className={styles.mono}>
-                                        {entry.target.sku || entry.target.uid?.slice(0, 8)}
-                                      </span>
-                                      {' · '}
-                                      {dayjs(entry.auditedAt).format('HH:mm:ss')}
-                                    </span>
-                                  </button>
-                                  <div className={styles.checklistRowRight}>
-                                    {entry.syncStatus === 'queued' ? (
-                                      <Tooltip title="Queued offline">
-                                        <Clock size={12} className={styles.syncIconQueued} aria-label="Queued" />
-                                      </Tooltip>
-                                    ) : entry.syncStatus === 'error' ? (
-                                      <Tooltip title={entry.errorMessage || 'Sync error'}>
-                                        <AlertCircle size={12} className={styles.syncIconError} aria-label="Error" />
-                                      </Tooltip>
-                                    ) : (
-                                      <CloudCheck size={12} className={styles.syncIconSynced} aria-hidden="true" />
-                                    )}
-                                    <AuditResultBadge result={entry.result} compact />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )
-                      )}
-
-                      {checklistView === 'issues' && (
-                        combinedIssues.length === 0 ? (
-                          <div className={styles.checklistEmpty}>
-                            <span>No issues recorded</span>
-                          </div>
-                        ) : (
-                          <div className={styles.checklistList}>
-                            {combinedIssues.map((entry) => {
-                              const selected = activeTargetId === targetKey(entry.target);
-                              const isOutOfScope = reconciliation.outOfScopeEntries.some(
-                                (e) => e.localId === entry.localId,
-                              );
-                              return (
-                                <div
-                                  key={entry.localId}
-                                  className={`${styles.checklistRow} ${selected ? styles.checklistRowSelected : ''}`}
-                                >
-                                  <button
-                                    type="button"
-                                    className={styles.checklistRowMain}
-                                    onClick={() =>
-                                      openTargetForInspection(entry.target, {
-                                        initialResult: entry.result,
-                                        initialRemarks: entry.remarks,
-                                        allowMissing: true,
-                                      })
-                                    }
-                                  >
-                                    <span className={styles.checklistRowTitle}>
-                                      {entry.target.name || entry.target.sku}
-                                    </span>
-                                    <span className={styles.checklistRowSub}>
-                                      {isOutOfScope
-                                        ? `Outside scope · ${entry.target.location || 'Unassigned'}`
-                                        : entry.remarks || entry.target.sku}
-                                    </span>
-                                  </button>
-                                  <div className={styles.checklistRowRight}>
-                                    <AuditResultBadge result={entry.result} compact />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )
-                      )}
-                    </aside>
+                    <AdhocChecklistPanel
+                      reconciliation={reconciliation}
+                      issues={combinedIssues}
+                      activeTargetKey={activeTargetId}
+                      canReset={resolvedSessionEntries.length > 0}
+                      onReset={handleResetAdhocRun}
+                      onInspectCatalogItem={handleInspectCatalogItem}
+                      onInspectEntry={handleInspectEntry}
+                    />
                   )}
                 </div>
               </>
