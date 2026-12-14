@@ -2,11 +2,12 @@ import { Table } from "antd";
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { useGetProjectOptionsQuery } from "../api";
 import { useAuthState } from "@/features/auth/hooks/useAuthState";
-import { useCan } from "@/features/auth/hooks/useCan";
+import { useCan, useCanIn } from "@/features/auth/hooks/useCan";
 import { useMyBookingTable } from "../hooks/useMyBookingTable";
 import { BenchBookingEdit } from "./BenchBookingEdit";
 import { buildMyBookingColumns } from "./MyBookingTable.columns";
 import type { BenchBookingItem } from "../types";
+import { canChangeBooking, canDecideBooking } from "../utils/bookingAccess";
 import styles from "@/components/tables/AppTable.module.css";
 import bookingStyles from './MyBookingTable.module.css';
 
@@ -25,6 +26,7 @@ export const MyBookingTable = forwardRef<
 >(({ search }, ref) => {
   const { id, username } = useAuthState();
   const can = useCan();
+  const canIn = useCanIn();
   const canSeeAll = can("bench_booking.manage_any");
 
   const { data: projects = [] } = useGetProjectOptionsQuery();
@@ -73,6 +75,8 @@ export const MyBookingTable = forwardRef<
     onEditBooking: handleEditBooking,
     onApproveBooking: handleApproveBooking,
     onRejectBooking: handleRejectBooking,
+    canChangeRecord: (record) => canChangeBooking(record, id, canIn),
+    canDecideRecord: (record) => canDecideBooking(record, canIn),
   });
 
   return (

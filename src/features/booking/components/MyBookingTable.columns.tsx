@@ -98,6 +98,10 @@ export interface BuildMyBookingColumnsParams {
   onEditBooking: (bookingId: number) => void;
   onApproveBooking: (bookingId: number) => void;
   onRejectBooking: (bookingId: number) => void;
+  /** Department scope: whether the user may change this booking (own, or `manage_any` in its department). */
+  canChangeRecord?: (record: BenchBookingItem) => boolean;
+  /** Department scope: whether the user may approve or reject this booking. */
+  canDecideRecord?: (record: BenchBookingItem) => boolean;
 }
 
 export function buildMyBookingColumns({
@@ -110,6 +114,8 @@ export function buildMyBookingColumns({
   onEditBooking,
   onApproveBooking,
   onRejectBooking,
+  canChangeRecord,
+  canDecideRecord,
 }: BuildMyBookingColumnsParams): ColumnsType<BenchBookingItem> {
   const projectList = projects ?? [];
 
@@ -379,25 +385,33 @@ export function buildMyBookingColumns({
       align: 'center',
       width: 160,
       render: (_: unknown, record: BenchBookingItem) => {
+        const decidesHere = canDecide && (canDecideRecord?.(record) ?? true);
         const canApprove =
           record.approval_status === 'pending' &&
           (record.status === 'reserved' || record.status === 'available') &&
-          canDecide;
+          decidesHere;
         const approvalBlockedReason = !canDecide
           ? 'Only lab coordinators and administrators can approve or reject bookings'
-          : 'Only pending, upcoming bookings can be approved or rejected';
+          : !decidesHere
+            ? 'You can approve or reject only bookings of your departments'
+            : 'Only pending, upcoming bookings can be approved or rejected';
+        const changesHere = canChangeRecord?.(record) ?? true;
+        const isClosed =
+          record.status == null ||
+          ['completed', 'expired', 'cancelled', 'done', 'cancel'].includes(record.status);
 
         return (
           <Space size="small">
             <TooltipButton
               placement="top"
               tooltip="Edit booking"
-              disabledReason="Completed, expired or cancelled bookings can't be edited"
-              icon={<EditOutlined />}
-              disabled={
-                record.status == null ||
-                ['completed', 'expired', 'cancelled', 'done', 'cancel'].includes(record.status)
+              disabledReason={
+                isClosed
+                  ? "Completed, expired or cancelled bookings can't be edited"
+                  : 'You can change only your own bookings and those of your departments'
               }
+              icon={<EditOutlined />}
+              disabled={isClosed || !changesHere}
               onClick={() => onEditBooking(record.id)}
             />
             <TooltipButton
