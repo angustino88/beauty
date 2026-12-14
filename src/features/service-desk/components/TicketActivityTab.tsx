@@ -1,5 +1,5 @@
-import { Empty, Timeline, Typography } from 'antd';
-import type { TicketActivityRead } from '@/shared/api/generated/api';
+import { Button, Empty, Space, Spin, Timeline, Typography } from 'antd';
+import type { PaginationMeta, TicketActivityRead } from '@/shared/api/generated/api';
 import { InlineAlert } from '@/shared/notifications';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { userLabel } from '@/shared/utils/userRef';
@@ -17,6 +17,10 @@ export interface TicketDirectoryUser {
 interface TicketActivityTabProps {
   activities: TicketActivityRead[];
   isError: boolean;
+  isLoading: boolean;
+  page: number;
+  pagination?: PaginationMeta;
+  onPageChange: (page: number) => void;
   onRetry: () => void;
   userDirectoryByUsername: ReadonlyMap<string, TicketDirectoryUser>;
 }
@@ -24,18 +28,27 @@ interface TicketActivityTabProps {
 export function TicketActivityTab({
   activities,
   isError,
+  isLoading,
+  page,
+  pagination,
+  onPageChange,
   onRetry,
   userDirectoryByUsername,
 }: TicketActivityTabProps) {
   if (isError) {
     return (
-      <InlineAlert
-        variant="error"
-        title="Unable to load ticket activity"
-        onRetry={onRetry}
-      />
+      <Space orientation="vertical">
+        <InlineAlert
+          variant="error"
+          title="Unable to load ticket activity"
+          onRetry={onRetry}
+        />
+        {page > 1 && <Button onClick={() => onPageChange(1)}>Newest activity</Button>}
+      </Space>
     );
   }
+
+  if (isLoading) return <Spin />;
 
   if (!activities.length) {
     return (
@@ -87,6 +100,12 @@ export function TicketActivityTab({
           };
         })}
       />
+      {pagination && (pagination.previous || pagination.next) && (
+        <Space aria-label="Activity pages">
+          <Button disabled={!pagination.previous} onClick={() => onPageChange(page - 1)}>Newer</Button>
+          <Button disabled={!pagination.next} onClick={() => onPageChange(page + 1)}>Older</Button>
+        </Space>
+      )}
     </div>
   );
 }

@@ -6,9 +6,11 @@ import {
   useServiceDeskPrioritiesOptionsRetrieveQuery,
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveQuery,
+  type PaginationMeta,
   type ServiceDeskTicketsCreateApiArg,
   type ServiceDeskTicketsCreateApiResponse,
   type ServiceDeskTicketsRetrieveApiArg,
+  type TicketActivityRead,
   type TicketAttachmentRead,
   type UsersRetrieveApiResponse,
 } from '@/shared/api/generated/api';
@@ -54,12 +56,19 @@ export interface ServiceDeskAttachmentUpload {
   isRestricted?: boolean;
 }
 
-/**
- * Upload and download need a multipart body and a binary response, which the generated JSON
- * endpoints cannot send or read; deletion uses the generated hook.
- */
-const serviceDeskAttachmentApi = baseApi.injectEndpoints({
+interface TicketActivityPage {
+  data: TicketActivityRead[];
+  meta?: { pagination: PaginationMeta };
+}
+
+const serviceDeskApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    getServiceDeskTicketActivity: build.query<TicketActivityPage, { key: string; page: number }>({
+      query: ({ key, page }) => ({
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/activity`,
+        params: page > 1 ? { page } : undefined,
+      }),
+    }),
     uploadServiceDeskAttachment: build.mutation<TicketAttachmentRead, ServiceDeskAttachmentUpload>({
       query: ({ key, file, commentId, isRestricted }) => {
         const body = new FormData();
@@ -101,11 +110,12 @@ const serviceDeskAttachmentApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetServiceDeskTicketActivityQuery,
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,
   useGetServiceDeskUserAvatarQuery,
-} = serviceDeskAttachmentApi;
+} = serviceDeskApi;
 
 function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
