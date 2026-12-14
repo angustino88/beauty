@@ -314,7 +314,7 @@ export default function ResourceAuditPage() {
     skip: activeSessionId == null || !isOnline,
   });
   const activeItemsQuery = useListAuditSessionItemsQuery(
-    { sessionId: activeSessionId ?? 0, page: 1, pageSize: 500 },
+    { sessionId: activeSessionId ?? 0 },
     { skip: activeSessionId == null || !isOnline },
   );
 
@@ -1206,135 +1206,56 @@ export default function ResourceAuditPage() {
                     aria-label="Active audit session"
                     data-testid="active-session-bar"
                   >
-                    <div className={styles.sessionBarLeft}>
-                      <Select<number | 'adhoc'>
-                        size="middle"
-                        style={{ minWidth: 210, maxWidth: 290 }}
-                        value={activeSession.id}
-                        onChange={(val) => {
-                          if (val === 'adhoc') {
-                            setActiveSessionId(null);
-                          } else {
-                            setActiveSessionId(val);
-                          }
-                          setActiveTarget(null);
-                        }}
-                        options={sessionSwitcherOptions}
-                        aria-label="Switch audit session"
-                      />
-
-                      <StatusBadge
-                        fit
-                        tone={sessionStatusTone(activeSession.status?.value)}
-                        label={formatSessionStatusLabel(
-                          activeSession.status?.value,
-                          activeSession.status?.label,
-                        )}
-                        className={styles.compactStatusBadge}
-                      />
-
-                      <span className={styles.sessionScopeChip}>
-                        <FolderTree size={11} aria-hidden="true" />
-                        <span>
-                          {formatScopeKindLabel(
-                            activeSession.scope_kind?.value,
-                            activeSession.scope_kind?.label,
-                          )}
-                        </span>
-                      </span>
-
-                      <Tooltip title="Start another audit session">
-                        <Button
+                    <div className={styles.sessionBarHeader}>
+                      <div className={styles.sessionBarLeft}>
+                        <Select<number | 'adhoc'>
                           size="middle"
-                          icon={<Plus size={14} />}
-                          onClick={() => openStartModal(null)}
-                          aria-label="Start new audit session"
-                        >
-                          New
-                        </Button>
-                      </Tooltip>
-                    </div>
+                          style={{ minWidth: 210, maxWidth: 290 }}
+                          value={activeSession.id}
+                          onChange={(val) => {
+                            if (val === 'adhoc') {
+                              setActiveSessionId(null);
+                            } else {
+                              setActiveSessionId(val);
+                            }
+                            setActiveTarget(null);
+                          }}
+                          options={sessionSwitcherOptions}
+                          aria-label="Switch audit session"
+                        />
 
-                    <div className={styles.summaryMetrics}>
-                      <div className={styles.metricGroup}>
-                        <span className={styles.metricItem}>
-                          <span className={`${styles.metricNum} ${styles.metricPass}`}>
-                            {sessionStats?.pass_count ?? 0}
-                          </span>
-                          <span>Pass</span>
-                        </span>
-                        <span className={styles.metricItem}>
-                          <span
-                            className={`${styles.metricNum} ${
-                              (sessionStats?.fail_count ?? 0) > 0 ? styles.metricFail : ''
-                            }`}
-                          >
-                            {sessionStats?.fail_count ?? 0}
-                          </span>
-                          <span>Fail</span>
-                        </span>
-                        <span className={styles.metricItem}>
-                          <span
-                            className={`${styles.metricNum} ${
-                              (sessionStats?.missing_count ?? 0) > 0 ? styles.metricFail : ''
-                            }`}
-                          >
-                            {sessionStats?.missing_count ?? 0}
-                          </span>
-                          <span>Missing</span>
-                        </span>
-                        {isActiveSessionOpen && (
-                          <span className={styles.metricItem}>
-                            <span
-                              className={`${styles.metricNum} ${
-                                (sessionStats?.pending_count ?? 0) > 0
-                                  ? styles.metricWarn
-                                  : styles.metricPass
-                              }`}
-                            >
-                              {sessionStats?.pending_count ?? 0}
-                            </span>
-                            <span>Pending</span>
-                          </span>
-                        )}
-                        {(sessionStats?.unexpected_count ?? 0) > 0 && (
-                          <span className={styles.metricItem}>
-                            <span className={`${styles.metricNum} ${styles.metricWarn}`}>
-                              {sessionStats?.unexpected_count ?? 0}
-                            </span>
-                            <span>Extra</span>
-                          </span>
-                        )}
-                      </div>
+                        <StatusBadge
+                          fit
+                          tone={sessionStatusTone(activeSession.status?.value)}
+                          label={formatSessionStatusLabel(
+                            activeSession.status?.value,
+                            activeSession.status?.label,
+                          )}
+                          className={styles.compactStatusBadge}
+                        />
 
-                      <div className={styles.progressCompact}>
-                        <div className={styles.progressTrack} aria-hidden="true">
-                          {sessionPassPct > 0 && (
-                            <div
-                              className={styles.ratioSegPass}
-                              style={{ width: `${sessionPassPct}%` }}
-                            />
-                          )}
-                          {sessionFailMissingPct > 0 && (
-                            <div
-                              className={styles.ratioSegFail}
-                              style={{ width: `${sessionFailMissingPct}%` }}
-                            />
-                          )}
-                          {sessionWarnPct > 0 && (
-                            <div
-                              className={styles.ratioSegWarn}
-                              style={{ width: `${sessionWarnPct}%` }}
-                            />
-                          )}
-                        </div>
-                        <span className={styles.progressLabel}>
-                          {sessionStats?.audited_count ?? 0}/{sessionStats?.expected_count ?? 0} (
-                          {sessionStats?.progress_pct ?? 0}%)
+                        <span className={styles.sessionScopeChip}>
+                          <FolderTree size={11} aria-hidden="true" />
+                          <span>
+                            {formatScopeKindLabel(
+                              activeSession.scope_kind?.value,
+                              activeSession.scope_kind?.label,
+                            )}
+                          </span>
                         </span>
                       </div>
 
                       <div className={styles.sessionBarActions}>
+                        <Tooltip title="Start another audit session">
+                          <Button
+                            size="middle"
+                            icon={<Plus size={14} />}
+                            onClick={() => openStartModal(null)}
+                            aria-label="Start new audit session"
+                          >
+                            New
+                          </Button>
+                        </Tooltip>
                         <Dropdown menu={{ items: sessionExportMenuItems }} trigger={['click']}>
                           <Button size="middle" icon={<Download size={14} />}>
                             Export
@@ -1377,6 +1298,64 @@ export default function ResourceAuditPage() {
                           />
                         </Dropdown>
                       </div>
+                    </div>
+
+                    <div className={styles.sessionProgressRow}>
+                      <div
+                        className={styles.sessionProgressTrack}
+                        role="progressbar"
+                        aria-label="Session audit progress"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={sessionStats?.progress_pct ?? 0}
+                      >
+                        {sessionPassPct > 0 && (
+                          <div className={styles.ratioSegPass} style={{ width: `${sessionPassPct}%` }} />
+                        )}
+                        {sessionFailMissingPct > 0 && (
+                          <div className={styles.ratioSegFail} style={{ width: `${sessionFailMissingPct}%` }} />
+                        )}
+                        {sessionWarnPct > 0 && (
+                          <div className={styles.ratioSegWarn} style={{ width: `${sessionWarnPct}%` }} />
+                        )}
+                      </div>
+
+                      <div className={styles.sessionLegend}>
+                        <span className={styles.sessionLegendItem}>
+                          <span className={`${styles.legendDot} ${styles.legendDotPass}`} aria-hidden="true" />
+                          <strong>{sessionStats?.pass_count ?? 0}</strong> Pass
+                        </span>
+                        <span className={styles.sessionLegendItem}>
+                          <span className={`${styles.legendDot} ${styles.legendDotFail}`} aria-hidden="true" />
+                          <strong>{sessionStats?.fail_count ?? 0}</strong> Fail
+                        </span>
+                        <span className={styles.sessionLegendItem}>
+                          <span className={`${styles.legendDot} ${styles.legendDotFail}`} aria-hidden="true" />
+                          <strong>{sessionStats?.missing_count ?? 0}</strong> Missing
+                        </span>
+                        {(sessionStats?.not_assessed_count ?? 0) > 0 && (
+                          <span className={styles.sessionLegendItem}>
+                            <span className={`${styles.legendDot} ${styles.legendDotWarn}`} aria-hidden="true" />
+                            <strong>{sessionStats?.not_assessed_count ?? 0}</strong> N/A
+                          </span>
+                        )}
+                        {isActiveSessionOpen && (
+                          <span className={styles.sessionLegendItem}>
+                            <span className={`${styles.legendDot} ${styles.legendDotPending}`} aria-hidden="true" />
+                            <strong>{sessionStats?.pending_count ?? 0}</strong> Pending
+                          </span>
+                        )}
+                        {(sessionStats?.unexpected_count ?? 0) > 0 && (
+                          <span className={`${styles.sessionLegendItem} ${styles.sessionLegendExtra}`}>
+                            <strong>{sessionStats?.unexpected_count ?? 0}</strong> Extra
+                          </span>
+                        )}
+                      </div>
+
+                      <span className={styles.sessionProgressLabel}>
+                        <strong>{sessionStats?.audited_count ?? 0}</strong>/{sessionStats?.expected_count ?? 0}
+                        <span className={styles.sessionProgressPct}>{sessionStats?.progress_pct ?? 0}%</span>
+                      </span>
                     </div>
                   </div>
                 ) : (
@@ -1556,7 +1535,7 @@ export default function ResourceAuditPage() {
                               }
                               placeholder={
                                 activeSession
-                                  ? `Scan item for "${activeSession.title}"…`
+                                  ? 'Scan or search…'
                                   : 'Scan QR / barcode or search SKU…'
                               }
                               aria-label="Scan barcode or search by SKU, serial number, or name"

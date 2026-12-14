@@ -67,6 +67,13 @@ const RESULT_SEGMENT_OPTIONS = [
   { label: 'N/A', value: 'NOT_ASSESSED' },
 ];
 
+/** Drop the session title the server appends to auto-generated remarks; the session pill already shows it. */
+function formatRemarkForSession(remarks: string, sessionName?: string): string {
+  if (!sessionName) return remarks;
+  const suffix = `: ${sessionName}`;
+  return remarks.endsWith(suffix) ? remarks.slice(0, -suffix.length) : remarks;
+}
+
 export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabProps) {
   const [search, setSearch] = useState('');
   const [resourceType, setResourceType] = useState<string | undefined>(undefined);
@@ -83,6 +90,10 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
 
   const { data: sessionsData } = useListAuditSessionsQuery({ page: 1, pageSize: 50 });
   const sessions = sessionsData?.data ?? [];
+  // Audits in completed/cancelled sessions are locked server-side (409); reflect that in the row actions.
+  const closedSessionIds = new Set(
+    sessions.filter((s) => s.status?.value !== 'in_progress').map((s) => s.id),
+  );
 
   const { data, isFetching, isError, refetch } = useGetAllResourceAuditsQuery({
     q,
@@ -242,7 +253,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
           )}
           {remarks ? (
             <span className={styles.auditLogRemarkText} title={remarks}>
-              {remarks}
+              {formatRemarkForSession(remarks, row.session?.name)}
             </span>
           ) : !row.session ? (
             <Typography.Text type="secondary">—</Typography.Text>
@@ -255,7 +266,10 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       key: 'actions',
       width: 96,
       align: 'right',
-      render: (_: unknown, row) => (
+      render: (_: unknown, row) => {
+        const isLocked = row.session != null && closedSessionIds.has(row.session.id);
+        const lockedHint = 'Locked: this audit belongs to a closed session';
+        return (
         <Space size={2}>
           {onInspectResource && row.resource?.name && (
             <Tooltip title="Re-audit in Scanner">
@@ -268,12 +282,13 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
               />
             </Tooltip>
           )}
-          <Tooltip title="Edit">
+          <Tooltip title={isLocked ? lockedHint : 'Edit'}>
             <Button
               size="small"
               type="text"
               icon={<Edit2 size={14} />}
               aria-label={`Edit audit ${row.id}`}
+              disabled={isLocked}
               onClick={() => openEdit(row)}
             />
           </Tooltip>
@@ -281,20 +296,23 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
             title="Delete audit record?"
             okText="Delete"
             okButtonProps={{ danger: true, loading: deleting }}
+            disabled={isLocked}
             onConfirm={() => void handleDelete(row.id)}
           >
-            <Tooltip title="Delete">
+            <Tooltip title={isLocked ? lockedHint : 'Delete'}>
               <Button
                 size="small"
                 type="text"
                 danger
+                disabled={isLocked}
                 icon={<Trash2 size={14} />}
                 aria-label={`Delete audit ${row.id}`}
               />
             </Tooltip>
           </Popconfirm>
         </Space>
-      ),
+        );
+      },
     },
   ];
 

@@ -226,21 +226,23 @@ export function SessionChecklistPanel({
                   compact
                 />
               ) : isOpenSession ? (
-                <Tooltip title="Flag as Missing">
-                  <Button
-                    size="small"
-                    type="text"
-                    danger
-                    icon={<Flag size={13} />}
-                    aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
-                    onClick={() =>
-                      onSelectItem(item, {
-                        initialResult: 'MISSING',
-                        initialRemarks: 'Not found at expected location',
-                      })
-                    }
-                  />
-                </Tooltip>
+                <span className={styles.flagSlot}>
+                  <Tooltip title="Flag as Missing">
+                    <Button
+                      size="small"
+                      type="text"
+                      danger
+                      icon={<Flag size={13} />}
+                      aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
+                      onClick={() =>
+                        onSelectItem(item, {
+                          initialResult: 'MISSING',
+                          initialRemarks: 'Not found at expected location',
+                        })
+                      }
+                    />
+                  </Tooltip>
+                </span>
               ) : null}
             </div>
           </div>
@@ -395,21 +397,23 @@ export function SessionChecklistPanel({
                     <>
                       <AuditResourceBadge type={item.resource_type?.value} compact />
                       {isOpenSession && (
-                        <Tooltip title="Flag as Missing">
-                          <Button
-                            size="small"
-                            type="text"
-                            danger
-                            icon={<Flag size={13} />}
-                            aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
-                            onClick={() =>
-                              onSelectItem(item, {
-                                initialResult: 'MISSING',
-                                initialRemarks: 'Not found at expected location',
-                              })
-                            }
-                          />
-                        </Tooltip>
+                        <span className={styles.flagSlot}>
+                          <Tooltip title="Flag as Missing">
+                            <Button
+                              size="small"
+                              type="text"
+                              danger
+                              icon={<Flag size={13} />}
+                              aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
+                              onClick={() =>
+                                onSelectItem(item, {
+                                  initialResult: 'MISSING',
+                                  initialRemarks: 'Not found at expected location',
+                                })
+                              }
+                            />
+                          </Tooltip>
+                        </span>
                       )}
                     </>
                   ) : (
