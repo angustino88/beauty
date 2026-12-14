@@ -75,6 +75,7 @@ const DeviceProfilesPage = lazy(
 );
 
 // Finance & Procurement
+const PurchaseWorkspace = lazy(() => import("@/features/purchase/pages/PurchaseWorkspace"));
 const PurchasesPage = lazy(
   () => import("@/features/purchase/pages/PurchasesPage"),
 );
@@ -319,6 +320,7 @@ export default function AppRoutes() {
           }
         />
 
+        <Route path="/shared-purchases/:id?" element={<PermissionRoute permission="dashboard.read"><PurchaseWorkspace /></PermissionRoute>} />
         {/* Finance & Procurement (coordinator + admin only) */}
         <Route
           path="/purchases"

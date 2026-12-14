@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState } from 'react';
 import {
   Drawer,
@@ -24,6 +25,7 @@ import detailStyles from './PurchaseDetail.module.css';
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import type { IPurchase, IPurchaseItem, IPurchaseTransaction } from '../types';
 import { getItemEtag } from '../mapper';
+import { useWorkspaceMutation } from '../workspaceApi';
 import {
   useDeletePurchaseItemMutation,
   useGetPurchaseByIdQuery,
@@ -125,33 +127,41 @@ const AllocatedResourcesSubTable: React.FC<{ purchaseItemId: number; currency: s
 
 interface PurchaseDetailDrawerProps {
   open: boolean;
-  purchase: IPurchase | null;
+  purchaseId: number;
   onClose: () => void;
 }
 
 export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
   open,
-  purchase,
+  purchaseId,
   onClose,
 }) => {
+  const navigate = useNavigate();
+  const workspacePath = `/shared-purchases/${purchaseId}`;
+  const [workspace] = useWorkspaceMutation();
   const [isAddItemOpen, setIsAddItemOpen] = useState(false);
   const [isAddTransactionOpen, setIsAddTransactionOpen] = useState(false);
   const [allocatingItem, setAllocatingItem] = useState<IPurchaseItem | null>(null);
   const [editingItem, setEditingItem] = useState<IPurchaseItem | null>(null);
-  const [isEditDraftOpen, setIsEditDraftOpen] = useState(false);
-
-  const purchaseId = purchase?.id ?? 0;
-  const { data: freshPurchase } = useGetPurchaseByIdQuery(purchaseId, { skip: !purchaseId || !open });
-  const order = freshPurchase?.id === purchaseId ? freshPurchase : purchase;
+  const [editingOrder, setEditingOrder] = useState<IPurchase | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const options = {
+    skip: !open,
+    pollingInterval: open && !editingOrder && !editingItem && !isAddItemOpen && !exporting ? 10000 : 0,
+    refetchOnMountOrArgChange: true,
+  };
+  const { currentData: order, isError } = useGetPurchaseByIdQuery(purchaseId, options);
   const [deleteItem] = useDeletePurchaseItemMutation();
 
   const {
-    data: itemsData,
-    isFetching: itemsLoading,
+    currentData: itemsData,
+    isError: itemsError,
+    isLoading: itemsLoading,
     refetch: refetchItems,
   } = useGetPurchaseItemsQuery(
     { purchaseId },
-    { skip: !purchaseId || !open },
+    options,
   );
 
   const {
@@ -163,7 +173,37 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
     { skip: !purchaseId || !open },
   );
 
-  if (!order) return null;
+  if (!open) return null;
+  if (!order || isError || order.id !== purchaseId) {
+    return <Drawer open title="Purchase order" onClose={onClose}>
+      {isError || order ? 'This order is unavailable. Check your access or try again.' : 'Loading order…'}
+    </Drawer>;
+  }
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(new URL(workspacePath, window.location.origin).href);
+      setLinkCopied(true);
+    } catch {
+      notify.error('Open Share & collaborate to copy the workspace address.');
+    }
+  };
+
+  const exportOrder = async () => {
+    setExporting(true);
+    const operation = workspace({ id: purchaseId, body: { workspace_action: 'export', version: order.version } });
+    try {
+      const snapshot = await operation.unwrap();
+      if (!snapshot.lines) throw new Error('Order lines were not returned');
+      const { downloadPurchase } = await import('../workbook');
+      await downloadPurchase(snapshot.order, snapshot.lines);
+    } catch (error) {
+      notify.error('Could not export this order', { description: getApiErrorMessage(error, 'Refresh and try again.') });
+    } finally {
+      operation.reset();
+      setExporting(false);
+    }
+  };
 
   const items = itemsData?.data ?? [];
   const transactions = transactionsData?.data ?? [];
@@ -279,7 +319,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       width: 90,
       align: 'center' as const,
       render: (_: unknown, record: IPurchaseItem) => (
-        <Space size={4}>
+        statusLower !== 'draft' ? null : <Space size={4}>
           <Tooltip title="Edit line item">
             <Button
               size="small"
@@ -358,7 +398,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
         }
         className={detailStyles.drawer}
         placement="right"
-        width="min(920px, 100vw)"
+        width="min(1200px, 100vw)"
         open={open}
         onClose={onClose}
       >
@@ -369,7 +409,18 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
             <div className={detailStyles.subtitle}>Order #{order.id} · {order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : 'No order date'}</div>
           </div>
           <div className={detailStyles.actions}>
-            <Button icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit details</Button>
+            <Space wrap>
+              <Button onClick={() => navigate(workspacePath)}>Share &amp; collaborate</Button>
+              <Tooltip title="People with access can open this workspace link">
+                <Button icon={<LinkOutlined />} onClick={copyLink}>
+                  <span aria-live="polite">{linkCopied ? 'Link copied' : 'Copy link'}</span>
+                </Button>
+              </Tooltip>
+              <Button type="primary" loading={exporting} onClick={exportOrder}
+                disabled={Boolean(editingOrder || editingItem || isAddItemOpen || itemsLoading || itemsError || items.length !== order.item_count)}>
+                Export Excel
+              </Button>
+            </Space>
           </div>
         </div>
         <div className={detailStyles.statusBar}>
@@ -385,7 +436,7 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
           <div className={detailStyles.money}><label>Remaining balance</label><strong>{transactionsLoading ? '—' : formatMoney(outstandingBalance, order.currency)}</strong><small>Agreed value less net payments</small></div>
         </section>
         <section className={detailStyles.panel} aria-label="Order information">
-          <div className={detailStyles.panelHeading}><h3>Order information</h3><Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button></div>
+          <div className={detailStyles.panelHeading}><h3>Order information</h3><Button disabled={statusLower !== 'draft'} type="text" size="small" icon={<EditOutlined />} onClick={() => setEditingOrder(order)}>Edit</Button></div>
           <dl className={detailStyles.metadata}>
             <div><dt>PO number</dt><dd>{order.purchase_order_number || 'Not assigned'}</dd></div>
             <div><dt>Order date</dt><dd>{order.purchase_date ? dayjs(order.purchase_date).format('DD MMM YYYY') : '—'}</dd></div>
@@ -408,10 +459,14 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
-                    <p>Pricing, quantities and linked assets.</p>
+                    <p>{itemsError ? 'Could not load lines. Refresh to retry.'
+                      : !itemsLoading && items.length !== order.item_count
+                        ? 'Incomplete line list. Export unavailable.'
+                        : 'Pricing, quantities and linked assets.'}</p>
                     <Button
                       type="primary"
                       icon={<PlusOutlined />}
+                      disabled={statusLower !== 'draft' || items.length >= 500}
                       onClick={() => setIsAddItemOpen(true)}
                     >
                       Add Line Item
@@ -511,9 +566,9 @@ export const PurchaseDetailDrawer: React.FC<PurchaseDetailDrawerProps> = ({
       />
 
       <EditPurchaseDraftModal
-        open={isEditDraftOpen}
-        purchase={order}
-        onClose={() => setIsEditDraftOpen(false)}
+        open={Boolean(editingOrder)}
+        purchase={editingOrder}
+        onClose={() => setEditingOrder(null)}
         onSuccess={() => {
           void refetchItems();
           void refetchTransactions();

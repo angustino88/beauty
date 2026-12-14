@@ -83,13 +83,13 @@ export const purchaseApi = baseApi.injectEndpoints({
 
     updatePurchaseDraftHeader: build.mutation<
       IPurchase,
-      { purchaseId: number; body: IUpdatePurchaseDraftHeaderPayload; ifMatch?: string }
+      { purchaseId: number; body: IUpdatePurchaseDraftHeaderPayload; ifMatch: string }
     >({
       query: ({ purchaseId, body, ifMatch }) => ({
         url: `/api/labs/purchases/${purchaseId}/draft`,
         method: 'PATCH',
         headers: {
-          'If-Match': ifMatch || '*',
+          'If-Match': ifMatch,
         },
         body: toPurchaseWire(body),
       }),
@@ -105,11 +105,10 @@ export const purchaseApi = baseApi.injectEndpoints({
 
     getPurchaseItems: build.query<
       { data: IPurchaseItem[]; pagination: IPurchaseListResponse['pagination'] },
-      { purchaseId: number; page?: number; pageSize?: number }
+      { purchaseId: number }
     >({
-      query: ({ purchaseId, page = 1, pageSize = 50 }) => ({
-        url: `/api/labs/purchases/${purchaseId}/items`,
-        params: { page, page_size: pageSize },
+      query: ({ purchaseId }) => ({
+        url: `/api/labs/purchases/${purchaseId}/items/draft`,
       }),
       transformResponse: (res: unknown) => mapPurchaseItemListResponse(res),
       providesTags: (_res, _err, { purchaseId }) => [
@@ -122,7 +121,7 @@ export const purchaseApi = baseApi.injectEndpoints({
       { purchaseId: number; body: ICreatePurchaseItemPayload }
     >({
       query: ({ purchaseId, body }) => ({
-        url: `/api/labs/purchases/${purchaseId}/items`,
+        url: `/api/labs/purchases/${purchaseId}/items/draft`,
         method: 'POST',
         body: toPurchaseLineWire(body),
       }),
@@ -139,13 +138,13 @@ export const purchaseApi = baseApi.injectEndpoints({
 
     updatePurchaseItem: build.mutation<
       IPurchaseItem,
-      { purchaseId: number; itemId: number; body: IUpdatePurchaseItemPayload; ifMatch?: string }
+      { purchaseId: number; itemId: number; body: IUpdatePurchaseItemPayload; ifMatch: string }
     >({
       query: ({ purchaseId, itemId, body, ifMatch }) => ({
         url: `/api/labs/purchases/${purchaseId}/items/${itemId}`,
         method: 'PATCH',
         headers: {
-          'If-Match': ifMatch || '*',
+          'If-Match': ifMatch,
         },
         body: toPurchaseLineWire(body),
       }),
@@ -162,13 +161,13 @@ export const purchaseApi = baseApi.injectEndpoints({
 
     deletePurchaseItem: build.mutation<
       void,
-      { purchaseId: number; itemId: number; ifMatch?: string }
+      { purchaseId: number; itemId: number; ifMatch: string }
     >({
       query: ({ purchaseId, itemId, ifMatch }) => ({
         url: `/api/labs/purchases/${purchaseId}/items/${itemId}`,
         method: 'DELETE',
         headers: {
-          'If-Match': ifMatch || '*',
+          'If-Match': ifMatch,
         },
       }),
       invalidatesTags: (_res, _err, { purchaseId }) => [
@@ -251,6 +250,7 @@ export const purchaseApi = baseApi.injectEndpoints({
 export const {
   useGetPurchasesQuery,
   useGetPurchaseByIdQuery,
+  useLazyGetPurchaseByIdQuery,
   useGetPurchasePrioritiesQuery,
   useCreatePurchaseMutation,
   useUpdatePurchaseDraftHeaderMutation,

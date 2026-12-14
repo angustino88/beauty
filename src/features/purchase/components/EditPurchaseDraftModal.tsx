@@ -14,7 +14,7 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import detailStyles from './PurchaseDetail.module.css';
 import type { IPurchase, IUpdatePurchaseDraftHeaderPayload } from '../types';
 import { getPurchaseEtag } from '../mapper';
-import { useGetPurchaseByIdQuery, useUpdatePurchaseDraftHeaderMutation } from '../api';
+import { useUpdatePurchaseDraftHeaderMutation } from '../api';
 
 interface EditPurchaseDraftModalProps {
   open: boolean;
@@ -57,11 +57,7 @@ export const EditPurchaseDraftModal: React.FC<EditPurchaseDraftModalProps> = ({
   const [form] = Form.useForm<FormValues>();
   const [updateDraftHeader, { isLoading }] = useUpdatePurchaseDraftHeaderMutation();
 
-  const purchaseId = purchase?.id ?? 0;
-  const { data: freshPurchase } = useGetPurchaseByIdQuery(purchaseId, {
-    skip: !purchaseId || !open,
-  });
-  const currentPurchase = freshPurchase || purchase;
+  const currentPurchase = purchase;
 
   React.useEffect(() => {
     if (currentPurchase && open) {

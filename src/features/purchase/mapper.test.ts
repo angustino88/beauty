@@ -120,13 +120,13 @@ test('getPurchaseEtag and getItemEtag construct strong RFC entity tags', () => {
   assert.equal(getPurchaseEtag({ id: 4, version: 1 }), '"purchase-4-v1"');
   assert.equal(getPurchaseEtag({ id: 4, version: 3 }), '"purchase-4-v3"');
   assert.equal(getPurchaseEtag({ id: 4, etag: '"custom-etag"' }), '"custom-etag"');
-  assert.equal(getPurchaseEtag({ id: 4 }), '*');
-  assert.equal(getPurchaseEtag(null), '*');
+  assert.throws(() => getPurchaseEtag({ id: 4 }), /Missing version/);
+  assert.throws(() => getPurchaseEtag(null), /Missing version/);
 
   assert.equal(getItemEtag({ id: 8, version: 2 }), '"item-8-v2"');
   assert.equal(getItemEtag({ id: 8, etag: '"item-etag"' }), '"item-etag"');
-  assert.equal(getItemEtag({ id: 8 }), '*');
-  assert.equal(getItemEtag(undefined), '*');
+  assert.throws(() => getItemEtag({ id: 8 }), /Missing version/);
+  assert.throws(() => getItemEtag(undefined), /Missing version/);
 });
 
 test('mapPurchasePriority maps priority options', () => {

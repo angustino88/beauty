@@ -31,6 +31,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'my-bookings', label: 'My Bookings', pages: [
     { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
   ] },
+  { key: 'shared-purchases', label: 'Shared with me', requires: 'dashboard.read', pages: [
+    { path: '/shared-purchases', label: 'Shared purchase orders', icon: 'purchases' },
+  ] },
   { key: 'spaces', label: 'Spaces', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },

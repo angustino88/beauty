@@ -1,3 +1,5 @@
+import { notify } from '@/shared/notifications';
+import { useSearchParams } from 'react-router-dom';
 import React, { useMemo, useState } from 'react';
 import {
   Table,
@@ -26,7 +28,7 @@ import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import type { IPurchase } from '../types';
 import {
-  useGetPurchasesQuery,
+  useGetPurchasesQuery, useLazyGetPurchaseByIdQuery,
 } from '../api';
 import { CreatePurchaseModal } from '../components/CreatePurchaseModal';
 import { EditPurchaseDraftModal } from '../components/EditPurchaseDraftModal';
@@ -45,7 +47,15 @@ export const PurchasesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'ordered' | 'received' | 'cancelled'>('all');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedPurchase, setSelectedPurchase] = useState<IPurchase | null>(null);
+  const [params, setParams] = useSearchParams();
+  const purchaseId = Number(params.get('purchase'));
+  const selectPurchase = (id?: number) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set('purchase', String(id));
+    else next.delete('purchase');
+    setParams(next, { replace: !id });
+  };
+  const [loadOrder] = useLazyGetPurchaseByIdQuery();
   const [editingPurchase, setEditingPurchase] = useState<IPurchase | null>(null);
   const [quickTransactionPurchase, setQuickTransactionPurchase] = useState<IPurchase | null>(null);
   const [quickItemPurchase, setQuickItemPurchase] = useState<IPurchase | null>(null);
@@ -149,18 +159,20 @@ export const PurchasesPage: React.FC = () => {
       render: (_: unknown, record: IPurchase) => {
         return (
           <Space size={6}>
-            <Button size="small" icon={<EyeOutlined />} onClick={() => setSelectedPurchase(record)}>
+            <Button size="small" icon={<EyeOutlined />} onClick={() => selectPurchase(record.id)}>
               View
             </Button>
             <Dropdown
               menu={{
                 items: [
-                  { key: 'edit', label: 'Edit order', icon: <EditOutlined /> },
-                  { key: 'item', label: 'Add line item', icon: <PlusOutlined /> },
+                  { key: 'edit', disabled: record.status.toLowerCase() !== 'draft', label: 'Edit order', icon: <EditOutlined /> },
+                  { key: 'item', disabled: record.status.toLowerCase() !== 'draft', label: 'Add line item', icon: <PlusOutlined /> },
                   { key: 'payment', label: 'Record payment / refund', icon: <DollarOutlined /> },
                 ],
                 onClick: ({ key }) => {
-                  if (key === 'edit') setEditingPurchase(record);
+                  if (key === 'edit') void loadOrder(record.id).unwrap()
+                    .then(setEditingPurchase)
+                    .catch(() => notify.error('Could not load order details'));
                   else if (key === 'item') setQuickItemPurchase(record);
                   else if (key === 'payment') setQuickTransactionPurchase(record);
                 },
@@ -280,9 +292,10 @@ export const PurchasesPage: React.FC = () => {
       />
 
       <PurchaseDetailDrawer
-        open={Boolean(selectedPurchase)}
-        purchase={selectedPurchase}
-        onClose={() => setSelectedPurchase(null)}
+        key={purchaseId}
+        open={Number.isSafeInteger(purchaseId) && purchaseId > 0}
+        purchaseId={purchaseId}
+        onClose={() => selectPurchase()}
       />
 
       {quickTransactionPurchase && (
@@ -299,6 +312,7 @@ export const PurchasesPage: React.FC = () => {
         <AddPurchaseItemModal
           open={Boolean(quickItemPurchase)}
           purchaseId={quickItemPurchase.id}
+          currency={quickItemPurchase.currency}
           onClose={() => setQuickItemPurchase(null)}
           onSuccess={() => void refetch()}
         />

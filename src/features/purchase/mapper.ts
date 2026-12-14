@@ -23,20 +23,6 @@ function extractStatus(status: unknown): { code: string; label: string } {
   return { code: 'unknown', label: 'Unknown' };
 }
 
-function extractAmountDisplay(val: unknown, fallbackAmount?: string, fallbackCurrency?: string): string {
-  if (typeof val === 'string') return val;
-  if (val && typeof val === 'object') {
-    const v = val as Record<string, unknown>;
-    if (v.display) return String(v.display);
-    if (v.formatted) return String(v.formatted);
-    if (v.amount && v.currency) return `${v.currency} ${v.amount}`;
-  }
-  if (fallbackAmount && fallbackCurrency) {
-    return `${fallbackCurrency} ${fallbackAmount}`;
-  }
-  return fallbackAmount ?? '0.00';
-}
-
 function extractIdFromObject(obj: unknown): number | undefined {
   if (typeof obj === 'number') return obj;
   if (obj && typeof obj === 'object') {
@@ -49,33 +35,31 @@ function extractIdFromObject(obj: unknown): number | undefined {
 /**
  * Generates or extracts the strong entity tag (ETag) for a purchase draft header.
  * Follows backend format: "purchase-{id}-v{version}"
- * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
  */
 export function getPurchaseEtag(
   purchase: { id: number; version?: number; etag?: string } | null | undefined,
 ): string {
-  if (!purchase) return '*';
-  if (purchase.etag) return purchase.etag;
+  if (!purchase) throw new Error('Missing version. Refresh the order before saving.');
+  if (purchase.etag && /^"[^"]+"$/.test(purchase.etag)) return purchase.etag;
   if (typeof purchase.version === 'number') {
     return `"purchase-${purchase.id}-v${purchase.version}"`;
   }
-  return '*';
+  throw new Error('Missing version. Refresh the order before saving.');
 }
 
 /**
  * Generates or extracts the strong entity tag (ETag) for a purchase line item.
  * Follows backend format: "item-{id}-v{version}"
- * If version is unknown, defaults to wildcard '*' so backend _require_match accepts it.
  */
 export function getItemEtag(
   item: { id: number; version?: number; etag?: string } | null | undefined,
 ): string {
-  if (!item) return '*';
-  if (item.etag) return item.etag;
+  if (!item) throw new Error('Missing version. Refresh the order before saving.');
+  if (item.etag && /^"[^"]+"$/.test(item.etag)) return item.etag;
   if (typeof item.version === 'number') {
     return `"item-${item.id}-v${item.version}"`;
   }
-  return '*';
+  throw new Error('Missing version. Refresh the order before saving.');
 }
 
 export function mapPurchase(raw: unknown): IPurchase {
@@ -194,7 +178,7 @@ export function mapPurchaseItem(raw: unknown): IPurchaseItem {
     typeof it.line_value === 'string'
       ? it.line_value
       : it.line_value && typeof it.line_value === 'object'
-        ? extractAmountDisplay(it.line_value, '0.00')
+        ? readWireMoney(it.line_value).amount
         : (quantity * parseFloat(unitPrice || '0')).toFixed(2);
 
   const version = typeof it.version === 'number' ? it.version : undefined;
@@ -260,7 +244,7 @@ export function mapPurchaseItemListResponse(raw: unknown): {
     ? envelope.data
     : Array.isArray(envelope.results)
       ? envelope.results
-      : [];
+      : Array.isArray(raw) ? raw : [];
 
   const metaPagination = (envelope.meta as Record<string, unknown> | undefined)?.pagination as
     | Record<string, unknown>
