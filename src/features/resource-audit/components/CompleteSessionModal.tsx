@@ -3,6 +3,7 @@ import { Button, Input, Modal } from 'antd';
 import {
   AlertTriangle,
   CheckCircle2,
+  CloudUpload,
   Download,
   Play,
 } from 'lucide-react';
@@ -13,6 +14,10 @@ interface CompleteSessionModalProps {
   open: boolean;
   session: AuditSessionRead;
   isCompleting: boolean;
+  /** Offline-queued scans for this session that have not reached the server yet. */
+  queuedScanCount: number;
+  isSyncingQueue: boolean;
+  onSyncQueue: () => void;
   onClose: () => void;
   onConfirmComplete: (notes: string) => Promise<AuditSessionRead | null>;
   onExportFullCsv: () => void;
@@ -24,6 +29,9 @@ export function CompleteSessionModal({
   open,
   session,
   isCompleting,
+  queuedScanCount,
+  isSyncingQueue,
+  onSyncQueue,
   onClose,
   onConfirmComplete,
   onExportFullCsv,
@@ -39,6 +47,9 @@ export function CompleteSessionModal({
     ? activeData.missing_count
     : activeData.missing_count + activeData.pending_count;
   const followUpCount = projectedMissing + activeData.fail_count;
+  // Completing while scans are still queued would mark those items Missing server-side, and the queued
+  // scans would then be rejected (409 session closed) on replay. Require the outbox to drain first.
+  const hasQueuedScans = !isCompleted && queuedScanCount > 0;
 
   const handleConfirm = async () => {
     const updated = await onConfirmComplete(closingNotes.trim());
@@ -97,10 +108,23 @@ export function CompleteSessionModal({
               <Button key="cancel" onClick={handleClose}>
                 Keep Scanning
               </Button>,
+              ...(hasQueuedScans
+                ? [
+                    <Button
+                      key="sync-queue"
+                      icon={<CloudUpload size={14} />}
+                      loading={isSyncingQueue}
+                      onClick={onSyncQueue}
+                    >
+                      Sync {queuedScanCount} queued
+                    </Button>,
+                  ]
+                : []),
               <Button
                 key="complete"
                 type="primary"
                 loading={isCompleting}
+                disabled={hasQueuedScans}
                 onClick={() => void handleConfirm()}
                 data-testid="confirm-complete-session"
               >
@@ -154,6 +178,17 @@ export function CompleteSessionModal({
 
         {!isCompleted ? (
           <>
+            {hasQueuedScans && (
+              <div className={`${styles.smartAlertRow} ${styles.smartAlertWarning}`} role="alert">
+                <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <span>
+                  <strong>{queuedScanCount}</strong> scan{queuedScanCount === 1 ? ' is' : 's are'} still
+                  waiting in the offline queue for this session. Sync {queuedScanCount === 1 ? 'it' : 'them'}{' '}
+                  before completing, or {queuedScanCount === 1 ? 'that item' : 'those items'} would be
+                  recorded as <strong>Missing</strong>.
+                </span>
+              </div>
+            )}
             {session.pending_count > 0 ? (
               <div className={`${styles.smartAlertRow} ${styles.smartAlertWarning}`}>
                 <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink: 0 }} />

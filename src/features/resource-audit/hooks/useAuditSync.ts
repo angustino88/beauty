@@ -37,6 +37,9 @@ export interface RecordAuditOutcome {
   errorMessage?: string;
 }
 
+/** Upper bound on catalog pages fetched per sync run (500 rows each). */
+const MAX_CATALOG_SYNC_PAGES = 100;
+
 function generateIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -71,6 +74,10 @@ export function useAuditSync() {
 
   const lastSyncAtRef = useRef<string | null>(null);
   const flushingRef = useRef(false);
+  const syncingCatalogRef = useRef(false);
+  const flushQueueRef = useRef<(options?: { silent?: boolean }) => Promise<unknown>>(
+    () => Promise.resolve(),
+  );
 
   useEffect(() => {
     lastSyncAtRef.current = lastSyncAt;
@@ -86,6 +93,11 @@ export function useAuditSync() {
         setLastSyncAt(snapshot.lastSyncAt);
         setPendingQueue(queue);
         setIsStorageReady(true);
+        // Replay audits left in the outbox by a previous visit (e.g. queued offline, then the tab was
+        // reloaded while online). Otherwise they only sync on the next offline→online transition.
+        if (queue.length > 0 && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+          void flushQueueRef.current({ silent: false });
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -217,6 +229,10 @@ export function useAuditSync() {
     [submitAuditRequest],
   );
 
+  useEffect(() => {
+    flushQueueRef.current = flushQueue;
+  }, [flushQueue]);
+
   // Track browser online/offline transitions and auto-flush pending audits when back online
   useEffect(() => {
     const handleOnline = () => {
@@ -236,7 +252,8 @@ export function useAuditSync() {
 
   const syncCatalog = useCallback(
     async (options: { full?: boolean; silent?: boolean } = {}) => {
-      if (isSyncingCatalog) return;
+      // Ref guard: two quick clicks (or auto-sync + click) must not run overlapping cursor walks.
+      if (syncingCatalogRef.current) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         if (!options.silent) {
           notify.warning('Offline', {
@@ -246,6 +263,7 @@ export function useAuditSync() {
         return;
       }
 
+      syncingCatalogRef.current = true;
       setIsSyncingCatalog(true);
       setSyncPagesLoaded(0);
 
@@ -255,9 +273,10 @@ export function useAuditSync() {
         let cursor: string | undefined;
         let syncStartedAt: string | null = null;
         let pages = 0;
+        let isTruncated = false;
 
         // Cursor paging: send changed_since + page_size on page 1, then cursor alone on follow-up pages
-        while (pages < 100) {
+        while (pages < MAX_CATALOG_SYNC_PAGES) {
           const response = await fetchCatalogPage(
             cursor ? { cursor } : { changedSince, pageSize: 500 },
             false,
@@ -272,12 +291,23 @@ export function useAuditSync() {
 
           const nextCursor = response.meta?.pagination?.next_cursor ?? null;
           if (!nextCursor) break;
+          if (pages >= MAX_CATALOG_SYNC_PAGES) {
+            isTruncated = true;
+            break;
+          }
           cursor = nextCursor;
         }
 
-        const snapshot = await saveCatalogDelta(collected, syncStartedAt, {
+        // A truncated walk must not advance the changed_since watermark, otherwise the rows after the
+        // page cap would be skipped by every later incremental sync. Keep the previous watermark instead.
+        const snapshot = await saveCatalogDelta(collected, isTruncated ? null : syncStartedAt, {
           replaceAll: Boolean(options.full),
         });
+        if (isTruncated) {
+          notify.warning('Audit catalog partially synced', {
+            description: `Stopped after ${MAX_CATALOG_SYNC_PAGES} pages. Sync again to load the remaining assets.`,
+          });
+        }
         setCatalog(snapshot.items);
         setLastSyncAt(snapshot.lastSyncAt);
 
@@ -293,10 +323,11 @@ export function useAuditSync() {
           });
         }
       } finally {
+        syncingCatalogRef.current = false;
         setIsSyncingCatalog(false);
       }
     },
-    [fetchCatalogPage, isSyncingCatalog],
+    [fetchCatalogPage],
   );
 
   const clearCatalog = useCallback(async () => {

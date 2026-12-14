@@ -339,6 +339,13 @@ export default function ResourceAuditPage() {
   );
   const activeSessionSummary = isActiveSessionMissing ? null : (activeSummaryQuery.data ?? null);
   const isActiveSessionOpen = activeSession?.status?.value === 'in_progress';
+  const activeSessionQueuedCount = useMemo(
+    () =>
+      activeSessionId == null
+        ? 0
+        : pendingQueue.filter((item) => item.sessionId === activeSessionId).length,
+    [activeSessionId, pendingQueue],
+  );
   const isActiveSessionClosed = Boolean(activeSession && !isActiveSessionOpen);
 
   // Persist activeSessionId to sessionStorage (or clear if server returned 404)
@@ -751,6 +758,12 @@ export default function ResourceAuditPage() {
 
   const handleCompleteSession = async (notes: string): Promise<AuditSessionRead | null> => {
     if (!activeSession) return null;
+    if (activeSessionQueuedCount > 0) {
+      notify.warning('Sync queued scans first', {
+        description: 'Scans still in the offline queue would otherwise be recorded as Missing.',
+      });
+      return null;
+    }
     try {
       const updated = await completeSession({
         sessionId: activeSession.id,
@@ -2154,6 +2167,9 @@ export default function ResourceAuditPage() {
           open={completeModalOpen}
           session={activeSession}
           isCompleting={isCompletingSession}
+          queuedScanCount={activeSessionQueuedCount}
+          isSyncingQueue={isFlushingQueue}
+          onSyncQueue={() => void flushQueue()}
           onClose={() => setCompleteModalOpen(false)}
           onConfirmComplete={handleCompleteSession}
           onExportFullCsv={handleExportSessionFull}
