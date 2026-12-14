@@ -32,7 +32,7 @@ import {
   toLicenseInlineDraft,
   type LicenseInlineDraft,
 } from '../columns/licenseColumns';
-import { usePermission } from '@/features/auth/hooks/useCan';
+import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
 
 /** Shown until the user changes View options; every one of these can be hidden there. */
 const LICENSE_DEFAULT_COLUMNS = [
@@ -42,6 +42,7 @@ const LICENSE_DEFAULT_COLUMNS = [
 
 function LicenseInventory() {
   const canManageLabOperations = usePermission('lab_operations.manage');
+  const canIn = useCanIn();
 
   const table = useLicenseTable();
   const form = useLicenseForm();
@@ -187,6 +188,7 @@ function LicenseInventory() {
 
   const defaultActionsRenderer = createActionsRenderer<ILicense>({
     canManageLabOperations,
+    canChange: (record) => canIn('lab_operations.manage', record.department?.id ?? null),
     deleting: form.deleting,
     onEdit: handleEdit,
     onDelete: (_id, record) => setDeletingLicense(record),

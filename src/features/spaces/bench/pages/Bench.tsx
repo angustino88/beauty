@@ -24,7 +24,7 @@ import { useBenchTable } from "../hooks/useBenchTable";
 import { useBenchForm } from "../hooks/useBenchForm";
 import { buildBenchColumns } from "../columns/benchColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
-import { usePermission } from '@/features/auth/hooks/useCan';
+import { useCanIn, usePermission } from '@/features/auth/hooks/useCan';
 import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
 import { EquipmentAssignmentModal } from "@/features/spaces/mapping/components/modals/EquipmentAssignmentModal";
 import { buildStationSlotOptions, getStationSlotsHint } from "../../shared/slotOptions";
@@ -33,6 +33,7 @@ import { normalizeStatusKey } from "@/shared/status/statusTone";
 
 export default function BenchPage() {
   const canManageLabOperations = usePermission("lab_operations.manage");
+  const canIn = useCanIn();
 
   const table = useBenchTable();
   const form = useBenchForm();
@@ -132,6 +133,7 @@ export default function BenchPage() {
 
   const actionsRenderer = createActionsRenderer<IBench>({
     canManageLabOperations,
+    canChange: (record) => canIn('lab_operations.manage', record.department?.id ?? null),
     onEdit: (id) => setEditingBench(table.rows.find((bench) => bench.id === id) ?? null),
     deleting: form.deleting || form.forceDeleting,
     onDelete: (_id, record) => setDeleteModal({ item: record, mode: 'standard' }),
