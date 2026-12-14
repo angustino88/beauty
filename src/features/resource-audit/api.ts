@@ -29,6 +29,12 @@ import type {
   ResourceLookupSerializersResourceLookupMatchListResponseRead,
 } from '@/shared/api/generated/api';
 
+/** Server-side maximum `page_size` for list endpoints (larger values are rejected with 400). */
+export const API_PAGE_SIZE_MAX = 100;
+export const AUDIT_CATALOG_PAGE_SIZE_MAX = API_PAGE_SIZE_MAX;
+/** 5,000-item session cap / 100 per page. */
+const MAX_SESSION_ITEM_PAGES = 50;
+
 export interface AuditCatalogPageArgs {
   /** Send cursor alone on follow-up pages; backend rejects cursor combined with changed_since/page_size. */
   cursor?: string;
@@ -96,8 +102,6 @@ export interface AuditSessionItemsQueryArgs {
   resourceType?: 'equipment' | 'bench' | 'station' | 'room' | 'license';
   parentUid?: string;
   q?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 export interface CreateAuditSessionArgs {
@@ -136,7 +140,7 @@ export const resourceAuditApi = baseApi.injectEndpoints({
           url: '/api/labs/audit-catalog',
           params: {
             changed_since: changedSince || undefined,
-            page_size: pageSize ?? 500,
+            page_size: Math.min(pageSize ?? AUDIT_CATALOG_PAGE_SIZE_MAX, AUDIT_CATALOG_PAGE_SIZE_MAX),
           },
         };
       },
@@ -369,27 +373,39 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead,
       AuditSessionItemsQueryArgs
     >({
-      query: ({
-        sessionId,
-        membership,
-        status,
-        resourceType,
-        parentUid,
-        q,
-        page = 1,
-        pageSize = 200,
-      }) => ({
-        url: `/api/labs/audit-sessions/${sessionId}/items`,
-        params: {
-          membership: membership || undefined,
-          status: status || undefined,
-          resource_type: resourceType || undefined,
-          parent_uid: parentUid || undefined,
-          q: q || undefined,
-          page,
-          page_size: pageSize,
-        },
-      }),
+      // The checklist needs every item of a session (up to 5,000), but the API caps page_size at
+      // API_PAGE_SIZE_MAX, so walk the pages and return them as one list.
+      async queryFn(
+        { sessionId, membership, status, resourceType, parentUid, q },
+        _api,
+        _extra,
+        baseQuery,
+      ) {
+        const data: AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead['data'] = [];
+        let response: AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead | undefined;
+        for (let page = 1; page <= MAX_SESSION_ITEM_PAGES; page += 1) {
+          const result = await baseQuery({
+            url: `/api/labs/audit-sessions/${sessionId}/items`,
+            params: {
+              membership: membership || undefined,
+              status: status || undefined,
+              resource_type: resourceType || undefined,
+              parent_uid: parentUid || undefined,
+              q: q || undefined,
+              page,
+              page_size: API_PAGE_SIZE_MAX,
+            },
+          });
+          if (result.error) return { error: result.error };
+          response = result.data as AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead;
+          data.push(...(response.data ?? []));
+          if (!response.meta?.pagination?.next || !response.data?.length) break;
+        }
+        if (!response) {
+          return { error: { status: 'CUSTOM_ERROR', error: 'Empty audit session item response' } };
+        }
+        return { data: { ...response, data } };
+      },
       providesTags: (_res, _err, { sessionId }) => [
         { type: 'AuditSession', id: `ITEMS_${sessionId}` },
       ],

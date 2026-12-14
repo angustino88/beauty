@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AuditSessionItemRead, AuditSessionSummaryRead } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import {
+  AUDIT_CATALOG_PAGE_SIZE_MAX,
   useLazyGetAuditCatalogPageQuery,
   useRecordAuditSessionScanMutation,
   useRecordResourceAuditByUidMutation,
@@ -37,8 +38,8 @@ export interface RecordAuditOutcome {
   errorMessage?: string;
 }
 
-/** Upper bound on catalog pages fetched per sync run (500 rows each). */
-const MAX_CATALOG_SYNC_PAGES = 100;
+/** Upper bound on catalog pages fetched per sync run (AUDIT_CATALOG_PAGE_SIZE_MAX rows each). */
+const MAX_CATALOG_SYNC_PAGES = 200;
 
 function generateIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -278,7 +279,7 @@ export function useAuditSync() {
         // Cursor paging: send changed_since + page_size on page 1, then cursor alone on follow-up pages
         while (pages < MAX_CATALOG_SYNC_PAGES) {
           const response = await fetchCatalogPage(
-            cursor ? { cursor } : { changedSince, pageSize: 500 },
+            cursor ? { cursor } : { changedSince, pageSize: AUDIT_CATALOG_PAGE_SIZE_MAX },
             false,
           ).unwrap();
 
