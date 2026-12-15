@@ -55,15 +55,6 @@ export function CameraQrModal({
   }, [continuousMode, rapidPassMode]);
 
   useEffect(() => {
-    if (!open) {
-      setCapturedCount(0);
-      setContinuousMode(false);
-      setProcessing(false);
-      lastReadRef.current = { value: '', at: 0 };
-    }
-  }, [open]);
-
-  useEffect(() => {
     if (!open) return () => undefined;
 
     const Detector = getBarcodeDetectorCtor();
@@ -257,6 +248,12 @@ export function CameraQrModal({
       centered
       open={open}
       onCancel={onClose}
+      afterClose={() => {
+        setCapturedCount(0);
+        setContinuousMode(false);
+        setProcessing(false);
+        lastReadRef.current = { value: '', at: 0 };
+      }}
       footer={(
         <div className={styles.cameraFooter}>
           <span>
