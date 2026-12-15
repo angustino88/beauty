@@ -553,6 +553,9 @@ export default function ResourceAuditPage() {
 
         if (outcome.syncStatus === 'error') {
           playAuditFeedbackTone('error', soundEnabled);
+          if (options.fromRapidPass) {
+            setLookupError(outcome.errorMessage || 'Could not save this pass. Check the sync queue.');
+          }
           notify.error('Could not record audit', {
             description: outcome.errorMessage,
             code: target.sku || undefined,
@@ -588,6 +591,7 @@ export default function ResourceAuditPage() {
         setCandidates([]);
         setLookupError(null);
         focusScanInput();
+        return outcome.syncStatus === 'queued' ? ('queued' as const) : ('recorded' as const);
       } finally {
         setIsRecording(false);
       }
@@ -619,8 +623,7 @@ export default function ResourceAuditPage() {
         && !alreadyScannedInSession
         && !adHocExisting
       ) {
-        await executeRecord(target, 'PASS', '', { fromRapidPass: true });
-        return;
+        return executeRecord(target, 'PASS', '', { fromRapidPass: true });
       }
 
       openTargetForInspection(target, {
@@ -653,11 +656,11 @@ export default function ResourceAuditPage() {
       omnibarRef.current?.clear();
       setLookupError(null);
       setCandidates([]);
+      setLastRapidEntry(null);
 
       const localMatch = matchCatalogResources(catalog, parsed, 10);
       if (localMatch.exact) {
-        await selectTarget(catalogItemToTarget(localMatch.exact, localMatch.matchKind), true);
-        return;
+        return selectTarget(catalogItemToTarget(localMatch.exact, localMatch.matchKind), true);
       }
 
       if (isOnline) {
@@ -671,8 +674,7 @@ export default function ResourceAuditPage() {
               || single.match?.value === 'sku_exact'
               || single.match?.value === 'label_exact'
               || single.match?.value === 'name_exact';
-            await selectTarget(lookupMatchToTarget(single), isExact);
-            return;
+            return selectTarget(lookupMatchToTarget(single), isExact);
           }
           if (matches.length > 1) {
             const exactServer = matches.find(
@@ -681,8 +683,7 @@ export default function ResourceAuditPage() {
                 || m.match?.value === 'label_exact',
             );
             if (exactServer) {
-              await selectTarget(lookupMatchToTarget(exactServer), true);
-              return;
+              return selectTarget(lookupMatchToTarget(exactServer), true);
             }
             playAuditFeedbackTone('scan', soundEnabled);
             setActiveTarget(null);
@@ -1087,7 +1088,10 @@ export default function ResourceAuditPage() {
     setCandidates([]);
     return true;
   });
-  const handleOpenCamera = useCallback(() => setCameraOpen(true), []);
+  const handleOpenCamera = useCallback(() => {
+    omnibarRef.current?.clear();
+    setCameraOpen(true);
+  }, []);
   const handleResetAdhocRun = useStableCallback(() => handleClearSession());
   const handleInspectCatalogItem = useStableCallback((item: CatalogResource, flagMissing: boolean) =>
     openTargetForInspection(
@@ -1506,24 +1510,9 @@ export default function ResourceAuditPage() {
                   {/* LEFT COLUMN: Scanner Deck */}
                   <div className={styles.scannerDeck}>
                     <div className={styles.omnibarSection}>
-                      <ScanOmnibar
-                        handle={omnibarRef}
-                        inputRef={scanInputRef}
-                        inputId={SCAN_INPUT_ID}
-                        catalog={catalog}
-                        placeholder={activeSession ? 'Scan or search…' : 'Scan QR / barcode or search SKU…'}
-                        flashTick={scanFlashTick}
-                        isLookingUp={isLookingUp}
-                        cameraSupported={cameraSupported}
-                        onSubmit={handleOmnibarSubmit}
-                        onPick={handleOmnibarPick}
-                        onEscape={handleOmnibarEscape}
-                        onOpenCamera={handleOpenCamera}
-                      />
-
                       <div className={styles.modeToolbar}>
                         <Segmented
-                          size="small"
+                          disabled={isActiveSessionClosed || isRecording || isLookingUp}
                           className={styles.modeSegmented}
                           value={scanMode}
                           aria-label="Scan mode"
@@ -1557,24 +1546,33 @@ export default function ResourceAuditPage() {
                           ]}
                         />
 
-                        {rapidPassMode ? (
+                        {isActiveSessionClosed ? (
+                          <span className={styles.modeHint}>Read-only session</span>
+                        ) : rapidPassMode ? (
                           <span className={styles.rapidChip}>
-                            <Zap size={12} aria-hidden="true" />
-                            <span>
-                              {activeSession
-                                ? 'Auto-PASS in-scope items'
-                                : 'Auto-PASS on scan'}
-                            </span>
+                            <Zap size={14} aria-hidden="true" />
+                            Eligible exact matches automatically pass
                           </span>
                         ) : (
-                          <Tooltip title="USB / Bluetooth HID barcode scanners work anywhere on this tab">
-                            <span className={styles.hidBadge}>
-                              <span className={styles.hidDot} aria-hidden="true" />
-                              <span>USB Ready</span>
-                            </span>
-                          </Tooltip>
+                          <span className={styles.modeHint}>Review each match before saving</span>
                         )}
                       </div>
+
+                      <ScanOmnibar
+                        handle={omnibarRef}
+                        inputRef={scanInputRef}
+                        inputId={SCAN_INPUT_ID}
+                        catalog={catalog}
+                        placeholder="Scan a code or search by SKU, label or name"
+                        flashTick={scanFlashTick}
+                        isLookingUp={isLookingUp}
+                        cameraSupported={cameraSupported}
+                        busy={isRecording || isLookingUp || cameraOpen}
+                        onSubmit={handleOmnibarSubmit}
+                        onPick={handleOmnibarPick}
+                        onEscape={handleOmnibarEscape}
+                        onOpenCamera={handleOpenCamera}
+                      />
                     </div>
 
                     <div className={styles.stageBody}>
@@ -1624,7 +1622,12 @@ export default function ResourceAuditPage() {
                         </div>
                       )}
 
-                      {activeTarget ? (
+                      {(isLookingUp || isRecording) && !activeTarget ? (
+                        <div className={styles.scanProgress} role="status">
+                          <ScanBarcode size={20} aria-hidden="true" />
+                          {isLookingUp ? 'Looking up resource…' : 'Saving audit…'}
+                        </div>
+                      ) : activeTarget ? (
                         <AuditTargetCard
                           key={`${targetKey(activeTarget)}-${activeInitialResult}-${activeInitialRemarks}-${allowMissingForActiveTarget}-${activeSession?.id ?? 'adhoc'}`}
                           target={activeTarget}
@@ -1642,7 +1645,7 @@ export default function ResourceAuditPage() {
                           onRecord={handleRecordActiveTarget}
                           onClearTarget={handleClearActiveTarget}
                         />
-                      ) : candidates.length === 0 && rapidPassMode && lastRapidEntry ? (
+                      ) : lookupError ? null : candidates.length === 0 && rapidPassMode && lastRapidEntry ? (
                         <div className={styles.rapidLastCard} data-testid="rapid-pass-hud">
                           <div className={styles.rapidLastIdentity}>
                             <span className={styles.rapidCheckIcon} aria-hidden="true">
@@ -1696,8 +1699,8 @@ export default function ResourceAuditPage() {
                             {activeSession
                               ? isActiveSessionClosed
                                 ? 'Select any item in the checklist to review its recorded audit'
-                                : 'Scan a QR/barcode or pick an expected item from the checklist'
-                              : 'Scan a label, scan a Room/Bench QR to audit its setup, or start a scoped session'}
+                                : 'Scan a label with a USB scanner or camera, or select a checklist item.'
+                              : 'Use a USB scanner or camera. Scan a room or bench QR code to audit its setup.'}
                           </span>
 
                           {activeSession && activeSessionSummary?.by_type && activeSessionSummary.by_type.length > 0 ? (
@@ -1880,14 +1883,9 @@ export default function ResourceAuditPage() {
 
       <CameraQrModal
         open={cameraOpen}
-        rapidPassMode={rapidPassMode}
+        rapidPassMode={rapidPassMode && !isActiveSessionClosed}
         onClose={() => setCameraOpen(false)}
-        onDetected={(raw, { keepOpen }) => {
-          if (!keepOpen) {
-            setCameraOpen(false);
-          }
-          void handleScanValue(raw);
-        }}
+        onDetected={handleScanValue}
       />
     </div>
   );
