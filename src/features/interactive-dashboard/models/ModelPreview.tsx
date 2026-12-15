@@ -9,11 +9,13 @@ export function ModelPreview({
   height = 360,
   showSurface = true,
   onError,
+  onRootExtras,
 }: {
   model?: VisualModel;
   height?: number;
   showSurface?: boolean;
   onError?: () => void;
+  onRootExtras?: (extras: unknown) => void;
 }) {
   return (
     <div
@@ -37,6 +39,7 @@ export function ModelPreview({
             dimensions={[2, 1.5, 1.5]}
             fallback={null}
             onError={onError}
+            onRootExtras={onRootExtras}
           >
             {(height) =>
               showSurface && (

@@ -3,6 +3,8 @@ import { ContactShadows } from '@react-three/drei'
 import { useRef, useState } from 'react'
 import { Maximize, PanelRight, Pin, Tags } from 'lucide-react'
 import { cabinets, findModel, heightOf, resolveModel, type Cabinet as Model } from '../catalog'
+import RackEditor from '../RackEditor'
+import { validLayout, type Mount } from '../rack'
 import { rooms } from './fixtures'
 import { computeFloorDimensions } from '../../utils/slotGrid'
 import { Camera, type View } from './Camera'
@@ -15,6 +17,20 @@ import './workspace.css'
 
 const storageKey = 'dcim:demo:models'
 
+
+const layoutKey = 'dcim:demo:rack-layouts'
+
+function readLayouts(): Record<string, Mount[]> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(layoutKey) ?? '{}')
+    return Object.fromEntries(Object.entries(raw).filter(([key,value]) => {
+      const rack = findModel(key.split('/')[1])
+      return rack && validLayout(rack, value)
+    })) as Record<string, Mount[]>
+  } catch {
+    return {}
+  }
+}
 
 function readPreferences(key: string): Record<number, string> {
   try {
@@ -38,6 +54,10 @@ export function Workspace() {
   const [selectedId, select] = useState<number | null>(null)
   const selected = racks.find(r => r.id === selectedId)
   const [model, setModel] = useState<Model | null>(null)
+  const [editing, setEditing] = useState<Model | null>(null)
+  const [layouts, setLayouts] = useState(readLayouts)
+  const [layoutTemporary, setLayoutTemporary] = useState(false)
+  const owner = selected?.id ?? 'library'
   const [panel, showPanel] = useState(() => window.innerWidth > 740)
   const [labels, setLabels] = useState(true)
   const [view, setView] = useState<View>('Orbit')
@@ -74,6 +94,21 @@ export function Workspace() {
     showPanel(true)
   }
 
+  if (editing) {
+    const key = owner + '/' + editing.id
+    return <RackEditor rack={editing} initial={layouts[key]} close={() => setEditing(null)} save={layout => {
+      const next = { ...layouts, [key]: layout }
+      try {
+        localStorage.setItem(layoutKey, JSON.stringify(next))
+        setLayoutTemporary(false)
+      } catch {
+        setLayoutTemporary(true)
+      }
+      setLayouts(next)
+      setEditing(null)
+    }}/>
+  }
+  const layout = model ? layouts[owner + '/' + model.id] : undefined
   return <div className="dc">
     <TopBar library={!!model} room={name} changeRoom={delta => {
       setRoomIndex(index => (index + delta + rooms.length) % rooms.length)
@@ -94,7 +129,7 @@ export function Workspace() {
             <Camera view={view} reset={reset} disabled={false} studio={!!model}
               width={floorWidth} depth={floorDepth}/>
             {model ? <group position={[0,-h/2,0]}>
-              <Equipment model={model} high/>
+              <Equipment model={model} high layout={layout}/>
               <ContactShadows key={model.id} position={[0,-.015,0]} frames={2} resolution={512} scale={5} far={1.6} blur={2} opacity={.48}/>
             </group> : <>
               <RoomFloor rows={rows} cols={cols}/>
@@ -104,6 +139,7 @@ export function Workspace() {
                   <meshBasicMaterial color="#268afe" transparent opacity={.09}/>
                 </mesh>)}
               {racks.map(r => <RackBox key={r.id} rack={r}
+                layout={layouts[r.id + '/' + resolveModel(r, overrides[r.id]).id]}
                 model={resolveModel(r, overrides[r.id])} selected={r.id === selectedId}
                 labelLayer={labelLayer} onSelect={inspect}/>)}
             </>}
@@ -127,9 +163,9 @@ export function Workspace() {
           </div>}
           {model && <div className="dc-caption">
             <span>{model.family}</span><h1>{model.name}</h1>
-            <p>2,048 × 4,096 px faceplate</p>
+            <p>{layout ? layout.length + ' devices installed' : '2,048 × 4,096 px faceplate'}</p>
           </div>}
-          {!model && temporary && <div role="status" className="dc-banner">
+          {(temporary || layoutTemporary) && <div role="status" className="dc-banner">
             Storage unavailable. Model changes are temporary.
           </div>}
           <div className="dc-toolbar">
@@ -143,9 +179,9 @@ export function Workspace() {
         <footer><span>Drag to orbit  ·  Scroll to zoom  ·  Right-drag to pan</span></footer>
       </section>
       {(model || panel) && <aside>
-        {model ? <Library model={model} station={selected} choose={setModel} apply={() => apply(model.id)}/> :
+        {model ? <Library model={model} layout={layout} configure={() => setEditing(model)} station={selected} choose={setModel} apply={() => apply(model.id)}/> :
           <Sidebar key={roomIndex} racks={racks} selected={selected} select={select} overrides={overrides}
-            open={open} pinned={pinned} togglePin={togglePin} restore={() => apply()}/>}
+            open={open} configure={setEditing} pinned={pinned} togglePin={togglePin} restore={() => apply()}/>}
       </aside>}
     </main>
   </div>

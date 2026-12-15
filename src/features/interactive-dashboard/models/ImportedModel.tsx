@@ -26,17 +26,22 @@ function LoadedModel({
   url,
   dimensions,
   fitFootprint = false,
+  onRootExtras,
   children,
 }: {
   model: VisualModel;
   url: string;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  onRootExtras?: (extras: unknown) => void;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
 }) {
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
   const { scene } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  useEffect(() => {
+    onRootExtras?.(scene.children[0]?.userData);
+  }, [scene, onRootExtras]);
   useEffect(() => { markModelLoaded(model.cacheKey, url); }, [model.cacheKey, url]);
   const [w, h, d] = dimensions;
   const { object, scale, center, bottom, height, footprint } = useMemo(() => {
@@ -93,6 +98,7 @@ export function ImportedModel({
   model: VisualModel;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  onRootExtras?: (extras: unknown) => void;
   fallback: ReactNode;
   onError?: () => void;
   children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;

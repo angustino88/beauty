@@ -1,0 +1,87 @@
+.rack-editor {
+  display:flex; flex-direction:column; height:100dvh; min-height:500px; overflow:auto;
+  background:#fff; color:#14253b; font:13px/1.4 'Inter Variable',system-ui,sans-serif;
+  --line:#dce5ef; --blue:#225ae8; font-variant-numeric:tabular-nums; color-scheme:light;
+}
+.rack-editor * { box-sizing:border-box }
+.rack-editor :is(button,select) {
+  cursor:pointer; white-space:nowrap; color:inherit; font:inherit; font-weight:550; border-radius:8px;
+  padding:9px 13px; display:flex; align-items:center; justify-content:center; gap:7px;
+  background:white; border:1px solid var(--line); transition:background .15s
+}
+.rack-editor button:hover:enabled { background:#eaf2ff; color:#1949c2 }
+.rack-editor button:disabled { cursor:default; opacity:.5 }
+.rack-editor button:focus-visible { outline:2px solid #5e99ff; outline-offset:-2px }
+.rk-header,.rk-top,.rk-buttons,.rk-files,.rk-summary,.rk-slot,.rack-editor h2 { display:flex; align-items:center; gap:10px }
+.rk-header { padding:14px 20px; background:#101e35; color:white }
+.rk-header strong { margin-right:auto; font-size:16px; font-weight:600 }
+.rk-header strong span { color:#aabfdf }
+.rk-header button { color:white; border-color:#43546f; background:transparent }
+.rack-editor .rk-main { background:#2961ec; color:white; border-color:#2961ec }
+.rack-editor .rk-main:enabled:hover { color:white; background:#1748c1 }
+.rk-body { display:grid; grid-template-columns:clamp(245px,21%,315px) minmax(0,1fr) clamp(235px,20%,285px); min-height:0; flex:1 }
+.rk-body section,.rk-stage { display:flex; flex-direction:column; min-height:0; min-width:0 }
+.rk-body section { padding:20px 16px; gap:12px }
+.rack-editor h2,.rk-slot,.rk-summary { justify-content:space-between; margin:0 }
+.rack-editor h2 { font-size:16px; font-weight:650; letter-spacing:-.35px; color:#13233b }
+.rack-editor small,.rk-message,.rk-slot { font-size:12px; font-weight:450; color:#576983; letter-spacing:0 }
+.rk-list { display:flex; flex-direction:column; gap:6px; overflow:auto; flex:1 }
+.rk-list button { padding:6px 8px; border-color:transparent; font-size:12px; min-height:54px; flex:1; max-height:86px }
+.rk-list button[aria-pressed=true] { border-color:var(--blue); background:#eef4ff; color:#184dce }
+.rk-list img { width:27%; max-height:60px; object-fit:contain; filter:drop-shadow(0 3px 2px #19254422) }
+.rk-list span { margin-right:auto; text-align:left; white-space:normal }
+.rk-list small { display:block; font-size:10px }
+.rk-list b { padding:3px 5px; font-size:11px; font-weight:550; color:#516078; background:#eff3f8; border-radius:5px }
+.rk-files button { flex:1; font-size:12px; padding:9px }
+.rk-stage { background:radial-gradient(ellipse at 46% 44%,white,#e5edf8 85%); border-inline:1px solid var(--line) }
+.rk-top { padding:15px 18px 0; font-size:12px; color:#566882 }
+.rk-top b { display:flex; align-items:center; gap:6px; color:#192f4d; font-weight:600 }
+.rk-top i { background:#12ab81; width:7px; height:7px; border-radius:50% }
+.rk-top button { margin-left:auto; width:34px; height:34px; padding:0 }
+.rk-canvas { flex:1; min-height:0; cursor:grab }
+.rk-controls { text-align:center; padding:0 6px 20px }
+.rk-message { margin:0 4px 10px }
+.rk-buttons { padding:6px; background:white; box-shadow:0 4px 14px #162f551c; border-radius:12px; display:inline-flex; gap:6px }
+.rk-buttons .rk-remove { color:#ba2541 }
+.rk-track { height:5px; border-radius:4px; background:#e2eaf4; overflow:hidden; flex-shrink:0 }
+.rk-track div { background:#3168ed; height:100% }
+.rk-map { display:grid; overflow:auto; flex:1; padding-right:3px }
+.rk-map button { color:#60738c; font-size:10px; font-weight:500; padding:1px; background:transparent; border:none; border-radius:3px }
+.rk-map button:disabled { opacity:1 }
+.rk-map span { width:20px; text-align:left }
+.rk-map b { flex:1; height:100%; border-radius:3px; display:flex; align-items:center; justify-content:center;
+  background:#344862; color:white; border-left:4px solid transparent; font-weight:500; letter-spacing:.1px }
+.rk-map b:empty { background:#eef2f8 }
+.rk-map button:hover:enabled b,.rk-map button[aria-pressed=true] b { background:#2864ef; color:white }
+.rk-slot select { font-size:12px; width:64%; padding:7px 5px }
+.rk-summary { font-weight:600; font-size:12px; min-height:30px }
+.rk-summary small { color:#156656; font-size:11px }
+@media(max-width:1000px){
+  .rk-buttons button { padding:9px; font-size:12px }
+  .rk-body { grid-template-columns:222px 1fr 210px }
+  .rk-body section { padding:15px 9px }
+  .rk-files { gap:3px }
+  .rk-files button { padding:6px }
+}
+@media(max-width:820px){
+  .rk-header { padding:9px; gap:6px }
+  .rk-header button { padding:7px; font-size:12px }
+  .rk-header strong { font-size:13px }
+  .rk-header span { display:none }
+  .rk-body { display:flex; flex-direction:column }
+  .rk-body section { padding:10px; gap:7px; flex-shrink:0 }
+  .rk-parts h2,.rk-map,.rk-track { display:none }
+  .rk-list { flex-direction:row; flex:none }
+  .rk-list button { flex:none; width:118px; flex-wrap:wrap; align-content:center; height:80px; padding:2px; gap:3px; background:#f7f9fc; position:relative }
+  .rk-list span { width:100%; text-align:center; margin:0; font-size:10px }
+  .rk-list img { width:70px; max-height:45px }
+  .rk-list b { position:absolute; right:1px; top:2px; padding:1px; font-size:9px }
+  .rk-files button { padding:4px; font-size:11px }
+  .rk-stage { min-height:330px; flex:1; border:0 }
+  .rk-top { padding:7px 10px 0 }
+  .rk-controls { padding-bottom:10px }
+  .rk-buttons button { font-size:11px; padding:8px 6px; gap:3px }
+  .rk-message { font-size:11px }
+  .rk-summary { min-height:18px }
+  .rk-rail h2 { font-size:14px }
+}

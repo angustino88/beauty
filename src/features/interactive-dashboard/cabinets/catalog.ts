@@ -87,7 +87,7 @@ export const cabinets: Cabinet[] = [
 ]
 
 export const widthOf = (model: Cabinet) => model.width ?? 1.04
-export const unitCount = (model: Cabinet) => model.banks.reduce((n, [, count, units]) => n + count * units, 0)
+export const unitCount = (model: Pick<Cabinet, 'banks'>) => model.banks.reduce((n, [, count, units]) => n + count * units, 0)
 export const heightOf = (model: Cabinet) => 0.28 + unitCount(model) * 0.06
 export const findModel = (id?: string) => cabinets.find(item => item.id === id)
 

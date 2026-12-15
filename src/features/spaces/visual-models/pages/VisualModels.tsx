@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -41,6 +41,7 @@ import {
 } from "@/features/interactive-dashboard/models/api";
 import { ModelPreview } from "@/features/interactive-dashboard/models/ModelPreview";
 import { cabinets, type Cabinet } from "@/features/interactive-dashboard/cabinets/catalog";
+import { readRackDraft, supportsRack, type Mount, type RackDraft } from "@/features/interactive-dashboard/cabinets/rack";
 import { validateGlb } from "@/features/interactive-dashboard/models/validateGlb";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 
@@ -111,17 +112,23 @@ function DetailsFields() {
   );
 }
 
+const RackEditor = lazy(() => import("@/features/interactive-dashboard/cabinets/RackEditor"));
+
 function UploadModal({
+  source,
   open,
   onClose,
   onUploaded,
 }: {
+  source?: RackDraft;
   open: boolean;
   onClose: () => void;
   onUploaded: (asset: VisualModelAsset) => void;
 }) {
   const [form] = Form.useForm<DetailsForm>();
   const [upload, uploading] = useUploadVisualModelAssetMutation();
+  const [editingRack, setEditingRack] = useState<Cabinet | undefined>(source?.rack);
+  const [drafts, setDrafts] = useState<Record<string, Mount[]>>(source ? { [source.rack.id]: source.layout } : {});
   const [file, setFile] = useState<File>();
   const [preparing, setPreparing] = useState(false);
   const [url, setUrl] = useState("");
@@ -140,6 +147,8 @@ function UploadModal({
 
   const reset = () => {
     request.current++;
+    setEditingRack(undefined);
+    setDrafts({});
     form.resetFields();
     setFile(undefined);
     setPreparing(false);
@@ -221,8 +230,34 @@ function UploadModal({
       }}
       destroyOnHidden
     >
+      {editingRack && (
+        <Modal open title={null} footer={null} closable={false} mask={{ closable: false }}
+          onCancel={() => setEditingRack(undefined)}
+          width="100vw" style={{ top: 0, padding: 0, maxWidth: "100vw", margin: 0 }}
+          styles={{ container: { padding: 0 } }}>
+          <Suspense fallback={<div>Loading rack editor…</div>}>
+            <RackEditor rack={editingRack} initial={drafts[editingRack.id]}
+              close={() => setEditingRack(undefined)}
+              onFile={(next, layout) => {
+                setDrafts({ ...drafts, [editingRack.id]: layout });
+                setEditingRack(undefined);
+                void choose(next);
+              }} />
+          </Suspense>
+        </Modal>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
         <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
+          <Form.Item label="Configure a rack" extra="Open a rack and mount devices, or select a single device.">
+            <Select
+              aria-label="Configure a rack"
+              placeholder="Choose a rack to customize"
+              value={null}
+              options={cabinets.filter(supportsRack).map(({ id, name }) => ({ value: id, label: name }))}
+              onChange={(id: string) => setEditingRack(cabinets.find(model => model.id === id))}
+              disabled={preparing || uploading.isLoading}
+            />
+          </Form.Item>
           <Form.Item label="Built-in cabinet" extra="Preview a preset here or choose your own GLB below.">
             <Select
               aria-label="Built-in cabinet"
@@ -278,13 +313,17 @@ function UploadModal({
 }
 
 function AssetDetail({
+  onCopy,
   asset,
   onDeleted,
 }: {
   asset: VisualModelAsset;
   onDeleted: () => void;
+  onCopy: (draft: RackDraft) => void;
 }) {
   const [form] = Form.useForm<DetailsForm>();
+  const [extras, setExtras] = useState<unknown>();
+  const draft = readRackDraft(extras);
   const [update, updating] = useUpdateVisualModelAssetMutation();
   const [remove, removing] = useDeleteVisualModelAssetMutation();
   // Version this form was loaded from; the server rejects saves over someone else's edit.
@@ -377,8 +416,10 @@ function AssetDetail({
             key={assetCacheKey(asset)}
             model={preview}
             height={460}
+            onRootExtras={setExtras}
             onError={() => setPreviewFailed(true)}
           />
+          {draft && <Button style={{ marginTop: 10 }} onClick={() => onCopy(draft)}>Configure a copy</Button>}
           {previewFailed && (
             <Typography.Text type="danger">
               This model could not render. Upload a corrected GLB and select it instead.
@@ -393,7 +434,7 @@ function AssetDetail({
 function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
   const { token } = theme.useToken();
   const [selected, setSelected] = useState<number>();
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState<boolean | RackDraft>(false);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<ModelGroup>("all");
 
@@ -498,7 +539,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         />
       </Card>
       {asset ? (
-        <AssetDetail key={asset.id} asset={asset} onDeleted={() => setSelected(undefined)} />
+        <AssetDetail key={asset.id} asset={asset} onCopy={setUploadOpen} onDeleted={() => setSelected(undefined)} />
       ) : (
         <Card>
           <Empty description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
@@ -511,7 +552,9 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         </Card>
       )}
       <UploadModal
-        open={uploadOpen}
+        key={typeof uploadOpen}
+        source={typeof uploadOpen === "object" ? uploadOpen : undefined}
+        open={!!uploadOpen}
         onClose={() => setUploadOpen(false)}
         onUploaded={(created) => {
           setUploadOpen(false);

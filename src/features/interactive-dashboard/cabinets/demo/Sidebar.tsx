@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Download, Pin, PinOff, Search } from 'lucide-react'
 import { cabinets as catalog, resolveModel, type Cabinet as Model } from '../catalog'
 import type { RackData } from './fixtures'
-import { exportCabinet } from '../exportCabinet'
+import { supportsRack, type Mount } from '../rack'
+import { buildRack } from '../buildRack'
+import { exportCabinet, exportGroup } from '../exportCabinet'
 
 const images = import.meta.glob<string>('../thumbs/*.webp', { eager: true, import: 'default' })
 
@@ -10,7 +12,8 @@ function Thumbnail({ model }: { model: Model }) {
   return <img alt="" draggable={false} src={images['../thumbs/' + model.id + '.webp']} />
 }
 
-export function Library({ model, station, choose, apply }: {
+export function Library({ model, station, choose, apply, configure, layout }: {
+  configure: () => void, layout?: Mount[]
   model: Model, station?: RackData, choose: (model: Model) => void, apply: () => void
 }) {
   const [query, setQuery] = useState('')
@@ -24,7 +27,7 @@ export function Library({ model, station, choose, apply }: {
     setBusy(true)
     setFailed(false)
     try {
-      const file = await exportCabinet(model)
+      const file = layout ? await exportGroup(buildRack(model, layout, true)) : await exportCabinet(model)
       link.download = file.name
       link.href = URL.createObjectURL(file)
       link.click()
@@ -38,6 +41,9 @@ export function Library({ model, station, choose, apply }: {
 
   return <>
     <div className="dc-section"><h2>Model library</h2><span>{filtered.length} of {catalog.length}</span></div>
+    {supportsRack(model) && <button className="dc-primary dc-configure" onClick={configure}>
+      Configure rack{layout && ' · '+layout.length+' installed'}
+    </button>}
     <label className="dc-search"><Search size={17}/>
       <input type="search" placeholder="Search models or families" aria-label="Find model"
         value={query} onChange={e => setQuery(e.target.value)} />
@@ -58,7 +64,8 @@ export function Library({ model, station, choose, apply }: {
   </>
 }
 
-export function Sidebar({ racks, selected, select, open, overrides, restore, pinned, togglePin }: {
+export function Sidebar({ racks, selected, select, open, overrides, restore, pinned, togglePin, configure }: {
+  configure: (model: Model) => void
   racks: RackData[], selected?: RackData, select: (id: number | null) => void,
   open: (model: Model) => void, overrides: Record<number,string>, restore: () => void,
   pinned: number[], togglePin: (id: number) => void
@@ -83,6 +90,7 @@ export function Sidebar({ racks, selected, select, open, overrides, restore, pin
       <button className="dc-row" onClick={() => open(model)}>
         <Thumbnail model={model}/><span><b>{model.name}</b>Change model</span><ChevronRight size={17}/>
       </button>
+      {supportsRack(model) && <button className="dc-primary" onClick={() => configure(model)}>Configure rack</button>}
       <p>Model choices are local to this browser. They do not change station specifications.</p>
       {overrides[selected.id] && <button className="dc-link" onClick={restore}>Restore automatic model</button>}
     </div>

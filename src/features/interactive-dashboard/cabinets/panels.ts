@@ -3,10 +3,10 @@ import { unitCount, type Cabinet, type Panel } from './catalog.ts'
 
 // Use a single mipmapped print for the entire front. Draw in 1,000 px by
 // 70 px/U coordinates so port spacing stays constant on shorter cabinets.
-export function panelMap(model: Cabinet, high: boolean) {
+export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accent'>, high: boolean, single = false) {
   const canvas = document.createElement('canvas')
   canvas.width = high ? 2048 : 512
-  canvas.height = high ? 4096 : 1024
+  canvas.height = single ? Math.round(canvas.width * .07 * unitCount(model)) : high ? 4096 : 1024
   const ctx = canvas.getContext('2d')!
   ctx.scale(canvas.width / 1000, canvas.height / (70 * unitCount(model)))
   const dark = '#0b1118'

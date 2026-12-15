@@ -9,11 +9,7 @@ const steel = '#8595a6'
 const rubber = '#121922'
 const trim = '#303c49'
 
-// A cabinet is two draws: vertex-colored hardware and a continuous faceplate.
-// All coordinates are local, with the feet at y=0 and front facing +Z.
-export function buildCabinet(model: Cabinet, high: boolean) {
-  const { depth, accent, finish } = model
-  const h = heightOf(model), z = depth / 2
+export function hardwareKit(high: boolean, accent: string) {
   const parts: T.BufferGeometry[] = []
   function add(shape: T.BufferGeometry, color: string, x: number, y: number, z: number) {
     // Preserve the shared vertices of tube, ring and cylinder geometry.
@@ -61,10 +57,23 @@ export function buildCabinet(model: Cabinet, high: boolean) {
     }
   }
 
-  box(rubber, 0, h/2 + .02, 0, 1, h - .12, depth - .04, .025)
+  function mesh() {
+    return new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 }))
+  }
+  return { add, box, disc, cable, fan, ring, mesh }
+}
+
+// Coordinates are local, with the feet at y=0 and front facing +Z.
+export function buildCabinet(model: Cabinet, high: boolean, hollow = false) {
+  const { depth, accent, finish } = model
+  const h = heightOf(model), z = depth / 2
+  const draw = hardwareKit(high, accent)
+  const { box, disc, cable, fan } = draw
+  if (hollow) box(rubber, 0, h/2, -z+.04, .98, h-.16, .065)
+  else box(rubber, 0, h/2 + .02, 0, 1, h - .12, depth - .04, .025)
   box(finish, 0, h - .037, 0, 1.04, .074, depth, .014)
   box(trim, 0, .092, 0, 1.04, .085, depth, .01)
-  box(rubber, 0, h - .11, 0, .68, .24, depth + .005)
+  box(rubber, 0, h - .11, 0, .68, hollow ? .058 : .24, depth + .005)
   box(accent, -.25, h - .091, z + .008, .12, .019, .018)
   for (const side of [-1, 1]) {
     for (const end of [-1, 1]) {
@@ -83,7 +92,7 @@ export function buildCabinet(model: Cabinet, high: boolean) {
         const lip = end*(z-.14)
         box(trim,side*.523,y,lip,.006,sy-.045,.009)
         if (high) for (const sign of [-1,1]) {
-          add(new T.CylinderGeometry(.012,.012,.008,8).rotateZ(Math.PI/2),
+          draw.add(new T.CylinderGeometry(.012,.012,.008,8).rotateZ(Math.PI/2),
             steel, side*.525, y+sign*(sy/2-.052), lip-end*.02)
         }
       }
@@ -106,15 +115,18 @@ export function buildCabinet(model: Cabinet, high: boolean) {
     }
   }
 
-  const draw = { box, disc, cable, fan, ring }
-  let top = h - .14
+
+  let cursor = h - .14
   for (const [kind, count, units] of model.banks) {
     const dy = units * .06
     for (let i = 0; i < count; i++) {
+      const top = cursor
+      cursor -= dy
       const y = top - dy/2
       box(trim, 0, y, -z, .61, dy - .01, .05)
       box(rubber, -.12, y, -z - .026, .31, dy * .56, .014)
       for (let j = 0; j < 4; j++) box(steel, .084 + j * .054, y, -z - .026, .033, .026, .017)
+      if (hollow) continue
       box(rubber, 0, top, z, .87, .006, .022)
       panelHardware(kind,y,dy,z,accent,draw)
       if (kind === 'gpu' || kind === 'battery') {
@@ -169,7 +181,6 @@ export function buildCabinet(model: Cabinet, high: boolean) {
           if (i === 0) cable(rubber, .042, [[s*.22,y,z+.08],[s*.22,y-.07,z+.18],[s*.22,y-dy+.07,z+.18],[s*.22,y-dy,z+.08]])
         }
       }
-      top -= dy
     }
   }
   // Keep the service face clear of the rails. Coolant pipes, busbars and
@@ -211,22 +222,27 @@ export function buildCabinet(model: Cabinet, high: boolean) {
   const scale = widthOf(model)/1.04
   const group = new T.Group()
   group.name = model.name
-  const shell = new T.Mesh(mergeGeometries(parts).scale(scale,1,1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 }))
+  const shell = draw.mesh()
+  shell.geometry.scale(scale,1,1)
+  shell.name = model.id + '-hardware'
+  group.add(shell)
+  if (hollow) return group
   const face = new T.Mesh(new T.PlaneGeometry(.868*scale, h - .28),
     new T.MeshStandardMaterial({ map: panelMap(model, high), roughness: .6 }))
   face.position.set(0, h/2, z + .006)
-  shell.name = model.id + '-hardware'
   face.name = model.id + '-faceplate'
-  group.add(shell, face)
+  group.add(face)
   return group
 }
 
 export function disposeCabinet(group: T.Group) {
-  for (const child of group.children) {
-    if (child instanceof T.Mesh) {
+  const seen = new Set<T.BufferGeometry>()
+  group.traverse(child => {
+    if (child instanceof T.Mesh && !seen.has(child.geometry)) {
+      seen.add(child.geometry)
       child.geometry.dispose()
       child.material.map?.dispose()
       child.material.dispose()
     }
-  }
+  })
 }

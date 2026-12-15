@@ -3,11 +3,12 @@ import { Vector3 } from 'three'
 import { memo, useLayoutEffect } from 'react'
 
 import { heightOf, widthOf, type Cabinet } from '../catalog'
+import type { Mount } from '../rack'
 import type { RackData } from './fixtures'
 import { Equipment } from './Equipment'
 
-function RackBoxComponent({ rack, model, selected, onSelect, labelLayer }: {
-  rack: RackData, model: Cabinet, selected: boolean, onSelect: (id: number) => void,
+function RackBoxComponent({ rack, model, layout, selected, onSelect, labelLayer }: {
+  rack: RackData, model: Cabinet, layout?: Mount[], selected: boolean, onSelect: (id: number) => void,
   labelLayer: React.RefObject<HTMLDivElement | null>
 }) {
   const h = heightOf(model)
@@ -27,7 +28,7 @@ function RackBoxComponent({ rack, model, selected, onSelect, labelLayer }: {
   return (
     <group position={rack.position}>
       <group position={[0,-1.4,0]}>
-        <Equipment model={model} />
+        <Equipment model={model} layout={layout} />
         <mesh position={[0,h/2,0]}
           onClick={event => {
             if (event.delta > 4) return

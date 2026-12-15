@@ -138,3 +138,4 @@
   .dc-room { flex:1 1 auto }
   .dc .dc-primary { gap:3px }
 }
+.dc .dc-configure { margin:0 16px 12px; flex-shrink:0 }
