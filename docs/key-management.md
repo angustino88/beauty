@@ -2,9 +2,9 @@
 
 ## User journey
 
-Add a Key Management & Booking entry in Booking. Keep bench reservations separate. Open on the locker grid. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
+Use Key Management under Booking. Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
 
-Users select a locker, search by slot, name or code, and open a slot drawer. Display the current loan deadline and busy intervals before the time picker. Show local dates and times and send offset-aware timestamps. Confirm immediately on successful save. My bookings spans lockers and opens the corresponding slot. Display the operator-only activity tab with time, action, slot, holder and recorder.
+Users select a locker, search by slot, name or code, and select a key to review its availability timeline. Display the current loan deadline and busy intervals before the time picker. Show local dates and times and send offset-aware timestamps. Confirm immediately on successful save. My bookings spans lockers and opens the corresponding slot. Display the operator-only activity tab with time, action, slot, holder and recorder.
 
 ## Display logic
 
@@ -17,7 +17,7 @@ Users select a locker, search by slot, name or code, and open a slot drawer. Dis
 | Active booking | Reserved | Verify the holder before collection. After an early return, keep the interval reserved |
 | Otherwise | Available | Reserve or record an operator walk-in |
 
-An early return leaves the original time range protected against overlap. Expiring a booking never closes a physical loan. Show labels alongside colors. Keep slot numbers visible and make the drawer reachable from the keyboard.
+An early return leaves the original time range protected against overlap. Expiring a booking never closes a physical loan. Show labels alongside colors. Keep slot numbers visible and make each key reachable from the keyboard.
 
 ## Data flow and privacy
 

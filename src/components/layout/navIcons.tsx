@@ -60,6 +60,7 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard {...ICON_PROPS} />,
   '3d-dashboard': <Box {...ICON_PROPS} />,
   leaderboard: <Trophy {...ICON_PROPS} />,
+  keys: <KeyRound {...ICON_PROPS} />,
   'booking-calendar': <CalendarDays {...ICON_PROPS} />,
   'my-bookings': <Clock {...ICON_PROPS} />,
   mapping: <Map {...ICON_PROPS} />,
