@@ -4,7 +4,7 @@ export function KeyArt({ number }: { number: number }) {
     <svg
       width="186"
       height="134"
-      viewBox="0 0 186 134"
+      viewBox="-16 0 202 134"
       aria-hidden="true"
       className="key-art"
     >
