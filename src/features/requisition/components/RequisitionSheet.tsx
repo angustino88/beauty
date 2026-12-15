@@ -196,6 +196,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const addressRef = useRef<HTMLInputElement>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [template, setTemplate] = useState<string[][] | null>(null);
+  const [unfinished, setUnfinished] = useState<Edit | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rosterOpen, setRosterOpen] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -303,6 +304,10 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
 
   const startEdit = (pos: Pos, text?: string) => {
     if (readOnly) return;
+    if (unfinished) {
+      notify.warning('Resume or discard the unfinished cell first.');
+      return;
+    }
     const field = SHEET_COLUMNS[pos.col].field;
     const line = pos.itemId === NEW_ROW ? null : byId.get(pos.itemId);
     if (pos.itemId !== NEW_ROW && !line) return;
@@ -560,9 +565,9 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       onBlur: () => {
         if (openEdit.current !== current) return; // already saved or cancelled by a key
         if (commit(current)) return;
-        // Leaving an invalid cell drops the edit rather than trapping the person.
-        notify.warning(`${column.label} not saved`, { description: current.error ?? 'The value is not valid.' });
-        stopEditing(current);
+        // Preserve the attempted value even when focus moves into another tab or the toolbar.
+        setUnfinished(openEdit.current ?? current);
+        stopEditing(null);
       },
     };
     if (column.kind === 'priority') {
@@ -731,7 +736,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     activeLine && activeColumn ? displayValue(activeColumn.field, sync.valueOf(activeLine, activeColumn.field), priorities) : '';
 
   const { status } = sync;
-  const warning = syncWarning(status, sync.conflicts.length, Boolean(edit));
+  const warning = unfinished ? 'Resume or discard the unfinished cell first.'
+    : syncWarning(status, sync.conflicts.length, Boolean(edit));
+  useEffect(() => {
+    if (!unfinished && !edit && !sync.conflicts.length) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unfinished, edit, sync.conflicts.length]);
   React.useLayoutEffect(() => {
     onWarning(warning);
     return () => onWarning('');
@@ -803,7 +815,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   };
 
   return (
-    <div className={`${styles.sheet} ${expanded ? styles.expanded : ''} `}>
+    <div className={`${styles.sheet} ${expanded ? styles.expanded : ''}`}>
       <div className={styles.bar}>
         <div className={styles.tools}>
           {!readOnly && (
@@ -910,6 +922,20 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           </Popover>
         </div>
       </div>
+      {unfinished && (
+        <div className={styles.conflictBar} role="alert">
+          <span style={{ overflowWrap: 'anywhere' }}>
+            {SHEET_COLUMNS[unfinished.col].label} · {unfinished.error || 'Invalid value'} · “{unfinished.text}”
+          </span>
+          <Button size="small" disabled={readOnly || !rowIds.includes(unfinished.itemId)} onClick={() => {
+            select(unfinished);
+            setEdit(unfinished);
+            report(unfinished, true);
+            setUnfinished(null);
+          }}>Resume</Button>
+          <Button size="small" onClick={() => setUnfinished(null)}>Discard edit</Button>
+        </div>
+      )}
       {sync.conflicts.length > 0 && (
         <div className={styles.conflictBar} role="alert">
           <ExclamationCircleFilled />

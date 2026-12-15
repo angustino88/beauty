@@ -4,6 +4,7 @@ import {
   Alert,
   Avatar,
   Drawer,
+  Modal,
   Tag,
   Tabs,
   Table,
@@ -237,6 +238,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [warning, setWarning] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [reviewed, setReviewed] = useState<IRequisition | null>(null);
@@ -250,7 +252,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
 
   const requisitionId = requisition?.id ?? 0;
-  const { data: freshRequisition, refetch: refetchRequisition } = useGetRequisitionByIdQuery(requisitionId, {
+  const { data: freshRequisition, refetch: refetchRequisition, isFetching: headerLoading, isError: headerError } = useGetRequisitionByIdQuery(requisitionId, {
     skip: !requisitionId || !open,
   });
   const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
@@ -266,7 +268,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   );
 
   const {
-    data: transactionsData,
+    currentData: transactionsData,
     isFetching: transactionsLoading,
     refetch: refetchTransactions,
   } = useGetRequisitionTransactionsQuery(
@@ -335,9 +337,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const guard = (action: () => void, mode: 'save' | 'review' | 'submit' = 'save') => {
     if (isDraft) {
       let problem = warning;
+      if (mode !== 'save' && !navigator.onLine) problem = 'Reconnect and review the latest request first.';
       if (!problem && mode !== 'save') {
         const first = review.issues[0];
-        if (sheetLoading || !sheetLoaded || sheetLines.length !== order.item_count) problem = 'Wait for all lines to load or refresh the request.';
+        if (headerLoading || headerError || freshRequisition?.id !== order.id || sheetLoading || !sheetLoaded || sheetLines.length !== order.item_count) problem = 'Wait for all lines to load or refresh the request.';
         else if (!sheetLines.length) problem = 'Add at least one line.';
         else if (first) problem = first.message + ' · ' + (sheetLines.find(line => line.id === first.itemId)?.description || 'Unnamed item');
         else if (mode === 'submit' && order.approval?.is_required && order.approval.status !== 'approved') problem = 'Request approval for this version first.';
@@ -678,7 +681,8 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         open={open}
         onClose={() => {
           if (expanded) setExpandedId(null);
-          else guard(onClose);
+          else if (warning) setConfirmClose(true);
+          else onClose();
         }}
       >
         <div className={detailStyles.body}>
@@ -933,6 +937,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
               key: 'review',
               label: 'Review & approval',
               children: <DraftReview key={order.id} order={order} lines={isDraft ? sheetLines : items}
+                payments={transactionsData && !transactionsLoading && transactionsData.pagination?.count === transactions.length ? transactions : null}
                 warning={warning} ready={isDraft ? sheetLoaded && !sheetLoading : !itemsLoading} />,
             },
             {
@@ -945,6 +950,14 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         </section>
         </div>
       </Drawer>
+
+      <Modal open={confirmClose && open} title="Leave with unfinished changes?"
+        okText="Close anyway" cancelText="Keep editing"
+        onCancel={() => setConfirmClose(false)}
+        onOk={() => { setConfirmClose(false); onClose(); }}>
+        <p>{warning || 'The pending edits have finished.'}</p>
+        <p>Queued edits may retry when you reopen this draft in this browser. Unfinished cells and conflict choices can be lost.</p>
+      </Modal>
 
       <AddRequisitionItemModal
         open={isAddItemOpen}
