@@ -2,6 +2,7 @@ import * as T from 'three'
 import { buildLabDevice } from './buildLabDevice'
 import { buildCabinet, hardwareKit } from './buildCabinet'
 import { heightOf, unitCount, type Cabinet } from './catalog'
+import { printWidth } from './printSurface'
 import { panelMap } from './panels'
 import { panelHardware } from './hardware'
 import { deviceById, validLayout, type Device, type Mount } from './rack'
@@ -13,13 +14,14 @@ export const swing = -Math.PI * .67
 export const travel = (rack: Cabinet) => (rack.depth - .19) * .82
 
 // Origin at the lower front edge. The same chassis can stand alone or ride a tray.
-export function buildDevice(device: Device, high: boolean) {
-  if ('family' in device) return buildLabDevice(device, high)
+export function buildDevice(device: Device, high: boolean, mounted = false) {
+  if ('family' in device) return buildLabDevice(device, high, mounted)
+  const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone
   const { id, name, units, depth, accent } = device
   const h = units * pitch - .014
   const kit = hardwareKit(high, accent)
   const { box, disc } = kit
-  box(steel, 0, h/2, -depth/2, .79, h, depth)
+  box(steel, 0, h/2, -depth/2, .79, h, depth, .006)
   box(trim, 0, h/2, -.009, .823, h, .018)
   box(black, 0, h/2, -depth, .74, h*.83, .012)
   // Top intake slots, asset stripe, panel screws, rear sockets and two side runners.
@@ -30,7 +32,14 @@ export function buildDevice(device: Device, high: boolean) {
       box(trim, side*(.068+i*.024), h, -depth*.72, .012, .003, depth*.25)
     }
     for (const z of [-.05, -depth+.05]) box(trim, side*.37, h, z, .014, .003, .014)
-    for (let i=0; i<4; i++) box(steel, side*(.09+i*.057), h/2, -depth-.009, .039, .02, .012)
+    for (let i=0; i<4; i++) {
+      const x = side*(.09+i*.057)
+      box(steel, x, h/2, -depth-.009, .039, .02, .012)
+      if (high) {
+        box(black, x, h/2, -depth-.016, .032, .014, .003)
+        box(i%2 ? accent : '#86efb2',x+.012,h/2+.006,-depth-.018,.005,.003,.002)
+      }
+    }
     if (units > 1) {
       box(black, side*.393, h/2, .021, .024, h*.74, .042)
       box(steel, side*.393, h/2, .043, .015, h*.55, .014)
@@ -53,7 +62,7 @@ export function buildDevice(device: Device, high: boolean) {
   panelHardware(id, h/2, h, 0, accent, kit)
   const deviceGroup = new T.Group()
   deviceGroup.name = name
-  const map = panelMap({ id, accent, family: name, banks: [[id, 1, units]] }, high, true)
+  const map = panelMap({ id, accent, family: name, banks: [[id, 1, units]] }, width, true)
   const face = new T.Mesh(new T.PlaneGeometry(.817, h), new T.MeshStandardMaterial({ map }))
   face.position.set(0, h/2, .004)
   deviceGroup.add(kit.mesh(), face)
@@ -123,7 +132,7 @@ export function buildRack(rack: Cabinet, layout: Mount[], high: boolean) {
   const shelf = layout.length ? buildTray(rack) : null
   for (const mount of layout) {
     const device = deviceById(mount.id)!
-    const template = templates.get(device.id) ?? buildDevice(device, high)
+    const template = templates.get(device.id) ?? buildDevice(device, high, true)
     templates.set(device.id, template)
     const tray = shelf!.clone()
     placeTray(tray, rack, mount.unit)

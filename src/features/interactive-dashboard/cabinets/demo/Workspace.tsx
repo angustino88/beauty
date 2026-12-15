@@ -166,7 +166,7 @@ export function Workspace() {
           </div>}
           {model && <div className="dc-caption">
             <span>{model.family}</span><h1>{model.name}</h1>
-            <p>{layout ? layout.length + ' devices installed' : '2,048 × 4,096 px faceplate'}</p>
+            <p>{layout ? layout.length + ' devices installed' : '4,096 × 4,096 px faceplate'}</p>
           </div>}
           {(temporary || layoutTemporary) && <div role="status" className="dc-banner">
             Storage unavailable. Model changes are temporary.

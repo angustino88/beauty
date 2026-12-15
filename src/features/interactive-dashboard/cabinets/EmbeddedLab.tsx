@@ -99,11 +99,11 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
     {device ? <div className="el-inspect">
       <div className="el-name">
         <button aria-label="Previous device" disabled={busy} onClick={() => inspect(filtered.at(filtered.indexOf(device)-1))}><ChevronLeft size={18}/></button>
-        <div><h2>{device.name}</h2><span>{device.units}U tray space · 2,048 px texture</span></div>
+        <div><h2>{device.name}</h2><span>{device.units}U tray space · 4,096 px texture</span></div>
         <button aria-label="Next device" disabled={busy} onClick={() => inspect(filtered[(filtered.indexOf(device)+1)%filtered.length])}><ChevronRight size={18}/></button>
       </div>
       <div className="el-viewport">
-        <Canvas orthographic camera={{near:.01,far:100,position:[4,4,10]}} frameloop="demand" dpr={[1,2]}
+        <Canvas orthographic camera={{near:.01,far:100,position:[4,4,10]}} frameloop="demand" dpr={[1.5,2]}
           fallback={<p>3D previews require WebGL. You can still export the GLB.</p>}>
           <hemisphereLight args={['#f4f8ff','#b2c4e2',2]}/>
           <directionalLight color="#fffaff" position={[4,8,6]} intensity={2.3}/>

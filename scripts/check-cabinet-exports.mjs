@@ -29,7 +29,7 @@ try {
       assert.match(result.image, /^data:image\/webp;base64,/)
       previews.set(id, Buffer.from(result.image.split(',')[1], 'base64'))
     }
-    assert.deepEqual(result.size, [2048, 4096], id)
+    assert.deepEqual(result.size, [4096, 4096], id)
     assert.equal(result.meshes, 2)
     const { min, max } = result
     assert.ok([...min, ...max].every(Number.isFinite), id)

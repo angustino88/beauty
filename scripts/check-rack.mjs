@@ -12,7 +12,8 @@ try {
   const url = new URL('/rack-check.html', process.env.DCIM_URL || 'http://localhost:3000/')
   await page.route(url.href, route => route.fulfill({ contentType: 'text/html', body: '<html></html>' }))
   await page.goto(url.href)
-  const results = await page.evaluate(async root => {
+  const thumbs = process.argv.includes('--thumbs')
+  const results = await page.evaluate(async ({ root, thumbs }) => {
     const { devices, rackDevices } = await import(root + 'rack.ts')
     const { buildRack, buildDevice } = await import(root + 'buildRack.ts')
     const { findModel } = await import(root + 'catalog.ts')
@@ -27,7 +28,7 @@ try {
     const results = []
     for (const d of devices) {
       const file = await exportGroup(buildDevice(d, true))
-      results.push({ id: d.id, units:d.units, lab:!!d.family, ...await inspectFile(file, true, true, d.family && d) })
+      results.push({ id: d.id, units:d.units, lab:!!d.family, ...await inspectFile(file, thumbs, true, d.family && d) })
     }
     const rack = findModel('compute')
     const full = Array.from({length: 42}, (_, i) => ({ id: 'switch', unit: i+1 }))
@@ -47,14 +48,14 @@ try {
       results.push({ count: mounts.length, ...await inspectFile(file, false) })
     }
     return results
-  }, root)
+  }, { root, thumbs })
   assert.equal(results.filter(r=>r.id).length, 30)
   assert.equal(results.filter(r=>r.lab).length, 20)
   for (const r of results) {
     console.log(r.name, r.bytes, r.meshes)
     assert.ok([...r.min, ...r.max].every(Number.isFinite))
     if (r.id) {
-      assert.equal(r.size[0], 2048)
+      assert.equal(r.size[0], 4096, r.name)
       assert.equal(r.meshes, 2)
       if (r.lab) {
         assert.equal(r.extras.labDevice,r.id)
@@ -62,11 +63,13 @@ try {
         assert.ok(r.max[2] < .07 && r.min[2] > -.91,r.id)
         assert.ok(r.max[0] < .4 && r.min[0] > -.4,r.id)
       }
-      if (process.argv.includes('--thumbs')) {
+      if (thumbs) {
         mkdirSync('.' + root + 'equipment', { recursive: true })
         writeFileSync('.' + root + 'equipment/' + r.id + '.webp', Buffer.from(r.image.split(',')[1], 'base64'))
       }
     } else {
+      assert.equal(r.widths.length,r.count)
+      assert.ok(r.widths.every(w => w === 2048), 'Assembled racks should share lower-resolution device maps')
       assert.equal(r.extras.rackLayout.frame, 'compute')
       assert.equal(r.extras.rackLayout.mounts.length, r.count)
       assert.ok(r.nodes.includes('Rack_door'))

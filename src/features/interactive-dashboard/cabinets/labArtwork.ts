@@ -1,11 +1,8 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { printSurface } from './printSurface.ts'
 
 // Layout uses a 1000-unit wide printable surface, independent of texture density.
-export function artwork(height: number, high: boolean) {
-  const canvas = document.createElement('canvas')
-  canvas.width = high ? 2048 : 512
-  canvas.height = Math.ceil(canvas.width*height/1000)
-  const ctx = canvas.getContext('2d')!
+export function artwork(height: number, width: number) {
+  const { canvas, ctx, texture } = printSurface(width, width*height/1000)
   ctx.scale(canvas.width/1000,canvas.height/height)
   function rect(x:number, y:number, w:number, h:number, color:string) {
     ctx.fillStyle = color
@@ -23,10 +20,16 @@ export function artwork(height: number, high: boolean) {
     ctx.lineWidth = width
     ctx.stroke()
   }
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  return { rect, print, line, texture }
+  function via(x: number, y: number, radius: number) {
+    ctx.beginPath()
+    ctx.arc(x, y, radius, 0, 2*Math.PI)
+    ctx.fillStyle = '#10272b'
+    ctx.fill()
+    ctx.lineWidth = radius*.55
+    ctx.strokeStyle = '#e3bd72'
+    ctx.stroke()
+  }
+  return { rect, print, line, via, texture }
 }
 export type Artwork = ReturnType<typeof artwork>
 
@@ -48,13 +51,24 @@ export function display(art: Artwork, id:string, accent:string, x:number, y:numb
     const pw = w*.79, ph = h-70
     for (let i=0;i<=10;i++) rect(x+12+pw*i/10,y+42,1,ph,'#305166')
     for (let i=0;i<=6;i++) rect(x+12,y+42+ph*i/6,pw,1,'#305166')
+    // Minor time and amplitude divisions stay sharp at close zoom.
+    for (let k=1; k<50; k++) {
+      const tx=x+12+pw*k/50
+      const tick=k%5 ? 2 : 4
+      rect(tx,y+42+ph/2-tick,.85,tick*2,'#6893a6')
+    }
+    for (let k=1; k<30; k++) {
+      const ty=y+42+ph*k/30
+      rect(x+12+pw/2-2,ty,4,.85,'#6893a6')
+    }
     const traces = id==='dso' ? [amber,accent,mint] : [accent]
     traces.forEach((color,i) => {
-      const points = Array.from({length:701}, (_,k) => {
-        const t = k/700, a = t*Math.PI*8
+      const samples = Math.ceil(pw*4)
+      const points = Array.from({length:samples+1}, (_,k) => {
+        const t = k/samples, a = t*Math.PI*8
         let v = .5-.37*Math.sin(a)
         if (id==='dso') v = [.21-.14*Math.sin(a), .52-.095*Math.sign(Math.sin(a*2)), .82-.11*(t*7%1)][i]
-        if (id==='spectrum') v = .92-.09*Math.abs(Math.sin(k)*Math.cos(k*.93))
+        if (id==='spectrum') v = .92-.09*Math.abs(Math.sin(t*700)*Math.cos(t*651))
           - .74*Math.exp(-((t-.43)**2)*2100) - .32*Math.exp(-((t-.76)**2)*2700)
         if (id==='smu') v = .92-.86*t**4
         return [x+12+t*pw,y+42+ph*v]

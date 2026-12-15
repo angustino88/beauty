@@ -15,7 +15,7 @@ Choose **Spaces → 3D models → Upload → Browse embedded lab devices** for t
 | Measurement | Mixed-signal oscilloscope, waveform generator, bench multimeter, spectrum analyzer, LCR meter |
 | Power and I/O | Triple DC power supply, electronic load, source-measure unit, battery simulator, HIL I/O module |
 
-Each exported GLB contains a 2,048-pixel-wide circuit board or instrument panel texture and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative. The U rating describes the tray clearance in this editor.
+Each standalone device GLB contains a 4,096-pixel-wide circuit board or instrument panel texture and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative. The U rating describes the tray clearance in this editor.
 
 ![Twenty embedded lab models](dcim/embedded.jpg)
 
@@ -66,14 +66,19 @@ In the development demo, select **A01 → Configure rack** or open a compatible 
 
 Run `npm run dev` and open `/dcim.html`. The arrows by the room name cycle through three halls with sample readings. Select a station and choose **Change model** or browse **Model library** directly. Search by family or model and inspect the front, rear and top.
 
-**Export GLB** saves the selected model with an embedded 2,048 × 4,096 faceplate. **Apply** saves a station preference for the demo in this browser. It never changes a real station. Each room renders only its own cabinets and uses smaller textures. The demo is excluded from the production entry.
+**Export GLB** saves the selected model with an embedded 4,096 × 4,096 faceplate. **Apply** saves a station preference for the demo in this browser. It never changes a real station. Each room renders only its own cabinets and uses smaller textures. The demo is excluded from the production entry.
 
 ![Sample data hall](dcim/room.jpg)
 
 ![Coolant manifold in the demo library](dcim/model-library.jpg)
 
+## Detail levels
+
+The close-up viewer and standalone GLB exports draw fresh artwork at full resolution. The editor uses 2,048-pixel-wide textures for devices in an assembled rack and reuses each device type’s mesh and texture. Room views use 512-pixel-wide artwork. Export a device individually for its full-resolution texture. Existing saved files keep their original detail until a new version is added to the library.
+
 ## Verification
 
+- Set `CHROMIUM_PATH` and run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/resolution.test.ts` to verify the exported textures and library file limits with an isolated local server. CI runs this check when Chrome is installed.
 - Run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/rack.test.ts` for rack fit, capacity and metadata tests.
 - With the development server and Playwright Chromium, run `node scripts/check-rack.mjs` to verify all thirty devices, mixed assemblies, a full rack and an empty frame. Add `--thumbs` to rebuild the equipment images.
 - Run `node scripts/check-rack-ui.mjs` for door, tray, install, removal and local persistence checks across desktop and mobile.

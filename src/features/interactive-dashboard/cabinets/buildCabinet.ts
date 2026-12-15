@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { panelHardware } from './hardware.ts'
 import { heightOf, widthOf, type Cabinet } from './catalog.ts'
+import { printWidth } from './printSurface.ts'
 import { panelMap } from './panels.ts'
 
 const steel = '#8595a6'
@@ -12,10 +13,9 @@ const trim = '#303c49'
 export function hardwareKit(high: boolean, accent: string) {
   const parts: T.BufferGeometry[] = []
   function add(shape: T.BufferGeometry, color: string, x: number, y: number, z: number) {
-    // Preserve the shared vertices of tube, ring and cylinder geometry.
-    const geo = shape
-    if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i))
-    geo.deleteAttribute('uv')
+    // Weld repeated bevel vertices before assigning colors. Keep normal seams.
+    shape.deleteAttribute('uv')
+    const geo = shape.index ? shape : mergeVertices(shape, 1e-6)
     geo.translate(x, y, z)
     const rgb = new T.Color(color)
     const colors = new Float32Array(geo.attributes.position.count * 3)
@@ -92,8 +92,11 @@ export function buildCabinet(model: Cabinet, high: boolean, hollow = false) {
         const lip = end*(z-.14)
         box(trim,side*.523,y,lip,.006,sy-.045,.009)
         if (high) for (const sign of [-1,1]) {
-          draw.add(new T.CylinderGeometry(.012,.012,.008,8).rotateZ(Math.PI/2),
-            steel, side*.525, y+sign*(sy/2-.052), lip-end*.02)
+          const cy = y+sign*(sy/2-.052), cz = lip-end*.02
+          draw.add(new T.CylinderGeometry(.012,.012,.008,24).rotateZ(Math.PI/2),
+            steel, side*.525, cy, cz)
+          box(rubber,side*.529,cy,cz,.002,.003,.014)
+          box(rubber,side*.529,cy,cz,.002,.014,.003)
         }
       }
       box(rubber, side * .524, y + sy/2 - .112, 0, .012, .063, .18, .005)
@@ -228,7 +231,7 @@ export function buildCabinet(model: Cabinet, high: boolean, hollow = false) {
   group.add(shell)
   if (hollow) return group
   const face = new T.Mesh(new T.PlaneGeometry(.868*scale, h - .28),
-    new T.MeshStandardMaterial({ map: panelMap(model, high), roughness: .6 }))
+    new T.MeshStandardMaterial({ map: panelMap(model, high ? printWidth.standalone : printWidth.room), roughness: .6 }))
   face.position.set(0, h/2, z + .006)
   face.name = model.id + '-faceplate'
   group.add(face)

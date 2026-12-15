@@ -1,13 +1,11 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { printSurface, printWidth } from './printSurface.ts'
 import { unitCount, type Cabinet, type Panel } from './catalog.ts'
 
 // Use a single mipmapped print for the entire front. Draw in 1,000 px by
 // 70 px/U coordinates so port spacing stays constant on shorter cabinets.
-export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accent'>, high: boolean, single = false) {
-  const canvas = document.createElement('canvas')
-  canvas.width = high ? 2048 : 512
-  canvas.height = single ? Math.round(canvas.width * .07 * unitCount(model)) : high ? 4096 : 1024
-  const ctx = canvas.getContext('2d')!
+export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accent'>, width: number, single = false) {
+  const height = single ? width * .07 * unitCount(model) : width === printWidth.room ? 1024 : 4096
+  const { canvas, ctx, texture } = printSurface(width, height)
   ctx.scale(canvas.width / 1000, canvas.height / (70 * unitCount(model)))
   const dark = '#0b1118'
   const edge = '#81909f'
@@ -31,9 +29,11 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
     ctx.fillText(label, x, y, Math.max(1, 955 - x))
   }
   const tile = document.createElement('canvas')
-  tile.width = 24
-  tile.height = 20
+  const density = Math.max(1, Math.ceil(width/1000))
+  tile.width = 24*density
+  tile.height = 20*density
   const dots = tile.getContext('2d')!
+  dots.scale(density, density)
   for (const [x,y] of [[6,5],[18,15]]) {
     dots.beginPath()
     dots.arc(x, y, 4.6, 0, 2 * Math.PI)
@@ -43,6 +43,7 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
     dots.stroke()
   }
   const grille = ctx.createPattern(tile, 'repeat')!
+  grille.setTransform(new DOMMatrix().scale(1/density))
 
   function panel(kind: Panel, h: number, index: number) {
     ctx.save()
@@ -53,8 +54,15 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
     plate(4, 3, 992, h - 7, kind === 'switch' || kind === 'pump')
     for (const x of [20, 980]) {
       for (const y of [16,h - 20]) {
-        rect(x - 7, y - 7, 14, 14, edge)
-        rect(x - 5, y - 2, 10, 4, dark)
+        ctx.beginPath()
+        ctx.arc(x, y, 7, 0, Math.PI*2)
+        ctx.fillStyle = edge
+        ctx.fill()
+        ctx.strokeStyle = dark
+        ctx.lineWidth = 1.2
+        ctx.stroke()
+        rect(x - 4.5, y - 1, 9, 2, dark)
+        rect(x - 1, y - 4.5, 2, 9, dark)
       }
     }
     const tag = model.id.toUpperCase() + ' / ' + String(index + 1).padStart(2, '0')
@@ -75,6 +83,10 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
           rect(x + 11, y + 11, 9, 9, '#72ffae')
           rect(x + w - 32, y + 10, 17, dy - 25, edge)
           rect(x + w - 32, y + dy - 29, 17, 12, accent)
+          if (kind === 'disk' || kind === 'server') {
+            rect(x+26,y+dy-25,34,14,'#121d28')
+            text(String(j*cols+i+1).padStart(2,'0'), x+34, y+dy-14, 12)
+          }
           if (kind === 'blade') text(String(i + 1).padStart(2, '0'), x + 15, y + 60, 24)
         }
         if (kind === 'server') {
@@ -92,7 +104,15 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
           const x = 50 + 35 * i + 10 * Math.floor(i / 6), y = h / 2 + (row - 1) * 25 - 2
           rect(x, y, 33, 25, kind === 'fiber' ? '#009caa' : '#394550')
           rect(x + 3, y + 3, 26, 17, dark)
-          for (let k = 0; k < 6; k++) rect(x + 6 + k * 4, y + 4, 2, 6, '#d8b36d')
+          if (kind === 'switch') {
+            rect(x+11, y+15, 10, 4, '#293948')
+            for (let k = 0; k < 8; k++) rect(x+5+k*3, y+4, 1.5, 6, '#e7bd6c')
+          } else {
+            for (const dx of [6,18]) {
+              rect(x+dx,y+5,9,13,'#16869c')
+              rect(x+dx+2,y+7,5,9,dark)
+            }
+          }
           if ((i + row + index) % 3) rect(x + 3, y + 19, 8, 4, '#84ff93')
           if (!row && h > 100) text(String(i + 1), x + 2, y - 7, 13, dark)
         }
@@ -306,8 +326,5 @@ export function panelMap(model: Pick<Cabinet, 'id' | 'family' | 'banks' | 'accen
       ctx.translate(0, units * 70)
     }
   }
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 4
   return texture
 }

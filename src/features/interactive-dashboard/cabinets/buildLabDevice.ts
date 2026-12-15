@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { printWidth } from './printSurface'
 import { hardwareKit } from './buildCabinet'
 import type { LabDevice } from './embedded'
 import { artwork, display, type Artwork } from './labArtwork'
@@ -7,7 +8,7 @@ import { populateBoard } from './labBoards'
 const black = '#101a24', trim = '#334253', steel = '#a7b4c1', pearl = '#d9e1e8', red = '#e84137', gold = '#e3b555'
 type Kit = ReturnType<typeof hardwareKit>
 
-function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: number) {
+function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: number, fine: boolean) {
   const { id, name, accent } = device
   const { rect, print, line } = art
   const { box, disc } = kit
@@ -17,10 +18,10 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
   const face = h-24
   const y = (fraction:number) => face*(1-fraction)+12
   // Case, boots, cooling louvers and service side.
-  box(dark ? trim : '#adbcca',0,h/2,-d/2,974,h-32,d-20)
+  box(dark ? trim : '#adbcca',0,h/2,-d/2,974,h-32,d-20,10)
   for (const s of [-1,1]) {
     box(trim,0,h/2,-d/2+s*(d/2-28),1000,face,54)
-    box(dark ? black : steel,s*478,h/2,-d/2,42,face-16,d-45)
+    box(dark ? black : steel,s*478,h/2,-d/2,42,face-16,d-45,7)
     for (const z of [-d+66,-66]) box(black,s*392,10,z,106,20,68)
     for (let i=0;i<14;i++) {
       const z = -d*.8+i*d*.024
@@ -29,7 +30,13 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
     box(black,s*372,h/2,-d,152,face*.62,6)
     for (let i=0;i<9;i++) box(steel,s*372,h/2-(i-4)*face*.062,-d-4,137,4,5)
     box(accent,s*500,h*.8,-d*.28,3,9,d*.32)
-    for (const row of [.1,.9]) disc(steel,s*476,y(row),3,7,6)
+    for (const row of [.1,.9]) {
+      disc(steel,s*476,y(row),3,7,6)
+      if (fine) {
+        box(black,s*476,y(row),6,9,1.6,1)
+        box(black,s*476,y(row),6,1.6,9,1)
+      }
+    }
   }
   box(black,0,h/2,-d,168,face*.42,12)
   box(steel,0,h/2,-d-8,105,face*.24,6)
@@ -52,6 +59,14 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
     const cy = y(f)
     disc(black,x,cy,8,r+4,12)
     disc(steel,x,cy,29,r,36)
+    if (fine) {
+      // Raised grip ribs around the barrel, behind the inset end cap.
+      for (let i=0; i<24; i++) {
+        const angle = i*Math.PI/12
+        const rib = new T.BoxGeometry(2.2,2.2,29).rotateZ(angle)
+        kit.add(rib,trim,x+r*Math.cos(angle),cy+r*Math.sin(angle),29)
+      }
+    }
     disc(trim,x,cy,48,r*.85,5)
     box(accent,x,cy+r*.56,52,5,r*.55,4)
     for (let i=-6;i<=6;i++) {
@@ -63,6 +78,10 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
     const cy=y(f)
     disc(black,x,cy,8,r+4,12)
     disc(c,x,cy,23,r,24)
+    if (fine) {
+      disc(c===steel ? trim : black,x,cy,28,r+1,2)
+      disc(c,x,cy,35,r*.86,3)
+    }
     disc(black,x,cy,36,r*.56,5)
     disc(gold,x,cy,39,r*.2,3)
     print(label,500+x-r,face*f-r-9,13,ink,2*r+11)
@@ -71,7 +90,7 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
     for(let i=0;i<n;i++) for(let j=0;j<rows;j++) {
       const cx=x+i*dx, cy=y(f)-j*36
       box(black,cx,cy,6,dx-6,29,8)
-      box(i===n-1 && j===0 ? accent : dark ? steel : trim,cx,cy,13,dx-10,24,11)
+      box(i===n-1 && j===0 ? accent : dark ? steel : trim,cx,cy,13,dx-10,24,11,3)
       box(dark ? black : pearl,cx,cy,19,11,3,2)
     }
   }
@@ -105,6 +124,9 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
         box(black,x,y(.49),27,382,76,8)
         for(const row of [-1,1]) for(let i=0;i<10;i++)
           box(gold,x+(i-4.5)*35,y(.49)+row*17,39,9,9,19)
+        // Corner marks identify the first pin on each ribbon connector.
+        const left = x+500-202
+        line([[left-8,face*.49-27],[left-8,face*.49-53],[left+24,face*.49-53]],accent,4)
         print(id==='jtag' ? 'SWD  /  JTAG' : b===0 ? 'D00  –  D15' : 'D16  –  D31',x+390,face*.236,16,ink)
       }
       if (id==='jtag') {
@@ -185,15 +207,17 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
   }
 }
 
-export function buildLabDevice(device: LabDevice, high: boolean) {
+export function buildLabDevice(device: LabDevice, high: boolean, mounted = false) {
   const scale = device.width/1000
   const depth = device.depth/scale
   const height = (device.units*.06-.014)/scale
   const board = device.family==='Development boards'
-  const kit = hardwareKit(false,device.accent)
-  const art = artwork(board ? depth : height-24,high)
-  if (board) populateBoard(kit,art,device,depth)
-  else instrument(kit,art,device,height,depth)
+  const fine = high && !mounted
+  const kit = hardwareKit(fine,device.accent)
+  const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone
+  const art = artwork(board ? depth : height-24,width)
+  if (board) populateBoard(kit,art,device,depth,fine)
+  else instrument(kit,art,device,height,depth,fine)
   const face = new T.Mesh(new T.PlaneGeometry(1000,board ? depth : height-24),
     new T.MeshStandardMaterial({ map:art.texture, roughness:.68 }))
   if (board) {

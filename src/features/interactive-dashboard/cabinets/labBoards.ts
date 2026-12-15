@@ -6,21 +6,28 @@ import type { Artwork } from './labArtwork'
 const silver = '#c0cbd2', black = '#161e27', gold = '#edbd59', white = '#ebf2ec'
 
 // Board coordinates follow the silkscreen, with (0,0) at the rear left.
-export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork, device: LabDevice, depth:number) {
+export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork, device: LabDevice, depth:number, fine:boolean) {
   const { id, accent } = device
-  const { rect, print, line } = art
+  const { rect, print, line, via } = art
   const { box, add } = kit
   function block(x:number,z:number,w:number,d:number,h:number,color:string,base=31) {
     box(color,x-500,base+h/2,z-depth,w,h,d)
   }
   function round(x:number,z:number,r:number,h:number,color:string,base=31) {
-    add(new CylinderGeometry(r,r,h,16),color,x-500,base+h/2,z-depth)
+    add(new CylinderGeometry(r,r,h,fine ? 48 : 16),color,x-500,base+h/2,z-depth)
   }
   function chip(x:number,z:number,w:number,d:number,pins:number) {
-    block(x,z,w,d,24,black)
+    const left=x-w/2, top=z-d/2
+    const right=x+w/2, bottom=z+d/2
+    // Keep the package outline clear of exposed copper pads.
+    line([[left-18,top+2],[left-18,top-18],[left+2,top-18]],white,2)
+    line([[right+18,bottom-2],[right+18,bottom+18],[right-2,bottom+18]],white,2)
+    box(black,x-500,43,z-depth,w,24,d,3)
     round(x-w/2+14,z-d/2+14,5,2,'#838d9c',55)
     for (const s of [-1,1]) for (let i=0;i<pins;i++) {
       const t = (i+.5)/pins-.5
+      rect(x+t*w-3,z+s*(d/2+10)-9,6,18,'#d8a94d')
+      rect(x+s*(w/2+10)-9,z+t*d-3,18,6,'#d8a94d')
       block(x+t*w,z+s*(d/2+7),5,16,6,silver)
       block(x+s*(w/2+7),z+t*d,16,5,6,silver)
     }
@@ -28,7 +35,14 @@ export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork,
   function header(x:number,z:number,n:number,rows=1) {
     block(x,z,n*23,rows*23,26,black)
     for (let r=0;r<rows;r++) for (let i=0;i<n;i++) {
-      block(x+(i-(n-1)/2)*23,z+(r-(rows-1)/2)*23,6,6,56,gold,55)
+      const cx=x+(i-(n-1)/2)*23, cz=z+(r-(rows-1)/2)*23
+      block(cx,cz,6,6,56,gold,55)
+      if (fine) block(cx,cz,11,11,3,'#b98d35',57)
+    }
+    for(let i=4; i<n-1; i+=5) {
+      const cx=x+(i-(n-1)/2)*23
+      rect(cx-1,z+rows*12,2,6,white)
+      print(String(i+1),cx-6,z+rows*12+17,11)
     }
     print('1',x-n*11.5,z+rows*12+15,13)
     print(String(n*rows),x+n*11.5-18,z+rows*12+15,13)
@@ -37,6 +51,9 @@ export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork,
     block(x,depth-48,w,98,h,silver)
     block(x,depth+2,w-12,4,h-12,black,37)
     block(x,depth+5,w-25,5,10,color,31+h*.48)
+    if (fine) for (let i=0; i<5; i++) {
+      block(x+(i-2)*w*.128,depth+6,5,4,3,gold,31+h*.48+9)
+    }
   }
   function push(x:number,z:number,c:string) {
     block(x,z,52,52,20,silver)
@@ -48,9 +65,18 @@ export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork,
     const x=500+side*(18+8*i), z=depth*.5
     for (const sign of [-1,1]) {
       line([[x,z],[x,z+sign*85],[x+side*112,z+sign*197],[x+side*112,z+sign*(depth*.5-59)]],'#ffffff31',2.6)
-      rect(x+side*112-3,z+sign*197-3,6,6,'#deb75f')
+      via(x+side*112,z+sign*197,2.4)
     }
   }
+  // Route narrower traces between the two rows of passive components.
+  for (const s of [-1,1]) for (let i=0;i<7;i++) {
+    const x = s<0 ? 98 : 887
+    const z = depth*.34+i*28
+    const dx = 55+i*5
+    line([[x,z],[x-s*dx,z],[x-s*(dx+34),z+34],[x-s*(dx+55),z+34]],'#ffffff42',1.5)
+    via(x-s*(dx+55),z+34,3)
+  }
+  for (const x of [19,981]) for (let i=0; i<13; i++) via(x,98+i*(depth-196)/12,3.1)
   block(500,depth/2,1000,depth,15,accent,16)
   for (const x of [42,958]) for (const z of [42,depth-42]) {
     round(x,z,24,16,silver,0)
@@ -65,7 +91,7 @@ export function populateBoard(kit: ReturnType<typeof hardwareKit>, art: Artwork,
     rect(x-28,z-12,56,24,'#ffffff59')
     block(x,z,42,16,7,silver)
     block(x,z,27,16,10,i%2 ? '#956948' : black)
-    print('R'+(i+1),x+31,z+5,12)
+    print('R'+(i+1+(x>500 ? 7 : 0)), x>500 ? x+31 : x-52, z+5,12)
   }
   for (let i=0;i<4;i++) {
     block(366+i*38,depth-84,26,12,7,white)

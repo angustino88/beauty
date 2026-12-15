@@ -51,6 +51,7 @@ export async function inspectFile(file, thumbs, device = false, lab) {
   let size
   let meshes = 0
   const nodes = []
+  const widths = []
   scene.traverse(node => {
     nodes.push(node.name)
     if (!node.isMesh) return
@@ -58,6 +59,7 @@ export async function inspectFile(file, thumbs, device = false, lab) {
     const map = node.material.map
     if (map) {
       size = [map.image.width, map.image.height]
+      widths.push(map.image.width)
       map.image.close?.()
       map.dispose()
     }
@@ -65,7 +67,7 @@ export async function inspectFile(file, thumbs, device = false, lab) {
     node.material.dispose()
   })
   return {
-    name: file.name, bytes: file.size, image, size, meshes, nodes, extras: scene.children[0].userData,
+    name: file.name, bytes: file.size, image, size, meshes, nodes, widths, extras: scene.children[0].userData,
     min: box.min.toArray(), max: box.max.toArray(),
   }
 }

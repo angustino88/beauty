@@ -38,7 +38,7 @@ try {
   const json = JSON.parse(glb.subarray(20, 20 + length))
   const view = json.bufferViews[json.images[0].bufferView]
   const image = 28 + length + (view.byteOffset ?? 0)
-  assert.equal(glb.readUInt32BE(image + 16), 2048)
+  assert.equal(glb.readUInt32BE(image + 16), 4096)
   assert.equal(glb.readUInt32BE(image + 20), 4096)
   await click('Apply to A01')
   await page.reload()
@@ -83,7 +83,13 @@ try {
   await click('Fit device')
   const saved = page.waitForEvent('download')
   await click('GLB')
-  assert.equal((await saved).suggestedFilename(),'Reference · Mixed-signal oscilloscope.glb')
+  const device = await saved
+  assert.equal(device.suggestedFilename(),'Reference · Mixed-signal oscilloscope.glb')
+  const bytes = readFileSync(await device.path())
+  const chunkSize = bytes.readUInt32LE(12)
+  const metadata = JSON.parse(bytes.subarray(20,20+chunkSize))
+  const png = metadata.bufferViews[metadata.images[0].bufferView]
+  assert.equal(bytes.readUInt32BE(28 + chunkSize + (png.byteOffset ?? 0) + 16),4096)
   await click('All devices')
   await page.getByLabel('Search devices').clear()
   await click('Development boards')
