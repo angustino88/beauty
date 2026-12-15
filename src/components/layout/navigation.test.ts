@@ -27,10 +27,16 @@ const holding = (...held: LabsPermission[]) => (permission: LabsPermission) => h
 test('regular users see only public navigation, including in search', () => {
   const sections = getNavigationSections(nobody);
   assert.deepEqual(sections.map(({ key }) => key), [
-    'dashboard', '3d-dashboard', 'leaderboard', 'booking-calendar', 'my-bookings', 'keys', 'help',
+    'dashboard', '3d-dashboard', 'leaderboard', 'booking-calendar', 'my-bookings', 'help',
   ]);
   assert.equal(searchNavigationPages('equipment', sections).length, 0);
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
+});
+
+test('key management needs the key booking permission', () => {
+  const sections = getNavigationSections(holding('key_booking.manage_own'));
+  assert.ok(sections.some(({ key }) => key === 'keys'));
+  assert.equal(findNavigationPage('/keys', getNavigationSections(nobody)), undefined);
 });
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {

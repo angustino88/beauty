@@ -1,7 +1,7 @@
 import { StatusIcon } from "./StatusIcon";
 import { useState } from "react";
 import { Select, Tooltip } from "antd";
-import type { Slot } from "./Keys";
+import type { Slot } from "./api";
 import "./locker.css";
 
 type Position = Slot & { label: string; color: string };

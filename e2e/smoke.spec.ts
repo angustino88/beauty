@@ -10,6 +10,7 @@ const MOCK_USER = {
     roles: [{ value: 'admin', label: 'Administrator' }],
     effective_permissions: {
       labs: [
+        { value: 'key_booking.manage_own', label: 'Reserve keys' },
         { value: 'lab_operations.manage', label: 'Manage lab operations' },
         { value: 'finance.manage', label: 'Manage finance' },
         { value: 'service_desk.handle', label: 'Handle tickets' },
@@ -174,6 +175,8 @@ async function setupAuthenticatedSession(page: Page, options: {
   failDashboard?: boolean;
   failTelemetry?: boolean;
   denyOperations?: boolean;
+  /** Replace the signed-in user's Labs permissions. */
+  permissions?: string[];
   theme?: 'light' | 'dark';
 } = {}) {
   const theme = options.theme ?? 'light';
@@ -195,7 +198,14 @@ async function setupAuthenticatedSession(page: Page, options: {
       return route.fulfill({ json: { data: { access: 'mock-access-token' } } });
     }
     if (path.endsWith('/api/users/me')) {
-      const payload = options.denyOperations
+      const payload = options.permissions
+        ? {
+            data: {
+              ...MOCK_USER.data,
+              effective_permissions: { labs: options.permissions.map((value) => ({ value, label: value })) },
+            },
+          }
+        : options.denyOperations
         ? {
             data: {
               ...MOCK_USER.data,
@@ -326,25 +336,45 @@ test('sign-in page renders cleanly with no hardcoded example.com help link', asy
   await expect(page.locator('a[href*="example.com"]')).toHaveCount(0);
 });
 
-test('key reservations show conflicts and support mobile selection', async ({ page }) => {
-  await setupAuthenticatedSession(page);
-  await page.route("**/src/**", route => route.continue());
-  const commands: unknown[] = [];
-  await page.route('**/api/labs/keys', async route => {
-    if (route.request().method() === 'POST') {
-      commands.push(route.request().postDataJSON());
-      return route.fulfill({ status: 204 });
+type KeyMock = { board: Record<string, unknown>; manager: boolean; writes: { url: string; body: unknown; key: string | null }[] };
+
+const KEY_POLICY = {
+  min_duration_minutes: 15, max_duration_minutes: 4320, max_horizon_days: 30, max_active_bookings: 5,
+  max_walk_in_minutes: 1440, early_pickup_minutes: 15, overdue_hold_minutes: 60,
+};
+
+async function mockKeyApi(page: Page, mock: KeyMock) {
+  const board = { room: null, generated_at: new Date().toISOString(), window_ends_at: new Date().toISOString(), ...mock.board };
+  await page.route(/\/api\/labs\/key-/, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() === 'POST') {
+      mock.writes.push({ url: path, body: request.postDataJSON(), key: request.headers()['idempotency-key'] ?? null });
+      return route.fulfill({ status: 201, json: { data: { id: 900 } } });
     }
-    const key = { is_enabled: true, category: 'Rack', loan: null, bookings: [] };
-    const busy = { id: 31, starts_at: new Date(Date.now() - 60000).toISOString(),
-      ends_at: new Date(Date.now() + 7200000).toISOString(), is_mine: false, owner: '', is_collected: false };
-    return route.fulfill({ json: { is_manager: false, history: [], lockers: [
-      { id: 1, name: 'KL-01', location: 'Lab', slots: [
-        { id: 4, number: 1, key: { ...key, name: 'Network rack', code: 'N01', bookings: [busy] } },
-        { id: 5, number: 2, key: { ...key, name: 'Server rack', code: 'S02' } },
-      ] },
-    ] } });
+    if (path.endsWith('/key-lockers')) {
+      const { id, name, location } = board as { id: number; name: string; location: string };
+      return route.fulfill({ json: { data: [{ id, name, location, room: null, slot_count: 0, key_count: 0 }] } });
+    }
+    if (/\/key-lockers\/\d+$/.test(path)) return route.fulfill({ json: { data: board } });
+    if (path.endsWith('/key-bookings/policy')) return route.fulfill({ json: { data: { ...KEY_POLICY, can_manage: mock.manager } } });
+    return route.fulfill({ json: { data: [] } });
   });
+}
+
+const MEMBER_KEYS = ['dashboard.read', 'bench_booking.manage_own', 'key_booking.manage_own'];
+
+test('key reservations show conflicts and support mobile selection', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: MEMBER_KEYS });
+  await page.route("**/src/**", route => route.continue());
+  const key = { is_enabled: true, category: 'Rack', loan: null, bookings: [] };
+  const busy = { id: 31, starts_at: new Date(Date.now() - 60000).toISOString(),
+    ends_at: new Date(Date.now() + 7200000).toISOString(), is_mine: false, owner_name: '', is_collected: false };
+  const mock: KeyMock = { manager: false, writes: [], board: { id: 1, name: 'KL-01', location: 'Lab', slots: [
+    { id: 4, number: 1, key: { ...key, id: 14, name: 'Network rack', code: 'N01', bookings: [busy] } },
+    { id: 5, number: 2, key: { ...key, id: 15, name: 'Server rack', code: 'S02' } },
+  ] } };
+  await mockKeyApi(page, mock);
   await page.goto('/keys');
   const confirm = page.getByRole('button', { name: 'Confirm booking' });
   await expect(confirm).toBeDisabled({ timeout: 25000 });
@@ -364,9 +394,18 @@ test('key reservations show conflicts and support mobile selection', async ({ pa
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(page.getByText('Booking confirmed')).toBeVisible();
-  expect(commands).toEqual([expect.objectContaining({ action: 'book', slot: 5 })]);
+  expect(mock.writes).toEqual([
+    expect.objectContaining({ url: '/api/labs/key-bookings', body: expect.objectContaining({ key_id: 15 }) }),
+  ]);
+  expect(mock.writes[0].key).toMatch(/^[0-9a-f-]{36}$/);
   await page.getByRole('button', { name: 'All keys' }).click();
   await expect(page.getByPlaceholder('Search keys or slots')).toBeVisible();
+});
+
+test('key management is hidden without the key booking permission', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
+  await page.goto('/keys');
+  await expect(page).toHaveTitle('Access denied · LabMango');
 });
 
 test('physical locker keeps fixed positions and opens the corresponding slot', async ({ page }) => {
@@ -375,14 +414,17 @@ test('physical locker keeps fixed positions and opens the corresponding slot', a
   const slots = Array.from({ length: 20 }, (_, i) => ({
     id: 40 + i, number: i + 1,
     key: i === 19 ? null : {
-      name: 'Cabinet ' + (i + 1), code: 'C' + i, is_enabled: true,
+      id: 140 + i, name: 'Cabinet ' + (i + 1), code: 'C' + i, is_enabled: true,
       category: 'Cabinet', bookings: [],
-      loan: i === 3 ? { id: 91, holder: 'Alex', due_at: new Date(Date.now() - 3600000).toISOString() } : null,
+      loan: i === 3 ? {
+        id: 91, holder_name: 'Alex', is_mine: false, is_overdue: true, booking_id: null,
+        checked_out_at: new Date(Date.now() - 7200000).toISOString(),
+        due_at: new Date(Date.now() - 3600000).toISOString(),
+      } : null,
     },
   }));
-  await page.route('**/api/labs/keys', route => route.fulfill({ json: {
-    is_manager: true, history: [], lockers: [{ id: 7, name: 'KL-01', location: 'Lab', slots }],
-  } }));
+  const mock: KeyMock = { manager: true, writes: [], board: { id: 7, name: 'KL-01', location: 'Lab', slots } };
+  await mockKeyApi(page, mock);
   await page.goto('/keys');
   await page.getByPlaceholder('Search keys or slots').fill('Cabinet 5');
   const locker = page.getByRole('button', { name: 'Locker', exact: true });
@@ -391,9 +433,15 @@ test('physical locker keeps fixed positions and opens the corresponding slot', a
   await expect(cabinet.getByRole('button')).toHaveCount(20);
   await expect(cabinet.locator('.kl-rail')).toHaveCount(4);
   const late = cabinet.getByRole('button', { name: /Slot 04 .* Overdue/ });
-  await expect(late.locator('svg')).toHaveCount(0);
+  // A late key is not hanging in its slot: no key graphic, a LATE marker instead.
+  await expect(late.locator('svg.kl-key')).toHaveCount(0);
+  await expect(late.locator('.kl-empty')).toHaveText('LATE');
   await late.click();
   await expect(page.getByRole('button', { name: 'Record return' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark lost' })).toBeVisible();
+  await page.getByRole('button', { name: 'Record return' }).click();
+  await expect(page.getByText('Return recorded')).toBeVisible();
+  expect(mock.writes.map(({ url }) => url)).toEqual(['/api/labs/key-loans/91/actions/return']);
   await page.getByText('5 per row', {exact:true}).click();
   await page.getByText('10 per row', {exact:true}).click();
   await expect(cabinet.locator('.kl-rail')).toHaveCount(2);

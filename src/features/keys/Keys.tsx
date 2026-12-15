@@ -35,52 +35,12 @@ import { LockerLayout } from "./LockerLayout";
 import { KeyArt } from "./KeyArt";
 import "./keys.css";
 import dayjs from "dayjs";
-import { baseApi } from "@/shared/lib/api";
+import { usePermission } from "@/features/auth/hooks/useCan";
+import { failureMessage, keysApi, type Slot } from "./api";
+import { attemptKeys } from "./idempotency";
 
-type Booking = {
-  id: number;
-  starts_at: string;
-  ends_at: string;
-  owner: string;
-  is_mine: boolean;
-  is_collected: boolean;
-};
-export type Slot = {
-  id: number;
-  number: number;
-  key: null | {
-    code: string;
-    name: string;
-    is_enabled: boolean;
-    category: string;
-    bookings: Booking[];
-    loan: null | { id: number; holder: string; due_at: string };
-  };
-};
-type Locker = { id: number; name: string; location: string; slots: Slot[] };
-type Overview = {
-  lockers: Locker[];
-  is_manager: boolean;
-  history: {
-    id: number;
-    created_at: string;
-    place: string;
-    actor: string;
-    holder: string;
-    action: string;
-  }[];
-};
-const url = "/api/labs/keys";
-const api = baseApi.injectEndpoints({
-  endpoints: (b) => ({
-    keyOverview: b.query<Overview, void>({ query: () => url }),
-    recordKeyAction: b.mutation<void, Record<string, unknown>>({
-      query: (body) => ({ url, method: "POST", body }),
-    }),
-  }),
-});
 const fmt = (v: string) => dayjs(v).format("DD MMM YYYY, HH:mm");
-const current = (b: Booking) =>
+const current = (b: { starts_at: string; ends_at: string }) =>
   dayjs(b.starts_at).valueOf() <= Date.now() &&
   dayjs(b.ends_at).valueOf() > Date.now();
 function status({ key: k }: Slot) {
@@ -93,16 +53,47 @@ function status({ key: k }: Slot) {
   if (k.bookings.some(current)) return ["Reserved", "orange"];
   return ["Available", "green"];
 }
+const hours = (minutes: number) =>
+  minutes % 60
+    ? minutes + " minutes"
+    : minutes / 60 + (minutes === 60 ? " hour" : " hours");
+const attempts = attemptKeys();
 const required = [{ required: true }];
 export default function Keys() {
-  const { data, error, refetch, isFetching, fulfilledTimeStamp } =
-    api.useKeyOverviewQuery(undefined, {
-      pollingInterval: 20000,
-      refetchOnMountOrArgChange: true,
-    });
-  const [send, { isLoading }] = api.useRecordKeyActionMutation();
+  const manager = usePermission("lab_operations.manage");
+  const lockerList = keysApi.useKeyLockersQuery(undefined, {
+    pollingInterval: 60000,
+  });
+  const { data: policy } = keysApi.useKeyPolicyQuery();
+  const myBookings = keysApi.useMyKeyBookingsQuery(undefined, {
+    pollingInterval: 20000,
+  });
+  const events = keysApi.useKeyEventsQuery(undefined, { skip: !manager });
+  const [createLocker] = keysApi.useCreateKeyLockerMutation();
+  const [assignKey] = keysApi.useAssignKeyMutation();
+  const [updateKey] = keysApi.useUpdateKeyMutation();
+  const [bookKey] = keysApi.useBookKeyMutation();
+  const [cancelBooking] = keysApi.useCancelKeyBookingMutation();
+  const [checkOut] = keysApi.useCheckOutKeyMutation();
+  const [closeLoan] = keysApi.useCloseKeyLoanMutation();
+  const [isLoading, setLoading] = useState(false);
   const [lockerId, choose] = useState<number>();
+  const lockers = lockerList.data ?? [];
+  const locker = lockers.find((l) => l.id === lockerId) ?? lockers[0];
+  const board = keysApi.useKeyLockerBoardQuery(locker?.id ?? 0, {
+    skip: !locker,
+    pollingInterval: 20000,
+    refetchOnMountOrArgChange: true,
+  });
+  const { error, isFetching, fulfilledTimeStamp } = board;
+  const refetch = () => {
+    lockerList.refetch();
+    if (locker) board.refetch();
+    myBookings.refetch();
+    if (manager) events.refetch();
+  };
   const [slotId, select] = useState<number>();
+  const [pendingSlot, setPendingSlot] = useState<number>();
   const [creating, create] = useState(false);
   const [issue, warn] = useState("");
   const [search, filter] = useState("");
@@ -126,7 +117,7 @@ export default function Keys() {
     warn("");
     updateMinutes(value);
   }
-  if (error)
+  if (error || lockerList.error)
     return (
       <Alert
         type="error"
@@ -134,10 +125,8 @@ export default function Keys() {
         action={<Button onClick={refetch}>Retry</Button>}
       />
     );
-  if (!data) return <Spin />;
-  const { is_manager: manager, lockers } = data;
-  const locker = lockers.find((l) => l.id === lockerId) ?? lockers[0];
-  const slots = locker?.slots ?? [];
+  if (!lockerList.data || (locker && !board.data)) return <Spin />;
+  const slots = board.data?.slots ?? [];
 
   const physical = tab === "Locker";
   const visible = physical
@@ -157,6 +146,9 @@ export default function Keys() {
             .includes(search.toLowerCase()),
       );
   const slot =
+    (pendingSlot !== undefined
+      ? visible.find((s) => s.number === pendingSlot)
+      : undefined) ??
     visible.find((s) => s.id === slotId) ??
     visible.find((s) => s.key) ??
     visible[0];
@@ -168,6 +160,7 @@ export default function Keys() {
   }
   function focusSlot(id: number) {
     clear();
+    setPendingSlot(undefined);
     select(id);
     showDetail(true);
     setStart(dayjs(nextQuarter(dayjs().valueOf())));
@@ -175,92 +168,105 @@ export default function Keys() {
     setCustom(false);
   }
   const key = slot?.key;
-  const active = key?.bookings.find(current);
-  const schedule = lockers
-    .flatMap((l) =>
-      l.slots.flatMap(
-        (s) =>
-          s.key?.bookings.map((b) => ({
-            ...b,
-            place: l.name + " · " + s.number + " / " + s.key?.name,
-            locker: l.id,
-            slot: s.id,
-          })) ?? [],
-      ),
-    )
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  async function act(action: string, values: Record<string, unknown> = {}) {
+  // Collectable: in progress, or starting within the early pickup window.
+  const pickupFrom = dayjs().add(policy?.early_pickup_minutes ?? 15, "minute");
+  const active = key?.bookings.find(
+    (b) =>
+      !dayjs(b.starts_at).isAfter(pickupFrom) &&
+      dayjs(b.ends_at).isAfter(dayjs()),
+  );
+  async function act(
+    name: string,
+    done: string,
+    write: (idempotencyKey: string) => Promise<unknown>,
+    signature: unknown = {},
+  ) {
     warn("");
     notify("");
+    setLoading(true);
     try {
-      await send({
-        action,
-        request_id: crypto.randomUUID(),
-        ...(action === "locker" ? {} : { slot: slot?.id }),
-        ...values,
-      }).unwrap();
-      const refreshed = await refetch();
+      // The same attempt keeps its Idempotency-Key, so a retry after a lost response cannot write twice.
+      await write(attempts.keyFor(JSON.stringify([name, signature])));
+      attempts.settle();
       create(false);
-      notify(
-        (
-          {
-            book: "Booking confirmed",
-            assign: "Key assigned",
-            cancel: "Booking cancelled",
-            locker: "Locker created",
-            checkout: "Collection recorded",
-            return: "Return recorded",
-            toggle: "Key updated",
-          } as Record<string, string>
-        )[action],
-      );
-      if (action === "locker") {
-        choose(refreshed.data?.lockers.find((l) => l.name === values.name)?.id);
-        filter("");
-        setScope("All");
-        showDetail(false);
-      }
+      notify(done);
+      return true;
     } catch (e) {
-      const failure = (
-        e as {
-          data?: {
-            error?: { message?: string; details?: { message?: string }[] };
-          };
-        }
-      ).data?.error;
-      const detail = failure?.details?.[0]?.message ?? failure?.message;
-      warn(
-        typeof detail === "string"
-          ? detail
-          : "Could not save. Check the times, identifier and current availability.",
-      );
-      refetch();
+      warn(failureMessage(e));
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+  async function addLocker(v: {
+    name: string;
+    location?: string;
+    count: number;
+  }) {
+    let created: number | undefined;
+    const ok = await act(
+      "locker",
+      "Locker created",
+      async (idempotencyKey) => {
+        const locker = await createLocker({
+          name: v.name,
+          location: v.location ?? "",
+          slot_count: v.count,
+          idempotencyKey,
+        }).unwrap();
+        created = locker.id;
+      },
+      v,
+    );
+    if (ok) {
+      choose(created);
+      filter("");
+      setScope("All");
+      showDetail(false);
     }
   }
   const message = issue && <Alert type="error" title={issue} />;
-  const mine = schedule.filter((b) => b.is_mine);
+  const mine = myBookings.data ?? [];
   const busy = key?.bookings.find(
     (b) => start.isBefore(dayjs(b.ends_at)) && end.isAfter(dayjs(b.starts_at)),
   );
   const loan = key?.loan;
+  // Mirrors the server's rules (GET key-bookings/policy) so the button explains itself; the server decides.
+  const overdueUntil =
+    loan && !dayjs(loan.due_at).isAfter(dayjs())
+      ? dayjs().add(policy?.overdue_hold_minutes ?? 60, "minute")
+      : null;
   const conflict =
     minutes <= 0
       ? "End time must be after start time."
-      : busy
-        ? "Overlaps a reservation ending " + fmt(busy.ends_at)
-        : loan && !dayjs(loan.due_at).isAfter(dayjs())
-          ? "Return overdue. Booking resumes after return."
-          : loan && start.isBefore(dayjs(loan.due_at))
-            ? "Choose a time after " + fmt(loan.due_at)
-            : start.isBefore(dayjs().subtract(1, "minute"))
-              ? "Choose a future start time."
-              : "";
+      : policy && minutes < policy.min_duration_minutes
+        ? "Reservations last at least " +
+          hours(policy.min_duration_minutes) +
+          "."
+        : policy && minutes > policy.max_duration_minutes
+          ? "Reservations last at most " +
+            hours(policy.max_duration_minutes) +
+            "."
+          : policy && end.isAfter(dayjs().add(policy.max_horizon_days, "day"))
+            ? "Reservations can end at most " +
+              policy.max_horizon_days +
+              " days ahead."
+            : busy
+              ? "Overlaps a reservation ending " + fmt(busy.ends_at)
+              : overdueUntil && start.isBefore(overdueUntil)
+                ? "Return overdue. Choose a start after " +
+                  fmt(overdueUntil.toISOString())
+                : loan && start.isBefore(dayjs(loan.due_at))
+                  ? "Choose a time after " + fmt(loan.due_at)
+                  : start.isBefore(dayjs().subtract(1, "minute"))
+                    ? "Choose a future start time."
+                    : "";
   const suggested = conflict
     ? nextAvailable(
         start.valueOf(),
         minutes,
         key?.bookings ?? [],
-        loan?.due_at,
+        overdueUntil ? overdueUntil.toISOString() : loan?.due_at,
         dayjs().valueOf(),
       )
     : null;
@@ -503,7 +509,22 @@ export default function Keys() {
                     <Alert closable showIcon type="success" title={notice} />
                   )}
                   {slot && !key && manager && (
-                    <Form layout="vertical" onFinish={(v) => act("assign", v)}>
+                    <Form
+                      layout="vertical"
+                      onFinish={(v) =>
+                        act(
+                          "assign",
+                          "Key assigned",
+                          (idempotencyKey) =>
+                            assignKey({
+                              slot_id: slot.id,
+                              ...v,
+                              idempotencyKey,
+                            }).unwrap(),
+                          { slot: slot.id, ...v },
+                        )
+                      }
+                    >
                       <Form.Item label="Key code" name="code" rules={required}>
                         <Input maxLength={50} />
                       </Form.Item>
@@ -540,18 +561,59 @@ export default function Keys() {
                         <Alert
                           type="info"
                           title={
-                            (loan.holder ? loan.holder + " · " : "") +
+                            (loan.holder_name ? loan.holder_name + " · " : "") +
                             "Due " +
                             fmt(loan.due_at)
                           }
                           action={
                             manager ? (
-                              <Button
-                                loading={isLoading}
-                                onClick={() => act("return", { loan: loan.id })}
-                              >
-                                Record return
-                              </Button>
+                              <span className="ks-actions">
+                                <Button
+                                  loading={isLoading}
+                                  onClick={() =>
+                                    act(
+                                      "return",
+                                      "Return recorded",
+                                      (idempotencyKey) =>
+                                        closeLoan({
+                                          id: loan.id,
+                                          idempotencyKey,
+                                        }).unwrap(),
+                                      loan.id,
+                                    )
+                                  }
+                                >
+                                  Record return
+                                </Button>
+                                <Popconfirm
+                                  title="Record this key as lost?"
+                                  description="The key is disabled and its upcoming reservations are cancelled."
+                                  okText="Mark lost"
+                                  okButtonProps={{ danger: true }}
+                                  cancelText="Keep"
+                                  onConfirm={() =>
+                                    act(
+                                      "lost",
+                                      "Key recorded as lost",
+                                      (idempotencyKey) =>
+                                        closeLoan({
+                                          id: loan.id,
+                                          lost: true,
+                                          idempotencyKey,
+                                        }).unwrap(),
+                                      loan.id,
+                                    )
+                                  }
+                                >
+                                  <Button
+                                    type="text"
+                                    danger
+                                    loading={isLoading}
+                                  >
+                                    Mark lost
+                                  </Button>
+                                </Popconfirm>
+                              </span>
                             ) : undefined
                           }
                         />
@@ -737,7 +799,23 @@ export default function Keys() {
                               size="large"
                               loading={isLoading}
                               disabled={!!conflict}
-                              onClick={() => act("book", { start, end })}
+                              onClick={() => {
+                                const body = {
+                                  key_id: key.id,
+                                  starts_at: start.toISOString(),
+                                  ends_at: end.toISOString(),
+                                };
+                                act(
+                                  "book",
+                                  "Booking confirmed",
+                                  (idempotencyKey) =>
+                                    bookKey({
+                                      ...body,
+                                      idempotencyKey,
+                                    }).unwrap(),
+                                  body,
+                                );
+                              }}
                             >
                               Confirm booking
                             </Button>
@@ -765,7 +843,7 @@ export default function Keys() {
                                 )}
                               </strong>
                               <small>
-                                {b.is_mine ? "You" : b.owner || "Reserved"}
+                                {b.is_mine ? "You" : b.owner_name || "Reserved"}
                                 {b.is_collected ? " · Collected" : ""}
                               </small>
                             </div>
@@ -775,7 +853,16 @@ export default function Keys() {
                                 okText="Cancel booking"
                                 cancelText="Keep"
                                 onConfirm={() =>
-                                  act("cancel", { booking: b.id })
+                                  act(
+                                    "cancel",
+                                    "Booking cancelled",
+                                    (idempotencyKey) =>
+                                      cancelBooking({
+                                        id: b.id,
+                                        idempotencyKey,
+                                      }).unwrap(),
+                                    b.id,
+                                  )
                                 }
                               >
                                 <Button type="text" danger>
@@ -797,10 +884,20 @@ export default function Keys() {
                                   <Button
                                     loading={isLoading}
                                     onClick={() =>
-                                      act("checkout", { booking: active.id })
+                                      act(
+                                        "checkout",
+                                        "Collection recorded",
+                                        (idempotencyKey) =>
+                                          checkOut({
+                                            key_id: key.id,
+                                            booking_id: active.id,
+                                            idempotencyKey,
+                                          }).unwrap(),
+                                        active.id,
+                                      )
                                     }
                                   >
-                                    Record collection by {active.owner}
+                                    Record collection by {active.owner_name}
                                   </Button>
                                 )
                               ) : (
@@ -808,21 +905,52 @@ export default function Keys() {
                                   <summary>Record walk-in collection</summary>
                                   <Form
                                     layout="vertical"
-                                    onFinish={(v) => act("checkout", v)}
+                                    onFinish={(v: {
+                                      holder_name: string;
+                                      due_at: dayjs.Dayjs;
+                                    }) => {
+                                      const body = {
+                                        key_id: key.id,
+                                        holder_name: v.holder_name,
+                                        due_at: v.due_at.toISOString(),
+                                      };
+                                      act(
+                                        "walk-in",
+                                        "Collection recorded",
+                                        (idempotencyKey) =>
+                                          checkOut({
+                                            ...body,
+                                            idempotencyKey,
+                                          }).unwrap(),
+                                        body,
+                                      );
+                                    }}
                                   >
                                     <Form.Item
-                                      name="holder"
+                                      name="holder_name"
                                       label="Verified holder"
                                       rules={required}
                                     >
                                       <Input maxLength={150} />
                                     </Form.Item>
                                     <Form.Item
-                                      name="due"
+                                      name="due_at"
                                       label="Return by"
                                       rules={required}
+                                      extra={
+                                        policy &&
+                                        "At most " +
+                                          hours(policy.max_walk_in_minutes) +
+                                          ", before the next reservation."
+                                      }
                                     >
-                                      <DatePicker showTime />
+                                      <DatePicker
+                                        showTime={{ format: "HH:mm" }}
+                                        format="D MMM YYYY HH:mm"
+                                        disabledDate={(d) =>
+                                          d.isBefore(dayjs(), "day")
+                                        }
+                                      />
                                     </Form.Item>
                                     <Button
                                       htmlType="submit"
@@ -833,16 +961,49 @@ export default function Keys() {
                                   </Form>
                                 </details>
                               ))}
-                            <Button
-                              type="text"
-                              disabled={!!loan || !!key.bookings.length}
-                              loading={isLoading}
-                              onClick={() =>
-                                act("toggle", { enabled: !key.is_enabled })
-                              }
-                            >
-                              {key.is_enabled ? "Disable key" : "Enable key"}
-                            </Button>
+                            {key.is_enabled &&
+                            key.bookings.some((b) => !b.is_collected) ? (
+                              <Popconfirm
+                                title="Disable this key?"
+                                description={
+                                  "This also cancels " +
+                                  key.bookings.filter((b) => !b.is_collected)
+                                    .length +
+                                  " upcoming reservation(s)."
+                                }
+                                okText="Disable and cancel"
+                                okButtonProps={{ danger: true }}
+                                cancelText="Keep"
+                                onConfirm={() =>
+                                  act("disable", "Key disabled", () =>
+                                    updateKey({
+                                      id: key.id,
+                                      is_enabled: false,
+                                      cancel_bookings: true,
+                                    }).unwrap(),
+                                  )
+                                }
+                              >
+                                <Button type="text" loading={isLoading}>
+                                  Disable key
+                                </Button>
+                              </Popconfirm>
+                            ) : (
+                              <Button
+                                type="text"
+                                loading={isLoading}
+                                onClick={() =>
+                                  act("toggle", "Key updated", () =>
+                                    updateKey({
+                                      id: key.id,
+                                      is_enabled: !key.is_enabled,
+                                    }).unwrap(),
+                                  )
+                                }
+                              >
+                                {key.is_enabled ? "Disable key" : "Enable key"}
+                              </Button>
+                            )}
                           </div>
                         </div>
                       )}
@@ -857,17 +1018,19 @@ export default function Keys() {
         <div className="ks-agenda">
           <h2>{tab === "Activity" ? "Recent activity" : "My bookings"}</h2>
           {tab === "Activity" ? (
-            data.history.length ? (
-              data.history.map((h) => (
+            events.data?.length ? (
+              events.data.map((h) => (
                 <div key={h.id} className="ks-event">
                   <HistoryOutlined />
                   <div>
                     <strong>
-                      {h.place} · {h.action}
+                      {h.locker_name}
+                      {h.slot_number !== null && " / " + h.slot_number} ·{" "}
+                      {h.action.label}
                     </strong>
                     <small>
-                      {fmt(h.created_at)} · Recorded by {h.actor}
-                      {h.holder && " · Holder " + h.holder}
+                      {fmt(h.created_at)} · Recorded by {h.actor_name}
+                      {h.holder_name && " · Holder " + h.holder_name}
                     </small>
                   </div>
                 </div>
@@ -881,11 +1044,12 @@ export default function Keys() {
                 key={b.id}
                 className="ks-event"
                 onClick={() => {
-                  choose(b.locker);
+                  choose(b.locker.id);
                   filter("");
                   setScope("All");
                   setTab("Keys");
-                  focusSlot(b.slot);
+                  setPendingSlot(b.slot_number);
+                  showDetail(true);
                 }}
               >
                 <span className="ks-date">
@@ -893,7 +1057,9 @@ export default function Keys() {
                   <small>{dayjs(b.starts_at).format("MMM")}</small>
                 </span>
                 <div>
-                  <strong>{b.place}</strong>
+                  <strong>
+                    {b.locker.name} · {b.slot_number} / {b.key.name}
+                  </strong>
                   <small>
                     {fmt(b.starts_at)} –{" "}
                     {dayjs(b.ends_at).format(
@@ -930,12 +1096,12 @@ export default function Keys() {
         <Form
           layout="vertical"
           initialValues={{ count: 20 }}
-          onFinish={(v) => act("locker", v)}
+          onFinish={addLocker}
         >
           <Form.Item label="Locker name" name="name" rules={required}>
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item label="Location" name="location" rules={required}>
+          <Form.Item label="Location" name="location">
             <Input maxLength={120} />
           </Form.Item>
           <Form.Item label="Number of slots" name="count" rules={required}>

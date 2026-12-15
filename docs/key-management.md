@@ -2,7 +2,7 @@
 
 ## User journey
 
-Use Key Management under Booking. Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
+Use Key Management under Booking; it needs the `key_booking.manage_own` permission (Lab Member and above). Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
 
 Users select a locker, search by slot, name or code, and select a key to review its availability timeline. Display the current loan deadline and busy intervals before the time picker. Show local dates and times and send offset-aware timestamps. Confirm immediately on successful save. My bookings spans lockers and opens the corresponding slot. Display the operator-only activity tab with time, action, slot, holder and recorder.
 
@@ -11,8 +11,8 @@ Users select a locker, search by slot, name or code, and select a key to review 
 | Condition in priority order | Label | Action |
 |---|---|---|
 | No key assigned | Unassigned | Operator assigns a present key |
-| Disabled | Disabled | Operator enables an idle key |
-| Open loan at or past due time | Overdue | Operator verifies return |
+| Disabled | Disabled | Operator enables the key |
+| Open loan at or past due time | Overdue | Operator records the return, or marks the key lost (disables it and cancels its upcoming reservations) |
 | Open loan before deadline | Checked out | Reserve after expected return |
 | Active booking | Reserved | Verify the holder before collection. After an early return, keep the interval reserved |
 | Otherwise | Available | Reserve or record an operator walk-in |
@@ -21,15 +21,26 @@ An early return leaves the original time range protected against overlap. Expiri
 
 ## Data flow and privacy
 
-Use the shared RTK Query client for GET and POST /api/labs/keys. Poll the overview every 20 seconds and refresh it after mutations. Disable submission while saving. Surface server validation and refresh after conflict. Preserve manual mode wording because physical changes require human confirmation. Card and face authentication happen on the locker.
+`src/features/keys/api.ts` calls the resource endpoints with the shared RTK Query client: the locker list,
+the selected locker's board (`GET /api/labs/key-lockers/{id}`, polled every 20 seconds), your reservations,
+the booking policy and, for operators, the audit trail. Writes go to `key-bookings`, `lab-keys` and
+`key-loans`, and invalidate those reads. Operator controls follow the `lab_operations.manage` permission; the
+server still checks every write.
 
-The server filters names and history and checks all mutations. No approval queue or bench API calls are required. Every mutation carries a request UUID. The server validates slot, booking and loan IDs on the current database state.
+The booking form applies the server's limits from `GET /api/labs/key-bookings/policy` (length, horizon, the
+hold after an overdue key) so the button explains why a time is unavailable; the server's answer is final
+and its message is shown. Every write sends an `Idempotency-Key`; a retry of the same attempt reuses the key,
+so a lost response cannot record a booking or a return twice. The key is generated without
+`crypto.randomUUID`, so it also works on plain-HTTP intranet hosts.
+
+Names of holders and reservation owners arrive only for operators and the person concerned. Disabling a key
+with upcoming reservations asks for confirmation and cancels them.
 
 ## Acceptance checks
 
 Verify a new 20-slot locker, text search, narrow displays, keyboard navigation and local time conversion. Use two accounts to verify private holder information, competing bookings, cancellation and a late return. Confirm a stale return cannot affect a newer loan. Test offline refresh and retry after a failed mutation.
 
-[Backend architecture and database constraints](https://github.com/angustino88/lab-mango/blob/feature/key-management-booking/core/labs/features/keys/docs/architecture.md)
+[Backend architecture and database constraints](https://github.com/angustino88/lab-mango/blob/claude/tender-wright-jiswij/core/labs/features/keys/docs/architecture.md)
 
 ## Physical locker layout
 

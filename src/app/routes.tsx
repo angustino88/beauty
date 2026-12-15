@@ -132,7 +132,14 @@ export default function AppRoutes() {
 
         {/* Booking */}
         <Route path="/booking-calendar" element={<BookingCalendar />} />
-        <Route path="/keys" element={<Keys />} />
+        <Route
+          path="/keys"
+          element={
+            <PermissionRoute permission="key_booking.manage_own">
+              <Keys />
+            </PermissionRoute>
+          }
+        />
         <Route path="/my-bookings" element={<MyBookings />} />
 
         {/* Spaces: Room, Station, Bench, Mapping (coordinator + admin only) */}

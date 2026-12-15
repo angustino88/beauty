@@ -16,6 +16,7 @@ export const LABS_PERMISSIONS = [
   'leaderboard.read',
   'bench_booking.manage_own',
   'organization.read',
+  'key_booking.manage_own',
   // Lab Coordinator (lab operator)
   'lab_operations.manage',
   'finance.manage',
