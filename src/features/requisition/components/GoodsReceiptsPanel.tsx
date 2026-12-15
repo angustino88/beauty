@@ -10,7 +10,7 @@ import {
   useVoidGoodsReceiptMutation,
 } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -20,7 +20,9 @@ export const GoodsReceiptsPanel: React.FC<{
   status: string;
   ifMatch: string;
   items: IRequisitionItem[];
-}> = ({ requisitionId, status, ifMatch, items }) => {
+  /** Whether the caller may record and void receipts on this requisition (owner, editors, storekeepers). */
+  canReceive?: boolean;
+}> = ({ requisitionId, status, ifMatch, items, canReceive: mayReceive = true }) => {
   const { data: receipts = [], isFetching } = useGetGoodsReceiptsQuery(requisitionId, { skip: !requisitionId });
   const [voidReceipt, { isLoading: voiding }] = useVoidGoodsReceiptMutation();
   const [receiveOpen, setReceiveOpen] = useState(false);
@@ -39,10 +41,10 @@ export const GoodsReceiptsPanel: React.FC<{
     }
   };
 
-  const handleVoid = async (reason: string) => {
+  const handleVoid = async (reason: string, documentIds: number[]) => {
     if (!voidTarget) return;
     try {
-      await voidReceipt({ requisitionId, receiptId: voidTarget.id, ifMatch, reason }).unwrap();
+      await voidReceipt({ requisitionId, receiptId: voidTarget.id, ifMatch, reason, documentIds }).unwrap();
       notify.success(`${voidTarget.receipt_number} voided`);
       setVoidTarget(null);
     } catch (err) {
@@ -58,9 +60,11 @@ export const GoodsReceiptsPanel: React.FC<{
             ? 'Send the request to the company before receiving goods.'
             : 'Each delivery is a goods receipt note (GRN) backed by evidence. Mistakes are voided, never deleted.'}
         </Typography.Text>
-        <Tooltip title={canReceive ? undefined : 'Goods are received after the request was sent to the company'}>
-          <Button type="primary" icon={<InboxOutlined />} disabled={!canReceive} onClick={() => setReceiveOpen(true)}>Receive goods</Button>
-        </Tooltip>
+        {mayReceive && (
+          <Tooltip title={canReceive ? undefined : 'Goods are received after the request was sent to the company'}>
+            <Button type="primary" icon={<InboxOutlined />} disabled={!canReceive} onClick={() => setReceiveOpen(true)}>Receive goods</Button>
+          </Tooltip>
+        )}
       </div>
       {receipts.length === 0 && !isFetching ? (
         <Empty description="No goods received yet" />
@@ -74,7 +78,7 @@ export const GoodsReceiptsPanel: React.FC<{
                 <Tooltip key="print" title="Bilingual record (biên bản giao nhận) for the parties to sign">
                   <Button size="small" type="text" icon={<FilePdfOutlined />} loading={printing} onClick={() => void handlePrint(receipt)}>Print record</Button>
                 </Tooltip>,
-                ...(receipt.is_voided
+                ...(receipt.is_voided || !mayReceive
                   ? []
                   : [
                       <Button key="sign" size="small" type="text" icon={<UploadOutlined />} onClick={() => setSignTarget(receipt)}>Upload signed copy</Button>,
@@ -145,6 +149,10 @@ export const GoodsReceiptsPanel: React.FC<{
         description="The receipt stays on record but its quantities no longer count; a received order returns to ordered. Not possible while its units are registered as lab resources."
         confirmLabel="Void receipt"
         loading={voiding}
+        evidence={{
+          requisitionId,
+          hint: 'Attach the record behind the void: a signed correction note, or the supplier’s notice (e.g. the delivery was for another site).',
+        }}
         onCancel={() => setVoidTarget(null)}
         onConfirm={handleVoid}
       />

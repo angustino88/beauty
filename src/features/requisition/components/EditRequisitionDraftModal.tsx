@@ -1,20 +1,17 @@
 import React from 'react';
-import {
-  Modal,
-  Form,
-  Input,
-  DatePicker,
-  InputNumber,
-  Select,
-  Button,
-} from 'antd';
+import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from 'antd';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import detailStyles from './RequisitionDetail.module.css';
+import modalStyles from './CreateRequisitionModal.module.css';
 import type { IRequisition, IUpdateRequisitionDraftHeaderPayload } from '../types';
 import { getRequisitionEtag } from '../mapper';
-import { useGetRequisitionByIdQuery, useUpdateRequisitionDraftHeaderMutation } from '../api';
+import { useGetRequisitionByIdQuery, useGetRequisitionSourceUnitsQuery, useUpdateRequisitionDraftHeaderMutation } from '../api';
+import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
+import { FIELD, referenceLabel } from '../labels';
+import { TransferSourceField } from './TransferSourceField';
+import { FormSection } from './FormSection';
+import { transferSourcePayload, transferSourceValue } from '../transferSource';
 
 interface EditRequisitionDraftModalProps {
   open: boolean;
@@ -25,11 +22,13 @@ interface EditRequisitionDraftModalProps {
 
 interface FormValues {
   supplier: string;
+  source?: string | null;
   purchase_order_number?: string;
   request_date: dayjs.Dayjs;
+  needed_by_date?: dayjs.Dayjs | null;
+  loan_return_date?: dayjs.Dayjs | null;
   currency: string;
-  total_amount: number;
-  status: string;
+  total_amount?: number | null;
   notes?: string;
 }
 
@@ -41,12 +40,6 @@ const CURRENCY_OPTIONS = [
   { label: 'CHF (Fr)', value: 'CHF' },
 ];
 
-const STATUS_OPTIONS = [
-  { label: 'Draft (In Preparation)', value: 'draft' },
-  { label: 'Ordered (PO Issued)', value: 'ordered' },
-  { label: 'Received (Goods Arrived)', value: 'received' },
-  { label: 'Cancelled', value: 'cancelled' },
-];
 
 export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps> = ({
   open,
@@ -62,16 +55,20 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
     skip: !requisitionId || !open,
   });
   const currentRequisition = freshRequisition || requisition;
+  const isTransfer = currentRequisition?.channel?.value === 'internal_transfer';
+  const { data: units = [] } = useGetRequisitionSourceUnitsQuery(undefined, { skip: !open || !isTransfer });
 
   React.useEffect(() => {
     if (currentRequisition && open) {
       form.setFieldsValue({
         supplier: currentRequisition.supplier,
+        source: transferSourceValue(currentRequisition) ?? null,
         purchase_order_number: currentRequisition.purchase_order_number,
         request_date: currentRequisition.request_date ? dayjs(currentRequisition.request_date) : dayjs(),
+        needed_by_date: currentRequisition.needed_by_date ? dayjs(currentRequisition.needed_by_date) : null,
+        loan_return_date: currentRequisition.loan_return_date ? dayjs(currentRequisition.loan_return_date) : null,
         currency: currentRequisition.currency || 'EUR',
-        total_amount: parseFloat(currentRequisition.total_amount || '0'),
-        status: (currentRequisition.status || 'draft').toLowerCase(),
+        total_amount: parseFloat(currentRequisition.total_amount || '0') || null,
         notes: currentRequisition.notes,
       });
     }
@@ -79,14 +76,25 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
 
   if (!requisition) return null;
 
+  const channelValue = currentRequisition?.channel?.value ?? 'company_procurement';
+  const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
+  const isCompany = channel.value === 'company_procurement';
+  const isLoan = channel.value === 'loan';
+
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: IUpdateRequisitionDraftHeaderPayload = {
-        supplier: (values.supplier ?? "").trim(),
-        purchase_order_number: values.purchase_order_number?.trim() || undefined,
+        // A transfer's counterparty is its source unit (the server keeps the name in step).
+        ...(isTransfer
+          ? transferSourcePayload(values.source, units)
+          : { supplier: (values.supplier ?? '').trim() }),
+        ...(isCompany ? {} : { purchase_order_number: values.purchase_order_number?.trim() ?? '' }),
         request_date: values.request_date.format('YYYY-MM-DD'),
+        ...(isLoan
+          ? { loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : null }
+          : { needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : null }),
         currency: values.currency,
-        total_amount: Number(values.total_amount).toFixed(2),
+        total_amount: Number(values.total_amount ?? 0).toFixed(2),
         notes: values.notes?.trim() || undefined,
       };
 
@@ -113,90 +121,78 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
     <Modal
       title={
         <div>
-          Edit order details
-          <p className={detailStyles.editSubtitle}>
-            {requisition.purchase_order_number || `Order #${requisition.id}`} · {requisition.supplier}
+          Edit draft details
+          <p className={modalStyles.subtitle}>
+            {requisition.requisition_number || `#${requisition.id}`} · {channel.label}
           </p>
         </div>
       }
       open={open}
       onCancel={onClose}
-      width={640}
-      footer={null}
+      width={680}
       destroyOnClose
-      styles={{ body: { maxHeight: 'min(76vh, 850px)', overflowY: 'auto' } }}
-    >
-      <Form
-        form={form}
-        layout="vertical"
-        onFinish={handleFinish}
-      >
-        <h3 className={detailStyles.editSection}>Supplier & reference</h3>
-        <div className={styles.formGrid}>
-          <Form.Item
-            className={styles.formFull}
-            name="supplier"
-            label="Supplier"
-            extra="Optional: the company chooses the vendor."
-          >
-            <Input placeholder="Supplier name" />
-          </Form.Item>
-
-          <Form.Item name="purchase_order_number" label="PO number">
-            <Input placeholder="e.g. PO-2026-001" />
-          </Form.Item>
-
-          <Form.Item
-            name="request_date"
-            label="Order date"
-            rules={[{ required: true, message: 'Please select requisition date' }]}
-          >
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-        </div>
-        <div className={detailStyles.editDivider} />
-        <h3 className={detailStyles.editSection}>Commercial details</h3>
-        <div className={styles.formGrid}>
-          <Form.Item
-            name="currency"
-            label="Currency"
-            rules={[{ required: true, message: 'Please select currency' }]}
-          >
-            <Select options={CURRENCY_OPTIONS} />
-          </Form.Item>
-
-          <Form.Item
-            name="total_amount"
-            label="Agreed order value"
-            rules={[{ required: true, message: 'Please enter total amount' }]}
-          >
-            <InputNumber
-              style={{ width: '100%' }}
-              min={0}
-              step={0.01}
-              precision={2}
-            />
-          </Form.Item>
-        </div>
-        <div className={detailStyles.editDivider} />
-        <h3 className={detailStyles.editSection}>Status & notes</h3>
-        <Form.Item
-          name="status"
-          label="Order status"
-          extra="Status cannot be changed during draft editing"
-        >
-          <Select options={STATUS_OPTIONS} disabled />
-        </Form.Item>
-        <Form.Item name="notes" label="Procurement notes (optional)">
-          <Input.TextArea rows={3} placeholder="Add context, supplier terms or procurement notes" />
-        </Form.Item>
-
-        <div className={styles.formActions}>
+      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto', paddingRight: 4 } }}
+      footer={
+        <div className={modalStyles.footer}>
+          <span className={modalStyles.footerNote}>Line items are edited in the requisition's sheet.</span>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="primary" htmlType="submit" loading={isLoading}>
-            Save Changes
-          </Button>
+          <Button type="primary" onClick={() => form.submit()} loading={isLoading}>Save changes</Button>
         </div>
+      }
+    >
+      <Form form={form} layout="vertical" onFinish={handleFinish} requiredMark="optional">
+        <FormSection title="Details">
+          <div className={styles.formGrid}>
+            {isTransfer ? (
+              <TransferSourceField className={styles.formFull} current={currentRequisition} />
+            ) : (
+              <Form.Item
+                className={styles.formFull}
+                name="supplier"
+                label={channel.counterparty}
+                extra={isCompany ? 'The company may choose the vendor; fill this in once it is known.' : undefined}
+              >
+                <Input placeholder={channel.counterpartyPlaceholder} maxLength={255} />
+              </Form.Item>
+            )}
+            {/* A company PO number only exists once the company orders; it is recorded with the references then. */}
+            {!isCompany && (
+              <Form.Item
+                className={styles.formFull}
+                name="purchase_order_number"
+                label={isTransfer ? 'Transfer record no.' : referenceLabel(false)}
+              >
+                <Input placeholder={channel.referencePlaceholder} maxLength={100} />
+              </Form.Item>
+            )}
+            <Form.Item name="request_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Select the request date' }]}>
+              <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="Select date" />
+            </Form.Item>
+            {isLoan ? (
+              <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
+                <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="When it goes back" />
+              </Form.Item>
+            ) : (
+              <Form.Item name="needed_by_date" label={FIELD.requiredDate}>
+                <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="When the lab needs it" />
+              </Form.Item>
+            )}
+            <Form.Item className={styles.formFull} name="notes" label="Justification">
+              <Input.TextArea rows={3} maxLength={2000} placeholder="Why the lab needs these items and what they will be used for" />
+            </Form.Item>
+          </div>
+        </FormSection>
+
+        <FormSection title="Budget" hint="An estimate is enough; leave the total empty if it is not known yet.">
+          <div className={styles.formGrid}>
+            <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Select a currency' }]}>
+              <Select options={CURRENCY_OPTIONS} placeholder="Select currency" />
+            </Form.Item>
+            <Form.Item name="total_amount" label="Estimated total">
+              <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
+            </Form.Item>
+          </div>
+        </FormSection>
       </Form>
     </Modal>
   );

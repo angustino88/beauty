@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { FullscreenLayout } from "@/components/layout/FullscreenLayout";
 import PrivateRoute from "@/components/routing/PrivateRoute";
 import PermissionRoute from "@/components/routing/PermissionRoute";
+import { PROCUREMENT_PERMISSIONS } from "@/features/auth/permissions";
 
 // Auth
 const SsoLoginPage = lazy(() => import("@/features/auth/pages/SsoLoginPage"));
@@ -345,11 +346,11 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Finance & Procurement (coordinator + admin only) */}
+        {/* Procurement (requesters, storekeepers, auditors) and Finance (coordinators + admins) */}
         <Route
           path="/requisitions"
           element={
-            <PermissionRoute permission="finance.manage">
+            <PermissionRoute permission={PROCUREMENT_PERMISSIONS}>
               <RequisitionsPage />
             </PermissionRoute>
           }
@@ -357,7 +358,7 @@ export default function AppRoutes() {
         <Route
           path="/receiving"
           element={
-            <PermissionRoute permission="finance.manage">
+            <PermissionRoute permission={PROCUREMENT_PERMISSIONS}>
               <ReceivingPage />
             </PermissionRoute>
           }
