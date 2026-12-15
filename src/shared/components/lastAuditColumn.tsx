@@ -7,7 +7,7 @@ export function lastAuditColumn<T extends { last_audit?: unknown }>(): ColumnTyp
   return {
     title: 'Last audit',
     key: 'last_audit',
-    width: 190,
+    width: 150,
     render: (_: unknown, record: T) => <LastAuditCell value={toLastAudit(record.last_audit)} />,
   };
 }

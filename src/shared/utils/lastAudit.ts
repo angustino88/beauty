@@ -31,15 +31,16 @@ export function toLastAudit(raw: unknown): LastAudit | null {
   return { auditedAt: record.audited_at, result: value.toUpperCase(), label };
 }
 
+/** Pass green, Fail red, Missing amber, Not assessed grey: same scheme as the audit page. */
 export function lastAuditTone(result: string): StatusTone {
   switch (result) {
     case 'PASS':
       return 'success';
     case 'FAIL':
-    case 'MISSING':
       return 'danger';
-    case 'NOT_ASSESSED':
+    case 'MISSING':
       return 'warning';
+    case 'NOT_ASSESSED':
     default:
       return 'neutral';
   }

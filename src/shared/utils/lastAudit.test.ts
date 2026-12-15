@@ -13,9 +13,10 @@ test('toLastAudit reads the API shape and rejects missing data', () => {
   assert.equal(toLastAudit({ result: { value: 'PASS' } }), null);
 });
 
-test('lastAuditTone colours issues red and passes green', () => {
+test('lastAuditTone gives every result its own colour', () => {
   assert.equal(lastAuditTone('PASS'), 'success');
-  assert.equal(lastAuditTone('MISSING'), 'danger');
-  assert.equal(lastAuditTone('NOT_ASSESSED'), 'warning');
+  assert.equal(lastAuditTone('FAIL'), 'danger');
+  assert.equal(lastAuditTone('MISSING'), 'warning');
+  assert.equal(lastAuditTone('NOT_ASSESSED'), 'neutral');
   assert.equal(lastAuditTone(''), 'neutral');
 });

@@ -45,10 +45,10 @@ export function auditResultTone(value?: string | null): StatusTone {
       return 'success';
     case 'FAIL':
     case 'NOK':
-    case 'MISSING':
       return 'danger';
-    case 'NOT_ASSESSED':
+    case 'MISSING':
       return 'warning';
+    case 'NOT_ASSESSED':
     case 'PENDING':
     default:
       return 'neutral';

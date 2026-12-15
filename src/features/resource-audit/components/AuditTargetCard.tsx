@@ -294,11 +294,13 @@ function AuditTargetCardImpl({
   const lastAuditToneClass =
     lastAuditResultVal === 'PASS'
       ? styles.metricPass
-      : lastAuditResultVal === 'FAIL' || lastAuditResultVal === 'MISSING'
+      : lastAuditResultVal === 'FAIL'
         ? styles.metricFail
-        : lastAuditResultVal === 'NOT_ASSESSED'
+        : lastAuditResultVal === 'MISSING'
           ? styles.metricWarn
-          : '';
+          : lastAuditResultVal === 'NOT_ASSESSED'
+            ? styles.metricMuted
+            : '';
 
   return (
     <div className={`${styles.targetSection} ${styles.calmCard}`} data-testid="audit-target-card">
@@ -685,8 +687,10 @@ const VerdictForm = memo(function VerdictForm({
           const activeClass =
             selected && option.value === 'PASS'
               ? styles.resultButtonPassActive
-              : selected && (option.value === 'FAIL' || option.value === 'MISSING')
+              : selected && option.value === 'FAIL'
                 ? styles.resultButtonFailActive
+                : selected && option.value === 'MISSING'
+                ? styles.resultButtonMissingActive
                 : selected && option.value === 'NOT_ASSESSED'
                   ? styles.resultButtonNotAssessedActive
                   : '';

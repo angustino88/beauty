@@ -298,6 +298,10 @@
   color: var(--lm-warning-fg);
 }
 
+.metricMuted {
+  color: var(--lm-neutral-fg);
+}
+
 .progressCompact {
   display: flex;
   align-items: center;
@@ -1205,10 +1209,16 @@
   color: var(--lm-danger-fg);
 }
 
-.resultButtonNotAssessedActive {
+.resultButtonMissingActive {
   border-color: var(--lm-warning-solid);
   background: var(--lm-warning-bg);
   color: var(--lm-warning-fg);
+}
+
+.resultButtonNotAssessedActive {
+  border-color: var(--lm-neutral-solid);
+  background: var(--lm-neutral-bg);
+  color: var(--lm-neutral-fg);
 }
 
 .resultKbd {

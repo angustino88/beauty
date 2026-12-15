@@ -463,8 +463,10 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                   const activeClass =
                     selected && option.value === 'PASS'
                       ? styles.resultButtonPassActive
-                      : selected && (option.value === 'FAIL' || option.value === 'MISSING')
+                      : selected && option.value === 'FAIL'
                         ? styles.resultButtonFailActive
+                        : selected && option.value === 'MISSING'
+                        ? styles.resultButtonMissingActive
                         : selected && option.value === 'NOT_ASSESSED'
                           ? styles.resultButtonNotAssessedActive
                           : '';

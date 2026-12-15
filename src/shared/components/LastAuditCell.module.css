@@ -1,0 +1,24 @@
+/* Two-line "Last audit" cell: result pill on top, muted date underneath,
+   so pills and dates each line up down the column. */
+.cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.date {
+  padding-left: 2px;
+  color: var(--lm-text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.never {
+  color: var(--lm-text-tertiary);
+  font-size: 13px;
+}

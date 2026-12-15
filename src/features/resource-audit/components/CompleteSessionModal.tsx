@@ -147,8 +147,8 @@ export function CompleteSessionModal({
           {([
             { label: 'Pass', count: activeData.pass_count, tone: styles.completeStatPass },
             { label: 'Fail', count: activeData.fail_count, tone: styles.completeStatDanger },
-            { label: 'Missing', count: projectedMissing, tone: styles.completeStatDanger },
-            { label: 'Not assessed', count: activeData.not_assessed_count, tone: styles.completeStatWarn },
+            { label: 'Missing', count: projectedMissing, tone: styles.completeStatWarn },
+            { label: 'Not assessed', count: activeData.not_assessed_count, tone: '' },
             { label: 'Unexpected', count: activeData.unexpected_count, tone: styles.completeStatInfo },
           ] as const).map((stat) => (
             // Tinted only when non-zero, so the tiles that need attention stand out.
