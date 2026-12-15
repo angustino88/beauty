@@ -19,15 +19,20 @@ import { useCreateRequisitionMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 import { FIELD } from '../labels';
 import modalStyles from './CreateRequisitionModal.module.css';
+import { SourceUnitFields } from './SourceUnitFields';
 
 interface CreateRequisitionModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /** A storekeeper raises internal transfers only (the server enforces it). */
+  transferOnly?: boolean;
 }
 
 interface FormValues {
   sourcing_channel: SourcingChannel;
+  source_department_id?: number | null;
+  source_group_id?: number | null;
   loan_return_date?: dayjs.Dayjs | null;
   supplier?: string;
   needed_by_date?: dayjs.Dayjs | null;
@@ -55,10 +60,14 @@ const CHANNEL_ICONS: Record<SourcingChannel, React.ReactNode> = {
 };
 
 /** Card picker for the sourcing channel; works as a controlled antd form field. */
-const ChannelPicker: React.FC<{ value?: SourcingChannel; onChange?: (value: SourcingChannel) => void }> = ({ value, onChange }) => (
+const ChannelPicker: React.FC<{
+  value?: SourcingChannel;
+  onChange?: (value: SourcingChannel) => void;
+  only?: SourcingChannel;
+}> = ({ value, onChange, only }) => (
   <fieldset className={modalStyles.channels}>
     <legend className="tw:sr-only">Sourcing channel</legend>
-    {SOURCING_CHANNEL_OPTIONS.map((option) => {
+    {SOURCING_CHANNEL_OPTIONS.filter((option) => !only || option.value === only).map((option) => {
       const selected = option.value === value;
       return (
         <label key={option.value} className={`${modalStyles.channel} ${selected ? modalStyles.channelSelected : ''}`} title={option.label}>
@@ -77,18 +86,23 @@ const ChannelPicker: React.FC<{ value?: SourcingChannel; onChange?: (value: Sour
   </fieldset>
 );
 
-export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ open, onClose, onSuccess }) => {
+export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ open, onClose, onSuccess, transferOnly = false }) => {
   const [form] = Form.useForm<FormValues>();
   const [createRequisition, { isLoading }] = useCreateRequisitionMutation();
-  const channelValue = Form.useWatch('sourcing_channel', form) ?? 'company_procurement';
+  const initialChannel: SourcingChannel = transferOnly ? 'internal_transfer' : 'company_procurement';
+  const channelValue = Form.useWatch('sourcing_channel', form) ?? initialChannel;
+  const isTransfer = channelValue === 'internal_transfer';
   const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
 
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: ICreateRequisitionPayload = {
         sourcing_channel: values.sourcing_channel,
+        ...(values.sourcing_channel === 'internal_transfer'
+          ? { source_department_id: values.source_department_id ?? null, source_group_id: values.source_group_id ?? null }
+          : {}),
         loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : undefined,
-        supplier: values.supplier?.trim() || undefined,
+        supplier: values.sourcing_channel === 'internal_transfer' ? undefined : values.supplier?.trim() || undefined,
         needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
         request_date: values.request_date.format('YYYY-MM-DD'),
         currency: values.currency,
@@ -121,7 +135,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
 
   return (
     <Modal
-      title="New requisition"
+      title={transferOnly ? 'New internal transfer' : 'New requisition'}
       open={open}
       onCancel={onClose}
       width={760}
@@ -134,11 +148,16 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
         layout="vertical"
         onFinish={handleFinish}
         requiredMark="optional"
-        initialValues={{ request_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: 'company_procurement' }}
+        initialValues={{ request_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: initialChannel }}
       >
         <Form.Item name="sourcing_channel" label="How do the goods reach the lab?" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
-          <ChannelPicker />
+          <ChannelPicker only={transferOnly ? 'internal_transfer' : undefined} />
         </Form.Item>
+        {transferOnly && (
+          <p className={modalStyles.needs}>
+            As a storekeeper you raise internal transfers; an approver confirms each one before it is committed.
+          </p>
+        )}
         <div className={modalStyles.flow} aria-live="polite">
           <span className={modalStyles.flowTitle}>{channel.label}</span>
           <ol className={modalStyles.steps} aria-label="Steps">
@@ -152,9 +171,13 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
         </div>
 
         <div className={styles.formGrid}>
-          <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
-            <Input placeholder={channel.value === 'company_procurement' ? 'Leave empty if the company chooses' : `Name of the ${channel.counterparty.toLowerCase()}`} />
-          </Form.Item>
+          {isTransfer ? (
+            <SourceUnitFields />
+          ) : (
+            <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
+              <Input placeholder={channel.value === 'company_procurement' ? 'Leave empty if the company chooses' : `Name of the ${channel.counterparty.toLowerCase()}`} />
+            </Form.Item>
+          )}
           {channel.value === 'loan' && (
             <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
               <DatePicker style={{ width: '100%' }} />

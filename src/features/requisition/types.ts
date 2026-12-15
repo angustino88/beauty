@@ -102,6 +102,9 @@ export interface IRequisition {
   /** Document types of which one must be attached before the request leaves draft. */
   commit_evidence?: IChoice[];
   loan_return_date?: string | null;
+  /** Internal transfer: the department and group the goods come from (null for other channels). */
+  source_department?: IOrgUnitRef | null;
+  source_group?: IOrgUnitRef | null;
   /** Sum of quantity × estimated unit price of the lines. */
   lines_total?: string;
   needed_by_date?: string | null;
@@ -533,12 +536,32 @@ export interface IRequisitionQueryParams {
   status?: string;
   /** Only late requisitions. */
   overdue?: boolean;
+  /** Only internal transfers from this department / group. */
+  source_department?: number;
+  source_group?: number;
   ordering?: '-request_date' | 'request_date' | 'needed_by_date' | '-needed_by_date' | '-updated';
 }
 
 export type SourcingChannel = 'company_procurement' | 'direct_purchase' | 'donation' | 'internal_transfer' | 'loan';
 
-export interface ICreateRequisitionPayload {
+/** A labs department or group, as a relation. */
+export interface IOrgUnitRef {
+  id: number;
+  name: string;
+}
+
+/** An active department an internal transfer can come from, with its active groups. */
+export interface ISourceUnit extends IOrgUnitRef {
+  groups: IOrgUnitRef[];
+}
+
+/** The source unit fields of the create and draft-header payloads (internal transfers only). */
+export interface ISourceUnitPayload {
+  source_department_id?: number | null;
+  source_group_id?: number | null;
+}
+
+export interface ICreateRequisitionPayload extends ISourceUnitPayload {
   sourcing_channel?: SourcingChannel;
   loan_return_date?: string;
   supplier?: string;
@@ -583,7 +606,7 @@ export interface IUpdateRequisitionItemPayload {
   notes?: string;
 }
 
-export interface IUpdateRequisitionDraftHeaderPayload {
+export interface IUpdateRequisitionDraftHeaderPayload extends ISourceUnitPayload {
   supplier?: string;
   request_date?: string;
   purchase_order_number?: string;

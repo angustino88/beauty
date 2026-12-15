@@ -7,7 +7,7 @@ import type { IRequisition } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useGetRequisitionDocumentsQuery, useRecordLoanReturnMutation } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 
 interface ReturnValues {
   returned_at: dayjs.Dayjs;

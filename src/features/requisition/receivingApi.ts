@@ -91,13 +91,20 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
         toStatus: RequisitionTransition;
         reason?: string;
         references?: IRequisitionReferences;
+        /** The company's order (ordered) or the correction record (cancel / return a sent request). */
+        documentIds?: number[];
       }
     >({
-      query: ({ requisitionId, ifMatch, toStatus, reason, references }) => ({
+      query: ({ requisitionId, ifMatch, toStatus, reason, references, documentIds }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/change-status`,
         method: 'POST',
         headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
-        body: { to_status: toStatus, reason: reason ?? '', ...compactReferences(references) },
+        body: {
+          to_status: toStatus,
+          reason: reason ?? '',
+          ...compactReferences(references),
+          ...(documentIds?.length ? { document_ids: documentIds } : {}),
+        },
       }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
       invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
@@ -143,11 +150,14 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       ],
     }),
 
-    voidRequisitionDocument: build.mutation<IRequisitionDocument, { requisitionId: number; documentId: number; reason: string }>({
-      query: ({ requisitionId, documentId, reason }) => ({
+    voidRequisitionDocument: build.mutation<
+      IRequisitionDocument,
+      { requisitionId: number; documentId: number; reason: string; documentIds: number[] }
+    >({
+      query: ({ requisitionId, documentId, reason, documentIds }) => ({
         url: `/api/labs/requisitions/${requisitionId}/documents/${documentId}/actions/void`,
         method: 'POST',
-        body: { reason },
+        body: { reason, document_ids: documentIds },
       }),
       transformResponse: (res: unknown) => mapRequisitionDocument(unwrapData(res)),
       invalidatesTags: (_res, _err, { requisitionId }) => [
@@ -204,12 +214,15 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
     }),
 
-    voidGoodsReceipt: build.mutation<IGoodsReceipt, { requisitionId: number; receiptId: number; ifMatch: string; reason: string }>({
-      query: ({ requisitionId, receiptId, ifMatch, reason }) => ({
+    voidGoodsReceipt: build.mutation<
+      IGoodsReceipt,
+      { requisitionId: number; receiptId: number; ifMatch: string; reason: string; documentIds: number[] }
+    >({
+      query: ({ requisitionId, receiptId, ifMatch, reason, documentIds }) => ({
         url: `/api/labs/requisitions/${requisitionId}/receipts/${receiptId}/actions/void`,
         method: 'POST',
         headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
-        body: { reason },
+        body: { reason, document_ids: documentIds },
       }),
       transformResponse: (res: unknown) => mapGoodsReceipt(unwrapData(res)),
       invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
@@ -234,10 +247,18 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       ],
     }),
 
-    getRequisitionRegisterSummary: build.query<IRequisitionRegisterSummary, { shared_with_me?: boolean; q?: string }>({
-      query: ({ shared_with_me, q }) => ({
+    getRequisitionRegisterSummary: build.query<
+      IRequisitionRegisterSummary,
+      { shared_with_me?: boolean; q?: string; source_department?: number; source_group?: number }
+    >({
+      query: ({ shared_with_me, q, source_department, source_group }) => ({
         url: '/api/labs/requisitions/summary',
-        params: { ...(shared_with_me ? { shared_with_me: 'true' } : {}), ...(q?.trim() ? { q: q.trim() } : {}) },
+        params: {
+          ...(shared_with_me ? { shared_with_me: 'true' } : {}),
+          ...(q?.trim() ? { q: q.trim() } : {}),
+          ...(source_department ? { source_department } : {}),
+          ...(source_group ? { source_group } : {}),
+        },
       }),
       transformResponse: (res: unknown) => mapRequisitionRegisterSummary(res),
       providesTags: [
@@ -321,12 +342,12 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
 
     releaseResourceAllocation: build.mutation<
       null,
-      { requisitionId: number; requisitionItemId: number; allocationId: number; reason: string }
+      { requisitionId: number; requisitionItemId: number; allocationId: number; reason: string; documentIds: number[] }
     >({
-      query: ({ requisitionItemId, allocationId, reason }) => ({
+      query: ({ requisitionItemId, allocationId, reason, documentIds }) => ({
         url: `/api/labs/requisition-items/${requisitionItemId}/resources/${allocationId}/actions/release`,
         method: 'POST',
-        body: { reason },
+        body: { reason, document_ids: documentIds },
       }),
       transformResponse: () => null,
       invalidatesTags: (_res, _err, { requisitionId, requisitionItemId }) => [

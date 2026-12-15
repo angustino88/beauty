@@ -10,6 +10,7 @@ import type {
   ICreateRequisitionTransactionPayload,
   IAllocateResourcePayload,
   IRequisition,
+  ISourceUnit,
   IRequisitionItem,
   IRequisitionItemResource,
   IRequisitionListResponse,
@@ -28,6 +29,7 @@ import type { BatchBody } from './sheetSync';
 import {
   mapCollaboratorCandidates,
   mapRequisition,
+  mapSourceUnits,
   mapRequisitionCollaborators,
   mapRequisitionPresence,
   mapLineChangesResult,
@@ -55,6 +57,8 @@ export const requisitionApi = baseApi.injectEndpoints({
           ...(params?.q?.trim() ? { q: params.q.trim() } : {}),
           ...(params?.overdue ? { overdue: 'true' } : {}),
           ...(params?.ordering ? { ordering: params.ordering } : {}),
+          ...(params?.source_department ? { source_department: params.source_department } : {}),
+          ...(params?.source_group ? { source_group: params.source_group } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapRequisitionListResponse(res),
@@ -83,6 +87,13 @@ export const requisitionApi = baseApi.injectEndpoints({
         url: '/api/labs/requisition-priorities',
       }),
       transformResponse: (res: unknown) => mapRequisitionPriorityListResponse(res),
+    }),
+
+    /** Active departments with their active groups: where an internal transfer can come from. */
+    getRequisitionSourceUnits: build.query<ISourceUnit[], void>({
+      query: () => ({ url: '/api/labs/requisitions/source-units' }),
+      transformResponse: (res: unknown) => mapSourceUnits(res),
+      keepUnusedDataFor: 300,
     }),
 
     createRequisition: build.mutation<IRequisition, ICreateRequisitionPayload>({
@@ -425,6 +436,7 @@ class PageError {
 export const {
   useGetRequisitionsQuery,
   useGetRequisitionByIdQuery,
+  useGetRequisitionSourceUnitsQuery,
   useLazyGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useCreateRequisitionMutation,

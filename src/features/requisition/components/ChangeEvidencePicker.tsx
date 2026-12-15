@@ -4,12 +4,16 @@ import { PaperClipOutlined } from '@ant-design/icons';
 import { notify } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';
 import { useGetRequisitionDocumentsQuery } from '../receivingApi';
-import { isOrderChangeEvidence, shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { ORDER_CHANGE_EVIDENCE_TYPES, isEvidenceOf, shortHash } from '../receivingMapper';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
+
+const ORDER_CHANGE_KINDS =
+  'a supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record';
 
 /**
- * The supplier's or company's document behind a change to a committed order (close lines, replace a line,
- * amend, revise prices). At least one is required: pick documents already on the requisition or attach a new one.
+ * The document behind a step on a committed order: a change (close lines, replace a line, amend, revise prices),
+ * the company's order, or a step back (cancel, return, void, remove a link). At least one is required: pick
+ * documents already on the requisition or attach a new one. `types` mirrors what the server accepts for the step.
  */
 export const ChangeEvidencePicker: React.FC<{
   requisitionId: number;
@@ -20,10 +24,28 @@ export const ChangeEvidencePicker: React.FC<{
   defaultType?: RequisitionDocumentType;
   uploadTitle?: string;
   showMissing?: boolean;
-}> = ({ requisitionId, value, onChange, label, hint, defaultType = 'supplier_notice', uploadTitle = 'Attach document', showMissing = false }) => {
+  /** Accepted document types; defaults to order-change evidence. */
+  types?: ReadonlySet<RequisitionDocumentType>;
+  /** The accepted kinds in words, for the warning after an unsuitable upload. */
+  kinds?: string;
+  /** A document that cannot prove this step (the one being voided). */
+  exclude?: number;
+}> = ({
+  requisitionId,
+  value,
+  onChange,
+  label,
+  hint,
+  defaultType = 'supplier_notice',
+  uploadTitle = 'Attach document',
+  showMissing = false,
+  types = ORDER_CHANGE_EVIDENCE_TYPES,
+  kinds = ORDER_CHANGE_KINDS,
+  exclude,
+}) => {
   const [uploadOpen, setUploadOpen] = useState(false);
   const { data: documents = [], isLoading } = useGetRequisitionDocumentsQuery(requisitionId);
-  const eligible = documents.filter(isOrderChangeEvidence);
+  const eligible = documents.filter((doc) => isEvidenceOf(doc, types, exclude));
 
   return (
     <div style={{ marginTop: 16 }}>
@@ -51,7 +73,7 @@ export const ChangeEvidencePicker: React.FC<{
         !isLoading && <Typography.Text type="secondary">No suitable document on this requisition yet.</Typography.Text>
       )}
       {showMissing && value.length === 0 && (
-        <Alert type="error" showIcon style={{ marginTop: 8 }} message="Attach or select the document that proves this change." />
+        <Alert type="error" showIcon style={{ marginTop: 8 }} message="Attach or select the document that proves this step." />
       )}
       <UploadRequisitionDocumentModal
         open={uploadOpen}
@@ -60,12 +82,10 @@ export const ChangeEvidencePicker: React.FC<{
         title={uploadTitle}
         onClose={() => setUploadOpen(false)}
         onUploaded={(doc) => {
-          if (isOrderChangeEvidence(doc)) {
+          if (isEvidenceOf(doc, types, exclude)) {
             onChange([...value.filter((id) => id !== doc.id), doc.id]);
           } else {
-            notify.warning('Uploaded, but this document type does not prove an order change', {
-              description: 'Use a supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record.',
-            });
+            notify.warning('Uploaded, but this document type cannot prove this step', { description: `Use ${kinds}.` });
           }
         }}
       />

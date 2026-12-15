@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Form, Input, Modal } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { FIELD, referenceLabel } from '../labels';
 import { useChangeRequisitionStatusMutation, useUpdateRequisitionReferencesMutation } from '../receivingApi';
+import { COMPANY_ORDER_EVIDENCE_TYPES, COMPANY_ORDER_KINDS } from '../receivingMapper';
+import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 
 export type CompanyReferencesMode = 'submit' | 'ordered' | 'references';
 
@@ -25,7 +27,7 @@ const COPY: Record<CompanyReferencesMode, { title: string; ok: string; info: str
   ordered: {
     title: 'Company placed the order',
     ok: 'Mark as ordered',
-    info: 'Record what company procurement reported: the PO number issued to the vendor and the vendor name.',
+    info: 'Record what company procurement reported: the PO number issued to the vendor, the vendor name, and the purchase order (or confirmation) itself.',
     success: 'Request marked as ordered by the company',
   },
   references: {
@@ -47,6 +49,11 @@ export const CompanyReferencesModal: React.FC<{
   const [changeStatus, { isLoading: changing }] = useChangeRequisitionStatusMutation();
   const [updateReferences, { isLoading: updating }] = useUpdateRequisitionReferencesMutation();
   const isCompany = (requisition.channel?.value ?? 'company_procurement') === 'company_procurement';
+  // The company's order is proven by its PO, confirmation or contract; other channels prove their commitment with
+  // the documents already attached (checked by the server).
+  const needsOrderProof = isCompany && mode === 'ordered';
+  const [documentIds, setDocumentIds] = useState<number[]>([]);
+  const [showMissing, setShowMissing] = useState(false);
   const counterparty = requisition.counterparty_label ?? 'Vendor';
   const action = requisition.allowed_transitions?.find((c) => c.value === (mode === 'submit' ? 'submitted' : 'ordered'))?.label;
   const copy = isCompany
@@ -62,10 +69,14 @@ export const CompanyReferencesModal: React.FC<{
       };
 
   const handleFinish = async (values: FormValues) => {
+    if (needsOrderProof && documentIds.length === 0) {
+      setShowMissing(true);
+      return;
+    }
     const references = {
       company_request_number: values.company_request_number,
       purchase_order_number: values.purchase_order_number,
-      supplier: values.supplier,
+      supplier: requisition.source_department ? undefined : values.supplier,
     };
     try {
       const ifMatch = getRequisitionEtag(requisition);
@@ -77,6 +88,7 @@ export const CompanyReferencesModal: React.FC<{
           ifMatch,
           toStatus: mode === 'submit' ? 'submitted' : 'ordered',
           references,
+          documentIds: needsOrderProof ? documentIds : undefined,
         }).unwrap();
       }
       notify.success(copy.success);
@@ -93,7 +105,10 @@ export const CompanyReferencesModal: React.FC<{
       okText={copy.ok}
       okButtonProps={{ loading: changing || updating }}
       onCancel={onClose}
-      onOk={() => form.submit()}
+      onOk={() => {
+        if (needsOrderProof && documentIds.length === 0) setShowMissing(true);
+        form.submit();
+      }}
       destroyOnClose
     >
       <Alert type="info" showIcon message={copy.info} style={{ marginBottom: 16 }} />
@@ -118,9 +133,12 @@ export const CompanyReferencesModal: React.FC<{
             <Form.Item name="purchase_order_number" label={referenceLabel(isCompany)}>
               <Input maxLength={100} placeholder="e.g. PO-2026-045" />
             </Form.Item>
-            <Form.Item name="supplier" label={counterparty}>
-              <Input maxLength={255} placeholder={isCompany ? 'Vendor the company bought from' : counterparty} />
-            </Form.Item>
+            {/* A transfer's source unit comes from the departments; it is changed on the draft, not retyped here. */}
+            {!requisition.source_department && (
+              <Form.Item name="supplier" label={counterparty}>
+                <Input maxLength={255} placeholder={isCompany ? 'Vendor the company bought from' : counterparty} />
+              </Form.Item>
+            )}
           </>
         )}
         {mode === 'references' && (
@@ -129,6 +147,20 @@ export const CompanyReferencesModal: React.FC<{
           </Form.Item>
         )}
       </Form>
+      {needsOrderProof && (
+        <ChangeEvidencePicker
+          requisitionId={requisition.id}
+          value={documentIds}
+          onChange={setDocumentIds}
+          label="Company purchase order"
+          hint="Attach the purchase order (or the order confirmation / contract) the company issued to the vendor."
+          types={COMPANY_ORDER_EVIDENCE_TYPES}
+          kinds={COMPANY_ORDER_KINDS}
+          defaultType="purchase_order"
+          uploadTitle="Attach purchase order"
+          showMissing={showMissing}
+        />
+      )}
     </Modal>
   );
 };

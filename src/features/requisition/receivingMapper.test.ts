@@ -10,6 +10,9 @@ import {
   shortHash,
   closeReasonLabel,
   isOrderChangeEvidence,
+  isEvidenceOf,
+  COMPANY_ORDER_EVIDENCE_TYPES,
+  CORRECTION_EVIDENCE_TYPES,
   replacementNotes,
 } from './receivingMapper.ts';
 import { mapRequisitionItem } from './mapper.ts';
@@ -81,6 +84,16 @@ test('order changes accept only active, unlinked supplier or company documents',
   assert.equal(isOrderChangeEvidence(doc('delivery_note')), false);
   assert.equal(isOrderChangeEvidence(doc('supplier_notice', { is_voided: true })), false);
   assert.equal(isOrderChangeEvidence(doc('order_amendment', { receipt: { id: 3, name: 'GRN' } })), false);
+});
+
+test('the company order needs its PO; a step back needs a correction record other than the voided document', () => {
+  const doc = (id: number, document_type: string) =>
+    mapRequisitionDocument({ id, document_type: { value: document_type, label: document_type }, sha256: 'a'.repeat(64) });
+  assert.equal(isEvidenceOf(doc(1, 'purchase_order'), COMPANY_ORDER_EVIDENCE_TYPES), true);
+  assert.equal(isEvidenceOf(doc(1, 'quotation'), COMPANY_ORDER_EVIDENCE_TYPES), false);
+  assert.equal(isEvidenceOf(doc(1, 'correction'), CORRECTION_EVIDENCE_TYPES), true);
+  assert.equal(isEvidenceOf(doc(1, 'purchase_order'), CORRECTION_EVIDENCE_TYPES), false);
+  assert.equal(isEvidenceOf(doc(1, 'correction'), CORRECTION_EVIDENCE_TYPES, 1), false);
 });
 
 test('a replaced line and its replacement name each other; the close reason reads plainly', () => {

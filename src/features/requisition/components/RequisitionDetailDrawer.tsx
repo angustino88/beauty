@@ -60,7 +60,7 @@ import { RequisitionObjectHeader } from './RequisitionObjectHeader';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import type { RequisitionDocumentType } from '../types';
 import {
   requisitionApi,
@@ -259,6 +259,8 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [requestApproval, { isLoading: requestingApproval }] = useRequestRequisitionApprovalMutation();
   const [duplicate] = useDuplicateRequisitionMutation();
   const canRequest = usePermission('procurement.request');
+  // Storekeepers raise (and so may repeat) internal transfers only.
+  const canReceiveGoods = usePermission('procurement.receive');
   const navigate = useNavigate();
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
@@ -360,9 +362,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
-  const handleReturnToDraft = async (reason: string) => {
+  const handleReturnToDraft = async (reason: string, documentIds: number[]) => {
     try {
-      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'draft', reason }).unwrap();
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'draft', reason, documentIds }).unwrap();
       notify.success('Request returned to draft');
       setIsReturnOpen(false);
     } catch (err) {
@@ -370,9 +372,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
-  const handleCancelOrder = async (reason: string) => {
+  const handleCancelOrder = async (reason: string, documentIds: number[]) => {
     try {
-      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'cancelled', reason }).unwrap();
+      await changeStatus({ requisitionId, ifMatch: getRequisitionEtag(order), toStatus: 'cancelled', reason, documentIds }).unwrap();
       notify.success('Request cancelled');
       setIsCancelOpen(false);
     } catch (err) {
@@ -413,10 +415,16 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
-  const handleRelease = async (reason: string) => {
+  const handleRelease = async (reason: string, documentIds: number[]) => {
     if (!releasing) return;
     try {
-      await releaseAllocation({ requisitionId, requisitionItemId: releasing.requisitionItemId, allocationId: releasing.allocationId, reason }).unwrap();
+      await releaseAllocation({
+        requisitionId,
+        requisitionItemId: releasing.requisitionItemId,
+        allocationId: releasing.allocationId,
+        reason,
+        documentIds,
+      }).unwrap();
       notify.success(`${releasing.label} unlinked`);
       setReleasing(null);
       void refetchItems();
@@ -716,7 +724,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             onCloseRemaining: order.can_close_remaining ? () => setClosingLines('all') : undefined,
             onRecordReturn: order.can_record_return ? () => setIsLoanReturnOpen(true) : undefined,
             onAmend: order.can_amend_order ? () => setIsAmendOpen(true) : undefined,
-            onDuplicate: canRequest ? () => void handleDuplicate() : undefined,
+            onDuplicate:
+              canRequest || (canReceiveGoods && order.channel?.value === 'internal_transfer')
+                ? () => void handleDuplicate()
+                : undefined,
             onRequestApproval: order.approval?.can_request ? () => setIsApprovalOpen(true) : undefined,
             onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
@@ -1000,6 +1011,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         confirmLabel="Return to draft"
         danger={false}
         loading={changingStatus}
+        evidence={{
+          requisitionId,
+          label: 'Company notice',
+          hint: 'Attach what the company sent back: its notice or a signed correction record.',
+        }}
         onCancel={() => setIsReturnOpen(false)}
         onConfirm={handleReturnToDraft}
       />
@@ -1010,6 +1026,15 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         description="Cancellation is final. The order and its history stay on record."
         confirmLabel="Cancel order"
         loading={changingStatus}
+        evidence={
+          isDraft
+            ? undefined
+            : {
+                requisitionId,
+                label: 'Cancellation record',
+                hint: 'A sent request is cancelled on record: attach the company’s or supplier’s cancellation notice, or a signed correction record.',
+              }
+        }
         onCancel={() => setIsCancelOpen(false)}
         onConfirm={handleCancelOrder}
       />
@@ -1042,6 +1067,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         description={`${releasing?.label ?? 'The resource'} will no longer be registered against this line. The resource itself is not changed; the audit trail keeps the link.`}
         confirmLabel="Remove link"
         loading={releasingAllocation}
+        evidence={{
+          requisitionId,
+          hint: 'Attach the correction record behind removing the link (e.g. the resource was registered against the wrong line).',
+        }}
         onCancel={() => setReleasing(null)}
         onConfirm={handleRelease}
       />

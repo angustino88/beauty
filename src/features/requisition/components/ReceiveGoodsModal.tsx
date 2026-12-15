@@ -6,7 +6,7 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';
 import { useGetRequisitionDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
 import { DISCREPANCY_OPTIONS, RECEIPT_EVIDENCE_TYPES, REJECT_ONLY_DISCREPANCIES, shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 
 interface LineState {
   accepted: number;

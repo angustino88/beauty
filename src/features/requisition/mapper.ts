@@ -1,5 +1,7 @@
 import type {
   IChoice,
+  IOrgUnitRef,
+  ISourceUnit,
   ICollaboratorCandidate,
   IRequisition,
   IRequisitionAccess,
@@ -203,6 +205,25 @@ export function mapRequisitionLiveMessage(raw: unknown): RequisitionLiveMessage 
   return null;
 }
 
+/** A department or group relation (`{id, name}`), or null. */
+export function mapOrgUnitRef(raw: unknown): IOrgUnitRef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const ref = raw as Record<string, unknown>;
+  return typeof ref.id === 'number' ? { id: ref.id, name: typeof ref.name === 'string' ? ref.name : `#${ref.id}` } : null;
+}
+
+/** The choices for a transfer's source unit. */
+export function mapSourceUnits(raw: unknown): ISourceUnit[] {
+  const rows = (raw as { data?: unknown })?.data ?? raw;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row) => {
+    const unit = mapOrgUnitRef(row);
+    if (!unit) return [];
+    const groups = Array.isArray((row as { groups?: unknown }).groups) ? (row as { groups: unknown[] }).groups : [];
+    return [{ ...unit, groups: groups.map(mapOrgUnitRef).filter((g): g is IOrgUnitRef => g !== null) }];
+  });
+}
+
 export function mapRequisition(raw: unknown): IRequisition {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -260,6 +281,8 @@ export function mapRequisition(raw: unknown): IRequisition {
       ? p.commit_evidence.map(mapChoice).filter((c): c is IChoice => c !== null)
       : undefined,
     loan_return_date: typeof p.loan_return_date === 'string' ? p.loan_return_date : null,
+    source_department: mapOrgUnitRef(p.source_department),
+    source_group: mapOrgUnitRef(p.source_group),
     lines_total: p.lines_total !== undefined ? readWireMoney(p.lines_total).amount : undefined,
     needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
     submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,

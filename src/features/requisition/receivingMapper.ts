@@ -225,8 +225,37 @@ export const ORDER_CHANGE_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> =
   'correction',
 ]);
 
+/** What proves the company placed the order. Mirrors the server's COMPANY_ORDER_EVIDENCE_TYPES. */
+export const COMPANY_ORDER_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> = new Set<RequisitionDocumentType>([
+  'purchase_order',
+  'order_confirmation',
+  'contract',
+]);
+
+/**
+ * What proves a step back: cancelling or returning a sent request, voiding a receipt or a document, removing a
+ * resource link. Mirrors the server's CORRECTION_EVIDENCE_TYPES.
+ */
+export const CORRECTION_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> = new Set<RequisitionDocumentType>([
+  'correction',
+  'supplier_notice',
+  'order_amendment',
+]);
+
+export const CORRECTION_KINDS = "a correction / cancellation record, or the supplier's or company's notice";
+export const COMPANY_ORDER_KINDS = "the company's purchase order, order confirmation or contract";
+
+/** A live document, not tied to a receipt, of one of the given types (and not the one being voided). */
+export function isEvidenceOf(
+  doc: IRequisitionDocument,
+  types: ReadonlySet<RequisitionDocumentType>,
+  exclude?: number,
+): boolean {
+  return !doc.is_voided && doc.receipt_id === null && types.has(doc.document_type) && doc.id !== exclude;
+}
+
 export function isOrderChangeEvidence(doc: IRequisitionDocument): boolean {
-  return !doc.is_voided && doc.receipt_id === null && ORDER_CHANGE_EVIDENCE_TYPES.has(doc.document_type);
+  return isEvidenceOf(doc, ORDER_CHANGE_EVIDENCE_TYPES);
 }
 
 /** How a line relates to replacements: "Replaced by …" / "Replaces …", using the other lines' descriptions. */

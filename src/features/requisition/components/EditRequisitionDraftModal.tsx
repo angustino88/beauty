@@ -15,6 +15,7 @@ import detailStyles from './RequisitionDetail.module.css';
 import type { IRequisition, IUpdateRequisitionDraftHeaderPayload } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useGetRequisitionByIdQuery, useUpdateRequisitionDraftHeaderMutation } from '../api';
+import { SourceUnitFields } from './SourceUnitFields';
 
 interface EditRequisitionDraftModalProps {
   open: boolean;
@@ -25,6 +26,8 @@ interface EditRequisitionDraftModalProps {
 
 interface FormValues {
   supplier: string;
+  source_department_id?: number | null;
+  source_group_id?: number | null;
   purchase_order_number?: string;
   request_date: dayjs.Dayjs;
   currency: string;
@@ -62,11 +65,14 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
     skip: !requisitionId || !open,
   });
   const currentRequisition = freshRequisition || requisition;
+  const isTransfer = currentRequisition?.channel?.value === 'internal_transfer';
 
   React.useEffect(() => {
     if (currentRequisition && open) {
       form.setFieldsValue({
         supplier: currentRequisition.supplier,
+        source_department_id: currentRequisition.source_department?.id ?? null,
+        source_group_id: currentRequisition.source_group?.id ?? null,
         purchase_order_number: currentRequisition.purchase_order_number,
         request_date: currentRequisition.request_date ? dayjs(currentRequisition.request_date) : dayjs(),
         currency: currentRequisition.currency || 'EUR',
@@ -82,7 +88,10 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: IUpdateRequisitionDraftHeaderPayload = {
-        supplier: (values.supplier ?? "").trim(),
+        // A transfer's counterparty is its source unit (the server keeps the name in step).
+        ...(isTransfer
+          ? { source_department_id: values.source_department_id ?? null, source_group_id: values.source_group_id ?? null }
+          : { supplier: (values.supplier ?? '').trim() }),
         purchase_order_number: values.purchase_order_number?.trim() || undefined,
         request_date: values.request_date.format('YYYY-MM-DD'),
         currency: values.currency,
@@ -131,16 +140,22 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
         layout="vertical"
         onFinish={handleFinish}
       >
-        <h3 className={detailStyles.editSection}>Supplier & reference</h3>
+        <h3 className={detailStyles.editSection}>{isTransfer ? 'Source unit & reference' : 'Supplier & reference'}</h3>
         <div className={styles.formGrid}>
-          <Form.Item
-            className={styles.formFull}
-            name="supplier"
-            label="Supplier"
-            extra="Optional: the company chooses the vendor."
-          >
-            <Input placeholder="Supplier name" />
-          </Form.Item>
+          {isTransfer ? (
+            <SourceUnitFields
+              current={{ department: currentRequisition?.source_department, group: currentRequisition?.source_group }}
+            />
+          ) : (
+            <Form.Item
+              className={styles.formFull}
+              name="supplier"
+              label="Supplier"
+              extra="Optional: the company chooses the vendor."
+            >
+              <Input placeholder="Supplier name" />
+            </Form.Item>
+          )}
 
           <Form.Item name="purchase_order_number" label="PO number">
             <Input placeholder="e.g. PO-2026-001" />

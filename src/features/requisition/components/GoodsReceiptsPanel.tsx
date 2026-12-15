@@ -10,7 +10,7 @@ import {
   useVoidGoodsReceiptMutation,
 } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -41,10 +41,10 @@ export const GoodsReceiptsPanel: React.FC<{
     }
   };
 
-  const handleVoid = async (reason: string) => {
+  const handleVoid = async (reason: string, documentIds: number[]) => {
     if (!voidTarget) return;
     try {
-      await voidReceipt({ requisitionId, receiptId: voidTarget.id, ifMatch, reason }).unwrap();
+      await voidReceipt({ requisitionId, receiptId: voidTarget.id, ifMatch, reason, documentIds }).unwrap();
       notify.success(`${voidTarget.receipt_number} voided`);
       setVoidTarget(null);
     } catch (err) {
@@ -149,6 +149,10 @@ export const GoodsReceiptsPanel: React.FC<{
         description="The receipt stays on record but its quantities no longer count; a received order returns to ordered. Not possible while its units are registered as lab resources."
         confirmLabel="Void receipt"
         loading={voiding}
+        evidence={{
+          requisitionId,
+          hint: 'Attach the record behind the void: a signed correction note, or the supplier’s notice (e.g. the delivery was for another site).',
+        }}
         onCancel={() => setVoidTarget(null)}
         onConfirm={handleVoid}
       />

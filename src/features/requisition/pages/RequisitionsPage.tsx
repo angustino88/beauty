@@ -8,6 +8,7 @@ import {
   Typography,
   Segmented,
   Checkbox,
+  Cascader,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
@@ -29,6 +30,7 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import {
   useGetRequisitionByIdQuery,
+  useGetRequisitionSourceUnitsQuery,
   useGetRequisitionsQuery,
 } from '../api';
 import { useGetRequisitionRegisterSummaryQuery } from '../receivingApi';
@@ -68,9 +70,16 @@ export const RequisitionsPage: React.FC = () => {
   const [scope, setScope] = useState<'all' | 'shared'>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [overdueOnly, setOverdueOnly] = useState(false);
+  // Internal transfers from one department (and group): [departmentId, groupId?].
+  const [sourceUnit, setSourceUnit] = useState<number[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  // Storekeepers and auditors open the register too; only requesters raise requisitions.
+  // Storekeepers and auditors open the register too; requesters raise requisitions and storekeepers raise
+  // internal transfers only.
   const canRequest = usePermission('procurement.request');
+  const canReceive = usePermission('procurement.receive');
+  const transferOnly = !canRequest && canReceive;
+  const { data: sourceUnits = [] } = useGetRequisitionSourceUnitsQuery();
+  const sourceFilter = { source_department: sourceUnit[0], source_group: sourceUnit[1] };
   const [selectedRequisition, setSelectedRequisition] = useState<IRequisition | null>(null);
   const [editingRequisition, setEditingRequisition] = useState<IRequisition | null>(null);
 
@@ -84,10 +93,12 @@ export const RequisitionsPage: React.FC = () => {
     status: statusFilter === 'all' ? undefined : statusFilter,
     q: debouncedSearch || undefined,
     overdue: overdueOnly || undefined,
+    ...sourceFilter,
   });
   const { data: summary } = useGetRequisitionRegisterSummaryQuery({
     shared_with_me: scope === 'shared',
     q: debouncedSearch || undefined,
+    ...sourceFilter,
   });
 
   const requisitions = data?.data ?? EMPTY_REQUISITIONS;
@@ -218,9 +229,9 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            {canRequest && (
+            {(canRequest || transferOnly) && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
-                New requisition
+                {transferOnly ? 'New internal transfer' : 'New requisition'}
               </Button>
             )}
           </Space>
@@ -285,6 +296,26 @@ export const RequisitionsPage: React.FC = () => {
             >
               Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
             </Checkbox>
+            {sourceUnits.length > 0 && (
+              <Cascader
+                aria-label="Transfers from"
+                placeholder="Transfers from…"
+                changeOnSelect
+                allowClear
+                showSearch
+                value={sourceUnit}
+                style={{ minWidth: 200 }}
+                options={sourceUnits.map((unit) => ({
+                  value: unit.id,
+                  label: unit.name,
+                  children: unit.groups.map((group) => ({ value: group.id, label: group.name })),
+                }))}
+                onChange={(value) => {
+                  setSourceUnit(((value ?? []) as number[]).slice(0, 2));
+                  setPage(1);
+                }}
+              />
+            )}
             <FullTextSearch
               placeholder="Search by requisition no., vendor, PO #, notes or item..."
               value={search}
@@ -332,6 +363,7 @@ export const RequisitionsPage: React.FC = () => {
       </section>
 
       <CreateRequisitionModal
+        transferOnly={transferOnly}
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={() => void refetch()}
