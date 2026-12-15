@@ -22,6 +22,7 @@ import modalStyles from './CreateRequisitionModal.module.css';
 import { TransferSourceField } from './TransferSourceField';
 import { useGetRequisitionSourceUnitsQuery } from '../api';
 import { transferSourcePayload } from '../transferSource';
+import { FormSection } from './FormSection';
 
 interface CreateRequisitionModalProps {
   open: boolean;
@@ -136,75 +137,98 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
 
   return (
     <Modal
-      title={transferOnly ? 'New internal transfer' : 'New requisition'}
+      title={
+        <div>
+          {transferOnly ? 'New internal transfer' : 'New requisition'}
+          <p className={modalStyles.subtitle}>Saved as a draft. Nothing is sent until you submit it.</p>
+        </div>
+      }
       open={open}
       onCancel={onClose}
       width={760}
-      footer={null}
       destroyOnClose
-      styles={{ body: { maxHeight: 'min(76vh, 850px)', overflowY: 'auto' } }}
+      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto', paddingRight: 4 } }}
+      footer={
+        <div className={modalStyles.footer}>
+          <span className={modalStyles.footerNote}>
+            {channel.needs ? `Before it leaves draft: ${channel.needs.toLowerCase()}.` : 'The company quotes prices after you send it.'}
+          </span>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button type="primary" onClick={() => form.submit()} loading={isLoading}>Save as draft</Button>
+        </div>
+      }
     >
       <Form
         form={form}
         layout="vertical"
         onFinish={handleFinish}
         requiredMark="optional"
-        initialValues={{ request_date: dayjs(), currency: 'EUR', total_amount: 0, sourcing_channel: initialChannel }}
+        initialValues={{ request_date: dayjs(), currency: 'EUR', sourcing_channel: initialChannel }}
       >
-        <Form.Item name="sourcing_channel" label="How do the goods reach the lab?" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
-          <ChannelPicker only={transferOnly ? 'internal_transfer' : undefined} />
-        </Form.Item>
-        {transferOnly && (
-          <p className={modalStyles.needs}>
-            As a storekeeper you raise internal transfers; an approver confirms each one before it is committed.
-          </p>
-        )}
-        <div className={modalStyles.flow} aria-live="polite">
-          <span className={modalStyles.flowTitle}>{channel.label}</span>
-          <ol className={modalStyles.steps} aria-label="Steps">
-            {channel.steps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
-          {channel.needs ? (
-            <span className={modalStyles.needs}><PaperClipOutlined />Before leaving draft, attach: {channel.needs}</span>
-          ) : (
-            <span className={`${modalStyles.needs} ${modalStyles.needsNone}`}><CheckCircleOutlined />No document needed; the company quotes prices.</span>
-          )}
-        </div>
+        <FormSection
+          title="Sourcing"
+          hint={transferOnly ? 'As a storekeeper you raise internal transfers; an approver confirms each one.' : 'How the goods reach the lab.'}
+        >
+          <Form.Item name="sourcing_channel" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+            <ChannelPicker only={transferOnly ? 'internal_transfer' : undefined} />
+          </Form.Item>
+          <div className={modalStyles.flow} aria-live="polite">
+            <span className={modalStyles.flowTitle}>{channel.label}</span>
+            <ol className={modalStyles.steps} aria-label="Steps">
+              {channel.steps.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+            {channel.needs ? (
+              <span className={modalStyles.needs}><PaperClipOutlined />Before leaving draft, attach: {channel.needs}</span>
+            ) : (
+              <span className={`${modalStyles.needs} ${modalStyles.needsNone}`}><CheckCircleOutlined />No document needed; the company quotes prices.</span>
+            )}
+          </div>
+        </FormSection>
 
-        <div className={styles.formGrid}>
-          {isTransfer ? (
-            <TransferSourceField className={styles.formFull} />
-          ) : (
-            <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
-              <Input placeholder={channel.value === 'company_procurement' ? 'Leave empty if the company chooses' : `Name of the ${channel.counterparty.toLowerCase()}`} />
+        <FormSection title="Details">
+          <div className={styles.formGrid}>
+            {isTransfer ? (
+              <TransferSourceField className={styles.formFull} />
+            ) : (
+              <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
+                <Input placeholder={channel.counterpartyPlaceholder} maxLength={255} />
+              </Form.Item>
+            )}
+            <Form.Item name="request_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Select the request date' }]}>
+              <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="Select date" />
             </Form.Item>
-          )}
-          {channel.value === 'loan' && (
-            <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
-              <DatePicker style={{ width: '100%' }} />
+            {channel.value === 'loan' ? (
+              <Form.Item name="loan_return_date" label={FIELD.returnDueDate} rules={[{ required: true, message: 'A loan needs a return date' }]}>
+                <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="When it goes back" />
+              </Form.Item>
+            ) : (
+              <Form.Item name="needed_by_date" label={FIELD.requiredDate}>
+                <DatePicker style={{ width: '100%' }} format="DD MMM YYYY" placeholder="When the lab needs it" />
+              </Form.Item>
+            )}
+            <Form.Item className={styles.formFull} name="notes" label="Justification">
+              <Input.TextArea rows={3} maxLength={2000} placeholder="Why the lab needs these items and what they will be used for" />
             </Form.Item>
-          )}
-          <Form.Item name="request_date" label={FIELD.requestDate} rules={[{ required: true, message: 'Please select the request date' }]}>
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="needed_by_date" label={FIELD.requiredDate}>
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Please select currency' }]}>
-            <Select options={CURRENCY_OPTIONS} />
-          </Form.Item>
-          <Form.Item name="total_amount" label="Estimated total" tooltip="Leave 0 if unknown.">
-            <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
-          </Form.Item>
-          <Form.Item className={styles.formFull} name="notes" label="Justification">
-            <Input.TextArea rows={2} placeholder="Why the lab needs this" />
-          </Form.Item>
-        </div>
+          </div>
+        </FormSection>
 
-        <div className={styles.formSection}>Line items<small>Optional now; each line needs a purpose before the request leaves draft.</small></div>
+        <FormSection title="Budget" hint="An estimate is enough; leave the total empty if it is not known yet.">
+          <div className={styles.formGrid}>
+            <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Select a currency' }]}>
+              <Select options={CURRENCY_OPTIONS} placeholder="Select currency" />
+            </Form.Item>
+            <Form.Item name="total_amount" label="Estimated total">
+              <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
+            </Form.Item>
+          </div>
+        </FormSection>
+
         <Form.List name="items">
           {(fields, { add, remove }) => (
-            <>
+            <FormSection
+              title={fields.length ? `Line items (${fields.length})` : 'Line items'}
+              hint="Optional now; each line needs a purpose before the request leaves draft."
+            >
               {fields.map(({ key, name, ...restField }) => (
                 <div key={key} className={styles.lineItem}>
                   <div className={styles.lineItemHeading}>
@@ -212,31 +236,27 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
                     <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => remove(name)} aria-label={`Remove item ${name + 1}`}>Remove</Button>
                   </div>
                   <div className={styles.formGrid}>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item" rules={[{ required: true, whitespace: true, message: 'Description required' }]}>
-                      <Input placeholder="e.g. Lab workstation" />
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item" rules={[{ required: true, whitespace: true, message: 'Describe the item' }]}>
+                      <Input placeholder="e.g. Digital oscilloscope, 4 channels, 200 MHz" maxLength={255} />
                     </Form.Item>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose" rules={[{ required: true, whitespace: true, message: 'Purpose required' }]}>
-                      <Input placeholder="Why the lab needs it" maxLength={2000} />
+                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose" rules={[{ required: true, whitespace: true, message: 'Say what it is for' }]}>
+                      <Input placeholder="e.g. EMC pre-compliance testing" maxLength={2000} />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Quantity required' }]}>
-                      <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+                    <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Enter a quantity' }]}>
+                      <InputNumber min={1} precision={0} style={{ width: '100%' }} placeholder="1" />
                     </Form.Item>
-                    <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="0.00 = price not known yet">
-                      <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
+                    <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="Leave empty if the price is not known yet">
+                      <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} placeholder="0.00" />
                     </Form.Item>
                   </div>
                 </div>
               ))}
               <Form.Item>
-                <Button type="dashed" onClick={() => add({ quantity: 1, unit_price: 0 })} block icon={<PlusOutlined />}>Add line item</Button>
+                <Button type="dashed" onClick={() => add({ quantity: 1 })} block icon={<PlusOutlined />}>Add line item</Button>
               </Form.Item>
-            </>
+            </FormSection>
           )}
         </Form.List>
-        <div className={styles.formActions}>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="primary" htmlType="submit" loading={isLoading}>Save as draft</Button>
-        </div>
       </Form>
     </Modal>
   );

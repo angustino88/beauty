@@ -425,6 +425,10 @@ export interface SourcingChannelOption {
   needs: string | null;
   /** The request's path from draft to received, in plain words. */
   steps: string[];
+  /** Placeholder for the counterparty name (transfers use the "Comes from" picker instead). */
+  counterpartyPlaceholder: string;
+  /** Placeholder for the order or agreement reference. */
+  referencePlaceholder: string;
 }
 
 export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
@@ -433,30 +437,35 @@ export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
     hint: 'The company buys; the lab sends the request and receives.',
     counterparty: 'Vendor', needs: null,
     steps: ['Draft', 'Sent to company', 'Ordered by company', 'Received'],
+    counterpartyPlaceholder: 'Leave blank if the company chooses the vendor', referencePlaceholder: 'Recorded once the company orders',
   },
   {
     value: 'direct_purchase', label: 'Direct purchase by the lab', short: 'Lab buys',
     hint: 'Needs a quotation, PO, order confirmation or contract.',
     counterparty: 'Vendor', needs: 'Quotation, PO, order confirmation or contract',
     steps: ['Draft', 'Ordered by lab', 'Received'],
+    counterpartyPlaceholder: 'e.g. Thorlabs GmbH', referencePlaceholder: 'e.g. PO-2026-001',
   },
   {
     value: 'donation', label: 'Donation / sponsorship', short: 'Donation',
     hint: 'Needs a donation agreement.',
     counterparty: 'Donor', needs: 'Donation agreement or contract',
     steps: ['Draft', 'Donation accepted', 'Received'],
+    counterpartyPlaceholder: 'e.g. Bosch Foundation', referencePlaceholder: 'e.g. DON-2026-004',
   },
   {
     value: 'internal_transfer', label: 'Internal transfer', short: 'Transfer',
     hint: 'Needs an internal transfer record.',
     counterparty: 'Comes from', needs: 'Internal transfer record',
     steps: ['Draft', 'Transfer approved', 'Received'],
+    counterpartyPlaceholder: 'Search or type a name', referencePlaceholder: 'e.g. TR-2026-014',
   },
   {
     value: 'loan', label: 'Loan / rental', short: 'Loan / rental',
     hint: 'Needs a loan agreement and a return date.',
     counterparty: 'Lender', needs: 'Loan agreement or contract',
     steps: ['Draft', 'Loan agreed', 'Received', 'Returned to lender'],
+    counterpartyPlaceholder: 'e.g. Keysight rental service', referencePlaceholder: 'e.g. RENT-2026-017',
   },
 ];
 

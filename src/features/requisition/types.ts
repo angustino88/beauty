@@ -617,6 +617,8 @@ export interface IUpdateRequisitionItemPayload {
 export interface IUpdateRequisitionDraftHeaderPayload extends ISourceUnitPayload {
   supplier?: string;
   request_date?: string;
+  needed_by_date?: string | null;
+  loan_return_date?: string | null;
   purchase_order_number?: string;
   currency?: string;
   total_amount?: string;

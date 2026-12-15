@@ -110,7 +110,9 @@ export const TransferSourceField: React.FC<{
       className={className}
       name="source"
       label="Comes from"
-      extra="A department, group or Lab Mango user, or a team or person outside Lab Mango. Required before approval."
+      // Shown as needed (no "optional" mark), but not enforced here: a draft may be saved without it.
+      required
+      extra="A department, group or Lab Mango user, or a team or person outside Lab Mango. Needed before approval."
     >
       <Select<string, SourceOption>
         allowClear
@@ -140,7 +142,7 @@ export const TransferSourceField: React.FC<{
             </span>
           );
         }}
-        placeholder="Search departments and people, or type an outside name"
+        placeholder="Search a department, group or person, or type an outside name"
         aria-label="Comes from"
         notFoundContent={
           loadingPeople ? 'Searching…' : <span className={styles.empty}>Type a name to add a team or person outside Lab Mango</span>
