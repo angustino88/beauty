@@ -202,7 +202,7 @@ export interface IAmendOrderPayload {
   document_ids: number[];
 }
 
-export type RequisitionAccessRole = 'owner' | 'editor' | 'viewer' | 'finance' | 'none';
+export type RequisitionAccessRole = 'owner' | 'editor' | 'viewer' | 'receiver' | 'approver' | 'auditor' | 'none';
 export type CollaboratorRole = 'editor' | 'viewer';
 
 export interface IRequisitionAccess {
@@ -210,6 +210,12 @@ export interface IRequisitionAccess {
   role_label: string;
   can_edit_draft: boolean;
   can_manage_collaborators: boolean;
+  /** May open the requisition: owner, collaborator, chosen approver, storekeeper (once sent) or auditor. */
+  can_read: boolean;
+  /** May change it (status, order, payments, amendments): the owner and editors. */
+  can_act: boolean;
+  /** May upload evidence and record or void receipts: those who act, and storekeepers. */
+  can_receive: boolean;
 }
 
 export interface IRequisitionCollaborator {

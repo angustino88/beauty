@@ -86,7 +86,7 @@ function mapUserRef(raw: unknown): IUserRef | null {
   return { id: rec.id, name: typeof rec.name === 'string' ? rec.name : String(rec.id) };
 }
 
-const ACCESS_ROLES: RequisitionAccessRole[] = ['owner', 'editor', 'viewer', 'finance', 'none'];
+const ACCESS_ROLES: RequisitionAccessRole[] = ['owner', 'editor', 'viewer', 'receiver', 'approver', 'auditor', 'none'];
 
 export function mapRequisitionAccess(raw: unknown): IRequisitionAccess | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -98,6 +98,9 @@ export function mapRequisitionAccess(raw: unknown): IRequisitionAccess | undefin
     role_label: role?.label ?? value,
     can_edit_draft: rec.can_edit_draft === true,
     can_manage_collaborators: rec.can_manage_collaborators === true,
+    can_read: rec.can_read === true,
+    can_act: rec.can_act === true,
+    can_receive: rec.can_receive === true,
   };
 }
 
@@ -108,6 +111,7 @@ export function mapRequisitionCollaborators(raw: unknown): IRequisitionCollabora
     owner: mapUserRef(envelope?.owner),
     access: mapRequisitionAccess(envelope?.access) ?? {
       role: 'none', role_label: 'No access', can_edit_draft: false, can_manage_collaborators: false,
+      can_read: false, can_act: false, can_receive: false,
     },
     collaborators: rows.flatMap((row): IRequisitionCollaborator[] => {
       const rec = row as Record<string, unknown>;

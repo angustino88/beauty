@@ -104,7 +104,11 @@ export const UploadRequisitionDocumentModal: React.FC<{
   );
 };
 
-export const RequisitionDocumentsPanel: React.FC<{ requisitionId: number }> = ({ requisitionId }) => {
+export const RequisitionDocumentsPanel: React.FC<{
+  requisitionId: number;
+  /** Whether the caller may attach and void documents (owner, editors, storekeepers); others only download. */
+  canUpload?: boolean;
+}> = ({ requisitionId, canUpload = true }) => {
   const { data: documents = [], isFetching } = useGetRequisitionDocumentsQuery(requisitionId, { skip: !requisitionId });
   const [download] = useDownloadRequisitionDocumentMutation();
   const [voidDocument, { isLoading: voiding }] = useVoidRequisitionDocumentMutation();
@@ -137,7 +141,7 @@ export const RequisitionDocumentsPanel: React.FC<{ requisitionId: number }> = ({
         <Typography.Text type="secondary">
           Quotations, delivery notes, receipts, invoices and photos. Documents are fingerprinted and never deleted.
         </Typography.Text>
-        <Button type="primary" icon={<PaperClipOutlined />} onClick={() => setUploadOpen(true)}>Attach document</Button>
+        {canUpload && <Button type="primary" icon={<PaperClipOutlined />} onClick={() => setUploadOpen(true)}>Attach document</Button>}
       </div>
       <Table<IRequisitionDocument>
         rowKey="id"
@@ -212,7 +216,7 @@ export const RequisitionDocumentsPanel: React.FC<{ requisitionId: number }> = ({
                 <Tooltip title="Download (integrity verified)">
                   <Button type="text" size="small" icon={<DownloadOutlined />} onClick={() => void handleDownload(doc)} />
                 </Tooltip>
-                {!doc.is_voided && (
+                {!doc.is_voided && canUpload && (
                   <Tooltip title="Void (recorded by mistake)">
                     <Button type="text" size="small" danger icon={<StopOutlined />} onClick={() => setVoidTarget(doc)} />
                   </Tooltip>

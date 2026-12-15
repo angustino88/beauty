@@ -38,7 +38,8 @@ export interface RequisitionHeaderActions {
   onRevisePrices?: () => void;
   onReturnToDraft?: () => void;
   onCancel?: () => void;
-  onAttachEvidence: (type?: RequisitionDocumentType) => void;
+  /** Omitted when the caller may not upload evidence. */
+  onAttachEvidence?: (type?: RequisitionDocumentType) => void;
   printing?: boolean;
   /** Opens who works on the draft (invite, roles, leave). */
   onShare?: () => void;
@@ -110,8 +111,8 @@ export const RequisitionObjectHeader: React.FC<{
         key: 'evidence',
         done,
         label: done ? `${evidence[evidence.length - 1].label} attached` : `${evidence.map((e) => e.label).join(' or ')}`,
-        action: done ? undefined : (
-          <Button size="small" icon={<PaperClipOutlined />} onClick={() => actions.onAttachEvidence(evidence[evidence.length - 1].value as RequisitionDocumentType)}>
+        action: done || !actions.onAttachEvidence ? undefined : (
+          <Button size="small" icon={<PaperClipOutlined />} onClick={() => actions.onAttachEvidence?.(evidence[evidence.length - 1].value as RequisitionDocumentType)}>
             Attach
           </Button>
         ),

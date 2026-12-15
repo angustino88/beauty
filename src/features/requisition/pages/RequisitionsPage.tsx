@@ -24,6 +24,7 @@ import { formatMoney } from '@/features/finance/components/formatMoney';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import type { IRequisition } from '../types';
 import {
   useGetRequisitionByIdQuery,
@@ -67,6 +68,8 @@ export const RequisitionsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Storekeepers and auditors open the register too; only requesters raise requisitions.
+  const canRequest = usePermission('procurement.request');
   const [selectedRequisition, setSelectedRequisition] = useState<IRequisition | null>(null);
   const [editingRequisition, setEditingRequisition] = useState<IRequisition | null>(null);
 
@@ -199,9 +202,11 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
-              New requisition
-            </Button>
+            {canRequest && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
+                New requisition
+              </Button>
+            )}
           </Space>
         }
       />

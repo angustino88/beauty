@@ -96,7 +96,9 @@ const AllocatedResourceCell: React.FC<{
   currency: string;
   onAllocate: () => void;
   onRelease: (target: ReleaseTarget) => void;
-}> = ({ requisitionItemId, currency, onAllocate, onRelease }) => {
+  /** Linking and unlinking assets changes the requisition: the owner and editors only. */
+  canChange: boolean;
+}> = ({ requisitionItemId, currency, onAllocate, onRelease, canChange }) => {
   const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
   const resources = data?.data ?? [];
 
@@ -105,6 +107,7 @@ const AllocatedResourceCell: React.FC<{
   }
 
   if (resources.length === 0) {
+    if (!canChange) return <span className={detailStyles.unsetCell}>None linked</span>;
     return (
       <Button
         size="small"
@@ -122,21 +125,21 @@ const AllocatedResourceCell: React.FC<{
       {resources.map((r) => (
         <Tag
           key={r.id}
-          closable
+          closable={canChange}
           closeIcon={<Tooltip title="Remove this link"><span aria-label={`Remove ${resourceLabel(r)}`}>×</span></Tooltip>}
           onClose={(event) => {
             event.preventDefault();
             onRelease({ requisitionItemId, allocationId: r.id, label: resourceLabel(r) });
           }}
           style={{ cursor: 'pointer', padding: '2px 6px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}
-          onClick={onAllocate}
+          onClick={canChange ? onAllocate : undefined}
         >
           <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
           {r.resource_name ? ` — ${r.resource_name}` : ''}
           {r.acquisition_price ? ` [${currency} ${r.acquisition_price}]` : ''}
         </Tag>
       ))}
-      <Button
+      {canChange && <Button
         size="small"
         type="link"
         icon={<LinkOutlined />}
@@ -144,7 +147,7 @@ const AllocatedResourceCell: React.FC<{
         style={{ padding: 0, fontSize: 11, height: 'auto' }}
       >
         + Add Allocation
-      </Button>
+      </Button>}
     </Space>
   );
 };
@@ -309,6 +312,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const isDraft = statusLower === 'draft';
   // Only the creator and invited editors change a draft; others read it (older APIs send no access: allow).
   const canEditDraft = isDraft && (order.access ? order.access.can_edit_draft : true);
+  // Requisitions are private: only the owner and editors act on one; storekeepers receive; others read.
+  const canAct = order.access ? order.access.can_act : true;
+  const canReceive = order.access ? order.access.can_receive : true;
   const ownerName = order.owner?.name ?? 'the creator';
   const lockedDraftHint = `Only ${ownerName} and invited editors can change this draft`;
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
@@ -520,6 +526,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           currency={order.currency}
           onAllocate={() => setAllocatingItem(record)}
           onRelease={setReleasing}
+          canChange={canAct}
         />
       ),
     },
@@ -649,18 +656,18 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           actions={{
             printing: printingRequest,
             onPrintRequest: () => void handlePrintRequest(),
-            onCommit: isDraft && !canEditDraft
+            onCommit: !canAct || (isDraft && !canEditDraft)
               ? undefined
               : allowed.has('submitted')
                 ? () => setReferencesMode('submit')
                 : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
-            onReceive: ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
+            onReceive: canReceive && ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
             onEdit: canEditDraft ? () => setIsEditDraftOpen(true) : undefined,
-            onReferences: hasCompanyReferences ? () => setReferencesMode('references') : undefined,
-            onRevisePrices: canRevisePrices ? () => setIsReviseOpen(true) : undefined,
-            onReturnToDraft: allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
-            onCancel: allowed.has('cancelled') && (!isDraft || canEditDraft) ? () => setIsCancelOpen(true) : undefined,
-            onAttachEvidence: (type) => setEvidenceType(type ?? 'other'),
+            onReferences: canAct && hasCompanyReferences ? () => setReferencesMode('references') : undefined,
+            onRevisePrices: canAct && canRevisePrices ? () => setIsReviseOpen(true) : undefined,
+            onReturnToDraft: canAct && allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
+            onCancel: canAct && allowed.has('cancelled') && (!isDraft || canEditDraft) ? () => setIsCancelOpen(true) : undefined,
+            onAttachEvidence: canReceive ? (type) => setEvidenceType(type ?? 'other') : undefined,
             onShare: () => setIsShareOpen(true),
             shareCount: order.collaborator_count,
             onExportExcel: () => void handleExportExcel(),
@@ -835,13 +842,14 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                   status={statusLower}
                   ifMatch={getRequisitionEtag(order)}
                   items={items}
+                  canReceive={canReceive}
                 />
               ),
             },
             {
               key: 'documents',
               label: <span className="lm-tab-label"><PaperClipOutlined />Documents{receiving?.active_document_count ? ` (${receiving.active_document_count})` : ''}</span>,
-              children: <RequisitionDocumentsPanel requisitionId={order.id} />,
+              children: <RequisitionDocumentsPanel requisitionId={order.id} canUpload={canReceive} />,
             },
             {
               key: 'transactions',
@@ -850,13 +858,15 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                 <div>
                   <div className={detailStyles.tableToolbar}>
                     <p>Payment and refund records for this order.</p>
-                    <Button
-                      type="primary"
-                      icon={<DollarOutlined />}
-                      onClick={() => setIsAddTransactionOpen(true)}
-                    >
-                      Record Payment / Refund
-                    </Button>
+                    {canAct && (
+                      <Button
+                        type="primary"
+                        icon={<DollarOutlined />}
+                        onClick={() => setIsAddTransactionOpen(true)}
+                      >
+                        Record Payment / Refund
+                      </Button>
+                    )}
                   </div>
                   <Table
                     rowKey="id"

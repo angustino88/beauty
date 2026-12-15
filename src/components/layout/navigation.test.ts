@@ -77,8 +77,15 @@ test('each section follows its own permission', () => {
 
   const finance = getNavigationSections(holding('finance.manage')).map(({ key }) => key);
   assert.ok(finance.includes('finance'));
-  assert.ok(finance.includes('procurement'));
+  assert.ok(!finance.includes('procurement'));
   assert.ok(!finance.includes('spaces'));
+
+  // Procurement opens with any one of its permissions; the finance pages stay with finance.manage.
+  for (const permission of ['procurement.request', 'procurement.receive', 'procurement.view_all'] as const) {
+    const keys = getNavigationSections(holding(permission)).map(({ key }) => key);
+    assert.ok(keys.includes('procurement'), permission);
+    assert.ok(!keys.includes('finance'), permission);
+  }
 });
 
 test('groupNavigationSections organizes sections into non-empty domain groups', () => {
