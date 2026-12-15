@@ -6,6 +6,7 @@ import {
   feedUsbScannerKey,
   hasRemarkChip,
   isShortcutBlockedByUsbBurst,
+  isUnambiguousCatalogCode,
   matchCatalogResources,
   parseScanPayload,
   resolveSessionSyncStatus,
@@ -201,3 +202,22 @@ test('buildAuditLogCsv exports audit history rows with CWE-1236 formula protecti
   assert.ok(csv.includes("'=SUM(A1:A2)"));
 });
 
+
+test('isUnambiguousCatalogCode opens only complete, unique codes', () => {
+  const catalog: CatalogResource[] = [
+    ...SAMPLE_CATALOG,
+    { ...SAMPLE_CATALOG[0], uid: '550e8400-e29b-41d4-a716-446655440003', sku: 'CMP-00412', serialNumber: '' },
+  ];
+  // Complete SKU / serial / UID that nothing else extends.
+  assert.equal(isUnambiguousCatalogCode(catalog, 'bch-adas-01'), true);
+  assert.equal(isUnambiguousCatalogCode(catalog, 'SN-2025-8841'), true);
+  assert.equal(isUnambiguousCatalogCode(catalog, '550e8400-e29b-41d4-a716-446655440002'), true);
+  // CMP-0041 exists, but CMP-00412 also starts with it: the user may still be typing.
+  assert.equal(isUnambiguousCatalogCode(catalog, 'CMP-0041'), false);
+  assert.equal(isUnambiguousCatalogCode(catalog, 'CMP-00412'), true);
+  // Partial codes, names and unknown values wait for Enter.
+  assert.equal(isUnambiguousCatalogCode(catalog, 'CMP-004'), false);
+  assert.equal(isUnambiguousCatalogCode(catalog, 'PC-ADAS-01'), false);
+  assert.equal(isUnambiguousCatalogCode(catalog, 'NOPE-1'), false);
+  assert.equal(isUnambiguousCatalogCode(catalog, ''), false);
+});

@@ -261,7 +261,7 @@ test('buildAuditedResourceDetails extracts instrument alerts, loan, calibration,
     res.highlights.map((h) => h.label),
     ['Serial', 'Channels', 'Firmware', 'Power'],
   );
-  assert.ok(res.extraSpecs.some((s) => s.label === 'Legacy Label' && s.value === 'OLD-44'));
+  assert.ok(res.extraSpecs.some((s) => s.label === 'LOG label' && s.value === 'OLD-44'));
   assert.ok(!res.extraSpecs.some((s) => s.label === 'Firmware'));
   assert.equal(res.notes, 'Includes 4x passive probes');
 });

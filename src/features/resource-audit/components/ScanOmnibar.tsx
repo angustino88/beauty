@@ -1,6 +1,8 @@
 import {
   memo,
   useDeferredValue,
+  useEffect,
+  useRef,
   useImperativeHandle,
   useMemo,
   useState,
@@ -11,7 +13,16 @@ import {
 import { Button, Input, Tooltip, type InputRef } from 'antd';
 import { Camera, ScanBarcode, Search } from 'lucide-react';
 import type { CatalogResource } from '../types';
-import { searchCatalogTypeahead } from '../utils/parseScanPayload';
+import { isUnambiguousCatalogCode, searchCatalogTypeahead } from '../utils/parseScanPayload';
+
+/** Keys this close together come from a scanner (or a paste), not a person typing. */
+const SCANNER_KEY_GAP_MS = 50;
+/** A burst at least this long, then a pause, is treated as a finished scan. */
+const SCANNER_MIN_BURST = 4;
+/** Pause after a scanner burst before looking it up when the scanner sends no Enter. */
+const SCANNER_IDLE_MS = 150;
+/** Pause after manual typing before opening a code that matches exactly one item. */
+const TYPED_CODE_IDLE_MS = 600;
 import { AuditResourceBadge } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
 
@@ -57,6 +68,9 @@ export const ScanOmnibar = memo(function ScanOmnibar({
   const [value, setValue] = useState('');
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  // Timing of the keystrokes that produced the current value (scanner bursts vs typing).
+  const lastKeyAtRef = useRef(0);
+  const burstLengthRef = useRef(0);
 
   useImperativeHandle(handle, () => ({
     clear: () => {
@@ -72,12 +86,37 @@ export const ScanOmnibar = memo(function ScanOmnibar({
     [catalog, deferredValue, focused],
   );
 
+  // Look the value up without waiting for Enter / Lookup when it is clearly complete:
+  // a scanner burst that ended without Enter, or a typed code matching exactly one item.
+  useEffect(() => {
+    const trimmed = value.trim();
+    if (!trimmed || activeIndex >= 0) return undefined;
+    const fromScanner = burstLengthRef.current >= SCANNER_MIN_BURST
+      && burstLengthRef.current >= trimmed.length;
+    const delay = fromScanner ? SCANNER_IDLE_MS : TYPED_CODE_IDLE_MS;
+    const timer = window.setTimeout(() => {
+      if (fromScanner || isUnambiguousCatalogCode(catalog, trimmed)) onSubmit(value);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [activeIndex, catalog, onSubmit, value]);
+
+  const trackKeyTiming = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const now = performance.now();
+    const isFast = now - lastKeyAtRef.current <= SCANNER_KEY_GAP_MS;
+    const inputEl = event.currentTarget;
+    const startsFresh = inputEl.value.length === 0 || inputEl.selectionStart === 0;
+    burstLengthRef.current = isFast ? burstLengthRef.current + 1 : startsFresh ? 1 : 0;
+    lastKeyAtRef.current = now;
+  };
+
   const pick = (item: CatalogResource) => {
     setActiveIndex(-1);
     onPick(item);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    trackKeyTiming(event);
     if (event.key === 'Escape') {
       if (matches.length > 0) {
         event.preventDefault();
@@ -126,7 +165,11 @@ export const ScanOmnibar = memo(function ScanOmnibar({
               window.setTimeout(() => setFocused(false), 140);
             }}
             onChange={(event) => {
-              setValue(event.target.value);
+              const next = event.target.value;
+              // A paste (or a scanner writing the whole code at once) counts as a burst.
+              if (next.length - value.length >= SCANNER_MIN_BURST) burstLengthRef.current = next.length;
+              else if (!next) burstLengthRef.current = 0;
+              setValue(next);
               setActiveIndex(-1);
             }}
             onKeyDown={handleKeyDown}

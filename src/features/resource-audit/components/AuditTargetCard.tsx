@@ -111,6 +111,25 @@ function renderAlertIcon(icon: UnifiedAlert['icon']) {
   }
 }
 
+const DETAILS_OPEN_PREF_KEY = 'lm:audit:details-open';
+
+/** The card is rebuilt for every item; remember whether "Details & history" was left open. */
+function readDetailsOpenPref(): boolean {
+  try {
+    return window.localStorage.getItem(DETAILS_OPEN_PREF_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeDetailsOpenPref(open: boolean): void {
+  try {
+    window.localStorage.setItem(DETAILS_OPEN_PREF_KEY, open ? '1' : '0');
+  } catch {
+    // Storage unavailable (private mode); the choice then lasts for this item only.
+  }
+}
+
 function AuditTargetCardImpl({
   target,
   isOnline,
@@ -136,7 +155,7 @@ function AuditTargetCardImpl({
   const [remarks, setRemarks] = useState(initialRemarks);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(readDetailsOpenPref);
 
   const lastPrintableKeyMsRef = useRef<number>(0);
   const copyTimerRef = useRef<number | null>(null);
@@ -582,7 +601,11 @@ function AuditTargetCardImpl({
             type="button"
             className={styles.disclosureBtn}
             aria-expanded={detailsOpen}
-            onClick={() => setDetailsOpen((v) => !v)}
+            onClick={() => {
+              const next = !detailsOpen;
+              setDetailsOpen(next);
+              writeDetailsOpenPref(next);
+            }}
           >
             {detailsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
             <span>Details & history</span>

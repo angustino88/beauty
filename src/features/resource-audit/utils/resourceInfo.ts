@@ -604,8 +604,8 @@ export function buildAuditedResourceDetails(
     }
     if (eq.log_label) {
       candidates.push({
-        key: 'legacy-label',
-        label: 'Legacy Label',
+        key: 'log-label',
+        label: 'LOG label',
         value: eq.log_label,
         mono: true,
         priority: 60,

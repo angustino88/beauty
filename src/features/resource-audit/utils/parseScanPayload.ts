@@ -413,3 +413,37 @@ export function buildAuditLogCsv(entries: readonly AuditLogCsvRow[]): string {
   return [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
 }
 
+
+/**
+ * True when `rawInput` already identifies exactly one catalog item by UID, SKU or serial number
+ * and no other item's SKU or serial number is a longer code starting with it, so the user cannot
+ * still be typing a different code. Used to open typed codes without pressing Enter.
+ */
+export function isUnambiguousCatalogCode(
+  catalog: readonly CatalogResource[],
+  rawInput: string,
+): boolean {
+  const parsed = parseScanPayload(rawInput);
+  if (parsed.kind === 'empty' || !parsed.value) return false;
+  const needle = parsed.value.toLowerCase();
+  if (parsed.kind === 'uid') {
+    return catalog.some((item) => item.uid.toLowerCase() === needle);
+  }
+  if (needle.length < USB_SCANNER_MIN_LENGTH) return false;
+
+  let exactUid: string | null = null;
+  for (const item of catalog) {
+    const sku = item.sku.trim().toLowerCase();
+    const serial = item.serialNumber.trim().toLowerCase();
+    const isExact = sku === needle || serial === needle;
+    if (isExact) {
+      if (exactUid !== null && exactUid !== item.uid) return false;
+      exactUid = item.uid;
+    }
+    if ((sku.length > needle.length && sku.startsWith(needle))
+      || (serial.length > needle.length && serial.startsWith(needle))) {
+      return false;
+    }
+  }
+  return exactUid !== null;
+}
