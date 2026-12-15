@@ -1,6 +1,7 @@
 import { findModel, unitCount, type Cabinet, type Panel } from './catalog.ts'
+import { labDevices, type LabDevice } from './embedded.ts'
 
-export interface Device {
+interface RackDevice {
   id: Panel
   name: string
   units: number
@@ -9,7 +10,7 @@ export interface Device {
 }
 
 // Depth and pitch use the cabinet renderer's local units.
-export const devices: Device[] = [
+export const rackDevices: RackDevice[] = [
   { id: 'server', name: 'Rack server', units: 2, depth: .91, accent: '#50c8ff' },
   { id: 'gpu', name: 'GPU accelerator', units: 4, depth: 1.21, accent: '#b3ed47' },
   { id: 'node', name: 'Microserver cluster', units: 4, depth: .72, accent: '#65efc6' },
@@ -21,6 +22,9 @@ export const devices: Device[] = [
   { id: 'battery', name: 'Battery module', units: 4, depth: .88, accent: '#ff865b' },
   { id: 'scope', name: 'Signal analyzer', units: 5, depth: .57, accent: '#6dff99' },
 ]
+
+export type Device = RackDevice | LabDevice
+export const devices: Device[] = [...rackDevices, ...labDevices]
 
 export const rackIds = ['compute', 'edge', 'gpu', 'storage', 'network', 'hpc', 'flash', 'archive', 'kvm', 'blade']
 export const supportsRack = (model: Cabinet) => rackIds.includes(model.id)

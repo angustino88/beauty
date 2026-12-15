@@ -3,6 +3,7 @@ import { ContactShadows } from '@react-three/drei'
 import { useRef, useState } from 'react'
 import { Maximize, PanelRight, Pin, Tags } from 'lucide-react'
 import { cabinets, findModel, heightOf, resolveModel, type Cabinet as Model } from '../catalog'
+import EmbeddedLab from '../EmbeddedLab'
 import RackEditor from '../RackEditor'
 import { validLayout, type Mount } from '../rack'
 import { rooms } from './fixtures'
@@ -54,6 +55,7 @@ export function Workspace() {
   const [selectedId, select] = useState<number | null>(null)
   const selected = racks.find(r => r.id === selectedId)
   const [model, setModel] = useState<Model | null>(null)
+  const [showLab, setShowLab] = useState(false)
   const [editing, setEditing] = useState<Model | null>(null)
   const [layouts, setLayouts] = useState(readLayouts)
   const [layoutTemporary, setLayoutTemporary] = useState(false)
@@ -94,6 +96,7 @@ export function Workspace() {
     showPanel(true)
   }
 
+  if (showLab) return <EmbeddedLab close={() => setShowLab(false)}/>
   if (editing) {
     const key = owner + '/' + editing.id
     return <RackEditor rack={editing} initial={layouts[key]} close={() => setEditing(null)} save={layout => {
@@ -110,7 +113,7 @@ export function Workspace() {
   }
   const layout = model ? layouts[owner + '/' + model.id] : undefined
   return <div className="dc">
-    <TopBar library={!!model} room={name} changeRoom={delta => {
+    <TopBar openLab={() => setShowLab(true)} library={!!model} room={name} changeRoom={delta => {
       setRoomIndex(index => (index + delta + rooms.length) % rooms.length)
       select(null)
       changeView('Orbit')

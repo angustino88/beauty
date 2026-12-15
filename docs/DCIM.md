@@ -1,12 +1,31 @@
-# DCIM cabinet models
+# DCIM cabinets and lab equipment
 
 In **Spaces → 3D models** (`/spaces/3d-models`), select **Upload** and search **Built-in cabinet** by name or family. Selecting a preset generates a GLB in your browser. Inspect the preview, adjust its name or placement, then select **Add to library**. The preview does not upload anything. Existing permissions, validation and duplicate handling apply. You can also choose a GLB file from disk.
 
 Choose a saved model in the station editor or set it as a default under **Catalog defaults**. Inspect the result in the existing dashboard at `/dashboard/3d`. The preset dimensions, front panels, indicator lights and cables are illustrations. Use inventory records and telemetry for actual specifications and readings. Existing saved GLBs keep their original appearance. To use a revised design, add the new preset to the library and select it for the station.
 
+## Embedded lab
+
+Choose **Spaces → 3D models → Upload → Browse embedded lab devices** for the twenty standalone models below. Filter by family or search by name. Open a model to orbit it, inspect its front, rear and top, or download the GLB. Choose **Use device** and then **Add to library** to save a copy. The default reference names appear in the **Embedded** filter. Custom names follow the existing library naming rules.
+
+| Family | Devices |
+| --- | --- |
+| Development boards | MCU dev board, FPGA development kit, Linux dev board, motor control dev board, sensor development kit |
+| Interfaces | JTAG debugger, logic analyzer, CAN FD interface, USB protocol analyzer, serial breakout box |
+| Measurement | Mixed-signal oscilloscope, waveform generator, bench multimeter, spectrum analyzer, LCR meter |
+| Power and I/O | Triple DC power supply, electronic load, source-measure unit, battery simulator, HIL I/O module |
+
+Each exported GLB contains a 2,048-pixel-wide circuit board or instrument panel texture and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative. The U rating describes the tray clearance in this editor.
+
+![Twenty embedded lab models](dcim/embedded.jpg)
+
+[MCU board close-up](dcim/el-mcu.jpg) · [Oscilloscope close-up](dcim/el-oscilloscope.jpg)
+
+In the development demo at `/dcim.html`, open **Embedded lab** in the top bar to browse and export the same models.
+
 ## Mount equipment in a rack
 
-In **Spaces → 3D models → Upload**, choose **Configure a rack**. The editor offers ten compatible frames from the cabinet library. Each starts partially populated so there is space to install more equipment. The original cabinet presets remain available.
+In **Spaces → 3D models → Upload**, choose **Configure a rack**. The editor offers ten compatible frames from the cabinet library. Each starts partially populated so there is space to install more equipment. Search for **embedded** in the equipment picker to see the twenty lab devices, or clear the search to include the ten rack devices below. The original cabinet presets remain available.
 
 1. Select **Open door** or click the glass door in the 3D view.
 2. Pick a device and its lowest rack unit. Click a slot in the 3D view, select a row in the elevation, or use **Start unit** on mobile. U1 is at the bottom. The editor checks depth, capacity and overlap.
@@ -56,7 +75,7 @@ Run `npm run dev` and open `/dcim.html`. The arrows by the room name cycle throu
 ## Verification
 
 - Run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/rack.test.ts` for rack fit, capacity and metadata tests.
-- With the development server and Playwright Chromium, run `node scripts/check-rack.mjs` to verify the ten devices, a mixed assembly, a full rack and an empty frame. Add `--thumbs` to rebuild the equipment images.
+- With the development server and Playwright Chromium, run `node scripts/check-rack.mjs` to verify all thirty devices, mixed assemblies, a full rack and an empty frame. Add `--thumbs` to rebuild the equipment images.
 - Run `node scripts/check-rack-ui.mjs` for door, tray, install, removal and local persistence checks across desktop and mobile.
 - Run `node scripts/check-rack-library.mjs` to check upload and reconfiguration with a mocked library API.
 - Run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/catalog.test.ts` to check model matching, coverage and station IDs.

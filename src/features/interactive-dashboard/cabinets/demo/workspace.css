@@ -139,3 +139,10 @@
   .dc .dc-primary { gap:3px }
 }
 .dc .dc-configure { margin:0 16px 12px; flex-shrink:0 }
+
+.dc header .dc-lab { border-color:#465a76 }
+@media(max-width:600px) {
+  .dc header small,.dc header .dc-primary svg { display:none }
+  .dc header .dc-lab,.dc header .dc-primary { font-size:10px; padding:7px 5px }
+  .dc-room { padding:0 }
+}

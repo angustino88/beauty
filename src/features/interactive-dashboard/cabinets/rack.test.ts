@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { cabinets, findModel, unitCount } from './catalog.ts'
-import { atUnit, canMount, devices, readRackDraft, starterLayout, supportsRack, validLayout } from './rack.ts'
+import { classifyModelGroup } from '../../spaces/visual-models/modelGroup.ts'
+import { labDevices, labFamilies } from './embedded.ts'
+import { rackDevices, atUnit, canMount, devices, readRackDraft, starterLayout, supportsRack, validLayout } from './rack.ts'
 
 const compute = findModel('compute')!
 test('ten distinct devices have thumbnails and fit together in a compute rack', () => {
-  assert.equal(new Set(devices.map(d => d.id)).size, 10)
+  assert.equal(new Set(rackDevices.map(d => d.id)).size, 10)
   let unit = 1
-  const mounts = devices.map(d => {
+  const mounts = rackDevices.map(d => {
     assert.ok(existsSync(new URL('./equipment/' + d.id + '.webp', import.meta.url)))
     const start = unit
     unit += d.units
@@ -46,4 +48,20 @@ test('malformed, unsupported and overlapping rack metadata is ignored', () => {
   }
   assert.equal(readRackDraft({rackLayout:{frame:'unknown',mounts:[]}}), undefined)
   assert.ok(validLayout(compute,[]))
+})
+
+test('20 embedded devices have unique IDs, previews, library classification and tray clearance', () => {
+  assert.equal(labDevices.length,20)
+  assert.equal(new Set(devices.map(d => d.id)).size,30)
+  assert.equal(new Set(devices.map(d => d.name)).size,30)
+  for (const family of labFamilies) assert.equal(labDevices.filter(d=>d.family===family).length,5)
+  for (const d of labDevices) {
+    assert.ok(existsSync(new URL('./equipment/' + d.id + '.webp', import.meta.url)),d.id)
+    assert.equal(classifyModelGroup('Reference · '+d.name),'embedded',d.id)
+    assert.ok(d.width < .8)
+    for (const rack of cabinets.filter(supportsRack)) {
+      assert.ok(canMount(rack,[],{ id:d.id, unit:1 }),d.id)
+      assert.ok(!canMount(rack,[],{ id:d.id, unit:unitCount(rack)-d.units+2 }))
+    }
+  }
 })

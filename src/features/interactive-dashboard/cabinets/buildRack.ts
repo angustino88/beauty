@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { buildLabDevice } from './buildLabDevice'
 import { buildCabinet, hardwareKit } from './buildCabinet'
 import { heightOf, unitCount, type Cabinet } from './catalog'
 import { panelMap } from './panels'
@@ -13,6 +14,7 @@ export const travel = (rack: Cabinet) => (rack.depth - .19) * .82
 
 // Origin at the lower front edge. The same chassis can stand alone or ride a tray.
 export function buildDevice(device: Device, high: boolean) {
+  if ('family' in device) return buildLabDevice(device, high)
   const { id, name, units, depth, accent } = device
   const h = units * pitch - .014
   const kit = hardwareKit(high, accent)
@@ -127,6 +129,7 @@ export function buildRack(rack: Cabinet, layout: Mount[], high: boolean) {
     placeTray(tray, rack, mount.unit)
     const item = template.clone()
     item.position.y = .01
+    if ('family' in device) item.position.z = -.036
     tray.add(item)
     root.add(tray)
   }

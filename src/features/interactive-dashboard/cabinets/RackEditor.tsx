@@ -20,6 +20,9 @@ interface Props {
 export default function RackEditor({ rack, initial, close, save, onFile }: Props) {
   const [layout, setLayout] = useState(() => initial ?? starterLayout(rack))
   const capacity = unitCount(rack)
+  const [query,setQuery] = useState('')
+  const matches = devices.filter(d => [d.name, d.id, 'family' in d ? 'embedded '+d.family : 'rack']
+    .join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   const [device, setDevice] = useState(devices[0])
   const [unit, setUnit] = useState(() => Math.ceil(capacity/2))
   const [open, setOpen] = useState(false)
@@ -84,14 +87,17 @@ export default function RackEditor({ rack, initial, close, save, onFile }: Props
     <div className="rk-body">
       <section className="rk-parts">
         <h2>Equipment <small>{devices.length} devices</small></h2>
-        <div className="rk-list">
-          {devices.map(d => <button key={d.id} aria-pressed={device.id===d.id} disabled={moving || !fitsDepth(rack,d) || (extended && !canMount(rack,layout,{unit,id:d.id}))}
+        <input className="rk-find" type="search" aria-label="Filter equipment" placeholder="Search equipment" value={query}
+          onChange={event => setQuery(event.target.value)}/>
+        <div className="rk-list" key={query}>
+          {!matches.length && <small>No matching equipment</small>}
+          {matches.map(d => <button key={d.id} aria-pressed={device.id===d.id} disabled={moving || !fitsDepth(rack,d) || (extended && !canMount(rack,layout,{unit,id:d.id}))}
             onClick={() => choose(d)} title={fitsDepth(rack,d) ? d.name : 'Too deep for this rack'}>
             <img alt="" draggable={false} src={images['./equipment/'+d.id+'.webp']}/>
             <span>{d.name}{!fitsDepth(rack,d) && <small>Too deep</small>}</span><b>{d.units}U</b>
           </button>)}
         </div>
-        <div className="rk-files">
+        <div className="rk-files" title={device.name}>
           <button onClick={() => output(true)} disabled={busy}><Download size={15}/>Export device</button>
           {onFile && <button disabled={busy} onClick={() => output(true,true)}>Use device</button>}
         </div>

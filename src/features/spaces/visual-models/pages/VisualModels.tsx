@@ -112,6 +112,7 @@ function DetailsFields() {
   );
 }
 
+const EmbeddedLab = lazy(() => import("@/features/interactive-dashboard/cabinets/EmbeddedLab"));
 const RackEditor = lazy(() => import("@/features/interactive-dashboard/cabinets/RackEditor"));
 
 function UploadModal({
@@ -127,11 +128,13 @@ function UploadModal({
 }) {
   const [form] = Form.useForm<DetailsForm>();
   const [upload, uploading] = useUploadVisualModelAssetMutation();
+  const [showLab, setShowLab] = useState(false);
   const [editingRack, setEditingRack] = useState<Cabinet | undefined>(source?.rack);
   const [drafts, setDrafts] = useState<Record<string, Mount[]>>(source ? { [source.rack.id]: source.layout } : {});
   const [file, setFile] = useState<File>();
   const [preparing, setPreparing] = useState(false);
   const [url, setUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
   const request = useRef(0);
@@ -147,6 +150,7 @@ function UploadModal({
 
   const reset = () => {
     request.current++;
+    setShowLab(false);
     setEditingRack(undefined);
     setDrafts({});
     form.resetFields();
@@ -183,6 +187,8 @@ function UploadModal({
     }
   };
 
+  // Keep the object URL alive until the loader has read the selected GLB.
+  const rendering = !!url && previewUrl !== url && !previewFailed;
   const preview: VisualModel | undefined = url
     ? {
         cacheKey: url,
@@ -202,7 +208,7 @@ function UploadModal({
       title="Upload a 3D model"
       width={920}
       okText="Add to library"
-      okButtonProps={{ disabled: !file || previewFailed || preparing, loading: uploading.isLoading }}
+      okButtonProps={{ disabled: !file || previewFailed || preparing || rendering, loading: uploading.isLoading }}
       onCancel={() => {
         reset();
         onClose();
@@ -230,24 +236,32 @@ function UploadModal({
       }}
       destroyOnHidden
     >
-      {editingRack && (
+      {(editingRack || showLab) && (
         <Modal open title={null} footer={null} closable={false} mask={{ closable: false }}
-          onCancel={() => setEditingRack(undefined)}
+          onCancel={() => { setEditingRack(undefined); setShowLab(false); }}
           width="100vw" style={{ top: 0, padding: 0, maxWidth: "100vw", margin: 0 }}
           styles={{ container: { padding: 0 } }}>
-          <Suspense fallback={<div>Loading rack editor…</div>}>
-            <RackEditor rack={editingRack} initial={drafts[editingRack.id]}
+          <Suspense fallback={<div>Loading models…</div>}>
+            {editingRack ? <RackEditor rack={editingRack} initial={drafts[editingRack.id]}
               close={() => setEditingRack(undefined)}
               onFile={(next, layout) => {
                 setDrafts({ ...drafts, [editingRack.id]: layout });
                 setEditingRack(undefined);
                 void choose(next);
-              }} />
+              }} /> : <EmbeddedLab close={() => setShowLab(false)} onFile={(next) => {
+                setShowLab(false);
+                void choose(next);
+              }} />}
           </Suspense>
         </Modal>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
         <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
+          <Form.Item>
+            <Button block onClick={() => setShowLab(true)} disabled={preparing || uploading.isLoading}>
+              Browse embedded lab devices
+            </Button>
+          </Form.Item>
           <Form.Item label="Configure a rack" extra="Open a rack and mount devices, or select a single device.">
             <Select
               aria-label="Configure a rack"
@@ -290,7 +304,7 @@ function UploadModal({
               }}
             />
             <div role="status">
-              {preparing ? "Preparing preview…" : file && <Typography.Text>{file.name} · {size(file.size)}</Typography.Text>}
+              {preparing || rendering ? "Preparing preview…" : file && <Typography.Text>{file.name} · {size(file.size)}</Typography.Text>}
             </div>
           </Form.Item>
           <DetailsFields />
@@ -299,6 +313,7 @@ function UploadModal({
           <ModelPreview
             model={preview}
             height={420}
+            onRootExtras={() => setPreviewUrl(url)}
             onError={() => setPreviewFailed(true)}
           />
           {previewFailed && (

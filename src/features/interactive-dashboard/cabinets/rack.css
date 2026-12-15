@@ -85,3 +85,6 @@
   .rk-summary { min-height:18px }
   .rk-rail h2 { font-size:14px }
 }
+
+.rk-find { padding:9px; background:#f6f9fc; color:#193352; border:1px solid var(--line); font:inherit; border-radius:7px; width:100% }
+@media(max-width:820px) { .rk-find { padding:5px 8px; font-size:12px } }
