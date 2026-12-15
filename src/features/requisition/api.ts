@@ -1,4 +1,6 @@
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { baseApi } from '@/shared/lib/api';
+import { collectPages } from './pagedList.ts';
 import { toRequisitionAllocationWire, toRequisitionLineWire, toRequisitionTransactionWire, toRequisitionWire } from './wire.ts';
 import type {
   CollaboratorRole,
@@ -263,6 +265,36 @@ export const requisitionApi = baseApi.injectEndpoints({
     }),
 
     /** Every line of one requisition (at most 500, unpaginated): the sheet and the Excel export need them all. */
+    /**
+     * Every line of a requisition, read page by page (the list serves at most 100 per page). The drawer, the
+     * receive dialog, amendments and close-remaining need all of them, not the first page.
+     */
+    getEveryRequisitionItem: build.query<
+      { data: IRequisitionItem[]; pagination: IRequisitionListResponse['pagination'] },
+      number
+    >({
+      async queryFn(requisitionId, _api, _extra, fetchWithBQ) {
+        try {
+          const { rows, count } = await collectPages(async (page, pageSize) => {
+            const result = await fetchWithBQ({
+              url: `/api/labs/requisitions/${requisitionId}/items`,
+              params: { page, page_size: pageSize },
+            });
+            if (result.error) throw new PageError(result.error);
+            const mapped = mapRequisitionItemListResponse(result.data);
+            return { rows: mapped.data, count: mapped.pagination.count, hasNext: Boolean(mapped.pagination.next) };
+          });
+          return {
+            data: { data: rows, pagination: { count, page: 1, page_size: rows.length, next: null, previous: null } },
+          };
+        } catch (err) {
+          if (err instanceof PageError) return { error: err.error };
+          throw err;
+        }
+      },
+      providesTags: (_res, _err, requisitionId) => [{ type: 'Requisition', id: `items-${requisitionId}` }],
+    }),
+
     getAllRequisitionLines: build.query<IRequisitionItem[], number>({
       query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/items/draft` }),
       transformResponse: (res: unknown) => {
@@ -367,13 +399,25 @@ export const requisitionApi = baseApi.injectEndpoints({
   overrideExisting: false,
 });
 
+/** Carries a failed page's error out of `collectPages`, so the query reports it like any other request. */
+class PageError {
+  readonly error: FetchBaseQueryError;
+
+  constructor(error: FetchBaseQueryError) {
+    this.error = error;
+  }
+}
+
 export const {
   useGetRequisitionsQuery,
   useGetRequisitionByIdQuery,
+  useLazyGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useCreateRequisitionMutation,
   useUpdateRequisitionDraftHeaderMutation,
   useGetRequisitionItemsQuery,
+  useGetEveryRequisitionItemQuery,
+  useLazyGetEveryRequisitionItemQuery,
   useCreateRequisitionItemMutation,
   useUpdateRequisitionItemMutation,
   useDeleteRequisitionItemMutation,

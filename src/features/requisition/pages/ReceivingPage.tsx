@@ -18,7 +18,7 @@ import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { useGetRequisitionByIdQuery } from '../api';
+import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLazyGetRequisitionByIdQuery } from '../api';
 import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery, useLazyGetOutstandingLinesQuery } from '../receivingApi';
 import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } from '../types';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
@@ -56,6 +56,9 @@ export const ReceivingPage: React.FC = () => {
   const [receivableOnly, setReceivableOnly] = useState(auditsAll);
   const [preparing, setPreparing] = useState(false);
   const [fetchLines] = useLazyGetOutstandingLinesQuery();
+  const [loadRequisition] = useLazyGetRequisitionByIdQuery();
+  const [loadItems] = useLazyGetEveryRequisitionItemQuery();
+  const [loadingId, setLoadingId] = useState<number | null>(null);
   const q = useDebouncedValue(search, 300).trim();
   const receivable = receivableOnly || undefined;
 
@@ -78,7 +81,34 @@ export const ReceivingPage: React.FC = () => {
   const rows = data?.data ?? [];
   const count = data?.count ?? 0;
 
-  const open = (row: IGoodsReceiptRegisterRow) => setOpenRequisitionId(row.requisition.id);
+  /**
+   * Load what a requisition action needs before showing it, so a requisition that is gone or no longer shared
+   * with the caller says so instead of doing nothing.
+   */
+  const withRequisition = async (requisitionId: number, needsLines: boolean, then: () => void) => {
+    setLoadingId(requisitionId);
+    try {
+      await Promise.all([
+        loadRequisition(requisitionId, true).unwrap(),
+        ...(needsLines ? [loadItems(requisitionId, true).unwrap()] : []),
+      ]);
+      then();
+    } catch (err) {
+      const missing = err && typeof err === 'object' && 'status' in err && (err as { status: unknown }).status === 404;
+      notify.error('Unable to open the requisition', {
+        description: missing
+          ? 'It no longer exists or is no longer shared with you. Refresh the list.'
+          : getApiErrorMessage(err, 'Please try again.'),
+      });
+    } finally {
+      setLoadingId(null);
+    }
+  };
+  const openRequisitionById = (requisitionId: number) =>
+    void withRequisition(requisitionId, false, () => setOpenRequisitionId(requisitionId));
+  const receiveFor = (requisitionId: number) =>
+    void withRequisition(requisitionId, true, () => setReceiveId(requisitionId));
+  const open = (row: IGoodsReceiptRegisterRow) => openRequisitionById(row.requisition.id);
   const outstandingRows = outstanding.data?.data ?? [];
   const outstandingCount = outstanding.data?.count ?? 0;
   // Selected lines on the page just loaded take its fresh copy (version, outstanding quantity), so a selection
@@ -138,7 +168,7 @@ export const ReceivingPage: React.FC = () => {
       width: 190,
       render: (_, line) => (
         <div>
-          <Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => setOpenRequisitionId(line.requisition.id)}>
+          <Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => openRequisitionById(line.requisition.id)}>
             <RefId value={line.requisition.name} />
           </Button>
           <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{line.supplier || line.channel_label}</Typography.Text></div>
@@ -182,7 +212,13 @@ export const ReceivingPage: React.FC = () => {
       width: 110,
       render: (_, line) => (
         <Tooltip title={line.can_receive ? undefined : 'Only the owner, its editors and storekeepers receive this requisition'}>
-          <Button size="small" icon={<InboxOutlined />} disabled={!line.can_receive} onClick={() => setReceiveId(line.requisition.id)}>
+          <Button
+            size="small"
+            icon={<InboxOutlined />}
+            disabled={!line.can_receive}
+            loading={loadingId === line.requisition.id}
+            onClick={() => receiveFor(line.requisition.id)}
+          >
             Receive
           </Button>
         </Tooltip>
@@ -416,7 +452,7 @@ export const ReceivingPage: React.FC = () => {
             rowKey="id"
             columns={columns}
             dataSource={rows}
-            loading={isFetching}
+            loading={isFetching || loadingId !== null}
             onRow={(row) => ({
               className: tableStyles.clickableRow,
               tabIndex: 0,

@@ -64,7 +64,7 @@ import {
   useGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useGetRequisitionItemResourcesQuery,
-  useGetRequisitionItemsQuery,
+  useGetEveryRequisitionItemQuery,
   useGetRequisitionTransactionsQuery,
   useLazyGetAllRequisitionLinesQuery,
 } from '../api';
@@ -250,14 +250,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
   const [deleteItem] = useDeleteRequisitionItemMutation();
 
+  // Every line, however many: the table, the receive dialog, amendments and close-remaining need all of them.
   const {
     data: itemsData,
     isFetching: itemsLoading,
     refetch: refetchItems,
-  } = useGetRequisitionItemsQuery(
-    { requisitionId },
-    { skip: !requisitionId || !open },
-  );
+  } = useGetEveryRequisitionItemQuery(requisitionId, { skip: !requisitionId || !open });
 
   const {
     data: transactionsData,

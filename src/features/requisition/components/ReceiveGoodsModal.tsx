@@ -141,7 +141,7 @@ export const ReceiveGoodsModal: React.FC<{
           size="small"
           pagination={false}
           dataSource={openItems}
-          scroll={{ x: 900 }}
+          scroll={{ x: 900, y: 420 }}
           locale={{ emptyText: 'Every ordered unit has already been received.' }}
           columns={[
             { title: 'Line', dataIndex: 'description', key: 'description', width: 180 },

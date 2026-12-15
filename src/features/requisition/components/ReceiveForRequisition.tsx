@@ -1,12 +1,15 @@
 import React from 'react';
-import { useGetRequisitionByIdQuery, useGetRequisitionItemsQuery } from '../api';
+import { useGetEveryRequisitionItemQuery, useGetRequisitionByIdQuery } from '../api';
 import { getRequisitionEtag } from '../mapper';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 
-/** The receive dialog opened from a list: loads the requisition's lines and current ETag first. */
+/**
+ * The receive dialog opened from a list, with every line of the requisition and its current ETag. The list loads
+ * both first (and says so when it cannot), so this only reads them from the cache.
+ */
 export const ReceiveForRequisition: React.FC<{ requisitionId: number; onClose: () => void }> = ({ requisitionId, onClose }) => {
   const { data: requisition } = useGetRequisitionByIdQuery(requisitionId);
-  const { data: items } = useGetRequisitionItemsQuery({ requisitionId, pageSize: 100 });
+  const { data: items } = useGetEveryRequisitionItemQuery(requisitionId);
   if (!requisition || !items) return null;
   return (
     <ReceiveGoodsModal

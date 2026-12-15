@@ -25,6 +25,7 @@ import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { usePermission } from '@/features/auth/hooks/useCan';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import {
   useGetRequisitionByIdQuery,
@@ -98,7 +99,22 @@ export const RequisitionsPage: React.FC = () => {
   // Notifications link to `/requisitions?open=<id>`: open that requisition once it is loaded.
   const [params, setParams] = useSearchParams();
   const openId = Number(params.get('open')) || 0;
-  const { data: linked } = useGetRequisitionByIdQuery(openId, { skip: !openId });
+  const { data: linked, error: linkError } = useGetRequisitionByIdQuery(openId, { skip: !openId });
+  useEffect(() => {
+    if (!openId || !linkError) return;
+    // A link to a requisition that is gone or no longer shared with this person: say so, and drop the link.
+    const missing = typeof linkError === 'object' && 'status' in linkError && linkError.status === 404;
+    notify.error('Unable to open the requisition', {
+      description: missing
+        ? `RQN-${String(openId).padStart(6, '0')} no longer exists or is not shared with you.`
+        : getApiErrorMessage(linkError, 'Please try again.'),
+    });
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('open');
+      return next;
+    }, { replace: true });
+  }, [openId, linkError, setParams]);
   useEffect(() => {
     if (!openId || !linked || linked.id !== openId) return;
     queueMicrotask(() => setSelectedRequisition(linked));
