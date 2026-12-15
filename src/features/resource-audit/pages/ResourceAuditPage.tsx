@@ -1016,9 +1016,9 @@ export default function ResourceAuditPage() {
   const sessionStats = activeSessionSummary ?? activeSession;
   const sessionDenom = Math.max(1, sessionStats?.expected_count ?? 1);
   const sessionPassPct = ((sessionStats?.pass_count ?? 0) / sessionDenom) * 100;
-  const sessionFailMissingPct =
-    (((sessionStats?.fail_count ?? 0) + (sessionStats?.missing_count ?? 0)) / sessionDenom) * 100;
-  const sessionWarnPct = ((sessionStats?.not_assessed_count ?? 0) / sessionDenom) * 100;
+  const sessionFailPct = ((sessionStats?.fail_count ?? 0) / sessionDenom) * 100;
+  const sessionMissingPct = ((sessionStats?.missing_count ?? 0) / sessionDenom) * 100;
+  const sessionNotAssessedPct = ((sessionStats?.not_assessed_count ?? 0) / sessionDenom) * 100;
 
   const adHocDenom = Math.max(1, reconciliation.expectedTotal);
   const adHocPassPct = (reconciliation.passCount / adHocDenom) * 100;
@@ -1330,11 +1330,14 @@ export default function ResourceAuditPage() {
                         {sessionPassPct > 0 && (
                           <div className={styles.ratioSegPass} style={{ width: `${sessionPassPct}%` }} />
                         )}
-                        {sessionFailMissingPct > 0 && (
-                          <div className={styles.ratioSegFail} style={{ width: `${sessionFailMissingPct}%` }} />
+                        {sessionFailPct > 0 && (
+                          <div className={styles.ratioSegFail} style={{ width: `${sessionFailPct}%` }} />
                         )}
-                        {sessionWarnPct > 0 && (
-                          <div className={styles.ratioSegWarn} style={{ width: `${sessionWarnPct}%` }} />
+                        {sessionMissingPct > 0 && (
+                          <div className={styles.ratioSegWarn} style={{ width: `${sessionMissingPct}%` }} />
+                        )}
+                        {sessionNotAssessedPct > 0 && (
+                          <div className={styles.ratioSegMuted} style={{ width: `${sessionNotAssessedPct}%` }} />
                         )}
                       </div>
 
@@ -1348,12 +1351,12 @@ export default function ResourceAuditPage() {
                           <strong>{sessionStats?.fail_count ?? 0}</strong> Fail
                         </span>
                         <span className={styles.sessionLegendItem}>
-                          <span className={`${styles.legendDot} ${styles.legendDotFail}`} aria-hidden="true" />
+                          <span className={`${styles.legendDot} ${styles.legendDotWarn}`} aria-hidden="true" />
                           <strong>{sessionStats?.missing_count ?? 0}</strong> Missing
                         </span>
                         {(sessionStats?.not_assessed_count ?? 0) > 0 && (
                           <span className={styles.sessionLegendItem}>
-                            <span className={`${styles.legendDot} ${styles.legendDotWarn}`} aria-hidden="true" />
+                            <span className={`${styles.legendDot} ${styles.legendDotMuted}`} aria-hidden="true" />
                             <strong>{sessionStats?.not_assessed_count ?? 0}</strong> N/A
                           </span>
                         )}
@@ -1489,7 +1492,7 @@ export default function ResourceAuditPage() {
                           )}
                           {adHocWarnPct > 0 && (
                             <div
-                              className={styles.ratioSegWarn}
+                              className={styles.ratioSegMuted}
                               style={{ width: `${adHocWarnPct}%` }}
                             />
                           )}

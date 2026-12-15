@@ -333,6 +333,11 @@
   transition: width 200ms ease;
 }
 
+.ratioSegMuted {
+  background: var(--lm-neutral-solid);
+  transition: width 200ms ease;
+}
+
 .progressLabel {
   font-size: 12px;
   font-weight: 600;
@@ -2200,6 +2205,10 @@
 
 .legendDotWarn {
   background: var(--lm-warning-solid);
+}
+
+.legendDotMuted {
+  background: var(--lm-neutral-solid);
 }
 
 .legendDotPending {
