@@ -17,6 +17,7 @@ export interface CatalogDeltaWireItem {
   sku?: string;
   name?: string;
   serial_number?: string;
+  log_label?: string;
   status?: string;
   condition?: string;
   category?: { id: number; name: string } | null;
@@ -115,6 +116,7 @@ export function mapWireCatalogItem(item: CatalogDeltaWireItem): CatalogResource 
     sku: item.sku ?? '',
     name: item.name ?? '',
     serialNumber: item.serial_number ?? '',
+    logLabel: item.log_label ?? '',
     status: item.status ?? '',
     condition: item.condition ?? '',
     category: mapNamedRef(item.category),
@@ -176,10 +178,12 @@ const DB_VERSION = 1;
 const STORE_CATALOG = 'catalog';
 const STORE_META = 'meta';
 const STORE_QUEUE = 'queue';
-const META_LAST_SYNC_KEY = 'lastSyncAt';
+// Bump the watermark key when the catalog row gains fields: without a watermark the next sync
+// downloads every row again, refreshing caches made before the change (v3: equipment LOG label).
+const META_LAST_SYNC_KEY = 'lastSyncAt:v3';
 
 const FALLBACK_CATALOG_KEY = 'lm:audit:catalog:v2';
-const FALLBACK_META_KEY = 'lm:audit:lastSyncAt:v2';
+const FALLBACK_META_KEY = 'lm:audit:lastSyncAt:v3';
 const FALLBACK_QUEUE_KEY = 'lm:audit:queue:v2';
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;

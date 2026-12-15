@@ -112,7 +112,7 @@ export function parseScanPayload(rawInput: string): ParsedScanPayload {
 export interface CatalogMatchResult {
   exact: CatalogResource | null;
   candidates: CatalogResource[];
-  matchKind: 'uid_exact' | 'sku_exact' | 'serial_exact' | 'name_exact' | 'partial' | 'none';
+  matchKind: 'uid_exact' | 'sku_exact' | 'serial_exact' | 'label_exact' | 'name_exact' | 'partial' | 'none';
 }
 
 /**
@@ -155,6 +155,17 @@ export function matchCatalogResources(
   }
   if (exactSerialMatches.length > 1) {
     return { exact: null, candidates: exactSerialMatches.slice(0, limit), matchKind: 'serial_exact' };
+  }
+
+  // Exact equipment LOG label match (label that was on the asset before registration)
+  const exactLabelMatches = catalog.filter(
+    (item) => item.logLabel && item.logLabel.trim().toLowerCase() === needle,
+  );
+  if (exactLabelMatches.length === 1) {
+    return { exact: exactLabelMatches[0], candidates: exactLabelMatches, matchKind: 'label_exact' };
+  }
+  if (exactLabelMatches.length > 1) {
+    return { exact: null, candidates: exactLabelMatches.slice(0, limit), matchKind: 'label_exact' };
   }
 
   // Exact name match
@@ -253,14 +264,15 @@ export function searchCatalogTypeahead(
   for (const item of catalog) {
     const sku = item.sku.trim().toLowerCase();
     const serial = item.serialNumber.trim().toLowerCase();
+    const label = (item.logLabel ?? '').trim().toLowerCase();
     const name = item.name.trim().toLowerCase();
     const location = item.location.trim().toLowerCase();
     const uid = item.uid.toLowerCase();
 
     let rank = -1;
-    if (sku === needle || serial === needle || uid === needle) {
+    if (sku === needle || serial === needle || label === needle || uid === needle) {
       rank = 0;
-    } else if (sku.startsWith(needle) || serial.startsWith(needle)) {
+    } else if (sku.startsWith(needle) || serial.startsWith(needle) || (label && label.startsWith(needle))) {
       rank = 1;
     } else if (name.startsWith(needle)) {
       rank = 2;
@@ -415,8 +427,8 @@ export function buildAuditLogCsv(entries: readonly AuditLogCsvRow[]): string {
 
 
 /**
- * True when `rawInput` already identifies exactly one catalog item by UID, SKU or serial number
- * and no other item's SKU or serial number is a longer code starting with it, so the user cannot
+ * True when `rawInput` already identifies exactly one catalog item by UID, SKU, serial number or
+ * LOG label and no other item's code is a longer code starting with it, so the user cannot
  * still be typing a different code. Used to open typed codes without pressing Enter.
  */
 export function isUnambiguousCatalogCode(
@@ -433,15 +445,12 @@ export function isUnambiguousCatalogCode(
 
   let exactUid: string | null = null;
   for (const item of catalog) {
-    const sku = item.sku.trim().toLowerCase();
-    const serial = item.serialNumber.trim().toLowerCase();
-    const isExact = sku === needle || serial === needle;
-    if (isExact) {
+    const codes = [item.sku, item.serialNumber, item.logLabel ?? ''].map((code) => code.trim().toLowerCase());
+    if (codes.includes(needle)) {
       if (exactUid !== null && exactUid !== item.uid) return false;
       exactUid = item.uid;
     }
-    if ((sku.length > needle.length && sku.startsWith(needle))
-      || (serial.length > needle.length && serial.startsWith(needle))) {
+    if (codes.some((code) => code.length > needle.length && code.startsWith(needle))) {
       return false;
     }
   }

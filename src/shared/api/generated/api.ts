@@ -9743,7 +9743,7 @@ export type LabsResourcesLookupRetrieveApiResponse =
   /** status 200  */ ResourceLookupSerializersResourceLookupMatchListResponseRead;
 export type LabsResourcesLookupRetrieveApiArg = {
   limit?: number;
-  /** Name, UID or SKU. */
+  /** Name, UID, SKU or equipment LOG label. */
   q: string;
   /** Comma-separated: room, station, bench, equipment, license. Default: every type you may read. */
   types?: string;
@@ -12330,6 +12330,8 @@ export type AuditCatalogItemRead = {
   sku: string;
   name: string;
   serial_number: string;
+  /** Equipment LOG label printed on the asset; empty for other types. */
+  log_label: string;
   status: string;
   condition: string;
   category: AuditNamedRelationRead | null;
@@ -19539,7 +19541,7 @@ export type ResourceLookupMatch = {};
 export type ResourceLookupMatchRead = {
   /** room, station, bench, equipment or license. */
   type: LabsChoiceReferenceRead;
-  /** How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains. */
+  /** How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains. */
   match: LabsChoiceReferenceRead;
   resource: LabsUidNamedReferenceRead;
   sku: string;

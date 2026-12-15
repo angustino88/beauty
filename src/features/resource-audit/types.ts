@@ -62,6 +62,8 @@ export interface CatalogResource {
   sku: string;
   name: string;
   serialNumber: string;
+  /** Equipment LOG label printed on the asset (empty for other types or old cached rows). */
+  logLabel?: string;
   status: string;
   condition: string;
   category?: AuditNamedRef | null;

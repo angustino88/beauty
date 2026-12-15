@@ -221,3 +221,20 @@ test('isUnambiguousCatalogCode opens only complete, unique codes', () => {
   assert.equal(isUnambiguousCatalogCode(catalog, 'NOPE-1'), false);
   assert.equal(isUnambiguousCatalogCode(catalog, ''), false);
 });
+
+test('LOG labels resolve equipment offline, exactly and without ambiguity', () => {
+  const catalog: CatalogResource[] = [
+    { ...SAMPLE_CATALOG[0], logLabel: 'LOG-CMP-001' },
+    SAMPLE_CATALOG[1],
+    { ...SAMPLE_CATALOG[0], uid: '550e8400-e29b-41d4-a716-446655440004', sku: 'CMP-0099', serialNumber: '', logLabel: 'LOG-CMP-0012' },
+  ];
+  const byLabel = matchCatalogResources(catalog, parseScanPayload('log-cmp-001'));
+  assert.equal(byLabel.matchKind, 'label_exact');
+  assert.equal(byLabel.exact?.sku, 'CMP-0041');
+
+  // LOG-CMP-0012 starts with LOG-CMP-001, so typing the shorter one waits for Enter.
+  assert.equal(isUnambiguousCatalogCode(catalog, 'LOG-CMP-001'), false);
+  assert.equal(isUnambiguousCatalogCode(catalog, 'LOG-CMP-0012'), true);
+
+  assert.equal(searchCatalogTypeahead(catalog, 'LOG-CMP-0012')[0]?.sku, 'CMP-0099');
+});

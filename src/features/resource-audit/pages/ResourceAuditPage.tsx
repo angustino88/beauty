@@ -669,13 +669,16 @@ export default function ResourceAuditPage() {
             const isExact =
               single.match?.value === 'uid_exact'
               || single.match?.value === 'sku_exact'
+              || single.match?.value === 'label_exact'
               || single.match?.value === 'name_exact';
             await selectTarget(lookupMatchToTarget(single), isExact);
             return;
           }
           if (matches.length > 1) {
             const exactServer = matches.find(
-              (m) => m.match?.value === 'uid_exact' || m.match?.value === 'sku_exact',
+              (m) => m.match?.value === 'uid_exact'
+                || m.match?.value === 'sku_exact'
+                || m.match?.value === 'label_exact',
             );
             if (exactServer) {
               await selectTarget(lookupMatchToTarget(exactServer), true);
