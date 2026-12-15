@@ -1,9 +1,8 @@
 import { Avatar, Skeleton } from 'antd';
 import { DesktopOutlined } from '@ant-design/icons';
-import { getAvatarUrl } from '@/shared/utils/avatar';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import type { RankedPersonaItem, RankedLabItem } from '../../types';
 import styles from './LeaderboardPodium.module.css';
-import { initials } from '../../formatters';
 
 type PodiumItem = RankedPersonaItem | RankedLabItem;
 
@@ -26,23 +25,28 @@ function PodiumSlot({ item, type }: { item: PodiumItem; type: 'persona' | 'lab' 
 
   const labImage = type === 'lab' ? (item as RankedLabItem).image : null;
   const labSrc = typeof labImage === 'string' && labImage.trim() ? labImage : undefined;
-  const personaSrc = type === 'persona'
-    ? getAvatarUrl((item as RankedPersonaItem).avatar, (item as RankedPersonaItem).username) ?? undefined
-    : undefined;
   const hasScore = item.score !== null && item.score !== undefined;
 
   return (
     <div className={[styles.slot, isFirst ? styles.slotFirst : styles.slotRunnerUp].join(' ')}>
-      <Avatar
-        shape="square"
-        size={AVATAR_SIZES[rank] ?? 72}
-        src={type === 'persona' ? personaSrc : labSrc}
-        icon={type === 'lab' && !labSrc ? <DesktopOutlined /> : undefined}
-        className={styles.avatar}
-        style={{ fontSize: Math.round((AVATAR_SIZES[rank] ?? 72) / 3) }}
-      >
-        {type === 'persona' ? initials(name ?? '') : null}
-      </Avatar>
+      {type === 'persona' ? (
+        <UserAvatar
+          shape="square"
+          size={AVATAR_SIZES[rank] ?? 72}
+          username={(item as RankedPersonaItem).username}
+          displayName={name}
+          avatarUrl={(item as RankedPersonaItem).avatar}
+          className={styles.avatar}
+        />
+      ) : (
+        <Avatar
+          shape="square"
+          size={AVATAR_SIZES[rank] ?? 72}
+          src={labSrc}
+          icon={!labSrc ? <DesktopOutlined /> : undefined}
+          className={`${styles.avatar} ${styles.labAvatar}`}
+        />
+      )}
       <div className={styles.name} title={name ?? undefined}>{name}</div>
       {subtitle && subtitle !== name && <div className={styles.sub} title={subtitle ?? undefined}>{subtitle}</div>}
       <div className={styles.pedestal} style={{ minHeight: PEDESTAL_HEIGHTS[rank] ?? 92 }}>

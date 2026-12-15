@@ -3,18 +3,13 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery, type ResourceAuditItemRead } from '@/shared/api/generated/api';
 import { StatusBadge } from './StatusBadge';
+import { UserAvatar } from './UserAvatar';
 import { lastAuditTone, type LastAudit } from '../utils/lastAudit';
 import styles from './LastAuditCell.module.css';
 
 dayjs.extend(relativeTime);
 
 const HISTORY_SIZE = 4;
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return ((parts[0][0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '')).toUpperCase();
-}
 
 /** Hover card: who audited, when, in which session, the remarks, and the audits before it. */
 function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit }) {
@@ -24,7 +19,6 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
   const at = dayjs(latest?.audited_at ?? summary.auditedAt);
   const resultValue = (latest?.result?.value ?? summary.result).toUpperCase();
   const resultLabel = latest?.result?.label ?? summary.label;
-  const auditor = latest ? latest.auditor.display_name || latest.auditor.username : '';
   const remarks = latest?.remarks?.trim();
 
   return (
@@ -49,8 +43,8 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
             <dt>Auditor</dt>
             <dd>
               <span className={styles.person}>
-                <span className={styles.initials} aria-hidden="true">{initials(auditor)}</span>
-                {auditor}
+                <UserAvatar size={20} username={latest.auditor.username} displayName={latest.auditor.display_name} />
+                {latest.auditor.display_name || latest.auditor.username}
               </span>
             </dd>
             <dt>Session</dt>
@@ -68,7 +62,7 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
                   return (
                     <li key={audit.id} className={styles.historyRow}>
                       <span className={`${styles.dot} ${styles[`dot_${tone}`]}`} aria-hidden="true" />
-                      <span>
+                      <span className={styles.historyText}>
                         {audit.result?.label}
                         <span className={styles.muted}> · {audit.auditor.display_name || audit.auditor.username}</span>
                       </span>
@@ -106,6 +100,7 @@ export function LastAuditCell({ value, uid }: { value: LastAudit | null | undefi
       mouseEnterDelay={0.2}
       placement="left"
       destroyOnHidden
+      rootClassName={styles.popover}
       content={<LastAuditDetails uid={uid} summary={value} />}
     >
       {cell}

@@ -1604,9 +1604,6 @@
 
 .userAvatar :global(.ant-avatar) {
   display: block;
-  color: var(--lm-primary-fg);
-  background: var(--lm-primary-bg);
-  border: 1px solid var(--lm-primary-border);
   transition: border-color 150ms ease;
 }
 
@@ -1693,8 +1690,6 @@
 
 .accountMenuAvatar :global(.ant-avatar) {
   display: block;
-  color: var(--lm-primary-fg);
-  background: var(--lm-primary-bg);
 }
 
 .accountStatusDot {

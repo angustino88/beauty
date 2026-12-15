@@ -476,19 +476,6 @@ export const resourceAuditApi = baseApi.injectEndpoints({
       ],
     }),
 
-    getAuditUserAvatar: build.query<string | null, string>({
-      query: (username) => ({ url: '/api/users', params: { username } }),
-      transformResponse: (
-        response: { data?: Array<{ username?: string; avatar_url?: string | null }> },
-        _meta,
-        username,
-      ) => {
-        const list = Array.isArray(response?.data) ? response.data : [];
-        const user = list.find((item) => item?.username === username);
-        return user?.avatar_url ?? null;
-      },
-      keepUnusedDataFor: 300,
-    }),
   }),
 });
 
@@ -513,5 +500,4 @@ export const {
   useRecordAuditSessionScanMutation,
   useCompleteAuditSessionMutation,
   useCancelAuditSessionMutation,
-  useGetAuditUserAvatarQuery,
 } = resourceAuditApi;

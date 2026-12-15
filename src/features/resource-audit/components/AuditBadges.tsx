@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Avatar, Tooltip } from 'antd';
+import type { ReactNode } from 'react';
+import { Tooltip } from 'antd';
 import {
   Building2,
   Cpu,
@@ -9,9 +9,8 @@ import {
   Package,
 } from 'lucide-react';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { getAvatarUrl } from '@/shared/utils/avatar';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { userLabel } from '@/shared/utils/userRef';
-import { useGetAuditUserAvatarQuery } from '../api';
 import type { AuditResult, AuditableResourceType } from '../types';
 import {
   auditResultTone,
@@ -37,25 +36,6 @@ const RESOURCE_TONE_CLASS: Record<AuditableResourceType | 'unknown', string> = {
   license: styles.resTypeLicense,
   unknown: styles.resTypeUnknown,
 };
-
-const AVATAR_TONES = ['primary', 'info', 'success', 'warning', 'reserved', 'danger', 'neutral'] as const;
-
-function getInitials(displayName?: string | null, username?: string | null): string {
-  const name = (displayName || username || '').trim();
-  if (!name) return '?';
-  const parts = name.split(/[\s._-]+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  if (parts.length === 1 && parts[0].length >= 2) return parts[0].slice(0, 2).toUpperCase();
-  return name.slice(0, 2).toUpperCase();
-}
-
-function toneForSeed(seed: string): (typeof AVATAR_TONES)[number] {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = seed.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
-}
 
 function renderTypeIcon(type: AuditableResourceType | 'unknown', size: number): ReactNode {
   switch (type) {
@@ -162,52 +142,18 @@ export function AuditUserCell({
 }) {
   const username = (user?.username ?? '').trim();
   const displayName = userLabel(user) || username;
-  const directAvatar = user?.avatar_url ?? null;
-
-  const { data: fetchedAvatar } = useGetAuditUserAvatarQuery(username, {
-    skip: !username || Boolean(directAvatar),
-  });
-
-  const resolvedSrc = useMemo(
-    () => getAvatarUrl(directAvatar ?? fetchedAvatar ?? null, username || displayName),
-    [directAvatar, displayName, fetchedAvatar, username],
-  );
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const activeSrc = resolvedSrc && failedSrc !== resolvedSrc ? resolvedSrc : undefined;
-
-  const initials = useMemo(
-    () => getInitials(user?.display_name, user?.username),
-    [user?.display_name, user?.username],
-  );
-  const tone = useMemo(
-    () => toneForSeed(username || displayName || 'user'),
-    [displayName, username],
-  );
 
   if (!displayName) {
     return <span style={{ color: 'var(--lm-text-tertiary)' }}>{emptyLabel}</span>;
   }
 
   const avatar = (
-    <Avatar
+    <UserAvatar
       size={size}
-      src={activeSrc}
-      onError={() => {
-        if (resolvedSrc) setFailedSrc(resolvedSrc);
-        return false;
-      }}
-      style={{
-        flexShrink: 0,
-        backgroundColor: activeSrc ? 'var(--lm-surface-muted)' : `var(--lm-${tone}-bg)`,
-        color: `var(--lm-${tone}-fg)`,
-        border: `1px solid var(--lm-${tone}-border)`,
-        fontSize: Math.max(10, Math.round(size * 0.44)),
-        fontWeight: 600,
-        lineHeight: 1,
-      }}
-    >
-      {initials}
-    </Avatar>
+      username={username}
+      displayName={user?.display_name ?? displayName}
+      avatarUrl={user?.avatar_url || undefined}
+    />
   );
 
   if (!showName) {
