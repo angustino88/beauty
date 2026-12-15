@@ -13,6 +13,11 @@ export interface SheetColumn {
   width: number;
 }
 
+/** Lines per requisition (the server refuses more); a bigger request is split into another requisition. */
+export const MAX_REQUISITION_LINES = 500;
+/** Show the limit in the footer from this many lines on. */
+export const LINE_LIMIT_WARNING = 450;
+
 export const SHEET_COLUMNS: readonly SheetColumn[] = [
   { field: 'description', label: 'Item', kind: 'text', required: true, maxLength: 255, width: 240 },
   { field: 'quantity', label: 'Qty', kind: 'int', required: true, width: 72 },

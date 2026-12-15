@@ -14,6 +14,7 @@ import type {
   IGoodsReceiptRegisterResponse,
   IRecordGoodsReceiptPayload,
   IRevisePricesPayload,
+  LineCloseReason,
   IUploadRequisitionDocumentPayload,
   IAmendOrderPayload,
   IOutstandingLineQuery,
@@ -223,6 +224,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           reason: body.reason,
           ...(body.total_amount !== undefined ? { total: wireMoney(body.total_amount, body.currency) } : {}),
           lines: body.lines.map((line) => ({ item_id: line.item_id, unit_price: wireMoney(line.unit_price, body.currency) })),
+          document_ids: body.document_ids,
         },
       }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
@@ -265,12 +267,56 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
 
     closeRemainingQuantity: build.mutation<
       IRequisition,
-      { requisitionId: number; ifMatch: string; reason: string; itemIds?: number[] }
+      {
+        requisitionId: number;
+        ifMatch: string;
+        reason: string;
+        reasonCode: LineCloseReason;
+        /** Lines to close; empty closes every line still expecting units. */
+        itemIds?: number[];
+        documentIds: number[];
+      }
     >({
-      query: ({ requisitionId, ifMatch, reason, itemIds }) =>
-        postAction(requisitionId, 'close-remaining', ifMatch, { reason, item_ids: itemIds ?? [] }),
+      query: ({ requisitionId, ifMatch, reason, reasonCode, itemIds, documentIds }) =>
+        postAction(requisitionId, 'close-remaining', ifMatch, {
+          reason,
+          reason_code: reasonCode,
+          item_ids: itemIds ?? [],
+          document_ids: documentIds,
+        }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
       invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
+    }),
+
+    replaceRequisitionLine: build.mutation<
+      IRequisition,
+      {
+        requisitionId: number;
+        itemId: number;
+        ifMatch: string;
+        currency: string;
+        reason: string;
+        reasonCode: LineCloseReason;
+        replacement: { description: string; quantity: number; unit_price: string; purpose: string; unit?: string; notes?: string };
+        documentIds: number[];
+      }
+    >({
+      query: ({ requisitionId, itemId, ifMatch, currency, reason, reasonCode, replacement, documentIds }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/items/${itemId}/actions/replace`,
+        method: 'POST',
+        headers: ifMatch ? { 'If-Match': ifMatch } : undefined,
+        body: {
+          reason,
+          reason_code: reasonCode,
+          replacement: { ...replacement, unit_price: wireMoney(replacement.unit_price, currency) },
+          document_ids: documentIds,
+        },
+      }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => [
+        ...requisitionTags(requisitionId),
+        { type: 'FinanceReport', id: 'SUMMARY' },
+      ],
     }),
 
     releaseResourceAllocation: build.mutation<
@@ -396,6 +442,7 @@ export const {
   useGetOutstandingLinesQuery,
   useLazyGetOutstandingLinesQuery,
   useCloseRemainingQuantityMutation,
+  useReplaceRequisitionLineMutation,
   useReleaseResourceAllocationMutation,
   useRecordDeliveryMutation,
   useRecordLoanReturnMutation,

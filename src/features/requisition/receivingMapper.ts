@@ -7,6 +7,8 @@ import type {
   IRequisitionAuditEvent,
   IRequisitionAuditIntegrity,
   IRequisitionDocument,
+  IRequisitionItem,
+  LineCloseReason,
   IGoodsReceipt,
   IGoodsReceiptLine,
   IRequisitionReceivingSummary,
@@ -193,6 +195,49 @@ export function unwrapData(raw: unknown): unknown {
 }
 
 /** Short, human-checkable fingerprint (first 12 hex chars) of a SHA-256. */
+/** Why the outstanding units of a line will never arrive. */
+export const CLOSE_REASON_OPTIONS: { value: LineCloseReason; label: string; replaceable: boolean }[] = [
+  { value: 'out_of_stock', label: 'Out of stock', replaceable: true },
+  { value: 'no_vendor', label: 'No vendor can supply it', replaceable: true },
+  { value: 'discontinued', label: 'Discontinued', replaceable: true },
+  { value: 'supplier_cancelled', label: 'Cancelled by the supplier or company', replaceable: true },
+  { value: 'short_delivery', label: 'Short delivery accepted', replaceable: false },
+  { value: 'not_needed', label: 'No longer needed', replaceable: false },
+  { value: 'other', label: 'Other', replaceable: true },
+];
+
+export function closeReasonLabel(code: string | undefined): string {
+  return CLOSE_REASON_OPTIONS.find((option) => option.value === code)?.label ?? '';
+}
+
+/**
+ * Documents that prove a change to a committed order (close, replace, amend, reprice): the supplier's or the
+ * company's own word. Mirrors the server's ORDER_CHANGE_EVIDENCE_TYPES.
+ */
+export const ORDER_CHANGE_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> = new Set<RequisitionDocumentType>([
+  'supplier_notice',
+  'order_amendment',
+  'order_confirmation',
+  'purchase_order',
+  'quotation',
+  'invoice',
+  'contract',
+  'correction',
+]);
+
+export function isOrderChangeEvidence(doc: IRequisitionDocument): boolean {
+  return !doc.is_voided && doc.receipt_id === null && ORDER_CHANGE_EVIDENCE_TYPES.has(doc.document_type);
+}
+
+/** How a line relates to replacements: "Replaced by …" / "Replaces …", using the other lines' descriptions. */
+export function replacementNotes(item: IRequisitionItem, items: IRequisitionItem[]): { replaces?: string; replacedBy: string[] } {
+  const name = (id: number) => items.find((other) => other.id === id)?.description ?? `line ${id}`;
+  return {
+    replaces: item.replaces_id ? name(item.replaces_id) : undefined,
+    replacedBy: (item.replaced_by ?? []).map(name),
+  };
+}
+
 export function shortHash(hash: string): string {
   return hash ? hash.slice(0, 12) : '—';
 }
@@ -321,6 +366,7 @@ export const DOCUMENT_TYPE_OPTIONS: { value: RequisitionDocumentType; label: str
   { value: 'loan_agreement', label: 'Loan / rental agreement' },
   { value: 'correction', label: 'Correction / cancellation record' },
   { value: 'order_amendment', label: 'Order amendment / change order' },
+  { value: 'supplier_notice', label: 'Supplier / company notice' },
   { value: 'return_record', label: 'Return / handback record' },
   { value: 'other', label: 'Other' },
 ];

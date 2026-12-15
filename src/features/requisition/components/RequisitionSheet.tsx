@@ -44,6 +44,8 @@ import {
   type PastePlan,
   type PasteUpdate,
   type SheetView,
+  LINE_LIMIT_WARNING,
+  MAX_REQUISITION_LINES,
 } from '../sheet';
 import type { CellConflict, LinePatch, SheetChange } from '../sheetSync';
 import { useSheetSync } from '../hooks/useSheetSync';
@@ -413,6 +415,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   );
   const viewStale = arranged !== null && viewOrder !== null && !sameOrder(viewOrder, rows.map((line) => line.id));
   const hiddenCount = sync.rows.length - rows.length;
+  const atLineLimit = sync.rows.length >= MAX_REQUISITION_LINES;
 
   const onGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (edit) return; // the editor handles its own keys
@@ -916,7 +919,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 </tr>
               );
             })}
-            {!readOnly && (
+            {!readOnly && !atLineLimit && (
               <tr role="row" className={styles.newRow}>
                 <th className={styles.rowHead} scope="row">+</th>
                 {SHEET_COLUMNS.map((_, colIndex) => renderCell(null, NEW_ROW, rows.length, colIndex))}
@@ -938,6 +941,13 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 {rows.length} line{rows.length === 1 ? '' : 's'}
                 {hiddenCount > 0 && ` · ${hiddenCount} hidden by your filter`}
                 {multi && ` · ${selectedLines.length} selected`}
+                {sync.rows.length >= LINE_LIMIT_WARNING && (
+                  <span role="status" className={styles.lineLimit}>
+                    {atLineLimit
+                      ? ` · Limit reached: ${MAX_REQUISITION_LINES} lines per requisition. Put further items in another requisition.`
+                      : ` · ${MAX_REQUISITION_LINES - sync.rows.length} of ${MAX_REQUISITION_LINES} lines left`}
+                  </span>
+                )}
               </td>
               <td className={styles.num}>{fmt(total)}</td>
             </tr>

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Form, Input, InputNumber, Modal, Table } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
 import { useReviseRequisitionPricesMutation } from '../receivingApi';
 import { getRequisitionEtag } from '../mapper';
+import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 
 interface FormValues {
   reason: string;
@@ -11,7 +12,7 @@ interface FormValues {
   prices: Record<string, number | undefined>;
 }
 
-/** Record prices that became known after ordering (typically from the invoice). Audited with a reason. */
+/** Record prices that became known after ordering, citing the invoice, quotation or confirmation. Audited. */
 export const RevisePricesModal: React.FC<{
   open: boolean;
   requisition: IRequisition;
@@ -20,6 +21,8 @@ export const RevisePricesModal: React.FC<{
 }> = ({ open, requisition, items, onClose }) => {
   const [form] = Form.useForm<FormValues>();
   const [revise, { isLoading }] = useReviseRequisitionPricesMutation();
+  const [documentIds, setDocumentIds] = useState<number[]>([]);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleFinish = async (values: FormValues) => {
     const lines = items
@@ -33,11 +36,16 @@ export const RevisePricesModal: React.FC<{
       notify.info('No price changed');
       return;
     }
+    setSubmitted(true);
+    if (documentIds.length === 0) {
+      notify.error('Attach the invoice, quotation or confirmation first');
+      return;
+    }
     try {
       await revise({
         requisitionId: requisition.id,
         ifMatch: getRequisitionEtag(requisition),
-        body: { reason: values.reason.trim(), currency: requisition.currency, total_amount: total, lines },
+        body: { reason: values.reason.trim(), currency: requisition.currency, total_amount: total, lines, document_ids: documentIds },
       }).unwrap();
       notify.success('Prices revised');
       onClose();
@@ -86,6 +94,16 @@ export const RevisePricesModal: React.FC<{
           <Input.TextArea rows={2} maxLength={2000} placeholder="e.g. Invoice INV-2026-4471 received" />
         </Form.Item>
       </Form>
+      <ChangeEvidencePicker
+        requisitionId={requisition.id}
+        value={documentIds}
+        onChange={setDocumentIds}
+        label="Invoice, quotation or confirmation"
+        hint="The document the new prices come from."
+        defaultType="invoice"
+        uploadTitle="Attach invoice or quotation"
+        showMissing={submitted}
+      />
     </Modal>
   );
 };

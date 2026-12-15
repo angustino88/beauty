@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
-import { DeleteOutlined, PaperClipOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
 import { getRequisitionEtag } from '../mapper';
-import { useAmendRequisitionOrderMutation, useGetRequisitionDocumentsQuery } from '../receivingApi';
-import { amendFloor, shortHash } from '../receivingMapper';
-import { UploadRequisitionDocumentModal } from './RequisitionDocumentsPanel';
+import { useAmendRequisitionOrderMutation } from '../receivingApi';
+import { amendFloor } from '../receivingMapper';
+import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 
 interface NewLine {
   key: number;
@@ -16,7 +16,7 @@ interface NewLine {
   purpose: string;
 }
 
-/** Change order after commitment: new quantities and extra lines, with a reason and optional change-order document. */
+/** Change order after commitment: new quantities and extra lines, with a reason and the change order (required). */
 export const AmendOrderModal: React.FC<{
   open: boolean;
   requisition: IRequisition;
@@ -27,10 +27,8 @@ export const AmendOrderModal: React.FC<{
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [newLines, setNewLines] = useState<NewLine[]>([]);
   const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisition.id, { skip: !open });
+  const [submitted, setSubmitted] = useState(false);
   const [amend, { isLoading }] = useAmendRequisitionOrderMutation();
-  const amendmentDocs = documents.filter((doc) => !doc.is_voided && doc.receipt_id === null && doc.document_type === 'order_amendment');
 
   const changed = items.filter((item) => quantities[item.id] !== undefined && quantities[item.id] !== item.quantity);
   const validNew = newLines.filter((line) => line.description.trim() && line.purpose.trim() && line.quantity >= 1);
@@ -39,6 +37,7 @@ export const AmendOrderModal: React.FC<{
     setQuantities({});
     setNewLines([]);
     setSelectedDocs([]);
+    setSubmitted(false);
   };
 
   const handleFinish = async ({ reason }: { reason: string }) => {
@@ -48,6 +47,11 @@ export const AmendOrderModal: React.FC<{
     }
     if (validNew.length !== newLines.length) {
       notify.error('Every added line needs a description, quantity and purpose');
+      return;
+    }
+    setSubmitted(true);
+    if (selectedDocs.length === 0) {
+      notify.error('Attach the change order or supplier notice first');
       return;
     }
     try {
@@ -143,21 +147,6 @@ export const AmendOrderModal: React.FC<{
           <Button aria-label="Remove added line" icon={<DeleteOutlined />} onClick={() => setNewLines((rows) => rows.filter((row) => row.key !== line.key))} />
         </Space>
       ))}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 0 8px' }}>
-        <Typography.Text strong>Change-order document (optional)</Typography.Text>
-        <Button size="small" icon={<PaperClipOutlined />} onClick={() => setUploadOpen(true)}>Attach</Button>
-      </div>
-      {amendmentDocs.length > 0 && (
-        <Checkbox.Group value={selectedDocs} onChange={(ids) => setSelectedDocs(ids as number[])}>
-          <Space direction="vertical">
-            {amendmentDocs.map((doc) => (
-              <Checkbox key={doc.id} value={doc.id}>
-                {doc.original_filename} <Typography.Text type="secondary">({shortHash(doc.sha256)})</Typography.Text>
-              </Checkbox>
-            ))}
-          </Space>
-        </Checkbox.Group>
-      )}
       <Form form={form} layout="vertical" onFinish={handleFinish} preserve={false} style={{ marginTop: 16 }}>
         <Form.Item
           name="reason"
@@ -167,13 +156,15 @@ export const AmendOrderModal: React.FC<{
           <Input.TextArea rows={2} placeholder="e.g. Vendor change order CO-3: two more probes" />
         </Form.Item>
       </Form>
-      <UploadRequisitionDocumentModal
-        open={uploadOpen}
+      <ChangeEvidencePicker
         requisitionId={requisition.id}
+        value={selectedDocs}
+        onChange={setSelectedDocs}
+        label="Change order or supplier notice"
+        hint="The vendor's or company's change order, confirmation or notice behind this amendment."
         defaultType="order_amendment"
-        title="Attach change order"
-        onClose={() => setUploadOpen(false)}
-        onUploaded={(doc) => setSelectedDocs((ids) => [...ids, doc.id])}
+        uploadTitle="Attach change order"
+        showMissing={submitted}
       />
     </Modal>
   );

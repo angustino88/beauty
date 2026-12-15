@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import {
   Alert,
   Avatar,
@@ -26,6 +28,8 @@ import {
   PaperClipOutlined,
   WalletOutlined,
   HistoryOutlined,
+  StopOutlined,
+  SwapOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
@@ -34,7 +38,6 @@ import type { IRequisition, IRequisitionItem, IRequisitionTransaction } from '..
 import { getItemEtag, getRequisitionEtag } from '../mapper';
 import {
   useChangeRequisitionStatusMutation,
-  useCloseRemainingQuantityMutation,
   useDecideRequisitionApprovalMutation,
   useDownloadRequisitionDocumentMutation,
   useGetRequisitionDocumentsQuery,
@@ -43,6 +46,9 @@ import {
 } from '../receivingApi';
 import { LoanReturnModal } from './LoanReturnModal';
 import { AmendOrderModal } from './AmendOrderModal';
+import { CloseLinesModal } from './CloseLinesModal';
+import { closeReasonLabel, replacementNotes } from '../receivingMapper';
+import { ReplaceLineModal } from './ReplaceLineModal';
 import { RequestApprovalModal } from './RequestApprovalModal';
 import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
 import { GoodsReceiptsPanel } from './GoodsReceiptsPanel';
@@ -59,6 +65,7 @@ import type { RequisitionDocumentType } from '../types';
 import {
   requisitionApi,
   useDeleteRequisitionItemMutation,
+  useDuplicateRequisitionMutation,
   useGetAllRequisitionLinesQuery,
   useGetRequisitionLineCellChangesQuery,
   useGetRequisitionByIdQuery,
@@ -90,6 +97,24 @@ interface ReleaseTarget {
 
 const resourceLabel = (r: { resource_kind?: string; resource_id: number; resource_name?: string }) =>
   `${(r.resource_kind || 'asset').toUpperCase()} #${r.resource_id}${r.resource_name ? ` — ${r.resource_name}` : ''}`;
+
+/** "Replaces …", "Replaced by …" and why units were closed, under the line's purpose. */
+const LineChangeNotes: React.FC<{ item: IRequisitionItem; items: IRequisitionItem[] }> = ({ item, items }) => {
+  const { replaces, replacedBy } = replacementNotes(item, items);
+  const closed = item.quantity_closed ?? 0;
+  if (!replaces && replacedBy.length === 0 && !closed) return null;
+  return (
+    <div className={detailStyles.itemPurpose}>
+      {replaces && <div>Replaces {replaces}</div>}
+      {replacedBy.length > 0 && <div>Replaced by {replacedBy.join(', ')}</div>}
+      {closed > 0 && (
+        <div>
+          {closed} closed as not coming{item.close_reason ? `: ${closeReasonLabel(item.close_reason)}` : ''}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AllocatedResourceCell: React.FC<{
   requisitionItemId: number;
@@ -223,14 +248,18 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [evidenceType, setEvidenceType] = useState<RequisitionDocumentType | null>(null);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [isCloseRemainingOpen, setIsCloseRemainingOpen] = useState(false);
+  // Lines to close (all open lines when 'all'); null while the dialog is closed.
+  const [closingLines, setClosingLines] = useState<number[] | 'all' | null>(null);
+  const [replacingItem, setReplacingItem] = useState<IRequisitionItem | null>(null);
   const [isLoanReturnOpen, setIsLoanReturnOpen] = useState(false);
   const [isAmendOpen, setIsAmendOpen] = useState(false);
   const [isApprovalOpen, setIsApprovalOpen] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [releasing, setReleasing] = useState<ReleaseTarget | null>(null);
-  const [closeRemaining, { isLoading: closingRemaining }] = useCloseRemainingQuantityMutation();
   const [requestApproval, { isLoading: requestingApproval }] = useRequestRequisitionApprovalMutation();
+  const [duplicate] = useDuplicateRequisitionMutation();
+  const canRequest = usePermission('procurement.request');
+  const navigate = useNavigate();
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
@@ -351,13 +380,15 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
-  const handleCloseRemaining = async (reason: string) => {
+  const handleDuplicate = async () => {
     try {
-      await closeRemaining({ requisitionId, ifMatch: getRequisitionEtag(order), reason }).unwrap();
-      notify.success('Remaining quantity closed');
-      setIsCloseRemainingOpen(false);
+      const copy = await duplicate(order.id).unwrap();
+      notify.success(`${copy.requisition_number || 'New draft'} created from ${order.requisition_number}`, {
+        description: 'Check the quantities, prices and dates, then send it like any request.',
+      });
+      navigate(`/requisitions?open=${copy.id}`);
     } catch (err) {
-      notify.error('Unable to close the remaining quantity', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
+      notify.error('Unable to duplicate the request', { description: getApiErrorMessage(err, 'Please try again.') });
     }
   };
 
@@ -450,6 +481,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             )}
           </div>
           {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}
+          <LineChangeNotes item={record} items={items} />
         </div>
       ),
     },
@@ -533,7 +565,18 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       key: 'actions',
       width: 90,
       align: 'center' as const,
-      render: (_: unknown, record: IRequisitionItem) => (
+      render: (_: unknown, record: IRequisitionItem) => !isDraft ? (
+        (record.quantity_outstanding ?? 0) > 0 && order.can_replace_lines ? (
+          <Space size={4}>
+            <Tooltip title="Replace: another item will be supplied instead (out of stock, no vendor, discontinued)">
+              <Button size="small" icon={<SwapOutlined />} aria-label={`Replace ${record.description}`} onClick={() => setReplacingItem(record)} />
+            </Tooltip>
+            <Tooltip title="Close: the outstanding units will not come">
+              <Button size="small" danger icon={<StopOutlined />} aria-label={`Close ${record.description}`} onClick={() => setClosingLines([record.id])} />
+            </Tooltip>
+          </Space>
+        ) : null
+      ) : (
         <Space size={4}>
           <Tooltip title={canEditDraft ? 'Edit line item' : isDraft ? lockedDraftHint : 'Only draft lines can be edited'}>
             <Button
@@ -670,9 +713,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             shareCount: order.collaborator_count,
             onExportExcel: () => void handleExportExcel(),
             exporting,
-            onCloseRemaining: order.can_close_remaining ? () => setIsCloseRemainingOpen(true) : undefined,
+            onCloseRemaining: order.can_close_remaining ? () => setClosingLines('all') : undefined,
             onRecordReturn: order.can_record_return ? () => setIsLoanReturnOpen(true) : undefined,
             onAmend: order.can_amend_order ? () => setIsAmendOpen(true) : undefined,
+            onDuplicate: canRequest ? () => void handleDuplicate() : undefined,
             onRequestApproval: order.approval?.can_request ? () => setIsApprovalOpen(true) : undefined,
             onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
@@ -808,7 +852,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                   ) : (
                   <Table
                     rowKey="id"
-                    columns={canEditDraft ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
+                    columns={canEditDraft || (!isDraft && order.can_replace_lines) ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
                     dataSource={items}
                     loading={itemsLoading}
                     locale={{ emptyText: <div className={detailStyles.empty}><strong>No line items yet</strong><p>Add the first item to start recording quantities, prices and assets.</p></div> }}
@@ -970,15 +1014,17 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         onConfirm={handleCancelOrder}
       />
 
-      <ReasonModal
-        open={isCloseRemainingOpen}
-        title="Close the remaining quantity"
-        description={`${receiving?.outstanding_quantity ?? 0} unit(s) still expected will be recorded as never coming (short delivery accepted or back-order cancelled). The order and what arrived stay on record; voiding a receipt later reopens its units.`}
-        confirmLabel="Close remaining"
-        loading={closingRemaining}
-        onCancel={() => setIsCloseRemainingOpen(false)}
-        onConfirm={handleCloseRemaining}
-      />
+      {closingLines !== null && (
+        <CloseLinesModal
+          open
+          requisition={order}
+          items={items}
+          initialItemIds={closingLines === 'all' ? undefined : closingLines}
+          onClose={() => setClosingLines(null)}
+        />
+      )}
+
+      {replacingItem && <ReplaceLineModal open requisition={order} item={replacingItem} onClose={() => setReplacingItem(null)} />}
 
       <ReasonModal
         open={isRejectOpen}

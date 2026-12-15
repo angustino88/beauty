@@ -20,6 +20,7 @@ import type {
   IRequisitionListResponse,
   IRequisitionPriority,
   IRequisitionTransaction,
+  LineCloseReason,
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
@@ -273,6 +274,7 @@ export function mapRequisition(raw: unknown): IRequisition {
     returned_at: typeof p.returned_at === 'string' ? p.returned_at : null,
     approval: mapRequisitionApproval(p.approval),
     can_close_remaining: p.can_close_remaining === true,
+    can_replace_lines: p.can_replace_lines === true,
     can_record_return: p.can_record_return === true,
     can_amend_order: p.can_amend_order === true,
   };
@@ -363,6 +365,9 @@ export function mapRequisitionItem(raw: unknown): IRequisitionItem {
     quantity_closed: typeof it.quantity_closed === 'number' ? it.quantity_closed : undefined,
     quantity_outstanding: typeof it.quantity_outstanding === 'number' ? it.quantity_outstanding : undefined,
     allocated_count: typeof it.allocated_count === 'number' ? it.allocated_count : undefined,
+    close_reason: typeof it.close_reason === 'string' ? (it.close_reason as LineCloseReason | '') : '',
+    replaces_id: typeof it.replaces_id === 'number' ? it.replaces_id : null,
+    replaced_by: Array.isArray(it.replaced_by) ? it.replaced_by.filter((id): id is number => typeof id === 'number') : [],
     created_at: typeof it.created_at === 'string' ? it.created_at : '',
   };
 }

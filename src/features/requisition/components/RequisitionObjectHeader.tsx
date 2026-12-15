@@ -6,6 +6,7 @@ import {
   CalculatorOutlined,
   CheckOutlined,
   CloseCircleOutlined,
+  CopyOutlined,
   DiffOutlined,
   ExportOutlined,
   DownOutlined,
@@ -52,6 +53,8 @@ export interface RequisitionHeaderActions {
   onRecordReturn?: () => void;
   /** Change the committed order (quantities, extra lines). */
   onAmend?: () => void;
+  /** Start a new draft from this requisition (repeat order). */
+  onDuplicate?: () => void;
   onRequestApproval?: () => void;
   onApprove?: () => void;
   onReject?: () => void;
@@ -159,6 +162,7 @@ export const RequisitionObjectHeader: React.FC<{
     actions.onAmend && { key: 'amend', icon: <DiffOutlined />, label: 'Amend order (change order)', onClick: actions.onAmend },
     actions.onCloseRemaining && { key: 'close', icon: <CloseCircleOutlined />, label: 'Close remaining quantity', onClick: actions.onCloseRemaining },
     actions.onRequestApproval && !approval?.is_required && { key: 'approval', icon: <AuditOutlined />, label: approval?.status === 'pending' ? 'Change approvers' : 'Request approval', onClick: actions.onRequestApproval },
+    actions.onDuplicate && { key: 'duplicate', icon: <CopyOutlined />, label: 'Duplicate as new draft', onClick: actions.onDuplicate },
     actions.onReturnToDraft && { key: 'return', icon: <RollbackOutlined />, label: 'Returned by company', onClick: actions.onReturnToDraft },
     actions.onCancel && { type: 'divider' as const },
     actions.onCancel && { key: 'cancel', icon: <StopOutlined />, label: 'Cancel request', danger: true, onClick: actions.onCancel },

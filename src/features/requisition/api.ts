@@ -101,6 +101,20 @@ export const requisitionApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** A new draft from an existing requisition (a repeat order): same header and lines, replaced lines left out. */
+    duplicateRequisition: build.mutation<IRequisition, number>({
+      query: (requisitionId) => ({
+        url: `/api/labs/requisitions/${requisitionId}/actions/duplicate`,
+        method: 'POST',
+        body: {},
+      }),
+      transformResponse: (res: unknown) => mapRequisition((res as { data?: unknown })?.data ?? res),
+      invalidatesTags: [
+        { type: 'Requisition', id: 'LIST' },
+        { type: 'Requisition', id: 'SUMMARY' },
+      ],
+    }),
+
     updateRequisitionDraftHeader: build.mutation<
       IRequisition,
       { requisitionId: number; body: IUpdateRequisitionDraftHeaderPayload; ifMatch?: string }
@@ -414,6 +428,7 @@ export const {
   useLazyGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useCreateRequisitionMutation,
+  useDuplicateRequisitionMutation,
   useUpdateRequisitionDraftHeaderMutation,
   useGetRequisitionItemsQuery,
   useGetEveryRequisitionItemQuery,

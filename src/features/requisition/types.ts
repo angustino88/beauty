@@ -31,8 +31,23 @@ export interface IRequisitionItem {
   quantity_outstanding?: number;
   /** Lab resources registered against this line. */
   allocated_count?: number;
+  /** Why the closed units will not come; empty while nothing is closed. */
+  close_reason?: LineCloseReason | '';
+  /** The line of this requisition that this line replaces. */
+  replaces_id?: number | null;
+  /** Lines added to replace this one. */
+  replaced_by?: number[];
   created_at: string;
 }
+
+export type LineCloseReason =
+  | 'out_of_stock'
+  | 'no_vendor'
+  | 'discontinued'
+  | 'short_delivery'
+  | 'supplier_cancelled'
+  | 'not_needed'
+  | 'other';
 
 export interface IRequisitionTransaction {
   id: number;
@@ -104,6 +119,8 @@ export interface IRequisition {
   returned_at?: string | null;
   approval?: IRequisitionApproval;
   can_close_remaining?: boolean;
+  /** A line still expecting units can be replaced (out of stock, no vendor, discontinued). */
+  can_replace_lines?: boolean;
   can_record_return?: boolean;
   can_amend_order?: boolean;
 }
@@ -332,6 +349,7 @@ export type RequisitionDocumentType =
   | 'loan_agreement'
   | 'correction'
   | 'order_amendment'
+  | 'supplier_notice'
   | 'return_record'
   | 'other';
 
@@ -488,6 +506,8 @@ export interface IRevisePricesPayload {
   currency: string;
   total_amount?: string;
   lines: { item_id: number; unit_price: string }[];
+  /** The invoice, quotation or confirmation behind the new prices (required). */
+  document_ids: number[];
 }
 
 export interface IRequisitionListPagination {
