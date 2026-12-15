@@ -14,7 +14,7 @@ Users select a locker, search by slot, name or code, and open a slot drawer. Dis
 | Disabled | Disabled | Operator enables an idle key |
 | Open loan at or past due time | Overdue | Operator verifies return |
 | Open loan before deadline | Checked out | Reserve after expected return |
-| Active uncollected booking | Reserved | Operator checks the holder and records collection |
+| Active booking | Reserved | Verify the holder before collection. After an early return, keep the interval reserved |
 | Otherwise | Available | Reserve or record an operator walk-in |
 
 An early return leaves the original time range protected against overlap. Expiring a booking never closes a physical loan. Show labels alongside colors. Keep slot numbers visible and make the drawer reachable from the keyboard.

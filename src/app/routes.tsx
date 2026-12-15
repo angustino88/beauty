@@ -22,6 +22,7 @@ const Dashboard = lazy(() => import("@/features/dashboard/pages/Dashboard"));
 const InteractiveDashboard = lazy(
   () => import("@/features/interactive-dashboard/pages/InteractiveDashboard"),
 );
+const Keys = lazy(() => import("@/features/keys/Keys"));
 const BookingCalendar = lazy(
   () => import("@/features/booking/pages/BookingCalendar"),
 );
@@ -131,6 +132,7 @@ export default function AppRoutes() {
 
         {/* Booking */}
         <Route path="/booking-calendar" element={<BookingCalendar />} />
+        <Route path="/keys" element={<Keys />} />
         <Route path="/my-bookings" element={<MyBookings />} />
 
         {/* Spaces: Room, Station, Bench, Mapping (coordinator + admin only) */}
