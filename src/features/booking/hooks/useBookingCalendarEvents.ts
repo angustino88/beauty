@@ -99,6 +99,7 @@ export function useBookingCalendarEvents() {
               {
                 id: booking.id.toString(),
                 creator: booking.creator?.display_name || booking.creator?.username || 'Unknown',
+                creatorUsername: booking.creator?.username || undefined,
                 title: `${projectName}${reason ? ` - ${reason}` : ''}`,
                 start: startStr,
                 end:

@@ -1,4 +1,4 @@
-import { PersonIcon } from '@/components/display/PersonIcon';
+import { UserChip } from '@/shared/components/UserChip';
 /**
  * Shared column renderers and helpers for equipment tables.
  * Eliminates duplication of audit, image, status, info, and action columns.
@@ -181,21 +181,7 @@ export function renderOwnerCell(owner: IPrimaryOwner | null | undefined) {
   if (!owner) return '—';
   const label = owner.username || owner.display_name;
   if (!label) return '—';
-  return (
-    <Tooltip title={owner.display_name || owner.username}>
-    <Tag
-      style={{
-        color: 'var(--lm-text-secondary)',
-        background: 'var(--lm-surface-muted)',
-        border: 'none',
-        borderRadius: 14,
-        fontWeight: 500,
-      }}
-    >
-      <PersonIcon />{label}
-    </Tag>
-    </Tooltip>
-  );
+  return <UserChip username={owner.username} displayName={owner.display_name} label={label} />;
 }
 
 /** Renders license tags (sku column) */
