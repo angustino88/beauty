@@ -1,0 +1,89 @@
+name: Scanner capture
+on:
+  push:
+    branches: ['codex/scanner-capture-78-14ec896']
+    paths: ['.github/workflows/scanner-capture-78.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - name: Render sample scanner screens in Chrome
+        run: |
+          cat > src/features/resource-audit/api.ts <<'HOOKS'
+          export const API_PAGE_SIZE_MAX=100, AUDIT_CATALOG_PAGE_SIZE_MAX=100
+          export const useLazyGetAuditCatalogPageQuery=()=>[()=>{},{}]
+          export const useLookupAuditResourcesQuery=()=>({})
+          export const useLazyLookupAuditResourcesQuery=()=>[()=>{},{}]
+          export const useGetResourceAuditsByUidQuery=()=>({})
+          export const useRecordResourceAuditByUidMutation=()=>[()=>{},{}]
+          export const useGetAllResourceAuditsQuery=()=>({})
+          export const useUpdateResourceAuditMutation=()=>[()=>{},{}]
+          export const useDeleteResourceAuditMutation=()=>[()=>{},{}]
+          export const usePreviewAuditScopeQuery=()=>({})
+          export const useLazyPreviewAuditScopeQuery=()=>[()=>{},{}]
+          export const useListAuditSessionsQuery=()=>({})
+          export const useCreateAuditSessionMutation=()=>[()=>{},{}]
+          export const useGetAuditSessionQuery=()=>({})
+          export const useUpdateAuditSessionMutation=()=>[()=>{},{}]
+          export const useGetAuditSessionSummaryQuery=()=>({})
+          export const useListAuditSessionItemsQuery=()=>({})
+          export const useLazyListAuditSessionItemsQuery=()=>[()=>{},{}]
+          export const useRecordAuditSessionScanMutation=()=>[()=>{},{}]
+          export const useCompleteAuditSessionMutation=()=>[()=>{},{}]
+          export const useCancelAuditSessionMutation=()=>[()=>{},{}]
+          export const useGetAuditUserAvatarQuery=()=>({})
+          HOOKS
+          cat > src/features/resource-audit/hooks/useAuditSync.ts <<'SYNC'
+          const catalog=['Precision balance','Digital microscope','Centrifuge','Magnetic stirrer','Temperature probe','Orbital shaker','Water bath','Vacuum pump'].map((name,i)=>({
+           id:i+1,uid:'asset-'+(i+1),name,sku:'LAB-00'+(11+i),resourceType:'equipment',serialNumber:'SN-230'+i,status:'Active',condition:'Good',location:'Research Lab · Bench '+(i%3+1),expiresAt:null,updatedAt:new Date().toISOString()
+          }))
+          const data={catalog,catalogStats:{total:catalog.length,lastSyncAt:new Date().toISOString()},pendingQueue:[],isStorageReady:true,isOnline:true,isSyncingCatalog:false,isFlushingQueue:false,syncCatalog:async()=>{},flushQueue:async()=>{}}
+          export const useAuditSync=()=>data
+          SYNC
+          cat > src/main.tsx <<'MAIN'
+          import React from 'react'
+          import {createRoot} from 'react-dom/client'
+          import {BrowserRouter} from 'react-router-dom'
+          import {Provider} from 'react-redux'
+          import {store} from './app/store'
+          import './index.css'
+          import Page from './features/resource-audit/pages/ResourceAuditPage'
+          document.documentElement.dataset.theme='light'
+          createRoot(document.getElementById('root')!).render(<Provider store={store}><BrowserRouter><main style={{padding:'clamp(10px,2vw,28px)'}}><Page/></main></BrowserRouter></Provider>)
+          MAIN
+          cat > capture.mjs <<'CAPTURE'
+          import {chromium} from 'playwright-core'
+          const browser=await chromium.launch({channel:'chrome',headless:true})
+          try{
+          const page=await browser.newPage({viewport:{width:1360,height:960}})
+          page.on('pageerror',e=>console.log(e.message.slice(0,240)))
+          page.on('console',m=>{if(m.type()==='error') console.log(m.text().slice(0,240))})
+          await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3000/')?r.continue():r.abort())
+          await page.goto('http://127.0.0.1:3000/')
+          await page.getByText('Ready to scan',{exact:true}).waitFor({timeout:60000})
+          async function capture(name){
+           await page.evaluate(()=>document.fonts.ready)
+           await page.waitForTimeout(500)
+           console.log((await page.locator('body').innerText()).slice(0,500))
+           const img=await page.screenshot({type:'jpeg',quality:86,animations:'disabled',fullPage:true})
+           console.log(name+' bytes '+img.length)
+           for(const part of img.toString('base64').match(/.{1,4000}/g))console.log(name+'DATA'+part)
+          }
+          await capture('desktop')
+          await page.setViewportSize({width:412,height:860})
+          await capture('mobile')
+          } finally {await browser.close()}
+          CAPTURE
+          npm run dev -- --host 127.0.0.1 > vite.log 2>&1 &
+          for i in {1..60}; do curl -sf http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          node capture.mjs || { tail -50 vite.log; exit 1; }
