@@ -145,6 +145,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
             type: st.type as IDashboardStationInfo["type"],
             capacity: st.capacity as IDashboardStationInfo["capacity"],
             rack: (st.rack as IDashboardStationInfo["rack"]) ?? [],
+            storage_items_count: typeof st.storage_items_count === "number" ? st.storage_items_count : 0,
             conditions: (st.conditions as IDashboardConditions | null | undefined) ?? null,
             layout: st.layout as IDashboardStationInfo["layout"],
           },

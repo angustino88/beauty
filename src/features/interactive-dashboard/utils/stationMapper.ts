@@ -76,6 +76,7 @@ export function withStationInfo(
         status: getStationStatus(temperature, powerUsage, humidity),
         capacity: info.capacity,
         rackItems: info.rack ?? [],
+        storageItemsCount: info.storage_items_count ?? station.storageItemsCount ?? 0,
         conditionsAt: live?.observed_at ?? null,
         sensorCount: live?.channel_count ?? 0,
     };
