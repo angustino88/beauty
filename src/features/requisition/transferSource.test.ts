@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { transferSourcePayload, transferSourceValue, unitOptions } from './transferSource.ts';
+import { transferSourcePayload, transferSourceTag, transferSourceValue, unitOptions } from './transferSource.ts';
 
 const units = [{ id: 1, name: 'EDS', groups: [{ id: 7, name: 'EDS1' }] }, { id: 2, name: 'ADAS', groups: [] }];
 
@@ -18,4 +18,11 @@ test('a transfer source round-trips through one combobox value', () => {
 test('department and group options follow the typed text', () => {
   assert.deepEqual(unitOptions(units, 'eds1').map((o) => o.label), ['EDS · EDS1']);
   assert.deepEqual(unitOptions(units, '').map((o) => o.value), ['dept:1', 'group:7', 'dept:2']);
+});
+
+test('the source tag says when a transfer comes from outside Lab Mango or from a user', () => {
+  assert.equal(transferSourceTag({ source_name: 'Partner lab' }), 'External');
+  assert.equal(transferSourceTag({ source_user: { id: 3, name: 'Nam' } }), 'Lab Mango user');
+  assert.equal(transferSourceTag({ source_department: { id: 1, name: 'EDS' } }), null);
+  assert.equal(transferSourceTag({}), null);
 });

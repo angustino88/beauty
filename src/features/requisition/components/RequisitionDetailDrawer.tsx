@@ -87,6 +87,7 @@ import { initials, userColor } from '../sheet';
 import { downloadRequisitionWorkbook } from '../workbook';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { transferSourceTag } from '../transferSource';
 import type { StatusTone } from '@/shared/status/statusTone';
 
 interface ReleaseTarget {
@@ -780,7 +781,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
               </div>
               <div>
                 <dt>{order.counterparty_label ?? 'Vendor'}</dt>
-                <dd className={order.supplier ? undefined : detailStyles.unset}>{order.supplier || (isCompanyChannel ? 'Chosen by company' : 'Not recorded')}</dd>
+                <dd className={order.supplier ? undefined : detailStyles.unset}>
+                  {order.supplier || (isCompanyChannel ? 'Chosen by company' : 'Not recorded')}
+                  {order.supplier && transferSourceTag(order) ? (
+                    <Tag bordered={false} color={order.source_name ? 'gold' : undefined} style={{ marginInlineStart: 8 }}>{transferSourceTag(order)}</Tag>
+                  ) : null}
+                </dd>
               </div>
             </dl>
             <dl className={detailStyles.detailGroup}>

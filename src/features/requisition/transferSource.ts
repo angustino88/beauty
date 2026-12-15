@@ -42,3 +42,11 @@ export function unitOptions(units: ISourceUnit[], term: string): { value: string
       .map((group) => ({ value: `group:${group.id}`, label: `${unit.name} · ${group.name}` })),
   ]);
 }
+
+/** A short tag for where a transfer's source sits: outside Lab Mango, a Lab Mango user, or none for units. */
+export function transferSourceTag(requisition: Pick<IRequisition, 'source_department' | 'source_user' | 'source_name'>): string | null {
+  if (requisition.source_department) return null;
+  if (requisition.source_user) return 'Lab Mango user';
+  if (requisition.source_name) return 'External';
+  return null;
+}

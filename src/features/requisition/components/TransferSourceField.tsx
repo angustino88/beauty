@@ -1,9 +1,40 @@
 import React, { useState } from 'react';
-import { Form, Select } from 'antd';
+import { Form, Select, Tag } from 'antd';
+import { ApartmentOutlined, GlobalOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetRequisitionSourcePeopleQuery, useGetRequisitionSourceUnitsQuery } from '../api';
 import type { IRequisition } from '../types';
 import { transferSourceValue, unitOptions } from '../transferSource';
+import styles from './TransferSourceField.module.css';
+
+type SourceKind = 'dept' | 'group' | 'user' | 'name';
+
+interface SourceOption {
+  value: string;
+  /** Plain text, used by the closed field and by screen readers. */
+  label: string;
+  kind: SourceKind;
+  /** The muted second line in the list. */
+  hint: string;
+  /** The typed-name row reads as an action ("Use … as an external source"). */
+  isNew?: boolean;
+}
+
+const KIND_ICON: Record<SourceKind, React.ReactNode> = {
+  dept: <ApartmentOutlined />,
+  group: <TeamOutlined />,
+  user: <UserOutlined />,
+  name: <GlobalOutlined />,
+};
+
+const KIND_TAG: Record<SourceKind, string> = {
+  dept: 'Department',
+  group: 'Group',
+  user: 'Lab Mango user',
+  name: 'External',
+};
+
+const kindOf = (value: string): SourceKind => value.split(':', 1)[0] as SourceKind;
 
 /**
  * Where an internal transfer comes from, in one field (`source` in the surrounding antd Form): pick a
@@ -15,55 +46,106 @@ export const TransferSourceField: React.FC<{
   current?: Pick<IRequisition, 'source_department' | 'source_group' | 'source_user' | 'source_name'> | null;
 }> = ({ className, current }) => {
   const [term, setTerm] = useState('');
+  // Labels of options picked in this session, so the closed field still names them after the search moves on.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const search = useDebouncedValue(term, 250);
   const { data: units = [], isLoading: loadingUnits } = useGetRequisitionSourceUnitsQuery();
   const { data: people = [], isFetching: loadingPeople } = useGetRequisitionSourcePeopleQuery(search);
 
   const typed = term.trim();
   const currentValue = current ? transferSourceValue(current) : undefined;
-  const departments = unitOptions(units, term);
-  const persons = people.map((person) => ({ value: `user:${person.id}`, label: person.name }));
+
+  const departments: SourceOption[] = unitOptions(units, term).map((option) => {
+    const kind = kindOf(option.value);
+    return { ...option, kind, hint: kind === 'group' ? 'Group' : 'Department' };
+  });
+  const persons: SourceOption[] = people.map((person) => ({
+    value: `user:${person.id}`,
+    label: person.name,
+    kind: 'user',
+    hint: 'Lab Mango user',
+  }));
+
   const offered = new Set([...departments, ...persons].map((o) => o.value));
-  const kept =
-    currentValue && !offered.has(currentValue) && !currentValue.startsWith('name:')
-      ? [
-          {
-            value: currentValue,
-            label: current?.source_group
-              ? `${current.source_department?.name ?? ''} · ${current.source_group.name}`
-              : (current?.source_department?.name ?? current?.source_user?.name ?? ''),
-          },
-        ]
-      : [];
-  const options = [
-    ...(typed
-      ? [{ label: 'Outside Lab Mango', options: [{ value: `name:${typed}`, label: `“${typed}” (team or person outside Lab Mango)` }] }]
-      : []),
-    ...(currentValue?.startsWith('name:') && currentValue !== `name:${typed}`
-      ? [{ label: 'Current', options: [{ value: currentValue, label: currentValue.slice(5) }] }]
-      : []),
-    ...(departments.length || kept.length ? [{ label: 'Departments and groups', options: [...kept, ...departments] }] : []),
-    ...(persons.length ? [{ label: 'Lab Mango users', options: persons }] : []),
-  ];
+  const keptLabel = current?.source_group
+    ? `${current.source_department?.name ?? ''} · ${current.source_group.name}`
+    : (current?.source_department?.name ?? current?.source_user?.name ?? current?.source_name ?? '');
+  const kept: SourceOption | null =
+    currentValue && !offered.has(currentValue) && (!typed || keptLabel.toLowerCase().includes(typed.toLowerCase()))
+      ? {
+          value: currentValue,
+          kind: kindOf(currentValue),
+          label: keptLabel,
+          hint: `${KIND_TAG[kindOf(currentValue)]} · current source`,
+        }
+      : null;
+  // Offer the typed text as an outside source unless it already names something on the list.
+  const takenLabels = new Set([...departments, ...persons, ...(kept ? [kept] : [])].map((o) => o.label.toLowerCase()));
+  const external: SourceOption | null =
+    typed && !takenLabels.has(typed.toLowerCase())
+      ? { value: `name:${typed}`, label: typed, kind: 'name', hint: 'Team or person outside Lab Mango', isNew: true }
+      : null;
+
+  const groups = [
+    { label: 'Current', options: kept ? [kept] : [] },
+    { label: 'Departments & groups', options: departments },
+    { label: 'Lab Mango users', options: persons },
+    { label: 'External', options: external ? [external] : [] },
+  ].filter((group) => group.options.length > 0);
+
+  const renderOption = (option: SourceOption) => (
+    <div className={styles.option}>
+      <span className={`${styles.icon} ${option.isNew ? styles.iconNew : ''}`} aria-hidden>
+        {option.isNew ? <PlusOutlined /> : KIND_ICON[option.kind]}
+      </span>
+      <span className={styles.text}>
+        <span className={styles.title}>{option.isNew ? <>Use “{option.label}” as an external source</> : option.label}</span>
+        <span className={styles.hint}>{option.hint}</span>
+      </span>
+    </div>
+  );
 
   return (
     <Form.Item
       className={className}
       name="source"
       label="Comes from"
-      extra="Pick a department, group or user, or type a team or person outside Lab Mango. Required before the transfer is approved."
+      extra="A department, group or Lab Mango user, or a team or person outside Lab Mango. Required before approval."
     >
-      <Select
+      <Select<string, SourceOption>
         allowClear
         showSearch
         filterOption={false}
         onSearch={setTerm}
         onBlur={() => setTerm('')}
         loading={loadingUnits || loadingPeople}
-        options={options}
-        placeholder="Search or type a name"
+        options={groups as never}
+        optionRender={(option) => renderOption(option.data as SourceOption)}
+        onSelect={(value, option) => setPicked((prev) => ({ ...prev, [value]: option.label }))}
+        labelRender={({ value, label }) => {
+          const key = String(value);
+          const kind = kindOf(key);
+          const text = kind === 'name' ? key.slice(5) : (picked[key] ?? (label === key ? keptLabel : label));
+          return (
+            <span className={styles.selected}>
+              <span className={styles.selectedIcon} aria-hidden>
+                {KIND_ICON[kind] ?? null}
+              </span>
+              <span className={styles.selectedText}>{text}</span>
+              {KIND_TAG[kind] ? (
+                <Tag className={styles.tag} color={kind === 'name' ? 'gold' : undefined} bordered={false}>
+                  {KIND_TAG[kind]}
+                </Tag>
+              ) : null}
+            </span>
+          );
+        }}
+        placeholder="Search departments and people, or type an outside name"
         aria-label="Comes from"
-        notFoundContent={loadingPeople ? 'Searching…' : 'Type a name to use someone outside Lab Mango'}
+        notFoundContent={
+          loadingPeople ? 'Searching…' : <span className={styles.empty}>Type a name to add a team or person outside Lab Mango</span>
+        }
+        popupMatchSelectWidth
       />
     </Form.Item>
   );

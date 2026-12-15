@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Dropdown, Tooltip } from 'antd';
+import { Button, Dropdown, Tag, Tooltip } from 'antd';
+import { transferSourceTag } from '../transferSource';
 import type { MenuProps } from 'antd';
 import {
   AuditOutlined,
@@ -204,6 +205,9 @@ export const RequisitionObjectHeader: React.FC<{
             <h2 className={styles.title}>
               {order.supplier || (isCompany ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}
             </h2>
+            {order.supplier && transferSourceTag(order) ? (
+              <Tag bordered={false} color={order.source_name ? 'gold' : undefined}>{transferSourceTag(order)}</Tag>
+            ) : null}
             <StatusBadge tone={requisitionStatusTone(order.status)} label={order.status_label || requisitionStatusLabel(order.status)} />
             {order.is_overdue && (
               <Tooltip title={order.channel?.value === 'loan' && status === 'received' ? 'Kept past the return date' : 'Goods not delivered by the required date'}>
