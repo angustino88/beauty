@@ -25,6 +25,10 @@ export interface IRequisitionItem {
   /** Units accepted on active goods receipts (GRN). */
   quantity_accepted?: number;
   quantity_rejected?: number;
+  /** Units closed as never coming (short delivery accepted, back-order cancelled). */
+  quantity_closed?: number;
+  /** Ordered − accepted − closed. */
+  quantity_outstanding?: number;
   /** Lab resources registered against this line. */
   allocated_count?: number;
   created_at: string;
@@ -92,6 +96,103 @@ export interface IRequisition {
   /** What the signed-in person may do with this draft and its collaborators. */
   access?: IRequisitionAccess;
   collaborator_count?: number;
+  /** Still awaiting goods after the required date, or a loan kept past its return date. */
+  is_overdue?: boolean;
+  /** How many times the committed order was amended (change orders). */
+  amendment_number?: number;
+  /** When loaned equipment went back to the lender. */
+  returned_at?: string | null;
+  approval?: IRequisitionApproval;
+  can_close_remaining?: boolean;
+  can_record_return?: boolean;
+  can_amend_order?: boolean;
+}
+
+export type ApprovalStatus = 'not_requested' | 'pending' | 'approved' | 'rejected' | 'stale';
+
+/** Approval before the requisition is committed; the approver neither owns, edits nor requested it. */
+export interface IRequisitionApproval {
+  status: ApprovalStatus;
+  status_label: string;
+  /** Committing needs an approved current version (lab setting). */
+  is_required: boolean;
+  can_request: boolean;
+  can_decide: boolean;
+  requested_by: IUserRef | null;
+  requested_at: string | null;
+  note: string;
+  decided_by: IUserRef | null;
+  decided_at: string | null;
+  reason: string;
+}
+
+/** Counts and totals over every requisition in scope (not one page). */
+export interface IRequisitionRegisterSummary {
+  total_count: number;
+  status_counts: Record<string, number>;
+  overdue_count: number;
+  awaiting_delivery_count: number;
+  supplier_count: number;
+  line_count: number;
+  estimated_totals: { amount: string; currency: string }[];
+}
+
+/** A line still expecting units, across sent and ordered requisitions. */
+export interface IOutstandingLine {
+  id: number;
+  requisition: IUserRef;
+  /** The requisition's ETag, sent as If-Match when receiving. */
+  requisition_etag: string;
+  status: string;
+  status_label: string;
+  channel: string;
+  channel_label: string;
+  supplier: string;
+  needed_by_date: string | null;
+  description: string;
+  unit: string;
+  quantity: number;
+  quantity_accepted: number;
+  quantity_closed: number;
+  quantity_outstanding: number;
+  days_late: number | null;
+}
+
+export interface IOutstandingLineQuery {
+  page: number;
+  page_size: number;
+  q?: string;
+  overdue?: boolean;
+  requisition_id?: number;
+}
+
+export interface IOutstandingLineResponse {
+  data: IOutstandingLine[];
+  count: number;
+}
+
+export interface IDeliveryPart {
+  requisition_id: number;
+  if_match: string;
+  lines: IRecordGoodsReceiptPayload['lines'];
+  document_ids: number[];
+}
+
+/** One physical delivery covering several requisitions; one goods receipt each, all or nothing. */
+export interface IRecordDeliveryPayload {
+  received_at: string;
+  received_by_name?: string;
+  carrier?: string;
+  delivery_note_number?: string;
+  notes?: string;
+  parts: IDeliveryPart[];
+}
+
+export interface IAmendOrderPayload {
+  reason: string;
+  lines: { item_id: number; quantity: number }[];
+  new_lines: { description: string; quantity: number; unit_price: string; purpose: string; unit?: string }[];
+  document_ids: number[];
 }
 
 export type RequisitionAccessRole = 'owner' | 'editor' | 'viewer' | 'finance' | 'none';
@@ -182,6 +283,8 @@ export interface IRequisitionReceivingSummary {
   active_receipt_count: number;
   voided_receipt_count: number;
   active_document_count: number;
+  /** Units closed as never coming. */
+  closed_quantity: number;
   pricing_status: PricingStatus;
   pricing_status_label: string;
 }
@@ -205,6 +308,8 @@ export type RequisitionDocumentType =
   | 'transfer_record'
   | 'loan_agreement'
   | 'correction'
+  | 'order_amendment'
+  | 'return_record'
   | 'other';
 
 export interface IUserRef {
@@ -376,10 +481,12 @@ export interface IRequisitionQueryParams {
   page_size?: number;
   /** Only requisitions the signed-in person was invited to. */
   shared_with_me?: boolean;
-  search?: string;
-  supplier?: string;
-  currency?: string;
+  /** Number, supplier, company references, notes or a line description (server-side). */
+  q?: string;
   status?: string;
+  /** Only late requisitions. */
+  overdue?: boolean;
+  ordering?: '-request_date' | 'request_date' | 'needed_by_date' | '-needed_by_date' | '-updated';
 }
 
 export type SourcingChannel = 'company_procurement' | 'direct_purchase' | 'donation' | 'internal_transfer' | 'loan';

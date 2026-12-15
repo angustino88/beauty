@@ -17,6 +17,11 @@ import type {
   SourcingChannel,
   IGoodsReceiptRegisterResponse,
   IGoodsReceiptRegisterRow,
+  IOutstandingLine,
+  IOutstandingLineResponse,
+  IRequisitionApproval,
+  ApprovalStatus,
+  IRequisitionRegisterSummary,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -52,6 +57,7 @@ export function mapReceivingSummary(raw: unknown): IRequisitionReceivingSummary 
     active_receipt_count: num(r.active_receipt_count),
     voided_receipt_count: num(r.voided_receipt_count),
     active_document_count: num(r.active_document_count),
+    closed_quantity: num(r.closed_quantity),
     pricing_status: pricing.value as PricingStatus,
     pricing_status_label: pricing.label,
   };
@@ -192,6 +198,84 @@ export function formatBytes(size: number): string {
 }
 
 /** Documents that prove a delivery; a goods receipt needs at least one. Mirrors the backend rule. */
+export function mapRequisitionApproval(raw: unknown): IRequisitionApproval | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Raw;
+  const status = mapChoice(r.status) ?? { value: 'not_requested', label: 'Not requested' };
+  return {
+    status: status.value as ApprovalStatus,
+    status_label: status.label,
+    is_required: r.is_required === true,
+    can_request: r.can_request === true,
+    can_decide: r.can_decide === true,
+    requested_by: mapUserRef(r.requested_by),
+    requested_at: nullableStr(r.requested_at),
+    note: str(r.note),
+    decided_by: mapUserRef(r.decided_by),
+    decided_at: nullableStr(r.decided_at),
+    reason: str(r.reason),
+  };
+}
+
+export function mapRequisitionRegisterSummary(raw: unknown): IRequisitionRegisterSummary {
+  const r = asRecord(asRecord(raw).data ?? raw);
+  const counts: Record<string, number> = {};
+  if (Array.isArray(r.status_counts)) {
+    for (const row of r.status_counts) {
+      const status = mapChoice(asRecord(row).status);
+      if (status) counts[status.value] = num(asRecord(row).count);
+    }
+  }
+  return {
+    total_count: num(r.total_count),
+    status_counts: counts,
+    overdue_count: num(r.overdue_count),
+    awaiting_delivery_count: num(r.awaiting_delivery_count),
+    supplier_count: num(r.supplier_count),
+    line_count: num(r.line_count),
+    estimated_totals: Array.isArray(r.estimated_totals)
+      ? r.estimated_totals.map((row) => ({ amount: str(asRecord(row).amount, '0.00'), currency: str(asRecord(row).currency) }))
+      : [],
+  };
+}
+
+export function mapOutstandingLine(raw: unknown): IOutstandingLine {
+  const r = asRecord(raw);
+  const requisition = asRecord(r.requisition);
+  const status = mapChoice(r.status) ?? { value: '', label: '' };
+  const channel = mapChoice(r.channel) ?? { value: '', label: '' };
+  return {
+    id: num(r.id),
+    requisition: { id: num(requisition.id), name: str(requisition.name) },
+    requisition_etag: str(r.requisition_etag),
+    status: status.value,
+    status_label: status.label,
+    channel: channel.value,
+    channel_label: channel.label,
+    supplier: str(r.supplier),
+    needed_by_date: nullableStr(r.needed_by_date),
+    description: str(r.description),
+    unit: str(r.unit),
+    quantity: num(r.quantity),
+    quantity_accepted: num(r.quantity_accepted),
+    quantity_closed: num(r.quantity_closed),
+    quantity_outstanding: num(r.quantity_outstanding),
+    days_late: typeof r.days_late === 'number' ? r.days_late : null,
+  };
+}
+
+/** `{data: [...], meta: {pagination: {count}}}` from GET /api/labs/requisition-lines/outstanding. */
+export function mapOutstandingLineResponse(raw: unknown): IOutstandingLineResponse {
+  const envelope = asRecord(raw);
+  const pagination = asRecord(asRecord(envelope.meta).pagination);
+  const rows = Array.isArray(envelope.data) ? envelope.data.map(mapOutstandingLine) : [];
+  return { data: rows, count: num(pagination.count, rows.length) };
+}
+
+/** The lowest quantity a line can be amended to: what already arrived, was closed, or has a registered resource. */
+export const amendFloor = (item: { quantity_accepted?: number; quantity_closed?: number; allocated_count?: number }): number =>
+  Math.max((item.quantity_accepted ?? 0) + (item.quantity_closed ?? 0), item.allocated_count ?? 0, 1);
+
 export const RECEIPT_EVIDENCE_TYPES: ReadonlySet<RequisitionDocumentType> = new Set([
   'delivery_note',
   'goods_receipt',
@@ -219,6 +303,8 @@ export const DOCUMENT_TYPE_OPTIONS: { value: RequisitionDocumentType; label: str
   { value: 'transfer_record', label: 'Internal transfer record' },
   { value: 'loan_agreement', label: 'Loan / rental agreement' },
   { value: 'correction', label: 'Correction / cancellation record' },
+  { value: 'order_amendment', label: 'Order amendment / change order' },
+  { value: 'return_record', label: 'Return / handback record' },
   { value: 'other', label: 'Other' },
 ];
 
@@ -278,7 +364,7 @@ export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
     value: 'loan', label: 'Loan / rental', short: 'Loan / rental',
     hint: 'Needs a loan agreement and a return date.',
     counterparty: 'Lender', needs: 'Loan agreement or contract',
-    steps: ['Draft', 'Loan agreed', 'Received'],
+    steps: ['Draft', 'Loan agreed', 'Received', 'Returned to lender'],
   },
 ];
 

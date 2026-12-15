@@ -197,7 +197,7 @@ export function toTone(value: string | undefined | null): StatusTone {
 
 /** Requisitions: draft → submitted (sent to company) → ordered (by company) → received; cancelled ends it. */
 const REQUISITION_TONES: Record<string, StatusTone> = {
-  draft: 'neutral', submitted: 'warning', ordered: 'info', received: 'success', completed: 'success', approved: 'success', cancelled: 'danger',
+  draft: 'neutral', submitted: 'warning', ordered: 'info', received: 'success', completed: 'success', approved: 'success', cancelled: 'danger', returned: 'reserved',
 };
 
 export const requisitionStatusTone = (status: unknown): StatusTone => REQUISITION_TONES[normalizeStatusKey(status)] ?? 'neutral';

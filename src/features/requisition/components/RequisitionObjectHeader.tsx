@@ -2,8 +2,12 @@ import React from 'react';
 import { Button, Dropdown, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import {
+  AuditOutlined,
   CalculatorOutlined,
   CheckOutlined,
+  CloseCircleOutlined,
+  DiffOutlined,
+  ExportOutlined,
   DownOutlined,
   EditOutlined,
   FileExcelOutlined,
@@ -41,6 +45,16 @@ export interface RequisitionHeaderActions {
   shareCount?: number;
   onExportExcel?: () => void;
   exporting?: boolean;
+  /** Close the units that will never arrive (short delivery accepted). */
+  onCloseRemaining?: () => void;
+  /** Loans: record that the equipment went back to the lender. */
+  onRecordReturn?: () => void;
+  /** Change the committed order (quantities, extra lines). */
+  onAmend?: () => void;
+  onRequestApproval?: () => void;
+  onApprove?: () => void;
+  onReject?: () => void;
+  approving?: boolean;
 }
 
 interface Requirement {
@@ -112,6 +126,26 @@ export const RequisitionObjectHeader: React.FC<{
       });
     }
   }
+  const approval = order.approval;
+  if (isDraft && approval?.is_required) {
+    const approved = approval.status === 'approved';
+    requirements.push({
+      key: 'approval',
+      done: approved,
+      label: approved
+        ? `Approved by ${approval.decided_by?.name ?? 'an approver'}`
+        : approval.status === 'pending'
+          ? 'Awaiting approval'
+          : approval.status === 'stale'
+            ? 'Changed since approval: request it again'
+            : approval.status === 'rejected'
+              ? `Approval rejected: ${approval.reason}`
+              : 'Approval by a lab administrator',
+      action: !approved && actions.onRequestApproval ? (
+        <Button size="small" icon={<AuditOutlined />} onClick={actions.onRequestApproval}>Request approval</Button>
+      ) : undefined,
+    });
+  }
   const blocking = requirements.filter((r) => !r.done).length;
   const ready = isDraft && blocking === 0;
 
@@ -119,6 +153,9 @@ export const RequisitionObjectHeader: React.FC<{
     actions.onEdit && { key: 'edit', icon: <EditOutlined />, label: 'Edit details', onClick: actions.onEdit },
     actions.onReferences && { key: 'refs', icon: <TagsOutlined />, label: isCompany ? 'Company references' : 'References', onClick: actions.onReferences },
     actions.onRevisePrices && { key: 'prices', icon: <CalculatorOutlined />, label: 'Revise prices', onClick: actions.onRevisePrices },
+    actions.onAmend && { key: 'amend', icon: <DiffOutlined />, label: 'Amend order (change order)', onClick: actions.onAmend },
+    actions.onCloseRemaining && { key: 'close', icon: <CloseCircleOutlined />, label: 'Close remaining quantity', onClick: actions.onCloseRemaining },
+    actions.onRequestApproval && !approval?.is_required && { key: 'approval', icon: <AuditOutlined />, label: 'Request approval', onClick: actions.onRequestApproval },
     actions.onReturnToDraft && { key: 'return', icon: <RollbackOutlined />, label: 'Returned by company', onClick: actions.onReturnToDraft },
     actions.onCancel && { type: 'divider' as const },
     actions.onCancel && { key: 'cancel', icon: <StopOutlined />, label: 'Cancel request', danger: true, onClick: actions.onCancel },
@@ -135,7 +172,10 @@ export const RequisitionObjectHeader: React.FC<{
     {
       label: FIELD.receivedQuantity,
       value: receiving ? `${receiving.accepted_quantity} of ${receiving.ordered_quantity}` : '—',
-      note: receiving?.rejected_quantity ? `${receiving.rejected_quantity} rejected` : undefined,
+      note: [
+        receiving?.rejected_quantity ? `${receiving.rejected_quantity} rejected` : '',
+        receiving?.closed_quantity ? `${receiving.closed_quantity} closed as not coming` : '',
+      ].filter(Boolean).join(' · ') || undefined,
       progress: receiving && receiving.ordered_quantity ? receiving.accepted_quantity / receiving.ordered_quantity : undefined,
     },
     {
@@ -158,6 +198,18 @@ export const RequisitionObjectHeader: React.FC<{
               {order.supplier || (isCompany ? 'Vendor chosen by company' : `${order.counterparty_label ?? 'Counterparty'} not recorded`)}
             </h2>
             <StatusBadge tone={requisitionStatusTone(order.status)} label={order.status_label || requisitionStatusLabel(order.status)} />
+            {order.is_overdue && (
+              <Tooltip title={order.channel?.value === 'loan' && status === 'received' ? 'Kept past the return date' : 'Goods not delivered by the required date'}>
+                <span><StatusBadge tone="danger" label="Overdue" /></span>
+              </Tooltip>
+            )}
+            {Boolean(order.amendment_number) && <StatusBadge tone="info" label={`Amendment ${order.amendment_number}`} />}
+            {isDraft && approval && approval.status !== 'not_requested' && (
+              <StatusBadge
+                tone={approval.status === 'approved' ? 'success' : approval.status === 'pending' ? 'warning' : 'danger'}
+                label={approval.status_label}
+              />
+            )}
           </div>
           <dl className={styles.attrs}>
             <div>
@@ -199,6 +251,21 @@ export const RequisitionObjectHeader: React.FC<{
               </Button>
             </Dropdown>
           )}
+          {actions.onApprove && (
+            <Button type="primary" icon={<CheckOutlined />} loading={actions.approving} onClick={actions.onApprove}>
+              Approve
+            </Button>
+          )}
+          {actions.onReject && (
+            <Button danger onClick={actions.onReject}>
+              Reject
+            </Button>
+          )}
+          {actions.onRecordReturn && (
+            <Button type="primary" icon={<ExportOutlined />} onClick={actions.onRecordReturn}>
+              Record return
+            </Button>
+          )}
           {actions.onReceive && !(commit && actions.onCommit && status === 'draft') && (
             <Button type="primary" icon={<InboxOutlined />} onClick={actions.onReceive}>
               Receive goods
@@ -216,7 +283,8 @@ export const RequisitionObjectHeader: React.FC<{
 
       <ol className={`${styles.stepper} ${cancelled ? styles.stepperCancelled : ''}`} aria-label="Progress">
         {stages.map((stage, index) => {
-          const state = cancelled ? 'upcoming' : index < currentIndex || status === 'received' ? 'done' : index === currentIndex ? 'current' : 'upcoming';
+          const finished = status === 'received' || status === 'returned';
+          const state = cancelled ? 'upcoming' : index < currentIndex || (finished && index <= currentIndex) ? 'done' : index === currentIndex ? 'current' : 'upcoming';
           return (
             <li key={stage.value} className={styles[`step_${state}`]} aria-current={state === 'current' ? 'step' : undefined}>
               <span className={styles.dot}>{state === 'done' ? <CheckOutlined /> : index + 1}</span>

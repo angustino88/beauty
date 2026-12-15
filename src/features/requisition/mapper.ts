@@ -23,7 +23,7 @@ import type {
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
-import { mapChoice, mapReceivingSummary } from './receivingMapper.ts';
+import { mapChoice, mapReceivingSummary, mapRequisitionApproval } from './receivingMapper.ts';
 
 function extractStatus(status: unknown): { code: string; label: string } {
   if (typeof status === 'string') {
@@ -264,6 +264,13 @@ export function mapRequisition(raw: unknown): IRequisition {
     owner: p.owner === undefined ? undefined : mapUserRef(p.owner),
     access: mapRequisitionAccess(p.access),
     collaborator_count: typeof p.collaborator_count === 'number' ? p.collaborator_count : undefined,
+    is_overdue: p.is_overdue === true,
+    amendment_number: typeof p.amendment_number === 'number' ? p.amendment_number : undefined,
+    returned_at: typeof p.returned_at === 'string' ? p.returned_at : null,
+    approval: mapRequisitionApproval(p.approval),
+    can_close_remaining: p.can_close_remaining === true,
+    can_record_return: p.can_record_return === true,
+    can_amend_order: p.can_amend_order === true,
   };
 }
 
@@ -349,6 +356,8 @@ export function mapRequisitionItem(raw: unknown): IRequisitionItem {
     etag,
     quantity_accepted: typeof it.quantity_accepted === 'number' ? it.quantity_accepted : undefined,
     quantity_rejected: typeof it.quantity_rejected === 'number' ? it.quantity_rejected : undefined,
+    quantity_closed: typeof it.quantity_closed === 'number' ? it.quantity_closed : undefined,
+    quantity_outstanding: typeof it.quantity_outstanding === 'number' ? it.quantity_outstanding : undefined,
     allocated_count: typeof it.allocated_count === 'number' ? it.allocated_count : undefined,
     created_at: typeof it.created_at === 'string' ? it.created_at : '',
   };

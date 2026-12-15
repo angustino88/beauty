@@ -32,7 +32,18 @@ import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './RequisitionDetail.module.css';
 import type { IRequisition, IRequisitionItem, IRequisitionTransaction } from '../types';
 import { getItemEtag, getRequisitionEtag } from '../mapper';
-import { useChangeRequisitionStatusMutation, useDownloadRequisitionDocumentMutation, useGetRequisitionDocumentsQuery } from '../receivingApi';
+import {
+  useChangeRequisitionStatusMutation,
+  useCloseRemainingQuantityMutation,
+  useDecideRequisitionApprovalMutation,
+  useDownloadRequisitionDocumentMutation,
+  useGetRequisitionDocumentsQuery,
+  useReleaseResourceAllocationMutation,
+  useRequestRequisitionApprovalMutation,
+} from '../receivingApi';
+import { LoanReturnModal } from './LoanReturnModal';
+import { AmendOrderModal } from './AmendOrderModal';
+import { RequestApprovalModal } from './RequestApprovalModal';
 import { CompanyReferencesModal, type CompanyReferencesMode } from './CompanyReferencesModal';
 import { GoodsReceiptsPanel } from './GoodsReceiptsPanel';
 import { RequisitionDocumentsPanel } from './RequisitionDocumentsPanel';
@@ -71,11 +82,21 @@ import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
 
+interface ReleaseTarget {
+  requisitionItemId: number;
+  allocationId: number;
+  label: string;
+}
+
+const resourceLabel = (r: { resource_kind?: string; resource_id: number; resource_name?: string }) =>
+  `${(r.resource_kind || 'asset').toUpperCase()} #${r.resource_id}${r.resource_name ? ` — ${r.resource_name}` : ''}`;
+
 const AllocatedResourceCell: React.FC<{
   requisitionItemId: number;
   currency: string;
   onAllocate: () => void;
-}> = ({ requisitionItemId, currency, onAllocate }) => {
+  onRelease: (target: ReleaseTarget) => void;
+}> = ({ requisitionItemId, currency, onAllocate, onRelease }) => {
   const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
   const resources = data?.data ?? [];
 
@@ -99,7 +120,17 @@ const AllocatedResourceCell: React.FC<{
   return (
     <Space direction="vertical" size={2}>
       {resources.map((r) => (
-        <Tag key={r.id} style={{ cursor: 'pointer', padding: '2px 6px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }} onClick={onAllocate}>
+        <Tag
+          key={r.id}
+          closable
+          closeIcon={<Tooltip title="Remove this link"><span aria-label={`Remove ${resourceLabel(r)}`}>×</span></Tooltip>}
+          onClose={(event) => {
+            event.preventDefault();
+            onRelease({ requisitionItemId, allocationId: r.id, label: resourceLabel(r) });
+          }}
+          style={{ cursor: 'pointer', padding: '2px 6px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}
+          onClick={onAllocate}
+        >
           <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
           {r.resource_name ? ` — ${r.resource_name}` : ''}
           {r.acquisition_price ? ` [${currency} ${r.acquisition_price}]` : ''}
@@ -118,10 +149,11 @@ const AllocatedResourceCell: React.FC<{
   );
 };
 
-const AllocatedResourcesSubTable: React.FC<{ requisitionItemId: number; currency: string }> = ({
-  requisitionItemId,
-  currency,
-}) => {
+const AllocatedResourcesSubTable: React.FC<{
+  requisitionItemId: number;
+  currency: string;
+  onRelease: (target: ReleaseTarget) => void;
+}> = ({ requisitionItemId, currency, onRelease }) => {
   const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
   const resources = data?.data ?? [];
 
@@ -143,7 +175,15 @@ const AllocatedResourcesSubTable: React.FC<{ requisitionItemId: number; currency
       </Typography.Text>
       <Space wrap size={8}>
         {resources.map((r) => (
-          <Tag key={r.id} style={{ padding: '4px 8px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}>
+          <Tag
+            key={r.id}
+            closable
+            onClose={(event) => {
+              event.preventDefault();
+              onRelease({ requisitionItemId, allocationId: r.id, label: resourceLabel(r) });
+            }}
+            style={{ padding: '4px 8px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}
+          >
             <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
             {r.resource_name ? ` — ${r.resource_name}` : ''}
             {r.acquisition_price ? ` [Price: ${currency} ${r.acquisition_price}]` : ''}
@@ -180,6 +220,16 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [evidenceType, setEvidenceType] = useState<RequisitionDocumentType | null>(null);
   const [isReceiveOpen, setIsReceiveOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isCloseRemainingOpen, setIsCloseRemainingOpen] = useState(false);
+  const [isLoanReturnOpen, setIsLoanReturnOpen] = useState(false);
+  const [isAmendOpen, setIsAmendOpen] = useState(false);
+  const [isApprovalOpen, setIsApprovalOpen] = useState(false);
+  const [isRejectOpen, setIsRejectOpen] = useState(false);
+  const [releasing, setReleasing] = useState<ReleaseTarget | null>(null);
+  const [closeRemaining, { isLoading: closingRemaining }] = useCloseRemainingQuantityMutation();
+  const [requestApproval, { isLoading: requestingApproval }] = useRequestRequisitionApprovalMutation();
+  const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
+  const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
@@ -297,6 +347,48 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
+  const handleCloseRemaining = async (reason: string) => {
+    try {
+      await closeRemaining({ requisitionId, ifMatch: getRequisitionEtag(order), reason }).unwrap();
+      notify.success('Remaining quantity closed');
+      setIsCloseRemainingOpen(false);
+    } catch (err) {
+      notify.error('Unable to close the remaining quantity', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
+    }
+  };
+
+  const handleRequestApproval = async (note: string) => {
+    try {
+      await requestApproval({ requisitionId, ifMatch: getRequisitionEtag(order), note }).unwrap();
+      notify.success('Approval requested', { description: 'Approvers were notified.' });
+      setIsApprovalOpen(false);
+    } catch (err) {
+      notify.error('Unable to request approval', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
+    }
+  };
+
+  const handleDecide = async (decision: 'approve' | 'reject', reason = '') => {
+    try {
+      await decideApproval({ requisitionId, ifMatch: getRequisitionEtag(order), decision, reason }).unwrap();
+      notify.success(decision === 'approve' ? 'Requisition approved' : 'Approval rejected');
+      setIsRejectOpen(false);
+    } catch (err) {
+      notify.error('Unable to record the decision', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
+    }
+  };
+
+  const handleRelease = async (reason: string) => {
+    if (!releasing) return;
+    try {
+      await releaseAllocation({ requisitionId, requisitionItemId: releasing.requisitionItemId, allocationId: releasing.allocationId, reason }).unwrap();
+      notify.success(`${releasing.label} unlinked`);
+      setReleasing(null);
+      void refetchItems();
+    } catch (err) {
+      notify.error('Unable to remove the link', { description: getApiErrorMessage(err, 'Please try again.') });
+    }
+  };
+
   const handleExportExcel = async () => {
     setExporting(true);
     try {
@@ -398,9 +490,14 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       width: 104,
       render: (_: unknown, record: IRequisitionItem) => {
         const accepted = record.quantity_accepted ?? 0;
-        const state = accepted >= record.quantity ? 'complete' : accepted > 0 ? 'partial' : 'none';
+        const closed = record.quantity_closed ?? 0;
+        const state = accepted + closed >= record.quantity ? 'complete' : accepted > 0 ? 'partial' : 'none';
+        const notes = [
+          record.quantity_rejected ? `${record.quantity_rejected} rejected` : '',
+          closed ? `${closed} closed as not coming` : '',
+        ].filter(Boolean).join(' · ');
         return (
-          <Tooltip title={record.quantity_rejected ? `${record.quantity_rejected} rejected` : undefined}>
+          <Tooltip title={notes || undefined}>
             <span className={`${detailStyles.recvCell} ${detailStyles[`recv_${state}`]}`}>
               <i aria-hidden="true" />{accepted} / {record.quantity}
             </span>
@@ -421,6 +518,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           requisitionItemId={record.id}
           currency={order.currency}
           onAllocate={() => setAllocatingItem(record)}
+          onRelease={setReleasing}
         />
       ),
     },
@@ -566,8 +664,34 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             shareCount: order.collaborator_count,
             onExportExcel: () => void handleExportExcel(),
             exporting,
+            onCloseRemaining: order.can_close_remaining ? () => setIsCloseRemainingOpen(true) : undefined,
+            onRecordReturn: order.can_record_return ? () => setIsLoanReturnOpen(true) : undefined,
+            onAmend: order.can_amend_order ? () => setIsAmendOpen(true) : undefined,
+            onRequestApproval: order.approval?.can_request ? () => setIsApprovalOpen(true) : undefined,
+            onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
+            onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
+            approving: decidingApproval,
           }}
         />
+        {isDraft && order.approval?.status === 'pending' && (
+          <Alert
+            type={order.approval.can_decide ? 'warning' : 'info'}
+            showIcon
+            message={`Approval requested by ${order.approval.requested_by?.name ?? 'the owner'}${order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}`}
+            description={order.approval.note || (order.approval.can_decide ? 'You can approve or reject it.' : 'Waiting for a lab administrator who does not edit this draft.')}
+          />
+        )}
+        {isDraft && order.approval?.status === 'rejected' && (
+          <Alert
+            type="error"
+            showIcon
+            message={`Approval rejected by ${order.approval.decided_by?.name ?? 'an approver'}`}
+            description={order.approval.reason}
+          />
+        )}
+        {statusLower === 'returned' && order.returned_at && (
+          <Alert type="success" showIcon message={`Returned to the lender on ${dayjs(order.returned_at).format('DD MMM YYYY, HH:mm')}`} />
+        )}
         {isDraft && !canEditDraft && (
           <Alert
             type="info"
@@ -691,6 +815,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                         <AllocatedResourcesSubTable
                           requisitionItemId={record.id}
                           currency={order.currency}
+                          onRelease={setReleasing}
                         />
                       ),
                       defaultExpandAllRows: false,
@@ -835,6 +960,48 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         onCancel={() => setIsCancelOpen(false)}
         onConfirm={handleCancelOrder}
       />
+
+      <ReasonModal
+        open={isCloseRemainingOpen}
+        title="Close the remaining quantity"
+        description={`${receiving?.outstanding_quantity ?? 0} unit(s) still expected will be recorded as never coming (short delivery accepted or back-order cancelled). The order and what arrived stay on record; voiding a receipt later reopens its units.`}
+        confirmLabel="Close remaining"
+        loading={closingRemaining}
+        onCancel={() => setIsCloseRemainingOpen(false)}
+        onConfirm={handleCloseRemaining}
+      />
+
+      <ReasonModal
+        open={isRejectOpen}
+        title="Reject approval"
+        description="The requester is notified with your reason; they can change the draft and ask again."
+        confirmLabel="Reject"
+        loading={decidingApproval}
+        onCancel={() => setIsRejectOpen(false)}
+        onConfirm={(reason) => handleDecide('reject', reason)}
+      />
+
+      <ReasonModal
+        open={Boolean(releasing)}
+        title="Remove resource link"
+        description={`${releasing?.label ?? 'The resource'} will no longer be registered against this line. The resource itself is not changed; the audit trail keeps the link.`}
+        confirmLabel="Remove link"
+        loading={releasingAllocation}
+        onCancel={() => setReleasing(null)}
+        onConfirm={handleRelease}
+      />
+
+      <RequestApprovalModal
+        open={isApprovalOpen}
+        isRequired={Boolean(order.approval?.is_required)}
+        loading={requestingApproval}
+        onCancel={() => setIsApprovalOpen(false)}
+        onConfirm={handleRequestApproval}
+      />
+
+      {isLoanReturnOpen && <LoanReturnModal open requisition={order} onClose={() => setIsLoanReturnOpen(false)} />}
+
+      {isAmendOpen && <AmendOrderModal open requisition={order} items={items} onClose={() => setIsAmendOpen(false)} />}
 
       <ShareRequisitionModal
         open={isShareOpen}

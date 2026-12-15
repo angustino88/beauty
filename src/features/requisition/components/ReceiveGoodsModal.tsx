@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Typography } from 'antd';
-import { PaperClipOutlined } from '@ant-design/icons';
+import { CheckSquareOutlined, PaperClipOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';
@@ -40,7 +40,8 @@ export const ReceiveGoodsModal: React.FC<{
   const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const outstanding = (item: IRequisitionItem) => Math.max(item.quantity - (item.quantity_accepted ?? 0), 0);
+  const outstanding = (item: IRequisitionItem) =>
+    item.quantity_outstanding ?? Math.max(item.quantity - (item.quantity_accepted ?? 0) - (item.quantity_closed ?? 0), 0);
   const openItems = items.filter((item) => outstanding(item) > 0);
   const available = documents.filter((doc) => !doc.is_voided && doc.receipt_id === null);
   const hasProof = available.some((doc) => selectedDocs.includes(doc.id) && RECEIPT_EVIDENCE_TYPES.has(doc.document_type));
@@ -52,6 +53,17 @@ export const ReceiveGoodsModal: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lines, items],
   );
+
+  /** Everything still expected arrived in good order: accept the outstanding units of every open line. */
+  const receiveAll = () =>
+    setLines((prev) =>
+      Object.fromEntries(
+        openItems.map((item) => [
+          item.id,
+          { ...(prev[item.id] ?? line(item.id)), accepted: outstanding(item), rejected: 0, discrepancy: 'none' as ReceiptDiscrepancy },
+        ]),
+      ),
+    );
 
   const handleFinish = async (values: HeaderValues) => {
     if (chosenLines.length === 0) {
@@ -116,7 +128,14 @@ export const ReceiveGoodsModal: React.FC<{
           </Form.Item>
         </div>
 
-        <Typography.Title level={5}>Quantities</Typography.Title>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <Typography.Title level={5} style={{ margin: 0 }}>Quantities</Typography.Title>
+          {openItems.length > 0 && (
+            <Button size="small" icon={<CheckSquareOutlined />} onClick={receiveAll}>
+              Receive all outstanding
+            </Button>
+          )}
+        </div>
         <Table<IRequisitionItem>
           rowKey="id"
           size="small"

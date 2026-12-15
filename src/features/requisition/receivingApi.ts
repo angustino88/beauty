@@ -15,6 +15,11 @@ import type {
   IRecordGoodsReceiptPayload,
   IRevisePricesPayload,
   IUploadRequisitionDocumentPayload,
+  IAmendOrderPayload,
+  IOutstandingLineQuery,
+  IOutstandingLineResponse,
+  IRecordDeliveryPayload,
+  IRequisitionRegisterSummary,
 } from './types';
 import { mapRequisition } from './mapper';
 import {
@@ -24,6 +29,9 @@ import {
   mapRequisitionDocument,
   mapGoodsReceipt,
   mapGoodsReceiptRegisterResponse,
+  mapGoodsReceiptRegisterRow,
+  mapOutstandingLineResponse,
+  mapRequisitionRegisterSummary,
   unwrapData,
 } from './receivingMapper.ts';
 
@@ -59,7 +67,16 @@ const requisitionTags = (requisitionId: number) => [
   { type: 'Requisition' as const, id: `receipts-${requisitionId}` },
   { type: 'Requisition' as const, id: 'RECEIPTS' },
   { type: 'Requisition' as const, id: `audit-${requisitionId}` },
+  { type: 'Requisition' as const, id: 'SUMMARY' },
+  { type: 'Requisition' as const, id: 'OUTSTANDING' },
 ];
+
+const postAction = (requisitionId: number, action: string, ifMatch: string, body: unknown) => ({
+  url: `/api/labs/requisitions/${requisitionId}/actions/${action}`,
+  method: 'POST',
+  headers: { 'If-Match': ifMatch },
+  body,
+});
 
 export const requisitionReceivingApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -207,6 +224,117 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       ],
     }),
 
+    getRequisitionRegisterSummary: build.query<IRequisitionRegisterSummary, { shared_with_me?: boolean; q?: string }>({
+      query: ({ shared_with_me, q }) => ({
+        url: '/api/labs/requisitions/summary',
+        params: { ...(shared_with_me ? { shared_with_me: 'true' } : {}), ...(q?.trim() ? { q: q.trim() } : {}) },
+      }),
+      transformResponse: (res: unknown) => mapRequisitionRegisterSummary(res),
+      providesTags: [
+        { type: 'Requisition', id: 'SUMMARY' },
+        { type: 'Requisition', id: 'LIST' },
+      ],
+    }),
+
+    getOutstandingLines: build.query<IOutstandingLineResponse, IOutstandingLineQuery>({
+      query: ({ page, page_size, q, overdue, requisition_id }) => ({
+        url: '/api/labs/requisition-lines/outstanding',
+        params: {
+          page,
+          page_size,
+          ...(q?.trim() ? { q: q.trim() } : {}),
+          ...(overdue ? { overdue: 'true' } : {}),
+          ...(requisition_id ? { requisition_id } : {}),
+        },
+      }),
+      transformResponse: (res: unknown) => mapOutstandingLineResponse(res),
+      providesTags: (result) => [
+        { type: 'Requisition' as const, id: 'OUTSTANDING' },
+        ...(result?.data ?? []).map((row) => ({ type: 'Requisition' as const, id: row.requisition.id })),
+      ],
+    }),
+
+    closeRemainingQuantity: build.mutation<
+      IRequisition,
+      { requisitionId: number; ifMatch: string; reason: string; itemIds?: number[] }
+    >({
+      query: ({ requisitionId, ifMatch, reason, itemIds }) =>
+        postAction(requisitionId, 'close-remaining', ifMatch, { reason, item_ids: itemIds ?? [] }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
+    }),
+
+    releaseResourceAllocation: build.mutation<
+      null,
+      { requisitionId: number; requisitionItemId: number; allocationId: number; reason: string }
+    >({
+      query: ({ requisitionItemId, allocationId, reason }) => ({
+        url: `/api/labs/requisition-items/${requisitionItemId}/resources/${allocationId}/actions/release`,
+        method: 'POST',
+        body: { reason },
+      }),
+      transformResponse: () => null,
+      invalidatesTags: (_res, _err, { requisitionId, requisitionItemId }) => [
+        ...requisitionTags(requisitionId),
+        { type: 'Requisition', id: `resources-${requisitionItemId}` },
+      ],
+    }),
+
+    recordDelivery: build.mutation<IGoodsReceipt[], IRecordDeliveryPayload>({
+      query: (body) => ({ url: '/api/labs/goods-receipts/actions/record-delivery', method: 'POST', body }),
+      transformResponse: (res: unknown) => mapList(res, mapGoodsReceiptRegisterRow),
+      invalidatesTags: (_res, _err, body) => body.parts.flatMap((part) => requisitionTags(part.requisition_id)),
+    }),
+
+    recordLoanReturn: build.mutation<
+      IRequisition,
+      { requisitionId: number; ifMatch: string; returnedAt: string; documentIds: number[]; notes?: string }
+    >({
+      query: ({ requisitionId, ifMatch, returnedAt, documentIds, notes }) =>
+        postAction(requisitionId, 'record-return', ifMatch, {
+          returned_at: returnedAt,
+          document_ids: documentIds,
+          notes: notes ?? '',
+        }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
+    }),
+
+    amendRequisitionOrder: build.mutation<
+      IRequisition,
+      { requisitionId: number; ifMatch: string; currency: string; body: IAmendOrderPayload }
+    >({
+      query: ({ requisitionId, ifMatch, currency, body }) =>
+        postAction(requisitionId, 'amend-order', ifMatch, {
+          reason: body.reason,
+          lines: body.lines,
+          new_lines: body.new_lines.map((line) => ({ ...line, unit_price: wireMoney(line.unit_price, currency) })),
+          document_ids: body.document_ids,
+        }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => [
+        ...requisitionTags(requisitionId),
+        { type: 'FinanceReport', id: 'SUMMARY' },
+      ],
+    }),
+
+    requestRequisitionApproval: build.mutation<IRequisition, { requisitionId: number; ifMatch: string; note?: string }>({
+      query: ({ requisitionId, ifMatch, note }) =>
+        postAction(requisitionId, 'request-approval', ifMatch, { note: note ?? '' }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
+    }),
+
+    decideRequisitionApproval: build.mutation<
+      IRequisition,
+      { requisitionId: number; ifMatch: string; decision: 'approve' | 'reject'; reason?: string }
+    >({
+      query: ({ requisitionId, ifMatch, decision, reason }) =>
+        postAction(requisitionId, decision, ifMatch, { reason: reason ?? '' }),
+      transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
+      invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
+    }),
+
     getRequisitionAuditEvents: build.query<IRequisitionAuditEvent[], number>({
       query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/audit-events` }),
       transformResponse: (res: unknown) => mapList(res, mapRequisitionAuditEvent),
@@ -236,4 +364,13 @@ export const {
   useReviseRequisitionPricesMutation,
   useGetRequisitionAuditEventsQuery,
   useGetRequisitionAuditIntegrityQuery,
+  useGetRequisitionRegisterSummaryQuery,
+  useGetOutstandingLinesQuery,
+  useCloseRemainingQuantityMutation,
+  useReleaseResourceAllocationMutation,
+  useRecordDeliveryMutation,
+  useRecordLoanReturnMutation,
+  useAmendRequisitionOrderMutation,
+  useRequestRequisitionApprovalMutation,
+  useDecideRequisitionApprovalMutation,
 } = requisitionReceivingApi;
