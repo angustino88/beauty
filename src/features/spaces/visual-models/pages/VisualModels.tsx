@@ -40,6 +40,7 @@ import {
   type VisualModelSelection,
 } from "@/features/interactive-dashboard/models/api";
 import { ModelPreview } from "@/features/interactive-dashboard/models/ModelPreview";
+import { cabinets, type Cabinet } from "@/features/interactive-dashboard/cabinets/catalog";
 import { validateGlb } from "@/features/interactive-dashboard/models/validateGlb";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 
@@ -122,6 +123,7 @@ function UploadModal({
   const [form] = Form.useForm<DetailsForm>();
   const [upload, uploading] = useUploadVisualModelAssetMutation();
   const [file, setFile] = useState<File>();
+  const [preparing, setPreparing] = useState(false);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -140,26 +142,35 @@ function UploadModal({
     request.current++;
     form.resetFields();
     setFile(undefined);
+    setPreparing(false);
     setUrl("");
     setError("");
     setPreviewFailed(false);
   };
 
-  const choose = async (candidate?: File) => {
+  const choose = async (candidate?: File | Cabinet) => {
     if (!candidate) return;
     const current = ++request.current;
     setError("");
+    setPreparing(true);
     try {
-      await validateGlb(candidate);
+      const next = candidate instanceof File
+        ? candidate
+        : await (await import("@/features/interactive-dashboard/cabinets/exportCabinet")).exportCabinet(candidate);
       if (current !== request.current) return;
-      setFile(candidate);
-      setUrl(URL.createObjectURL(candidate));
+      await validateGlb(next);
+      if (current !== request.current) return;
+      setFile(next);
+      setUrl(URL.createObjectURL(next));
       setPreviewFailed(false);
-      if (!form.getFieldValue("name"))
-        form.setFieldValue("name", candidate.name.replace(/\.glb$/i, ""));
+      const name = form.getFieldValue("name");
+      if (!name || name === file?.name.replace(/\.glb$/i, ""))
+        form.setFieldValue("name", next.name.replace(/\.glb$/i, ""));
     } catch (failure) {
       // Keep any previously chosen valid file; only report the rejected one.
       if (current === request.current) setError((failure as Error).message);
+    } finally {
+      if (current === request.current) setPreparing(false);
     }
   };
 
@@ -182,7 +193,7 @@ function UploadModal({
       title="Upload a 3D model"
       width={920}
       okText="Add to library"
-      okButtonProps={{ disabled: !file || previewFailed, loading: uploading.isLoading }}
+      okButtonProps={{ disabled: !file || previewFailed || preparing, loading: uploading.isLoading }}
       onCancel={() => {
         reset();
         onClose();
@@ -212,6 +223,17 @@ function UploadModal({
     >
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
         <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
+          <Form.Item label="Built-in cabinet" extra="Preview a preset here or choose your own GLB below.">
+            <Select
+              aria-label="Built-in cabinet"
+              placeholder="Choose a cabinet"
+              value={null}
+              options={cabinets.map((model) => ({ value: model.id, label: model.name }))}
+              onChange={(id: string) => void choose(cabinets.find((model) => model.id === id))}
+              loading={preparing}
+              disabled={preparing || uploading.isLoading}
+            />
+          </Form.Item>
           <Form.Item
             label="GLB file"
             extra="Up to 15 MB with embedded textures. Draco/Meshopt geometry and KTX2/WebP textures are supported."
@@ -222,8 +244,15 @@ function UploadModal({
               type="file"
               aria-label="GLB file"
               accept=".glb,model/gltf-binary"
-              onChange={(e) => choose(e.target.files?.[0])}
+              disabled={preparing || uploading.isLoading}
+              onChange={(event) => {
+                void choose(event.target.files?.[0]);
+                event.target.value = "";
+              }}
             />
+            <div role="status">
+              {preparing ? "Preparing preview…" : file && <Typography.Text>{file.name} · {size(file.size)}</Typography.Text>}
+            </div>
           </Form.Item>
           <DetailsFields />
         </Form>
