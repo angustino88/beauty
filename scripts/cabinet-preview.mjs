@@ -52,6 +52,7 @@ export async function inspectFile(file, thumbs, device = false, lab) {
   let meshes = 0
   const nodes = []
   const widths = []
+  const images = new Set()
   scene.traverse(node => {
     nodes.push(node.name)
     if (!node.isMesh) return
@@ -60,12 +61,14 @@ export async function inspectFile(file, thumbs, device = false, lab) {
     if (map) {
       size = [map.image.width, map.image.height]
       widths.push(map.image.width)
-      map.image.close?.()
+      images.add(map.image)
       map.dispose()
     }
     node.geometry.dispose()
     node.material.dispose()
   })
+  // Repeated mounts share an ImageBitmap. Closing it resets both dimensions to zero.
+  for (const bitmap of images) bitmap.close?.()
   return {
     name: file.name, bytes: file.size, image, size, meshes, nodes, widths, extras: scene.children[0].userData,
     min: box.min.toArray(), max: box.max.toArray(),

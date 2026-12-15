@@ -68,8 +68,7 @@ try {
         writeFileSync('.' + root + 'equipment/' + r.id + '.webp', Buffer.from(r.image.split(',')[1], 'base64'))
       }
     } else {
-      assert.equal(r.widths.length,r.count)
-      assert.ok(r.widths.every(w => w === 2048), 'Assembled racks should share lower-resolution device maps')
+      assert.deepEqual(r.widths, Array(r.count).fill(2048), 'Mounted texture widths for ' + r.count + ' devices')
       assert.equal(r.extras.rackLayout.frame, 'compute')
       assert.equal(r.extras.rackLayout.mounts.length, r.count)
       assert.ok(r.nodes.includes('Rack_door'))
