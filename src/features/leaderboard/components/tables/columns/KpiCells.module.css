@@ -50,10 +50,6 @@
 
 .memberAvatar {
   flex: none;
-  background: var(--lm-primary-bg);
-  color: var(--lm-primary-fg);
-  font-size: 12px;
-  font-weight: 700;
 }
 
 .memberText {

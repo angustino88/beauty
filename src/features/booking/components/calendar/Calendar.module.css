@@ -89,18 +89,6 @@
     white-space: nowrap;
 }
 
-.creatorMark {
-    display: inline-grid;
-    flex: 0 0 16px;
-    width: 16px;
-    height: 16px;
-    place-items: center;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    font-size: 9px;
-    font-weight: 700;
-    line-height: 1;
-}
 
 .creatorText {
     overflow: hidden;
@@ -165,17 +153,6 @@
     font-size: 11px;
 }
 
-.creatorInitial {
-    display: inline-grid;
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    place-items: center;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    font-size: 10px;
-    font-weight: 700;
-}
 
 .creatorName {
     overflow: hidden;

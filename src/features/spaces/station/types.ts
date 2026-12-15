@@ -26,6 +26,8 @@ export interface IStationSlot {
 }
 
 export interface IStation extends LocationState {
+  /** Newest audit from the API (`{audited_at, result}`); read with toLastAudit. */
+  last_audit?: unknown;
   id: number;
   uid?: string;
   sku: string;

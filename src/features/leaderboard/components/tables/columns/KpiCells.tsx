@@ -1,6 +1,4 @@
-import { Avatar } from 'antd';
-import { getAvatarUrl } from '@/shared/utils/avatar';
-import { initials } from '../../../formatters';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import styles from './KpiCells.module.css';
 
 /** A single right-aligned figure. */
@@ -22,10 +20,9 @@ export function RankBadge({ rank }: { rank: number }) {
 }
 
 export function MemberCell({ name, username, avatar }: { name: string; username: string; avatar: string | null }) {
-  const src = getAvatarUrl(avatar, username) ?? undefined;
   return (
     <span className={styles.member}>
-      <Avatar size={34} src={src} className={styles.memberAvatar}>{initials(name)}</Avatar>
+      <UserAvatar size={34} username={username} displayName={name} avatarUrl={avatar} className={styles.memberAvatar} />
       <span className={styles.memberText}>
         <span className={styles.memberName}>{name}</span>
         {username !== name && <span className={styles.memberSub}>{username}</span>}

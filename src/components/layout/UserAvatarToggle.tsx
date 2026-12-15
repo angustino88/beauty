@@ -1,11 +1,11 @@
-import { Avatar, Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
-import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
+import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined } from '@ant-design/icons';
 import { ChevronsUpDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import styleCss from './layout.module.css';
 import { useUploadAvatarMutation, useRemoveAvatarMutation } from '@/features/auth/api';
 import { useLogout } from '@/features/auth/hooks';
-import { getAvatarUrl } from '@/shared/utils/avatar';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { getAvailableBackends, getSelectedBackend, isRouterMode } from '@/shared/lib/backendTarget';
 
@@ -53,7 +53,6 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
   const currentWorkspace = useMemo(() => (isRouterMode() ? getSelectedBackend() : null), []);
   const canSwitchWorkspace = useMemo(() => isRouterMode() && getAvailableBackends().length > 1, []);
 
-  const avatarSrc = getAvatarUrl(avatar, username);
   const hasRealAvatar = !!avatar;
   const accountName = displayName.trim() || username;
   const accountEmail = username.includes('@') ? username : `${username}@bosch.com`;
@@ -150,11 +149,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
 
   const avatarNode = (
     <div className={styleCss.userAvatar}>
-      <Avatar
+      <UserAvatar
         size={34}
-        alt={`${accountName} avatar`}
-        src={!uploading ? avatarSrc || undefined : undefined}
-        icon={uploading ? <LoadingOutlined /> : !avatarSrc ? <UserOutlined /> : undefined}
+        username={username}
+        displayName={accountName}
+        avatarUrl={avatar ?? null}
+        icon={uploading ? <LoadingOutlined /> : undefined}
       />
       <span className={styleCss.userAvatarOnlineDot} aria-hidden="true" />
     </div>
@@ -173,11 +173,12 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
     <div className={styleCss.accountMenu}>
       <div className={styleCss.accountMenuHeader}>
         <div className={styleCss.accountMenuAvatar}>
-          <Avatar
+          <UserAvatar
             size={46}
-            alt={`${accountName} avatar`}
-            src={!uploading ? avatarSrc || undefined : undefined}
-            icon={uploading ? <LoadingOutlined /> : !avatarSrc ? <UserOutlined /> : undefined}
+            username={username}
+            displayName={accountName}
+            avatarUrl={avatar ?? null}
+            icon={uploading ? <LoadingOutlined /> : undefined}
           />
           <span className={styleCss.accountStatusDot} aria-hidden="true" />
         </div>

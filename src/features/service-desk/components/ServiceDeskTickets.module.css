@@ -189,7 +189,7 @@
   height: 12px;
 }
 
-/* --- User Chip (Consistent with Booking PersonIcon) --- */
+/* --- User Chip (avatar from the shared UserAvatar) --- */
 .userChip {
   display: inline-flex;
   align-items: center;
@@ -210,15 +210,8 @@
   padding-right: 5px;
 }
 
-.userAvatarImg {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
+.userAvatar {
   margin-right: 6px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--lm-border);
-  background: var(--lm-surface);
 }
 
 .dueOverdue {

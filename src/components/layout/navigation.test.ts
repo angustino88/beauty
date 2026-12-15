@@ -35,9 +35,9 @@ test('regular users see only public navigation, including in search', () => {
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 12);
+  assert.equal(sections.length, 13);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 33);
+  assert.equal(paths.length, 34);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 5).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/booking-calendar', '/my-bookings',
@@ -54,6 +54,7 @@ test('deep links select the most specific page and its section', () => {
   assert.equal(findNavigationPage('/dashboard/3d', sections)?.page.path, '/dashboard/3d');
   assert.equal(findNavigationPage('/spaces/station/42', sections)?.section.key, 'spaces');
   assert.equal(findNavigationPage('/service-desk/42', sections)?.page.path, '/service-desk');
+  assert.equal(findNavigationPage('/audit', sections)?.section.key, 'audit');
   assert.equal(findNavigationPage('/dashboard-not-a-route', sections), undefined);
 });
 
@@ -72,6 +73,7 @@ test('each section follows its own permission', () => {
   const operator = getNavigationSections(holding('lab_operations.manage')).map(({ key }) => key);
   assert.ok(operator.includes('spaces'));
   assert.ok(operator.includes('equipment'));
+  assert.ok(operator.includes('audit'));
   assert.ok(!operator.includes('finance'));
   assert.ok(!operator.includes('procurement'));
 
@@ -79,6 +81,7 @@ test('each section follows its own permission', () => {
   assert.ok(finance.includes('finance'));
   assert.ok(finance.includes('procurement'));
   assert.ok(!finance.includes('spaces'));
+  assert.ok(!finance.includes('audit'));
 });
 
 test('groupNavigationSections organizes sections into non-empty domain groups', () => {
@@ -91,10 +94,10 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
   ]);
   const operationsGroup = allGroups.find(({ key }) => key === 'operations');
   assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
-    'spaces', 'equipment', 'telemetry', 'insights',
+    'spaces', 'equipment', 'telemetry', 'audit', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 12);
+  assert.equal(totalGroupedSections, 13);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {

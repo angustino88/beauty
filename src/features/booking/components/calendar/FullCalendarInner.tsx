@@ -4,35 +4,16 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { type CSSProperties, type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
+import { type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
 import styles from './Calendar.module.css';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Popover } from 'antd';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EventDetailModal } from './EventDetailModal';
 import { DowntimeEventDetail, type DowntimeEventInfo } from './DowntimeEventDetail';
 import { ExclamationCircleOutlined, ToolOutlined } from '@ant-design/icons';
 import { DATE_FORMAT } from '@/shared/utils/booking';
 import type { BenchBookingItem } from '../../types';
-
-// Tinted pairs from the theme. Green and orange are left out: they are the "mine" and "others'" booking fills.
-const INITIAL_TONES = ['primary', 'info', 'reserved', 'danger', 'neutral'] as const;
-
-function creatorInitialStyle(name: string): CSSProperties {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  const tone = INITIAL_TONES[Math.abs(hash) % INITIAL_TONES.length];
-  return {
-    color: `var(--lm-${tone}-fg)`,
-    background: `var(--lm-${tone}-bg)`,
-    borderColor: `var(--lm-${tone}-border)`,
-  };
-}
-
-const CreatorInitial = ({ name, className }: { name: string; className: string }) => (
-  <span className={className} style={creatorInitialStyle(name)} aria-hidden="true">
-    {name.trim().charAt(0).toUpperCase() || '?'}
-  </span>
-);
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -44,6 +25,7 @@ type CalendarEventContentProps = {
 const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClosed }: CalendarEventContentProps) => {
   const { timeText, event, view } = arg;
   const creator = event.extendedProps?.creator as string | undefined;
+  const creatorUsername = event.extendedProps?.creatorUsername as string | undefined;
   const hoverTitle = event.title;
   const isMonthView = view.type === 'dayGridMonth';
   const isListView = view.type.startsWith('list');
@@ -73,7 +55,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
       </span>
       {creator && (
         <span className={styles.creatorBadge} title={creator}>
-          <CreatorInitial name={creator} className={styles.creatorInitial} />
+          <UserAvatar size={18} username={creatorUsername} displayName={creator} />
           <span className={styles.creatorName}>{creator}</span>
         </span>
       )}
@@ -96,7 +78,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
       <span className={styles.timeGridEventTitle} title={hoverTitle}>{event.title}</span>
       {creator && showCreator && (
         <span className={styles.timeGridEventCreator} title={creator}>
-          <CreatorInitial name={creator} className={styles.creatorMark} />
+          <UserAvatar size={16} username={creatorUsername} displayName={creator} />
           <span className={styles.creatorText}>{creator}</span>
         </span>
       )}

@@ -28,8 +28,12 @@
 
 .avatar {
   margin-bottom: 12px;
-  border: 1px solid var(--lm-border) !important;
   border-radius: 20px !important;
+}
+
+/* Lab tiles (persona avatars take their colours from UserAvatar). */
+.labAvatar {
+  border: 1px solid var(--lm-border) !important;
   background: var(--lm-surface) !important;
   color: var(--lm-primary-fg) !important;
 }

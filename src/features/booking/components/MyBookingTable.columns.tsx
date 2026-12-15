@@ -1,4 +1,4 @@
-import { PersonIcon } from '@/components/display/PersonIcon';
+import { UserChip } from '@/shared/components/UserChip';
 /* eslint-disable react-refresh/only-export-components */
 import {
   EditOutlined,
@@ -216,23 +216,11 @@ export function buildMyBookingColumns({
             : username;
 
         return (
-          <Tooltip title={displayName !== username ? displayName : null} placement="right">
-            <Tag
-              style={{
-                color: 'var(--lm-text-secondary)',
-                background: 'var(--lm-surface-muted)',
-                border: 'none',
-                borderRadius: 14,
-                fontWeight: 500,
-                maxWidth: '100%',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <PersonIcon />{username}
-            </Tag>
-          </Tooltip>
+          <UserChip
+            username={typeof creator === 'object' ? creator.username : creator}
+            displayName={displayName}
+            label={username}
+          />
         );
       },
     },

@@ -79,6 +79,9 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
+  { key: 'audit', label: 'Inventory Audit', group: 'operations', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory Audit', icon: 'audit' },
+  ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
     { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
