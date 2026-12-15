@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { heightOf, type Cabinet } from './catalog.ts'
+import { panelHardware } from './hardware.ts'
+import { heightOf, widthOf, type Cabinet } from './catalog.ts'
 import { panelMap } from './panels.ts'
 
 const steel = '#8595a6'
@@ -15,7 +16,9 @@ export function buildCabinet(model: Cabinet, high: boolean) {
   const h = heightOf(model), z = depth / 2
   const parts: T.BufferGeometry[] = []
   function add(shape: T.BufferGeometry, color: string, x: number, y: number, z: number) {
-    const geo = shape.index ? shape.toNonIndexed() : shape
+    // Preserve the shared vertices of tube, ring and cylinder geometry.
+    const geo = shape
+    if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i))
     geo.deleteAttribute('uv')
     geo.translate(x, y, z)
     const rgb = new T.Color(color)
@@ -35,6 +38,9 @@ export function buildCabinet(model: Cabinet, high: boolean) {
   function disc(color: string, x: number, y: number, z: number, r: number, d: number) {
     add(new T.CylinderGeometry(r, r, d, high ? 48 : 16).rotateX(Math.PI / 2), color, x, y, z)
   }
+  function ring(color: string, x: number, y: number, z: number, radius: number, thickness: number) {
+    add(new T.TorusGeometry(radius, thickness, high ? 8 : 5, high ? 48 : 20), color, x, y, z)
+  }
   function fan(x: number, y: number, r: number, front: number) {
     disc(steel, x, y, front, r, .02)
     disc(rubber, x, y, front + .013, r * .94, .015)
@@ -45,12 +51,13 @@ export function buildCabinet(model: Cabinet, high: boolean) {
     }
     disc(trim, x, y, front + .024, r * .26, .026)
     disc(accent, x, y, front + .04, r * .13, .01)
-    for (let i = 1; i <= (high ? 6 : 3); i++) {
-      add(new T.TorusGeometry(r * (.23 + .7 * i / (high ? 6 : 3)), .004, 5, high ? 64 : 20),
+    const rings = high ? (r < .1 ? 3 : 6) : 2
+    for (let i = 1; i <= rings; i++) {
+      add(new T.TorusGeometry(r * (.23 + .7 * i / rings), Math.min(.004,r*.024), 5, high ? 48 : 16),
         steel, x, y, front + .049)
     }
     for (const angle of [-.78, .78]) {
-      add(new T.BoxGeometry(.014, r * 2, .015).rotateZ(angle), trim, x, y, front + .056)
+      add(new T.BoxGeometry(Math.min(.014,r*.07), r * 2, .015).rotateZ(angle), trim, x, y, front + .056)
     }
   }
 
@@ -71,12 +78,26 @@ export function buildCabinet(model: Cabinet, high: boolean) {
     for (let i = 0; i < sections; i++) {
       const y = .13 + sy * (i + .5)
       box(finish, side * .507, y, 0, .03, sy - .013, depth - .218, .009)
+      // Rolled panel seams, keyed side latches and recessed corner fixings.
+      for (const end of [-1, 1]) {
+        const lip = end*(z-.14)
+        box(trim,side*.523,y,lip,.006,sy-.045,.009)
+        if (high) for (const sign of [-1,1]) {
+          add(new T.CylinderGeometry(.012,.012,.008,8).rotateZ(Math.PI/2),
+            steel, side*.525, y+sign*(sy/2-.052), lip-end*.02)
+        }
+      }
       box(rubber, side * .524, y + sy/2 - .112, 0, .012, .063, .18, .005)
       box(steel, side * .53, y + sy/2 - .123, 0, .009, .012, .14)
       for (let j = 0; j < 6; j++) box(trim, side * .524, y - sy/2 + .09 + j * .026, 0, .007, .012, depth * .62)
     }
     box(rubber, 0, h, side * depth * .213, .71, .008, depth * .337)
     for (let i = -10; i <= 10; i++) box(trim, i * .032, h + .007, side * depth * .213, .017, .012, depth * .33)
+    box(accent,side*.526,h-.165,0,.006,.023,depth*.52)
+    for (const end of [-1,1]) {
+      box(trim,side*.446,h+.005,end*(z-.11),.078,.012,.116,.005)
+      box(rubber,side*.446,h+.012,end*(z-.11),.049,.005,.086)
+    }
     // Rear power rails and sockets.
     box(trim, side * .38, h/2, -z, .096, h - .3, .08)
     for (let i = .24; i < h - .16; i += .13) {
@@ -85,6 +106,7 @@ export function buildCabinet(model: Cabinet, high: boolean) {
     }
   }
 
+  const draw = { box, disc, cable, fan, ring }
   let top = h - .14
   for (const [kind, count, units] of model.banks) {
     const dy = units * .06
@@ -94,6 +116,13 @@ export function buildCabinet(model: Cabinet, high: boolean) {
       box(rubber, -.12, y, -z - .026, .31, dy * .56, .014)
       for (let j = 0; j < 4; j++) box(steel, .084 + j * .054, y, -z - .026, .033, .026, .017)
       box(rubber, 0, top, z, .87, .006, .022)
+      panelHardware(kind,y,dy,z,accent,draw)
+      if (kind === 'gpu' || kind === 'battery') {
+        for (const s of [-1,1]) box(steel,0,y+s*dy*.34,z+.018,.688,.009,.022)
+      }
+      if (kind === 'server') {
+        for (const x of [-.217,-.03,.157]) box(trim,x,y,z+.015,.011,dy-.024,.018)
+      }
       if (kind === 'fan') fan(0, y, .324, z + .014)
       if (kind === 'gpu' || kind === 'battery' || kind === 'server') {
         for (const s of [-1, 1]) {
@@ -102,6 +131,14 @@ export function buildCabinet(model: Cabinet, high: boolean) {
           box(trim, x, y, z + .057, .028, dy * .56, .026)
           box(accent, x, y + dy * .25, z + .071, .028, .012, .007)
         }
+      }
+      if (kind === 'disk' && high) {
+        for (let j=0;j<4;j++) for (let k=0;k<4;k++) {
+          box(accent,-.227+j*.194,top-(k+.65)*dy/4,z+.033,.013,.012,.013)
+        }
+      }
+      if (kind === 'blade') {
+        for (let j=0;j<12;j++) box(steel,-.357+j*.065,y-dy*.39,z+.038,.041,.017,.041)
       }
       if (kind === 'disk' || kind === 'blade') {
         const n = kind === 'disk' ? 4 : 12
@@ -118,13 +155,14 @@ export function buildCabinet(model: Cabinet, high: boolean) {
       if (kind === 'fiber' || (kind === 'switch' && model.id === 'network')) {
         for (let j = 0; j < 6; j++) {
           const x = -.36 + .061 * j
+          for(const end of [x,x+.41]) box(trim,end,y,z+.03,.034,.026,.054)
           cable([accent,'#439bff','#f6b63d'][j % 3], .008, [
             [x, y, z], [x, y, z + .066], [x + .18, y - .089 + .01 * j, z + .108],
             [x + .41, y, z + .069], [x + .41, y, z],
           ])
         }
       }
-      if (kind === 'pump' && model.id === 'liquid') {
+      if (kind === 'pump') {
         for (const s of [-1, 1]) {
           disc(steel, s * .22, y, z, .089, .12)
           disc(s === 1 ? '#df623f' : accent, s * .22, y, z + .069, .063, .027)
@@ -134,19 +172,51 @@ export function buildCabinet(model: Cabinet, high: boolean) {
       top -= dy
     }
   }
-  for (let i = 0; i < 4; i++) {
-    const x = -.24 + i * .13
-    cable(i % 2 ? accent : rubber, .013, [
-      [x, h - .24, -z], [x, h - .31, -z - .09], [.22 + i*.036, h * .57, -z - .1],
-      [.22 + i*.036, .35, -z - .083], [.35, .24, -z],
-    ])
+  // Keep the service face clear of the rails. Coolant pipes, busbars and
+  // network trunks follow different routes and stay inside the same bay.
+  const rear = -z - .048
+  for (const side of [-1,1]) {
+    const lineColor = side === 1 ? '#ed6745' : '#378bf0'
+    if (model.family === 'Cooling') {
+      const x = side*.217
+      box(steel,x,h/2,rear,.063,h-.41,.078)
+      box(lineColor,x,h/2,rear-.043,.018,h-.43,.008)
+      for(const y of [.28,h-.28]) {
+        disc(trim,x,y,rear-.034,.071,.06)
+        disc(lineColor,x,y,rear-.074,.049,.03)
+        disc(rubber,x,y,rear-.093,.03,.018)
+      }
+    } else if (model.family === 'Power') {
+      box('#bb784a',side*.17,h/2,rear,.053,h-.46,.023)
+      for(let y=.29;y<h-.22;y+=.23) {
+        box(rubber,side*.17,y,rear-.016,.102,.051,.018)
+        disc(steel,side*.17,y,rear-.03,.014,.014)
+      }
+    } else {
+      const count = model.family === 'Network' ? 6 : 3
+      for (let i=0;i<count;i++) {
+        const x = side*(.049+i*.043), trunk=side*(.324-i*.024)
+        const y = h-.215-i*.055, end=.22+i*.039
+        const color = model.family==='Network' ? [accent,'#e7b745','#5c96d6'][i%3] : i===0 ? accent : rubber
+        box(steel,x,y,-z-.036,.034,.033,.044)
+        box(steel,x,end,-z-.036,.034,.033,.044)
+        cable(color,.009,[
+          [x,y,rear], [x,y-.024,rear-.05], [trunk,y-.16,rear-.069],
+          [trunk,h*.5,rear-.074], [trunk,end+.16,rear-.069], [x,end+.024,rear-.05], [x,end,rear],
+        ])
+      }
+      box(trim,side*.262,h/2,rear-.075,.175,.027,.026)
+    }
   }
+  const scale = widthOf(model)/1.04
   const group = new T.Group()
   group.name = model.name
-  const shell = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 }))
-  const face = new T.Mesh(new T.PlaneGeometry(.868, h - .28),
+  const shell = new T.Mesh(mergeGeometries(parts).scale(scale,1,1), new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 }))
+  const face = new T.Mesh(new T.PlaneGeometry(.868*scale, h - .28),
     new T.MeshStandardMaterial({ map: panelMap(model, high), roughness: .6 }))
   face.position.set(0, h/2, z + .006)
+  shell.name = model.id + '-hardware'
+  face.name = model.id + '-faceplate'
   group.add(shell, face)
   return group
 }

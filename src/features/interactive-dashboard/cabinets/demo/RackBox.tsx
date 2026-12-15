@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { memo, useLayoutEffect } from 'react'
 
-import { heightOf, type Cabinet } from '../catalog'
+import { heightOf, widthOf, type Cabinet } from '../catalog'
 import type { RackData } from './fixtures'
 import { Equipment } from './Equipment'
 
@@ -34,11 +34,11 @@ function RackBoxComponent({ rack, model, selected, onSelect, labelLayer }: {
             event.stopPropagation()
             onSelect(rack.id)
           }}>
-          <boxGeometry args={[1.05, h, model.depth]} />
+          <boxGeometry args={[widthOf(model) + .02, h, model.depth]} />
           <meshBasicMaterial visible={false} />
         </mesh>
         <mesh position={[0,.014,0]} rotation={[-Math.PI/2,0,0]}>
-          <planeGeometry args={[1.38,1.88]} />
+          <planeGeometry args={[widthOf(model) + .3,1.88]} />
           <meshBasicMaterial color={color} transparent opacity={selected ? .88 : .17} />
         </mesh>
       </group>

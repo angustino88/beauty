@@ -3,7 +3,7 @@ import { ContactShadows } from '@react-three/drei'
 import { useRef, useState } from 'react'
 import { Maximize, PanelRight, Pin, Tags } from 'lucide-react'
 import { cabinets, findModel, heightOf, resolveModel, type Cabinet as Model } from '../catalog'
-import { racks, slots } from './fixtures'
+import { rooms } from './fixtures'
 import { computeFloorDimensions } from '../../utils/slotGrid'
 import { Camera, type View } from './Camera'
 import { Equipment } from './Equipment'
@@ -14,7 +14,7 @@ import { TopBar, Summary } from './TopBar'
 import './workspace.css'
 
 const storageKey = 'dcim:demo:models'
-const rows = 3, cols = 5
+
 
 function readPreferences(key: string): Record<number, string> {
   try {
@@ -26,6 +26,8 @@ function readPreferences(key: string): Record<number, string> {
 }
 
 export function Workspace() {
+  const [roomIndex, setRoomIndex] = useState(0)
+  const { name, racks, slots, rows, cols } = rooms[roomIndex]
   const labelLayer = useRef<HTMLDivElement>(null)
   const [pinned, setPinned] = useState<number[]>([])
   function togglePin(id: number) {
@@ -73,7 +75,11 @@ export function Workspace() {
   }
 
   return <div className="dc">
-    <TopBar library={!!model}
+    <TopBar library={!!model} room={name} changeRoom={delta => {
+      setRoomIndex(index => (index + delta + rooms.length) % rooms.length)
+      select(null)
+      changeView('Orbit')
+    }}
       open={() => open(model ? null : selected ? resolveModel(selected, overrides[selected.id]) : cabinets[0])} />
     <main>
       <section className="dc-stage">
@@ -138,7 +144,7 @@ export function Workspace() {
       </section>
       {(model || panel) && <aside>
         {model ? <Library model={model} station={selected} choose={setModel} apply={() => apply(model.id)}/> :
-          <Sidebar racks={racks} selected={selected} select={select} overrides={overrides}
+          <Sidebar key={roomIndex} racks={racks} selected={selected} select={select} overrides={overrides}
             open={open} pinned={pinned} togglePin={togglePin} restore={() => apply()}/>}
       </aside>}
     </main>

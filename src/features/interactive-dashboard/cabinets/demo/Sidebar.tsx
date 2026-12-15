@@ -13,6 +13,9 @@ function Thumbnail({ model }: { model: Model }) {
 export function Library({ model, station, choose, apply }: {
   model: Model, station?: RackData, choose: (model: Model) => void, apply: () => void
 }) {
+  const [query, setQuery] = useState('')
+  const filtered = catalog.filter(item =>
+    [item.name, item.family, item.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -34,12 +37,17 @@ export function Library({ model, station, choose, apply }: {
   }
 
   return <>
-    <div className="dc-section"><h2>Model library</h2><span>{catalog.length} models</span></div>
-    <div className="dc-models">
-      {catalog.map(item => <button key={item.id} aria-pressed={model.id === item.id} onClick={() => choose(item)}>
+    <div className="dc-section"><h2>Model library</h2><span>{filtered.length} of {catalog.length}</span></div>
+    <label className="dc-search"><Search size={17}/>
+      <input type="search" placeholder="Search models or families" aria-label="Find model"
+        value={query} onChange={e => setQuery(e.target.value)} />
+    </label>
+    <div className="dc-models" key={query}>
+      {!filtered.length && <p>No matching models</p>}
+      {filtered.map(item => <button key={item.id} aria-pressed={model.id === item.id} onClick={() => choose(item)}>
         {item.id === model.id && <Check size={15}/>}
         <Thumbnail model={item} />
-        {item.name}
+        <span>{item.name}</span>
       </button>)}
     </div>
     <div className="dc-actions">

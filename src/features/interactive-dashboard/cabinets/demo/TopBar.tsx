@@ -1,11 +1,17 @@
-import { ArrowLeft, Boxes, LayoutGrid } from 'lucide-react'
+import { ArrowLeft, Boxes, ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react'
 import type { RackData } from './fixtures'
 
-export function TopBar({ library, open }: { library: boolean, open: () => void }) {
+export function TopBar({ library, open, room, changeRoom }: {
+  library: boolean, open: () => void, room: string, changeRoom: (delta: number) => void
+}) {
   return <header>
     <div className="dc-brand"><Boxes size={26}/>LabMango <span>DCIM</span></div>
     <small>Demo data</small>
-    <div className="dc-room"><div><b>Data Hall 01</b><span>North campus · Level 2</span></div></div>
+    <div className="dc-room">
+      {!library && <button aria-label="Previous room" onClick={() => changeRoom(-1)}><ChevronLeft size={17}/></button>}
+      <div><b>{room}</b><span>North campus · Level 2</span></div>
+      {!library && <button aria-label="Next room" onClick={() => changeRoom(1)}><ChevronRight size={17}/></button>}
+    </div>
     <button className="dc-primary" onClick={open}>
       {library ? <ArrowLeft size={16}/> : <LayoutGrid size={16}/>}{library ? 'Room view' : 'Model library'}
     </button>

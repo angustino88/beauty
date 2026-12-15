@@ -28,7 +28,7 @@ export function panelMap(model: Cabinet, high: boolean) {
   function text(label: string, x: number, y: number, size: number, color = '#dbe5ee') {
     ctx.font = 'bold ' + size + 'px monospace'
     ctx.fillStyle = color
-    ctx.fillText(label, x, y)
+    ctx.fillText(label, x, y, Math.max(1, 955 - x))
   }
   const tile = document.createElement('canvas')
   tile.width = 24
@@ -45,6 +45,10 @@ export function panelMap(model: Cabinet, high: boolean) {
   const grille = ctx.createPattern(tile, 'repeat')!
 
   function panel(kind: Panel, h: number, index: number) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, 1000, h)
+    ctx.clip()
     rect(0, 0, 1000, h, dark)
     plate(4, 3, 992, h - 7, kind === 'switch' || kind === 'pump')
     for (const x of [20, 980]) {
@@ -108,16 +112,180 @@ export function panelMap(model: Cabinet, high: boolean) {
         }
         break
       }
-      case 'pump':
-        if (model.id === 'pdu') {
-          for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) {
-            const x = 74 + i * 71, y = 56 + j * 208
-            plate(x, y, 68, 188, true)
-            rect(x + 8, y + 45, 52, 91, dark)
-            rect(x + 9, y + 54, 50, 33, accent)
-            text(String(i + 1), x + 16, y + 158, 18, dark)
+      case 'node':
+      case 'sled':
+      case 'rectifier':
+      case 'flash':
+      case 'linecard':
+      case 'plc': {
+        const slots = { node: 5, sled: 2, rectifier: 4, flash: 16, linecard: 8, plc: 10 }[kind]
+        const w = 904 / slots
+        for (let i = 0; i < slots; i++) {
+          const x = 48 + w * i
+          const light = kind === 'plc' || kind === 'rectifier'
+          plate(x + 2, 12, w - 5, h - 24, light)
+          rect(x + 4, 22, w - 10, 12, i % 3 === 2 && kind === 'plc' ? '#ff9f38' : accent)
+          text(String(i + 1).padStart(2, '0'), x + 10, 58, 19, light ? dark : 'white')
+          if (kind === 'linecard') {
+            for (let row = 0; row < 12; row++) {
+              const y = 100 + row * (h - 182) / 12
+              rect(x + 20, y, w - 40, 49, edge)
+              rect(x + 25, y + 4, w - 50, 39, dark)
+              rect(x + 29, y + 9, 12, 24, '#00b59a')
+              rect(x + w - 17, y + 16, 9, 9, '#b9ff7b')
+            }
+          } else if (kind === 'plc') {
+            rect(x + 6, 80, w - 13, h - 135, '#223343')
+            for (let j = 0; j < 8; j++) {
+              text('I' + j, x + 16, 113 + j * 39, 15)
+              rect(x + 49, 98 + j * 39, 14, 14, (j + i) % 3 ? '#72fda8' : '#56616c')
+            }
+          } else {
+            rect(x + 9, 69, w - 20, h - 102, grille)
+            if (kind === 'sled') {
+              for (let j = 0; j < 4; j++) {
+                plate(x + 54, 86 + j * 76, w - 108, 68)
+                rect(x + 76, 109 + j * 76, w - 152, 24, dark)
+                rect(x + 80, 114 + j * 76, 26, 14, accent)
+              }
+            }
           }
-        } else rect(46, 42, 908, h - 90, grille)
+          rect(x + w - 24, h - 49, 12, 15, '#79ecb3')
+        }
+        break
+      }
+      case 'optic':
+      case 'patch': {
+        const ports = kind === 'optic' ? 12 : 16
+        for (const y of kind === 'optic' ? [44] : [52, h - 106]) {
+          for (let i = 0; i < ports; i++) {
+            const w = 896 / ports, x = 52 + i * w
+            text('' + (i+1), x + 10, y - 7, 16)
+            plate(x, y, w - 4, 56, true)
+            rect(x + 5, y + 5, w - 14, 38, dark)
+            if (kind === 'optic') {
+              rect(x + 11, y + 10, 19, 26, accent)
+              rect(x + 36, y + 10, 19, 26, '#268aab')
+            }
+            rect(x + 6, y + 45, w - 16, 5, '#a3ef83')
+          }
+        }
+        if (kind === 'patch') rect(48, 136, 904, 146, grille)
+        text(tag, 55, h - 19, 15)
+        break
+      }
+      case 'tape': {
+        rect(58, 28, 884, h - 56, dark)
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 8; j++) {
+          const x = 78 + i * 143, y = 68 + j * 116
+          plate(x, y, 132, 105)
+          rect(x + 10, y + 12, 112, 25, ['#e78453','#6598e4',accent][(i + j) % 3])
+          rect(x + 10, y + 43, 112, 44, '#e6e7d5')
+          for (let k = 0; k < 24; k++) rect(x + 15 + k * 4, y + 49, 1 + (k*i+j)%3, 20, dark)
+          text('LTO ' + index + i + j, x + 20, y + 84, 15, dark)
+        }
+        rect(64, 38, 872, h - 76, '#132c4e66')
+        text('MEDIA BAY   ' + index, 70, 51, 17, 'white')
+        break
+      }
+      case 'drawer':
+      case 'coldplate':
+      case 'cells': {
+        rect(44, 24, 912, h - 58, grille)
+        if (kind === 'cells') {
+          for (let i = 0; i < 4; i++) {
+            const x = 60 + i * 222
+            plate(x, 45, 210, h - 100)
+            rect(x+10, 116, 190, 10, accent)
+            text('DC', x+30, 218, 38)
+            text('B' + index + '-' + (i+1), x+30, 256, 18)
+            text('−           +', x+22, 96, 21)
+          }
+        } else {
+          rect(48, h*.38, 904, h*.24, '#111820')
+          text(tag, 336, h*.526, 32)
+          for (let i = 0; i < 6; i++) rect(348 + i*26, h*.56, 16, 9, i===4 ? '#fff' : accent)
+        }
+        break
+      }
+      case 'scope':
+      case 'clock':
+      case 'transfer': {
+        const scope = kind === 'scope'
+        const w = scope ? 644 : 856
+        rect(56, 40, w+26, h-80, dark)
+        rect(69, 53, w, h-106, '#061d2b')
+        if (kind === 'clock') {
+          text('TIME REFERENCE     /     UTC', 128, 129, 28)
+          text('12:00:00', 128, 275, 146, accent)
+          text('OSC   •   PPS     /     SYNC', 128, 332, 22)
+        } else if (kind === 'transfer') {
+          for (const x of [230,770]) {
+            text('INPUT ' + (x===230 ? 'A' : 'B'), x-102, 170, 46)
+            rect(x-6, 218, 12, h*.39, accent)
+          }
+          rect(224, h*.58, 552, 12, accent)
+          rect(494, h*.58, 12, h*.2, accent)
+          text('OUTPUT', 414, h*.86, 48)
+        } else {
+          for (let x = 80; x < 704; x+=32) rect(x, 86, 1, h-172, '#28455d')
+          for (let y = 86; y < h-80; y+=32) rect(80, y, 624, 1, '#28455d')
+          for (let j = 0; j < 2; j++) {
+            ctx.beginPath()
+            for (let x = 0; x < 618; x++) {
+              const a = x * .035 * (index+1)
+              ctx.lineTo(84+x, h*(.33+.29*j) + h*.105*(j ? Math.sign(Math.sin(a)) : Math.sin(a)))
+            }
+            ctx.lineWidth = 4
+            ctx.strokeStyle = j ? '#62d4ff' : accent
+            ctx.stroke()
+          }
+          text('CH1   5V    CH2   2V    100 µs', 94, 81, 19, accent)
+          text('LEVEL     TIME', 772, 91, 19)
+        }
+        break
+      }
+      case 'coax':
+      case 'gauge':
+        plate(40, 14, 920, h - 28, true)
+        if (kind === 'gauge') {
+          for (const x of [202,500,798]) {
+            for (const [r,c] of [[128,dark],[117,'#c8d6da'],[110,'#f2f5ef']] as const) {
+              ctx.beginPath()
+              ctx.arc(x,h/2,r,0,2*Math.PI)
+              ctx.fillStyle = c
+              ctx.fill()
+            }
+            ctx.save()
+            ctx.translate(x,h/2)
+            for (let k=0;k<=40;k++) {
+              ctx.save()
+              ctx.rotate((k-20)*.114)
+              rect(-2,-100,4,k%5 ? 9 : 18,k>32 ? '#b22e28' : dark)
+              ctx.restore()
+            }
+            ctx.rotate((x-580)*.0025 + index*.12)
+            rect(-3,-80,6,96,'#c7312f')
+            ctx.restore()
+            text(model.family === 'Cooling' ? 'bar' : 'VAC',x-23,h/2+60,22,dark)
+          }
+        } else {
+          for (let j=0;j<8;j++) text('OUT '+ (j+1), 86+j*110, 56, 17, dark)
+          text(tag, 62, h-32, 18, dark)
+        }
+        break
+      case 'breaker':
+        for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) {
+          const x = 74 + i * 71, y = 56 + j * 208
+          plate(x, y, 68, 188, true)
+          rect(x + 8, y + 45, 52, 91, dark)
+          rect(x + 9, y + 54, 50, 33, accent)
+          text(String(i + 1), x + 16, y + 158, 18, dark)
+        }
+        text(tag, 56, 32, 21)
+        break
+      case 'pump':
+        rect(46, 42, 908, h - 90, grille)
         text(tag, 56, 32, 21, dark)
         break
       default:
@@ -129,6 +297,7 @@ export function panelMap(model: Cabinet, high: boolean) {
           for (let i = 0; i < 5; i++) rect(730 + 22 * i, h * .47, 12, 12, '#80ffab')
         }
     }
+    ctx.restore()
   }
   let index = 0
   for (const [kind, count, units] of model.banks) {

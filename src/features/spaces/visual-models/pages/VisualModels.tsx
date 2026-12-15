@@ -226,9 +226,13 @@ function UploadModal({
           <Form.Item label="Built-in cabinet" extra="Preview a preset here or choose your own GLB below.">
             <Select
               aria-label="Built-in cabinet"
-              placeholder="Choose a cabinet"
+              placeholder={`Search ${cabinets.length} cabinet presets`}
               value={null}
-              options={cabinets.map((model) => ({ value: model.id, label: model.name }))}
+              showSearch={{ optionFilterProp: "label" }}
+              options={cabinets.map(model => ({
+                value: model.id,
+                label: model.family + " · " + model.name,
+              }))}
               onChange={(id: string) => void choose(cabinets.find((model) => model.id === id))}
               loading={preparing}
               disabled={preparing || uploading.isLoading}

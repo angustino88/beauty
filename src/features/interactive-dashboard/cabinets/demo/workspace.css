@@ -120,3 +120,21 @@
 .dc-overlay { position:absolute; inset:0; pointer-events:none; overflow:hidden }
 .dc-overlay>div { position:absolute; top:0; left:0; visibility:hidden }
 .dc-overlay button { pointer-events:auto }
+.dc-models button span { line-height:1.2; min-height:2.4em; display:grid; place-items:center; padding:0 4px }
+.dc-models button { gap:4px; height:140px }
+.dc-models p { grid-column:1 / -1 }
+@media(max-width:860px) {
+  .dc aside:has(.dc-models) { flex-basis:clamp(235px,34%,300px) }
+  .dc aside:has(.dc-models) .dc-search { margin:0 12px 5px; padding:5px 9px }
+  .dc-models button { height:100%; flex-basis:122px }
+  .dc-models img { height:58% }
+  .dc-room button { width:24px; height:27px }
+  .dc-room b { font-size:11px }
+}
+@media(max-width:500px) {
+  .dc-brand { display:none }
+  .dc header { padding:6px; min-height:48px }
+  .dc header small { font-size:9px; padding:3px 4px }
+  .dc-room { flex:1 1 auto }
+  .dc .dc-primary { gap:3px }
+}
