@@ -163,6 +163,8 @@ export interface IOutstandingLine {
   quantity_closed: number;
   quantity_outstanding: number;
   days_late: number | null;
+  /** Whether the caller may receive this line (owner, editors, storekeepers); others only see it. */
+  can_receive: boolean;
 }
 
 export interface IOutstandingLineQuery {
@@ -171,6 +173,8 @@ export interface IOutstandingLineQuery {
   q?: string;
   overdue?: boolean;
   requisition_id?: number;
+  /** Only lines the caller may receive. */
+  receivable?: boolean;
 }
 
 export interface IOutstandingLineResponse {
@@ -182,10 +186,14 @@ export interface IDeliveryPart {
   requisition_id: number;
   if_match: string;
   lines: IRecordGoodsReceiptPayload['lines'];
-  document_ids: number[];
+  /** Further evidence already on this requisition; the shared proof is added to it. */
+  document_ids?: number[];
 }
 
-/** One physical delivery covering several requisitions; one goods receipt each, all or nothing. */
+/**
+ * One physical delivery covering several requisitions; one goods receipt each, all or nothing. The proof of
+ * delivery is sent once and filed on every requisition in the same transaction as the receipts.
+ */
 export interface IRecordDeliveryPayload {
   received_at: string;
   received_by_name?: string;
@@ -193,6 +201,8 @@ export interface IRecordDeliveryPayload {
   delivery_note_number?: string;
   notes?: string;
   parts: IDeliveryPart[];
+  proof: File;
+  proof_type: RequisitionDocumentType;
 }
 
 export interface IAmendOrderPayload {
@@ -402,6 +412,8 @@ export interface IGoodsReceipt {
 export interface IGoodsReceiptRegisterRow extends IGoodsReceipt {
   /** `name` is the requisition number and supplier ("RQN-000042 · Acme"). */
   requisition: { id: number; name: string };
+  /** Whether the caller may receive on the requisition (upload the signed record, void). */
+  can_receive: boolean;
 }
 
 export type GoodsReceiptState = 'active' | 'voided' | 'awaiting_signature';
@@ -411,6 +423,8 @@ export interface IGoodsReceiptRegisterQuery {
   page_size: number;
   state?: GoodsReceiptState;
   q?: string;
+  /** Only receipts the caller may receive on. */
+  receivable?: boolean;
 }
 
 export interface IGoodsReceiptRegisterResponse {

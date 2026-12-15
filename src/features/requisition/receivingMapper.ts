@@ -135,7 +135,12 @@ export function mapGoodsReceipt(raw: unknown): IGoodsReceipt {
 
 export function mapGoodsReceiptRegisterRow(raw: unknown): IGoodsReceiptRegisterRow {
   const requisition = asRecord(asRecord(raw).requisition);
-  return { ...mapGoodsReceipt(raw), requisition: { id: num(requisition.id), name: str(requisition.name) } };
+  return {
+    ...mapGoodsReceipt(raw),
+    requisition: { id: num(requisition.id), name: str(requisition.name) },
+    // Older APIs send no flag: the server still refuses what the caller may not do.
+    can_receive: asRecord(raw).can_receive !== false,
+  };
 }
 
 /** `{data: [...], meta: {pagination: {count, ...}}}` from GET /api/labs/goods-receipts. */
@@ -272,6 +277,7 @@ export function mapOutstandingLine(raw: unknown): IOutstandingLine {
     quantity_closed: num(r.quantity_closed),
     quantity_outstanding: num(r.quantity_outstanding),
     days_late: typeof r.days_late === 'number' ? r.days_late : null,
+    can_receive: r.can_receive !== false,
   };
 }
 

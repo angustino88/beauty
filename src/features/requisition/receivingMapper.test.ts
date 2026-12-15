@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  mapGoodsReceiptRegisterRow,
+  mapOutstandingLine,
   mapRequisitionAuditIntegrity,
   mapRequisitionDocument,
   mapGoodsReceipt,
@@ -54,4 +56,15 @@ test('maps receiving summary pricing choice and integrity result', () => {
   assert.equal(summary?.ordered_quantity, 3);
   assert.equal(mapReceivingSummary(null), undefined);
   assert.equal(mapRequisitionAuditIntegrity({ is_valid: true, event_count: 4 }).is_valid, true);
+});
+
+test('outstanding lines and register rows say whether the caller may receive them', () => {
+  const line = { id: 7, requisition: { id: 3, name: 'RQN-000003' }, quantity: 2, quantity_outstanding: 2 };
+  assert.equal(mapOutstandingLine({ ...line, can_receive: false }).can_receive, false);
+  assert.equal(mapOutstandingLine({ ...line, can_receive: true }).can_receive, true);
+  // An older API sends no flag: allow, the server still refuses what the caller may not do.
+  assert.equal(mapOutstandingLine(line).can_receive, true);
+  const row = { id: 9, receipt_number: 'GRN-000003-01', requisition: { id: 3, name: 'RQN-000003' }, lines: [] };
+  assert.equal(mapGoodsReceiptRegisterRow({ ...row, can_receive: false }).can_receive, false);
+  assert.equal(mapGoodsReceiptRegisterRow(row).can_receive, true);
 });

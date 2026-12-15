@@ -1,10 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Table, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IOutstandingLine, RequisitionDocumentType } from '../types';
-import { useRecordDeliveryMutation, useUploadRequisitionDocumentMutation } from '../receivingApi';
+import { useRecordDeliveryMutation } from '../receivingApi';
 import { DOCUMENT_TYPE_OPTIONS, RECEIPT_EVIDENCE_TYPES } from '../receivingMapper';
 import { RefId } from './RefId';
 
@@ -19,28 +19,32 @@ interface HeaderValues {
 
 const EVIDENCE_OPTIONS = DOCUMENT_TYPE_OPTIONS.filter((option) => RECEIPT_EVIDENCE_TYPES.has(option.value));
 
+const errorStatus = (err: unknown) =>
+  err && typeof err === 'object' && 'status' in err ? (err as { status: unknown }).status : undefined;
+
 /**
- * One physical delivery that covers lines of several requisitions. The proof of delivery is uploaded
- * to each requisition, then one goods receipt per requisition is recorded in a single all-or-nothing call.
- * Deliveries with damage, substitutions or rejections go through the receive dialog of each requisition.
+ * One physical delivery that covers lines of several requisitions, recorded in one all-or-nothing call: the
+ * proof of delivery is sent once and the server files it on every requisition together with its goods receipt,
+ * so a refused delivery leaves nothing behind. Deliveries with damage, substitutions or rejections go through
+ * the receive dialog of each requisition.
  */
 export const MultiDeliveryModal: React.FC<{
   open: boolean;
   lines: IOutstandingLine[];
   onClose: () => void;
   onRecorded: () => void;
-}> = ({ open, lines, onClose, onRecorded }) => {
+  /** Someone changed a requisition meanwhile: reload the selected lines (versions and outstanding quantities). */
+  onStale: () => Promise<void>;
+}> = ({ open, lines, onClose, onRecorded, onStale }) => {
   const [form] = Form.useForm<HeaderValues>();
-  const [upload] = useUploadRequisitionDocumentMutation();
   const [recordDelivery] = useRecordDeliveryMutation();
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
-  // A retry after a failed delivery must not upload the same file twice to a requisition.
-  const uploaded = useRef(new Map<string, number>());
 
   const requisitionCount = useMemo(() => new Set(lines.map((line) => line.requisition.id)).size, [lines]);
-  const quantity = (line: IOutstandingLine) => quantities[line.id] ?? line.quantity_outstanding;
+  // Never more than is still outstanding: the selection may have been refreshed after someone else received.
+  const quantity = (line: IOutstandingLine) => Math.min(quantities[line.id] ?? line.quantity_outstanding, line.quantity_outstanding);
 
   const handleFinish = async (values: HeaderValues) => {
     const chosen = lines.filter((line) => quantity(line) > 0);
@@ -54,53 +58,43 @@ export const MultiDeliveryModal: React.FC<{
     }
     const byRequisition = new Map<number, IOutstandingLine[]>();
     chosen.forEach((line) => byRequisition.set(line.requisition.id, [...(byRequisition.get(line.requisition.id) ?? []), line]));
-
     setSaving(true);
     try {
-      const parts = [];
-      for (const [requisitionId, group] of byRequisition) {
-        const key = `${requisitionId}:${file.name}:${file.size}:${file.lastModified}:${values.document_type}`;
-        let documentId = uploaded.current.get(key);
-        if (documentId === undefined) {
-          const document = await upload({
-            requisitionId,
-            body: {
-              file,
-              document_type: values.document_type,
-              reference_number: values.delivery_note_number?.trim() || undefined,
-              document_date: values.received_at.format('YYYY-MM-DD'),
-              description: 'Proof of a delivery covering several requisitions',
-            },
-          }).unwrap();
-          documentId = document.id;
-          uploaded.current.set(key, documentId);
-        }
-        parts.push({
-          requisition_id: requisitionId,
-          if_match: group[0].requisition_etag,
-          document_ids: [documentId],
-          lines: group.map((line) => ({ item_id: line.id, quantity_accepted: quantity(line), quantity_rejected: 0 })),
-        });
-      }
       const receipts = await recordDelivery({
         received_at: values.received_at.toISOString(),
         delivery_note_number: values.delivery_note_number?.trim() || undefined,
         carrier: values.carrier?.trim() || undefined,
         received_by_name: values.received_by_name?.trim() || undefined,
         notes: values.notes?.trim() || undefined,
-        parts,
+        parts: [...byRequisition].map(([requisitionId, group]) => ({
+          requisition_id: requisitionId,
+          if_match: group[0].requisition_etag,
+          lines: group.map((line) => ({ item_id: line.id, quantity_accepted: quantity(line), quantity_rejected: 0 })),
+        })),
+        proof: file,
+        proof_type: values.document_type,
       }).unwrap();
       notify.success(`${receipts.length} goods receipts recorded`, {
         description: receipts.map((receipt) => receipt.receipt_number).join(', '),
       });
-      uploaded.current.clear();
       setQuantities({});
       setFile(null);
       onRecorded();
     } catch (err) {
-      notify.error('Unable to record the delivery', {
-        description: getApiErrorMessage(err, 'Nothing was recorded. Reload the list and try again.'),
-      });
+      const status = errorStatus(err);
+      if (status === 412 || status === 409) {
+        // Another delivery or change landed first. Nothing was recorded; reload the selection so the next try
+        // uses current versions and quantities.
+        await onStale();
+        const changed = getApiErrorMessage(err, '').match(/RQN-\d+/)?.[0] ?? 'A requisition';
+        notify.warning('A requisition changed while you were recording', {
+          description: `${changed} was changed by someone else. Nothing was recorded. The lines are up to date now: check the quantities and record again.`,
+        });
+      } else {
+        notify.error('Unable to record the delivery', {
+          description: getApiErrorMessage(err, 'Nothing was recorded. Try again.'),
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -148,7 +142,16 @@ export const MultiDeliveryModal: React.FC<{
           scroll={{ x: 720, y: 320 }}
           style={{ marginBottom: 16 }}
           columns={[
-            { title: 'Requisition', key: 'requisition', width: 150, render: (_, line) => <RefId value={line.requisition.name} /> },
+            {
+              title: 'Requisition',
+              key: 'requisition',
+              width: 220,
+              render: (_, line) => (
+                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={line.requisition.name}>
+                  <RefId value={line.requisition.name} />
+                </div>
+              ),
+            },
             { title: 'Line', dataIndex: 'description', key: 'description' },
             { title: 'Outstanding', key: 'outstanding', width: 120, render: (_, line) => `${line.quantity_outstanding} ${line.unit || 'pcs'}` },
             {
@@ -176,7 +179,6 @@ export const MultiDeliveryModal: React.FC<{
               maxCount={1}
               beforeUpload={(next) => {
                 setFile(next);
-                uploaded.current.clear();
                 return false;
               }}
               onRemove={() => setFile(null)}

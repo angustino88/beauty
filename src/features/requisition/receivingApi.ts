@@ -169,9 +169,15 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
     }),
 
     getGoodsReceiptRegister: build.query<IGoodsReceiptRegisterResponse, IGoodsReceiptRegisterQuery>({
-      query: ({ page, page_size, state, q }) => ({
+      query: ({ page, page_size, state, q, receivable }) => ({
         url: '/api/labs/goods-receipts',
-        params: { page, page_size, ...(state ? { state } : {}), ...(q ? { q } : {}) },
+        params: {
+          page,
+          page_size,
+          ...(state ? { state } : {}),
+          ...(q ? { q } : {}),
+          ...(receivable ? { receivable: 'true' } : {}),
+        },
       }),
       transformResponse: (res: unknown) => mapGoodsReceiptRegisterResponse(res),
       providesTags: (result) => [
@@ -239,7 +245,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
     }),
 
     getOutstandingLines: build.query<IOutstandingLineResponse, IOutstandingLineQuery>({
-      query: ({ page, page_size, q, overdue, requisition_id }) => ({
+      query: ({ page, page_size, q, overdue, requisition_id, receivable }) => ({
         url: '/api/labs/requisition-lines/outstanding',
         params: {
           page,
@@ -247,6 +253,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           ...(q?.trim() ? { q: q.trim() } : {}),
           ...(overdue ? { overdue: 'true' } : {}),
           ...(requisition_id ? { requisition_id } : {}),
+          ...(receivable ? { receivable: 'true' } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapOutstandingLineResponse(res),
@@ -283,7 +290,14 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
     }),
 
     recordDelivery: build.mutation<IGoodsReceipt[], IRecordDeliveryPayload>({
-      query: (body) => ({ url: '/api/labs/goods-receipts/actions/record-delivery', method: 'POST', body }),
+      query: ({ proof, proof_type, ...delivery }) => {
+        // One multipart call: the delivery as JSON text and its proof, filed on every requisition server-side.
+        const form = new FormData();
+        form.append('delivery', JSON.stringify(delivery));
+        form.append('file', proof, proof.name);
+        form.append('document_type', proof_type);
+        return { url: '/api/labs/goods-receipts/actions/record-delivery', method: 'POST', body: form };
+      },
       transformResponse: (res: unknown) => mapList(res, mapGoodsReceiptRegisterRow),
       invalidatesTags: (_res, _err, body) => body.parts.flatMap((part) => requisitionTags(part.requisition_id)),
     }),
@@ -380,6 +394,7 @@ export const {
   useGetRequisitionAuditIntegrityQuery,
   useGetRequisitionRegisterSummaryQuery,
   useGetOutstandingLinesQuery,
+  useLazyGetOutstandingLinesQuery,
   useCloseRemainingQuantityMutation,
   useReleaseResourceAllocationMutation,
   useRecordDeliveryMutation,

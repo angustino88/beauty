@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Checkbox, Segmented, Space, Table, Typography } from 'antd';
+import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   ClockCircleOutlined,
@@ -15,9 +15,11 @@ import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useGetRequisitionByIdQuery } from '../api';
-import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery } from '../receivingApi';
+import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery, useLazyGetOutstandingLinesQuery } from '../receivingApi';
 import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } from '../types';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { RefId } from '../components/RefId';
@@ -49,22 +51,28 @@ export const ReceivingPage: React.FC = () => {
   const [state, setState] = useState<StateFilter>('all');
   const [search, setSearch] = useState('');
   const [openRequisitionId, setOpenRequisitionId] = useState<number | null>(null);
+  // Administrators read every requisition but receive only where shared: start them on what they can receive.
+  const auditsAll = usePermission('procurement.view_all');
+  const [receivableOnly, setReceivableOnly] = useState(auditsAll);
+  const [preparing, setPreparing] = useState(false);
+  const [fetchLines] = useLazyGetOutstandingLinesQuery();
   const q = useDebouncedValue(search, 300).trim();
+  const receivable = receivableOnly || undefined;
 
   const { data, isFetching, refetch } = useGetGoodsReceiptRegisterQuery(
-    { page, page_size: pageSize, state: state === 'all' ? undefined : state, q: q || undefined },
+    { page, page_size: pageSize, state: state === 'all' ? undefined : state, q: q || undefined, receivable },
     { skip: view !== 'receipts' },
   );
   const outstanding = useGetOutstandingLinesQuery(
-    { page, page_size: pageSize, q: q || undefined, overdue: overdueOnly || undefined },
+    { page, page_size: pageSize, q: q || undefined, overdue: overdueOnly || undefined, receivable },
     { skip: view !== 'awaiting' },
   );
-  const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true });
-  const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1 });
+  const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true, receivable });
+  const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, receivable });
   // Totals for the metric cards: one row per query, the count comes from the pagination.
-  const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1 });
-  const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature' });
-  const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided' });
+  const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, receivable });
+  const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature', receivable });
+  const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
   const rows = data?.data ?? [];
@@ -73,7 +81,55 @@ export const ReceivingPage: React.FC = () => {
   const open = (row: IGoodsReceiptRegisterRow) => setOpenRequisitionId(row.requisition.id);
   const outstandingRows = outstanding.data?.data ?? [];
   const outstandingCount = outstanding.data?.count ?? 0;
-  const selectedRequisitions = new Set(selected.map((line) => line.requisition.id)).size;
+  // Selected lines on the page just loaded take its fresh copy (version, outstanding quantity), so a selection
+  // never carries a stale ETag from an earlier load; lines on other pages are refreshed before recording.
+  const freshById = new Map(outstandingRows.map((line) => [line.id, line]));
+  const current = selected.map((line) => freshById.get(line.id) ?? line);
+  const selectedRequisitions = new Set(current.map((line) => line.requisition.id)).size;
+
+  /** Reload every selected line from the server: current versions and quantities, received lines dropped. */
+  const refreshSelection = async (lines: IOutstandingLine[]): Promise<IOutstandingLine[]> => {
+    const requisitionIds = [...new Set(lines.map((line) => line.requisition.id))];
+    const results = await Promise.all(
+      requisitionIds.map((requisitionId) =>
+        fetchLines({ page: 1, page_size: 100, requisition_id: requisitionId }).unwrap(),
+      ),
+    );
+    const fresh = new Map(results.flatMap((result) => result.data).map((line) => [line.id, line]));
+    const next = lines.flatMap((line) => {
+      const latest = fresh.get(line.id);
+      return latest && latest.can_receive ? [latest] : [];
+    });
+    setSelected(next);
+    const dropped = lines.length - next.length;
+    if (dropped > 0) {
+      notify.warning(`${dropped} selected line${dropped === 1 ? ' was' : 's were'} removed`, {
+        description: 'They were received or closed in the meantime, or you can no longer receive them.',
+      });
+    }
+    return next;
+  };
+
+  const startDelivery = async () => {
+    setPreparing(true);
+    try {
+      const next = await refreshSelection(current);
+      if (next.length > 0) setDeliveryOpen(true);
+    } catch (err) {
+      notify.error('Unable to load the selected lines', { description: getApiErrorMessage(err, 'Please try again.') });
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const handleStale = async () => {
+    try {
+      const next = await refreshSelection(current);
+      if (next.length === 0) setDeliveryOpen(false);
+    } catch {
+      // The warning already shown asks the user to try again; the next attempt refreshes once more.
+    }
+  };
 
   const outstandingColumns: ColumnsType<IOutstandingLine> = [
     {
@@ -125,12 +181,26 @@ export const ReceivingPage: React.FC = () => {
       key: 'action',
       width: 110,
       render: (_, line) => (
-        <Button size="small" icon={<InboxOutlined />} onClick={() => setReceiveId(line.requisition.id)}>
-          Receive
-        </Button>
+        <Tooltip title={line.can_receive ? undefined : 'Only the owner, its editors and storekeepers receive this requisition'}>
+          <Button size="small" icon={<InboxOutlined />} disabled={!line.can_receive} onClick={() => setReceiveId(line.requisition.id)}>
+            Receive
+          </Button>
+        </Tooltip>
       ),
     },
   ];
+
+  const receivableToggle = (
+    <Checkbox
+      checked={receivableOnly}
+      onChange={(event) => {
+        setReceivableOnly(event.target.checked);
+        setPage(1);
+      }}
+    >
+      Only what I can receive
+    </Checkbox>
+  );
 
   const columns: ColumnsType<IGoodsReceiptRegisterRow> = [
     {
@@ -242,10 +312,10 @@ export const ReceivingPage: React.FC = () => {
               {selected.length > 0 && (
                 <Button onClick={() => setSelected([])}>Clear selection</Button>
               )}
-              <Button type="primary" icon={<InboxOutlined />} disabled={selected.length === 0} onClick={() => setDeliveryOpen(true)}>
-                {selected.length === 0
+              <Button type="primary" icon={<InboxOutlined />} disabled={current.length === 0} loading={preparing} onClick={() => void startDelivery()}>
+                {current.length === 0
                   ? 'Record one delivery'
-                  : `Record one delivery (${selected.length} line${selected.length === 1 ? '' : 's'}, ${selectedRequisitions} requisition${selectedRequisitions === 1 ? '' : 's'})`}
+                  : `Record one delivery (${current.length} line${current.length === 1 ? '' : 's'}, ${selectedRequisitions} requisition${selectedRequisitions === 1 ? '' : 's'})`}
               </Button>
             </Space>
           </div>
@@ -268,6 +338,7 @@ export const ReceivingPage: React.FC = () => {
               >
                 Overdue only
               </Checkbox>
+              {receivableToggle}
             </div>
           </div>
           <Table<IOutstandingLine>
@@ -277,7 +348,8 @@ export const ReceivingPage: React.FC = () => {
             loading={outstanding.isFetching}
             rowSelection={{
               preserveSelectedRowKeys: true,
-              selectedRowKeys: selected.map((line) => line.id),
+              selectedRowKeys: current.map((line) => line.id),
+              getCheckboxProps: (line) => ({ disabled: !line.can_receive }),
               onChange: (_keys, rows) =>
                 // Rows from other pages are kept by antd as undefined; keep our own copies of them.
                 setSelected((prev) => {
@@ -336,6 +408,7 @@ export const ReceivingPage: React.FC = () => {
                   setPage(1);
                 }}
               />
+              {receivableToggle}
             </div>
           </div>
 
@@ -383,8 +456,9 @@ export const ReceivingPage: React.FC = () => {
       {receiveId !== null && <ReceiveForRequisition requisitionId={receiveId} onClose={() => setReceiveId(null)} />}
       <MultiDeliveryModal
         open={deliveryOpen}
-        lines={selected}
+        lines={current}
         onClose={() => setDeliveryOpen(false)}
+        onStale={handleStale}
         onRecorded={() => {
           setDeliveryOpen(false);
           setSelected([]);
