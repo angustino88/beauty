@@ -241,6 +241,8 @@ export const roomRtkApi = baseApi.injectEndpoints({
             const station = stationsBySlotId.get(slotId);
             return {
               id: slotId,
+              service_status: (s.service_status ?? s.status) as string | undefined,
+              occupied: Boolean(s.occupied ?? s.is_occupied),
               row_index: (s.row_index as number) ?? 0,
               col_index: (s.col_index as number) ?? 0,
               slot_code: (s.slot_code as string) ?? "",

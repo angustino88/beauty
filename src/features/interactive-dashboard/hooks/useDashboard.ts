@@ -14,7 +14,6 @@ import {
 import type { IRack } from "@/features/spaces/station/types";
 import type { IRoom } from "@/features/spaces/room/types";
 import {
-  deriveNotifications,
   toRackData,
   toRoomSlug,
 } from "../utils/rackMapper";
@@ -82,14 +81,13 @@ function updateRackState(
 export function useDashboard() {
   const navigate = useNavigate();
   const { roomSlug } = useParams<{ roomSlug?: string }>();
-  const { data: roomsData, isLoading: roomsLoading } =
+  const { data: roomsData, isLoading: roomsLoading, isError: roomsError } =
     useGetRoomsQuery(ROOM_QUERY);
-  const { data: racksData, isLoading: racksLoading } =
-    useGetRacksQuery(RACK_QUERY);
+
   const [placeRack] = usePlaceRackMutation();
 
   const rooms = useMemo(() => roomsData?.data ?? [], [roomsData?.data]);
-  const allRacks = useMemo(() => racksData?.data ?? [], [racksData?.data]);
+
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [pinnedIds, setPinnedIds] = useState<number[]>(loadPinned);
@@ -115,9 +113,13 @@ export function useDashboard() {
   }, [currentIndex, navigate, roomSlug, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
+  const { currentData: racksData, isFetching: racksLoading } =
+    useGetRacksQuery(currentRoom ? { ...RACK_QUERY, room_id: currentRoom.id } : skipToken);
+  const allRacks = useMemo(() => racksData?.data ?? [], [racksData?.data]);
   const {
-    data: layoutData,
-    isLoading: layoutLoading,
+    currentData: layoutData,
+    isError: layoutError,
+    isFetching: layoutLoading,
     refetch: refetchLayout,
   } = useGetRoomDashboardLayoutQuery(currentRoom?.id ?? skipToken);
 
@@ -218,26 +220,14 @@ export function useDashboard() {
         .map((rack) => rack.slotCode as string),
     );
     const firstEmptySlot = slotAnchors.find(
-      (slot) => !occupiedSlotCodes.has(slot.slotCode),
+      (slot) => !slot.blocked && !occupiedSlotCodes.has(slot.slotCode),
     );
     if (!firstEmptySlot) return null;
 
-    let addedId: number | null = null;
-    setRackState((prev) =>
-      prev.map((rack) => {
-        if (addedId === null && rack.position == null) {
-          addedId = rack.id;
-          return {
-            ...rack,
-            position: firstEmptySlot.position,
-            slotCode: firstEmptySlot.slotCode,
-          };
-        }
-        return rack;
-      }),
-    );
-    if (!addedId) return null;
-    return { id: addedId, position: firstEmptySlot.position };
+    const added = rackState.find((rack) => rack.position == null);
+    if (!added) return null;
+    setRackState((prev) => updateRackState(prev, added.id, firstEmptySlot.position, firstEmptySlot.slotCode));
+    return { id: added.id, position: firstEmptySlot.position };
   }, [rackState, slotAnchors]);
 
   const cancelAdd = useCallback((id: number) => {
@@ -274,7 +264,6 @@ export function useDashboard() {
     [rackState],
   );
 
-  const notifications = useMemo(() => deriveNotifications(racks), [racks]);
 
   const goPrev = useCallback(() => {
     if (!rooms.length) return;
@@ -301,7 +290,7 @@ export function useDashboard() {
   return {
     racks,
     loading: roomsLoading || racksLoading || layoutLoading,
-    notifications,
+    error: roomsError || layoutError,
     moveRack,
     addRack,
     cancelAdd,

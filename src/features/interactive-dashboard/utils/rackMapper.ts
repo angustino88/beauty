@@ -1,18 +1,9 @@
 import type { IRack } from '@/features/spaces/station/types';
-import { getRackStatus, type RackStatus } from '../config/rackThresholds';
+import { getRackStatus } from '../config/rackThresholds.ts';
 import type { RackData, NotificationCounts } from '../types';
 
 export function toRoomSlug(name: string): string {
     return name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-}
-
-export function metricStatus(
-    value: number,
-    thresholds: { warning: number; critical: number },
-): RackStatus {
-    if (value > thresholds.critical) return 'critical';
-    if (value > thresholds.warning) return 'warning';
-    return 'ok';
 }
 
 export function toRackData(
@@ -20,9 +11,9 @@ export function toRackData(
     position: [number, number, number] | null,
     slotCode: string | null,
 ): RackData {
-    const temperature = rack.temperature ?? 0;
-    const humidity = rack.humidity ?? 0;
-    const powerUsage = rack.power_usage ?? 0;
+    const temperature = rack.temperature ?? null;
+    const humidity = rack.humidity ?? null;
+    const powerUsage = rack.power_usage ?? null;
     return {
         id: rack.id,
         name: rack.name,
@@ -38,7 +29,7 @@ export function toRackData(
 }
 
 export function deriveNotifications(racks: RackData[]): NotificationCounts {
-    const counts: NotificationCounts = { ok: 0, warning: 0, critical: 0 };
+    const counts: NotificationCounts = { ok: 0, warning: 0, critical: 0, unknown: 0 };
     racks.forEach(r => { counts[r.status]++; });
     return counts;
 }

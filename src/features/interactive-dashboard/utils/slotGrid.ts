@@ -57,6 +57,8 @@ export const toSlotAnchors = (
         colIndex:      slot.col_index,
         slotCode:      slot.slot_code,
         position:      getSlotAnchorPosition(slot.row_index, slot.col_index, safeRows, safeCols),
+        blocked: slot.service_status === 'blocked' || slot.service_status === 'retired'
+            || Boolean(slot.occupied && !slot.rack),
         occupiedRackId: slot.rack?.id ?? null,
     }));
 };
@@ -69,6 +71,7 @@ export const nearestAvailableSlot = (
     let best: SlotAnchor | null = null;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const slot of slots) {
+        if (slot.blocked) continue;
         if (slot.occupiedRackId !== null && slot.occupiedRackId !== rackId) continue;
         const d2 = distanceSquared(pos, slot.position);
         if (d2 < bestDist) { bestDist = d2; best = slot; }

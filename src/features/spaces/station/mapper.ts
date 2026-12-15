@@ -91,6 +91,9 @@ export function mapStationApiItem(raw: unknown): IStation {
     bench_capacity: asNullableNumber(st.bench_capacity),
     allocated_power_w: asNullableNumber(st.allocated_power_w),
     available_power_w: asNullableNumber(st.available_power_w),
+    rack_model: isRecord(st.rack_model) ? { model_name: asNullableString(st.rack_model.model_name) } : null,
+    rack_manufacturer: isRecord(st.rack_manufacturer)
+      ? { manufacturer_name: asNullableString(st.rack_manufacturer.manufacturer_name) } : null,
     temperature: asNullableNumber(st.temperature),
     humidity: asNullableNumber(st.humidity),
     power_usage: asNullableNumber(st.power_usage),

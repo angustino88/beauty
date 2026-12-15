@@ -4,9 +4,9 @@ import type { RackStatus } from "./config/rackThresholds";
 export interface RackData {
   id: number;
   name: string;
-  temperature: number;
-  humidity: number;
-  powerUsage: number;
+  temperature: number | null;
+  humidity: number | null;
+  powerUsage: number | null;
   status: RackStatus;
   position: [number, number, number] | null;
   slotCode: string | null;
@@ -20,6 +20,7 @@ export interface SlotAnchor {
   colIndex: number;
   slotCode: string;
   position: [number, number, number];
+  blocked?: boolean;
   occupiedRackId: number | null;
 }
 
@@ -28,59 +29,22 @@ export interface NotificationCounts {
   ok: number;
   warning: number;
   critical: number;
+  unknown: number;
 }
 
 /** Props for the RackBox 3-D component. */
 export interface RackBoxProps {
   rack: RackData;
+  model: import("./models/catalog").Cabinet | typeof import("./models/catalog").original;
+  selected: boolean;
+  labelLayer: React.RefObject<HTMLDivElement | null>;
+  onSelect: (id: number) => void;
   slots: SlotAnchor[];
   isEditMode: boolean;
   isDeleteMode: boolean;
   onMove: (id: number, pos: [number, number, number]) => void;
-  onDelete: (id: number) => void;
   onDragStateChange?: (id: number, dragging: boolean) => void;
   onNearestSlotChange?: (slotCode: string | null) => void;
-  pinned: boolean;
-  onTogglePin: (id: number) => void;
-}
-
-/** Props for the Sidebar panel. */
-export interface SidebarProps {
-  racks: RackData[];
-  onClose: () => void;
-  isEditMode: boolean;
-  canEdit?: boolean;
-  isDeleteMode: boolean;
-  unplacedCount: number;
-  onAdd: () => void;
-  onToggleEdit: () => void;
-  onToggleDelete: () => void;
-  onSave: () => void;
-}
-
-/** Props for the TopBar header. */
-export interface TopBarProps {
-  rackCount: number;
-  temperature: number | null;
-  humidity: number | null;
-  powerUsage: number | null;
-  roomName?: string;
-  locationString?: string;
-  notifications: NotificationCounts;
-  onPrev?: () => void;
-  onNext?: () => void;
-  onBack?: () => void;
-}
-
-/** Props for the RackStatus HTML overlay card. */
-export interface RackStatusProps {
-  name: string;
-  temperature: number;
-  humidity: number;
-  powerUsage: number;
-  status: RackStatus;
-  pinned: boolean;
-  onTogglePin: () => void;
 }
 
 /** Props for the floating action button group. */
@@ -92,17 +56,4 @@ export interface FabProps {
   onToggleEdit: () => void;
   onToggleDelete: () => void;
   onSave: () => void;
-}
-
-export interface RackBoxProps {
-  rack: RackData;
-  slots: SlotAnchor[];
-  isEditMode: boolean;
-  isDeleteMode: boolean;
-  onMove: (id: number, pos: [number, number, number]) => void;
-  onDelete: (id: number) => void;
-  onDragStateChange?: (id: number, dragging: boolean) => void;
-  onNearestSlotChange?: (slotCode: string | null) => void;
-  pinned: boolean;
-  onTogglePin: (id: number) => void;
 }
