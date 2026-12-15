@@ -349,6 +349,14 @@ test('key reservations show conflicts and support mobile selection', async ({ pa
   const confirm = page.getByRole('button', { name: 'Confirm booking' });
   await expect(confirm).toBeDisabled({ timeout: 25000 });
   await expect(page.getByText(/Overlaps a reservation/)).toBeVisible();
+  await page.getByRole('button', { name: /Use next opening/ }).click();
+  await expect(confirm).toBeEnabled();
+  await page.getByRole('button', { name: 'Start soon' }).click();
+  await expect(confirm).toBeDisabled();
+  const timeline = page.getByRole('slider', { name: 'Booking start on timeline' });
+  await timeline.press('Home');
+  await timeline.press('ArrowRight');
+  await expect(timeline).toHaveAttribute('aria-valuetext', '00:15');
   await expect(page.getByText('Locker operations')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByPlaceholder('Search keys or slots').fill('S02');

@@ -29,6 +29,7 @@ import {
   ArrowLeftOutlined,
   CheckCircleFilled,
 } from "@ant-design/icons";
+import { nextQuarter, nextAvailable } from "./availability";
 import { LockerLayout } from "./LockerLayout";
 import { KeyArt } from "./KeyArt";
 import "./keys.css";
@@ -93,10 +94,11 @@ function status({ key: k }: Slot) {
 }
 const required = [{ required: true }];
 export default function Keys() {
-  const { data, error, refetch, isFetching } = api.useKeyOverviewQuery(
-    undefined,
-    { pollingInterval: 20000, refetchOnMountOrArgChange: true },
-  );
+  const { data, error, refetch, isFetching, fulfilledTimeStamp } =
+    api.useKeyOverviewQuery(undefined, {
+      pollingInterval: 20000,
+      refetchOnMountOrArgChange: true,
+    });
   const [send, { isLoading }] = api.useRecordKeyActionMutation();
   const [lockerId, choose] = useState<number>();
   const [slotId, select] = useState<number>();
@@ -108,16 +110,24 @@ export default function Keys() {
   const [scope, setScope] = useState("All");
   const [notice, notify] = useState("");
   const [mobileDetail, showDetail] = useState(false);
-  const [start, setStart] = useState(() =>
-    dayjs().add(15, "minute").startOf("minute"),
-  );
+  const [start, updateStart] = useState(() => dayjs(nextQuarter(dayjs().valueOf())));
   const [custom, setCustom] = useState(false);
-  const [minutes, duration] = useState(60);
+  const [minutes, updateMinutes] = useState(60);
+  function setStart(value: typeof start) {
+    notify("");
+    warn("");
+    updateStart(value);
+  }
+  function duration(value: number) {
+    notify("");
+    warn("");
+    updateMinutes(value);
+  }
   if (error)
     return (
       <Alert
         type="error"
-        message="Unable to load key lockers. Check your lab access or retry."
+        title="Unable to load key lockers. Check your lab access or retry."
         action={<Button onClick={refetch}>Retry</Button>}
       />
     );
@@ -157,7 +167,7 @@ export default function Keys() {
     clear();
     select(id);
     showDetail(true);
-    setStart(dayjs().add(15, "minute").startOf("minute"));
+    setStart(dayjs(nextQuarter(dayjs().valueOf())));
     duration(60);
     setCustom(false);
   }
@@ -224,7 +234,7 @@ export default function Keys() {
       refetch();
     }
   }
-  const message = issue && <Alert type="error" message={issue} />;
+  const message = issue && <Alert type="error" title={issue} />;
   const mine = schedule.filter((b) => b.is_mine);
   const busy = key?.bookings.find(
     (b) => start.isBefore(dayjs(b.ends_at)) && end.isAfter(dayjs(b.starts_at)),
@@ -242,8 +252,24 @@ export default function Keys() {
             : start.isBefore(dayjs().subtract(1, "minute"))
               ? "Choose a future start time."
               : "";
+  const suggested = conflict
+    ? nextAvailable(
+        start.valueOf(),
+        minutes,
+        key?.bookings ?? [],
+        loan?.due_at,
+        dayjs().valueOf(),
+      )
+    : null;
   const midnight = start.startOf("day");
   const span = midnight.add(1, "day").diff(midnight);
+  const dayMinutes = span / 60000;
+  const now = dayjs();
+  const adjustStart = (minute: number) => {
+    setStart(
+      midnight.add(Math.min(dayMinutes - 15, Math.max(0, minute)), "minute"),
+    );
+  };
   const pos = (v: string) =>
     Math.min(100, Math.max(0, (100 * dayjs(v).diff(midnight)) / span));
   const ranges = [
@@ -266,7 +292,12 @@ export default function Keys() {
       <header>
         <div>
           <h1>Key management</h1>
-          <small>Manual updates · Local time</small>
+          <small>
+            Manual records ·{" "}
+            {fulfilledTimeStamp
+              ? "Refreshed " + dayjs(fulfilledTimeStamp).format("HH:mm:ss")
+              : "Local time"}
+          </small>
         </div>
         <div className="ks-actions">
           <Tooltip title="Refresh locker records">
@@ -461,7 +492,7 @@ export default function Keys() {
                   </div>
                   {!creating && message}
                   {notice && (
-                    <Alert closable showIcon type="success" message={notice} />
+                    <Alert closable showIcon type="success" title={notice} />
                   )}
                   {slot && !key && manager && (
                     <Form layout="vertical" onFinish={(v) => act("assign", v)}>
@@ -500,7 +531,7 @@ export default function Keys() {
                       {loan && (
                         <Alert
                           type="info"
-                          message={
+                          title={
                             (loan.holder ? loan.holder + " · " : "") +
                             "Due " +
                             fmt(loan.due_at)
@@ -523,43 +554,74 @@ export default function Keys() {
                             <h3>Reserve key</h3>
                             <small>{start.format("ddd, D MMM YYYY")}</small>
                           </div>
-                          <div className="ks-track">
+                          <div
+                            className={"ks-track" + (conflict ? " clash" : "")}
+                          >
+                            {now.isSame(start, "day") && (
+                              <span
+                                aria-hidden="true"
+                                className="ks-now"
+                                style={{ left: pos(now.toISOString()) + "%" }}
+                              />
+                            )}
+                            <input
+                              type="range"
+                              aria-label="Booking start on timeline"
+                              title="Click or drag to set the start time in 15-minute steps"
+                              aria-valuetext={start.format("HH:mm")}
+                              min={0}
+                              max={dayMinutes - 15}
+                              step={15}
+                              value={
+                                Math.round(
+                                  start.diff(midnight, "minute") / 15,
+                                ) * 15
+                              }
+                              onChange={(e) => adjustStart(+e.target.value)}
+                            />
                             {ranges.map(
                               ({ from, to, label }, i) =>
                                 pos(to) > pos(from) && (
-                                  <Tooltip
+                                  <i
                                     key={i}
-                                    title={
-                                      label +
-                                      " · " +
-                                      fmt(from) +
-                                      " – " +
-                                      fmt(to)
+                                    aria-hidden="true"
+                                    className={
+                                      label === "Selected" ? "selected" : ""
                                     }
-                                  >
-                                    <i
-                                      className={
-                                        label === "Selected" ? "selected" : ""
-                                      }
-                                      style={{
-                                        left: pos(from) + "%",
-                                        width: pos(to) - pos(from) + "%",
-                                      }}
-                                    />
-                                  </Tooltip>
+                                    style={{
+                                      left: pos(from) + "%",
+                                      width: pos(to) - pos(from) + "%",
+                                    }}
+                                  />
                                 ),
                             )}
                           </div>
                           <div className="ks-hours">
-                            {["00", "04", "08", "12", "16", "20", "24"].map(
-                              (t) => (
-                                <span key={t}>{t}:00</span>
-                              ),
-                            )}
+                            {Array.from({ length: 7 }, (_, i) => i).map((t) => (
+                              <span key={t}>
+                                {t === 6
+                                  ? "24:00"
+                                  : midnight
+                                      .add(
+                                        Math.round((t * dayMinutes) / 6),
+                                        "minute",
+                                      )
+                                      .format("HH:mm")}
+                              </span>
+                            ))}
                           </div>
                           <div className="ks-legend">
                             <span>Your selection</span>
                             <span>Unavailable</span>
+                            <button
+                              type="button"
+                              className="ks-soon"
+                              onClick={() => {
+                                setStart(dayjs(nextQuarter(dayjs().valueOf())));
+                              }}
+                            >
+                              Start soon
+                            </button>
                           </div>
                           <div className="ks-fields">
                             <label>
@@ -634,7 +696,23 @@ export default function Keys() {
                           <div className="ks-confirm">
                             <span>
                               {conflict ? (
-                                <span role="alert">{conflict}</span>
+                                <span role="alert">
+                                  {conflict}
+                                  {suggested !== null && (
+                                    <button
+                                      className="ks-suggest"
+                                      type="button"
+                                      onClick={() => {
+                                        warn("");
+                                        notify("");
+                                        setStart(dayjs(suggested));
+                                      }}
+                                    >
+                                      Use next opening ·{" "}
+                                      {dayjs(suggested).format("D MMM, HH:mm")}
+                                    </button>
+                                  )}
+                                </span>
                               ) : (
                                 <>
                                   <CheckCircleFilled /> Available · Ends{" "}
