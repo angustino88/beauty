@@ -6,14 +6,12 @@ import styles from '../ChatWidget.module.css';
 
 interface AgentStatus {
   status: string;
-  node?: string;
 }
 
 interface ChatMessageListProps {
   status: ConnectionStatus;
   messages: ChatMessageUI[];
   agentStatus: AgentStatus | null;
-  isDev: boolean;
   listRef: React.RefObject<HTMLDivElement | null>;
   endRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -22,14 +20,13 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   status,
   messages,
   agentStatus,
-  isDev,
   listRef,
   endRef,
 }) => (
   <div className={styles.messageList} ref={listRef}>
     {status === 'connecting' && (
       <div className={styles.loadingContainer}>
-        <Spin tip="Connecting..." />
+        <Spin description="Connecting..." />
       </div>
     )}
 
@@ -59,9 +56,6 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
           <span />
         </div>
         <span className={styles.thinkingText}>{agentStatus.status}</span>
-        {isDev && agentStatus.node && (
-          <span className={styles.nodeBadge}>{agentStatus.node}</span>
-        )}
       </div>
     )}
 

@@ -1,24 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Avatar, Tooltip } from 'antd';
-import { baseApi } from '@/shared/lib/api';
-import type { UsersRetrieveApiResponse } from '@/shared/api/generated/api';
+import { useGetAvatarByUsernameQuery } from '@/shared/api/userAvatarApi';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import { avatarInitials, avatarTone } from '@/shared/utils/avatarIdentity';
-
-/** Looks a user's photo up by username when the caller does not have it; cached for 5 minutes. */
-const userAvatarApi = baseApi.injectEndpoints({
-  endpoints: (build) => ({
-    getUserAvatarByUsername: build.query<string | null, string>({
-      query: (username) => ({ url: '/api/users', params: { username } }),
-      transformResponse: (response: UsersRetrieveApiResponse, _meta, username) => {
-        const list = Array.isArray(response?.data) ? response.data : [];
-        return list.find((item) => item?.username === username)?.avatar_url ?? null;
-      },
-      keepUnusedDataFor: 300,
-    }),
-  }),
-  overrideExisting: false,
-});
 
 export interface UserAvatarProps {
   username?: string | null;
@@ -52,8 +36,11 @@ export function UserAvatar({
 }: UserAvatarProps) {
   const user = (username ?? '').trim();
   const name = (displayName ?? '').trim() || user;
-  const { data: lookedUp } = userAvatarApi.useGetUserAvatarByUsernameQuery(user, {
+  // Shared, cached lookup (one request per username, app-wide) when the caller has no photo field.
+  const { data: lookedUp } = useGetAvatarByUsernameQuery(user, {
     skip: !user || avatarUrl !== undefined,
+    refetchOnFocus: false,
+    refetchOnMountOrArgChange: false,
   });
   const src = useMemo(
     () => getAvatarUrl(avatarUrl ?? lookedUp ?? null, user || name) ?? undefined,

@@ -1,5 +1,7 @@
 import { BenchInspector } from "../scene/BenchInspector";
 import { RackInspector } from "../scene/RackInspector";
+import { StorageInspector } from "../scene/StorageInspector";
+import { useVisualModel } from "../../models/useVisualModel";
 import { PlacementReviewCard } from "./PlacementReviewCard";
 import { PowerCablesPanel } from "./PowerCablesPanel";
 import { ThermalSimPanel } from "./ThermalSimPanel";
@@ -261,6 +263,7 @@ function StationDetail({
   onTogglePin,
   onInspectBench,
   onInspectRack,
+  onInspectStorage,
 }: {
   station: StationData;
   simState?: SimulatedStationState;
@@ -270,7 +273,15 @@ function StationDetail({
   onTogglePin: () => void;
   onInspectBench: (benchId: number) => void;
   onInspectRack: (equipmentId?: number | null) => void;
+  onInspectStorage: () => void;
 }) {
+  const visualModel = useVisualModel(station.visualModelId);
+  const storageCompartmentsCount = visualModel?.storageSpec?.compartments?.length ?? 0;
+  const isStorageStation =
+    station.modelKind === "cabinet" ||
+    station.modelKind === "shelf" ||
+    storageCompartmentsCount > 0 ||
+    (station.storageItemsCount ?? 0) > 0;
   const used = station.benchCount;
   const capacity = station.benchCapacity;
   const benches = (station.slots ?? []).flatMap((slot) => slot.benches.map((bench) => ({ slot, bench })));
@@ -312,6 +323,12 @@ function StationDetail({
             <button onClick={() => onInspectRack(null)}>
               <Server size={14} />
               3D Rack
+            </button>
+          ) : null}
+          {isStorageStation ? (
+            <button onClick={onInspectStorage}>
+              <Layers size={14} />
+              3D Storage
             </button>
           ) : null}
         </div>
@@ -433,6 +450,34 @@ function StationDetail({
           powerCapacityW={station.capacity.power_capacity_w}
           onInspect3D={onInspectRack}
         />
+      ) : null}
+
+      {isStorageStation ? (
+        <>
+          <h4 className="dcim-section-title">Storage</h4>
+          <div className="dcim-storage-card">
+            <div>
+              <strong>
+                {station.storageItemsCount ?? 0}{" "}
+                {(station.storageItemsCount ?? 0) === 1 ? "stored item" : "stored items"}
+              </strong>
+              <small>
+                {storageCompartmentsCount > 0
+                  ? `${storageCompartmentsCount} interactive ${storageCompartmentsCount === 1 ? "compartment" : "compartments"}`
+                  : "Interactive drawers & shelves"}
+              </small>
+            </div>
+            <button
+              type="button"
+              className="dcim-rack-3d-btn"
+              onClick={onInspectStorage}
+              title={`Open 3D Storage Inspector for ${station.name}`}
+            >
+              <Layers size={13} />
+              Inspect
+            </button>
+          </div>
+        </>
       ) : null}
 
       <h4 className="dcim-section-title">Benches</h4>
@@ -780,6 +825,7 @@ export function Sidebar({
     open: false,
     itemId: null,
   });
+  const [storageStationId, setStorageStationId] = useState<number | null>(null);
 
   const activeTab = controlledTab ?? localTab;
   const setTab = (tab: SidebarTab) => {
@@ -878,6 +924,7 @@ export function Sidebar({
             onTogglePin={() => onTogglePin?.(selected.id)}
             onInspectBench={setBenchId}
             onInspectRack={(itemId) => setRackInspectItem({ open: true, itemId: itemId ?? null })}
+            onInspectStorage={() => setStorageStationId(selected.id)}
           />
         </div>
       ) : activeTab === "power" ? (
@@ -1007,6 +1054,14 @@ export function Sidebar({
           canEdit={canEdit}
           initialEquipmentId={rackInspectItem.itemId}
           onClose={() => setRackInspectItem({ open: false, itemId: null })}
+        />
+      ) : null}
+
+      {selected && storageStationId === selected.id ? (
+        <StorageInspector
+          key={`storage-${selected.id}`}
+          station={selected}
+          onClose={() => setStorageStationId(null)}
         />
       ) : null}
 

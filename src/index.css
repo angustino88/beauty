@@ -5,16 +5,18 @@
    render with real weights instead of synthesised bold. */
 @import '@fontsource-variable/inter/wght.css';
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-html, body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+  }
 }
 
 body {
@@ -30,4 +32,20 @@ body {
 #root {
   height: 100vh;
 }
+
+@supports (view-transition-name: none) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
+  }
+}
+
 

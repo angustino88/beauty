@@ -6,41 +6,42 @@ import { CustomerServiceOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Button, Card, Spin } from "antd";
 import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
+import { resolveHelpUrl } from "@/shared/config/env";
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { authActions } from "../authSlice";
 import { meActions, meFromUser } from "../meSlice";
 import { useGetMeQuery } from "../api";
 import { useLogin } from "../hooks/useLogin";
 import { resolveUserDisplayName } from "../utils/displayName";
+import { sanitizeReturnPath } from "../utils/returnPath";
+import WorkspaceSelect from "./WorkspaceSelect";
 import lockImage from "@/assets/lock.svg";
-import {
-  useLoginStyles,
-  PAGE_STYLE,
-  DIVIDER_STYLE,
-} from "./SsoLoginPage.styles";
+import styles from "./SsoLoginPage.module.css";
 
-const INSTRUCTION_URL =
-  "https://example.com";
+const RETURN_TO_KEY = "lm:returnTo";
 
 /**
  * Thin UI shell — all login logic lives in useLogin hook.
  * The redirect result is exchanged once with the backend after MSAL finishes.
  */
 export default function SsoLoginPage() {
-  const RETURN_TO_KEY = "lm:returnTo";
+  useDocumentTitle("Sign in");
   const { inProgress, instance, accounts } = useMsal();
   const dispatch = useAppDispatch();
   const isLoggedIn = useAppSelector((state) => state.auth.isLoggedIn);
   const bootstrapStatus = useAppSelector((state) => state.auth.bootstrapStatus);
   const authError = useAppSelector((state) => state.auth.error);
   const logging = useAppSelector((state) => state.auth.logging);
+  const backendChoices = useAppSelector((state) => state.auth.backendChoices);
   const navigate = useNavigate();
   const location = useLocation();
-  const { styles } = useLoginStyles();
+  const helpUrl = resolveHelpUrl();
 
-  const { autoLogin, handleManualLogin } = useLogin();
+  const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice } = useLogin();
   const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, {
     skip: !isLoggedIn || bootstrapStatus !== "authenticated",
   });
+
   const resolveReturnPath = useCallback(() => {
     const stateObj = location.state as {
       from?: { pathname?: string; search?: string; hash?: string };
@@ -50,15 +51,9 @@ export default function SsoLoginPage() {
       ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
       : null;
     const stored = sessionStorage.getItem(RETURN_TO_KEY);
-    const candidate = fromPath || stored;
-    // ← Exclude '/' to prevent blank screen
-    if (candidate && candidate.startsWith("/") && candidate !== "/")
-      return candidate;
-    return "/dashboard";
+    return sanitizeReturnPath(fromPath || stored);
   }, [location.state]);
 
-  // Spinner: only during backend call OR when MSAL is processing a redirect/startup.
-  // Do NOT spin for 'AcquireToken' alone — that's background and should be transparent.
   const msalBusy =
     inProgress === InteractionStatus.HandleRedirect ||
     inProgress === InteractionStatus.Startup ||
@@ -69,12 +64,10 @@ export default function SsoLoginPage() {
     bootstrapStatus === "loading" ||
     (isLoggedIn && isMeLoading);
 
-  // Clear stale persisted error on mount
   useEffect(() => {
     dispatch(authActions.setError(null));
   }, [dispatch]);
 
-  // When me data arrives, populate me slice and navigate back to target route.
   useEffect(() => {
     if (!meData) return;
     const user = meData.data;
@@ -90,8 +83,6 @@ export default function SsoLoginPage() {
     navigate(returnPath, { replace: true });
   }, [meData, dispatch, navigate, resolveReturnPath, instance, accounts]);
 
-  // Fire auto-login once MSAL finishes any in-flight interaction (startup / handleRedirect).
-  // Do NOT depend on inProgress for ongoing silent ops — those run in background.
   useEffect(() => {
     if (isLoggedIn || bootstrapStatus === "loading") return;
     if (inProgress === InteractionStatus.None) {
@@ -101,16 +92,24 @@ export default function SsoLoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inProgress, bootstrapStatus, isLoggedIn]);
 
+  const choosingWorkspace = !!backendChoices && backendChoices.length > 1 && !isLoading;
+
   return (
-    <div style={PAGE_STYLE}>
-      <Card className={styles.card}>
+    <main className={styles.page}>
+      <Card className={`${styles.card} ${choosingWorkspace ? styles.cardWide : ""}`}>
         <div className={styles.logoBrand}>
           <LogoBosch />
         </div>
 
-        <div style={DIVIDER_STYLE} />
+        <div className={styles.divider} />
 
-        {authError && !isLoading ? (
+        {choosingWorkspace ? (
+          <WorkspaceSelect
+            choices={backendChoices}
+            onChoose={(backend) => void chooseBackend(backend)}
+            onCancel={cancelBackendChoice}
+          />
+        ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
             <div className={styles.restrictedIcon} aria-hidden="true">
               <img className={styles.lockImage} src={lockImage} alt="" />
@@ -127,21 +126,23 @@ export default function SsoLoginPage() {
             </Button>
             <div className={styles.helpFooter}>
               <CustomerServiceOutlined />
-              <span>Need help?</span>
-              <a
-                href={INSTRUCTION_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View instructions
-              </a>
+              {helpUrl ? (
+                <>
+                  <span>Need help?</span>
+                  <a href={helpUrl} target="_blank" rel="noopener noreferrer">
+                    View instructions
+                  </a>
+                </>
+              ) : (
+                <span>Need help? Contact your lab administrator.</span>
+              )}
             </div>
           </div>
         ) : (
           <>
-            <div className={styles.subtitle}>
+            <h1 className={styles.subtitle}>
               Sign in with your Bosch account to continue
-            </div>
+            </h1>
             <div className={styles.actionArea}>
               {isLoading ? (
                 <Spin size="large" description="Signing in with Microsoft..." />
@@ -159,6 +160,6 @@ export default function SsoLoginPage() {
           </>
         )}
       </Card>
-    </div>
+    </main>
   );
 }

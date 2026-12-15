@@ -10,7 +10,9 @@ map $http_upgrade $connection_upgrade {
 }
 
 gzip on;
-gzip_types application/json application/javascript text/css text/plain image/svg+xml;
+gzip_vary on;
+gzip_comp_level 5;
+gzip_types application/json application/javascript text/css text/plain image/svg+xml font/woff2 application/wasm;
 gzip_min_length 1024;
 
 server {
@@ -31,6 +33,7 @@ server {
 
 server {
     listen 443 ssl default_server;
+    http2 on;
     server_name ${SERVER_NAME};
 
     ssl_certificate /etc/nginx/ssl/${SSL_CERT_NAME}.crt;

@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
-import react from '@vitejs/plugin-react'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
@@ -16,7 +17,18 @@ export default defineConfig(({ mode }) => {
     : undefined;
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      babel({
+        presets: [reactCompilerPreset()],
+        exclude: [
+          /[\\/]node_modules[\\/]/,
+          /[\\/]src[\\/]shared[\\/]api[\\/]generated[\\/]/,
+          /\.test\.tsx?$/,
+        ],
+      }),
+      tailwindcss(),
+    ],
     resolve: {
       alias: { '@': path.resolve(import.meta.dirname, './src') },
     },
@@ -28,6 +40,21 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'build',
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 40 },
+              { name: 'vendor-redux', test: /[\\/]node_modules[\\/](@reduxjs|react-redux|redux|immer)[\\/]/, priority: 35 },
+              { name: 'vendor-msal', test: /[\\/]node_modules[\\/]@azure[\\/]/, priority: 35 },
+              { name: 'vendor-antd', test: /[\\/]node_modules[\\/](antd|@ant-design|@rc-component|rc-)[\\/]/, priority: 30 },
+              { name: 'vendor-three', test: /[\\/]node_modules[\\/](three|@react-three|postprocessing|three-stdlib)[\\/]/, priority: 30 },
+              { name: 'vendor-charts', test: /[\\/]node_modules[\\/](recharts|d3-|victory-vendor)[\\/]/, priority: 25 },
+              { name: 'vendor-calendar', test: /[\\/]node_modules[\\/]@fullcalendar[\\/]/, priority: 25 },
+            ],
+          },
+        },
+      },
     },
     // Pre-bundle FullCalendar packages together for faster cold-start.
     optimizeDeps: {

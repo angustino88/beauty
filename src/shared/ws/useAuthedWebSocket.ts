@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef } from 'react';
 import { useAppSelector } from '@/app/store';
+import { computeReconnectDelayMs } from './reconnectPolicy';
 import type { UseAuthedWebSocketOptions, WsMessage } from './types';
+import { subscribeViaSharedWsHub } from './wsHubClient';
+import { isUnauthorizedWsClose } from './wsHubProtocol';
 
-const BASE_RECONNECT_DELAY_MS = 1000;
-const MAX_RECONNECT_DELAY_MS = 15000;
-
-const isUnauthorizedClose = (event: CloseEvent) =>
-  event.code === 4001
-  || event.code === 4401
-  || /auth|token|unauthorized/i.test(event.reason);
+const isNetworkAndTabReady = () => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false;
+  return true;
+};
 
 export function useAuthedWebSocket({
   enabled,
@@ -20,28 +21,36 @@ export function useAuthedWebSocket({
   onError,
 }: UseAuthedWebSocketOptions): void {
   const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const accessTokenRef = useRef(accessToken);
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+  }, [accessToken]);
+
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
+  const cancelledRef = useRef(false);
+  const pendingResumeRef = useRef(false);
 
-  // Keep latest callbacks in refs so identity changes (e.g. React Router's useNavigate on
-  // route transitions) never tear down and reconnect an active WebSocket.
-  const callbacksRef = useRef({
-    onMessage,
-    onUnauthorized,
-    onOpen,
-    onClose,
-    onError,
+  // React 19.2 useEffectEvent keeps latest callbacks reachable inside the connection effect
+  // without forcing socket teardown/reconnect when callback identities change on navigation.
+  const handleMessageEvent = useEffectEvent((msg: WsMessage) => {
+    onMessage(msg);
   });
-  useEffect(() => {
-    callbacksRef.current = {
-      onMessage,
-      onUnauthorized,
-      onOpen,
-      onClose,
-      onError,
-    };
-  }, [onMessage, onUnauthorized, onOpen, onClose, onError]);
+  const handleOpenEvent = useEffectEvent(() => {
+    onOpen?.();
+  });
+  const handleCloseEvent = useEffectEvent((event: CloseEvent) => {
+    onClose?.(event);
+  });
+  const handleErrorEvent = useEffectEvent((event: Event) => {
+    onError?.(event);
+  });
+  const handleUnauthorizedEvent = useEffectEvent(async (): Promise<boolean> => {
+    if (!onUnauthorized) return false;
+    return onUnauthorized();
+  });
+  const hasUnauthorizedHandler = Boolean(onUnauthorized);
 
   const clearReconnectTimer = useCallback(() => {
     if (reconnectTimerRef.current) {
@@ -51,9 +60,8 @@ export function useAuthedWebSocket({
   }, []);
 
   useEffect(() => {
-    // Per connection, not a shared ref: a socket closed by this cleanup can still fire onclose after the next
-    // run has started, and must not reconnect (that leaked a second socket on every token refresh).
-    let cancelled = false;
+    cancelledRef.current = false;
+    pendingResumeRef.current = false;
     clearReconnectTimer();
 
     if (!enabled || !accessToken) {
@@ -62,49 +70,102 @@ export function useAuthedWebSocket({
       return () => undefined;
     }
 
-    const scheduleReconnect = (connect: () => void) => {
-      const attempt = reconnectAttemptRef.current;
-      const delay = Math.min(BASE_RECONNECT_DELAY_MS * (2 ** attempt), MAX_RECONNECT_DELAY_MS);
-      reconnectTimerRef.current = setTimeout(connect, delay);
+    const url = urlFactory(accessToken);
+
+    // Prefer SharedWorker multiplexing (Baseline 2026) so N open tabs share 1 socket per channel.
+    const sharedSub = subscribeViaSharedWsHub(url, {
+      onOpen: () => {
+        if (cancelledRef.current) return;
+        reconnectAttemptRef.current = 0;
+        handleOpenEvent();
+      },
+      onMessage: (parsed) => {
+        if (cancelledRef.current) return;
+        handleMessageEvent(parsed);
+      },
+      onError: () => {
+        if (cancelledRef.current) return;
+        handleErrorEvent(new Event('error'));
+      },
+      onClose: (code, reason) => {
+        if (cancelledRef.current) return;
+        handleCloseEvent(new CloseEvent('close', { code, reason }));
+        if (isUnauthorizedWsClose(code, reason) && hasUnauthorizedHandler) {
+          void handleUnauthorizedEvent();
+        }
+      },
+    });
+
+    if (sharedSub) {
+      return () => {
+        cancelledRef.current = true;
+        sharedSub.unsubscribe();
+      };
+    }
+
+    // Automatic fallback to a per-tab WebSocket with jittered backoff and visibility/network awareness.
+    const scheduleReconnect = (connectFn: () => void) => {
+      if (cancelledRef.current) return;
+      if (!isNetworkAndTabReady()) {
+        pendingResumeRef.current = true;
+        return;
+      }
+      const delay = computeReconnectDelayMs(reconnectAttemptRef.current);
       reconnectAttemptRef.current += 1;
+      clearReconnectTimer();
+      reconnectTimerRef.current = setTimeout(connectFn, delay);
     };
 
     const connect = () => {
-      if (cancelled || !accessToken) return;
+      if (cancelledRef.current || !accessToken) return;
+      if (!isNetworkAndTabReady()) {
+        pendingResumeRef.current = true;
+        return;
+      }
+      pendingResumeRef.current = false;
 
-      const ws = new WebSocket(urlFactory(accessToken));
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(urlFactory(accessToken));
+      } catch {
+        scheduleReconnect(connect);
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
         reconnectAttemptRef.current = 0;
-        callbacksRef.current.onOpen?.();
+        handleOpenEvent();
       };
 
       ws.onmessage = (event) => {
         try {
           const parsed = JSON.parse(event.data) as WsMessage;
-          callbacksRef.current.onMessage(parsed);
+          handleMessageEvent(parsed);
         } catch {
           // Ignore malformed messages; keep socket alive.
         }
       };
 
       ws.onerror = (event) => {
-        callbacksRef.current.onError?.(event);
+        handleErrorEvent(event);
       };
 
       ws.onclose = (event) => {
-        callbacksRef.current.onClose?.(event);
-        if (cancelled) return;
+        handleCloseEvent(event);
+        if (cancelledRef.current) return;
 
         const handleReconnect = async () => {
-          const handleUnauthorized = callbacksRef.current.onUnauthorized;
-          if (isUnauthorizedClose(event) && handleUnauthorized) {
-            const recovered = await handleUnauthorized();
-            if (cancelled) return;
+          if (isUnauthorizedWsClose(event.code, event.reason) && hasUnauthorizedHandler) {
+            const recovered = await handleUnauthorizedEvent();
+            if (cancelledRef.current) return;
             if (recovered) {
               reconnectAttemptRef.current = 0;
-              return;
+              // If the token changed, this effect re-runs automatically. If the same token
+              // was returned (e.g. concurrent refresh race), schedule a fresh attempt instead of stalling.
+              if (accessTokenRef.current === accessToken) {
+                scheduleReconnect(connect);
+              }
             }
             return;
           }
@@ -115,19 +176,30 @@ export function useAuthedWebSocket({
       };
     };
 
+    const handleResume = () => {
+      if (cancelledRef.current || !pendingResumeRef.current || !isNetworkAndTabReady()) return;
+      reconnectAttemptRef.current = 0;
+      connect();
+    };
+
+    window.addEventListener('online', handleResume);
+    document.addEventListener('visibilitychange', handleResume);
+
     connect();
 
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
+      pendingResumeRef.current = false;
+      window.removeEventListener('online', handleResume);
+      document.removeEventListener('visibilitychange', handleResume);
       clearReconnectTimer();
       const ws = wsRef.current;
       wsRef.current = null;
       if (ws) {
-        // Detach first: messages still in flight on the old socket belong to the previous connection.
         ws.onmessage = null;
         ws.onerror = null;
         ws.close();
       }
     };
-  }, [accessToken, enabled, clearReconnectTimer, urlFactory]);
+  }, [accessToken, enabled, clearReconnectTimer, urlFactory, hasUnauthorizedHandler]);
 }

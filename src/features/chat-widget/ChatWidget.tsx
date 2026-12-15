@@ -5,7 +5,6 @@ import { useChatWebSocket } from './hooks/useChatWebSocket';
 import styles from './ChatWidget.module.css';
 import {
   FALLBACK_QUICK_ACTIONS,
-  isDev,
   SLASH_COMMANDS,
   type SlashCommand,
 } from './constants';
@@ -15,8 +14,14 @@ import { ChatMessageList } from './components/ChatMessageList';
 import { ChatChoices } from './components/ChatChoices';
 import { ChatCommandMenu } from './components/ChatCommandMenu';
 import { InlineAlert } from '@/shared/notifications';
+import { resolveChatbotWsUrl } from '@/shared/config/env';
 
 export const ChatWidget: React.FC = () => {
+  if (!resolveChatbotWsUrl()) return null;
+  return <ConfiguredChatWidget />;
+};
+
+const ConfiguredChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -162,7 +167,6 @@ export const ChatWidget: React.FC = () => {
         agentStatus={agentStatus}
         listRef={listRef}
         endRef={endRef}
-        isDev={isDev}
       />
 
       <ChatChoices

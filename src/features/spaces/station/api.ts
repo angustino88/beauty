@@ -265,6 +265,152 @@ export const stationApi = baseApi.injectEndpoints({
       transformResponse: normalizeFilterFacets,
       providesTags: invalidateList(TAG),
     }),
+
+    getStationStorageLayout: build.query<
+      import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData,
+      number
+    >({
+      query: (stationId) => ({ url: `/api/labs/stations/${stationId}/storage-layout` }),
+      transformResponse: (res: unknown) => {
+        const envelope = (res ?? {}) as {
+          data?: import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData;
+        };
+        return (
+          envelope.data ??
+          (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData)
+        );
+      },
+      providesTags: (_res, _err, stationId) => [{ type: TAG, id: `storage-${stationId}` }],
+    }),
+
+    saveStationStorageLayout: build.mutation<
+      import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData,
+      {
+        stationId: number;
+        body: {
+          version: number;
+          revision: string;
+          items: Array<{
+            equipment_id: number;
+            assignment_id: number;
+            compartment_id: string | null;
+            position: import("@/features/interactive-dashboard/utils/storageLayout").StoragePosition | null;
+          }>;
+        };
+      }
+    >({
+      query: ({ stationId, body }) => ({
+        url: `/api/labs/stations/${stationId}/storage-layout`,
+        method: "PUT",
+        body,
+      }),
+      transformResponse: (res: unknown) => {
+        const envelope = (res ?? {}) as {
+          data?: import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData;
+        };
+        return (
+          envelope.data ??
+          (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData)
+        );
+      },
+      invalidatesTags: (_res, _err, { stationId }) => [
+        { type: TAG, id: `storage-${stationId}` },
+        ...generateItemTag(TAG, stationId),
+        "Room",
+      ],
+    }),
+
+    placeEquipmentInStorage: build.mutation<
+      void,
+      { equipmentId: number; stationId: number; storageCompartment?: string }
+    >({
+      query: ({ equipmentId, stationId, storageCompartment }) => ({
+        url: `/api/labs/equipment/${equipmentId}/placement`,
+        method: "PUT",
+        body: {
+          station_id: stationId,
+          storage_compartment: storageCompartment ?? "",
+        },
+      }),
+      invalidatesTags: (_res, _err, { stationId }) => [
+        { type: TAG, id: `storage-${stationId}` },
+        ...generateItemTag(TAG, stationId),
+        "Room",
+        { type: "Equipment", id: "LIST" },
+        { type: "ResourceMapping", id: "LIST" },
+      ],
+    }),
+
+    removeEquipmentFromStorage: build.mutation<
+      void,
+      { equipmentId: number; stationId: number }
+    >({
+      query: ({ equipmentId }) => ({
+        url: `/api/labs/equipment/${equipmentId}/placement`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_res, _err, { stationId }) => [
+        { type: TAG, id: `storage-${stationId}` },
+        ...generateItemTag(TAG, stationId),
+        "Room",
+        { type: "Equipment", id: "LIST" },
+        { type: "ResourceMapping", id: "LIST" },
+      ],
+    }),
+
+    searchPlaceableEquipment: build.query<
+      Array<{
+        id: number;
+        sku: string;
+        name: string;
+        category: string | null;
+        placementLabel: string | null;
+        stationId: number | null;
+      }>,
+      { q?: string; unassignedOnly?: boolean }
+    >({
+      query: ({ q, unassignedOnly }) => {
+        const params: Record<string, string | number | boolean> = { page_size: 50 };
+        if (q?.trim()) params.q = q.trim();
+        if (unassignedOnly) params.assigned = false;
+        return { url: "/api/labs/equipment", params };
+      },
+      transformResponse: (res: unknown) => {
+        const envelope = (res ?? {}) as { data?: Array<Record<string, unknown>> };
+        const rows = Array.isArray(envelope.data) ? envelope.data : [];
+        return rows.map((row) => {
+          const category = row.category as { name?: string } | null | undefined;
+          const placement = row.placement as
+            | {
+                target_type?: { value?: string; label?: string } | string | null;
+                bench?: { name?: string } | null;
+                station?: { id?: number; name?: string } | null;
+                room?: { name?: string } | null;
+                location_note?: string | null;
+                storage_compartment?: string | null;
+              }
+            | null
+            | undefined;
+          let placementLabel: string | null = null;
+          if (placement?.bench?.name) placementLabel = `Bench: ${placement.bench.name}`;
+          else if (placement?.station?.name) {
+            placementLabel = placement.storage_compartment
+              ? `${placement.station.name} (${placement.storage_compartment})`
+              : `Station: ${placement.station.name}`;
+          } else if (placement?.room?.name) placementLabel = `Room: ${placement.room.name}`;
+          else if (placement?.location_note) placementLabel = placement.location_note;
+          return {
+            id: Number(row.id),
+            sku: String(row.sku ?? ""),
+            name: String(row.name ?? ""),
+            category: category?.name ?? null,
+            placementLabel,
+            stationId: placement?.station?.id ?? null,
+          };
+        });
+      },
+      keepUnusedDataFor: 30,
+    }),
   }),
   overrideExisting: false,
 });
@@ -285,4 +431,9 @@ export const {
   useGetStationSlotsQuery,
   useGetStationDropdownQuery,
   useGetStationFiltersQuery,
+  useGetStationStorageLayoutQuery,
+  useSaveStationStorageLayoutMutation,
+  usePlaceEquipmentInStorageMutation,
+  useRemoveEquipmentFromStorageMutation,
+  useSearchPlaceableEquipmentQuery,
 } = stationApi;

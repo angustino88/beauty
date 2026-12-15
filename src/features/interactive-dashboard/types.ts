@@ -35,6 +35,8 @@ export interface StationData {
   capacity?: import('../spaces/room/types').IDashboardStationCapacity;
   /** Rack-mounted equipment, bottom unit first. */
   rackItems?: import('../spaces/room/types').IDashboardRackItem[];
+  /** Non-rack equipment stored directly in this station (drawers, shelves, lockers). */
+  storageItemsCount?: number;
   /** When the newest live reading was taken, and how many channels report. */
   conditionsAt?: string | null;
   sensorCount?: number;

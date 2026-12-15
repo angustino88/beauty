@@ -5231,6 +5231,24 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    labsStationsStorageLayoutRetrieveByStationId: build.query<
+      LabsStationsStorageLayoutRetrieveByStationIdApiResponse,
+      LabsStationsStorageLayoutRetrieveByStationIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/stations/${queryArg.stationId}/storage-layout`,
+      }),
+    }),
+    labsStationsStorageLayoutUpdateByStationId: build.mutation<
+      LabsStationsStorageLayoutUpdateByStationIdApiResponse,
+      LabsStationsStorageLayoutUpdateByStationIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/stations/${queryArg.stationId}/storage-layout`,
+        method: "PUT",
+        body: queryArg.storageLayoutWrite,
+      }),
+    }),
     labsStationsFiltersRetrieve: build.query<
       LabsStationsFiltersRetrieveApiResponse,
       LabsStationsFiltersRetrieveApiArg
@@ -10212,6 +10230,17 @@ export type LabsStationsSlotsDestroyByStationIdSlotIdApiArg = {
   slotId: number;
   stationId: number;
 };
+export type LabsStationsStorageLayoutRetrieveByStationIdApiResponse =
+  /** status 200  */ StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponseRead;
+export type LabsStationsStorageLayoutRetrieveByStationIdApiArg = {
+  stationId: number;
+};
+export type LabsStationsStorageLayoutUpdateByStationIdApiResponse =
+  /** status 200  */ StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponseRead;
+export type LabsStationsStorageLayoutUpdateByStationIdApiArg = {
+  stationId: number;
+  storageLayoutWrite: StorageLayoutWrite;
+};
 export type LabsStationsFiltersRetrieveApiResponse =
   /** status 200  */ StationFiltersFilteringFilterMetadataDetailResponse;
 export type LabsStationsFiltersRetrieveApiArg = {
@@ -13753,6 +13782,8 @@ export type MappingStation = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
 };
 export type MappingStationRead = {
   id: number;
@@ -13769,6 +13800,8 @@ export type MappingStationRead = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
 };
 export type MappingStationSlot = {
   id: number;
@@ -13840,6 +13873,8 @@ export type MappingVisualModel = {
   sha256: string;
   rotation: number;
   surface: number;
+  /** Interactive compartment and actuator metadata for 3D storage cabinets and shelves. */
+  storage_spec?: any;
 };
 export type MappingVisualModelRead = {
   id: number;
@@ -13847,6 +13882,8 @@ export type MappingVisualModelRead = {
   sha256: string;
   rotation: number;
   surface: number;
+  /** Interactive compartment and actuator metadata for 3D storage cabinets and shelves. */
+  storage_spec?: any;
 };
 export type MappingLicenseCategory = {
   id: number;
@@ -14989,6 +15026,8 @@ export type EquipmentPlacementRead = {
   location_note: string;
   role: string;
   position: number;
+  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
+  storage_compartment: string;
   /** Lowest rack unit (1 = bottom). */
   rack_unit: number | null;
   rack_unit_height: number | null;
@@ -15839,6 +15878,8 @@ export type EquipmentPlacementWrite = {
   rack_unit?: number | null;
   rack_unit_height?: number | null;
   rack_face?: RackFaceEnum | BlankEnum;
+  /** Non-rack station placements: compartment ID (drawer, shelf, locker, tray). */
+  storage_compartment?: string;
 };
 export type EquipmentStatusChangeListSerializersEquipmentStatusChangePagination =
   {
@@ -20665,6 +20706,133 @@ export type PatchedStationSlotUpdate = {
   };
   compatible_bench_types?: number[];
 };
+export type StorageCompartment = {
+  id: string;
+  /** Compartment kind: drawer, shelf, locker, or tray. */
+  kind: string;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  attach_to_node: string | null;
+  surface_origin_m: number[];
+  door_nodes: string[];
+  label: string;
+};
+export type StorageActuator = {
+  node: string;
+  /** Actuator motion kind: slide or hinge. */
+  kind: string;
+  /** Local motion axis: x, y, or z. */
+  axis: string;
+  travel_m?: number;
+  compartment_id?: string | null;
+  open_angle_deg?: number;
+  covers_compartments?: string[];
+};
+export type StorageLayoutPosition = {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+};
+export type StorageLayoutFootprint = {
+  width: number;
+  depth: number;
+};
+export type StorageLayoutItem = {
+  equipment_id: number;
+  assignment_id: number;
+  compartment_id: string | null;
+  position: StorageLayoutPosition | null;
+  sku: string;
+  name: string;
+  category: string | null;
+  visual_model_id: number | null;
+  footprint_mm: StorageLayoutFootprint;
+  height_mm: number | null;
+  is_out_of_bounds: boolean;
+};
+export type StorageVisualModel = {
+  id: number;
+  sha256: string;
+  rotation: number;
+  surface: number;
+  storage_spec?: any;
+};
+export type StorageVisualModelRead = {
+  id: number;
+  url: string;
+  sha256: string;
+  rotation: number;
+  surface: number;
+  storage_spec?: any;
+};
+export type StorageLayoutWarning = {
+  code: string;
+  equipment_ids: number[];
+};
+export type StorageLayoutActor = {
+  id: number;
+  name: string;
+};
+export type StationStorageLayout = {
+  station_id: number;
+  version: number;
+  revision: string;
+  visual_model_id: number | null;
+  /** Origin of the compartment spec: visual_model or fallback. */
+  spec_source: string;
+  compartments: StorageCompartment[];
+  actuators: StorageActuator[];
+  items: StorageLayoutItem[];
+  visual_models?: StorageVisualModel[];
+  warnings: StorageLayoutWarning[];
+  updated_at: string | null;
+  updated_by: StorageLayoutActor | null;
+  can_edit: boolean;
+};
+export type StationStorageLayoutRead = {
+  station_id: number;
+  version: number;
+  revision: string;
+  visual_model_id: number | null;
+  /** Origin of the compartment spec: visual_model or fallback. */
+  spec_source: string;
+  compartments: StorageCompartment[];
+  actuators: StorageActuator[];
+  items: StorageLayoutItem[];
+  visual_models?: StorageVisualModelRead[];
+  warnings: StorageLayoutWarning[];
+  updated_at: string | null;
+  updated_by: StorageLayoutActor | null;
+  can_edit: boolean;
+};
+export type StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse =
+  {
+    data: StationStorageLayout;
+  };
+export type StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponseRead =
+  {
+    data: StationStorageLayoutRead;
+  };
+export type StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse =
+  {
+    data: StationStorageLayout;
+  };
+export type StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponseRead =
+  {
+    data: StationStorageLayoutRead;
+  };
+export type StorageLayoutPlacement = {
+  equipment_id: number;
+  assignment_id: number;
+  compartment_id: string | null;
+  position: StorageLayoutPosition | null;
+};
+export type StorageLayoutWrite = {
+  version: number;
+  revision: string;
+  items: StorageLayoutPlacement[];
+};
 export type StationFiltersFilteringFilterMetadataDetailResponse = {
   data: FilterMetadata;
 };
@@ -21613,6 +21781,8 @@ export type AssetRead = {
   license?: string;
   rotation?: number;
   surface?: number;
+  /** Interactive compartment and actuator metadata for 3D storage models, or an empty object. */
+  storage_spec: any;
   /** Resources and catalog types using this model. */
   usage_count: number;
   version?: number;
@@ -23834,6 +24004,8 @@ export const {
   useLabsStationsSlotsUpdateByStationIdSlotIdMutation,
   useLabsStationsSlotsPartialUpdateByStationIdSlotIdMutation,
   useLabsStationsSlotsDestroyByStationIdSlotIdMutation,
+  useLabsStationsStorageLayoutRetrieveByStationIdQuery,
+  useLabsStationsStorageLayoutUpdateByStationIdMutation,
   useLabsStationsFiltersRetrieveQuery,
   useLabsStationsOptionsRetrieveQuery,
   useLabsStationsReferenceDataRetrieveQuery,

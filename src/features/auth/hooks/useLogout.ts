@@ -10,12 +10,19 @@ import { useLogoutMutation } from '../api';
 import { notificationActions } from '@/features/notifications/notificationSlice';
 import { clearShownAlerts } from '@/features/notifications/shownAlerts';
 import { clearSelectedBackend } from '@/shared/lib/backendTarget';
+import { publishCrossTabEvent } from '@/shared/lib/crossTabSync';
+import { baseApi } from '@/shared/lib/api';
 
 export interface LogoutResult {
   /** Full logout: API blacklist → MSAL clear → Redux clear */
   handleFullLogout: () => Promise<void>;
   /** Redux-only clear (no API, no MSAL) — for error recovery */
   handleClearRedux: () => void;
+  /**
+   * Router mode, user in several workspaces: end this workspace's session but stay signed in to Microsoft, so the
+   * next sign-in returns at once and shows the workspace selector.
+   */
+  handleSwitchWorkspace: () => Promise<void>;
 }
 
 export function useLogout(): LogoutResult {
@@ -33,6 +40,7 @@ export function useLogout(): LogoutResult {
     dispatch(authActions.logout());
     dispatch(meActions.clearMe());
     dispatch(notificationActions.clearNotifications());
+    dispatch(baseApi.util.resetApiState());
   }, [dispatch]);
 
   // Navigation to /login happens automatically via AppSideNav's
@@ -43,6 +51,7 @@ export function useLogout(): LogoutResult {
     } catch {
       // Backend logout failure is non-fatal — proceed to clear client state
     }
+    publishCrossTabEvent({ type: 'logout' });
     handleClearRedux();
     try {
       await instance.logoutRedirect({ postLogoutRedirectUri: '/login' });
@@ -51,5 +60,16 @@ export function useLogout(): LogoutResult {
     }
   }, [logoutApi, handleClearRedux, instance]);
 
-  return { handleFullLogout, handleClearRedux };
+  const handleSwitchWorkspace = useCallback(async () => {
+    try {
+      await logoutApi().unwrap();
+    } catch {
+      // Non-fatal, as for a full logout.
+    }
+    // Other tabs use the same workspace (shared localStorage), so they sign out too.
+    publishCrossTabEvent({ type: 'logout' });
+    handleClearRedux();
+  }, [logoutApi, handleClearRedux]);
+
+  return { handleFullLogout, handleClearRedux, handleSwitchWorkspace };
 }

@@ -6,13 +6,14 @@ import type {
   IncomingMessage,
   OutgoingMessage,
 } from "../types/chat";
+import { resolveChatbotWsUrl } from "@/shared/config/env";
 import {
   TAB_ID,
   setChatSessionId,
   clearAllChatStorage,
 } from "../utils/chatStorage";
 
-const WS_URL = `${String(import.meta.env.VITE_WS_URL_CHATBOT)}/booking`;
+const WS_URL = resolveChatbotWsUrl();
 const PING_INTERVAL = 30_000;
 
 interface Options {
@@ -32,10 +33,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<string[] | null>(null);
-  const [agentStatus, setAgentStatus] = useState<{
-    status: string;
-    node?: string;
-  } | null>(null);
+  const [agentStatus, setAgentStatus] = useState<{ status: string } | null>(null);
 
   // Derived: lock input whenever the socket is not fully connected, or the bot
   // is waiting for the user to pick one of the presented choices.
@@ -96,6 +94,12 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
 
   // Connect (imperative — called from component click handlers)
   const connect = useCallback(() => {
+    if (!WS_URL) {
+      setStatus("error");
+      setError("The booking assistant is not configured for this environment.");
+      return;
+    }
+
     // Already open or mid-handshake → nothing to do
     const state = wsRef.current?.readyState;
     if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return;
@@ -106,7 +110,14 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
     setStatus("connecting");
     setError(null);
 
-    const ws = new WebSocket(WS_URL);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(WS_URL);
+    } catch {
+      setStatus("error");
+      setError("Unable to connect to the assistant. Invalid assistant endpoint.");
+      return;
+    }
     wsRef.current = ws;
 
     ws.onopen = () => {
@@ -114,7 +125,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
         type: "auth",
         token: accessTokenRef.current ?? "",
         tab_id: TAB_ID,
-        utc_offset_minutes: -new Date().getTimezoneOffset(),
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       pingRef.current = setInterval(() => send({ type: "ping" }), PING_INTERVAL);
     };
@@ -135,7 +146,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
             break;
 
           case "bot_state":
-            setAgentStatus({ status: data.status, node: data.node });
+            setAgentStatus({ status: data.status });
             break;
 
           case "bot_message": {
