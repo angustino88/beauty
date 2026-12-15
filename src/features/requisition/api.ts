@@ -40,6 +40,23 @@ import {
   mapRequisitionTransactionListResponse,
 } from './mapper';
 
+interface DiscussionComment {
+  id: number;
+  author: { id: number; name: string };
+  created_at: string;
+  item_id: number | null;
+  body: string;
+  mentions: number[];
+}
+
+interface CommentInput {
+  requisitionId: number;
+  client_id: string;
+  item_id: number | null;
+  body: string;
+  mentions: number[];
+}
+
 export const requisitionApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getRequisitions: build.query<IRequisitionListResponse, IRequisitionQueryParams | void>({
@@ -287,6 +304,19 @@ export const requisitionApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 0,
     }),
 
+    getRequisitionDiscussion: build.query<DiscussionComment[], number>({
+      query: id => ({ url: `/api/labs/requisitions/${id}/comments` }),
+      transformResponse: (res: unknown) => (res as { data: DiscussionComment[] }).data,
+      keepUnusedDataFor: 0,
+      providesTags: (_res, _err, id) => [{ type: 'Requisition', id: `discussion-${id}` }],
+    }),
+    postRequisitionComment: build.mutation<unknown, CommentInput>({
+      query: ({ requisitionId, ...body }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/comments`, method: 'POST', body,
+      }),
+      invalidatesTags: (_res, _err, { requisitionId }) => [{ type: 'Requisition', id: `discussion-${requisitionId}` }],
+    }),
+
     getRequisitionCollaborators: build.query<IRequisitionCollaborators, number>({
       query: (requisitionId) => ({ url: `/api/labs/requisitions/${requisitionId}/collaborators` }),
       transformResponse: (res: unknown) => mapRequisitionCollaborators(res),
@@ -386,6 +416,8 @@ export const {
   useGetAllRequisitionLinesQuery,
   useGetRequisitionLineCellChangesQuery,
   useGetRequisitionCollaboratorsQuery,
+  useGetRequisitionDiscussionQuery,
+  usePostRequisitionCommentMutation,
   useGetCollaboratorCandidatesQuery,
   useSetRequisitionCollaboratorMutation,
   useRemoveRequisitionCollaboratorMutation,

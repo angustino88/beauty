@@ -27,6 +27,9 @@ import {
   WalletOutlined,
   HistoryOutlined,
 } from '@ant-design/icons';
+import { reviewLines } from '../review';
+import { Discussion } from './Discussion';
+import { DraftReview } from './DraftReview';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './RequisitionDetail.module.css';
@@ -234,13 +237,16 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
+  const [warning, setWarning] = useState('');
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [reviewed, setReviewed] = useState<IRequisition | null>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
   const { id: currentUserId } = useAuthState();
   const [loadAllLines] = useLazyGetAllRequisitionLinesQuery();
   const [downloadPdf, { isLoading: printingRequest }] = useDownloadRequisitionDocumentMutation();
-  const { data: documents = [] } = useGetRequisitionDocumentsQuery(requisition?.id ?? 0, { skip: !requisition?.id || !open });
+  const { currentData: documents = [] } = useGetRequisitionDocumentsQuery(requisition?.id ?? 0, { skip: !requisition?.id || !open });
   const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
 
   const requisitionId = requisition?.id ?? 0;
@@ -251,7 +257,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [deleteItem] = useDeleteRequisitionItemMutation();
 
   const {
-    data: itemsData,
+    currentData: itemsData,
     isFetching: itemsLoading,
     refetch: refetchItems,
   } = useGetRequisitionItemsQuery(
@@ -270,12 +276,13 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
 
   const draftNow = (order?.status || '').toLowerCase() === 'draft';
   const showSheet = draftNow && linesView === 'sheet';
+  const expanded = showSheet && expandedId === requisitionId;
   const {
-    data: sheetLines = [],
+    currentData: sheetLines = [],
     isFetching: sheetLoading,
     isSuccess: sheetLoaded,
   } = useGetAllRequisitionLinesQuery(requisitionId, {
-    skip: !requisitionId || !open || !showSheet,
+    skip: !requisitionId || !open || !draftNow,
   });
   const { data: cellChanges = [] } = useGetRequisitionLineCellChangesQuery(requisitionId, {
     skip: !requisitionId || !open || !showSheet,
@@ -324,6 +331,25 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const requestNo = order.requisition_number;
   const receiving = order.receiving;
 
+  const review = reviewLines(sheetLines);
+  const guard = (action: () => void, mode: 'save' | 'review' | 'submit' = 'save') => {
+    if (isDraft) {
+      let problem = warning;
+      if (!problem && mode !== 'save') {
+        const first = review.issues[0];
+        if (sheetLoading || !sheetLoaded || sheetLines.length !== order.item_count) problem = 'Wait for all lines to load or refresh the request.';
+        else if (!sheetLines.length) problem = 'Add at least one line.';
+        else if (first) problem = first.message + ' · ' + (sheetLines.find(line => line.id === first.itemId)?.description || 'Unnamed item');
+        else if (mode === 'submit' && order.approval?.is_required && order.approval.status !== 'approved') problem = 'Request approval for this version first.';
+      }
+      if (problem) {
+        notify.warning(problem);
+        return;
+      }
+    }
+    action();
+  };
+
   const handlePrintRequest = async () => {
     try {
       const result = await downloadPdf({ url: `/api/labs/requisitions/${order.id}/request-form`, filename: `${requestNo}.pdf` }).unwrap();
@@ -364,6 +390,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   };
 
   const handleRequestApproval = async (approverIds: number[], note: string) => {
+    if (!reviewed || reviewed.id !== order.id || reviewed.version !== order.version || warning) {
+      notify.warning(warning || 'The request changed. Review the latest version first.');
+      setIsApprovalOpen(false);
+      return;
+    }
     try {
       const updated = await requestApproval({ requisitionId, ifMatch: getRequisitionEtag(order), approverIds, note }).unwrap();
       const names = updated.approval?.approvers.map((person) => person.name).join(', ');
@@ -614,7 +645,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           </div>
         }
         extra={
-          online.length > 0 && (
+          !showSheet && online.length > 0 && (
             <Tooltip
               title={
                 <>
@@ -643,40 +674,44 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         }
         className={detailStyles.drawer}
         placement="right"
-        width={showSheet ? 'min(1240px, 100vw)' : 'min(920px, 100vw)'}
+        width={expanded ? '100vw' : showSheet ? 'min(1240px, 100vw)' : 'min(920px, 100vw)'}
         open={open}
-        onClose={onClose}
+        onClose={() => {
+          if (expanded) setExpandedId(null);
+          else guard(onClose);
+        }}
       >
         <div className={detailStyles.body}>
+        <div hidden={expanded}>
         <RequisitionObjectHeader
           order={order}
-          items={items}
+          items={isDraft && sheetLoaded ? sheetLines : items}
           documents={documents}
           estimatedValue={estimatedValue}
           actions={{
             printing: printingRequest,
-            onPrintRequest: () => void handlePrintRequest(),
+            onPrintRequest: () => guard(() => void handlePrintRequest()),
             onCommit: !canAct || (isDraft && !canEditDraft)
               ? undefined
               : allowed.has('submitted')
-                ? () => setReferencesMode('submit')
-                : allowed.has('ordered') ? () => setReferencesMode('ordered') : undefined,
+                ? () => guard(() => { setReviewed(order); setReferencesMode('submit'); }, 'submit')
+                : allowed.has('ordered') ? () => guard(() => { setReviewed(order); setReferencesMode('ordered'); }, 'submit') : undefined,
             onReceive: canReceive && ['submitted', 'ordered'].includes(statusLower) ? () => setIsReceiveOpen(true) : undefined,
             onEdit: canEditDraft ? () => setIsEditDraftOpen(true) : undefined,
             onReferences: canAct && hasCompanyReferences ? () => setReferencesMode('references') : undefined,
             onRevisePrices: canAct && canRevisePrices ? () => setIsReviseOpen(true) : undefined,
             onReturnToDraft: canAct && allowed.has('draft') ? () => setIsReturnOpen(true) : undefined,
-            onCancel: canAct && allowed.has('cancelled') && (!isDraft || canEditDraft) ? () => setIsCancelOpen(true) : undefined,
+            onCancel: canAct && allowed.has('cancelled') && (!isDraft || canEditDraft) ? () => guard(() => setIsCancelOpen(true)) : undefined,
             onAttachEvidence: canReceive ? (type) => setEvidenceType(type ?? 'other') : undefined,
             onShare: () => setIsShareOpen(true),
             shareCount: order.collaborator_count,
-            onExportExcel: () => void handleExportExcel(),
+            onExportExcel: () => guard(() => void handleExportExcel()),
             exporting,
             onCloseRemaining: order.can_close_remaining ? () => setIsCloseRemainingOpen(true) : undefined,
             onRecordReturn: order.can_record_return ? () => setIsLoanReturnOpen(true) : undefined,
             onAmend: order.can_amend_order ? () => setIsAmendOpen(true) : undefined,
-            onRequestApproval: order.approval?.can_request ? () => setIsApprovalOpen(true) : undefined,
-            onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
+            onRequestApproval: order.approval?.can_request ? () => guard(() => { setReviewed(order); setIsApprovalOpen(true); }, 'review') : undefined,
+            onApprove: order.approval?.can_decide ? () => guard(() => void handleDecide('approve'), 'review') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
             approving: decidingApproval,
           }}
@@ -749,18 +784,21 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             </div>
           )}
         </section>
+        </div>
         <section className={detailStyles.panel} aria-label="Order line items and payments">
         <Tabs
           key={order.id}
           className={detailStyles.tabs}
           defaultActiveKey={initialTab}
+          tabBarStyle={expanded ? { display: 'none' } : undefined}
           items={[
             {
               key: 'items',
+              forceRender: showSheet,
               label: <span className="lm-tab-label"><UnorderedListOutlined />Line items ({itemsData?.pagination?.count ?? items.length})</span>,
               children: (
                 <div>
-                  <div className={detailStyles.tableToolbar}>
+                  <div style={expanded ? { display: 'none' } : undefined} className={detailStyles.tableToolbar}>
                     <p>
                       {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
                       <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
@@ -770,7 +808,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                         <Segmented
                           size="small"
                           value={linesView}
-                          onChange={(value) => setLinesView(value as 'sheet' | 'table')}
+                          onChange={(value) => guard(() => setLinesView(value as 'sheet' | 'table'))}
                           options={[
                             { label: 'Sheet', value: 'sheet' },
                             { label: 'Table', value: 'table' },
@@ -806,6 +844,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                       announcement={live.announcement}
                       connected={live.connected}
                       onEditingChange={setEditingCell}
+                      expanded={expanded}
+                      onExpand={() => setExpandedId(expanded ? null : order.id)}
+                      onWarning={setWarning}
                     />
                   ) : (
                   <Table
@@ -883,6 +924,18 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
               ),
             },
             {
+              key: 'discussion',
+              label: 'Discussion',
+              children: open && <Discussion key={order.id} id={order.id} lines={isDraft ? sheetLines : items}
+                currentUserId={currentUserId} canEdit={canEditDraft} />,
+            },
+            {
+              key: 'review',
+              label: 'Review & approval',
+              children: <DraftReview key={order.id} order={order} lines={isDraft ? sheetLines : items}
+                warning={warning} ready={isDraft ? sheetLoaded && !sheetLoading : !itemsLoading} />,
+            },
+            {
               key: 'audit',
               label: <span className="lm-tab-label"><HistoryOutlined />Audit trail</span>,
               children: <RequisitionAuditTrail requisitionId={order.id} />,
@@ -948,7 +1001,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       )}
 
       {referencesMode && (
-        <CompanyReferencesModal open mode={referencesMode} requisition={order} onClose={() => setReferencesMode(null)} />
+        <CompanyReferencesModal open mode={referencesMode} requisition={referencesMode === 'references' || reviewed?.id !== order.id ? order : reviewed} onClose={() => setReferencesMode(null)} />
       )}
 
       <ReasonModal

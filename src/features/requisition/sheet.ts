@@ -17,7 +17,7 @@ export const SHEET_COLUMNS: readonly SheetColumn[] = [
   { field: 'description', label: 'Item', kind: 'text', required: true, maxLength: 255, width: 240 },
   { field: 'quantity', label: 'Qty', kind: 'int', required: true, width: 72 },
   { field: 'unit', label: 'Unit', kind: 'text', required: false, maxLength: 32, width: 76 },
-  { field: 'unit_price', label: 'Unit price', kind: 'money', required: true, width: 112 },
+  { field: 'unit_price', label: 'Unit price', kind: 'money', required: true, width: 144 },
   { field: 'purpose', label: 'Purpose', kind: 'text', required: false, maxLength: 2000, width: 220 },
   { field: 'priority_id', label: 'Priority', kind: 'priority', required: false, width: 108 },
   { field: 'notes', label: 'Notes', kind: 'text', required: false, maxLength: 2000, width: 200 },
@@ -457,3 +457,19 @@ export const describeChange = (change: ILineCellChange, currentUserId: number | 
   return `${change.is_creation ? 'Added by' : 'Changed by'} ${who} · ${relativeTime(change.changed_at, now)}`;
 };
 
+
+export const columnLetter = (col: number) => String.fromCharCode(65 + col);
+
+export function rangeAddress({ top, left, bottom, right }: CellRange) {
+  const first = columnLetter(left) + (top + 1);
+  return top === bottom && left === right ? first : first + ':' + columnLetter(right) + (bottom + 1);
+}
+
+export function parseAddress(input: string, count: number): CellRange | null {
+  const match = /^([A-Z])([1-9]\d*)(?:\s*:\s*([A-Z])([1-9]\d*))?$/.exec(input.trim().toUpperCase());
+  if (!match) return null;
+  const point = (letter: string, row: string) => ({ col: letter.charCodeAt(0) - 65, row: Number(row) - 1 });
+  const start = point(match[1], match[2]);
+  const range = rangeOf(start, match[3] ? point(match[3], match[4]) : start);
+  return range.right < SHEET_COLUMNS.length && range.bottom < count ? range : null;
+}
