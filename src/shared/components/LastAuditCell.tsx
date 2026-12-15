@@ -11,6 +11,15 @@ dayjs.extend(relativeTime);
 
 const HISTORY_SIZE = 4;
 
+/* Inline so it always beats antd's own popover styles, whatever the stylesheet order. */
+const HOVER_CARD_STYLE = {
+  padding: 16,
+  background: 'var(--lm-surface-popover)',
+  border: '1px solid color-mix(in srgb, var(--lm-border-strong) 60%, transparent)',
+  borderRadius: 12,
+  boxShadow: 'var(--lm-shadow-lg)',
+} as const;
+
 /** Hover card: who audited, when, in which session, the remarks, and the audits before it. */
 function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit }) {
   const { data, isLoading, isError } = useLabsResourcesUidAuditsRetrieveByUidQuery({ uid, page: 1, pageSize: HISTORY_SIZE });
@@ -100,7 +109,8 @@ export function LastAuditCell({ value, uid }: { value: LastAudit | null | undefi
       mouseEnterDelay={0.2}
       placement="left"
       destroyOnHidden
-      rootClassName={styles.popover}
+      arrow={false}
+      styles={{ container: HOVER_CARD_STYLE }}
       content={<LastAuditDetails uid={uid} summary={value} />}
     >
       {cell}

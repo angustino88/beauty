@@ -29,21 +29,6 @@
   font-size: 13px;
 }
 
-/* Hover card: raised surface, visible edge and a deep shadow so it stands out
-   from the table in both themes. */
-.popover :global(.ant-popover-inner) {
-  padding: 16px;
-  background: var(--lm-surface-popover);
-  border: 1px solid color-mix(in srgb, var(--lm-border-strong) 55%, transparent);
-  border-radius: 12px;
-  box-shadow: var(--lm-shadow-lg);
-}
-
-.popover :global(.ant-popover-arrow)::before {
-  background: var(--lm-surface-popover);
-  border: 1px solid color-mix(in srgb, var(--lm-border-strong) 55%, transparent);
-}
-
 /* Hover card */
 .card {
   width: 300px;
