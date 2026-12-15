@@ -120,10 +120,17 @@ export interface IRequisitionApproval {
   can_decide: boolean;
   requested_by: IUserRef | null;
   requested_at: string | null;
+  /** People asked to approve; only they may decide. */
+  approvers: IUserRef[];
   note: string;
   decided_by: IUserRef | null;
   decided_at: string | null;
   reason: string;
+}
+
+/** Someone the caller may ask to approve: holds approval rights, neither owns nor edits the draft. */
+export interface IApproverCandidate extends IUserRef {
+  username: string;
 }
 
 /** Counts and totals over every requisition in scope (not one page). */

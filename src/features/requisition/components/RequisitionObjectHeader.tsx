@@ -135,14 +135,16 @@ export const RequisitionObjectHeader: React.FC<{
       label: approved
         ? `Approved by ${approval.decided_by?.name ?? 'an approver'}`
         : approval.status === 'pending'
-          ? 'Awaiting approval'
+          ? `Awaiting approval${approval.approvers.length ? ` from ${approval.approvers.map((p) => p.name).join(', ')}` : ''}`
           : approval.status === 'stale'
             ? 'Changed since approval: request it again'
             : approval.status === 'rejected'
               ? `Approval rejected: ${approval.reason}`
               : 'Approval by a lab administrator',
       action: !approved && actions.onRequestApproval ? (
-        <Button size="small" icon={<AuditOutlined />} onClick={actions.onRequestApproval}>Request approval</Button>
+        <Button size="small" icon={<AuditOutlined />} onClick={actions.onRequestApproval}>
+          {approval.status === 'pending' ? 'Change approvers' : 'Request approval'}
+        </Button>
       ) : undefined,
     });
   }
@@ -155,7 +157,7 @@ export const RequisitionObjectHeader: React.FC<{
     actions.onRevisePrices && { key: 'prices', icon: <CalculatorOutlined />, label: 'Revise prices', onClick: actions.onRevisePrices },
     actions.onAmend && { key: 'amend', icon: <DiffOutlined />, label: 'Amend order (change order)', onClick: actions.onAmend },
     actions.onCloseRemaining && { key: 'close', icon: <CloseCircleOutlined />, label: 'Close remaining quantity', onClick: actions.onCloseRemaining },
-    actions.onRequestApproval && !approval?.is_required && { key: 'approval', icon: <AuditOutlined />, label: 'Request approval', onClick: actions.onRequestApproval },
+    actions.onRequestApproval && !approval?.is_required && { key: 'approval', icon: <AuditOutlined />, label: approval?.status === 'pending' ? 'Change approvers' : 'Request approval', onClick: actions.onRequestApproval },
     actions.onReturnToDraft && { key: 'return', icon: <RollbackOutlined />, label: 'Returned by company', onClick: actions.onReturnToDraft },
     actions.onCancel && { type: 'divider' as const },
     actions.onCancel && { key: 'cancel', icon: <StopOutlined />, label: 'Cancel request', danger: true, onClick: actions.onCancel },
@@ -208,6 +210,7 @@ export const RequisitionObjectHeader: React.FC<{
               <StatusBadge
                 tone={approval.status === 'approved' ? 'success' : approval.status === 'pending' ? 'warning' : 'danger'}
                 label={approval.status_label}
+                title={approval.approvers.length ? `Approvers: ${approval.approvers.map((p) => p.name).join(', ')}` : undefined}
               />
             )}
           </div>

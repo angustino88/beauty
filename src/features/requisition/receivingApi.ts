@@ -20,6 +20,7 @@ import type {
   IOutstandingLineResponse,
   IRecordDeliveryPayload,
   IRequisitionRegisterSummary,
+  IApproverCandidate,
 } from './types';
 import { mapRequisition } from './mapper';
 import {
@@ -31,6 +32,7 @@ import {
   mapGoodsReceiptRegisterResponse,
   mapGoodsReceiptRegisterRow,
   mapOutstandingLineResponse,
+  mapApproverCandidates,
   mapRequisitionRegisterSummary,
   unwrapData,
 } from './receivingMapper.ts';
@@ -318,9 +320,21 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
       ],
     }),
 
-    requestRequisitionApproval: build.mutation<IRequisition, { requisitionId: number; ifMatch: string; note?: string }>({
-      query: ({ requisitionId, ifMatch, note }) =>
-        postAction(requisitionId, 'request-approval', ifMatch, { note: note ?? '' }),
+    getApproverCandidates: build.query<IApproverCandidate[], { requisitionId: number; q?: string }>({
+      query: ({ requisitionId, q }) => ({
+        url: `/api/labs/requisitions/${requisitionId}/approver-candidates`,
+        params: q?.trim() ? { q: q.trim() } : undefined,
+      }),
+      transformResponse: (res: unknown) => mapApproverCandidates(res),
+      keepUnusedDataFor: 30,
+    }),
+
+    requestRequisitionApproval: build.mutation<
+      IRequisition,
+      { requisitionId: number; ifMatch: string; approverIds: number[]; note?: string }
+    >({
+      query: ({ requisitionId, ifMatch, approverIds, note }) =>
+        postAction(requisitionId, 'request-approval', ifMatch, { approver_ids: approverIds, note: note ?? '' }),
       transformResponse: (res: unknown) => mapRequisition(unwrapData(res)),
       invalidatesTags: (_res, _err, { requisitionId }) => requisitionTags(requisitionId),
     }),
@@ -371,6 +385,7 @@ export const {
   useRecordDeliveryMutation,
   useRecordLoanReturnMutation,
   useAmendRequisitionOrderMutation,
+  useGetApproverCandidatesQuery,
   useRequestRequisitionApprovalMutation,
   useDecideRequisitionApprovalMutation,
 } = requisitionReceivingApi;

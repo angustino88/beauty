@@ -357,10 +357,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
-  const handleRequestApproval = async (note: string) => {
+  const handleRequestApproval = async (approverIds: number[], note: string) => {
     try {
-      await requestApproval({ requisitionId, ifMatch: getRequisitionEtag(order), note }).unwrap();
-      notify.success('Approval requested', { description: 'Approvers were notified.' });
+      const updated = await requestApproval({ requisitionId, ifMatch: getRequisitionEtag(order), approverIds, note }).unwrap();
+      const names = updated.approval?.approvers.map((person) => person.name).join(', ');
+      notify.success('Approval requested', { description: names ? `Notified ${names}.` : undefined });
       setIsApprovalOpen(false);
     } catch (err) {
       notify.error('Unable to request approval', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
@@ -993,7 +994,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
 
       <RequestApprovalModal
         open={isApprovalOpen}
+        requisitionId={requisitionId}
         isRequired={Boolean(order.approval?.is_required)}
+        currentApprovers={order.approval?.status === 'pending' ? order.approval.approvers : undefined}
         loading={requestingApproval}
         onCancel={() => setIsApprovalOpen(false)}
         onConfirm={handleRequestApproval}

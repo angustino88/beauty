@@ -20,6 +20,7 @@ import type {
   IOutstandingLine,
   IOutstandingLineResponse,
   IRequisitionApproval,
+  IApproverCandidate,
   ApprovalStatus,
   IRequisitionRegisterSummary,
 } from './types';
@@ -210,11 +211,21 @@ export function mapRequisitionApproval(raw: unknown): IRequisitionApproval | und
     can_decide: r.can_decide === true,
     requested_by: mapUserRef(r.requested_by),
     requested_at: nullableStr(r.requested_at),
+    approvers: Array.isArray(r.approvers) ? r.approvers.flatMap((p) => mapUserRef(p) ?? []) : [],
     note: str(r.note),
     decided_by: mapUserRef(r.decided_by),
     decided_at: nullableStr(r.decided_at),
     reason: str(r.reason),
   };
+}
+
+export function mapApproverCandidates(raw: unknown): IApproverCandidate[] {
+  const rows = asRecord(raw).data ?? raw;
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row): IApproverCandidate[] => {
+    const user = mapUserRef(row);
+    return user ? [{ ...user, username: str(asRecord(row).username) }] : [];
+  });
 }
 
 export function mapRequisitionRegisterSummary(raw: unknown): IRequisitionRegisterSummary {
