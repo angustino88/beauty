@@ -8,7 +8,7 @@ browser never makes cross-origin calls and no CORS setup is needed.
 | `VITE_API_MODE` | Deployment | nginx proxies | to |
 |---|---|---|---|
 | `direct` (default) | one backend | `/api/`, `/ws/`, `/media/` | `BACKEND_UPSTREAM` (the backend) |
-| `router` | several department backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the LabMango Router's nginx) |
+| `router` | several workspace backends | `/routing/`, `/t/` | `ROUTER_UPSTREAM` (the LabMango Router's nginx) |
 
 Leave `VITE_API_URL` and `VITE_ROUTER_URL` empty to use the page's own origin (recommended). Set them only
 when the frontend must call another origin directly; that origin then has to allow the frontend in its CORS
@@ -17,6 +17,14 @@ settings.
 In router mode the app signs in with Microsoft, calls `POST /routing/resolve/user` with the ID token, and then
 sends every request to `/t/<prefix_key>/...`; the Router's nginx forwards it to the user's backend. See the
 Router's `docs/deployment.md` for the Router side.
+
+A user who belongs to several workspaces gets `409 ambiguous_route`. If the Router allows it
+(`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
+"Select a workspace" screen on the sign-in page, and the account menu offers "Switch workspace". The screen
+lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
+the Router, sent without credentials; the workspace chosen last is listed first and preselected. Offline
+workspaces stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
+more than one workspace".
 
 ## 2. Files
 
@@ -79,3 +87,32 @@ with its own certificate); use an internal network between the frontend and the 
 | `GET /static/...` | `404` |
 | direct: `GET /api/csrf-token` | answered by the backend |
 | router: `POST /routing/resolve/user` | answered by the Router: `{"data": {"backend_id", "name", "prefix"}}` |
+
+## 7. Single mode (one backend, no Router): full setup
+
+The complete walkthrough, with the backend's settings, the first administrator and roles, is the backend's
+[single-mode guide](https://github.com/angustino88/lab-mango/blob/main/scripts/deploy/single-mode.md). The
+frontend part:
+
+```bash
+cp .env.example .env
+# VITE_API_MODE=direct, VITE_API_URL= (empty), VITE_ROUTER_URL= (empty)
+# VITE_CLIENT_ID / VITE_TENANT_ID     = the backend's AAD_AUDIENCE / AAD_TENANT_ID
+# VITE_REDIRECT_URI=https://labmango.example.com/about   (registered in Entra)
+# VITE_APP_URL=https://labmango.example.com/
+# BACKEND_UPSTREAM=https://host.docker.internal:8443     (backend nginx; same server)
+# SERVER_NAME=labmango.example.com, SSL_DIR / SSL_CERT_NAME = the public certificate
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Values that must match on the backend:
+
+| Frontend | Backend (`.django`) |
+|---|---|
+| `SERVER_NAME` | listed in `DJANGO_ALLOWED_HOSTS` (nginx forwards the browser's host name; otherwise `400`) |
+| `https://` + `SERVER_NAME` | `DJANGO_CSRF_TRUSTED_ORIGINS` (otherwise sign-in answers `403`) |
+| `VITE_CLIENT_ID`, `VITE_TENANT_ID` | `AAD_AUDIENCE`, `AAD_TENANT_ID` |
+| `BACKEND_UPSTREAM` port | `NGINX_HTTPS_PORT` in `.backend`, with `COMPOSE_PROFILES` containing `nginx` |
+
+In this mode the sign-in goes straight to the backend, there is no workspace screen, and the account menu
+shows no workspace. The Django admin is not forwarded: open it on the backend nginx (`https://<backend>:8443/admin/`).
