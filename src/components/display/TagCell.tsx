@@ -1,5 +1,4 @@
-import { PersonIcon } from '@/components/display/PersonIcon';
-import { Tag, Tooltip } from 'antd';
+import { UserChip } from '@/shared/components/UserChip';
 
 interface TagCellProps {
   item: object;
@@ -7,28 +6,13 @@ interface TagCellProps {
   tooltipKey?: string;
 }
 
+/** A person (username in `displayKey`, display name in `tooltipKey`) as an avatar chip. */
 export function TagCell({ item, displayKey, tooltipKey }: TagCellProps) {
   if (!item) return null;
   const data = item as Record<string, unknown>;
-  const displayValue = String(data[displayKey] ?? '').trim();
-  if (!displayValue) return null;
+  const username = String(data[displayKey] ?? '').trim();
+  if (!username) return null;
+  const displayName = tooltipKey ? String(data[tooltipKey] ?? '').trim() : '';
 
-  return (
-    <Tooltip
-      placement="right"
-      title={tooltipKey ? String(data[tooltipKey] ?? '') : null}
-    >
-      <Tag
-        style={{
-          color: 'var(--lm-text-secondary)',
-          background: 'var(--lm-surface-muted)',
-          border: 'none',
-          borderRadius: 14,
-          fontWeight: 500,
-        }}
-      >
-        <PersonIcon />{displayValue}
-      </Tag>
-    </Tooltip>
-  );
+  return <UserChip username={username} displayName={displayName || undefined} label={username} />;
 }

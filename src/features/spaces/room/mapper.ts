@@ -80,6 +80,7 @@ export function mapRoomApiItem(raw: unknown): IRoom {
     lab_audit: null,
     remark: (room.remark as string) ?? null,
     image: (room.image_url ?? room.image ?? null) as string | null,
+    last_audit: room.last_audit ?? null,
   };
 }
 

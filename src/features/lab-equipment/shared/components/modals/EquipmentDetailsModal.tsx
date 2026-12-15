@@ -604,7 +604,7 @@ export default function EquipmentDetailsModal({
               <span>{label}</span>
               <strong>
                 {label === 'Last audited'
-                  ? <LastAuditCell resourceType="license" resourceId={Number(record.id)} />
+                  ? <LastAuditCell resourceUid={typeof record.uid === 'string' ? record.uid : null} />
                   : renderValue(value)}
               </strong>
             </div>

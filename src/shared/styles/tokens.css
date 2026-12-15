@@ -12,7 +12,7 @@
  *
  * Naming: --lm-<role>[-<variant>]
  *   surfaces  bg (page) · surface (cards) · surface-subtle (headers, label cells)
- *             surface-muted (tracks, hover) · surface-raised (popovers)
+ *             surface-muted (tracks, hover) · surface-raised (popovers) · surface-popover (hover cards over tables)
  *   text      text · text-secondary · text-tertiary · text-disabled
  *   lines     border · border-subtle · border-strong
  *   status    <tone>-fg (text on soft bg) · <tone>-solid (dots, bars, icons)
@@ -32,6 +32,7 @@
   --lm-surface-subtle: #faf9fc;
   --lm-surface-muted: #efedf4;
   --lm-surface-raised: #ffffff;
+  --lm-surface-popover: #ffffff;
   --lm-surface-inverse: #1a1723;
 
   --lm-text: #1a1723;
@@ -157,6 +158,7 @@ html[data-theme='dark'] {
   --lm-surface-subtle: #23252d;
   --lm-surface-muted: #2b2d36;
   --lm-surface-raised: #252730;
+  --lm-surface-popover: #2c2f3a;
   --lm-surface-inverse: #e3e4eb;
 
   --lm-text: #e3e4eb;

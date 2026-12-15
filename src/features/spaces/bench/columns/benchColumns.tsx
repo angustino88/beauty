@@ -1,5 +1,6 @@
 import type { Key, ReactNode } from "react";
 import type { ColumnsType } from "antd/es/table";
+import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import {
   renderImageCell,
   renderOwnerCell,
@@ -66,6 +67,7 @@ export const buildBenchColumns = ({
     },
     // Lifecycle (main status), Availability and Activity: the same three columns as rooms and stations.
     ...buildStateColumns<IBench>("bench", activeFilters),
+    lastAuditColumn<IBench>(),
     {
       title: "Station & Room",
       key: "location",

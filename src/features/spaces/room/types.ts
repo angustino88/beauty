@@ -49,6 +49,8 @@ export interface IRoomSlotSummary {
 }
 
 export interface IRoom extends LocationState {
+  /** Newest audit from the API (`{audited_at, result}`); read with toLastAudit. */
+  last_audit?: unknown;
   id: number;
   sku: string;
   name: string;
@@ -190,6 +192,7 @@ export interface IDashboardStationInfo {
   type?: { id: number; name: string } | null;
   capacity?: IDashboardStationCapacity;
   rack?: IDashboardRackItem[];
+  storage_items_count?: number;
   conditions?: IDashboardConditions | null;
   layout?: { width_mm: number | null; depth_mm: number | null; height_mm: number | null; orientation_degrees: number | null };
 }

@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { RoutedBackend } from '@/shared/lib/backendTarget';
 import { sessionFlag } from './session/sessionFlag';
 
 interface AuthState {
@@ -8,6 +9,8 @@ interface AuthState {
   bootstrapStatus: 'loading' | 'authenticated' | 'unauthenticated';
   logging: boolean;
   error: string | null;
+  /** Router mode: the user belongs to several workspaces and must choose one to finish signing in. */
+  backendChoices: RoutedBackend[] | null;
 }
 
 const initialState: AuthState = {
@@ -17,6 +20,7 @@ const initialState: AuthState = {
   bootstrapStatus: 'loading',
   logging: false,
   error: null,
+  backendChoices: null,
 };
 
 const authSlice = createSlice({
@@ -39,6 +43,9 @@ const authSlice = createSlice({
     setError: (state, action: PayloadAction<string | null>) => {
       state.error = action.payload;
     },
+    setBackendChoices: (state, action: PayloadAction<RoutedBackend[] | null>) => {
+      state.backendChoices = action.payload;
+    },
     logout: (state) => {
       state.accessToken = null;
       state.isLoggedIn = false;
@@ -46,6 +53,7 @@ const authSlice = createSlice({
       state.bootstrapStatus = 'unauthenticated';
       state.logging = false;
       state.error = null;
+      state.backendChoices = null;
       sessionFlag.clear();
     },
   },

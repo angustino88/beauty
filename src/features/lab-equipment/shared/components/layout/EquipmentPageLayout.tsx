@@ -134,12 +134,12 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   const [selectedRecord, setSelectedRecord] = useState<T | null>(null);
   const [visibleKeys, setVisibleKeys] = useState<string[] | undefined>(undefined);
   const inventoryDefaultKeys = spaceKind === 'room'
-    ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'location', 'country', 'city', 'building', 'capacity', 'primary_owner', 'department', 'group_id', 'actions']
+    ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'location', 'country', 'city', 'building', 'capacity', 'primary_owner', 'department', 'group_id', 'actions']
     : spaceKind === 'station'
-      ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'room', 'type', 'bench_capacity', 'available_power_w', 'owner', 'department', 'group_id', 'actions']
+      ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'room', 'type', 'bench_capacity', 'available_power_w', 'owner', 'department', 'group_id', 'actions']
       : spaceKind === 'bench'
-        ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'location', 'bench_group', 'type', 'equipment_count', 'department', 'group_id', 'actions']
-        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
+        ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'location', 'bench_group', 'type', 'equipment_count', 'department', 'group_id', 'actions']
+        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
   const enabledKeys = visibleKeys ?? defaultVisibleColumnKeys ?? inventoryDefaultKeys;
   const fixedColumnKeys = REQUIRED_INVENTORY_COLUMN_KEYS;
   const displayedColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)

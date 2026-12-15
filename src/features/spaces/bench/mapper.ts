@@ -67,6 +67,7 @@ export function mapBenchApiItem(raw: unknown): IBench {
     activity_status: mapChoice<ActivityStatus>(b.activity_status, 'idle', 'Idle'),
     remark: asNullableString(b.remark),
     image: asNullableString(b.image_url ?? b.image),
+    last_audit: b.last_audit ?? null,
     location_name: asNullableString(b.location_name || b.location),
     created_at: asNullableString(b.created_at),
     updated_at: asNullableString(b.updated_at),

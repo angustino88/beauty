@@ -72,6 +72,8 @@ export interface EquipmentChoiceRef {
 }
 
 export interface EquipmentItem {
+  /** Newest audit from the API (`{audited_at, result}`); read with toLastAudit. */
+  last_audit?: unknown;
   id: number;
   uid?: string;
   sku: string;

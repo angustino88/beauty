@@ -1,4 +1,4 @@
-import { PersonIcon } from '@/components/display/PersonIcon';
+import { UserChip } from '@/shared/components/UserChip';
 /**
  * Shared column renderers and helpers for equipment tables.
  * Eliminates duplication of audit, image, status, info, and action columns.
@@ -8,7 +8,7 @@ import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from 'a
 import type { MenuProps } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons';
 import { useState, type ReactNode } from 'react';
-import { useLabsResourcesAuditsRetrieveByResourceTypeResourceIdQuery } from '@/shared/api/generated/api';
+import { useLabsResourcesUidAuditsRetrieveByUidQuery } from '@/shared/api/generated/api';
 import dayjs from 'dayjs';
 import EquipmentStatus from '../components/status/EquipmentStatus';
 import { readStatusFromRecord, buildEquipmentInfo } from '../utils/parity';
@@ -19,17 +19,19 @@ import { userLabel } from '@/shared/utils/userRef';
 
 /**
  * Last audit of one resource. The resource payload no longer carries it, so it is read from the
- * resource's audit history (newest first, one row); the request cache absorbs repeat renders.
+ * resource's canonical UID audit history (newest first, one row); the request cache absorbs repeat renders.
  */
-export function LastAuditCell({ resourceType, resourceId }: {
-  resourceType: 'room' | 'license' | 'equipment' | 'bench' | 'station';
-  resourceId: number;
+export function LastAuditCell({ resourceUid }: {
+  resourceUid?: string | null;
 }) {
-  const { data, isLoading } = useLabsResourcesAuditsRetrieveByResourceTypeResourceIdQuery({
-    resourceType,
-    resourceId: String(resourceId),
-    pageSize: 1,
-  });
+  const { data, isLoading } = useLabsResourcesUidAuditsRetrieveByUidQuery(
+    {
+      uid: resourceUid ?? '',
+      pageSize: 1,
+    },
+    { skip: !resourceUid },
+  );
+  if (!resourceUid) return '—';
   if (isLoading) return <LoadingOutlined />;
   const latest = data?.data?.[0];
   if (!latest) return '—';
@@ -179,21 +181,7 @@ export function renderOwnerCell(owner: IPrimaryOwner | null | undefined) {
   if (!owner) return '—';
   const label = owner.username || owner.display_name;
   if (!label) return '—';
-  return (
-    <Tooltip title={owner.display_name || owner.username}>
-    <Tag
-      style={{
-        color: 'var(--lm-text-secondary)',
-        background: 'var(--lm-surface-muted)',
-        border: 'none',
-        borderRadius: 14,
-        fontWeight: 500,
-      }}
-    >
-      <PersonIcon />{label}
-    </Tag>
-    </Tooltip>
-  );
+  return <UserChip username={owner.username} displayName={owner.display_name} label={label} />;
 }
 
 /** Renders license tags (sku column) */

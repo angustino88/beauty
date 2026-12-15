@@ -10,6 +10,34 @@ export type ModelSegment =
   | "benches"
   | "equipment";
 
+export interface StorageCompartment {
+  id: string;
+  label: string;
+  kind: "drawer" | "shelf" | "locker" | "tray";
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  attach_to_node: string | null;
+  surface_origin_m: [number, number, number];
+  door_nodes: string[];
+}
+
+export interface StorageActuator {
+  node: string;
+  kind: "slide" | "hinge";
+  axis: "x" | "y" | "z";
+  travel_m?: number;
+  compartment_id?: string | null;
+  open_angle_deg?: number;
+  covers_compartments?: string[];
+}
+
+export interface StorageSpec {
+  schema_version?: number;
+  compartments?: StorageCompartment[];
+  actuators?: StorageActuator[];
+}
+
 /** A GLB in the shared library, uploaded once and reused by many resources. */
 export interface VisualModelAsset {
   id: number;
@@ -21,6 +49,7 @@ export interface VisualModelAsset {
   license: string;
   rotation: number;
   surface: number;
+  storage_spec?: StorageSpec;
   usage_count: number;
   version: number;
   updated_at: string;
