@@ -29,6 +29,7 @@ import {
   ArrowLeftOutlined,
   CheckCircleFilled,
 } from "@ant-design/icons";
+import { LockerLayout } from "./LockerLayout";
 import { KeyArt } from "./KeyArt";
 import "./keys.css";
 import dayjs from "dayjs";
@@ -42,7 +43,7 @@ type Booking = {
   is_mine: boolean;
   is_collected: boolean;
 };
-type Slot = {
+export type Slot = {
   id: number;
   number: number;
   key: null | {
@@ -125,20 +126,23 @@ export default function Keys() {
   const locker = lockers.find((l) => l.id === lockerId) ?? lockers[0];
   const slots = locker?.slots ?? [];
 
-  const visible = slots.filter(
-    (s) =>
-      (scope === "All" || status(s)[0] === scope) &&
-      [
-        s.number,
-        String(s.number).padStart(2, "0"),
-        s.key?.name,
-        s.key?.code,
-        s.key?.category,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
+  const physical = tab === "Locker";
+  const visible = physical
+    ? slots
+    : slots.filter(
+        (s) =>
+          (scope === "All" || status(s)[0] === scope) &&
+          [
+            s.number,
+            String(s.number).padStart(2, "0"),
+            s.key?.name,
+            s.key?.code,
+            s.key?.category,
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+      );
   const slot =
     visible.find((s) => s.id === slotId) ??
     visible.find((s) => s.key) ??
@@ -286,34 +290,45 @@ export default function Keys() {
         </div>
       </header>
       <nav aria-label="Key management">
-        {["Keys", "My bookings", ...(manager ? ["Activity"] : [])].map(
-          (item, i) => (
-            <button
-              key={item}
-              aria-pressed={tab === item}
-              onClick={() => {
-                clear();
-                setTab(item);
-              }}
-            >
-              {
-                [
-                  <KeyOutlined key="k" />,
-                  <CalendarOutlined key="c" />,
-                  <HistoryOutlined key="h" />,
-                ][i]
-              }{" "}
-              {item}
-              {i === 1 && <b>{mine.length}</b>}
-            </button>
-          ),
-        )}
+        {[
+          "Keys",
+          "Locker",
+          "My bookings",
+          ...(manager ? ["Activity"] : []),
+        ].map((item, i) => (
+          <button
+            key={item}
+            aria-label={item}
+            aria-pressed={tab === item}
+            onClick={() => {
+              clear();
+              setTab(item);
+            }}
+          >
+            {
+              [
+                <KeyOutlined key="k" />,
+                <InboxOutlined key="locker" />,
+                <CalendarOutlined key="c" />,
+                <HistoryOutlined key="h" />,
+              ][i]
+            }{" "}
+            {item}
+            {i === 2 && <b>{mine.length}</b>}
+          </button>
+        ))}
       </nav>
-      {tab === "Keys" ? (
+      {tab === "Keys" || physical ? (
         !locker ? (
           <Empty description="No lockers configured" />
         ) : (
-          <div className={"ks-work " + (mobileDetail ? "detail" : "")}>
+          <div
+            className={
+              "ks-work " +
+              (physical ? "ks-physical " : "") +
+              (mobileDetail ? "detail" : "")
+            }
+          >
             <aside>
               <div className="ks-tools">
                 <Select
@@ -335,71 +350,90 @@ export default function Keys() {
                     ),
                   }))}
                 />
-                <Input
-                  prefix={<SearchOutlined />}
-                  allowClear
-                  placeholder="Search keys or slots"
-                  value={search}
-                  onChange={(e) => {
-                    clear();
-                    filter(e.target.value);
-                  }}
-                />
-                <div className="ks-between">
-                  <small>
-                    {visible.length} of {slots.length} slots
-                  </small>
-                  <Select
-                    aria-label="Filter by status"
-                    size="small"
-                    variant="borderless"
-                    value={scope}
-                    onChange={(v) => {
-                      clear();
-                      setScope(v);
-                    }}
-                    options={[
-                      "All",
-                      "Available",
-                      "Reserved",
-                      "Checked out",
-                      "Overdue",
-                      "Disabled",
-                      "Unassigned",
-                    ].map((value) => ({
-                      value,
-                      label: value === "All" ? "All statuses" : value,
-                    }))}
-                  />
-                </div>
-              </div>
-              <div className="ks-list">
-                {visible.map((s) => (
-                  <button
-                    key={s.id}
-                    aria-pressed={s === slot}
-                    onClick={() => focusSlot(s.id)}
-                  >
-                    <span className="ks-icon">
-                      {s.key?.category === "Rack" ? (
-                        <DatabaseOutlined />
-                      ) : s.key ? (
-                        <InboxOutlined />
-                      ) : (
-                        <PlusOutlined />
-                      )}
-                    </span>
-                    <span className="ks-label">
-                      <strong>{s.key?.name ?? "Empty slot"}</strong>
+                {!physical && (
+                  <>
+                    {" "}
+                    <Input
+                      prefix={<SearchOutlined />}
+                      allowClear
+                      placeholder="Search keys or slots"
+                      value={search}
+                      onChange={(e) => {
+                        clear();
+                        filter(e.target.value);
+                      }}
+                    />
+                    <div className="ks-between">
                       <small>
-                        Slot {String(s.number).padStart(2, "0")}{" "}
-                        {s.key && " · " + s.key.code}
+                        {visible.length} of {slots.length} slots
                       </small>
-                    </span>
-                    {badge(s)}
-                  </button>
-                ))}
+                      <Select
+                        aria-label="Filter by status"
+                        size="small"
+                        variant="borderless"
+                        value={scope}
+                        onChange={(v) => {
+                          clear();
+                          setScope(v);
+                        }}
+                        options={[
+                          "All",
+                          "Available",
+                          "Reserved",
+                          "Checked out",
+                          "Overdue",
+                          "Disabled",
+                          "Unassigned",
+                        ].map((value) => ({
+                          value,
+                          label: value === "All" ? "All statuses" : value,
+                        }))}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
+              {physical ? (
+                <LockerLayout
+                  key={locker.id}
+                  lockerId={locker.id}
+                  name={locker.name}
+                  positions={slots.map((s) => {
+                    const [label, color] = status(s);
+                    return { ...s, label, color };
+                  })}
+                  selected={slot?.id}
+                  onSelect={focusSlot}
+                />
+              ) : (
+                <div className="ks-list">
+                  {visible.map((s) => (
+                    <button
+                      key={s.id}
+                      aria-pressed={s === slot}
+                      onClick={() => focusSlot(s.id)}
+                    >
+                      <span className="ks-icon">
+                        {s.key?.category === "Rack" ? (
+                          <DatabaseOutlined />
+                        ) : s.key ? (
+                          <InboxOutlined />
+                        ) : (
+                          <PlusOutlined />
+                        )}
+                      </span>
+                      <span className="ks-label">
+                        <strong>{s.key?.name ?? "Empty slot"}</strong>
+                        <small>
+                          Slot {String(s.number).padStart(2, "0")}{" "}
+                          {s.key && " · " + s.key.code}
+                        </small>
+                      </span>
+                      {badge(s)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </aside>
             <main key={slot?.id}>
               <Button
@@ -408,7 +442,7 @@ export default function Keys() {
                 icon={<ArrowLeftOutlined />}
                 onClick={() => showDetail(false)}
               >
-                All keys
+                {physical ? "Back to locker" : "All keys"}
               </Button>
               {!slot ? (
                 <Empty description="No matching slots" />

@@ -30,3 +30,11 @@ The server filters names and history and checks all mutations. No approval queue
 Verify a new 20-slot locker, text search, narrow displays, keyboard navigation and local time conversion. Use two accounts to verify private holder information, competing bookings, cancellation and a late return. Confirm a stale return cannot affect a newer loan. Test offline refresh and retry after a failed mutation.
 
 [Backend architecture and database constraints](https://github.com/angustino88/lab-mango/blob/feature/key-management-booking/core/labs/features/keys/docs/architecture.md)
+
+## Physical locker layout
+
+Open **Key Management → Locker** and select a cabinet. Every numbered position remains visible in the layout, regardless of search or filters in Keys. Selecting a position opens the same booking, assignment or custody controls as the key list. On mobile, use **Back to locker** to return to the cabinet.
+
+The diagram assumes ascending, left-to-right slot numbering. A 20-slot locker initially shows four rails of five positions. Use the slots-per-row selector to match the cabinet, including two rails of ten. The setting belongs to this browser and locker. Wider rails scroll horizontally to preserve their physical order on phones.
+
+A hanging key represents recorded presence. OUT and LATE indicate an open loan. A dash means there is no key assigned. The labels, counts and status lights reflect manual records from the API. They cannot confirm sensor state or unlock hardware.
