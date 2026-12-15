@@ -1,3 +1,4 @@
+import { StatusIcon } from "./StatusIcon";
 import { useState } from "react";
 import {
   Alert,
@@ -110,7 +111,9 @@ export default function Keys() {
   const [scope, setScope] = useState("All");
   const [notice, notify] = useState("");
   const [mobileDetail, showDetail] = useState(false);
-  const [start, updateStart] = useState(() => dayjs(nextQuarter(dayjs().valueOf())));
+  const [start, updateStart] = useState(() =>
+    dayjs(nextQuarter(dayjs().valueOf())),
+  );
   const [custom, setCustom] = useState(false);
   const [minutes, updateMinutes] = useState(60);
   function setStart(value: typeof start) {
@@ -285,7 +288,12 @@ export default function Keys() {
   ];
   function badge(s: Slot) {
     const [label, color] = status(s);
-    return <span className={"ks-status " + color}>{label}</span>;
+    return (
+      <span className={"ks-status " + color}>
+        <StatusIcon label={label} />
+        {label}
+      </span>
+    );
   }
   return (
     <section className="ks">
@@ -896,6 +904,7 @@ export default function Keys() {
                   </small>
                 </div>
                 <span className="ks-status green">
+                  <StatusIcon label="Confirmed" />
                   {b.is_collected
                     ? "Collected"
                     : current(b)

@@ -1,3 +1,4 @@
+import { StatusIcon } from "./StatusIcon";
 import { useState } from "react";
 import { Select, Tooltip } from "antd";
 import type { Slot } from "./Keys";
@@ -126,7 +127,7 @@ export function LockerLayout({
       <div className="kl-case">
         <div className="kl-plate">
           <strong>{name}</strong>
-          <span>MANUAL</span>
+          <span>Manual</span>
         </div>
         <div
           className="kl-door"
@@ -157,7 +158,10 @@ export function LockerLayout({
                       aria-pressed={s.id === selected}
                       onClick={() => onSelect(s.id)}
                     >
-                      <span className="kl-id">{number}</span>
+                      <span className="kl-id">
+                        <StatusIcon label={s.label} />
+                        {number}
+                      </span>
                       <span className="kl-socket" />
                       {s.key && !s.key.loan ? (
                         <HangingKey />
@@ -189,7 +193,9 @@ export function LockerLayout({
       <div className="kl-legend">
         {Array.from(counts, ([label, { color, count }]) => (
           <span className={"ks-status " + color} key={label}>
-            {label} · {count}
+            <StatusIcon label={label} />
+            {label}
+            <b>{count}</b>
           </span>
         ))}
       </div>
