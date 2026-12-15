@@ -360,3 +360,41 @@ test('key reservations show conflicts and support mobile selection', async ({ pa
   await page.getByRole('button', { name: 'All keys' }).click();
   await expect(page.getByPlaceholder('Search keys or slots')).toBeVisible();
 });
+
+test('physical locker keeps fixed positions and opens the corresponding slot', async ({ page }) => {
+  await setupAuthenticatedSession(page);
+  await page.route('**/src/**', route => route.continue());
+  const slots = Array.from({ length: 20 }, (_, i) => ({
+    id: 40 + i, number: i + 1,
+    key: i === 19 ? null : {
+      name: 'Cabinet ' + (i + 1), code: 'C' + i, is_enabled: true,
+      category: 'Cabinet', bookings: [],
+      loan: i === 3 ? { id: 91, holder: 'Alex', due_at: new Date(Date.now() - 3600000).toISOString() } : null,
+    },
+  }));
+  await page.route('**/api/labs/keys', route => route.fulfill({ json: {
+    is_manager: true, history: [], lockers: [{ id: 7, name: 'KL-01', location: 'Lab', slots }],
+  } }));
+  await page.goto('/keys');
+  await page.getByPlaceholder('Search keys or slots').fill('Cabinet 5');
+  const locker = page.getByRole('button', { name: 'Locker', exact: true });
+  await locker.click();
+  const cabinet = page.getByRole('group', { name: 'KL-01 locker layout' });
+  await expect(cabinet.getByRole('button')).toHaveCount(20);
+  await expect(cabinet.locator('.kl-rail')).toHaveCount(4);
+  const late = cabinet.getByRole('button', { name: /Slot 04 .* Overdue/ });
+  await expect(late.locator('svg')).toHaveCount(0);
+  await late.click();
+  await expect(page.getByRole('button', { name: 'Record return' })).toBeVisible();
+  await page.getByText('5 per row', {exact:true}).click();
+  await page.getByText('10 per row', {exact:true}).click();
+  await expect(cabinet.locator('.kl-rail')).toHaveCount(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByText('Back to locker').click();
+  await cabinet.getByRole('button', { name: /Slot 20 .* Unassigned/ }).click();
+  await expect(page.getByRole('button', { name: 'Assign present key' })).toBeVisible();
+  await page.getByText('Back to locker').click();
+  await page.getByRole('button', { name: 'Keys', exact: true }).click();
+  await locker.click();
+  await expect(cabinet.locator('.kl-rail')).toHaveCount(2);
+});
