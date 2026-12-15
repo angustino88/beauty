@@ -1,5 +1,6 @@
 import { CarrierCell } from './CarrierCells';
 import type { EquipmentOption } from '../hooks/useEquipmentSearchOptions';
+import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import type { Key, ReactNode, UIEventHandler } from 'react';
 import { DatePicker, Input, InputNumber, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -196,6 +197,7 @@ export const buildLicenseColumns = ({
       />
     ),
   },
+  lastAuditColumn<ILicense>(),
   {
     title: 'Product',
     key: 'license_product',

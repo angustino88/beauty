@@ -37,6 +37,8 @@ export interface ScanOmnibarProps {
   inputId: string;
   catalog: readonly CatalogResource[];
   placeholder: string;
+  /** Last code looked up; shown in the empty box and recalled with ArrowUp. */
+  lastScan: string;
   flashTick: number;
   isLookingUp: boolean;
   cameraSupported: boolean;
@@ -58,6 +60,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
   inputId,
   catalog,
   placeholder,
+  lastScan,
   flashTick,
   isLookingUp,
   cameraSupported,
@@ -136,6 +139,13 @@ export const ScanOmnibar = memo(function ScanOmnibar({
       if (onEscape()) event.preventDefault();
       return;
     }
+    // Shell-style recall: ArrowUp in the empty box brings back the last scanned code to edit.
+    if (event.key === 'ArrowUp' && !value && lastScan) {
+      event.preventDefault();
+      burstLengthRef.current = 0;
+      setValue(lastScan);
+      return;
+    }
     if (matches.length === 0) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -192,7 +202,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
               </span>
             )}
             suffix={!value && !focused ? <span className={styles.kbd} aria-hidden="true">/</span> : undefined}
-            placeholder={placeholder}
+            placeholder={lastScan ? `Last: ${lastScan} · ↑ to edit` : placeholder}
             aria-label="Scan barcode or search by SKU, serial number, or name"
           />
         </div>

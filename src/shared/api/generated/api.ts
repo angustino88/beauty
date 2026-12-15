@@ -13160,6 +13160,11 @@ export type BenchListSerializersBenchPaginationMeta = {
   pagination: BenchListSerializersBenchPagination;
 };
 export type Bench = {};
+export type ResourceLastAudit = {};
+export type ResourceLastAuditRead = {
+  audited_at: string;
+  result: ChoiceRead;
+};
 export type LabsBenchRoomReference = {};
 export type LabsBenchRoomReferenceRead = {
   id: number;
@@ -13195,6 +13200,8 @@ export type BenchRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
   description: string;
@@ -13274,6 +13281,8 @@ export type BenchResourceDetailRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
   description: string;
@@ -15056,6 +15065,8 @@ export type EquipmentItemRead = {
   sku: string;
   name: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   manufacturer: LabsNamedReferenceRead | null;
   product_model: LabsNamedReferenceRead | null;
   serial_number: string;
@@ -15135,6 +15146,8 @@ export type EquipmentDetailRead = {
   sku: string;
   name: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   manufacturer: LabsNamedReferenceRead | null;
   product_model: LabsNamedReferenceRead | null;
   serial_number: string;
@@ -18104,6 +18117,8 @@ export type LicenseRead = {
   group: LabsNamedReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   product: LabsNamedReferenceRead | null;
   vendor: LabsNamedReferenceRead | null;
   type: LabsNamedReferenceRead | null;
@@ -19609,6 +19624,8 @@ export type RoomRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   map_url: string;
   length_m: string | null;
   width_m: string | null;
@@ -20306,6 +20323,8 @@ export type StationRead = {
   activity_status: LabsChoiceReferenceRead;
   safety_classification: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   active_bench_count: number;
   allocated_power_w: number;
   available_power_w: number | null;

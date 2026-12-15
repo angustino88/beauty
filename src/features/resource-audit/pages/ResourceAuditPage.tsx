@@ -263,6 +263,7 @@ export default function ResourceAuditPage() {
 
   const scanInputRef = useRef<InputRef | null>(null);
   const omnibarRef = useRef<ScanOmnibarHandle | null>(null);
+  const [lastScan, setLastScan] = useState('');
   const autoSyncedOnceRef = useRef(false);
 
   const rapidPassMode = scanMode === 'rapid';
@@ -653,6 +654,7 @@ export default function ResourceAuditPage() {
       if (parsed.kind === 'empty') return;
 
       setScanFlashTick((n) => n + 1);
+      setLastScan(parsed.value);
       omnibarRef.current?.clear();
       setLookupError(null);
       setCandidates([]);
@@ -1081,6 +1083,7 @@ export default function ResourceAuditPage() {
     void handleScanValue(value);
   });
   const handleOmnibarPick = useStableCallback((item: CatalogResource) => {
+    setLastScan(item.sku || item.name);
     void selectTarget(catalogItemToTarget(item, 'typeahead'), false);
   });
   const handleOmnibarEscape = useStableCallback(() => {
@@ -1564,6 +1567,7 @@ export default function ResourceAuditPage() {
                         inputId={SCAN_INPUT_ID}
                         catalog={catalog}
                         placeholder="Scan a code or search by SKU, label or name"
+                        lastScan={lastScan}
                         flashTick={scanFlashTick}
                         isLookingUp={isLookingUp}
                         cameraSupported={cameraSupported}

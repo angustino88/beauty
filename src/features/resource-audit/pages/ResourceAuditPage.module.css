@@ -2782,6 +2782,46 @@
   white-space: nowrap;
 }
 
+.completeStatCard.completeStatPass {
+  background: var(--lm-success-bg);
+  border-color: var(--lm-success-border);
+}
+
+.completeStatCard.completeStatDanger {
+  background: var(--lm-danger-bg);
+  border-color: var(--lm-danger-border);
+}
+
+.completeStatCard.completeStatWarn {
+  background: var(--lm-warning-bg);
+  border-color: var(--lm-warning-border);
+}
+
+.completeStatCard.completeStatInfo {
+  background: var(--lm-info-bg);
+  border-color: var(--lm-info-border);
+}
+
+.completeStatPass .completeStatNum,
+.completeStatPass .completeStatLabel {
+  color: var(--lm-success-fg);
+}
+
+.completeStatDanger .completeStatNum,
+.completeStatDanger .completeStatLabel {
+  color: var(--lm-danger-fg);
+}
+
+.completeStatWarn .completeStatNum,
+.completeStatWarn .completeStatLabel {
+  color: var(--lm-warning-fg);
+}
+
+.completeStatInfo .completeStatNum,
+.completeStatInfo .completeStatLabel {
+  color: var(--lm-info-fg);
+}
+
 /* Audit Log & Queue Session Pills */
 .auditLogRemarksCell {
   display: flex;
@@ -2789,7 +2829,17 @@
   align-items: flex-start;
   gap: 3px;
   min-width: 0;
-  max-width: 200px;
+  max-width: 100%;
+}
+
+.auditLogRemarksCell .sessionRefPill {
+  max-width: 100%;
+}
+
+.auditLogRemarksCell .sessionRefPill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sessionRefPill {
@@ -2832,9 +2882,12 @@
 .auditLogRemarkText {
   color: var(--lm-text-secondary);
   font-size: 12.5px;
+  line-height: 1.4;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 

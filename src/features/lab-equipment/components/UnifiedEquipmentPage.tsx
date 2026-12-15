@@ -1,5 +1,6 @@
 import { specificationColumns } from '../shared/columns/specificationColumns';
 import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
+import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
@@ -711,6 +712,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       width: 145,
       render: (_, record) => record.lifecycle_state?.label ?? '—',
     });
+    cols.push(lastAuditColumn<EquipmentItem>());
 
     if (config.supportsTelemetry) {
       cols.push(
@@ -919,7 +921,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     <>
       <EquipmentPageLayout<EquipmentItem>
         professionalTable
-        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
+        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
         customSummary={(
           <EquipmentInventoryOverview
             total={categorySummary?.total_count}

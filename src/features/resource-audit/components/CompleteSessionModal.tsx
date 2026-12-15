@@ -144,36 +144,19 @@ export function CompleteSessionModal({
         </div>
 
         <div className={styles.completeStatGrid}>
-          <div className={styles.completeStatCard}>
-            <span className={`${styles.completeStatNum} ${styles.metricPass}`}>
-              {activeData.pass_count}
-            </span>
-            <span className={styles.completeStatLabel}>Pass</span>
-          </div>
-          <div className={styles.completeStatCard}>
-            <span className={`${styles.completeStatNum} ${activeData.fail_count > 0 ? styles.metricFail : ''}`}>
-              {activeData.fail_count}
-            </span>
-            <span className={styles.completeStatLabel}>Fail</span>
-          </div>
-          <div className={styles.completeStatCard}>
-            <span className={`${styles.completeStatNum} ${projectedMissing > 0 ? styles.metricFail : styles.metricPass}`}>
-              {projectedMissing}
-            </span>
-            <span className={styles.completeStatLabel}>Missing</span>
-          </div>
-          <div className={styles.completeStatCard}>
-            <span className={`${styles.completeStatNum} ${activeData.not_assessed_count > 0 ? styles.metricWarn : ''}`}>
-              {activeData.not_assessed_count}
-            </span>
-            <span className={styles.completeStatLabel}>Not assessed</span>
-          </div>
-          <div className={styles.completeStatCard}>
-            <span className={`${styles.completeStatNum} ${activeData.unexpected_count > 0 ? styles.metricWarn : ''}`}>
-              {activeData.unexpected_count}
-            </span>
-            <span className={styles.completeStatLabel}>Unexpected</span>
-          </div>
+          {([
+            { label: 'Pass', count: activeData.pass_count, tone: styles.completeStatPass },
+            { label: 'Fail', count: activeData.fail_count, tone: styles.completeStatDanger },
+            { label: 'Missing', count: projectedMissing, tone: styles.completeStatDanger },
+            { label: 'Not assessed', count: activeData.not_assessed_count, tone: styles.completeStatWarn },
+            { label: 'Unexpected', count: activeData.unexpected_count, tone: styles.completeStatInfo },
+          ] as const).map((stat) => (
+            // Tinted only when non-zero, so the tiles that need attention stand out.
+            <div key={stat.label} className={`${styles.completeStatCard} ${stat.count > 0 ? stat.tone : ''}`}>
+              <span className={styles.completeStatNum}>{stat.count}</span>
+              <span className={styles.completeStatLabel}>{stat.label}</span>
+            </div>
+          ))}
         </div>
 
         {!isCompleted ? (

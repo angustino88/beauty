@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import type { Key, ReactNode } from "react";
+import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import {
   LastAuditCell,
   renderImageCell,
@@ -53,6 +54,7 @@ export const buildRoomColumns = ({
   { title: "Image", key: "image", width: 90, align: "center" as const, render: (_: unknown, record: IRoom) => renderImageCell(record.image, pageIcons.rooms) },
   // Lifecycle (main status), Availability and Activity: the same three columns as stations and benches.
   ...buildStateColumns<IRoom>("room", activeFilters),
+  lastAuditColumn<IRoom>(),
   { title: "Location", key: "location", width: 220, render: (_: unknown, record: IRoom) => renderRoomLocationCell(record) },
   {
     title: "Country",
