@@ -27,7 +27,7 @@ const holding = (...held: LabsPermission[]) => (permission: LabsPermission) => h
 test('regular users see only public navigation, including in search', () => {
   const sections = getNavigationSections(nobody);
   assert.deepEqual(sections.map(({ key }) => key), [
-    'dashboard', '3d-dashboard', 'leaderboard', 'booking-calendar', 'my-bookings', 'help',
+    'dashboard', '3d-dashboard', 'leaderboard', 'booking-calendar', 'my-bookings', 'keys', 'help',
   ]);
   assert.equal(searchNavigationPages('equipment', sections).length, 0);
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
@@ -35,9 +35,9 @@ test('regular users see only public navigation, including in search', () => {
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 12);
+  assert.equal(sections.length, 13);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 33);
+  assert.equal(paths.length, 34);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 5).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/booking-calendar', '/my-bookings',
@@ -94,7 +94,7 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
     'spaces', 'equipment', 'telemetry', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 12);
+  assert.equal(totalGroupedSections, 13);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {
