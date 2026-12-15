@@ -1,0 +1,311 @@
+/**
+ * Pure geometry, snapping, clamping, warning detection, and actuator state logic for 3D storage cabinets & shelves.
+ * Mirrors backend `surface_geometry.py` (front-left origin in mm, clockwise yaw around +Y).
+ */
+
+import type { StorageActuator, StorageCompartment } from "../models/api.ts";
+
+export interface StoragePosition {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+}
+
+export interface StorageFootprint {
+  width: number;
+  depth: number;
+}
+
+export interface StorageLayoutItem {
+  equipment_id: number;
+  assignment_id: number;
+  sku: string;
+  name: string;
+  category: string | null;
+  visual_model_id: number | null;
+  compartment_id: string | null;
+  footprint_mm: StorageFootprint;
+  height_mm: number | null;
+  position: StoragePosition | null;
+  is_out_of_bounds: boolean;
+}
+
+export interface StorageLayoutWarning {
+  code: "overlap" | "height_exceeded" | "orphaned_compartment" | string;
+  equipment_ids: number[];
+}
+
+export interface StationStorageLayoutData {
+  station_id: number;
+  version: number;
+  revision: string;
+  visual_model_id: number | null;
+  spec_source: "visual_model" | "fallback" | string;
+  compartments: StorageCompartment[];
+  actuators: StorageActuator[];
+  items: StorageLayoutItem[];
+  visual_models?: import("../models/resolve.ts").VisualModelSource[];
+  warnings: StorageLayoutWarning[];
+  updated_at: string | null;
+  updated_by: { id: number; name: string } | null;
+  can_edit: boolean;
+}
+
+const EPSILON_MM = 1e-6;
+export const SNAP_MM = 10;
+
+export function normalizeRotationDeg(deg: number): number {
+  const rounded = Math.round(deg) % 360;
+  return rounded < 0 ? rounded + 360 : rounded;
+}
+
+export function rotatedRadii(footprint: StorageFootprint, rotationDeg: number): [number, number] {
+  const rad = (rotationDeg * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  return [(c * footprint.width + s * footprint.depth) / 2, (s * footprint.width + c * footprint.depth) / 2];
+}
+
+export function fitsCompartment(
+  compartment: Pick<StorageCompartment, "width_mm" | "depth_mm">,
+  footprint: StorageFootprint,
+  position: StoragePosition,
+): boolean {
+  const [rx, ry] = rotatedRadii(footprint, position.rotation_deg);
+  return (
+    rx - EPSILON_MM <= position.x_mm &&
+    position.x_mm <= compartment.width_mm - rx + EPSILON_MM &&
+    ry - EPSILON_MM <= position.y_mm &&
+    position.y_mm <= compartment.depth_mm - ry + EPSILON_MM
+  );
+}
+
+/** Clamp a candidate position inside a compartment's interior, optionally snapping to a mm grid. */
+export function clampPositionToCompartment(
+  position: StoragePosition,
+  footprint: StorageFootprint,
+  compartment: Pick<StorageCompartment, "width_mm" | "depth_mm">,
+  snapMm: number = SNAP_MM,
+): StoragePosition {
+  const rotation_deg = normalizeRotationDeg(position.rotation_deg);
+  const [rx, ry] = rotatedRadii(footprint, rotation_deg);
+  const minX = Math.ceil(rx - EPSILON_MM);
+  const maxX = Math.floor(compartment.width_mm - rx + EPSILON_MM);
+  const minY = Math.ceil(ry - EPSILON_MM);
+  const maxY = Math.floor(compartment.depth_mm - ry + EPSILON_MM);
+  const snap = (v: number) => (snapMm > 0 ? Math.round(v / snapMm) * snapMm : Math.round(v));
+  const clampedX = minX <= maxX ? Math.min(maxX, Math.max(minX, snap(position.x_mm))) : Math.round(compartment.width_mm / 2);
+  const clampedY = minY <= maxY ? Math.min(maxY, Math.max(minY, snap(position.y_mm))) : Math.round(compartment.depth_mm / 2);
+  return { x_mm: clampedX, y_mm: clampedY, rotation_deg };
+}
+
+/**
+ * Convert a compartment-local position in mm (front-left origin: x -> +X right, y -> -Z rear)
+ * into local 3D metres relative to the compartment's parent node (`attach_to_node` or cabinet root).
+ */
+export function mmToCompartmentLocal(
+  position: Pick<StoragePosition, "x_mm" | "y_mm">,
+  compartment: Pick<StorageCompartment, "width_mm" | "depth_mm" | "surface_origin_m">,
+): [number, number, number] {
+  const [ox, oy, oz] = compartment.surface_origin_m;
+  const x = ox + (position.x_mm - compartment.width_mm / 2) / 1000;
+  const z = oz + (compartment.depth_mm / 2 - position.y_mm) / 1000;
+  return [x, oy, z];
+}
+
+/** Inverse of `mmToCompartmentLocal`: convert 3D local (x, z) metres back to compartment mm coordinates. */
+export function compartmentLocalToMm(
+  localX: number,
+  localZ: number,
+  compartment: Pick<StorageCompartment, "width_mm" | "depth_mm" | "surface_origin_m">,
+): { x_mm: number; y_mm: number } {
+  const [ox, , oz] = compartment.surface_origin_m;
+  const x_mm = (localX - ox) * 1000 + compartment.width_mm / 2;
+  const y_mm = compartment.depth_mm / 2 - (localZ - oz) * 1000;
+  return { x_mm, y_mm };
+}
+
+type Rect = {
+  cx: number;
+  cy: number;
+  axes: [[number, number], [number, number]];
+  radii: [number, number];
+};
+
+function makeRect(pos: StoragePosition, fp: StorageFootprint): Rect {
+  const rad = (pos.rotation_deg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return {
+    cx: pos.x_mm,
+    cy: pos.y_mm,
+    axes: [
+      [c, -s],
+      [s, c],
+    ],
+    radii: [fp.width / 2, fp.depth / 2],
+  };
+}
+
+function projectRadius(rect: Rect, ax: number, ay: number): number {
+  return (
+    Math.abs(ax * rect.axes[0][0] + ay * rect.axes[0][1]) * rect.radii[0] +
+    Math.abs(ax * rect.axes[1][0] + ay * rect.axes[1][1]) * rect.radii[1]
+  );
+}
+
+export function rectanglesOverlap(a: Rect, b: Rect): boolean {
+  const dx = a.cx - b.cx;
+  const dy = a.cy - b.cy;
+  for (const [ax, ay] of [...a.axes, ...b.axes]) {
+    const reach = projectRadius(a, ax, ay) + projectRadius(b, ax, ay);
+    if (Math.abs(dx * ax + dy * ay) >= reach - EPSILON_MM) return false;
+  }
+  return true;
+}
+
+/** Real-time warning computation while editing before saving to backend. */
+export function computeLocalStorageWarnings(
+  items: readonly StorageLayoutItem[],
+  compartments: readonly StorageCompartment[],
+): StorageLayoutWarning[] {
+  const byId = new Map(compartments.map((c) => [c.id, c]));
+  const warnings: StorageLayoutWarning[] = [];
+  const placed = new Map<string, Array<{ id: number; rect: Rect }>>();
+
+  for (const item of items) {
+    if (!item.compartment_id) continue;
+    const comp = byId.get(item.compartment_id);
+    if (!comp) {
+      warnings.push({ code: "orphaned_compartment", equipment_ids: [item.equipment_id] });
+      continue;
+    }
+    if (item.height_mm != null && item.height_mm > comp.height_mm) {
+      warnings.push({ code: "height_exceeded", equipment_ids: [item.equipment_id] });
+    }
+    if (item.position) {
+      const list = placed.get(item.compartment_id) ?? [];
+      list.push({ id: item.equipment_id, rect: makeRect(item.position, item.footprint_mm) });
+      placed.set(item.compartment_id, list);
+    }
+  }
+  for (const group of placed.values()) {
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        if (rectanglesOverlap(group[i].rect, group[j].rect)) {
+          warnings.push({ code: "overlap", equipment_ids: [group[i].id, group[j].id] });
+        }
+      }
+    }
+  }
+  return warnings;
+}
+
+/** Find a clean non-overlapping spot inside a compartment (or center fallback) for newly placed items. */
+export function autoPlaceInCompartment(
+  items: readonly StorageLayoutItem[],
+  targetEquipmentId: number,
+  footprint: StorageFootprint,
+  compartment: StorageCompartment,
+): StoragePosition {
+  const existing = items
+    .filter((item) => item.equipment_id !== targetEquipmentId && item.compartment_id === compartment.id && item.position)
+    .map((item) => makeRect(item.position!, item.footprint_mm));
+
+  const tryRotations = [0, 90];
+  const step = 20;
+  for (const rotation_deg of tryRotations) {
+    const [rx, ry] = rotatedRadii(footprint, rotation_deg);
+    const minX = Math.ceil(rx + 10 - EPSILON_MM);
+    const maxX = Math.floor(compartment.width_mm - rx - 10 + EPSILON_MM);
+    const minY = Math.ceil(ry + 10 - EPSILON_MM);
+    const maxY = Math.floor(compartment.depth_mm - ry - 10 + EPSILON_MM);
+    if (minX > maxX || minY > maxY) continue;
+    for (let y = minY; y <= maxY; y += step) {
+      for (let x = minX; x <= maxX; x += step) {
+        const candidate: StoragePosition = { x_mm: x, y_mm: y, rotation_deg };
+        if (!fitsCompartment(compartment, footprint, candidate)) continue;
+        const rect = makeRect(candidate, footprint);
+        if (existing.every((other) => !rectanglesOverlap(rect, other))) {
+          return candidate;
+        }
+      }
+    }
+  }
+  return clampPositionToCompartment(
+    { x_mm: compartment.width_mm / 2, y_mm: compartment.depth_mm / 2, rotation_deg: 0 },
+    footprint,
+    compartment,
+    1,
+  );
+}
+
+/**
+ * Compute deterministic fallback position for items assigned to a compartment without saved (x_mm, y_mm).
+ */
+export function resolveItemPosition(
+  item: StorageLayoutItem,
+  compartmentItems: readonly StorageLayoutItem[],
+  compartment: StorageCompartment,
+): StoragePosition {
+  if (item.position) return item.position;
+  const unpositioned = compartmentItems.filter((i) => !i.position);
+  const index = Math.max(0, unpositioned.findIndex((i) => i.equipment_id === item.equipment_id));
+  const count = Math.max(1, unpositioned.length);
+  const cols = Math.min(count, Math.max(1, Math.ceil(Math.sqrt((count * compartment.width_mm) / compartment.depth_mm))));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  const x = ((col + 0.5) * compartment.width_mm) / cols;
+  const y = ((row + 0.5) * compartment.depth_mm) / rows;
+  return clampPositionToCompartment({ x_mm: x, y_mm: y, rotation_deg: 0 }, item.footprint_mm, compartment, 1);
+}
+
+/**
+ * Toggle a drawer or door actuator.
+ * When `exclusiveDrawers` is true (anti-tip default), opening a slide drawer closes any other slide drawers
+ * while leaving hinged doors untouched.
+ */
+export function toggleActuatorSet(
+  currentOpen: ReadonlySet<string>,
+  nodeName: string,
+  actuators: readonly StorageActuator[],
+  exclusiveDrawers: boolean = true,
+): Set<string> {
+  const next = new Set(currentOpen);
+  const target = actuators.find((a) => a.node === nodeName);
+  if (!target) return next;
+  if (next.has(nodeName)) {
+    next.delete(nodeName);
+    return next;
+  }
+  if (exclusiveDrawers && target.kind === "slide") {
+    for (const act of actuators) {
+      if (act.kind === "slide") next.delete(act.node);
+    }
+  }
+  next.add(nodeName);
+  return next;
+}
+
+/** Open whatever drawer or hinged doors are needed to expose `compartment`. */
+export function openActuatorsForCompartment(
+  currentOpen: ReadonlySet<string>,
+  compartment: StorageCompartment,
+  actuators: readonly StorageActuator[],
+  exclusiveDrawers: boolean = true,
+): Set<string> {
+  const next = new Set(currentOpen);
+  if (compartment.attach_to_node) {
+    if (exclusiveDrawers) {
+      for (const act of actuators) {
+        if (act.kind === "slide") next.delete(act.node);
+      }
+    }
+    next.add(compartment.attach_to_node);
+  }
+  for (const door of compartment.door_nodes) {
+    next.add(door);
+  }
+  return next;
+}

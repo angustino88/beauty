@@ -1,6 +1,9 @@
 import type { MappingVisualModelRead } from "@/shared/api/generated/api";
+import type { StorageSpec } from "./api.ts";
 
-export type VisualModelSource = MappingVisualModelRead;
+export type VisualModelSource = MappingVisualModelRead & {
+  storage_spec?: StorageSpec;
+};
 
 /** What the renderer needs to place one library model. */
 export interface VisualModel {
@@ -13,6 +16,7 @@ export interface VisualModel {
   offset_x: number;
   offset_y: number;
   offset_z: number;
+  storageSpec?: StorageSpec;
 }
 
 // Cache the URL only after the renderer has loaded the immutable GLB. A fresh signed
@@ -33,6 +37,7 @@ export function modelLoadUrl(model: VisualModel) {
 
 /** Placement comes from the asset; the renderer fits it into each resource's box. */
 export function resolveAsset(asset: VisualModelSource): VisualModel {
+  const hasStorage = Boolean(asset.storage_spec?.compartments?.length);
   return {
     cacheKey: assetCacheKey(asset),
     url: asset.url,
@@ -42,5 +47,6 @@ export function resolveAsset(asset: VisualModelSource): VisualModel {
     offset_x: 0,
     offset_y: 0,
     offset_z: 0,
+    ...(hasStorage ? { storageSpec: asset.storage_spec } : {}),
   };
 }
