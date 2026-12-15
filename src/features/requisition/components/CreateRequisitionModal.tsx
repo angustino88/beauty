@@ -19,7 +19,9 @@ import { useCreateRequisitionMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 import { FIELD } from '../labels';
 import modalStyles from './CreateRequisitionModal.module.css';
-import { SourceUnitFields } from './SourceUnitFields';
+import { TransferSourceField } from './TransferSourceField';
+import { useGetRequisitionSourceUnitsQuery } from '../api';
+import { transferSourcePayload } from '../transferSource';
 
 interface CreateRequisitionModalProps {
   open: boolean;
@@ -31,8 +33,8 @@ interface CreateRequisitionModalProps {
 
 interface FormValues {
   sourcing_channel: SourcingChannel;
-  source_department_id?: number | null;
-  source_group_id?: number | null;
+  /** Where a transfer comes from (see TransferSourceField). */
+  source?: string | null;
   loan_return_date?: dayjs.Dayjs | null;
   supplier?: string;
   needed_by_date?: dayjs.Dayjs | null;
@@ -92,15 +94,14 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
   const initialChannel: SourcingChannel = transferOnly ? 'internal_transfer' : 'company_procurement';
   const channelValue = Form.useWatch('sourcing_channel', form) ?? initialChannel;
   const isTransfer = channelValue === 'internal_transfer';
+  const { data: units = [] } = useGetRequisitionSourceUnitsQuery(undefined, { skip: !open });
   const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
 
   const handleFinish = async (values: FormValues) => {
     try {
       const payload: ICreateRequisitionPayload = {
         sourcing_channel: values.sourcing_channel,
-        ...(values.sourcing_channel === 'internal_transfer'
-          ? { source_department_id: values.source_department_id ?? null, source_group_id: values.source_group_id ?? null }
-          : {}),
+        ...(values.sourcing_channel === 'internal_transfer' ? transferSourcePayload(values.source, units) : {}),
         loan_return_date: values.loan_return_date ? values.loan_return_date.format('YYYY-MM-DD') : undefined,
         supplier: values.sourcing_channel === 'internal_transfer' ? undefined : values.supplier?.trim() || undefined,
         needed_by_date: values.needed_by_date ? values.needed_by_date.format('YYYY-MM-DD') : undefined,
@@ -172,7 +173,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
 
         <div className={styles.formGrid}>
           {isTransfer ? (
-            <SourceUnitFields />
+            <TransferSourceField className={styles.formFull} />
           ) : (
             <Form.Item className={styles.formFull} name="supplier" label={channel.counterparty}>
               <Input placeholder={channel.value === 'company_procurement' ? 'Leave empty if the company chooses' : `Name of the ${channel.counterparty.toLowerCase()}`} />

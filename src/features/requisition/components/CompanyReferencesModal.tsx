@@ -49,6 +49,8 @@ export const CompanyReferencesModal: React.FC<{
   const [changeStatus, { isLoading: changing }] = useChangeRequisitionStatusMutation();
   const [updateReferences, { isLoading: updating }] = useUpdateRequisitionReferencesMutation();
   const isCompany = (requisition.channel?.value ?? 'company_procurement') === 'company_procurement';
+  // A transfer's source is set on the draft (its label is the counterparty), never retyped here.
+  const hasTransferSource = Boolean(requisition.source_department || requisition.source_user || requisition.source_name);
   // The company's order is proven by its PO, confirmation or contract; other channels prove their commitment with
   // the documents already attached (checked by the server).
   const needsOrderProof = isCompany && mode === 'ordered';
@@ -76,7 +78,7 @@ export const CompanyReferencesModal: React.FC<{
     const references = {
       company_request_number: values.company_request_number,
       purchase_order_number: values.purchase_order_number,
-      supplier: requisition.source_department ? undefined : values.supplier,
+      supplier: hasTransferSource ? undefined : values.supplier,
     };
     try {
       const ifMatch = getRequisitionEtag(requisition);
@@ -133,8 +135,7 @@ export const CompanyReferencesModal: React.FC<{
             <Form.Item name="purchase_order_number" label={referenceLabel(isCompany)}>
               <Input maxLength={100} placeholder="e.g. PO-2026-045" />
             </Form.Item>
-            {/* A transfer's source unit comes from the departments; it is changed on the draft, not retyped here. */}
-            {!requisition.source_department && (
+            {!hasTransferSource && (
               <Form.Item name="supplier" label={counterparty}>
                 <Input maxLength={255} placeholder={isCompany ? 'Vendor the company bought from' : counterparty} />
               </Form.Item>

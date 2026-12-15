@@ -283,6 +283,8 @@ export function mapRequisition(raw: unknown): IRequisition {
     loan_return_date: typeof p.loan_return_date === 'string' ? p.loan_return_date : null,
     source_department: mapOrgUnitRef(p.source_department),
     source_group: mapOrgUnitRef(p.source_group),
+    source_user: mapUserRef(p.source_user),
+    source_name: typeof p.source_name === 'string' ? p.source_name : '',
     lines_total: p.lines_total !== undefined ? readWireMoney(p.lines_total).amount : undefined,
     needed_by_date: typeof p.needed_by_date === 'string' ? p.needed_by_date : null,
     submitted_at: typeof p.submitted_at === 'string' ? p.submitted_at : null,

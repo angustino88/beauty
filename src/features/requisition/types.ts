@@ -97,14 +97,19 @@ export interface IRequisition {
   channel?: IChoice;
   /** The channel's stages in order, with the channel's wording. */
   lifecycle?: IChoice[];
-  /** What `supplier` means in this channel: Vendor, Donor, Source unit or Lender. */
+  /** What `supplier` means in this channel: Vendor, Donor, Comes from (transfers) or Lender. */
   counterparty_label?: string;
   /** Document types of which one must be attached before the request leaves draft. */
   commit_evidence?: IChoice[];
   loan_return_date?: string | null;
-  /** Internal transfer: the department and group the goods come from (null for other channels). */
+  /**
+   * Internal transfer: where the goods come from, one kind only: a department (and group), a Lab Mango user, or
+   * a typed-in team or person outside Lab Mango (`source_name`). All empty for other channels.
+   */
   source_department?: IOrgUnitRef | null;
   source_group?: IOrgUnitRef | null;
+  source_user?: IUserRef | null;
+  source_name?: string;
   /** Sum of quantity × estimated unit price of the lines. */
   lines_total?: string;
   needed_by_date?: string | null;
@@ -539,6 +544,7 @@ export interface IRequisitionQueryParams {
   /** Only internal transfers from this department / group. */
   source_department?: number;
   source_group?: number;
+  source_user?: number;
   ordering?: '-request_date' | 'request_date' | 'needed_by_date' | '-needed_by_date' | '-updated';
 }
 
@@ -555,10 +561,12 @@ export interface ISourceUnit extends IOrgUnitRef {
   groups: IOrgUnitRef[];
 }
 
-/** The source unit fields of the create and draft-header payloads (internal transfers only). */
+/** The source fields of the create and draft-header payloads (internal transfers only; one kind is set). */
 export interface ISourceUnitPayload {
   source_department_id?: number | null;
   source_group_id?: number | null;
+  source_user_id?: number | null;
+  source_name?: string;
 }
 
 export interface ICreateRequisitionPayload extends ISourceUnitPayload {

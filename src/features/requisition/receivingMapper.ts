@@ -449,7 +449,7 @@ export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
   {
     value: 'internal_transfer', label: 'Internal transfer', short: 'Transfer',
     hint: 'Needs an internal transfer record.',
-    counterparty: 'Source unit', needs: 'Internal transfer record',
+    counterparty: 'Comes from', needs: 'Internal transfer record',
     steps: ['Draft', 'Transfer approved', 'Received'],
   },
   {

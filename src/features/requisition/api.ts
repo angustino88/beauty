@@ -11,6 +11,7 @@ import type {
   IAllocateResourcePayload,
   IRequisition,
   ISourceUnit,
+  IUserRef,
   IRequisitionItem,
   IRequisitionItemResource,
   IRequisitionListResponse,
@@ -59,6 +60,7 @@ export const requisitionApi = baseApi.injectEndpoints({
           ...(params?.ordering ? { ordering: params.ordering } : {}),
           ...(params?.source_department ? { source_department: params.source_department } : {}),
           ...(params?.source_group ? { source_group: params.source_group } : {}),
+          ...(params?.source_user ? { source_user: params.source_user } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapRequisitionListResponse(res),
@@ -94,6 +96,21 @@ export const requisitionApi = baseApi.injectEndpoints({
       query: () => ({ url: '/api/labs/requisitions/source-units' }),
       transformResponse: (res: unknown) => mapSourceUnits(res),
       keepUnusedDataFor: 300,
+    }),
+
+    /** Active Lab Mango users a transfer can come from (at most 20 matches). */
+    getRequisitionSourcePeople: build.query<IUserRef[], string>({
+      query: (q) => ({ url: '/api/labs/requisitions/source-people', params: q.trim() ? { q: q.trim() } : undefined }),
+      transformResponse: (res: unknown) => {
+        const rows = (res as { data?: unknown })?.data ?? res;
+        return Array.isArray(rows)
+          ? rows.flatMap((row) => {
+              const r = row as { id?: unknown; name?: unknown };
+              return typeof r.id === 'number' ? [{ id: r.id, name: typeof r.name === 'string' ? r.name : `#${r.id}` }] : [];
+            })
+          : [];
+      },
+      keepUnusedDataFor: 120,
     }),
 
     createRequisition: build.mutation<IRequisition, ICreateRequisitionPayload>({
@@ -437,6 +454,7 @@ export const {
   useGetRequisitionsQuery,
   useGetRequisitionByIdQuery,
   useGetRequisitionSourceUnitsQuery,
+  useGetRequisitionSourcePeopleQuery,
   useLazyGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useCreateRequisitionMutation,
