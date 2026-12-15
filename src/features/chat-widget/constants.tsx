@@ -1,10 +1,6 @@
 import React from 'react';
 import { LogoutOutlined, MenuOutlined } from '@ant-design/icons';
 
-export const isDev =
-  typeof window !== 'undefined'
-  && new URLSearchParams(window.location.search).has('dev');
-
 export interface SlashCommand {
   command: string;
   label: string;

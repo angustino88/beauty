@@ -14,7 +14,8 @@ export interface AuthRequest {
   type: 'auth';
   token: string;
   tab_id: string;
-  utc_offset_minutes: number;
+  /** IANA time zone, e.g. "Asia/Ho_Chi_Minh". */
+  time_zone: string;
 }
 
 export interface AuthSuccess {
@@ -48,7 +49,6 @@ export interface BotMessage {
 export interface BotStateMessage {
   type: 'bot_state';
   status: string;
-  node?: string;
 }
 
 export interface UserMessage {
