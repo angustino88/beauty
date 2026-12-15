@@ -5,7 +5,6 @@ import { useChatWebSocket } from './hooks/useChatWebSocket';
 import styles from './ChatWidget.module.css';
 import {
   FALLBACK_QUICK_ACTIONS,
-  isDev,
   SLASH_COMMANDS,
   type SlashCommand,
 } from './constants';
@@ -168,7 +167,6 @@ const ConfiguredChatWidget: React.FC = () => {
         agentStatus={agentStatus}
         listRef={listRef}
         endRef={endRef}
-        isDev={isDev}
       />
 
       <ChatChoices
