@@ -353,6 +353,7 @@
 }
 
 .scannerDeck {
+  container-type: inline-size;
   border-radius: 12px;
   border: 1px solid var(--lm-border);
   background: var(--lm-surface);
@@ -372,25 +373,45 @@
 }
 
 .scanForm {
-  position: relative;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 8px;
 }
 
-@media (max-width: 600px) {
-  .scanForm {
-    flex-wrap: wrap;
-  }
-}
-
 .scanInputContainer {
-  flex: 1 1 240px;
+  position: relative;
   min-width: 0;
 }
 
+@container (max-width: 560px) {
+  .scanForm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scanInputContainer {
+    grid-column: 1 / -1;
+  }
+
+  .modeSegmented {
+    width: 100%;
+  }
+
+  .modeSegmented :global(.ant-segmented-item) {
+    flex: 1;
+  }
+
+  .scannerDeck .modeToolbar {
+    justify-content: center;
+  }
+
+  .scannerDeck .omnibarSection,
+  .scannerDeck .stageBody {
+    padding: 12px;
+  }
+}
+
 .scanInputBox :global(.ant-input-affix-wrapper) {
-  min-height: 40px;
+  min-height: 46px;
   border-radius: 9px;
   padding-inline: 11px;
   background: var(--lm-surface);
@@ -406,17 +427,20 @@
   box-shadow: var(--lm-focus-ring);
 }
 
-.scanInputFlash :global(.ant-input-affix-wrapper) {
+.scanInputFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 9px;
   animation: lmScanFlash 420ms ease-out;
 }
 
 @keyframes lmScanFlash {
   0% {
-    border-color: var(--lm-success-solid);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lm-success-solid) 24%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--lm-primary) 24%, transparent);
   }
   100% {
-    border-color: var(--lm-border-strong);
     box-shadow: none;
   }
 }
@@ -428,8 +452,8 @@
   margin-inline-end: 4px;
 }
 
-.scanActionBtn {
-  height: 40px;
+.scanForm .scanActionBtn {
+  height: 46px;
   border-radius: 9px;
   font-weight: 600;
   flex-shrink: 0;
@@ -506,6 +530,7 @@
 }
 
 .modeSegmented :global(.ant-segmented-item-label) {
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -513,20 +538,18 @@
   font-weight: 500;
 }
 
-.hidBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--lm-text-tertiary);
+.modeHint,
+.scanProgress {
+  color: var(--lm-text-secondary);
+  font-size: 13px;
 }
 
-.hidDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--lm-success-solid);
-  flex-shrink: 0;
+.scanProgress {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  align-items: center;
+  padding: 28px 0;
 }
 
 .rapidChip {
@@ -1339,10 +1362,10 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 36px 20px;
+  padding: clamp(18px, 5cqi, 32px) 14px;
   border-radius: 10px;
-  background: var(--lm-surface-subtle);
-  border: 1px dashed var(--lm-border);
+  background: linear-gradient(180deg, var(--lm-surface-subtle), var(--lm-surface));
+  border: 1px solid var(--lm-border-subtle);
   text-align: center;
 }
 
@@ -1366,14 +1389,18 @@
 
 .standbyTitle {
   margin: 0;
-  font-size: 14.5px;
+  overflow-wrap: anywhere;
+  font-size: 17px;
   font-weight: 600;
   color: var(--lm-text);
 }
 
 .standbySub {
-  font-size: 12.5px;
-  color: var(--lm-text-tertiary);
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: balance;
+  color: var(--lm-text-secondary);
 }
 
 .typeBreakdownGrid {
@@ -1847,18 +1874,54 @@
   gap: 12px;
 }
 
-.cameraControlsBar {
+.cameraControlsBar,
+.cameraFooter,
+.cameraContinuous {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+}
+
+.cameraControlsBar {
+  justify-content: flex-end;
+}
+
+.cameraControlsBar:empty {
+  display: none;
+}
+
+.cameraControlsBar .cameraSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.cameraFooter,
+.cameraContinuous {
+  font-size: 13px;
+  text-align: left;
+  color: var(--lm-text-secondary);
+}
+
+.cameraContinuous {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--lm-surface-subtle);
+  cursor: pointer;
+}
+
+.cameraContinuous strong {
+  display: block;
+  color: var(--lm-text);
+  font-size: 14px;
 }
 
 .cameraViewport {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
+  min-height: 206px;
+  max-height: 48dvh;
   border-radius: 12px;
   overflow: hidden;
   background: #090b10;
@@ -1885,7 +1948,9 @@
 
 .cameraReticleFrame {
   position: absolute;
-  inset: 19% 21%;
+  inset: 11% 12% 24%;
+  box-shadow: 0 0 0 100vmax rgba(6, 8, 14, 0.32);
+  border-radius: 8px;
   pointer-events: none;
 }
 
@@ -1954,20 +2019,20 @@
 @keyframes lmCameraSweep {
   0%,
   100% {
-    transform: translateY(0);
+    top: 8%;
     opacity: 0.7;
   }
   50% {
-    transform: translateY(155px);
+    top: 92%;
     opacity: 1;
   }
 }
 
 .cameraHudBottom {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1976,6 +2041,7 @@
 }
 
 .cameraStatusBadge {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1986,6 +2052,15 @@
   color: #f4f5f8;
   font-size: 12px;
   font-weight: 500;
+}
+
+@media (max-width: 430px) {
+  .cameraStatusBadge {
+    font-size: 11px;
+    padding: 5px 6px;
+    white-space: normal;
+    line-height: 1.2;
+  }
 }
 
 .cameraFormatStrip {
@@ -2017,7 +2092,7 @@
 @media (prefers-reduced-motion: reduce) {
   .spinIcon,
   .cameraSweepLine,
-  .scanInputFlash :global(.ant-input-affix-wrapper) {
+  .scanInputFlash {
     animation: none;
   }
 }

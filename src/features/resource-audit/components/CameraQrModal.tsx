@@ -12,7 +12,7 @@ interface CameraQrModalProps {
   open: boolean;
   rapidPassMode?: boolean;
   onClose: () => void;
-  onDetected: (rawValue: string, options: { keepOpen: boolean }) => void;
+  onDetected: (rawValue: string) => Promise<'queued' | 'recorded' | undefined>;
 }
 
 const SUPPORTED_FORMATS = ['QR Code', 'Code 128', 'Code 39', 'Data Matrix', 'EAN-13'] as const;
@@ -27,6 +27,9 @@ export function CameraQrModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const onDetectedRef = useRef(onDetected);
+  const closeRef = useRef(onClose);
+  const [processing, setProcessing] = useState(false);
+  const [activeDeviceId, setActiveDeviceId] = useState<string>();
   const continuousRef = useRef(false);
   const lastReadRef = useRef<{ value: string; at: number }>({ value: '', at: 0 });
   const flashTimerRef = useRef<number | null>(null);
@@ -44,11 +47,21 @@ export function CameraQrModal({
 
   useEffect(() => {
     onDetectedRef.current = onDetected;
-  }, [onDetected]);
+    closeRef.current = onClose;
+  }, [onClose, onDetected]);
 
   useEffect(() => {
-    continuousRef.current = continuousMode;
-  }, [continuousMode]);
+    continuousRef.current = rapidPassMode && continuousMode;
+  }, [continuousMode, rapidPassMode]);
+
+  useEffect(() => {
+    if (!open) {
+      setCapturedCount(0);
+      setContinuousMode(false);
+      setProcessing(false);
+      lastReadRef.current = { value: '', at: 0 };
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return () => undefined;
@@ -88,7 +101,6 @@ export function CameraQrModal({
         setTorchEnabled(false);
         setTorchSupported(false);
         setDetectedFlash(false);
-        setCapturedCount(0);
         setStatusText('Requesting camera permission…');
 
         const constraints: MediaStreamConstraints = {
@@ -105,6 +117,7 @@ export function CameraQrModal({
 
         streamRef.current = stream;
         const primaryTrack = stream.getVideoTracks()[0];
+        setActiveDeviceId(primaryTrack?.getSettings?.().deviceId);
         if (primaryTrack && typeof primaryTrack.getCapabilities === 'function') {
           const caps = primaryTrack.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
           if (!cancelled) {
@@ -117,7 +130,9 @@ export function CameraQrModal({
           await videoRef.current.play();
         }
 
-        const devices = await navigator.mediaDevices.enumerateDevices();
+        if (cancelled) return;
+        const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+        if (cancelled) return;
         if (!cancelled) {
           const videoInputs = devices
             .filter((device) => device.kind === 'videoinput')
@@ -126,7 +141,7 @@ export function CameraQrModal({
               label: device.label || `Camera ${index + 1}`,
             }));
           setCameras(videoInputs);
-          setStatusText('Align QR code or barcode inside frame');
+          setStatusText('Center one code in the frame');
         }
 
         const detector = new Detector({
@@ -147,22 +162,36 @@ export function CameraQrModal({
                   lastReadRef.current.value === value
                   && now - lastReadRef.current.at < CONTINUOUS_DUPLICATE_COOLDOWN_MS;
 
+                // Keep a stationary label suppressed while it remains in view.
+                lastReadRef.current = { value, at: now };
                 if (!isCoolingDown) {
-                  lastReadRef.current = { value, at: now };
-                  setDetectedFlash(true);
-                  setCapturedCount((prev) => prev + 1);
-                  setStatusText(`Captured: ${value.slice(0, 32)}${value.length > 32 ? '…' : ''}`);
-
-                  if (!continuousRef.current) {
+                  setProcessing(true);
+                  setStatusText('Checking label…');
+                  setDetectedFlash(false);
+                  if (flashTimerRef.current !== null) window.clearTimeout(flashTimerRef.current);
+                  let result;
+                  try {
+                    result = await onDetectedRef.current(value);
+                  } catch {
+                    if (cancelled) return;
+                    setProcessing(false);
                     stopStream();
-                    onDetectedRef.current(value, { keepOpen: false });
+                    setErrorMessage('Could not finish this scan. Check the audit log before retrying.');
+                    return;
+                  }
+                  if (cancelled) return;
+                  setProcessing(false);
+                  // Inspection, ambiguous matches and errors need the page underneath.
+                  if (!continuousRef.current || !result) {
+                    stopStream();
+                    closeRef.current();
                     return;
                   }
 
-                  onDetectedRef.current(value, { keepOpen: true });
-                  if (flashTimerRef.current !== null) {
-                    window.clearTimeout(flashTimerRef.current);
-                  }
+                  lastReadRef.current = { value, at: Date.now() };
+                  setCapturedCount((prev) => prev + 1);
+                  setDetectedFlash(true);
+                  setStatusText(result === 'queued' ? 'PASS queued offline' : 'PASS saved');
                   flashTimerRef.current = window.setTimeout(() => {
                     setDetectedFlash(false);
                     setStatusText('Ready for next label…');
@@ -173,6 +202,7 @@ export function CameraQrModal({
               // Ignore transient frame decoding errors and continue scanning.
             }
           }
+          if (cancelled) return;
           rafId = requestAnimationFrame((nextTs) => {
             void scanFrame(nextTs);
           });
@@ -183,6 +213,7 @@ export function CameraQrModal({
         });
       } catch (err) {
         if (cancelled) return;
+        stopStream();
         const message =
           err instanceof Error && err.name === 'NotAllowedError'
             ? 'Camera access was denied. Allow camera permissions in your browser or use your USB barcode scanner.'
@@ -220,20 +251,21 @@ export function CameraQrModal({
       title={(
         <Space size={8}>
           <Camera size={16} aria-hidden="true" />
-          <span>Camera QR &amp; Barcode Scanner</span>
+          <span>Scan QR or barcode</span>
         </Space>
       )}
+      centered
       open={open}
       onCancel={onClose}
       footer={(
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <span style={{ fontSize: 12, color: 'var(--lm-text-tertiary)' }}>
-            {rapidPassMode
-              ? 'Rapid-Pass active: new scans auto-record PASS'
-              : 'Standard mode: scanned asset opens for inspection'}
+        <div className={styles.cameraFooter}>
+          <span>
+            {supported && !errorMessage && (rapidPassMode
+              ? 'Rapid-Pass automatically passes eligible matches.'
+              : 'Review the resource before saving.')}
           </span>
-          <Button onClick={onClose}>
-            {capturedCount > 0 ? `Done (${capturedCount} scanned)` : 'Close'}
+          <Button size="large" onClick={onClose}>
+            {!supported || errorMessage ? 'Back to search' : capturedCount ? 'Done' : 'Close'}
           </Button>
         </div>
       )}
@@ -243,71 +275,53 @@ export function CameraQrModal({
       {!supported ? (
         <InlineAlert
           variant="info"
-          title="Native camera barcode decoding is unavailable in this browser"
-          description="Live camera decoding uses the browser's BarcodeDetector API (supported in Chrome and Edge). Your USB barcode/QR scanner and manual SKU/UID lookup work in every browser."
+          title="Camera scanning is unavailable"
+          description="Use a USB scanner or search by SKU, serial number or name. Camera scanning requires a secure connection and a browser with barcode detection."
         />
       ) : (
         <div className={styles.cameraContainer}>
           <div className={styles.cameraControlsBar}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px' }}>
-              {cameras.length > 1 && (
-                <Select
-                  size="small"
-                  style={{ flex: 1, minWidth: 160 }}
-                  value={selectedDeviceId ?? cameras[0]?.deviceId}
-                  onChange={setSelectedDeviceId}
-                  options={cameras.map((cam) => ({ value: cam.deviceId, label: cam.label }))}
-                  aria-label="Select camera"
-                />
-              )}
-
-              {torchSupported && (
-                <Tooltip title={torchEnabled ? 'Turn off flashlight' : 'Turn on flashlight'}>
-                  <Button
-                    size="small"
-                    type={torchEnabled ? 'primary' : 'default'}
-                    icon={torchEnabled ? <Flashlight size={13} /> : <FlashlightOff size={13} />}
-                    onClick={() => void handleToggleTorch()}
-                  >
-                    Torch
-                  </Button>
-                </Tooltip>
-              )}
-
-              <Tooltip title="Restart video feed">
+            {cameras.length > 1 && (
+              <Select
+                size="large"
+                className={styles.cameraSelect}
+                disabled={processing}
+                value={activeDeviceId ?? selectedDeviceId}
+                placeholder="Select camera"
+                onChange={setSelectedDeviceId}
+                options={cameras.map((cam) => ({ value: cam.deviceId, label: cam.label }))}
+                aria-label="Select camera"
+              />
+            )}
+            {torchSupported && !errorMessage && (
+              <Tooltip title="Flashlight">
                 <Button
-                  size="small"
-                  icon={<RefreshCw size={13} />}
+                  size="large"
+                  type={torchEnabled ? 'primary' : 'default'}
+                  icon={torchEnabled ? <Flashlight size={18} /> : <FlashlightOff size={18} />}
+                  onClick={() => void handleToggleTorch()}
+                  aria-label="Flashlight"
+                  aria-pressed={torchEnabled}
+                />
+              </Tooltip>
+            )}
+            {!errorMessage && (
+              <Tooltip title="Restart camera">
+                <Button
+                  size="large"
+                  disabled={processing}
+                  icon={<RefreshCw size={17} />}
                   onClick={() => setRestartTick((n) => n + 1)}
                   aria-label="Restart camera"
                 />
               </Tooltip>
-            </div>
-
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                fontSize: 12,
-                color: 'var(--lm-text-secondary)',
-                cursor: 'pointer',
-              }}
-            >
-              <Switch
-                size="small"
-                checked={continuousMode}
-                onChange={setContinuousMode}
-                aria-label="Keep camera open for continuous scanning"
-              />
-              <span>Continuous scan</span>
-            </label>
+            )}
           </div>
 
           {errorMessage ? (
             <InlineAlert
               variant="error"
-              title="Camera unavailable"
+              title="Scanning paused"
               description={errorMessage}
               onRetry={() => setRestartTick((n) => n + 1)}
             />
@@ -335,9 +349,9 @@ export function CameraQrModal({
                   <span
                     className={`${styles.cameraCorner} ${styles.cameraCornerBR} ${detectedFlash ? styles.cameraCornerDetected : ''}`}
                   />
-                  {!detectedFlash && <span className={styles.cameraSweepLine} />}
+                  {!processing && !detectedFlash && <span className={styles.cameraSweepLine} />}
                 </div>
-                <div className={styles.cameraHudBottom}>
+                <div className={styles.cameraHudBottom} role="status" aria-atomic="true">
                   <span className={styles.cameraStatusBadge}>
                     {detectedFlash ? (
                       <CheckCircle2 size={13} aria-hidden="true" style={{ color: '#4ade80' }} />
@@ -348,14 +362,28 @@ export function CameraQrModal({
                   </span>
                   {capturedCount > 0 && (
                     <span className={styles.cameraStatusBadge}>
-                      {capturedCount} captured
+                      {capturedCount} passed
                     </span>
                   )}
                 </div>
               </div>
 
+              {rapidPassMode && (
+                <label className={styles.cameraContinuous}>
+                  <span>
+                    <strong>Continuous scan</strong>
+                    <span>Keep scanning until a label needs review.</span>
+                  </span>
+                  <Switch
+                    checked={continuousMode}
+                    disabled={processing}
+                    onChange={setContinuousMode}
+                    aria-label="Continuous scan"
+                  />
+                </label>
+              )}
               <div className={styles.cameraFormatStrip}>
-                <span>Supported symbologies</span>
+                <span>Formats</span>
                 <div className={styles.formatChips}>
                   {SUPPORTED_FORMATS.map((fmt) => (
                     <span key={fmt} className={styles.formatChip}>

@@ -40,6 +40,7 @@ export interface ScanOmnibarProps {
   flashTick: number;
   isLookingUp: boolean;
   cameraSupported: boolean;
+  busy: boolean;
   onSubmit: (value: string) => void;
   onPick: (item: CatalogResource) => void;
   /** Escape pressed while no suggestions are open. */
@@ -60,6 +61,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
   flashTick,
   isLookingUp,
   cameraSupported,
+  busy,
   onSubmit,
   onPick,
   onEscape,
@@ -74,6 +76,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
 
   useImperativeHandle(handle, () => ({
     clear: () => {
+      burstLengthRef.current = 0;
       setValue('');
       setActiveIndex(-1);
     },
@@ -82,15 +85,21 @@ export const ScanOmnibar = memo(function ScanOmnibar({
   // Suggestions are computed at lower priority so typing stays responsive.
   const deferredValue = useDeferredValue(value);
   const matches = useMemo(
-    () => (focused ? searchCatalogTypeahead(catalog, deferredValue, 6) : []),
-    [catalog, deferredValue, focused],
+    () => (focused && !busy && deferredValue === value ? searchCatalogTypeahead(catalog, deferredValue, 6) : []),
+    [busy, catalog, deferredValue, focused, value],
   );
+
+  useEffect(() => {
+    if (activeIndex >= 0) {
+      document.getElementById(inputId + '-match-' + activeIndex)?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex, inputId]);
 
   // Look the value up without waiting for Enter / Lookup when it is clearly complete:
   // a scanner burst that ended without Enter, or a typed code matching exactly one item.
   useEffect(() => {
     const trimmed = value.trim();
-    if (!trimmed || activeIndex >= 0) return undefined;
+    if (busy || !trimmed || activeIndex >= 0) return undefined;
     const fromScanner = burstLengthRef.current >= SCANNER_MIN_BURST
       && burstLengthRef.current >= trimmed.length;
     const delay = fromScanner ? SCANNER_IDLE_MS : TYPED_CODE_IDLE_MS;
@@ -98,7 +107,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
       if (fromScanner || isUnambiguousCatalogCode(catalog, trimmed)) onSubmit(value);
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [activeIndex, catalog, onSubmit, value]);
+  }, [activeIndex, busy, catalog, onSubmit, value]);
 
   const trackKeyTiming = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -145,16 +154,20 @@ export const ScanOmnibar = memo(function ScanOmnibar({
       className={styles.scanForm}
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmit(value);
+        if (!busy && value.trim()) onSubmit(value);
       }}
     >
       <div className={styles.scanInputContainer}>
-        <div
-          key={flashTick > 0 ? `flash-${flashTick}` : 'idle'}
-          className={`${styles.scanInputBox} ${flashTick > 0 ? styles.scanInputFlash : ''}`}
-        >
+        <div className={styles.scanInputBox}>
+          {flashTick > 0 && <span key={flashTick} className={styles.scanInputFlash} aria-hidden="true" />}
           <Input
             id={inputId}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={matches.length > 0}
+            aria-controls={matches.length ? inputId + '-matches' : undefined}
+            aria-activedescendant={matches[activeIndex] ? inputId + '-match-' + activeIndex : undefined}
+            enterKeyHint="search"
             ref={inputRef}
             size="large"
             allowClear
@@ -183,6 +196,32 @@ export const ScanOmnibar = memo(function ScanOmnibar({
             aria-label="Scan barcode or search by SKU, serial number, or name"
           />
         </div>
+        {matches.length > 0 && (
+          <div className={styles.typeaheadMenu} role="listbox" id={inputId + '-matches'} aria-label="Suggestions">
+            {matches.map((item, idx) => (
+              <button
+                key={item.uid}
+                type="button"
+                id={inputId + '-match-' + idx}
+                role="option"
+                tabIndex={-1}
+                aria-selected={idx === activeIndex}
+                className={`${styles.typeaheadItem} ${idx === activeIndex ? styles.typeaheadItemActive : ''}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(item)}
+              >
+                <div className={styles.typeaheadItemMain}>
+                  <span className={styles.typeaheadItemTitle}>{item.name || item.sku}</span>
+                  <span className={styles.typeaheadItemMeta}>
+                    <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
+                    {item.location ? ` · ${item.location}` : ''}
+                  </span>
+                </div>
+                <AuditResourceBadge type={item.resourceType} compact />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <Button
@@ -191,43 +230,17 @@ export const ScanOmnibar = memo(function ScanOmnibar({
         htmlType="submit"
         className={styles.scanActionBtn}
         icon={<Search size={15} />}
+        disabled={busy || !value.trim()}
         loading={isLookingUp}
       >
         Lookup
       </Button>
 
-      <Tooltip title={cameraSupported ? 'Camera scanner' : 'Requires Chrome or Edge'}>
-        <Button size="large" className={styles.scanActionBtn} icon={<Camera size={15} />} onClick={onOpenCamera}>
+      <Tooltip title={cameraSupported ? 'Camera scanner' : 'Camera unavailable · View alternatives'}>
+        <Button size="large" disabled={busy} className={styles.scanActionBtn} icon={<Camera size={18} />} onClick={onOpenCamera}>
           Camera
         </Button>
       </Tooltip>
-
-      {matches.length > 0 && (
-        <div className={styles.typeaheadMenu} role="listbox" aria-label="Suggestions">
-          {matches.map((item, idx) => (
-            <button
-              key={item.uid}
-              type="button"
-              role="option"
-              aria-selected={idx === activeIndex}
-              className={`${styles.typeaheadItem} ${idx === activeIndex ? styles.typeaheadItemActive : ''}`}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(item);
-              }}
-            >
-              <div className={styles.typeaheadItemMain}>
-                <span className={styles.typeaheadItemTitle}>{item.name || item.sku}</span>
-                <span className={styles.typeaheadItemMeta}>
-                  <span className={styles.mono}>{item.sku || item.uid.slice(0, 8)}</span>
-                  {item.location ? ` · ${item.location}` : ''}
-                </span>
-              </div>
-              <AuditResourceBadge type={item.resourceType} compact />
-            </button>
-          ))}
-        </div>
-      )}
     </form>
   );
 });
