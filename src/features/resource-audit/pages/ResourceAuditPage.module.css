@@ -2845,6 +2845,13 @@
   gap: 12px;
 }
 
+.calmThumbnail {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+
 .calmTitleBlock {
   flex: 1;
   min-width: 0;

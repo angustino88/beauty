@@ -149,15 +149,10 @@ function AuditTargetCardImpl({
   const showMissingOption = allowMissingVerdict || initialResult === 'MISSING';
   const verdictOptions = showMissingOption ? AUDIT_RESULT_OPTIONS : PHYSICAL_SCAN_RESULT_OPTIONS;
 
-  const [result, setResult] = useState<AuditResult>(
-    initialResult === 'MISSING' && !showMissingOption ? 'PASS' : initialResult,
-  );
-  const [remarks, setRemarks] = useState(initialRemarks);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(readDetailsOpenPref);
 
-  const lastPrintableKeyMsRef = useRef<number>(0);
   const copyTimerRef = useRef<number | null>(null);
 
   const { details, isLoadingDetails } = useAuditResourceDetails(target, isOnline);
@@ -191,61 +186,21 @@ function AuditTargetCardImpl({
     }
   }, []);
 
-  // Keyboard shortcuts: [1] Pass, [2] Fail, [3] Not Assessed, [4] Missing (when allowed), Ctrl/Cmd+Enter Record, Esc Clear
+  // Esc dismisses the card (also on read-only sessions). Verdict shortcuts live in VerdictForm.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
       if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
-
-      const inTextInput =
-        targetEl?.tagName === 'INPUT'
-        || targetEl?.tagName === 'TEXTAREA'
-        || targetEl?.isContentEditable;
-
-      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-        event.preventDefault();
-        if (!isSubmitting && !isReadOnly) {
-          void onRecord(result, remarks);
-        }
-        return;
-      }
-
-      if (event.key === 'Escape' && !inTextInput) {
-        event.preventDefault();
-        onClearTarget();
-        return;
-      }
-
-      if (inTextInput || isReadOnly || event.ctrlKey || event.metaKey || event.altKey) return;
-
-      const now = performance.now();
-      const blockedByBurst = isShortcutBlockedByUsbBurst(now, lastPrintableKeyMsRef.current);
-      if (event.key.length === 1) {
-        lastPrintableKeyMsRef.current = now;
-      }
-      if (blockedByBurst) return;
-
-      if (event.key === '1') {
-        event.preventDefault();
-        setResult('PASS');
-      } else if (event.key === '2') {
-        event.preventDefault();
-        setResult('FAIL');
-      } else if (event.key === '3') {
-        event.preventDefault();
-        setResult('NOT_ASSESSED');
-      } else if (event.key === '4' && showMissingOption) {
-        event.preventDefault();
-        setResult('MISSING');
-      }
+      if (isTextInput(targetEl)) return;
+      event.preventDefault();
+      onClearTarget();
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isReadOnly, isSubmitting, onClearTarget, onRecord, remarks, result, showMissingOption]);
+  }, [onClearTarget]);
 
   const latestAudit = recentAudits[0];
-  const activeResultLabel = formatAuditResultLabel(result);
 
   // Merge audit-run context + resource alerts + prior FAIL/MISSING reason into one concise attention strip
   const unifiedAlerts = useMemo<UnifiedAlert[]>(() => {
@@ -309,21 +264,8 @@ function AuditTargetCardImpl({
     sessionUnexpectedInfo,
   ]);
 
-  // Context-aware quick remarks
-  const recommendedRemarks = useMemo(() => {
-    const base = [...QUICK_REMARKS_BY_RESULT[result]];
-    if (result === 'FAIL') {
-      if (details.alerts.some((a) => a.id === 'calibration-overdue') && !base.includes('Calibration overdue')) {
-        base.unshift('Calibration overdue');
-      }
-      if ((scopeMismatchLocation || sessionUnexpectedInfo) && !base.includes('Wrong location')) {
-        base.unshift('Wrong location');
-      }
-    }
-    return base;
-  }, [details.alerts, result, scopeMismatchLocation, sessionUnexpectedInfo]);
-
   const isOutOfScope = Boolean(sessionUnexpectedInfo || scopeMismatchLocation);
+  const calibrationOverdue = details.alerts.some((a) => a.id === 'calibration-overdue');
   const isHealthyStatus = details.headerStatus
     ? toneForStatus(details.headerStatus.rawStatus) === 'success'
     : true;
@@ -377,13 +319,12 @@ function AuditTargetCardImpl({
 
       {/* 1. Identity: what am I holding? */}
       <div className={styles.calmHeader}>
-        {details.imageUrl ? (
-          <div className={styles.targetThumbnailWrap}>
-            <Image src={details.imageUrl} alt={target.name || target.sku} width={44} height={44} />
-          </div>
-        ) : (
-          <AuditResourceIconTile type={target.resourceType} size={18} />
-        )}
+        <ResourceThumbnail
+          key={details.imageUrl ?? 'none'}
+          imageUrl={details.imageUrl}
+          alt={target.name || target.sku}
+          resourceType={target.resourceType}
+        />
 
         <div className={styles.calmTitleBlock}>
           <div className={styles.calmTitleLine}>
@@ -508,90 +449,17 @@ function AuditTargetCardImpl({
           <span>This session is closed and read-only. Start a follow-up session to re-audit.</span>
         </div>
       ) : (
-        <div className={styles.verdictBlock}>
-          <div
-            className={`${styles.resultPicker} ${verdictOptions.length === 4 ? styles.resultPicker4 : ''}`}
-            role="radiogroup"
-            aria-label="Audit verdict"
-          >
-            {verdictOptions.map((option) => {
-              const selected = result === option.value;
-              const activeClass =
-                selected && option.value === 'PASS'
-                  ? styles.resultButtonPassActive
-                  : selected && (option.value === 'FAIL' || option.value === 'MISSING')
-                    ? styles.resultButtonFailActive
-                    : selected && option.value === 'NOT_ASSESSED'
-                      ? styles.resultButtonNotAssessedActive
-                      : '';
-              return (
-                <Tooltip key={option.value} title={`Shortcut: ${option.shortcut}`} mouseEnterDelay={0.6}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-keyshortcuts={option.shortcut}
-                    className={`${styles.resultButton} ${activeClass}`}
-                    onClick={() => setResult(option.value)}
-                  >
-                    {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
-                    {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
-                    {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
-                    {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
-                    <span>{option.label}</span>
-                  </button>
-                </Tooltip>
-              );
-            })}
-          </div>
-
-          {result !== 'PASS' && (
-            <div className={styles.chipRow} aria-label="Quick remarks">
-              {recommendedRemarks.map((chip) => {
-                const active = hasRemarkChip(remarks, chip);
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    aria-pressed={active}
-                    className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
-                    onClick={() => setRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
-                  >
-                    {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
-                    <span>{chip}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <div className={styles.noteSubmitRow}>
-            <Input
-              value={remarks}
-              onChange={(event) => setRemarks(event.target.value)}
-              onPressEnter={() => {
-                if (!isSubmitting) void onRecord(result, remarks);
-              }}
-              placeholder="Add a note (optional)"
-              maxLength={255}
-              allowClear
-              size="large"
-              style={{ fontSize: 13 }}
-              aria-label="Audit remarks"
-            />
-            <Tooltip title="Ctrl + Enter">
-              <Button
-                type="primary"
-                className={styles.recordBtn}
-                icon={<Send size={14} />}
-                loading={isSubmitting}
-                onClick={() => void onRecord(result, remarks)}
-              >
-                {isOnline ? `Record ${activeResultLabel}` : `Queue ${activeResultLabel}`}
-              </Button>
-            </Tooltip>
-          </div>
-        </div>
+        <VerdictForm
+          verdictOptions={verdictOptions}
+          showMissingOption={showMissingOption}
+          initialResult={initialResult === 'MISSING' && !showMissingOption ? 'PASS' : initialResult}
+          initialRemarks={initialRemarks}
+          calibrationOverdue={calibrationOverdue}
+          isOutOfScope={isOutOfScope}
+          isOnline={isOnline}
+          isSubmitting={isSubmitting}
+          onRecord={onRecord}
+        />
       )}
 
       {/* 5. Everything else, collapsed. */}
@@ -688,6 +556,210 @@ function AuditTargetCardImpl({
     </div>
   );
 }
+
+/** Resource photo (click to enlarge); the type icon when there is none or it fails to load. */
+function ResourceThumbnail({
+  imageUrl,
+  alt,
+  resourceType,
+}: {
+  imageUrl: string | null;
+  alt: string;
+  resourceType: ResolvedAuditTarget['resourceType'];
+}) {
+  const [failed, setFailed] = useState(false);
+  if (!imageUrl || failed) return <AuditResourceIconTile type={resourceType} size={18} />;
+  return (
+    <div className={`${styles.targetThumbnailWrap} ${styles.calmThumbnail}`}>
+      <Image
+        src={imageUrl}
+        alt={alt}
+        width={64}
+        height={64}
+        preview={{ mask: null }}
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+function isTextInput(el: HTMLElement | null): boolean {
+  return el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || Boolean(el?.isContentEditable);
+}
+
+interface VerdictFormProps {
+  verdictOptions: typeof AUDIT_RESULT_OPTIONS;
+  showMissingOption: boolean;
+  initialResult: AuditResult;
+  initialRemarks: string;
+  calibrationOverdue: boolean;
+  isOutOfScope: boolean;
+  isOnline: boolean;
+  isSubmitting: boolean;
+  onRecord: (result: AuditResult, remarks: string) => Promise<void>;
+}
+
+/**
+ * Verdict buttons, quick remarks, note and Record. Owns the chosen verdict and note so picking a
+ * verdict or typing a note re-renders only this block, not the card's details and history.
+ */
+const VerdictForm = memo(function VerdictForm({
+  verdictOptions,
+  showMissingOption,
+  initialResult,
+  initialRemarks,
+  calibrationOverdue,
+  isOutOfScope,
+  isOnline,
+  isSubmitting,
+  onRecord,
+}: VerdictFormProps) {
+  const [result, setResult] = useState<AuditResult>(initialResult);
+  const [remarks, setRemarks] = useState(initialRemarks);
+  const lastPrintableKeyMsRef = useRef<number>(0);
+  const activeResultLabel = formatAuditResultLabel(result);
+
+  // Keyboard shortcuts: [1] Pass, [2] Fail, [3] Not Assessed, [4] Missing (when allowed), Ctrl/Cmd+Enter Record
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const targetEl = event.target instanceof HTMLElement ? event.target : null;
+      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        if (!isSubmitting) void onRecord(result, remarks);
+        return;
+      }
+
+      if (isTextInput(targetEl) || event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const now = performance.now();
+      const blockedByBurst = isShortcutBlockedByUsbBurst(now, lastPrintableKeyMsRef.current);
+      if (event.key.length === 1) {
+        lastPrintableKeyMsRef.current = now;
+      }
+      if (blockedByBurst) return;
+
+      if (event.key === '1') {
+        event.preventDefault();
+        setResult('PASS');
+      } else if (event.key === '2') {
+        event.preventDefault();
+        setResult('FAIL');
+      } else if (event.key === '3') {
+        event.preventDefault();
+        setResult('NOT_ASSESSED');
+      } else if (event.key === '4' && showMissingOption) {
+        event.preventDefault();
+        setResult('MISSING');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSubmitting, onRecord, remarks, result, showMissingOption]);
+
+  // Context-aware quick remarks
+  const recommendedRemarks = useMemo(() => {
+    const base = [...QUICK_REMARKS_BY_RESULT[result]];
+    if (result === 'FAIL') {
+      if (calibrationOverdue && !base.includes('Calibration overdue')) {
+        base.unshift('Calibration overdue');
+      }
+      if (isOutOfScope && !base.includes('Wrong location')) {
+        base.unshift('Wrong location');
+      }
+    }
+    return base;
+  }, [calibrationOverdue, isOutOfScope, result]);
+
+  return (
+    <div className={styles.verdictBlock}>
+      <div
+        className={`${styles.resultPicker} ${verdictOptions.length === 4 ? styles.resultPicker4 : ''}`}
+        role="radiogroup"
+        aria-label="Audit verdict"
+      >
+        {verdictOptions.map((option) => {
+          const selected = result === option.value;
+          const activeClass =
+            selected && option.value === 'PASS'
+              ? styles.resultButtonPassActive
+              : selected && (option.value === 'FAIL' || option.value === 'MISSING')
+                ? styles.resultButtonFailActive
+                : selected && option.value === 'NOT_ASSESSED'
+                  ? styles.resultButtonNotAssessedActive
+                  : '';
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-keyshortcuts={option.shortcut}
+              title={`Shortcut: ${option.shortcut}`}
+              className={`${styles.resultButton} ${activeClass}`}
+              onClick={() => setResult(option.value)}
+            >
+              {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
+              {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
+              {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
+              {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {result !== 'PASS' && (
+        <div className={styles.chipRow} aria-label="Quick remarks">
+          {recommendedRemarks.map((chip) => {
+            const active = hasRemarkChip(remarks, chip);
+            return (
+              <button
+                key={chip}
+                type="button"
+                aria-pressed={active}
+                className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
+                onClick={() => setRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
+              >
+                {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+                <span>{chip}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className={styles.noteSubmitRow}>
+        <Input
+          value={remarks}
+          onChange={(event) => setRemarks(event.target.value)}
+          onPressEnter={() => {
+            if (!isSubmitting) void onRecord(result, remarks);
+          }}
+          placeholder="Add a note (optional)"
+          maxLength={255}
+          allowClear
+          size="large"
+          style={{ fontSize: 13 }}
+          aria-label="Audit remarks"
+        />
+        <Tooltip title="Ctrl + Enter">
+          <Button
+            type="primary"
+            className={styles.recordBtn}
+            icon={<Send size={14} />}
+            loading={isSubmitting}
+            onClick={() => void onRecord(result, remarks)}
+          >
+            {isOnline ? `Record ${activeResultLabel}` : `Queue ${activeResultLabel}`}
+          </Button>
+        </Tooltip>
+      </div>
+    </div>
+  );
+});
 
 /** Memoized so typing in the scan box does not re-render the open item card. */
 export const AuditTargetCard = memo(AuditTargetCardImpl);
