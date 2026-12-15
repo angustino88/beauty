@@ -54,7 +54,7 @@ export const navigationSections: NavigationSection[] = [
     { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
   ] },
   { key: 'keys', label: 'Key Management', group: 'booking', pages: [
-    { path: '/keys', label: 'Key Management & Booking', icon: 'keys' },
+    { path: '/keys', label: 'Key Management', icon: 'keys' },
   ] },
   { key: 'spaces', label: 'Spaces', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },

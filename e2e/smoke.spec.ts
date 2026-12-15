@@ -325,3 +325,38 @@ test('sign-in page renders cleanly with no hardcoded example.com help link', asy
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('a[href*="example.com"]')).toHaveCount(0);
 });
+
+test('key reservations show conflicts and support mobile selection', async ({ page }) => {
+  await setupAuthenticatedSession(page);
+  await page.route("**/src/**", route => route.continue());
+  const commands: unknown[] = [];
+  await page.route('**/api/labs/keys', async route => {
+    if (route.request().method() === 'POST') {
+      commands.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
+    const key = { is_enabled: true, category: 'Rack', loan: null, bookings: [] };
+    const busy = { id: 31, starts_at: new Date(Date.now() - 60000).toISOString(),
+      ends_at: new Date(Date.now() + 7200000).toISOString(), is_mine: false, owner: '', is_collected: false };
+    return route.fulfill({ json: { is_manager: false, history: [], lockers: [
+      { id: 1, name: 'KL-01', location: 'Lab', slots: [
+        { id: 4, number: 1, key: { ...key, name: 'Network rack', code: 'N01', bookings: [busy] } },
+        { id: 5, number: 2, key: { ...key, name: 'Server rack', code: 'S02' } },
+      ] },
+    ] } });
+  });
+  await page.goto('/keys');
+  const confirm = page.getByRole('button', { name: 'Confirm booking' });
+  await expect(confirm).toBeDisabled({ timeout: 25000 });
+  await expect(page.getByText(/Overlaps a reservation/)).toBeVisible();
+  await expect(page.getByText('Locker operations')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByPlaceholder('Search keys or slots').fill('S02');
+  await page.getByRole('button', { name: /Server rack/ }).click();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page.getByText('Booking confirmed')).toBeVisible();
+  expect(commands).toEqual([expect.objectContaining({ action: 'book', slot: 5 })]);
+  await page.getByRole('button', { name: 'All keys' }).click();
+  await expect(page.getByPlaceholder('Search keys or slots')).toBeVisible();
+});

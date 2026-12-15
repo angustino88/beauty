@@ -2,23 +2,35 @@ import { useState } from "react";
 import {
   Alert,
   Button,
-  Card,
   DatePicker,
-  Drawer,
   Empty,
-  Flex,
   Form,
   Input,
   InputNumber,
   Modal,
+  Popconfirm,
   Select,
   Spin,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
+  TimePicker,
+  Tooltip,
 } from "antd";
-import { KeyOutlined, ReloadOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  KeyOutlined,
+  CalendarOutlined,
+  HistoryOutlined,
+  InboxOutlined,
+  DatabaseOutlined,
+  RightOutlined,
+  ClockCircleOutlined,
+  EnvironmentOutlined,
+  ArrowLeftOutlined,
+  CheckCircleFilled,
+} from "@ant-design/icons";
+import { KeyArt } from "./KeyArt";
+import "./keys.css";
 import dayjs from "dayjs";
 import { baseApi } from "@/shared/lib/api";
 
@@ -90,6 +102,16 @@ export default function Keys() {
   const [creating, create] = useState(false);
   const [issue, warn] = useState("");
   const [search, filter] = useState("");
+
+  const [tab, setTab] = useState("Keys");
+  const [scope, setScope] = useState("All");
+  const [notice, notify] = useState("");
+  const [mobileDetail, showDetail] = useState(false);
+  const [start, setStart] = useState(() =>
+    dayjs().add(15, "minute").startOf("minute"),
+  );
+  const [custom, setCustom] = useState(false);
+  const [minutes, duration] = useState(60);
   if (error)
     return (
       <Alert
@@ -102,7 +124,39 @@ export default function Keys() {
   const { is_manager: manager, lockers } = data;
   const locker = lockers.find((l) => l.id === lockerId) ?? lockers[0];
   const slots = locker?.slots ?? [];
-  const slot = slots.find((s) => s.id === slotId);
+
+  const visible = slots.filter(
+    (s) =>
+      (scope === "All" || status(s)[0] === scope) &&
+      [
+        s.number,
+        String(s.number).padStart(2, "0"),
+        s.key?.name,
+        s.key?.code,
+        s.key?.category,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  const slot =
+    visible.find((s) => s.id === slotId) ??
+    visible.find((s) => s.key) ??
+    visible[0];
+  const end = start.add(minutes, "minute");
+  function clear() {
+    warn("");
+    notify("");
+    showDetail(false);
+  }
+  function focusSlot(id: number) {
+    clear();
+    select(id);
+    showDetail(true);
+    setStart(dayjs().add(15, "minute").startOf("minute"));
+    duration(60);
+    setCustom(false);
+  }
   const key = slot?.key;
   const active = key?.bookings.find(current);
   const schedule = lockers
@@ -120,16 +174,35 @@ export default function Keys() {
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   async function act(action: string, values: Record<string, unknown> = {}) {
     warn("");
+    notify("");
     try {
       await send({
         action,
         request_id: crypto.randomUUID(),
-        ...(action === "locker" ? {} : { slot: slotId }),
+        ...(action === "locker" ? {} : { slot: slot?.id }),
         ...values,
       }).unwrap();
-      await refetch();
+      const refreshed = await refetch();
       create(false);
-      select(undefined);
+      notify(
+        (
+          {
+            book: "Booking confirmed",
+            assign: "Key assigned",
+            cancel: "Booking cancelled",
+            locker: "Locker created",
+            checkout: "Collection recorded",
+            return: "Return recorded",
+            toggle: "Key updated",
+          } as Record<string, string>
+        )[action],
+      );
+      if (action === "locker") {
+        choose(refreshed.data?.lockers.find((l) => l.name === values.name)?.id);
+        filter("");
+        setScope("All");
+        showDetail(false);
+      }
     } catch (e) {
       const failure = (
         e as {
@@ -148,201 +221,583 @@ export default function Keys() {
     }
   }
   const message = issue && <Alert type="error" message={issue} />;
-  const open = (id: number) => {
-    warn("");
-    select(id);
-  };
-  const grid = (
-    <>
-      <Flex wrap gap={12} align="center">
-        <Select
-          style={{ minWidth: 220 }}
-          value={locker?.id}
-          options={lockers.map((l) => ({
-            value: l.id,
-            label: l.name + " · " + l.location,
-          }))}
-          onChange={choose}
-        />
-        <Input.Search
-          allowClear
-          placeholder="Find key, code or slot"
-          style={{ maxWidth: 260 }}
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-      </Flex>
-      <Flex wrap gap={6} style={{ margin: "18px 0" }}>
-        {[
-          "Available",
-          "Reserved",
-          "Checked out",
-          "Overdue",
-          "Disabled",
-          "Unassigned",
-        ].map((name) => (
-          <Tag key={name}>
-            {name} · {slots.filter((s) => status(s)[0] === name).length}
-          </Tag>
-        ))}
-      </Flex>
-      {!slots.length && (
-        <Empty
-          description={
-            manager
-              ? "Add your first locker to start assigning keys."
-              : "No lockers configured."
-          }
-        />
-      )}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,190px),1fr))",
-          gap: 12,
-        }}
-      >
-        {slots
-          .filter((s) =>
-            [s.number, s.key?.code, s.key?.name, s.key?.category]
-              .join(" ")
-              .toLowerCase()
-              .includes(search.toLowerCase()),
-          )
-          .map((s) => {
-            const [label, color] = status(s);
-            return (
-              <Card
-                size="small"
-                key={s.id}
-                hoverable={!!s.key || manager}
-                onClick={() => {
-                  if (s.key || manager) open(s.id);
-                }}
-              >
-                <Flex justify="space-between" align="center">
-                  <Typography.Text type="secondary">
-                    SLOT {String(s.number).padStart(2, "0")}
-                  </Typography.Text>
-                  <Tag color={color}>{label}</Tag>
-                </Flex>
-                <Button
-                  type="link"
-                  disabled={!s.key && !manager}
-                  style={{
-                    padding: 0,
-                    maxWidth: "100%",
-                    overflow: "hidden",
-                    marginTop: 12,
-                  }}
-                  icon={<KeyOutlined />}
-                >
-                  {s.key?.name ?? (manager ? "Assign key" : "Empty")}
-                </Button>
-                <div>
-                  <Typography.Text type="secondary">
-                    {s.key?.loan
-                      ? "Due " + fmt(s.key.loan.due_at)
-                      : s.key
-                        ? s.key.category + " · " + s.key.code
-                        : "—"}
-                  </Typography.Text>
-                </div>
-              </Card>
-            );
-          })}
-      </div>
-    </>
+  const mine = schedule.filter((b) => b.is_mine);
+  const busy = key?.bookings.find(
+    (b) => start.isBefore(dayjs(b.ends_at)) && end.isAfter(dayjs(b.starts_at)),
   );
+  const loan = key?.loan;
+  const conflict =
+    minutes <= 0
+      ? "End time must be after start time."
+      : busy
+        ? "Overlaps a reservation ending " + fmt(busy.ends_at)
+        : loan && !dayjs(loan.due_at).isAfter(dayjs())
+          ? "Return overdue. Booking resumes after return."
+          : loan && start.isBefore(dayjs(loan.due_at))
+            ? "Choose a time after " + fmt(loan.due_at)
+            : start.isBefore(dayjs().subtract(1, "minute"))
+              ? "Choose a future start time."
+              : "";
+  const midnight = start.startOf("day");
+  const span = midnight.add(1, "day").diff(midnight);
+  const pos = (v: string) =>
+    Math.min(100, Math.max(0, (100 * dayjs(v).diff(midnight)) / span));
+  const ranges = [
+    ...(key?.bookings ?? []).map((b) => ({
+      from: b.starts_at,
+      to: b.ends_at,
+      label: "Reserved",
+    })),
+    ...(loan
+      ? [{ from: dayjs().toISOString(), to: loan.due_at, label: "Checked out" }]
+      : []),
+    { from: start.toISOString(), to: end.toISOString(), label: "Selected" },
+  ];
+  function badge(s: Slot) {
+    const [label, color] = status(s);
+    return <span className={"ks-status " + color}>{label}</span>;
+  }
   return (
-    <div style={{ padding: 20 }}>
-      <Flex wrap align="center" justify="space-between" gap={12}>
+    <section className="ks">
+      <header>
         <div>
-          <Typography.Title level={3} style={{ margin: 0 }}>
-            Key Management & Booking
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Manual records · Updated every 20 seconds · Times shown in your
-            local time zone
-          </Typography.Text>
+          <h1>Key management</h1>
+          <small>Manual updates · Local time</small>
         </div>
-        <Flex gap={8}>
-          <Button
-            aria-label="Refresh"
-            loading={isFetching}
-            icon={<ReloadOutlined />}
-            onClick={refetch}
-          />
+        <div className="ks-actions">
+          <Tooltip title="Refresh locker records">
+            <Button
+              icon={<ReloadOutlined spin={isFetching} />}
+              aria-label="Refresh"
+              onClick={refetch}
+            />
+          </Tooltip>
           {manager && (
             <Button
-              type="primary"
               icon={<PlusOutlined />}
               onClick={() => {
-                warn("");
+                clear();
                 create(true);
               }}
             >
               Add locker
             </Button>
           )}
-        </Flex>
-      </Flex>
-      <Tabs
-        items={[
-          { key: "slots", label: "Locker view", children: grid },
-          {
-            key: "mine",
-            label: "My bookings",
-            children: (
-              <Table
-                rowKey="id"
-                scroll={{ x: 600 }}
-                dataSource={schedule.filter((b) => b.is_mine)}
-                columns={[
-                  { title: "Locker / Key", dataIndex: "place" },
-                  { title: "Start", dataIndex: "starts_at", render: fmt },
-                  { title: "End", dataIndex: "ends_at", render: fmt },
-                  {
-                    title: "Status",
-                    render: (_, b) => (
-                      <Button
-                        onClick={() => {
-                          choose(b.locker);
-                          open(b.slot);
-                        }}
-                      >
-                        {b.is_collected ? "Collected" : "Confirmed"} · View
-                      </Button>
+        </div>
+      </header>
+      <nav aria-label="Key management">
+        {["Keys", "My bookings", ...(manager ? ["Activity"] : [])].map(
+          (item, i) => (
+            <button
+              key={item}
+              aria-pressed={tab === item}
+              onClick={() => {
+                clear();
+                setTab(item);
+              }}
+            >
+              {
+                [
+                  <KeyOutlined key="k" />,
+                  <CalendarOutlined key="c" />,
+                  <HistoryOutlined key="h" />,
+                ][i]
+              }{" "}
+              {item}
+              {i === 1 && <b>{mine.length}</b>}
+            </button>
+          ),
+        )}
+      </nav>
+      {tab === "Keys" ? (
+        !locker ? (
+          <Empty description="No lockers configured" />
+        ) : (
+          <div className={"ks-work " + (mobileDetail ? "detail" : "")}>
+            <aside>
+              <div className="ks-tools">
+                <Select
+                  aria-label="Locker"
+                  variant="borderless"
+                  value={locker.id}
+                  onChange={(id) => {
+                    choose(id);
+                    filter("");
+                    setScope("All");
+                    clear();
+                  }}
+                  options={lockers.map((l) => ({
+                    value: l.id,
+                    label: (
+                      <strong>
+                        <EnvironmentOutlined /> {l.location} · {l.name}
+                      </strong>
                     ),
-                  },
-                ]}
-              />
-            ),
-          },
-          ...(manager
-            ? [
-                {
-                  key: "history",
-                  label: "Recent activity",
-                  children: (
-                    <Table
-                      rowKey="id"
-                      scroll={{ x: 600 }}
-                      dataSource={data.history}
-                      columns={[
-                        { title: "Time", dataIndex: "created_at", render: fmt },
-                        { title: "Locker / Slot", dataIndex: "place" },
-                        { title: "Action", dataIndex: "action" },
-                        { title: "Holder", dataIndex: "holder" },
-                        { title: "Recorded by", dataIndex: "actor" },
-                      ]}
-                    />
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
+                  }))}
+                />
+                <Input
+                  prefix={<SearchOutlined />}
+                  allowClear
+                  placeholder="Search keys or slots"
+                  value={search}
+                  onChange={(e) => {
+                    clear();
+                    filter(e.target.value);
+                  }}
+                />
+                <div className="ks-between">
+                  <small>
+                    {visible.length} of {slots.length} slots
+                  </small>
+                  <Select
+                    aria-label="Filter by status"
+                    size="small"
+                    variant="borderless"
+                    value={scope}
+                    onChange={(v) => {
+                      clear();
+                      setScope(v);
+                    }}
+                    options={[
+                      "All",
+                      "Available",
+                      "Reserved",
+                      "Checked out",
+                      "Overdue",
+                      "Disabled",
+                      "Unassigned",
+                    ].map((value) => ({
+                      value,
+                      label: value === "All" ? "All statuses" : value,
+                    }))}
+                  />
+                </div>
+              </div>
+              <div className="ks-list">
+                {visible.map((s) => (
+                  <button
+                    key={s.id}
+                    aria-pressed={s === slot}
+                    onClick={() => focusSlot(s.id)}
+                  >
+                    <span className="ks-icon">
+                      {s.key?.category === "Rack" ? (
+                        <DatabaseOutlined />
+                      ) : s.key ? (
+                        <InboxOutlined />
+                      ) : (
+                        <PlusOutlined />
+                      )}
+                    </span>
+                    <span className="ks-label">
+                      <strong>{s.key?.name ?? "Empty slot"}</strong>
+                      <small>
+                        Slot {String(s.number).padStart(2, "0")}{" "}
+                        {s.key && " · " + s.key.code}
+                      </small>
+                    </span>
+                    {badge(s)}
+                  </button>
+                ))}
+              </div>
+            </aside>
+            <main key={slot?.id}>
+              <Button
+                className="ks-back"
+                type="text"
+                icon={<ArrowLeftOutlined />}
+                onClick={() => showDetail(false)}
+              >
+                All keys
+              </Button>
+              {!slot ? (
+                <Empty description="No matching slots" />
+              ) : (
+                <>
+                  <div className="ks-hero">
+                    <div>
+                      {badge(slot)}
+                      <h2>{key?.name ?? "Unassigned slot"}</h2>
+                      <span>
+                        Slot {String(slot.number).padStart(2, "0")}
+                        {key && "  /  " + key.code + "  /  " + key.category}
+                      </span>
+                    </div>
+                    <KeyArt number={slot.number} />
+                  </div>
+                  {!creating && message}
+                  {notice && (
+                    <Alert closable showIcon type="success" message={notice} />
+                  )}
+                  {slot && !key && manager && (
+                    <Form layout="vertical" onFinish={(v) => act("assign", v)}>
+                      <Form.Item label="Key code" name="code" rules={required}>
+                        <Input maxLength={50} />
+                      </Form.Item>
+                      <Form.Item label="Key name" name="name" rules={required}>
+                        <Input maxLength={100} />
+                      </Form.Item>
+                      <Form.Item
+                        label="Category"
+                        name="category"
+                        rules={required}
+                      >
+                        <Select
+                          options={[
+                            "Cabinet",
+                            "Rack",
+                            "Room",
+                            "Equipment",
+                            "Other",
+                          ].map((value) => ({ value }))}
+                        />
+                      </Form.Item>
+                      <Button
+                        type="primary"
+                        loading={isLoading}
+                        htmlType="submit"
+                      >
+                        Assign present key
+                      </Button>
+                    </Form>
+                  )}
+                  {key && (
+                    <>
+                      {loan && (
+                        <Alert
+                          type="info"
+                          message={
+                            (loan.holder ? loan.holder + " · " : "") +
+                            "Due " +
+                            fmt(loan.due_at)
+                          }
+                          action={
+                            manager ? (
+                              <Button
+                                loading={isLoading}
+                                onClick={() => act("return", { loan: loan.id })}
+                              >
+                                Record return
+                              </Button>
+                            ) : undefined
+                          }
+                        />
+                      )}
+                      {key.is_enabled && (
+                        <>
+                          <div className="ks-between">
+                            <h3>Reserve key</h3>
+                            <small>{start.format("ddd, D MMM YYYY")}</small>
+                          </div>
+                          <div className="ks-track">
+                            {ranges.map(
+                              ({ from, to, label }, i) =>
+                                pos(to) > pos(from) && (
+                                  <Tooltip
+                                    key={i}
+                                    title={
+                                      label +
+                                      " · " +
+                                      fmt(from) +
+                                      " – " +
+                                      fmt(to)
+                                    }
+                                  >
+                                    <i
+                                      className={
+                                        label === "Selected" ? "selected" : ""
+                                      }
+                                      style={{
+                                        left: pos(from) + "%",
+                                        width: pos(to) - pos(from) + "%",
+                                      }}
+                                    />
+                                  </Tooltip>
+                                ),
+                            )}
+                          </div>
+                          <div className="ks-hours">
+                            {["00", "04", "08", "12", "16", "20", "24"].map(
+                              (t) => (
+                                <span key={t}>{t}:00</span>
+                              ),
+                            )}
+                          </div>
+                          <div className="ks-legend">
+                            <span>Your selection</span>
+                            <span>Unavailable</span>
+                          </div>
+                          <div className="ks-fields">
+                            <label>
+                              Date
+                              <DatePicker
+                                allowClear={false}
+                                value={start}
+                                disabledDate={(d) => d.isBefore(dayjs(), "day")}
+                                format="D MMM YYYY"
+                                onChange={(d) =>
+                                  d &&
+                                  setStart(
+                                    d.hour(start.hour()).minute(start.minute()),
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              Start time
+                              <TimePicker
+                                allowClear={false}
+                                format="HH:mm"
+                                needConfirm={false}
+                                value={start}
+                                onChange={(d) =>
+                                  d &&
+                                  setStart(
+                                    start.hour(d.hour()).minute(d.minute()),
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              Duration
+                              <Select
+                                value={custom ? 0 : minutes}
+                                onChange={(v) => {
+                                  setCustom(v === 0);
+                                  if (v) duration(v);
+                                }}
+                                options={[
+                                  0, 15, 30, 45, 60, 90, 120, 180, 240, 480,
+                                  720, 1440, 2880,
+                                ].map((value) => ({
+                                  value,
+                                  label:
+                                    value === 0
+                                      ? "Custom"
+                                      : value < 60
+                                        ? value + " min"
+                                        : value / 60 +
+                                          (value === 60 ? " hour" : " hours"),
+                                }))}
+                              />
+                            </label>
+                          </div>
+                          {custom && (
+                            <label>
+                              End date and time{" "}
+                              <DatePicker
+                                showTime={{ format: "HH:mm" }}
+                                format="D MMM YYYY HH:mm"
+                                allowClear={false}
+                                value={end}
+                                disabledDate={(d) => d.isBefore(start, "day")}
+                                onChange={(d) =>
+                                  d && duration(d.diff(start, "minute"))
+                                }
+                              />
+                            </label>
+                          )}
+                          <div className="ks-confirm">
+                            <span>
+                              {conflict ? (
+                                <span role="alert">{conflict}</span>
+                              ) : (
+                                <>
+                                  <CheckCircleFilled /> Available · Ends{" "}
+                                  {end.format(
+                                    start.isSame(end, "day")
+                                      ? "HH:mm"
+                                      : "D MMM, HH:mm",
+                                  )}
+                                </>
+                              )}
+                            </span>
+                            <Button
+                              type="primary"
+                              size="large"
+                              loading={isLoading}
+                              disabled={!!conflict}
+                              onClick={() => act("book", { start, end })}
+                            >
+                              Confirm booking
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                      <div className="ks-section">
+                        <h3>Reservations</h3>
+                        {!key.bookings.length && (
+                          <small>No current or upcoming reservations</small>
+                        )}
+                        {key.bookings.map((b) => (
+                          <div className="ks-event" key={b.id}>
+                            <ClockCircleOutlined />
+                            <div>
+                              <strong>
+                                {dayjs(b.starts_at).format("D MMM, HH:mm")} –{" "}
+                                {dayjs(b.ends_at).format(
+                                  dayjs(b.ends_at).isSame(
+                                    dayjs(b.starts_at),
+                                    "day",
+                                  )
+                                    ? "HH:mm"
+                                    : "D MMM, HH:mm",
+                                )}
+                              </strong>
+                              <small>
+                                {b.is_mine ? "You" : b.owner || "Reserved"}
+                                {b.is_collected ? " · Collected" : ""}
+                              </small>
+                            </div>
+                            {!b.is_collected && (b.is_mine || manager) && (
+                              <Popconfirm
+                                title="Cancel this booking?"
+                                okText="Cancel booking"
+                                cancelText="Keep"
+                                onConfirm={() =>
+                                  act("cancel", { booking: b.id })
+                                }
+                              >
+                                <Button type="text" danger>
+                                  Cancel
+                                </Button>
+                              </Popconfirm>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      {manager && (
+                        <div className="ks-section">
+                          <h3>Locker operations</h3>
+                          <div className="ks-actions">
+                            {key.is_enabled &&
+                              !loan &&
+                              (active ? (
+                                !active.is_collected && (
+                                  <Button
+                                    loading={isLoading}
+                                    onClick={() =>
+                                      act("checkout", { booking: active.id })
+                                    }
+                                  >
+                                    Record collection by {active.owner}
+                                  </Button>
+                                )
+                              ) : (
+                                <details>
+                                  <summary>Record walk-in collection</summary>
+                                  <Form
+                                    layout="vertical"
+                                    onFinish={(v) => act("checkout", v)}
+                                  >
+                                    <Form.Item
+                                      name="holder"
+                                      label="Verified holder"
+                                      rules={required}
+                                    >
+                                      <Input maxLength={150} />
+                                    </Form.Item>
+                                    <Form.Item
+                                      name="due"
+                                      label="Return by"
+                                      rules={required}
+                                    >
+                                      <DatePicker showTime />
+                                    </Form.Item>
+                                    <Button
+                                      htmlType="submit"
+                                      loading={isLoading}
+                                    >
+                                      Record checkout
+                                    </Button>
+                                  </Form>
+                                </details>
+                              ))}
+                            <Button
+                              type="text"
+                              disabled={!!loan || !!key.bookings.length}
+                              loading={isLoading}
+                              onClick={() =>
+                                act("toggle", { enabled: !key.is_enabled })
+                              }
+                            >
+                              {key.is_enabled ? "Disable key" : "Enable key"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </main>
+          </div>
+        )
+      ) : (
+        <div className="ks-agenda">
+          <h2>{tab === "Activity" ? "Recent activity" : "My bookings"}</h2>
+          {tab === "Activity" ? (
+            data.history.length ? (
+              data.history.map((h) => (
+                <div key={h.id} className="ks-event">
+                  <HistoryOutlined />
+                  <div>
+                    <strong>
+                      {h.place} · {h.action}
+                    </strong>
+                    <small>
+                      {fmt(h.created_at)} · Recorded by {h.actor}
+                      {h.holder && " · Holder " + h.holder}
+                    </small>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <Empty description="No recorded activity" />
+            )
+          ) : mine.length ? (
+            mine.map((b) => (
+              <button
+                key={b.id}
+                className="ks-event"
+                onClick={() => {
+                  choose(b.locker);
+                  filter("");
+                  setScope("All");
+                  setTab("Keys");
+                  focusSlot(b.slot);
+                }}
+              >
+                <span className="ks-date">
+                  {dayjs(b.starts_at).format("DD")}
+                  <small>{dayjs(b.starts_at).format("MMM")}</small>
+                </span>
+                <div>
+                  <strong>{b.place}</strong>
+                  <small>
+                    {fmt(b.starts_at)} –{" "}
+                    {dayjs(b.ends_at).format(
+                      dayjs(b.starts_at).isSame(dayjs(b.ends_at), "day")
+                        ? "HH:mm"
+                        : "D MMM, HH:mm",
+                    )}
+                  </small>
+                </div>
+                <span className="ks-status green">
+                  {b.is_collected
+                    ? "Collected"
+                    : current(b)
+                      ? "Active"
+                      : "Confirmed"}
+                </span>
+                <RightOutlined />
+              </button>
+            ))
+          ) : (
+            <Empty description="No upcoming bookings" />
+          )}
+        </div>
+      )}
       <Modal
         title="Add locker"
         open={creating}
@@ -370,149 +825,6 @@ export default function Keys() {
           </Button>
         </Form>
       </Modal>
-      <Drawer
-        title={locker?.name + " · Slot " + slot?.number}
-        open={!!slot}
-        onClose={() => select(undefined)}
-        destroyOnHidden
-      >
-        {message}
-        {slot && !key && manager && (
-          <Form layout="vertical" onFinish={(v) => act("assign", v)}>
-            <Form.Item label="Key code" name="code" rules={required}>
-              <Input maxLength={50} />
-            </Form.Item>
-            <Form.Item label="Key name" name="name" rules={required}>
-              <Input maxLength={100} />
-            </Form.Item>
-            <Form.Item label="Category" name="category" rules={required}>
-              <Select
-                options={["Cabinet", "Rack", "Room", "Equipment", "Other"].map(
-                  (value) => ({ value }),
-                )}
-              />
-            </Form.Item>
-            <Button type="primary" loading={isLoading} htmlType="submit">
-              Assign present key
-            </Button>
-          </Form>
-        )}
-        {key && slot && (
-          <Flex vertical gap={14}>
-            <Typography.Title level={4}>
-              {key.name} · {key.code}
-            </Typography.Title>
-            <div>
-              <Tag color={status(slot)[1]}>{status(slot)[0]}</Tag>
-              {key.category}
-            </div>
-            {key.loan && (
-              <Alert
-                type="info"
-                message={
-                  (key.loan.holder ? key.loan.holder + " · " : "") +
-                  "Due " +
-                  fmt(key.loan.due_at)
-                }
-              />
-            )}
-            {manager && key.loan && (
-              <Button
-                loading={isLoading}
-                onClick={() => act("return", { loan: key.loan?.id })}
-              >
-                Record physical return
-              </Button>
-            )}
-            <strong>Current and upcoming reservations</strong>
-            {!key.bookings.length && "No reservations"}
-            {key.bookings.map((b) => (
-              <Card size="small" key={b.id}>
-                {fmt(b.starts_at)} – {fmt(b.ends_at)}
-                <br />
-                {b.owner}{" "}
-                {b.is_collected
-                  ? "· Collected"
-                  : (b.is_mine || manager) && (
-                      <Button
-                        type="link"
-                        danger
-                        loading={isLoading}
-                        onClick={() => act("cancel", { booking: b.id })}
-                      >
-                        Cancel booking
-                      </Button>
-                    )}
-              </Card>
-            ))}
-            {manager &&
-              key.is_enabled &&
-              !key.loan &&
-              (active?.is_collected ? (
-                <Tag>Returned · Reserved through {fmt(active.ends_at)}</Tag>
-              ) : active ? (
-                <Button
-                  loading={isLoading}
-                  onClick={() => act("checkout", { booking: active.id })}
-                >
-                  Record collection by {active.owner}
-                </Button>
-              ) : (
-                <details>
-                  <summary>Record walk-in collection</summary>
-                  <Form layout="vertical" onFinish={(v) => act("checkout", v)}>
-                    <Form.Item
-                      label="Verified holder"
-                      name="holder"
-                      rules={required}
-                    >
-                      <Input maxLength={150} />
-                    </Form.Item>
-                    <Form.Item label="Due back" name="due" rules={required}>
-                      <DatePicker showTime />
-                    </Form.Item>
-                    <Button htmlType="submit" loading={isLoading}>
-                      Record checkout
-                    </Button>
-                  </Form>
-                </details>
-              ))}
-            {key.is_enabled && (
-              <Form
-                layout="vertical"
-                onFinish={(v) =>
-                  act("book", { start: v.times[0], end: v.times[1] })
-                }
-              >
-                <Form.Item
-                  label="Reserve this key"
-                  name="times"
-                  rules={required}
-                >
-                  <DatePicker.RangePicker showTime format="DD MMM HH:mm" />
-                </Form.Item>
-                <Button
-                  block
-                  type="primary"
-                  loading={isLoading}
-                  htmlType="submit"
-                >
-                  Confirm booking
-                </Button>
-              </Form>
-            )}
-            {manager && (
-              <Button
-                disabled={!!key.loan || !!key.bookings.length}
-                loading={isLoading}
-                onClick={() => act("toggle", { enabled: !key.is_enabled })}
-              >
-                {key.is_enabled ? "Disable key" : "Enable key"}
-              </Button>
-            )}
-          </Flex>
-        )}
-      </Drawer>
-    </div>
+    </section>
   );
 }
