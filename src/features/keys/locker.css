@@ -130,6 +130,12 @@
   color: var(--lamp);
   font-size: 12px;
 }
+.kl-id .ks-dot {
+  color: var(--lamp);
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 6px var(--lamp);
+}
 .kl-socket {
   position: absolute;
   top: 25px;
