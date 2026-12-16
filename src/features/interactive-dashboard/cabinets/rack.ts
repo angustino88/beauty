@@ -16,16 +16,76 @@ interface RackDevice {
 }
 
 export const rackDevices: RackDevice[] = [
-  { id: "server", name: "Rack server", units: 2, depthMm: 720, accent: "#50c8ff" },
-  { id: "gpu", name: "GPU accelerator", units: 4, depthMm: 920, accent: "#b3ed47" },
-  { id: "node", name: "Microserver cluster", units: 4, depthMm: 650, accent: "#65efc6" },
-  { id: "switch", name: "Ethernet switch", units: 1, depthMm: 420, accent: "#44e0ce" },
-  { id: "optic", name: "Optical router", units: 2, depthMm: 500, accent: "#3cb2ff" },
-  { id: "flash", name: "NVMe shelf", units: 3, depthMm: 700, accent: "#c790ff" },
-  { id: "disk", name: "Disk enclosure", units: 4, depthMm: 820, accent: "#ffb354" },
-  { id: "rectifier", name: "Rectifier module", units: 4, depthMm: 520, accent: "#39dbea" },
-  { id: "battery", name: "Battery module", units: 4, depthMm: 680, accent: "#ff865b" },
-  { id: "scope", name: "Signal analyzer", units: 5, depthMm: 460, accent: "#6dff99" },
+  {
+    id: "server",
+    name: "Rack server",
+    units: 2,
+    depthMm: 720,
+    accent: "#50c8ff",
+  },
+  {
+    id: "gpu",
+    name: "GPU accelerator",
+    units: 4,
+    depthMm: 920,
+    accent: "#b3ed47",
+  },
+  {
+    id: "node",
+    name: "Microserver cluster",
+    units: 4,
+    depthMm: 650,
+    accent: "#65efc6",
+  },
+  {
+    id: "switch",
+    name: "Ethernet switch",
+    units: 1,
+    depthMm: 420,
+    accent: "#44e0ce",
+  },
+  {
+    id: "optic",
+    name: "Optical router",
+    units: 2,
+    depthMm: 500,
+    accent: "#3cb2ff",
+  },
+  {
+    id: "flash",
+    name: "NVMe shelf",
+    units: 3,
+    depthMm: 700,
+    accent: "#c790ff",
+  },
+  {
+    id: "disk",
+    name: "Disk enclosure",
+    units: 4,
+    depthMm: 820,
+    accent: "#ffb354",
+  },
+  {
+    id: "rectifier",
+    name: "Rectifier module",
+    units: 4,
+    depthMm: 520,
+    accent: "#39dbea",
+  },
+  {
+    id: "battery",
+    name: "Battery module",
+    units: 4,
+    depthMm: 680,
+    accent: "#ff865b",
+  },
+  {
+    id: "scope",
+    name: "Signal analyzer",
+    units: 5,
+    depthMm: 460,
+    accent: "#6dff99",
+  },
 ];
 
 export type Device = RackDevice | LabDevice;
@@ -44,7 +104,8 @@ export const rackIds = [
   "blade",
 ];
 
-export const supportsRack = (model: Cabinet): boolean => rackIds.includes(model.id);
+export const supportsRack = (model: Cabinet): boolean =>
+  rackIds.includes(model.id);
 export const deviceById = (id: string): Device | undefined =>
   devices.find((d) => d.id === id);
 
@@ -57,13 +118,20 @@ export const endUnit = (m: Mount): number => {
   return device ? m.unit + device.units - 1 : m.unit;
 };
 
-export const atUnit = (layout: readonly Mount[], unit: number): Mount | undefined =>
+export const atUnit = (
+  layout: readonly Mount[],
+  unit: number,
+): Mount | undefined =>
   layout.find((m) => m.unit <= unit && unit <= endUnit(m));
 
 export const fitsDepth = (rack: Cabinet, device: Device): boolean =>
   device.depthMm <= usableDepthMm(rack.depthMm);
 
-export function canMount(rack: Cabinet, layout: readonly Mount[], mount: Mount): boolean {
+export function canMount(
+  rack: Cabinet,
+  layout: readonly Mount[],
+  mount: Mount,
+): boolean {
   const device = deviceById(mount.id);
   if (!supportsRack(rack) || !device || !fitsDepth(rack, device)) return false;
   if (!Number.isInteger(mount.unit) || mount.unit < 1) return false;
@@ -78,7 +146,11 @@ export function canMount(rack: Cabinet, layout: readonly Mount[], mount: Mount):
 }
 
 export function validLayout(rack: Cabinet, value: unknown): value is Mount[] {
-  if (!supportsRack(rack) || !Array.isArray(value) || value.length > unitCount(rack)) {
+  if (
+    !supportsRack(rack) ||
+    !Array.isArray(value) ||
+    value.length > unitCount(rack)
+  ) {
     return false;
   }
   const seen: Mount[] = [];
@@ -136,9 +208,15 @@ export type RackDraft = { rack: Cabinet; layout: Mount[] };
  * Rejects malformed, unsupported, unknown-device, or overlapping layouts.
  */
 export function readRackDraft(extras: unknown): RackDraft | undefined {
-  if (!extras || typeof extras !== "object" || !("rackLayout" in extras)) return undefined;
+  if (!extras || typeof extras !== "object" || !("rackLayout" in extras))
+    return undefined;
   const data = (extras as { rackLayout?: unknown }).rackLayout;
-  if (!data || typeof data !== "object" || !("frame" in data) || !("mounts" in data)) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("frame" in data) ||
+    !("mounts" in data)
+  ) {
     return undefined;
   }
   const frame = (data as { frame?: unknown }).frame;

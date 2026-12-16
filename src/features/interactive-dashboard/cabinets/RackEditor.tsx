@@ -41,12 +41,7 @@ interface Props {
   onFile?: (file: File, layout: Mount[]) => void;
 }
 
-export default function RackEditor({
-  rack,
-  initial,
-  close,
-  onFile,
-}: Props) {
+export default function RackEditor({ rack, initial, close, onFile }: Props) {
   const [layout, setLayout] = useState(() => initial ?? starterLayout(rack));
   const capacity = unitCount(rack);
   const [query, setQuery] = useState("");
@@ -149,7 +144,8 @@ export default function RackEditor({
           <ArrowLeft size={16} /> Back
         </button>
         <strong>
-          {rack.name} <span> / {capacity}U · Visual template (not inventory)</span>
+          {rack.name}{" "}
+          <span> / {capacity}U · Visual template (not inventory)</span>
         </strong>
         <button
           onClick={() => output(false)}
@@ -243,7 +239,9 @@ export default function RackEditor({
               toggleDoor={toggleDoor}
               select={select}
               reset={reset}
-              report={(pose) => {actual.current = pose;}}
+              report={(pose) => {
+                actual.current = pose;
+              }}
             />
           </div>
           <div className="rk-controls">

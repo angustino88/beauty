@@ -111,7 +111,8 @@ function Assembly({
     report(motion.current.values);
     if (tray) {
       if (tray.userData.preview) tray.visible = open;
-      tray.position.z = trayRestZ + motion.current.values[slide.id] * travel(rack);
+      tray.position.z =
+        trayRestZ + motion.current.values[slide.id] * travel(rack);
     }
     if (door) {
       door.rotation.y = -motion.current.values[doorJoint.id];

@@ -33,7 +33,8 @@ test("all 32 cabinet presets have unique IDs, names, layouts and standard meter 
       `${model.id} widthMm ${widthMm}`,
     );
     assert.ok(
-      model.depthMm >= CABINET_DEPTH_MIN_MM && model.depthMm <= CABINET_DEPTH_MAX_MM,
+      model.depthMm >= CABINET_DEPTH_MIN_MM &&
+        model.depthMm <= CABINET_DEPTH_MAX_MM,
       `${model.id} depthMm ${model.depthMm}`,
     );
     assert.equal(widthOf(model), widthMm / 1000);

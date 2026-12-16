@@ -4,7 +4,12 @@ import { test } from "node:test";
 import { classifyModelGroup } from "../../spaces/visual-models/modelGroup.ts";
 import { cabinets, findModel, unitCount } from "./catalog.ts";
 import { RACK_CHASSIS_WIDTH_MM } from "./dimensions.ts";
-import { isComputer, labDevices, labFamilies, matchesDevice } from "./embedded.ts";
+import {
+  isComputer,
+  labDevices,
+  labFamilies,
+  matchesDevice,
+} from "./embedded.ts";
 import {
   atUnit,
   canMount,
@@ -16,24 +21,35 @@ import {
   validLayout,
 } from "./rack.ts";
 
-const compute = findModel("compute")!;
-const edge = findModel("edge")!;
-const liquid = findModel("liquid")!;
+function requireModel(id: string) {
+  const model = findModel(id);
+  assert.ok(model, `Expected cabinet preset "${id}"`);
+  return model;
+}
+
+const compute = requireModel("compute");
+const edge = requireModel("edge");
+const liquid = requireModel("liquid");
 
 test("ten distinct rack devices have thumbnails and fit together in a compute rack", () => {
   assert.equal(new Set(rackDevices.map((d) => d.id)).size, 10);
   let unit = 1;
   const mounts = rackDevices.map((d) => {
-    assert.ok(existsSync(new URL("./equipment/" + d.id + ".webp", import.meta.url)));
+    assert.ok(
+      existsSync(new URL("./equipment/" + d.id + ".webp", import.meta.url)),
+    );
     const start = unit;
     unit += d.units;
     return { id: d.id, unit: start };
   });
   assert.ok(validLayout(compute, mounts));
-  assert.deepEqual(readRackDraft({ rackLayout: { frame: "compute", mounts } }), {
-    rack: compute,
-    layout: mounts,
-  });
+  assert.deepEqual(
+    readRackDraft({ rackLayout: { frame: "compute", mounts } }),
+    {
+      rack: compute,
+      layout: mounts,
+    },
+  );
 });
 
 test("all compatible starter racks have valid visual templates and free space", () => {
@@ -43,7 +59,9 @@ test("all compatible starter racks have valid visual templates and free space", 
     const layout = starterLayout(rack);
     assert.ok(layout.length && validLayout(rack, layout), rack.name);
     assert.ok(
-      Array.from({ length: unitCount(rack) }, (_, i) => i + 1).some((u) => !atUnit(layout, u)),
+      Array.from({ length: unitCount(rack) }, (_, i) => i + 1).some(
+        (u) => !atUnit(layout, u),
+      ),
     );
   }
 });
@@ -76,9 +94,15 @@ test("malformed, unsupported and overlapping rack template metadata is ignored",
       { unit: 3, id: "disk" },
     ],
   ]) {
-    assert.equal(readRackDraft({ rackLayout: { frame: "compute", mounts } }), undefined);
+    assert.equal(
+      readRackDraft({ rackLayout: { frame: "compute", mounts } }),
+      undefined,
+    );
   }
-  assert.equal(readRackDraft({ rackLayout: { frame: "unknown", mounts: [] } }), undefined);
+  assert.equal(
+    readRackDraft({ rackLayout: { frame: "unknown", mounts: [] } }),
+    undefined,
+  );
   assert.equal(readRackDraft(null), undefined);
   assert.equal(readRackDraft({}), undefined);
   assert.equal(readRackDraft({ rackLayout: "invalid" }), undefined);
@@ -93,25 +117,34 @@ test("30 lab devices and computers have unique IDs, previews, library classifica
     assert.equal(labDevices.filter((d) => d.family === family).length, 5);
   }
   for (const d of labDevices) {
-    assert.ok(existsSync(new URL("./equipment/" + d.id + ".webp", import.meta.url)), d.id);
+    assert.ok(
+      existsSync(new URL("./equipment/" + d.id + ".webp", import.meta.url)),
+      d.id,
+    );
     assert.equal(
       classifyModelGroup("Reference · " + d.name),
       isComputer(d) ? "it" : "embedded",
       d.id,
     );
-    assert.ok(d.widthMm <= RACK_CHASSIS_WIDTH_MM, `${d.id} widthMm ${d.widthMm}`);
+    assert.ok(
+      d.widthMm <= RACK_CHASSIS_WIDTH_MM,
+      `${d.id} widthMm ${d.widthMm}`,
+    );
     for (const rack of cabinets.filter(supportsRack)) {
       assert.ok(canMount(rack, [], { id: d.id, unit: 1 }), d.id);
-      assert.ok(!canMount(rack, [], { id: d.id, unit: unitCount(rack) - d.units + 2 }));
+      assert.ok(
+        !canMount(rack, [], { id: d.id, unit: unitCount(rack) - d.units + 2 }),
+      );
     }
   }
 });
 
 test("computers are searchable by family or model in either picker", () => {
-  const ids = (q: string) => labDevices.filter((d) => matchesDevice(d, q)).map((d) => d.id);
+  const ids = (q: string) =>
+    labDevices.filter((d) => matchesDevice(d, q)).map((d) => d.id);
   assert.equal(ids("embedded").length, 20);
   assert.equal(ids("computer").length, 10);
-  assert.deepEqual(ids("Apple laptop"), ["macbook-air", "macbook-pro"]);
-  assert.deepEqual(ids("Mac mini"), ["mac-mini"]);
-  assert.deepEqual(ids("hp ZBook"), ["zbook"]);
+  assert.deepEqual(ids("ultrabook"), ["ultrabook-13"]);
+  assert.deepEqual(ids("compact desktop"), ["compact-desktop"]);
+  assert.deepEqual(ids("small-form-factor"), ["sff-pc"]);
 });

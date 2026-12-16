@@ -16,8 +16,8 @@ Choose **Spaces → 3D models → Upload → Browse lab devices and computers** 
 
 | Family | Devices |
 | --- | --- |
-| Laptops | MacBook Air 13, MacBook Pro 16, HP ZBook Fury 16, Lenovo ThinkPad P1, Dell Precision 5680 |
-| Mini PCs | Mac mini M4, Mac Studio, HP Z2 Mini G9, Dell OptiPlex Micro, Lenovo ThinkCentre Tiny |
+| Laptops | 13-inch ultrabook, 16-inch creator laptop, 16-inch performance laptop, 16-inch engineering laptop, 16-inch slim laptop |
+| Mini PCs | Compact desktop, Desktop compute cube, Mini performance PC, Small-form-factor PC, Tiny desktop PC |
 | Development boards | MCU dev board, FPGA development kit, Linux dev board, motor control dev board, sensor development kit |
 | Interfaces | JTAG debugger, logic analyzer, CAN FD interface, USB protocol analyzer, serial breakout box |
 | Measurement | Mixed-signal oscilloscope, waveform generator, bench multimeter, spectrum analyzer, LCR meter |

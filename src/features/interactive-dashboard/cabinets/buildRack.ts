@@ -1,5 +1,10 @@
 import * as T from "three";
-import { buildCabinet, buildFrontDoor, hardwareKit, scaledFaceDraw } from "./buildCabinet.ts";
+import {
+  buildCabinet,
+  buildFrontDoor,
+  hardwareKit,
+  scaledFaceDraw,
+} from "./buildCabinet.ts";
 import { buildLabDevice } from "./buildLabDevice.ts";
 import { depthOf, unitCount, type Cabinet } from "./catalog.ts";
 import {
@@ -21,7 +26,11 @@ import { panelHardware } from "./hardware.ts";
 import { panelMap } from "./panels.ts";
 import { printWidth } from "./printSurface.ts";
 import { deviceById, validLayout, type Device, type Mount } from "./rack.ts";
-import { buildRackStorageSpec, railNodeName, trayNodeName } from "./storageSpec.ts";
+import {
+  buildRackStorageSpec,
+  railNodeName,
+  trayNodeName,
+} from "./storageSpec.ts";
 
 const black = "#121b27";
 const steel = "#899eae";
@@ -33,9 +42,17 @@ export const swing = (DOOR_FRONT_OPEN_DEG * Math.PI) / 180;
 export const travel = (rack: Cabinet): number => trayTravelM(rack.depthMm);
 
 // Origin at the lower front edge, in meters. The same chassis can stand alone or ride a tray.
-export function buildDevice(device: Device, high: boolean, mounted = false): T.Group {
+export function buildDevice(
+  device: Device,
+  high: boolean,
+  mounted = false,
+): T.Group {
   if ("family" in device) return buildLabDevice(device, high, mounted);
-  const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone;
+  const width = !high
+    ? printWidth.room
+    : mounted
+      ? printWidth.mounted
+      : printWidth.standalone;
   const { id, name, units, depthMm, accent } = device;
   const d = mm(depthMm);
   const h = units * RACK_U_M - mm(TRAY_CLEARANCE_MM);
@@ -53,10 +70,34 @@ export function buildDevice(device: Device, high: boolean, mounted = false): T.G
 
   // Top intake slots, asset stripe, panel screws, rear sockets and two side runners.
   for (const side of [-1, 1]) {
-    box(trim, side * (chassisW / 2 + mm(4)), h * 0.45, -d / 2, mm(6), mm(14), d * 0.86);
-    box(accent, side * (bezelW / 2 - mm(10)), h / 2, mm(7), mm(7), h * 0.72, mm(14));
+    box(
+      trim,
+      side * (chassisW / 2 + mm(4)),
+      h * 0.45,
+      -d / 2,
+      mm(6),
+      mm(14),
+      d * 0.86,
+    );
+    box(
+      accent,
+      side * (bezelW / 2 - mm(10)),
+      h / 2,
+      mm(7),
+      mm(7),
+      h * 0.72,
+      mm(14),
+    );
     for (let i = 0; i < 10; i++) {
-      box(trim, side * (mm(38) + i * mm(16)), h, -d * 0.72, mm(7), mm(2), d * 0.25);
+      box(
+        trim,
+        side * (mm(38) + i * mm(16)),
+        h,
+        -d * 0.72,
+        mm(7),
+        mm(2),
+        d * 0.25,
+      );
     }
     for (const z of [-mm(34), -d + mm(34)]) {
       box(trim, side * (chassisW / 2 - mm(18)), h, z, mm(9), mm(2), mm(9));
@@ -66,12 +107,36 @@ export function buildDevice(device: Device, high: boolean, mounted = false): T.G
       box(steel, x, h / 2, -d - mm(5), mm(22), mm(12), mm(8));
       if (high) {
         box(black, x, h / 2, -d - mm(9), mm(18), mm(8), mm(2));
-        box(i % 2 ? accent : "#86efb2", x + mm(6), h / 2 + mm(4), -d - mm(10), mm(3), mm(2), mm(2));
+        box(
+          i % 2 ? accent : "#86efb2",
+          x + mm(6),
+          h / 2 + mm(4),
+          -d - mm(10),
+          mm(3),
+          mm(2),
+          mm(2),
+        );
       }
     }
     if (units > 1) {
-      box(black, side * (bezelW / 2 - mm(16)), h / 2, mm(12), mm(14), h * 0.74, mm(22));
-      box(steel, side * (bezelW / 2 - mm(16)), h / 2, mm(24), mm(9), h * 0.55, mm(8));
+      box(
+        black,
+        side * (bezelW / 2 - mm(16)),
+        h / 2,
+        mm(12),
+        mm(14),
+        h * 0.74,
+        mm(22),
+      );
+      box(
+        steel,
+        side * (bezelW / 2 - mm(16)),
+        h / 2,
+        mm(24),
+        mm(9),
+        h * 0.55,
+        mm(8),
+      );
     }
   }
 
@@ -87,24 +152,48 @@ export function buildDevice(device: Device, high: boolean, mounted = false): T.G
     for (let i = 0; i < cols; i++) {
       for (let j = 0; j < rows; j++) {
         const x = -0.36 + i * (id === "disk" ? 0.185 : 0.178);
-        faceDraw.box(accent, x, ((j + 0.5) * h) / rows, 0.012, 0.012, mm(14), 0.02);
+        faceDraw.box(
+          accent,
+          x,
+          ((j + 0.5) * h) / rows,
+          0.012,
+          0.012,
+          mm(14),
+          0.02,
+        );
       }
     }
   }
   if (id === "gpu" || id === "battery") {
     for (const side of [-1, 1]) {
-      faceDraw.box(steel, 0, h * (0.5 + side * 0.33), 0.009, 0.702, mm(6), 0.017);
+      faceDraw.box(
+        steel,
+        0,
+        h * (0.5 + side * 0.33),
+        0.009,
+        0.702,
+        mm(6),
+        0.017,
+      );
     }
   }
   if (id === "switch") {
-    for (const x of [-0.385, 0.385]) faceDraw.disc(accent, x, h / 2, 0.008, 0.009, 0.016);
+    for (const x of [-0.385, 0.385])
+      faceDraw.disc(accent, x, h / 2, 0.008, 0.009, 0.016);
   }
   panelHardware(id, h / 2, h, 0, accent, faceDraw);
 
   const deviceGroup = new T.Group();
   deviceGroup.name = name;
-  const map = panelMap({ id, accent, family: name, banks: [[id, 1, units]] }, width, true);
-  const face = new T.Mesh(new T.PlaneGeometry(faceW, h), new T.MeshStandardMaterial({ map }));
+  const map = panelMap(
+    { id, accent, family: name, banks: [[id, 1, units]] },
+    width,
+    true,
+  );
+  const face = new T.Mesh(
+    new T.PlaneGeometry(faceW, h),
+    new T.MeshStandardMaterial({ map }),
+  );
   face.position.set(0, h / 2, mm(2));
   deviceGroup.add(kit.mesh(), face);
   return deviceGroup;
@@ -122,10 +211,34 @@ export function buildTray(rack: Cabinet, unit?: number): T.Group {
   deckKit.box("#39aaff", 0, deckH, mm(11), trayW - mm(44), mm(6), mm(4));
   for (const s of [-1, 1]) {
     for (let i = 0; i < 10; i++) {
-      deckKit.box(trim, s * (trayW * 0.24), deckH + mm(1), (-d * (i + 1)) / 11, trayW * 0.24, mm(1.5), mm(14));
+      deckKit.box(
+        trim,
+        s * (trayW * 0.24),
+        deckH + mm(1),
+        (-d * (i + 1)) / 11,
+        trayW * 0.24,
+        mm(1.5),
+        mm(14),
+      );
     }
-    railKit.box(trim, s * (trayW / 2 + mm(4)), mm(12), -d / 2, mm(8), mm(22), d);
-    railKit.box(steel, s * (trayW / 2 + mm(10)), mm(16), -d / 2, mm(6), mm(12), d);
+    railKit.box(
+      trim,
+      s * (trayW / 2 + mm(4)),
+      mm(12),
+      -d / 2,
+      mm(8),
+      mm(22),
+      d,
+    );
+    railKit.box(
+      steel,
+      s * (trayW / 2 + mm(10)),
+      mm(16),
+      -d / 2,
+      mm(6),
+      mm(12),
+      d,
+    );
   }
 
   const tray = new T.Group();
@@ -139,12 +252,22 @@ export function buildTray(rack: Cabinet, unit?: number): T.Group {
 export function placeTray(tray: T.Group, rack: Cabinet, unit: number): void {
   tray.name = trayNodeName(unit);
   tray.userData.unit = unit;
-  const rail = tray.children.find((child) => child instanceof T.Group && child.name.startsWith("rail"));
+  const rail = tray.children.find(
+    (child) => child instanceof T.Group && child.name.startsWith("rail"),
+  );
   if (rail) rail.name = railNodeName(unit);
-  tray.position.set(0, floorY(unit), depthOf(rack) / 2 - mm(RACK_FRONT_SETBACK_MM));
+  tray.position.set(
+    0,
+    floorY(unit),
+    depthOf(rack) / 2 - mm(RACK_FRONT_SETBACK_MM),
+  );
 }
 
-export function buildRack(rack: Cabinet, layout: Mount[], high: boolean): T.Group {
+export function buildRack(
+  rack: Cabinet,
+  layout: Mount[],
+  high: boolean,
+): T.Group {
   if (!validLayout(rack, layout)) throw new Error("Invalid rack layout");
   const root = buildCabinet(rack, high, true);
   root.name = `${rack.name} assembly`;
@@ -160,11 +283,35 @@ export function buildRack(rack: Cabinet, layout: Mount[], high: boolean): T.Grou
   const { box, mesh } = hardwareKit(false, rack.accent);
   for (const s of [-1, 1]) {
     box(trim, s * (railX + mm(18)), railCenterY, 0, mm(18), railH, d - mm(140));
-    box(steel, s * (railX + mm(10)), railCenterY, frontRailZ, mm(22), railH, mm(16));
+    box(
+      steel,
+      s * (railX + mm(10)),
+      railCenterY,
+      frontRailZ,
+      mm(22),
+      railH,
+      mm(16),
+    );
     for (let u = 1; u <= unitCount(rack); u++) {
-      box(black, s * (railX + mm(10)), floorY(u) + RACK_U_M / 2, frontRailZ + mm(9), mm(10), mm(14), mm(4));
+      box(
+        black,
+        s * (railX + mm(10)),
+        floorY(u) + RACK_U_M / 2,
+        frontRailZ + mm(9),
+        mm(10),
+        mm(14),
+        mm(4),
+      );
       if (u % 5 === 0) {
-        box(rack.accent, s * (railX + mm(10)), floorY(u) + RACK_U_M - mm(4), frontRailZ + mm(9), mm(18), mm(4), mm(4));
+        box(
+          rack.accent,
+          s * (railX + mm(10)),
+          floorY(u) + RACK_U_M - mm(4),
+          frontRailZ + mm(9),
+          mm(18),
+          mm(4),
+          mm(4),
+        );
       }
     }
   }
@@ -175,7 +322,8 @@ export function buildRack(rack: Cabinet, layout: Mount[], high: boolean): T.Grou
   for (const mount of layout) {
     const device = deviceById(mount.id);
     if (!device || !shelf) continue;
-    const template = templates.get(device.id) ?? buildDevice(device, high, true);
+    const template =
+      templates.get(device.id) ?? buildDevice(device, high, true);
     templates.set(device.id, template);
     const tray = shelf.clone(true);
     placeTray(tray, rack, mount.unit);

@@ -33,7 +33,8 @@ export const trayNodeName = (unit: number): string => `tray_U${unit}`;
 export const railNodeName = (unit: number): string => `rail_U${unit}`;
 export const trayCompartmentId = (unit: number): string => `tray_u${unit}`;
 
-const roundMeters = (value: number): number => Math.round(value * 1_000_000) / 1_000_000;
+const roundMeters = (value: number): number =>
+  Math.round(value * 1_000_000) / 1_000_000;
 
 function defaultBayCompartments(model: Cabinet): StorageCompartment[] {
   const units = unitCount(model);
@@ -56,7 +57,10 @@ function defaultBayCompartments(model: Cabinet): StorageCompartment[] {
       kind: "shelf",
       width_mm: widthMm,
       depth_mm: depthMm,
-      height_mm: Math.max(20, Math.round(heightUnits * RACK_U_MM - TRAY_CLEARANCE_MM)),
+      height_mm: Math.max(
+        20,
+        Math.round(heightUnits * RACK_U_MM - TRAY_CLEARANCE_MM),
+      ),
       attach_to_node: null,
       surface_origin_m: [0, surfaceYM, 0],
       door_nodes: [NODE_DOOR_FRONT],
@@ -66,7 +70,9 @@ function defaultBayCompartments(model: Cabinet): StorageCompartment[] {
   return compartments;
 }
 
-function cabinetShellActuators(coveredCompartmentIds: string[]): StorageActuator[] {
+function cabinetShellActuators(
+  coveredCompartmentIds: string[],
+): StorageActuator[] {
   const panelTravelM = roundMeters(mm(PANEL_SLIDE_TRAVEL_MM));
   return [
     {
@@ -124,7 +130,10 @@ export function buildRackStorageSpec(
   const shellCount = 4;
   const maxTrayActuators = MAX_STORAGE_ACTUATORS - shellCount;
   const sorted = [...layout].sort((a, b) => a.unit - b.unit);
-  const included = sorted.slice(0, Math.min(MAX_STORAGE_COMPARTMENTS, maxTrayActuators));
+  const included = sorted.slice(
+    0,
+    Math.min(MAX_STORAGE_COMPARTMENTS, maxTrayActuators),
+  );
   const widthMm = Math.round(RACK_CHASSIS_WIDTH_MM);
   const depthMm = Math.max(50, Math.round(usableDepthMm(rack.depthMm)));
   const travel = roundMeters(trayTravelM(rack.depthMm));
@@ -148,7 +157,10 @@ export function buildRackStorageSpec(
       kind: "tray",
       width_mm: widthMm,
       depth_mm: depthMm,
-      height_mm: Math.max(20, Math.round(device.units * RACK_U_MM - TRAY_CLEARANCE_MM)),
+      height_mm: Math.max(
+        20,
+        Math.round(device.units * RACK_U_MM - TRAY_CLEARANCE_MM),
+      ),
       attach_to_node: node,
       surface_origin_m: [
         0,
