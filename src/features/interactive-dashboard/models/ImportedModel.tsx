@@ -4,6 +4,16 @@ import { useThree } from "@react-three/fiber";
 import { Box3, Vector3 } from "three";
 import { markModelLoaded, modelLoadUrl, type VisualModel } from "./resolve";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
+import { readRackZone, type RackZone } from "./rackZone";
+
+/** How a rack model's rails map into the drawn model: its zone, vertical scale and lowest point (model metres). */
+export interface RackFit {
+  zone: RackZone | null;
+  scale: number;
+  floor: number;
+}
+
+type ModelChildren = (surfaceHeight: number, footprint: [number, number], rack: RackFit) => ReactNode;
 
 class ModelBoundary extends Component<
   { children: ReactNode; fallback: ReactNode; onError?: () => void },
@@ -34,11 +44,12 @@ function LoadedModel({
   dimensions: [number, number, number];
   fitFootprint?: boolean;
   onLoaded?: () => void;
-  children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
+  children?: ModelChildren;
 }) {
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
-  const { scene } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  const { scene, asset } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  const zone = useMemo(() => readRackZone(asset?.extras), [asset]);
   const onLoadedRef = useRef(onLoaded);
   useEffect(() => {
     onLoadedRef.current = onLoaded;
@@ -90,7 +101,7 @@ function LoadedModel({
           <primitive object={object} />
         </group>
       </group>
-      {children?.(height * model.surface, footprint)}
+      {children?.(height * model.surface, footprint, { zone, scale: scale[1], floor: bottom })}
     </group>
   );
 }
@@ -105,7 +116,7 @@ export function ImportedModel({
   onLoaded?: () => void;
   fallback: ReactNode;
   onError?: () => void;
-  children?: (surfaceHeight: number, footprint: [number, number]) => ReactNode;
+  children?: ModelChildren;
 }) {
   const url = modelLoadUrl(props.model);
   return (

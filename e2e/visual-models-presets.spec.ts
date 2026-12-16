@@ -216,10 +216,7 @@ test("repeat selections update automatic names and preserve typed names", async 
   await expect(name).toHaveValue("Personal");
 });
 
-test("preview timeout fallback marks preview as failed when WebGL is unavailable", async ({
-  page,
-}) => {
-  test.setTimeout(45_000);
+test("without WebGL the validated file can be uploaded at once", async ({ page }) => {
   // Disable WebGL contexts so ModelPreview cannot render or emit onLoaded.
   await page.addInitScript(() => {
     const orig = HTMLCanvasElement.prototype.getContext;
@@ -234,19 +231,18 @@ test("preview timeout fallback marks preview as failed when WebGL is unavailable
     } as typeof orig;
   });
 
-  await setupMockedApp(page);
-  await page.clock.install();
+  const { uploads } = await setupMockedApp(page);
   await page.goto("/spaces/3d-models");
 
   await page.getByRole("button", { name: "Upload" }).first().click();
 
-  await page.getByLabel("GLB file").setInputFiles(triangle("Timeout.glb"));
-  await expect(page.getByText("Preparing preview…")).toBeVisible();
+  await page.getByLabel("GLB file").setInputFiles(triangle("NoWebgl.glb"));
+  await expect(page.getByText(/3D preview needs WebGL/)).toBeVisible();
   const save = page.getByRole("button", { name: "Add to library" });
-  await expect(save).toBeDisabled();
-  await page.clock.fastForward(11_000);
-  await expect(page.getByText(/Preview timed out/)).toBeVisible();
   await expect(save).toBeEnabled();
+  await expect(page.getByText(/Preview timed out/)).toHaveCount(0);
+  await save.click();
+  await expect.poll(() => uploads.length).toBe(1);
 });
 
 test("an invalid bounding box blocks saving until a valid file replaces it", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, useEffect, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { ImportedModel } from "./ImportedModel";
@@ -17,6 +17,14 @@ class CanvasBoundary extends Component<
   }
 }
 
+/** Shown when the canvas cannot start (no WebGL); tells the caller once so it need not wait for a load. */
+function WebglUnavailable({ onShow }: { onShow?: () => void }) {
+  useEffect(() => {
+    onShow?.();
+  }, [onShow]);
+  return <span>3D preview requires WebGL.</span>;
+}
+
 /** Interactive preview of one library model, with its work surface shown as a translucent plane. */
 export function ModelPreview({
   model,
@@ -24,12 +32,15 @@ export function ModelPreview({
   showSurface = true,
   onError,
   onLoaded,
+  onUnavailable,
 }: {
   model?: VisualModel;
   height?: number;
   showSurface?: boolean;
   onError?: () => void;
   onLoaded?: () => void;
+  /** Called when WebGL is unavailable, so the preview can never load. */
+  onUnavailable?: () => void;
 }) {
   const webglFallback = <span>3D preview requires WebGL.</span>;
   return (
@@ -45,7 +56,7 @@ export function ModelPreview({
       }}
     >
       {model ? (
-        <CanvasBoundary key={model.cacheKey} fallback={webglFallback}>
+        <CanvasBoundary key={model.cacheKey} fallback={<WebglUnavailable onShow={onUnavailable} />}>
           <Canvas camera={{ position: [3, 2.3, 4], fov: 40 }} fallback={webglFallback}>
             <color attach="background" args={["#102235"]} />
             <ambientLight intensity={1.3} />

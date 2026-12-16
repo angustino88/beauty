@@ -125,7 +125,7 @@ function UploadModal({
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [preparing, setPreparing] = useState(false);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "timeout">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "timeout" | "unavailable">("loading");
   const request = useRef(0);
   const automaticName = useRef(true);
   const activeUrl = useRef("");
@@ -143,6 +143,10 @@ function UploadModal({
 
   const loaded = useCallback(() => {
     if (url === activeUrl.current) setStatus("ready");
+  }, [url]);
+  // Without WebGL the preview can never load: allow the validated file at once instead of waiting.
+  const unavailable = useCallback(() => {
+    if (url === activeUrl.current) setStatus((value) => (value === "loading" ? "unavailable" : value));
   }, [url]);
 
   useEffect(() => {
@@ -267,10 +271,14 @@ function UploadModal({
             model={preview}
             height={420}
             onLoaded={loaded}
+            onUnavailable={unavailable}
             onError={() => {
               if (url === activeUrl.current) setStatus("failed");
             }}
           />
+          {file && status === "unavailable" && (
+            <div role="alert">3D preview needs WebGL. You can still upload the validated file.</div>
+          )}
           {file && status === "timeout" && (
             <div role="alert">Preview timed out. You can still upload the validated file.</div>
           )}
