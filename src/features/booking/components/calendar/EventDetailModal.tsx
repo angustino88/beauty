@@ -72,7 +72,6 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
       ? [booking.computer.computer_name]
       : (choice?.computers ?? []).map((computer) => computer.name || computer.sku),
   ) || 'Unknown Bench';
-  // Same colour rule as the calendar event: own booking = green, others' = orange.
   const isMine = !!booking && myUserId != null && booking.creator?.id === myUserId;
 
   return (
@@ -89,7 +88,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 borderBottom: '1px solid var(--lm-border)',
                 borderRadius: '8px 8px 0 0',
                 backgroundColor: 'var(--lm-booking-bg)',
-                borderLeft: '4px solid var(--lm-booking-solid)',
+                borderLeft: '3px solid var(--lm-booking-solid)',
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -105,7 +104,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                     aria-label="Edit booking"
                     onClick={() => setIsEditModalVisible(true)}
                     icon={<EditOutlined />}
-                    style={{ color: 'var(--lm-text-tertiary)' }}
+                    style={{ color: 'var(--lm-text-secondary)' }}
                   />
                 </Tooltip>
               )}
@@ -122,7 +121,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 {benchLabel}
               </Typography.Text>
               <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
-                <UserOutlined /> {booking.creator?.display_name || booking.creator?.username}
+                <UserOutlined /> {booking.creator?.display_name || booking.creator?.username}{isMine && ' (you)'}
               </Typography.Text>
               {!isMine &&
                 booking.id != null &&

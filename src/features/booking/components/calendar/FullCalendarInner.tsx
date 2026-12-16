@@ -25,6 +25,7 @@ type CalendarEventContentProps = {
 const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClosed }: CalendarEventContentProps) => {
   const { timeText, event, view } = arg;
   const creator = event.extendedProps?.creator as string | undefined;
+  const creatorLabel = event.classNames.includes('lm-event-mine') ? 'You' : creator;
   const creatorUsername = event.extendedProps?.creatorUsername as string | undefined;
   const hoverTitle = event.title;
   const isMonthView = view.type === 'dayGridMonth';
@@ -56,7 +57,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
       {creator && (
         <span className={styles.creatorBadge} title={creator}>
           <UserAvatar size={18} username={creatorUsername} displayName={creator} />
-          <span className={styles.creatorName}>{creator}</span>
+          <span className={styles.creatorName}>{creatorLabel}</span>
         </span>
       )}
     </div>
@@ -69,7 +70,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
   ) : (
     <div className={styles.timeGridEvent}>
       {benchColor && benchSku && (
-        <span className={styles.benchLabel} style={{ color: benchColor }}>
+        <span className={styles.benchLabel}>
           <i className={styles.benchDot} style={{ background: benchColor }} aria-hidden="true" />
           {benchSku}
         </span>
@@ -79,7 +80,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
       {creator && showCreator && (
         <span className={styles.timeGridEventCreator} title={creator}>
           <UserAvatar size={16} username={creatorUsername} displayName={creator} />
-          <span className={styles.creatorText}>{creator}</span>
+          <span className={styles.creatorText}>{creatorLabel}</span>
         </span>
       )}
     </div>

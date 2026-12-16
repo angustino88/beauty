@@ -31,38 +31,36 @@
   color: var(--lm-text-tertiary);
 }
 
-/* One source for booking colours: calendar events and the detail popover header both read these. */
-.lm-tone-mine {
-  --lm-booking-solid: var(--lm-success-solid);
-  --lm-booking-bg: color-mix(in srgb, var(--lm-success-solid) 25%, var(--lm-surface));
+.lm-tone-mine,
+.fc .lm-event-mine {
+  --lm-booking-solid: var(--lm-booking-mine-solid);
+  --lm-booking-bg: var(--lm-booking-mine-bg);
 }
-.lm-tone-other {
-  --lm-booking-solid: var(--lm-warning-solid);
-  --lm-booking-bg: color-mix(in srgb, var(--lm-warning-solid) 25%, var(--lm-surface));
+.lm-tone-other,
+.fc .lm-event-other {
+  --lm-booking-solid: var(--lm-booking-other-solid);
+  --lm-booking-bg: var(--lm-booking-other-bg);
 }
-.fc .lm-event-mine { --lm-booking-solid: var(--lm-success-solid); --lm-booking-bg: color-mix(in srgb, var(--lm-success-solid) 25%, var(--lm-surface)); }
-.fc .lm-event-other { --lm-booking-solid: var(--lm-warning-solid); --lm-booking-bg: color-mix(in srgb, var(--lm-warning-solid) 25%, var(--lm-surface)); }
 
-/* Booking events: own = green (the today column is a faint purple tint). Fill vs today is only ~1.2:1 in both themes,
-   so the 4px left border carries the distinction (3.2:1 light, 5-6:1 dark against the today tint). Own = green, others = orange, downtime = hatched */
 .fc .lm-event {
-  border-width: 0 0 0 4px !important;
+  border-width: 0 0 0 3px !important;
   border-style: solid !important;
   border-radius: 6px !important;
   box-shadow: none;
 }
-.fc .lm-event,
-.fc .lm-event .fc-event-main {
-  color: var(--lm-text) !important;
-}
-.fc .lm-event-mine {
-  background: var(--lm-booking-bg) !important;
-  border-color: var(--lm-booking-solid) !important;
-}
+.fc .lm-event-mine,
 .fc .lm-event-other {
   background: var(--lm-booking-bg) !important;
   border-color: var(--lm-booking-solid) !important;
+  color: var(--lm-text) !important;
 }
+.fc .lm-event .fc-event-main {
+  color: inherit;
+}
+.fc .lm-event .fc-list-event-dot {
+  border-color: var(--lm-booking-solid, var(--lm-downtime-solid));
+}
+
 /* Downtime: hatched in the condition colour (maintenance = amber, out of service = red), with a solid left edge. */
 .lm-tone-downtime-maint,
 .fc .lm-event-downtime-maint {

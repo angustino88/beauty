@@ -91,6 +91,12 @@
   --lm-badge-license-bg: #fbeef4;
   --lm-badge-license-border: #e7c5d4;
 
+  /* Calendar ownership, shared by events, the key and the detail header. */
+  --lm-booking-mine-bg: #eaf3ff;
+  --lm-booking-mine-solid: #3976be;
+  --lm-booking-other-bg: #fcf0f6;
+  --lm-booking-other-solid: #a35577;
+
   --lm-shadow-sm: 0 1px 2px rgba(26, 23, 35, 0.05);
   --lm-shadow-md: 0 4px 14px rgba(26, 23, 35, 0.08);
   --lm-shadow-lg: 0 16px 40px rgba(26, 23, 35, 0.14);
@@ -214,6 +220,12 @@ html[data-theme='dark'] {
   --lm-badge-license-fg: #f2b7d0;
   --lm-badge-license-bg: #382432;
   --lm-badge-license-border: #75445a;
+
+  /* Calendar ownership, shared by events, the key and the detail header. */
+  --lm-booking-mine-bg: #263950;
+  --lm-booking-mine-solid: #80b8f0;
+  --lm-booking-other-bg: #40303c;
+  --lm-booking-other-solid: #d69dbd;
 
   --lm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --lm-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
