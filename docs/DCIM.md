@@ -27,8 +27,6 @@ Select **Laptops** or **Mini PCs** to inspect a computer. **Close lid** and **Op
 
 Each standalone device GLB contains 4,096-pixel-wide artwork and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative.
 
-![Five laptops and five mini PCs in the device gallery](dcim/computers.jpg)
-
 ![Twenty embedded lab models](dcim/embedded.jpg)
 
 [MCU board close-up](dcim/el-mcu.jpg) · [Oscilloscope close-up](dcim/el-oscilloscope.jpg)

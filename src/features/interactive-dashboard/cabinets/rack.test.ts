@@ -70,14 +70,21 @@ test("rack units are one-based and multi-unit devices reserve their full span", 
   const layout = [{ unit: 3, id: "gpu" }];
   assert.equal(atUnit(layout, 6), layout[0]);
   assert.equal(atUnit(layout, 7), undefined);
-  for (const unit of [-2, 0, 1.5, 2, 3, 5, 6, 42, 43]) {
+  for (const unit of [-2, 0, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2, 3, 5, 6, 42, 43]) {
     assert.ok(!canMount(compute, layout, { unit, id: "server" }));
   }
   for (const unit of [1, 7, 41]) {
     assert.ok(canMount(compute, layout, { unit, id: "server" }));
   }
   assert.ok(canMount(compute, layout, { unit: 42, id: "switch" }));
-  // GPU accelerator (920 mm) exceeds 1000 mm edge rack usable depth (820 mm).
+  // Exact top-U boundary for multi-U devices: 4U GPU fits at U39..42, fails at U40.
+  assert.ok(canMount(compute, [], { unit: 39, id: "gpu" }));
+  assert.ok(!canMount(compute, [], { unit: 40, id: "gpu" }));
+  // Containment overlap: a 4U device at U2..5 overlaps a 1U switch at U4.
+  assert.ok(!canMount(compute, [{ unit: 4, id: "switch" }], { unit: 2, id: "gpu" }));
+  // Depth boundary: edge rack is 1000 mm deep (usable 820 mm).
+  // Disk enclosure (820 mm) fits exactly; GPU accelerator (920 mm) exceeds depth.
+  assert.ok(canMount(edge, [], { unit: 1, id: "disk" }));
   assert.ok(!canMount(edge, [], { unit: 1, id: "gpu" }));
   assert.ok(!canMount(liquid, [], { unit: 1, id: "switch" }));
 });
@@ -85,28 +92,52 @@ test("rack units are one-based and multi-unit devices reserve their full span", 
 test("malformed, unsupported and overlapping rack template metadata is ignored", () => {
   for (const mounts of [
     null,
+    undefined,
+    "[]",
+    42,
     {},
     [null],
+    [123],
+    [{ unit: 1 }],
+    [{ id: "server" }],
+    [{ unit: "1", id: "server" }],
+    [{ unit: 1, id: 99 }],
+    [{ unit: 0, id: "switch" }],
+    [{ unit: 1.5, id: "switch" }],
     [{ unit: 1, id: "missing" }],
     [{ unit: 41, id: "gpu" }],
     [
       { unit: 4, id: "server" },
       { unit: 3, id: "disk" },
     ],
+    [
+      { unit: 10, id: "switch" },
+      { unit: 10, id: "switch" },
+    ],
+    Array.from({ length: 43 }, (_, i) => ({ unit: i + 1, id: "switch" })),
   ]) {
-    assert.equal(
-      readRackDraft({ rackLayout: { frame: "compute", mounts } }),
-      undefined,
-    );
+    assert.equal(readRackDraft({ rackLayout: { frame: "compute", mounts } }), undefined);
+    assert.equal(validLayout(compute, mounts), false);
   }
-  assert.equal(
-    readRackDraft({ rackLayout: { frame: "unknown", mounts: [] } }),
+  for (const extras of [
     undefined,
-  );
-  assert.equal(readRackDraft(null), undefined);
-  assert.equal(readRackDraft({}), undefined);
-  assert.equal(readRackDraft({ rackLayout: "invalid" }), undefined);
+    null,
+    false,
+    "rackLayout",
+    42,
+    [],
+    {},
+    { rackLayout: null },
+    { rackLayout: "invalid" },
+    { rackLayout: { frame: 123, mounts: [] } },
+    { rackLayout: { frame: "unknown", mounts: [] } },
+    { rackLayout: { frame: "liquid", mounts: [] } },
+    { rackLayout: { frame: "edge", mounts: [{ unit: 1, id: "gpu" }] } },
+  ]) {
+    assert.equal(readRackDraft(extras), undefined);
+  }
   assert.ok(validLayout(compute, []));
+  assert.equal(validLayout(liquid, []), false);
 });
 
 test("30 lab devices and computers have unique IDs, previews, library classification and tray width", () => {
