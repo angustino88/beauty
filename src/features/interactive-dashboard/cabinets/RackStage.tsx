@@ -7,14 +7,21 @@ import { disposeCabinet } from "./buildCabinet";
 import {
   buildRack,
   buildTray,
-  placeTray,
   floorY,
   pitch,
+  placeTray,
   swing,
   travel,
 } from "./buildRack";
-import { heightOf, type Cabinet } from "./catalog";
+import { depthOf, heightOf, unitCount, type Cabinet } from "./catalog";
+import {
+  CABINET_BASE_MM,
+  RACK_FRONT_SETBACK_MM,
+  RACK_OPENING_WIDTH_MM,
+  mm,
+} from "./dimensions";
 import type { Mount } from "./rack";
+import { NODE_DOOR_FRONT, trayNodeName } from "./storageSpec";
 
 interface StageProps {
   rack: Cabinet;
@@ -42,8 +49,13 @@ function Assembly({
   const host = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const motion = useRef(new Motion());
+  const d = depthOf(rack);
+  const h = heightOf(rack);
+  const trayRestZ = d / 2 - mm(RACK_FRONT_SETBACK_MM);
+
   useLayoutEffect(() => {
-    const parent = host.current!;
+    const parent = host.current;
+    if (!parent) return;
     const group = buildRack(rack, layout, true);
     parent.add(group);
     return () => {
@@ -53,22 +65,24 @@ function Assembly({
   }, [rack, layout]);
 
   useLayoutEffect(() => {
-    const parent = host.current!;
-    const group = parent.children[0];
-    const tray = group.getObjectByName("Tray_U" + unit);
-    const spare = tray ? undefined : buildTray(rack);
+    const group = host.current?.children[0];
+    if (!group) return;
+    const tray = group.getObjectByName(trayNodeName(unit));
+    const spare = tray ? undefined : buildTray(rack, unit);
     if (spare) {
       placeTray(spare, rack, unit);
       spare.userData.preview = true;
       group.add(spare);
     }
-    const door = group.getObjectByName("Rack_door")!;
-    door.rotation.y = -(motion.current.values["door.front"] ?? 0);
-    const active = tray ?? spare!;
-    active.position.z =
-      rack.depth / 2 -
-      0.084 +
-      (motion.current.values["rail.front.1"] ?? 0) * travel(rack);
+    const door = group.getObjectByName(NODE_DOOR_FRONT);
+    if (door) {
+      door.rotation.y = -(motion.current.values["door.front"] ?? 0);
+    }
+    const active = tray ?? spare;
+    if (active) {
+      active.position.z =
+        trayRestZ + (motion.current.values["rail.front.1"] ?? 0) * travel(rack);
+    }
     invalidate();
     return () => {
       if (spare) {
@@ -76,33 +90,40 @@ function Assembly({
         disposeCabinet(spare);
       }
     };
-  }, [rack, layout, unit, invalidate]);
+  }, [rack, layout, unit, trayRestZ, invalidate]);
 
   useLayoutEffect(() => {
     invalidate();
   }, [open, extended, invalidate]);
 
   useFrame((state, dt) => {
-    const group = host.current!.children[0];
-    const door = group.getObjectByName("Rack_door")!;
-    const tray = group.getObjectByName("Tray_U" + unit)!;
-    const doorJoint = hinge("front"),
-      slide = joint("rail.front.1", "prismatic", "z", 1);
+    const group = host.current?.children[0];
+    if (!group) return;
+    const door = group.getObjectByName(NODE_DOOR_FRONT);
+    const tray = group.getObjectByName(trayNodeName(unit));
+    const doorJoint = hinge("front");
+    const slide = joint("rail.front.1", "prismatic", "z", 1);
     const active = motion.current.advance(
       [doorJoint, slide],
       { [doorJoint.id]: open ? -swing : 0, [slide.id]: extended ? 1 : 0 },
       dt,
     );
     report(motion.current.values);
-    if (tray.userData.preview) tray.visible = open;
-    door.rotation.y = -motion.current.values[doorJoint.id];
-    tray.position.z =
-      rack.depth / 2 - 0.084 + motion.current.values[slide.id] * travel(rack);
+    if (tray) {
+      if (tray.userData.preview) tray.visible = open;
+      tray.position.z = trayRestZ + motion.current.values[slide.id] * travel(rack);
+    }
+    if (door) {
+      door.rotation.y = -motion.current.values[doorJoint.id];
+    }
     if (active) state.invalidate();
   });
 
+  const openingW = mm(RACK_OPENING_WIDTH_MM);
+  const openingH = unitCount(rack) * pitch;
+
   return (
-    <group position={[0, -heightOf(rack) / 2, 0]}>
+    <group position={[0, -h / 2, 0]}>
       <group
         ref={host}
         dispose={null}
@@ -110,22 +131,21 @@ function Assembly({
           if (event.delta > 4) return;
           event.stopPropagation();
           let part = event.object;
-          while (part.parent && part.parent !== host.current?.children[0])
+          while (part.parent && part.parent !== host.current?.children[0]) {
             part = part.parent;
-          if (part.name === "Rack_door") toggleDoor();
-          else if (open && part.userData.unit) select(part.userData.unit);
+          }
+          if (part.name === NODE_DOOR_FRONT) toggleDoor();
+          else if (open && typeof part.userData.unit === "number") {
+            select(part.userData.unit);
+          }
         }}
       />
       {open && !extended && (
         <>
           <mesh
-            position={[
-              0,
-              floorY(unit) + (pitch * units) / 2,
-              rack.depth / 2 + 0.026,
-            ]}
+            position={[0, floorY(unit) + (pitch * units) / 2, d / 2 + mm(16)]}
           >
-            <boxGeometry args={[0.86, pitch * units, 0.006]} />
+            <boxGeometry args={[openingW, pitch * units, mm(4)]} />
             <meshBasicMaterial
               color="#439eff"
               transparent
@@ -134,15 +154,15 @@ function Assembly({
             />
           </mesh>
           <mesh
-            position={[0, heightOf(rack) / 2, rack.depth / 2 - 0.12]}
+            position={[0, mm(CABINET_BASE_MM) + openingH / 2, trayRestZ]}
             onClick={(event) => {
               if (event.delta > 4) return;
               event.stopPropagation();
-              const y = event.point.y + heightOf(rack) / 2;
-              select(Math.floor((y - 0.14) / pitch) + 1);
+              const y = event.point.y + h / 2;
+              select(Math.floor((y - mm(CABINET_BASE_MM)) / pitch) + 1);
             }}
           >
-            <planeGeometry args={[0.86, heightOf(rack) - 0.28]} />
+            <planeGeometry args={[openingW, openingH]} />
             <meshBasicMaterial visible={false} />
           </mesh>
         </>
@@ -150,8 +170,8 @@ function Assembly({
       <ContactShadows
         position={[0, -0.01, 0]}
         frames={2}
-        scale={5}
-        far={1.7}
+        scale={3.5}
+        far={1.4}
         resolution={512}
         blur={2}
         opacity={0.45}
@@ -164,10 +184,10 @@ function StudioCamera({ rack, reset }: { rack: Cabinet; reset: number }) {
   const { get, size, invalidate } = useThree();
   useLayoutEffect(() => {
     const camera = get().camera;
-    camera.position.set(5, 3.2, 10);
+    camera.position.set(3.8, 2.4, 7.6);
     camera.zoom = Math.min(
-      size.width / 3.15,
-      size.height / (heightOf(rack) + 1.04),
+      size.width / 2.25,
+      size.height / (heightOf(rack) + 0.72),
     );
     camera.updateProjectionMatrix();
     invalidate();
@@ -175,11 +195,11 @@ function StudioCamera({ rack, reset }: { rack: Cabinet; reset: number }) {
   return (
     <OrbitControls
       key={reset}
-      target={[-0.19, 0, 0.28]}
+      target={[-0.12, 0, 0.2]}
       enablePan={false}
       maxPolarAngle={MathUtils.degToRad(92)}
-      minZoom={40}
-      maxZoom={950}
+      minZoom={50}
+      maxZoom={1200}
       enableDamping={false}
     />
   );
@@ -191,7 +211,7 @@ export function RackStage(props: StageProps & { reset: number }) {
       orthographic
       dpr={[1, 2]}
       frameloop="demand"
-      camera={{ near: 0.01, far: 100, position: [5, 3.2, 10] }}
+      camera={{ near: 0.01, far: 100, position: [3.8, 2.4, 7.6] }}
       fallback={
         <p>WebGL is unavailable. Use the rack elevation to select a unit.</p>
       }

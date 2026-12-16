@@ -1,7 +1,8 @@
-import * as T from 'three'
-import type { LabDevice } from './embedded'
-import { hardwareKit } from './buildCabinet'
-import { badge, keyboard, wallpaper } from './computerArtwork'
+import * as T from "three";
+import { mm } from "./dimensions.ts";
+import type { LabDevice } from "./embedded.ts";
+import { hardwareKit } from "./buildCabinet.ts";
+import { badge, keyboard, wallpaper } from "./computerArtwork.ts";
 
 type Kit = ReturnType<typeof hardwareKit>
 const black = '#0b0d12', graphite = '#282e36', steel = '#a0a9b2'
@@ -168,18 +169,18 @@ function laptop(group:T.Group, kit:Kit, d:LabDevice, width:number, depth:number,
   group.add(lid)
 }
 
-export function buildComputer(device:LabDevice, width:number, fine:boolean, lidOpen:boolean) {
-  const group = new T.Group()
-  const scale = device.width/1000
-  const depth = device.depth/scale
-  const kit = hardwareKit(fine,device.accent)
-  group.name = 'Reference · '+device.name
-  group.userData.labDevice = device.id
-  if (device.family==='Laptops') {
-    group.userData.lidOpen = lidOpen
-    laptop(group,kit,device,width,depth,fine,lidOpen)
-  } else mini(group,kit,device,width,depth,fine)
-  group.add(kit.mesh())
-  group.scale.setScalar(scale)
-  return group
+export function buildComputer(device: LabDevice, width: number, fine: boolean, lidOpen: boolean) {
+  const group = new T.Group();
+  const scale = mm(device.widthMm) / 1000;
+  const depth = mm(device.depthMm) / scale;
+  const kit = hardwareKit(fine, device.accent);
+  group.name = "Reference · " + device.name;
+  group.userData.labDevice = device.id;
+  if (device.family === "Laptops") {
+    group.userData.lidOpen = lidOpen;
+    laptop(group, kit, device, width, depth, fine, lidOpen);
+  } else mini(group, kit, device, width, depth, fine);
+  group.add(kit.mesh());
+  group.scale.setScalar(scale);
+  return group;
 }

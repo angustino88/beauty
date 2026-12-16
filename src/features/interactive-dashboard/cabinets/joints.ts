@@ -1,4 +1,5 @@
-import type { Face, Plan } from "./rackPlan.ts";
+export type Face = "front" | "rear";
+export type InterlockState = { locked: boolean; stabiliser: boolean };
 export type Pose = Record<string, number>;
 export type Joint = {
   id: string;
@@ -67,7 +68,7 @@ export function blocked(
   to: number,
   targets: Pose,
   actual: Pose,
-  frame: Pick<Plan, "locked" | "stabiliser">,
+  frame: InterlockState,
 ) {
   const k = j.id;
   const [kind, face] = k.split(".");

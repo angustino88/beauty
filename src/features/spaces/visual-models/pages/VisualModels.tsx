@@ -372,7 +372,7 @@ function UploadModal({
           </Form.Item>
           <Form.Item
             label="Configure a rack"
-            extra="Open a rack and mount devices, or select a single device."
+            extra="Visual template only (not inventory). Live mounting is managed in the 3D dashboard."
           >
             <Select
               aria-label="Configure a rack"
@@ -562,7 +562,14 @@ function AssetDetail({
             onRootExtras={setExtras}
             onError={() => setPreviewFailed(true)}
           />
-          {draft && <Button style={{ marginTop: 10 }} onClick={() => onCopy(draft)}>Configure a copy</Button>}
+          {draft && (
+            <Space style={{ marginTop: 10 }} wrap>
+              <Button onClick={() => onCopy(draft)}>Configure a copy</Button>
+              <Typography.Text type="secondary">
+                Visual template only — live mounting stays in the 3D dashboard.
+              </Typography.Text>
+            </Space>
+          )}
           {previewFailed && (
             <Typography.Text type="danger">
               This model could not render. Upload a corrected GLB and select it instead.

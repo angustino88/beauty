@@ -1,10 +1,11 @@
-import * as T from 'three'
-import { printWidth } from './printSurface'
-import { hardwareKit } from './buildCabinet'
-import { buildComputer } from './buildComputer'
-import { isComputer, type LabDevice } from './embedded'
-import { artwork, display, type Artwork } from './labArtwork'
-import { populateBoard } from './labBoards'
+import * as T from "three";
+import { RACK_U_MM, TRAY_CLEARANCE_MM, mm } from "./dimensions.ts";
+import { printWidth } from "./printSurface.ts";
+import { hardwareKit } from "./buildCabinet.ts";
+import { buildComputer } from "./buildComputer.ts";
+import { isComputer, type LabDevice } from "./embedded.ts";
+import { artwork, display, type Artwork } from "./labArtwork.ts";
+import { populateBoard } from "./labBoards.ts";
 
 const black = '#101a24', trim = '#334253', steel = '#a7b4c1', pearl = '#d9e1e8', red = '#e84137', gold = '#e3b555'
 type Kit = ReturnType<typeof hardwareKit>
@@ -209,27 +210,29 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
 }
 
 export function buildLabDevice(device: LabDevice, high: boolean, mounted = false, lidOpen = true) {
-  const scale = device.width/1000
-  const depth = device.depth/scale
-  const height = (device.units*.06-.014)/scale
-  const board = device.family==='Development boards'
-  const fine = high && !mounted
-  const kit = hardwareKit(fine,device.accent)
-  const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone
-  if (isComputer(device)) return buildComputer(device, width, fine, lidOpen && !mounted)
-  const art = artwork(board ? depth : height-24,width)
-  if (board) populateBoard(kit,art,device,depth,fine)
-  else instrument(kit,art,device,height,depth,fine)
-  const face = new T.Mesh(new T.PlaneGeometry(1000,board ? depth : height-24),
-    new T.MeshStandardMaterial({ map:art.texture, roughness:.68 }))
+  const scale = mm(device.widthMm) / 1000;
+  const depth = mm(device.depthMm) / scale;
+  const height = mm(device.units * RACK_U_MM - TRAY_CLEARANCE_MM) / scale;
+  const board = device.family === "Development boards";
+  const fine = high && !mounted;
+  const kit = hardwareKit(fine, device.accent);
+  const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone;
+  if (isComputer(device)) return buildComputer(device, width, fine, lidOpen && !mounted);
+  const art = artwork(board ? depth : height - 24, width);
+  if (board) populateBoard(kit, art, device, depth, fine);
+  else instrument(kit, art, device, height, depth, fine);
+  const face = new T.Mesh(
+    new T.PlaneGeometry(1000, board ? depth : height - 24),
+    new T.MeshStandardMaterial({ map: art.texture, roughness: 0.68 }),
+  );
   if (board) {
-    face.rotation.x = -Math.PI/2
-    face.position.set(0,31.2,-depth/2)
-  } else face.position.set(0,height/2,1)
-  const group = new T.Group()
-  group.name = 'Reference · '+device.name
-  group.userData.labDevice = device.id
-  group.scale.setScalar(scale)
-  group.add(kit.mesh(),face)
-  return group
+    face.rotation.x = -Math.PI / 2;
+    face.position.set(0, 31.2, -depth / 2);
+  } else face.position.set(0, height / 2, 1);
+  const group = new T.Group();
+  group.name = "Reference · " + device.name;
+  group.userData.labDevice = device.id;
+  group.scale.setScalar(scale);
+  group.add(kit.mesh(), face);
+  return group;
 }

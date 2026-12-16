@@ -19,6 +19,7 @@ import {
   atUnit,
   canMount,
   deviceById,
+  deviceUnits,
   devices,
   endUnit,
   fitsDepth,
@@ -37,7 +38,6 @@ interface Props {
   rack: Cabinet;
   initial?: Mount[];
   close: () => void;
-  save?: (layout: Mount[]) => void;
   onFile?: (file: File, layout: Mount[]) => void;
 }
 
@@ -45,7 +45,6 @@ export default function RackEditor({
   rack,
   initial,
   close,
-  save,
   onFile,
 }: Props) {
   const [layout, setLayout] = useState(() => initial ?? starterLayout(rack));
@@ -90,10 +89,10 @@ export default function RackEditor({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const installed = atUnit(layout, unit);
-  const current = installed ? deviceById(installed.id)! : device;
+  const current = (installed ? deviceById(installed.id) : undefined) ?? device;
   const start = installed?.unit ?? unit;
   const valid = canMount(rack, layout, { unit, id: device.id });
-  const used = layout.reduce((sum, m) => sum + deviceById(m.id)!.units, 0);
+  const used = layout.reduce((sum, m) => sum + deviceUnits(m.id), 0);
   const units = Array.from({ length: capacity }, (_, i) => capacity - i);
   const locked = extended;
   const range =
@@ -150,7 +149,7 @@ export default function RackEditor({
           <ArrowLeft size={16} /> Back
         </button>
         <strong>
-          {rack.name} <span> / {capacity}U</span>
+          {rack.name} <span> / {capacity}U · Visual template (not inventory)</span>
         </strong>
         <button
           onClick={() => output(false)}
@@ -163,10 +162,10 @@ export default function RackEditor({
         <button
           className="rk-main"
           disabled={busy}
-          onClick={() => (save ? save(layout) : output(false, true))}
+          onClick={() => output(false, true)}
         >
           <Check size={16} />
-          {save ? "Save layout" : "Use rack"}
+          Use rack
         </button>
       </div>
       <div className="rk-body">
