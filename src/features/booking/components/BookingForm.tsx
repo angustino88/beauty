@@ -1,4 +1,5 @@
 import {
+  Alert,
   AutoComplete,
   Col,
   DatePicker,
@@ -135,6 +136,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
       : null;
   const selectedSuggestionStart = startsAtDayjs ? startsAtDayjs.valueOf() : null;
   const {
+    conflict, failed,
     recommendedSlots,
     loading: slotsLoading,
     hasBlockingBookings,
@@ -325,13 +327,18 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
             </div>
           )}
 
-          {benchId != null && (
+          {benchId != null && !initialBenchId && !slotsLoading && (conflict || failed) && (
+            <Alert type="warning" showIcon role="alert" title={failed
+              ? 'Could not check availability. The server will verify when you submit.'
+              : `Already booked ${conflict}. Choose another time or request an alert if the slot stays booked.`} />
+          )}
+          {benchId != null && !failed && (
             <div className={styles.suggestions}>
               <span className={styles.suggestionLabel}>Suggested times</span>
               {slotsLoading ? (
                 <Skeleton.Button active size="small" style={{ width: 136 }} />
               ) : hasBlockingBookings && recommendedSlots.length === 0 ? (
-                <Tag color="pink">No suitable time left today</Tag>
+                <Tag color="pink">No suitable time left on this day</Tag>
               ) : (
                 <Space size={[4, 4]} wrap>
                   {recommendedSlots.map((slot) => {

@@ -105,7 +105,7 @@
 .fc .fc-timegrid-now-indicator-line {
   margin-top: -1px !important;
   border-style: solid !important;
-  border-width: 3px 0 0 !important;
+  border-width: 1px 0 0 !important;
   border-color: var(--lm-danger-solid) !important;
   opacity: .7 !important;
   position: relative;

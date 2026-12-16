@@ -18,7 +18,7 @@
     width: 100%;
     height: 100%;
     min-width: 0;
-    padding: 6px 7px;
+    padding: 8px;
     line-height: 1.25;
 }
 
@@ -36,7 +36,7 @@
 .compactEventTime {
     flex: 0 0 auto;
     color: var(--lm-text-secondary);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -58,15 +58,15 @@
 
 .timeGridEventTime {
     color: var(--lm-text-secondary);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
 }
 
 .timeGridEventTitle {
     overflow: hidden;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 600;
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -79,7 +79,7 @@
     overflow: hidden;
     margin-top: auto;
     color: var(--lm-text-secondary);
-    font-size: 10px;
+    font-size: 11px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -167,7 +167,7 @@
 
 .calendarTools,
 .bookingKey,
-.bookingKey span {
+.bookingKey button {
     display: flex;
     align-items: center;
 }
@@ -183,11 +183,11 @@
     font-weight: 500;
 }
 
-.bookingKey span {
+.bookingKey button {
     gap: 5px;
 }
 
-.bookingKey span::before {
+.bookingKey button::before {
     content: "";
     width: 13px;
     height: 12px;
@@ -332,7 +332,7 @@
     padding-block: 10px;
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 1170px) {
     .calendarHeader {
         grid-template-columns: auto 1fr;
     }
@@ -481,3 +481,87 @@
     white-space: nowrap;
 }
 .listBench { color: var(--lm-text-secondary); font-weight: 600; }
+
+.calendarViewbar, .resourceLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.calendarViewbar { flex-wrap: wrap; justify-content: center; }
+.calendarTools, .bookingKey { gap: 6px; }
+.bookingKey button {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 4px 6px;
+    border-radius: 5px;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.bookingKey button:hover, .bookingKey button[aria-pressed=true] {
+    border-color: var(--lm-booking-solid);
+    background: var(--lm-booking-bg);
+    color: var(--lm-text);
+}
+.available {
+    --lm-booking-solid: var(--lm-success-solid);
+    --lm-booking-bg: var(--lm-success-bg);
+}
+.options { display: grid; gap: 10px; }
+.hint { color: var(--lm-success-fg); margin: 4px 0 8px; font-size: 12px; }
+.calendarSurface :global(.lm-opening) {
+    background: var(--lm-success-solid);
+    opacity: .12;
+    border-inline-start: 3px solid var(--lm-success-fg);
+}
+.calendarSurface :global(.fc-timegrid-slot) {
+    height: 28px;
+    border-color: color-mix(in srgb, var(--lm-border) 70%, transparent);
+}
+.calendarSurface :global(.fc-timegrid-slot-minor) {
+    border-top-color: color-mix(in srgb, var(--lm-border) 45%, transparent);
+}
+.calendarSurface :global(.fc-timegrid-now-indicator-container) { z-index: 1; pointer-events: none; }
+.calendarSurface :global(.fc-timegrid-col-events) { z-index: 2; }
+.calendarSurface :global(.fc-day-today .fc-col-header-cell-cushion) {
+    background: var(--lm-primary-bg);
+    padding: 4px 9px;
+    margin: 6px 0;
+    border-radius: 6px;
+}
+.calendarSurface :global(.fc-timegrid-col:is(.fc-day-sat,.fc-day-sun):not(.fc-day-today)),
+.calendarSurface :global(.fc-daygrid-day:is(.fc-day-sat,.fc-day-sun):not(.fc-day-today)) {
+    background: color-mix(in srgb, var(--lm-surface-muted) 50%, transparent);
+}
+.eventlist :global(.ant-avatar:not(.ant-avatar-image)) {
+    color: var(--lm-text-secondary) !important;
+    background: var(--lm-surface-muted) !important;
+    border-color: var(--lm-border) !important;
+}
+.eventlist:focus-within { outline: 2px solid var(--lm-primary); outline-offset: -2px; }
+.resources {
+    display: flex;
+    max-height: 65vh;
+    overflow: auto;
+}
+.resourceColumn { flex: 1 0 260px; border-right: 1px solid var(--lm-border); }
+.resourceLabel {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    justify-content: center;
+    background: var(--lm-surface-subtle);
+    padding: 10px;
+    font-size: 12px;
+    color: var(--lm-text-secondary);
+    height: 40px;
+    overflow: hidden;
+}
+.resourceLabel strong { color: var(--lm-text); }
+@media (max-width: 850px) {
+    .calendarHeader { display:flex; flex-direction:column; }
+    .calendarTools { display:flex; flex-wrap: wrap; justify-content:center; }
+    .calendarTitle { order:-1; width:100%; }
+    .calendarViewbar { gap: 4px; }
+    .calendarViewbar :global(.ant-radio-button-wrapper) { padding-inline: 5px; font-size: 11px; }
+}

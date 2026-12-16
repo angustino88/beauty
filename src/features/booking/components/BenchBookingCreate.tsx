@@ -20,6 +20,7 @@ export type CustomModalProps = {
   modalProps?: ModalProps;
   closeModal?: (selectedBench: number) => void;
   timeInterval?: {
+    benchId?: number;
     starts_at?: Dayjs;
     ends_at?: Dayjs;
   };
@@ -57,11 +58,11 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
   useEffect(() => {
     const rawIds = searchParams.get('bench_ids');
     const res = rawIds?.split(',') || [];
-    const targetId = parseInt(res[0], 10);
+    const targetId = timeInterval?.benchId ?? parseInt(res[0], 10);
     if (!Number.isNaN(targetId) && benchChoices?.some((bench) => bench.id === targetId)) {
       formInstance.setFieldValue('bench_id', targetId);
     }
-  }, [benchChoices, searchParams, formInstance]);
+  }, [benchChoices, searchParams, formInstance, timeInterval?.benchId]);
 
   const handleOnFinish = async (values: IBenchBookingFormValues) => {
     try {
