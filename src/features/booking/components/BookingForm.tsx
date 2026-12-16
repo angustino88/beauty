@@ -1,4 +1,5 @@
 import {
+  Alert,
   AutoComplete,
   Col,
   DatePicker,
@@ -31,6 +32,13 @@ type BookingFormProps = {
 };
 
 const MAX_BOOKING_REASON_SUGGESTIONS = 10;
+
+const QUICK_DURATIONS = [
+  { minutes: 30, label: '+30 min' },
+  { minutes: 60, label: '+1 hour' },
+  { minutes: 120, label: '+2 hours' },
+  { minutes: 240, label: '+4 hours' },
+] as const;
 
 const formatBookingDuration = (minutes: number) => {
   if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
@@ -135,6 +143,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
       : null;
   const selectedSuggestionStart = startsAtDayjs ? startsAtDayjs.valueOf() : null;
   const {
+    conflict, failed,
     recommendedSlots,
     loading: slotsLoading,
     hasBlockingBookings,
@@ -318,20 +327,50 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
             </Col>
           </Row>
 
-          {bookingDuration !== null && (
-            <div className={styles.durationNotice}>
-              <ClockCircleOutlined />
-              <strong>Booking duration: {formatBookingDuration(bookingDuration)}</strong>
+          {startsAtDayjs && (bookingDuration !== null || currentStatus !== 'completed') && (
+            <div className={styles.durationRow}>
+              {bookingDuration !== null && (
+                <div className={styles.durationNotice}>
+                  <ClockCircleOutlined />
+                  <strong>Booking duration: {formatBookingDuration(bookingDuration)}</strong>
+                </div>
+              )}
+              {currentStatus !== 'completed' && (
+                <div className={styles.quickDurations} role="group" aria-label="Set end time">
+                  {QUICK_DURATIONS.map(({ minutes, label }) => {
+                    const isSelected = bookingDuration === minutes;
+                    return (
+                      <button
+                        key={minutes}
+                        type="button"
+                        className={`${styles.quickDurationButton} ${isSelected ? styles.quickDurationButtonSelected : ''}`}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          form.setFieldValue('ends_at', startsAtDayjs.startOf('minute').add(minutes, 'minute'));
+                          checkDatetime();
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
-          {benchId != null && (
+          {benchId != null && !initialBenchId && !slotsLoading && (conflict || failed) && (
+            <Alert className={styles.conflictAlert} type="warning" showIcon role="alert" title={failed
+              ? 'Could not check availability. The server will verify when you submit.'
+              : `Already booked ${conflict}. Choose another time or request an alert if the slot stays booked.`} />
+          )}
+          {benchId != null && !failed && (
             <div className={styles.suggestions}>
               <span className={styles.suggestionLabel}>Suggested times</span>
               {slotsLoading ? (
                 <Skeleton.Button active size="small" style={{ width: 136 }} />
               ) : hasBlockingBookings && recommendedSlots.length === 0 ? (
-                <Tag color="pink">No suitable time left today</Tag>
+                <Tag color="pink">No suitable time left on this day</Tag>
               ) : (
                 <Space size={[4, 4]} wrap>
                   {recommendedSlots.map((slot) => {

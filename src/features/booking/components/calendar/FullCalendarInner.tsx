@@ -4,7 +4,7 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
-import { type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
+import { cloneElement, type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
 import styles from './Calendar.module.css';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Popover } from 'antd';
@@ -112,11 +112,12 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
 
     return (
       <Popover
+        trigger={['hover', 'focus']}
         placement="right"
         styles={{ container: { padding: 0 } }}
         content={<DowntimeEventDetail info={{ ...props, start: event.start, end: event.end }} />}
       >
-        {downtimeContent}
+        {cloneElement(downtimeContent, { tabIndex: 0 })}
       </Popover>
     );
   }
@@ -124,6 +125,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
   return (
     <Popover
       // Opened from a link to this booking: show its details straight away.
+      trigger={['hover', 'focus']}
       defaultOpen={focused}
       onOpenChange={(open) => {
         if (!open && focused) onFocusClosed?.();
@@ -138,13 +140,14 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
       )}
       placement="right"
     >
-      {content}
+      {cloneElement(content, { tabIndex: 0, 'aria-label': [timeText, event.title, creatorLabel].filter(Boolean).join(', ') })}
     </Popover>
   );
 };
 
 type CustomizedFullCalendarProps = {
-  calendarRef: RefObject<FullCalendar | null>;
+  resource?: boolean;
+  calendarRef?: RefObject<FullCalendar | null>;
   view: string;
   events: EventInput[];
   onClickEvent?: (event: EventInput) => void;
@@ -157,6 +160,8 @@ type CustomizedFullCalendarProps = {
   onDatesSet?: (range: { start: string; end: string }) => void;
   initialDate?: Date;
   focusEventId?: string;
+  /** Day headers (week) and day numbers (month) open that date in Day. */
+  onDayClick?: (date: Date) => void;
   [key: string]: unknown;
 };
 
@@ -171,6 +176,8 @@ const CustomizedFullCalendar = ({
   onDatesSet,
   initialDate,
   focusEventId,
+  resource,
+  onDayClick,
   ...props
 }: CustomizedFullCalendarProps) => {
   // The linked booking's details open once; after they close, refetches do not reopen them.
@@ -178,10 +185,12 @@ const CustomizedFullCalendar = ({
   return (
     <FullCalendar
       {...props}
-      eventClassNames={styles.eventlist}
+      eventClassNames={arg => arg.event.display === 'background' ? [] : [styles.eventlist]}
+      allDaySlot={!resource}
+      dayHeaders={!resource}
       ref={calendarRef}
       plugins={[interactionPlugin, timeGridPlugin, dayGridPlugin, listPlugin]}
-      height={view.startsWith('list') ? 'auto' : '65vh'}
+      height={resource || view.startsWith('list') ? 'auto' : '65vh'}
       initialView={view}
       initialDate={initialDate}
       slotEventOverlap={false}
@@ -198,12 +207,14 @@ const CustomizedFullCalendar = ({
           end: dayjs(info.end).format(DATE_FORMAT),
         });
       }}
+      navLinks={!!onDayClick}
+      navLinkDayClick={(date) => onDayClick?.(date)}
       nowIndicator={true}
       firstDay={1}
       scrollTime={dayjs(initialDate).subtract(initialDate ? 1 : 2, 'hour').format('HH') + ':00:00'}
       events={events}
       eventMinHeight={20}
-      eventContent={(arg) => (
+      eventContent={(arg) => arg.event.display === 'background' ? null : (
         <CalendarEventContent
           arg={arg}
           refetchBooking={refetchBooking}

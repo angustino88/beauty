@@ -47,7 +47,7 @@ const BookingCalendar = () => {
     () => searchParams.get('action') === 'create',
   );
   const [createTimeInterval, setCreateTimeInterval] = useState<
-    { starts_at?: Dayjs; ends_at?: Dayjs } | undefined
+    { benchId?: number; starts_at?: Dayjs; ends_at?: Dayjs } | undefined
   >(() => parseCreateInterval(searchParams));
 
   // Alert links ("Book now") open the form with bench and free time prefilled, also when the
@@ -73,7 +73,7 @@ const BookingCalendar = () => {
   // Read once: the calendar opens on this booking's day with its details showing.
   const [focus] = useState(() => parseFocus(searchParams));
 
-  const { bookingEvents, isFetching, fetchEvents } = useBookingCalendarEvents();
+  const { bookingEvents, scheduleReady, isFetching, fetchEvents } = useBookingCalendarEvents();
   const { id: myUserId, username } = useAuthState();
   const storageKey = benchSelectionStorageKey(myUserId ?? username);
 
@@ -124,6 +124,7 @@ const BookingCalendar = () => {
   };
 
   const handleSelectTimeInterval = (interval?: {
+    benchId?: number;
     starts_at?: Dayjs;
     ends_at?: Dayjs;
   }) => {
@@ -186,6 +187,10 @@ const BookingCalendar = () => {
       />
 
       <Calendar
+        key={storageKey}
+        preferenceKey={storageKey + '.display'}
+        benchIds={parseBenchIds(searchParams)}
+        scheduleReady={scheduleReady}
         events={bookingEvents}
         onSelect={handleSelectTimeInterval}
         refetchBooking={refetchData}

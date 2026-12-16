@@ -24,11 +24,19 @@
   padding: 10px 14px 0;
 }
 
+.durationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
 .durationNotice {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 10px;
+  margin: 0;
   padding: 7px 10px;
   font-size: 12px;
   border: 1px solid var(--lm-border);
@@ -42,6 +50,45 @@
 
 .durationNotice :global(.anticon) {
   color: var(--lm-primary-fg);
+}
+
+.quickDurations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.quickDurationButton {
+  height: 26px;
+  padding: 0 10px;
+  color: var(--lm-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--lm-border);
+  border-radius: 4px;
+  background: var(--lm-surface);
+}
+
+.quickDurationButton:hover {
+  color: var(--lm-primary-fg);
+  border-color: var(--lm-primary-border);
+}
+
+.quickDurationButton:focus-visible {
+  outline: 2px solid var(--lm-primary);
+  outline-offset: 2px;
+}
+
+.quickDurationButtonSelected {
+  color: var(--lm-primary-fg);
+  border-color: var(--lm-primary);
+  background: var(--lm-primary-bg);
+}
+
+.conflictAlert {
+  margin: 0 0 12px;
 }
 
 .suggestions {

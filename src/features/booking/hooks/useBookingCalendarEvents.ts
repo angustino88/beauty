@@ -16,6 +16,7 @@ export function useBookingCalendarEvents() {
   const [fetchBookings, { isFetching: isFetchingBookings }] = useLazyGetBenchBookingsQuery();
   const [fetchDowntimes, { isFetching: isFetchingDowntimes }] = useLazyGetDowntimesQuery();
   const [fetchBench, { isFetching: isFetchingBenches }] = useLazyGetBenchByIdQuery();
+  const [scheduleReady, setScheduleReady] = useState(false);
   const lastFetchSeqRef = useRef(0);
 
   const fetchEvents = useCallback(
@@ -28,6 +29,7 @@ export function useBookingCalendarEvents() {
         starts_at_before?: string;
       },
     ) => {
+      setScheduleReady(false);
       const fetchSeq = ++lastFetchSeqRef.current;
       if (!benchIds || benchIds.length === 0) {
         setBookingEvents([]);
@@ -44,13 +46,17 @@ export function useBookingCalendarEvents() {
             {
               view_side: 'booking_calendar',
               bench_id: [benchId],
+              page_size: 100,
               starts_at_after: startsAtAfter,
               starts_at_before: startsAtBefore,
             },
             true,
           ).unwrap(),
         ),
-      ).then((pages) => ({ data: pages.flatMap((page) => page.data) }));
+      ).then((pages) => ({
+        data: pages.flatMap((page) => page.data),
+        complete: pages.every(page => page.total_count <= page.data.length),
+      }));
 
       const downtimesPromise = fetchDowntimes({ page_size: 100 }, true).unwrap();
 
@@ -102,6 +108,7 @@ export function useBookingCalendarEvents() {
                 creatorUsername: booking.creator?.username || undefined,
                 title: `${projectName}${reason ? ` - ${reason}` : ''}`,
                 start: startStr,
+                releasedAt: endStr,
                 end:
                   diffHours >= 23
                     ? dayjs(endStr).add(1, 'day').format(CALENDAR_DATETIME_FORMAT)
@@ -132,7 +139,7 @@ export function useBookingCalendarEvents() {
               const startStr = d.starts_at;
               const endStr =
                 d.ends_at ??
-                dayjs(startStr).add(14, 'day').format(CALENDAR_DATETIME_FORMAT);
+                dayjs(startsAtBefore ?? startStr).add(14, 'day').format(CALENDAR_DATETIME_FORMAT);
               const condLabel =
                 d.condition.label ||
                 (d.condition.value === 'out_of_service'
@@ -155,6 +162,9 @@ export function useBookingCalendarEvents() {
                   editable: false,
                   extendedProps: {
                     isDowntime: true,
+                    benchIds: d.resource.type === 'bench' ? [d.resource.id] : benches
+                      .filter(b => (d.resource.type === 'station' ? b.station?.id ?? b.setup_location_id : b.room?.id) === d.resource.id)
+                      .map(b => b.id),
                     downtimeId: d.id,
                     condition: condLabel,
                     conditionValue: d.condition.value,
@@ -171,6 +181,12 @@ export function useBookingCalendarEvents() {
             });
 
           setBookingEvents([...mappedBookings, ...mappedDowntimes]);
+          // A truncated or failed request must never turn missing events into open time.
+          setScheduleReady(
+            bookingsRes.status === 'fulfilled' && bookingsRes.value.complete &&
+            downtimesRes.status === 'fulfilled' && downtimesRes.value.total <= downtimes.length &&
+            benches.length === benchIds.length,
+          );
         },
       );
     },
@@ -178,6 +194,7 @@ export function useBookingCalendarEvents() {
   );
 
   return {
+    scheduleReady,
     bookingEvents,
     isFetching: isFetchingBookings || isFetchingDowntimes || isFetchingBenches,
     fetchEvents,
