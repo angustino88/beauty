@@ -261,7 +261,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [requestApproval, { isLoading: requestingApproval }] = useRequestRequisitionApprovalMutation();
   const [duplicate] = useDuplicateRequisitionMutation();
   const canRequest = usePermission('procurement.request');
-  // Storekeepers raise (and so may repeat) internal transfers only.
+  // Someone who only receives raises (and so may repeat) internal transfers only.
   const canReceiveGoods = usePermission('procurement.receive');
   const navigate = useNavigate();
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();

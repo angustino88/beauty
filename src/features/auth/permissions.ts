@@ -19,7 +19,6 @@ export const LABS_PERMISSIONS = [
   'key_booking.manage_own',
   // Lab Coordinator (lab operator)
   'lab_operations.manage',
-  'finance.manage',
   'procurement.request',
   'bench_booking.manage_any',
   'bench_booking.approve',
@@ -36,8 +35,11 @@ export const LABS_PERMISSIONS = [
   'service_desk.administer',
   'directory.read',
   'procurement.view_all',
-  // Storekeeper
+  // Extra roles (held by Lab Coordinators and Lab Administrators only)
+  // Lab Storekeeper
   'procurement.receive',
+  // Lab Finance
+  'finance.manage',
 ] as const;
 
 /** Any of these opens the procurement pages; each requisition then decides what the user may see and do. */

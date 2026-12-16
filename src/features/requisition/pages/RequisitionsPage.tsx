@@ -73,8 +73,8 @@ export const RequisitionsPage: React.FC = () => {
   // Internal transfers from one department (and group): [departmentId, groupId?].
   const [sourceUnit, setSourceUnit] = useState<number[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  // Storekeepers and auditors open the register too; requesters raise requisitions and storekeepers raise
-  // internal transfers only.
+  // Storekeepers and auditors open the register too; requesters raise requisitions. Someone who only receives
+  // (no role does today: storekeepers are also coordinators or admins) would raise internal transfers only.
   const canRequest = usePermission('procurement.request');
   const canReceive = usePermission('procurement.receive');
   const transferOnly = !canRequest && canReceive;

@@ -355,7 +355,7 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Procurement (requesters, storekeepers, auditors) and Finance (coordinators + admins) */}
+        {/* Procurement (requesters, storekeepers, auditors) and Finance (the Lab Finance extra role) */}
         <Route
           path="/requisitions"
           element={

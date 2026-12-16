@@ -13,7 +13,10 @@ export interface StubPersona {
   key: string;
   name: string;
   username: string;
+  /** Main role: "", "member", "coord" or "admin". */
   labs_role: string;
+  /** Extra roles ("storekeeper", "finance"); the backend counts them only for "coord" and "admin". */
+  extra_labs_roles?: string[];
   backend: string;
   bound: boolean;
   active: boolean;
@@ -54,7 +57,7 @@ export function personaKeyFromHostname(hostname: string): string | null {
 
 /** Usable personas first, then by role (approvers and owners up top), then name. */
 export function sortPersonas(personas: StubPersona[]): StubPersona[] {
-  const rank: Record<string, number> = { admin: 0, coord: 1, storekeeper: 2, member: 3, '': 4 };
+  const rank: Record<string, number> = { admin: 0, coord: 1, member: 2, '': 3 };
   return [...personas].sort((a, b) => {
     const usable = Number(b.active && b.bound) - Number(a.active && a.bound);
     if (usable) return usable;

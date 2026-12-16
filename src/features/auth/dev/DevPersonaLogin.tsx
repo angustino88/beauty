@@ -12,7 +12,8 @@ import {
 const ROLE_LABEL: Record<string, { label: string; color: string }> = {
   admin: { label: "Admin · approver", color: "purple" },
   coord: { label: "Coordinator", color: "blue" },
-  storekeeper: { label: "Storekeeper", color: "gold" },
+  storekeeper: { label: "+ Storekeeper", color: "gold" },
+  finance: { label: "+ Finance", color: "cyan" },
   member: { label: "Member", color: "default" },
   "": { label: "No role", color: "default" },
 };
@@ -89,6 +90,14 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
                 {note && <Tag>{note}</Tag>}
                 {p.backend !== "dept_a" && <Tag>{p.backend}</Tag>}
                 <Tag color={role.color}>{role.label}</Tag>
+                {(p.extra_labs_roles ?? []).map((extra) => {
+                  const tag = ROLE_LABEL[extra] ?? { label: `+ ${extra}`, color: "default" };
+                  return (
+                    <Tag key={extra} color={tag.color}>
+                      {tag.label}
+                    </Tag>
+                  );
+                })}
               </span>
             </Button>
           );

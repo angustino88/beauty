@@ -29,7 +29,7 @@ interface CreateRequisitionModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  /** A storekeeper raises internal transfers only (the server enforces it). */
+  /** Someone who receives but may not request raises internal transfers only (the server enforces it). */
   transferOnly?: boolean;
 }
 
@@ -168,7 +168,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
       >
         <FormSection
           title="Sourcing"
-          hint={transferOnly ? 'As a storekeeper you raise internal transfers; an approver confirms each one.' : 'How the goods reach the lab.'}
+          hint={transferOnly ? 'You receive goods but do not request them, so you raise internal transfers; an approver confirms each one.' : 'How the goods reach the lab.'}
         >
           <Form.Item name="sourcing_channel" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
             <ChannelPicker only={transferOnly ? 'internal_transfer' : undefined} />
