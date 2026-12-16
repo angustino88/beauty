@@ -13,6 +13,7 @@ import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IAllocateResourcePayload, ResourceKind } from '../types';
 import { useCreateRequisitionItemResourceMutation } from '../api';
+import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
 import {
   useLabsBenchesOptionsRetrieveQuery,
   useLabsStationsOptionsRetrieveQuery,
@@ -46,7 +47,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
   requisitionItemId,
   itemDescription,
   defaultAcquisitionPrice = '0.00',
-  currency = 'EUR',
+  currency = FALLBACK_CURRENCY,
   onClose,
   onSuccess,
 }) => {
@@ -257,7 +258,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
           <InputNumber
             min={0}
             step={0.01}
-            precision={2}
+            precision={inputPrecision(currency)}
             style={{ width: '100%' }}
           />
         </Form.Item>

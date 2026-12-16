@@ -1,3 +1,4 @@
+import { formatAmount } from '../../shared/currency/format.ts';
 import type { ILineCellChange, IRequisitionItem, IRequisitionPriority, IUpdateRequisitionItemPayload, SheetField } from './types';
 
 /** Cell logic of the requisition sheet: what each column shows, how typed or pasted text is read, and paste plans. */
@@ -62,12 +63,15 @@ const priorityName = (id: CellValue, priorities: readonly IRequisitionPriority[]
   id === null ? '' : (priorities.find((priority) => priority.id === id)?.name ?? `#${id}`);
 
 /** Text shown in (and copied from) a cell. */
-export function displayValue(field: SheetField, value: CellValue, priorities: readonly IRequisitionPriority[]): string {
+export function displayValue(
+  field: SheetField,
+  value: CellValue,
+  priorities: readonly IRequisitionPriority[],
+  currency = 'EUR',
+): string {
   if (value === null || value === undefined) return '';
   if (field === 'priority_id') return priorityName(value, priorities);
-  if (field === 'unit_price') {
-    return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
-  }
+  if (field === 'unit_price') return formatAmount(Number(value), currency, 'en-US');
   return String(value);
 }
 

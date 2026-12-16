@@ -12,6 +12,7 @@ import {
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';
 import { getItemEtag } from '../mapper';
+import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
 import {
   useGetRequisitionPrioritiesQuery,
   useLazyGetRequisitionLineQuery,
@@ -69,7 +70,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
   open,
   requisitionId,
   item,
-  currency = 'EUR',
+  currency = FALLBACK_CURRENCY,
   onClose,
   onSuccess,
 }) => {
@@ -249,7 +250,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
             label={`Unit Price (${currency})`}
             rules={[{ required: true, message: 'Price required' }]}
           >
-            <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
+            <InputNumber min={0} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
           </Form.Item>
         </div>
 

@@ -12,6 +12,7 @@ import { FIELD, referenceLabel } from '../labels';
 import { TransferSourceField } from './TransferSourceField';
 import { FormSection } from './FormSection';
 import { transferSourcePayload, transferSourceValue } from '../transferSource';
+import { inputPrecision, useCurrencies } from '@/shared/currency';
 
 interface EditRequisitionDraftModalProps {
   open: boolean;
@@ -32,14 +33,6 @@ interface FormValues {
   notes?: string;
 }
 
-const CURRENCY_OPTIONS = [
-  { label: 'EUR (€)', value: 'EUR' },
-  { label: 'USD ($)', value: 'USD' },
-  { label: 'GBP (£)', value: 'GBP' },
-  { label: 'JPY (¥)', value: 'JPY' },
-  { label: 'CHF (Fr)', value: 'CHF' },
-];
-
 
 export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps> = ({
   open,
@@ -57,6 +50,9 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
   const currentRequisition = freshRequisition || requisition;
   const isTransfer = currentRequisition?.channel?.value === 'internal_transfer';
   const { data: units = [] } = useGetRequisitionSourceUnitsQuery(undefined, { skip: !open || !isTransfer });
+  // A draft already in a currency an administrator later switched off keeps it as an option.
+  const { options: currencyOptions, defaultCurrency } = useCurrencies({ keep: currentRequisition?.currency });
+  const precision = inputPrecision(Form.useWatch('currency', form) ?? currentRequisition?.currency);
 
   React.useEffect(() => {
     if (currentRequisition && open) {
@@ -67,12 +63,12 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
         request_date: currentRequisition.request_date ? dayjs(currentRequisition.request_date) : dayjs(),
         needed_by_date: currentRequisition.needed_by_date ? dayjs(currentRequisition.needed_by_date) : null,
         loan_return_date: currentRequisition.loan_return_date ? dayjs(currentRequisition.loan_return_date) : null,
-        currency: currentRequisition.currency || 'EUR',
+        currency: currentRequisition.currency || defaultCurrency,
         total_amount: parseFloat(currentRequisition.total_amount || '0') || null,
         notes: currentRequisition.notes,
       });
     }
-  }, [currentRequisition, open, form]);
+  }, [currentRequisition, open, form, defaultCurrency]);
 
   if (!requisition) return null;
 
@@ -186,10 +182,10 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
         <FormSection title="Budget" hint="An estimate is enough; leave the total empty if it is not known yet.">
           <div className={styles.formGrid}>
             <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Select a currency' }]}>
-              <Select options={CURRENCY_OPTIONS} placeholder="Select currency" />
+              <Select options={currencyOptions} placeholder="Select currency" showSearch />
             </Form.Item>
             <Form.Item name="total_amount" label="Estimated total">
-              <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
+              <InputNumber style={{ width: '100%' }} min={0} step={precision ? 0.01 : 1} precision={precision} placeholder={(0).toFixed(precision)} />
             </Form.Item>
           </div>
         </FormSection>

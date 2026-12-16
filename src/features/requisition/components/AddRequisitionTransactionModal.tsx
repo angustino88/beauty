@@ -12,6 +12,7 @@ import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionTransactionPayload, TransactionType } from '../types';
 import { useCreateRequisitionTransactionMutation } from '../api';
+import { inputPrecision } from '@/shared/currency';
 
 interface AddRequisitionTransactionModalProps {
   open: boolean;
@@ -99,7 +100,7 @@ export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionM
             label={`Amount (${currency})`}
             rules={[{ required: true, message: 'Please enter transaction amount' }]}
           >
-            <InputNumber min={0.01} step={0.01} precision={2} style={{ width: '100%' }} />
+            <InputNumber min={0.01} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
           </Form.Item>
 
           <Form.Item

@@ -12,6 +12,7 @@ import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateExpensePaymentPayload } from '../types';
 import { useCreateExpensePaymentMutation } from '../api';
+import { inputPrecision } from '@/shared/currency';
 
 interface RecordExpensePaymentModalProps {
   open: boolean;
@@ -102,7 +103,7 @@ export const RecordExpensePaymentModal: React.FC<RecordExpensePaymentModalProps>
             label={`Amount (${currency})`}
             rules={[{ required: true, message: 'Please enter payment amount' }]}
           >
-            <InputNumber min={0.01} step={0.01} precision={2} style={{ width: '100%' }} />
+            <InputNumber min={0.01} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
           </Form.Item>
 
           <Form.Item

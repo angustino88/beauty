@@ -89,6 +89,7 @@ import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { transferSourceTag } from '../transferSource';
 import type { StatusTone } from '@/shared/status/statusTone';
+import { formatAmount } from '@/shared/currency';
 
 interface ReleaseTarget {
   requisitionItemId: number;
@@ -472,8 +473,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const estimatedValue = agreedTotal > 0 ? agreedTotal : parseFloat(order.lines_total || '0');
 
   // Amounts in the line table are shown without the currency code (stated once in the toolbar).
-  const fmtAmount = (value: number) =>
-    new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  const fmtAmount = (value: number) => formatAmount(value, order.currency, 'en-US');
   const PRIORITY_TONES: Record<string, StatusTone> = { urgent: 'danger', critical: 'danger', high: 'warning', normal: 'neutral', low: 'neutral' };
 
   const itemColumns = [
@@ -630,7 +630,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       render: (amount: string, record: IRequisitionTransaction) => (
         <strong style={{ color: record.transaction_type === 'refund' ? 'var(--lm-warning-fg)' : 'var(--lm-success-fg)' }}>
           {record.transaction_type === 'refund' ? '-' : '+'} {order.currency}{' '}
-          {parseFloat(amount || '0').toFixed(2)}
+          {formatAmount(parseFloat(amount || '0'), order.currency)}
         </strong>
       ),
     },

@@ -45,6 +45,7 @@ test('cells keep required text, clear optional text and match priorities by name
   assert.equal(parseCell('priority_id', 'whenever', priorities).ok, false);
   assert.equal(displayValue('priority_id', 2, priorities), 'Urgent');
   assert.equal(displayValue('unit_price', '1234.5', priorities), '1,234.50');
+  assert.equal(displayValue('unit_price', '1234500', priorities, 'VND'), '1,234,500');
 });
 
 test('clipboard text round-trips, including quoted tabs, newlines and quotes', () => {

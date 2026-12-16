@@ -6,6 +6,7 @@ import { getRequisitionEtag } from '../mapper';
 import { useReplaceRequisitionLineMutation } from '../receivingApi';
 import { CLOSE_REASON_OPTIONS } from '../receivingMapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
+import { inputPrecision } from '@/shared/currency';
 
 interface FormValues {
   reason_code: LineCloseReason;
@@ -112,7 +113,7 @@ export const ReplaceLineModal: React.FC<{
             <Input style={{ width: 100 }} maxLength={32} />
           </Form.Item>
           <Form.Item name="unit_price" label={`Unit price (${requisition.currency})`} tooltip="0 when not yet known; revise it later with the quotation or invoice.">
-            <InputNumber min={0} step={0.01} precision={2} style={{ width: 160 }} />
+            <InputNumber min={0} step={inputPrecision(requisition.currency) ? 0.01 : 1} precision={inputPrecision(requisition.currency)} style={{ width: 160 }} />
           </Form.Item>
         </Space>
         <Form.Item name="purpose" label="Purpose" rules={[{ required: true, whitespace: true, message: 'A purpose is required' }, { max: 2000 }]}>
