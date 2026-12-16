@@ -94,8 +94,8 @@
   /* Calendar ownership, shared by events, the key and the detail header. */
   --lm-booking-mine-bg: #eaf3ff;
   --lm-booking-mine-solid: #3976be;
-  --lm-booking-other-bg: #f3f0ed;
-  --lm-booking-other-solid: #936a4b;
+  --lm-booking-other-bg: #fcf0f6;
+  --lm-booking-other-solid: #a35577;
 
   --lm-shadow-sm: 0 1px 2px rgba(26, 23, 35, 0.05);
   --lm-shadow-md: 0 4px 14px rgba(26, 23, 35, 0.08);
@@ -224,8 +224,8 @@ html[data-theme='dark'] {
   /* Calendar ownership, shared by events, the key and the detail header. */
   --lm-booking-mine-bg: #263950;
   --lm-booking-mine-solid: #80b8f0;
-  --lm-booking-other-bg: #39332f;
-  --lm-booking-other-solid: #d6ac87;
+  --lm-booking-other-bg: #40303c;
+  --lm-booking-other-solid: #d69dbd;
 
   --lm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --lm-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
