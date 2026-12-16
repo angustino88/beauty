@@ -63,7 +63,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.lm-event-mine')).toHaveCount(0);
   });
 
-  test(`resource day (${theme})`, async ({ page }) => {
+  test(`day split by bench (${theme})`, async ({ page }) => {
     await setupAuthenticatedSession(page, { theme, permissions: ['bench_booking.manage_own'] });
     await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
     await page.route(/dicebear\.com/, (route) => route.abort());
@@ -97,7 +97,7 @@ for (const theme of ['light', 'dark'] as const) {
       return route.fulfill({ json: { data } });
     });
     await page.goto('/booking-calendar?bench_ids=101,102,103');
-    await page.getByText('Resource Day', { exact: true }).click();
+    await page.getByText('Day', { exact: true }).click();
     await page.getByRole('button', { name: 'Calendar settings' }).click();
     await page.getByText(/Working hours/).click();
     await page.getByRole('button', { name: 'Calendar settings' }).click();

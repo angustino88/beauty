@@ -1,7 +1,7 @@
 import { LeftOutlined, RightOutlined, SettingOutlined } from '@ant-design/icons';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventInput } from '@fullcalendar/core';
-import { Button, Checkbox, Empty, Grid, Popover, Radio } from 'antd';
+import { Button, Checkbox, Grid, Popover, Radio } from 'antd';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';
@@ -26,7 +26,6 @@ const views = {
   Month: ['dayGridMonth', 'listMonth'],
   Week: ['timeGridWeek', 'listWeek'],
   Day: ['timeGridDay', 'listDay'],
-  'Resource Day': ['timeGridDay', 'timeGridDay'],
   List: ['listMonth', 'listMonth'],
 } as const;
 type View = keyof typeof views;
@@ -34,8 +33,10 @@ type View = keyof typeof views;
 function readDisplay(key: string) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (Object.hasOwn(views, saved?.view)) {
-      return { view: saved.view as View, work: saved.work === true, weekends: saved.weekends !== false };
+    // "Resource Day" was folded into Day, which splits by bench on its own.
+    const view = saved?.view === 'Resource Day' ? 'Day' : saved?.view;
+    if (Object.hasOwn(views, view)) {
+      return { view: view as View, work: saved.work === true, weekends: saved.weekends !== false };
     }
   } catch {
     /* Storage may be disabled. */
@@ -66,9 +67,10 @@ export function Calendar({
   const { md } = Grid.useBreakpoint();
   const { data: choices } = useGetBookingBenchChoicesQuery({ hasComputing: true });
   const { view, work, weekends } = linked ? { view: 'Week' as const, work: false, weekends: true } : display;
-  const resource = view === 'Resource Day';
   const calendarView = views[view][md ? 0 : 1];
   const timed = calendarView.startsWith('timeGrid');
+  // Day shows one column per bench as soon as more than one bench is selected.
+  const resource = calendarView === 'timeGridDay' && benchIds.length > 1;
   const showOpenings = highlight && timed && (resource || benchIds.length === 1);
   function change(patch: Partial<typeof display>) {
     const next = { view, work, weekends, ...patch };
@@ -106,11 +108,16 @@ export function Calendar({
       showOpenings && single && range && scheduleReady ? openings(busy, range.start, range.end) : [];
     const bench = choices?.find((b) => b.id === id);
     return (
-      <div key={id ?? 'standard'} className={resource ? styles.resourceColumn : undefined}>
+      <div
+        key={id ?? 'standard'}
+        className={resource ? styles.resourceColumn : undefined}
+        style={id ? ({ '--lm-bench': benchColor(benchIds, id) } as React.CSSProperties) : undefined}
+      >
         {id && (
-          <div className={styles.resourceLabel}>
-            <i className={styles.benchDot} style={{ background: benchColor(benchIds, id) }} />
-            <strong>{bench?.sku ?? 'Bench #' + id}</strong> {bench?.name}
+          <div className={styles.resourceLabel} title={[bench?.sku, bench?.name].filter(Boolean).join(' · ')}>
+            <i className={styles.benchDot} />
+            <strong>{bench?.sku ?? 'Bench #' + id}</strong>
+            {bench?.name && <span>{bench.name}</span>}
           </div>
         )}
         <LazyCalendar
@@ -176,7 +183,7 @@ export function Calendar({
                 className={styles.available}
                 aria-pressed={showOpenings}
                 onClick={() => {
-                  if (!showOpenings && benchIds.length > 1 && !resource) change({ view: 'Resource Day' });
+                  if (!showOpenings && benchIds.length > 1 && !resource) change({ view: 'Day' });
                   setHighlight(!showOpenings);
                 }}
               >
@@ -192,7 +199,7 @@ export function Calendar({
             shape="circle"
             onClick={() => navigate(-1)}
           />
-          <h2>{resource && !benchIds.length ? 'Select benches' : title}</h2>
+          <h2>{title}</h2>
           <Button
             aria-label="Next date range"
             icon={<RightOutlined />}
@@ -228,15 +235,7 @@ export function Calendar({
       )}
       <div ref={scroll} className={styles.calendarSurface + (resource ? ' ' + styles.resources : '')}>
         <Suspense fallback={null}>
-          {resource ? (
-            benchIds.length ? (
-              benchIds.map(renderGrid)
-            ) : (
-              <Empty description="Select benches to compare their schedules" />
-            )
-          ) : (
-            renderGrid()
-          )}
+          {resource ? benchIds.map(renderGrid) : renderGrid()}
         </Suspense>
       </div>
     </>

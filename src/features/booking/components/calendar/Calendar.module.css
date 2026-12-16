@@ -544,20 +544,35 @@
     max-height: 65vh;
     overflow: auto;
 }
-.resourceColumn { flex: 1 0 260px; border-right: 1px solid var(--lm-border); }
+.resourceColumn { flex: 1 0 220px; min-width: 0; border-right: 1px solid var(--lm-border); }
+.resourceColumn:last-child { border-right: 0; }
+/* One time axis for the whole day: later bench columns drop their labels and arrows. */
+.resourceColumn:first-child { flex-basis: 280px; }
+.resourceColumn:not(:first-child) :global(.fc-timegrid-slot-label-cushion),
+.resourceColumn:not(:first-child) :global(.fc-timegrid-axis-cushion),
+.resourceColumn:not(:first-child) :global(.fc-timegrid-now-indicator-arrow) { display: none; }
+.resourceColumn:not(:first-child) :global(.fc-timegrid-slot-label),
+.resourceColumn:not(:first-child) :global(.fc-timegrid-axis) { padding: 0; border: 0; }
 .resourceLabel {
     position: sticky;
     top: 0;
     z-index: 10;
     justify-content: center;
-    background: var(--lm-surface-subtle);
-    padding: 10px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 10px;
     font-size: 12px;
     color: var(--lm-text-secondary);
-    height: 40px;
+    white-space: nowrap;
     overflow: hidden;
+    /* Bench identity: the same colour as its dot in week, month and list. */
+    background: color-mix(in srgb, var(--lm-bench, var(--lm-border)) 10%, var(--lm-surface-subtle));
+    border-top: 3px solid var(--lm-bench, var(--lm-border));
+    border-bottom: 1px solid var(--lm-border);
 }
+.resourceLabel .benchDot { background: var(--lm-bench); }
 .resourceLabel strong { color: var(--lm-text); }
+.resourceLabel span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 850px) {
     .calendarHeader { display:flex; flex-direction:column; }
     .calendarTools { display:flex; flex-wrap: wrap; justify-content:center; }
