@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Box3, Vector3 } from "three";
@@ -39,9 +39,13 @@ function LoadedModel({
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
   const { scene } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  const onRootExtrasRef = useRef(onRootExtras);
   useEffect(() => {
-    onRootExtras?.(scene.children[0]?.userData);
-  }, [scene, onRootExtras]);
+    onRootExtrasRef.current = onRootExtras;
+  }, [onRootExtras]);
+  useEffect(() => {
+    onRootExtrasRef.current?.(scene.children[0]?.userData);
+  }, [scene]);
   useEffect(() => { markModelLoaded(model.cacheKey, url); }, [model.cacheKey, url]);
   const [w, h, d] = dimensions;
   const { object, scale, center, bottom, height, footprint } = useMemo(() => {

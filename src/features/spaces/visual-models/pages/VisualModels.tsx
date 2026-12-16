@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Button,
   Card,
@@ -24,6 +32,14 @@ import {
   MODEL_GROUPS,
   type ModelGroup,
 } from "../modelGroup";
+import {
+  PREVIEW_TIMEOUT_MS,
+  isPreviewRendering,
+  previewErrorMessage,
+  resolveAutoFillName,
+  schedulePreviewTimeout,
+  type PreviewError,
+} from "../uploadState";
 import {
   assetCacheKey,
   resolveAsset,
@@ -130,16 +146,27 @@ function UploadModal({
   const [upload, uploading] = useUploadVisualModelAssetMutation();
   const [showLab, setShowLab] = useState(false);
   const [editingRack, setEditingRack] = useState<Cabinet | undefined>(source?.rack);
-  const [drafts, setDrafts] = useState<Record<string, Mount[]>>(source ? { [source.rack.id]: source.layout } : {});
+  const [drafts, setDrafts] = useState<Record<string, Mount[]>>(
+    source ? { [source.rack.id]: source.layout } : {},
+  );
   const [file, setFile] = useState<File>();
   const [preparing, setPreparing] = useState(false);
   const [url, setUrl] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
-  const [previewFailed, setPreviewFailed] = useState(false);
+  const [previewError, setPreviewError] = useState<PreviewError>("");
   const request = useRef(0);
+  const autoFilledName = useRef<string | null>(null);
+  const unmounted = useRef(false);
   const rotation = Form.useWatch("rotation", form) ?? 0;
   const surface = (Form.useWatch("surface_pct", form) ?? 100) / 100;
+
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -148,8 +175,30 @@ function UploadModal({
     [url],
   );
 
+  // Keep the object URL alive until the loader has read the selected GLB,
+  // with a timeout fallback so saving cannot stay disabled forever when WebGL is unavailable.
+  const previewFailed = previewError !== "";
+  const rendering = isPreviewRendering(url, previewUrl, previewError);
+
+  useEffect(
+    () =>
+      schedulePreviewTimeout(rendering, PREVIEW_TIMEOUT_MS, () => {
+        setPreviewError("timeout");
+      }),
+    [rendering],
+  );
+
+  const handlePreviewLoaded = useCallback(() => {
+    if (url) setPreviewUrl(url);
+  }, [url]);
+
+  const handlePreviewError = useCallback(() => {
+    setPreviewError("render");
+  }, []);
+
   const reset = () => {
     request.current++;
+    autoFilledName.current = null;
     setShowLab(false);
     setEditingRack(undefined);
     setDrafts({});
@@ -157,8 +206,9 @@ function UploadModal({
     setFile(undefined);
     setPreparing(false);
     setUrl("");
+    setPreviewUrl("");
     setError("");
-    setPreviewFailed(false);
+    setPreviewError("");
   };
 
   const choose = async (candidate?: File | Cabinet) => {
@@ -167,28 +217,41 @@ function UploadModal({
     setError("");
     setPreparing(true);
     try {
-      const next = candidate instanceof File
-        ? candidate
-        : await (await import("@/features/interactive-dashboard/cabinets/exportCabinet")).exportCabinet(candidate);
-      if (current !== request.current) return;
+      const next =
+        candidate instanceof File
+          ? candidate
+          : await (
+              await import(
+                "@/features/interactive-dashboard/cabinets/exportCabinet"
+              )
+            ).exportCabinet(candidate);
+      if (unmounted.current || current !== request.current) return;
       await validateGlb(next);
-      if (current !== request.current) return;
+      if (unmounted.current || current !== request.current) return;
+      const nextUrl = URL.createObjectURL(next);
       setFile(next);
-      setUrl(URL.createObjectURL(next));
-      setPreviewFailed(false);
-      const name = form.getFieldValue("name");
-      if (!name || name === file?.name.replace(/\.glb$/i, ""))
-        form.setFieldValue("name", next.name.replace(/\.glb$/i, ""));
+      setUrl(nextUrl);
+      setPreviewUrl("");
+      setPreviewError("");
+      const { nextName, nextAutoFilled } = resolveAutoFillName(
+        form.getFieldValue("name"),
+        autoFilledName.current,
+        next.name,
+      );
+      autoFilledName.current = nextAutoFilled;
+      if (nextName !== null) form.setFieldValue("name", nextName);
     } catch (failure) {
       // Keep any previously chosen valid file; only report the rejected one.
-      if (current === request.current) setError((failure as Error).message);
+      if (!unmounted.current && current === request.current) {
+        setError((failure as Error).message);
+      }
     } finally {
-      if (current === request.current) setPreparing(false);
+      if (!unmounted.current && current === request.current) {
+        setPreparing(false);
+      }
     }
   };
 
-  // Keep the object URL alive until the loader has read the selected GLB.
-  const rendering = !!url && previewUrl !== url && !previewFailed;
   const preview: VisualModel | undefined = url
     ? {
         cacheKey: url,
@@ -208,7 +271,10 @@ function UploadModal({
       title="Upload a 3D model"
       width={920}
       okText="Add to library"
-      okButtonProps={{ disabled: !file || previewFailed || preparing || rendering, loading: uploading.isLoading }}
+      okButtonProps={{
+        disabled: !file || previewFailed || preparing || rendering,
+        loading: uploading.isLoading,
+      }}
       onCancel={() => {
         reset();
         onClose();
@@ -237,52 +303,106 @@ function UploadModal({
       destroyOnHidden
     >
       {(editingRack || showLab) && (
-        <Modal open title={null} footer={null} closable={false} mask={{ closable: false }}
-          onCancel={() => { setEditingRack(undefined); setShowLab(false); }}
-          width="100vw" style={{ top: 0, padding: 0, maxWidth: "100vw", margin: 0 }}
-          styles={{ container: { padding: 0 } }}>
+        <Modal
+          open
+          title={null}
+          footer={null}
+          closable={false}
+          mask={{ closable: false }}
+          onCancel={() => {
+            setEditingRack(undefined);
+            setShowLab(false);
+          }}
+          width="100vw"
+          style={{ top: 0, padding: 0, maxWidth: "100vw", margin: 0 }}
+          styles={{ container: { padding: 0 } }}
+        >
           <Suspense fallback={<div>Loading models…</div>}>
-            {editingRack ? <RackEditor rack={editingRack} initial={drafts[editingRack.id]}
-              close={() => setEditingRack(undefined)}
-              onFile={(next, layout) => {
-                setDrafts({ ...drafts, [editingRack.id]: layout });
-                setEditingRack(undefined);
-                void choose(next);
-              }} /> : <EmbeddedLab close={() => setShowLab(false)} onFile={(next) => {
-                setShowLab(false);
-                void choose(next);
-              }} />}
+            {editingRack ? (
+              <RackEditor
+                rack={editingRack}
+                initial={drafts[editingRack.id]}
+                close={() => setEditingRack(undefined)}
+                onFile={(next, layout) => {
+                  const rackId = editingRack.id;
+                  setDrafts((currentDrafts) => ({
+                    ...currentDrafts,
+                    [rackId]: layout,
+                  }));
+                  setEditingRack(undefined);
+                  void choose(next);
+                }}
+              />
+            ) : (
+              <EmbeddedLab
+                close={() => setShowLab(false)}
+                onFile={(next) => {
+                  setShowLab(false);
+                  void choose(next);
+                }}
+              />
+            )}
           </Suspense>
         </Modal>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
-        <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(260px, 320px) 1fr",
+          gap: 20,
+        }}
+      >
+        <Form
+          form={form}
+          name="upload-model"
+          layout="vertical"
+          initialValues={toForm(EMPTY_DETAILS)}
+          onValuesChange={(changed) => {
+            if ("name" in changed) autoFilledName.current = null;
+          }}
+        >
           <Form.Item>
-            <Button block onClick={() => setShowLab(true)} disabled={preparing || uploading.isLoading}>
+            <Button
+              block
+              onClick={() => setShowLab(true)}
+              disabled={preparing || uploading.isLoading}
+            >
               Browse lab devices and computers
             </Button>
           </Form.Item>
-          <Form.Item label="Configure a rack" extra="Open a rack and mount devices, or select a single device.">
+          <Form.Item
+            label="Configure a rack"
+            extra="Open a rack and mount devices, or select a single device."
+          >
             <Select
               aria-label="Configure a rack"
               placeholder="Choose a rack to customize"
               value={null}
-              options={cabinets.filter(supportsRack).map(({ id, name }) => ({ value: id, label: name }))}
-              onChange={(id: string) => setEditingRack(cabinets.find(model => model.id === id))}
+              options={cabinets
+                .filter(supportsRack)
+                .map(({ id, name }) => ({ value: id, label: name }))}
+              onChange={(id: string) =>
+                setEditingRack(cabinets.find((model) => model.id === id))
+              }
               disabled={preparing || uploading.isLoading}
             />
           </Form.Item>
-          <Form.Item label="Built-in cabinet" extra="Preview a preset here or choose your own GLB below.">
+          <Form.Item
+            label="Built-in cabinet"
+            extra="Preview a preset here or choose your own GLB below."
+          >
             <Select
               aria-label="Built-in cabinet"
               placeholder={`Search ${cabinets.length} cabinet presets`}
               value={null}
               showSearch={{ optionFilterProp: "label" }}
-              options={cabinets.map(model => ({
+              options={cabinets.map((model) => ({
                 value: model.id,
                 label: model.family + " · " + model.name,
               }))}
-              onChange={(id: string) => void choose(cabinets.find((model) => model.id === id))}
+              onChange={(id: string) =>
+                void choose(cabinets.find((model) => model.id === id))
+              }
               loading={preparing}
               disabled={preparing || uploading.isLoading}
             />
@@ -304,7 +424,15 @@ function UploadModal({
               }}
             />
             <div role="status">
-              {preparing || rendering ? "Preparing preview…" : file && <Typography.Text>{file.name} · {size(file.size)}</Typography.Text>}
+              {preparing || rendering ? (
+                "Preparing preview…"
+              ) : (
+                file && (
+                  <Typography.Text>
+                    {file.name} · {size(file.size)}
+                  </Typography.Text>
+                )
+              )}
             </div>
           </Form.Item>
           <DetailsFields />
@@ -313,12 +441,12 @@ function UploadModal({
           <ModelPreview
             model={preview}
             height={420}
-            onRootExtras={() => setPreviewUrl(url)}
-            onError={() => setPreviewFailed(true)}
+            onRootExtras={handlePreviewLoaded}
+            onError={handlePreviewError}
           />
           {previewFailed && (
-            <Typography.Text type="danger">
-              The model could not render. Re-export a self-contained GLB with embedded textures.
+            <Typography.Text type="danger" role="alert">
+              {previewErrorMessage(previewError)}
             </Typography.Text>
           )}
         </div>
@@ -449,9 +577,22 @@ function AssetDetail({
 function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
   const { token } = theme.useToken();
   const [selected, setSelected] = useState<number>();
-  const [uploadOpen, setUploadOpen] = useState<boolean | RackDraft>(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadSource, setUploadSource] = useState<RackDraft>();
+  const [uploadSession, setUploadSession] = useState(0);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<ModelGroup>("all");
+
+  const openUpload = (draft?: RackDraft) => {
+    setUploadSource(draft);
+    setUploadSession((session) => session + 1);
+    setUploadOpen(true);
+  };
+
+  const closeUpload = () => {
+    setUploadOpen(false);
+    setUploadSource(undefined);
+  };
 
   const counts = useMemo(() => countModelGroups(assets), [assets]);
 
@@ -476,7 +617,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
             type="primary"
             size="small"
             icon={<PlusOutlined />}
-            onClick={() => setUploadOpen(true)}
+            onClick={() => openUpload()}
           >
             Upload
           </Button>
@@ -554,12 +695,12 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         />
       </Card>
       {asset ? (
-        <AssetDetail key={asset.id} asset={asset} onCopy={setUploadOpen} onDeleted={() => setSelected(undefined)} />
+        <AssetDetail key={asset.id} asset={asset} onCopy={openUpload} onDeleted={() => setSelected(undefined)} />
       ) : (
         <Card>
           <Empty description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
             {!assets.length && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => setUploadOpen(true)}>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => openUpload()}>
                 Upload a model
               </Button>
             )}
@@ -567,12 +708,12 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         </Card>
       )}
       <UploadModal
-        key={typeof uploadOpen}
-        source={typeof uploadOpen === "object" ? uploadOpen : undefined}
-        open={!!uploadOpen}
-        onClose={() => setUploadOpen(false)}
+        key={uploadSession}
+        source={uploadSource}
+        open={uploadOpen}
+        onClose={closeUpload}
         onUploaded={(created) => {
-          setUploadOpen(false);
+          closeUpload();
           setSelected(created.id);
         }}
       />
