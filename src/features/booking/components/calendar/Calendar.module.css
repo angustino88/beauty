@@ -580,3 +580,15 @@
     .calendarViewbar { gap: 4px; }
     .calendarViewbar :global(.ant-radio-button-wrapper) { padding-inline: 5px; font-size: 11px; }
 }
+
+.calendarSurface :global(a.fc-col-header-cell-cushion[data-navlink]),
+.calendarSurface :global(a.fc-daygrid-day-number[data-navlink]) {
+    cursor: pointer;
+    border-radius: 6px;
+}
+.calendarSurface :global(a.fc-col-header-cell-cushion[data-navlink]:hover),
+.calendarSurface :global(a.fc-daygrid-day-number[data-navlink]:hover) {
+    color: var(--lm-primary-fg);
+    background: var(--lm-primary-bg);
+    text-decoration: none;
+}

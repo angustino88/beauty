@@ -140,6 +140,14 @@ export function Calendar({
               : undefined
           }
           initialDate={anchor}
+          onDayClick={
+            primary && view !== 'Day'
+              ? (date) => {
+                  setAnchor(date);
+                  change({ view: 'Day' });
+                }
+              : undefined
+          }
           focusEventId={linked ? focusEventId : undefined}
           weekends={resource || view === 'Day' || weekends}
           slotMinTime={work && timed ? '08:00:00' : '00:00:00'}

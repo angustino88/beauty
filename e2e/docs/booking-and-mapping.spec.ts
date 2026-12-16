@@ -97,7 +97,10 @@ for (const theme of ['light', 'dark'] as const) {
       return route.fulfill({ json: { data } });
     });
     await page.goto('/booking-calendar?bench_ids=101,102,103');
-    await page.getByText('Day', { exact: true }).click();
+    await page.getByText('Week', { exact: true }).click();
+    // A day header in Week opens that date split by bench.
+    await page.locator('.fc-col-header-cell[data-date="2026-12-16"] a').click();
+    await expect(page.locator('.fc-timeGridDay-view')).toHaveCount(3);
     await page.getByRole('button', { name: 'Calendar settings' }).click();
     await page.getByText(/Working hours/).click();
     await page.getByRole('button', { name: 'Calendar settings' }).click();

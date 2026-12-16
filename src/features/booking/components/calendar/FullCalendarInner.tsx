@@ -160,6 +160,8 @@ type CustomizedFullCalendarProps = {
   onDatesSet?: (range: { start: string; end: string }) => void;
   initialDate?: Date;
   focusEventId?: string;
+  /** Day headers (week) and day numbers (month) open that date in Day. */
+  onDayClick?: (date: Date) => void;
   [key: string]: unknown;
 };
 
@@ -175,6 +177,7 @@ const CustomizedFullCalendar = ({
   initialDate,
   focusEventId,
   resource,
+  onDayClick,
   ...props
 }: CustomizedFullCalendarProps) => {
   // The linked booking's details open once; after they close, refetches do not reopen them.
@@ -204,6 +207,8 @@ const CustomizedFullCalendar = ({
           end: dayjs(info.end).format(DATE_FORMAT),
         });
       }}
+      navLinks={!!onDayClick}
+      navLinkDayClick={(date) => onDayClick?.(date)}
       nowIndicator={true}
       firstDay={1}
       scrollTime={dayjs(initialDate).subtract(initialDate ? 1 : 2, 'hour').format('HH') + ':00:00'}
