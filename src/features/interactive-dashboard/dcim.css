@@ -3487,3 +3487,39 @@
   color: #a8c4d4;
   cursor: default;
 }
+
+/* ---------- 24 h overlay replay (in the heat legend) ---------- */
+.dcim-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 10px;
+  border-left: 1px solid #2b3c53;
+}
+.dcim-replay button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 3px 7px;
+  border: 1px solid #2b3c53;
+  border-radius: 6px;
+  background: #13243a;
+  color: #c7d6e8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.dcim-replay button[aria-pressed="true"] {
+  border-color: #2563eb;
+  background: #1d3a6b;
+  color: #e6f1fb;
+}
+.dcim-replay input[type="range"] {
+  width: 160px;
+  accent-color: #38bdf8;
+}
+.dcim-replay output {
+  min-width: 82px;
+  color: #e6f1fb;
+  font-variant-numeric: tabular-nums;
+}

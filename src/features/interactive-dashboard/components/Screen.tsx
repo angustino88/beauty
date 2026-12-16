@@ -81,6 +81,8 @@ import { resolveDcimFrameloop } from "../utils/dcimFrameloop";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
+import { useRoomReplay } from "../hooks/useRoomReplay";
+import { ReplayBar } from "./panel/ReplayBar";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -368,8 +370,10 @@ export function Screen() {
 
   const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
   const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
-  const domain = overlayDomain(visibleStations, overlay);
-  const overlayReadings = visibleStations.filter((station) => overlayValue(station, overlay) != null).length;
+  const roomReplay = useRoomReplay(currentRoom?.id, overlay, visibleStations);
+  const heatStations = roomReplay.stations;
+  const domain = overlayDomain(heatStations, overlay);
+  const overlayReadings = heatStations.filter((station) => overlayValue(station, overlay) != null).length;
   const floorSize = Math.max(floor.floorWidth, floor.floorDepth) + 2;
 
   const rollup = useMemo(() => computeRoomRollup(visibleStations), [visibleStations]);
@@ -1106,7 +1110,7 @@ export function Screen() {
             />
             {overlay !== "none" && !isEditMode && (
               <HeatmapLayer
-                stations={visibleStations}
+                stations={heatStations}
                 overlay={overlay}
                 floor={floor}
                 simulatedStations={simulation.stationsById}
@@ -1327,6 +1331,7 @@ export function Screen() {
               <div className="dcim-heat-legend is-floating" aria-label={`${OVERLAY_LABELS[overlay]} scale`}>
                 <strong>{OVERLAY_LABELS[overlay]}</strong>
                 {overlay === "temperature" ? <small>ASHRAE recommended 18–27 °C</small> : null}
+                <ReplayBar replay={roomReplay} />
                 {overlayReadings ? (
                   <>
                     <span>{formatMetric(domain[0], overlay)}</span>

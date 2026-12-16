@@ -323,11 +323,39 @@ function review() {
   };
 }
 
+/** 24 hourly temperature buckets per rack ending at `to`; rack B07 overheats twelve hours before the end. */
+export function history(url: string) {
+  const params = new URL(url).searchParams;
+  const to = Date.parse(params.get('to') ?? NOW);
+  const times = Array.from({ length: 24 }, (_, i) => new Date(to - (24 - i) * 3600_000).toISOString());
+  return {
+    data: {
+      target: { type: 'room', id: ROOM.id, name: ROOM.name },
+      resolution: { value: '1h', label: '1 hour' },
+      starts_at: times[0],
+      ends_at: new Date(to).toISOString(),
+      series: STATIONS.map((s) => ({
+        target: { type: 'station', id: s.id, name: s.name },
+        metric: { id: 'temperature_c', name: 'Temperature' },
+        unit: '°C',
+        channel: null,
+        points: times.map((observed_at, i) => {
+          const value = (s.slotCode === 'B07' && i === 12 ? 33.5 : 21 + jitter(s.id + i) * 3).toFixed(4);
+          return { observed_at, value, min: value, max: value };
+        }),
+      })),
+    },
+  };
+}
+
 /** Opens the 3D dashboard on the mocked data hall. */
 export async function openDataHall(page: Page, { withPlan = false }: { withPlan?: boolean } = {}) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: topology() }));
   await page.route('**/api/labs/rooms/*/placement-review**', (route) => route.fulfill({ json: review() }));
+  await page.route('**/api/labs/telemetry/targets/room/*/history**', (route) =>
+    route.fulfill({ json: history(route.request().url()) }),
+  );
   await page.route('**/api/labs/dashboard/rooms**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/layout')) return route.fulfill({ json: layout(withPlan) });

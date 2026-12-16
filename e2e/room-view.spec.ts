@@ -82,3 +82,32 @@ test.describe('data hall with recorded walls and floor tiles', () => {
     await expect(walls).not.toBeChecked();
   });
 });
+
+test.describe('overlay replay', () => {
+  test.setTimeout(120_000);
+
+  test('the heat overlay replays the last 24 hours from the telemetry history', async ({ page }) => {
+    await page.setViewportSize({ width: 1680, height: 1000 });
+    await openDataHall(page);
+    await page.getByRole('radio', { name: 'Heat', exact: true }).click();
+    const legend = page.getByLabel('Temperature scale');
+    const historyRequest = page.waitForRequest(
+      (request) => request.url().includes('/telemetry/targets/room/7/history') && request.url().includes('resolution=1h'),
+    );
+    await legend.getByRole('button', { name: '24 h replay' }).click();
+    const request = await historyRequest;
+    expect(new URL(request.url()).searchParams.get('metrics')).toBe('temperature_c');
+    expect(new URL(request.url()).searchParams.get('include_descendants')).toBe('true');
+
+    const slider = legend.getByRole('slider', { name: 'Replay hour' });
+    await expect(slider).toHaveAttribute('max', '23');
+    await expect(slider).toHaveValue('23');
+    await expect(legend).toContainText('20 of 20 stations reporting');
+    await slider.fill('12');
+    await expect(slider).toHaveValue('12');
+    await shot(page, '07-heat-replay');
+
+    await legend.getByRole('button', { name: 'Live' }).click();
+    await expect(slider).toHaveCount(0);
+  });
+});
