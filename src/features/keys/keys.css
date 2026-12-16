@@ -687,3 +687,25 @@
   color: #06251b;
   background: #53dbb1;
 }
+.ks-confirm .ks-status {
+  font-size: 12.5px;
+  padding: 5px 12px;
+}
+.ks-notice.neutral.ant-alert {
+  color: #3c4660;
+  border-left-color: #7b87a1;
+  background: color-mix(in srgb, #7b87a1 12%, transparent);
+}
+.ks-notice.neutral .ant-alert-icon {
+  color: #fff;
+  background: #7b87a1;
+}
+[data-theme="dark"] .ks-notice.neutral.ant-alert {
+  color: #d3d9e8;
+  border-left-color: #8d99b3;
+  background: color-mix(in srgb, #8d99b3 14%, transparent);
+}
+[data-theme="dark"] .ks-notice.neutral .ant-alert-icon {
+  color: #141b29;
+  background: #a9b3c9;
+}
