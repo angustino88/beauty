@@ -1,31 +1,39 @@
 import dayjs from 'dayjs';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Table,
   Button,
   Space,
   Typography,
   Segmented,
+  Checkbox,
+  Cascader,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   PlusOutlined,
   ReloadOutlined,
   DollarOutlined,
-  EditOutlined,
   ShopOutlined,
   OrderedListOutlined,
   SafetyCertificateOutlined,
+  ClockCircleOutlined,
 } from '@ant-design/icons';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import { formatMoney } from '@/features/finance/components/formatMoney';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import {
+  useGetRequisitionByIdQuery,
+  useGetRequisitionSourceUnitsQuery,
   useGetRequisitionsQuery,
 } from '../api';
+import { useGetRequisitionRegisterSummaryQuery } from '../receivingApi';
 import { CreateRequisitionModal } from '../components/CreateRequisitionModal';
 import { EditRequisitionDraftModal } from '../components/EditRequisitionDraftModal';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
@@ -43,51 +51,90 @@ import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/s
 
 const EMPTY_REQUISITIONS: IRequisition[] = [];
 
+type StatusFilter = 'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'returned' | 'cancelled';
+
+const STATUS_TABS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'All requisitions' },
+  { value: 'draft', label: 'Drafts' },
+  { value: 'submitted', label: 'Sent' },
+  { value: 'ordered', label: 'Ordered' },
+  { value: 'received', label: 'Received' },
+  { value: 'returned', label: 'Returned' },
+  { value: 'cancelled', label: 'Cancelled' },
+];
+
 export const RequisitionsPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'cancelled'>('all');
+  const [scope, setScope] = useState<'all' | 'shared'>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  // Internal transfers from one department (and group): [departmentId, groupId?].
+  const [sourceUnit, setSourceUnit] = useState<number[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Storekeepers and auditors open the register too; requesters raise requisitions and storekeepers raise
+  // internal transfers only.
+  const canRequest = usePermission('procurement.request');
+  const canReceive = usePermission('procurement.receive');
+  const transferOnly = !canRequest && canReceive;
+  const { data: sourceUnits = [] } = useGetRequisitionSourceUnitsQuery();
+  const sourceFilter = { source_department: sourceUnit[0], source_group: sourceUnit[1] };
   const [selectedRequisition, setSelectedRequisition] = useState<IRequisition | null>(null);
   const [editingRequisition, setEditingRequisition] = useState<IRequisition | null>(null);
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
+  // Filters run on the server so the page count, the tabs and the totals describe the whole register.
   const { data, isFetching, refetch } = useGetRequisitionsQuery({
     page,
     page_size: pageSize,
+    shared_with_me: scope === 'shared',
+    status: statusFilter === 'all' ? undefined : statusFilter,
+    q: debouncedSearch || undefined,
+    overdue: overdueOnly || undefined,
+    ...sourceFilter,
+  });
+  const { data: summary } = useGetRequisitionRegisterSummaryQuery({
+    shared_with_me: scope === 'shared',
+    q: debouncedSearch || undefined,
+    ...sourceFilter,
   });
 
-  const rawRequisitions = data?.data ?? EMPTY_REQUISITIONS;
-  const totalCount = data?.pagination?.count ?? rawRequisitions.length;
+  const requisitions = data?.data ?? EMPTY_REQUISITIONS;
+  const totalCount = data?.pagination?.count ?? requisitions.length;
+  const statusCount = (value: StatusFilter) =>
+    value === 'all' ? summary?.total_count : summary?.status_counts[value];
+  const totals = summary?.estimated_totals ?? [];
 
-  const kpis = useMemo(() => {
-    const totals = rawRequisitions.reduce<Record<string, number>>((acc, p) => {
-      acc[p.currency] = (acc[p.currency] ?? 0) + estimatedAmount(p);
-      return acc;
-    }, {});
-    const suppliers = new Set(rawRequisitions.map((p) => p.supplier.trim()).filter(Boolean)).size;
-    const totalItems = rawRequisitions.reduce((acc, p) => acc + (p.item_count || 0), 0);
-    const draftCount = rawRequisitions.filter((p) => (p.status || '').toLowerCase() === 'draft').length;
-    return { totals, suppliers, totalItems, draftCount };
-  }, [rawRequisitions]);
-
-  const filteredRequisitions = useMemo(() => {
-    let list = rawRequisitions;
-    if (statusFilter !== 'all') {
-      list = list.filter((p) => (p.status || '').toLowerCase() === statusFilter);
-    }
-    if (!debouncedSearch) return list;
-    const term = debouncedSearch.toLowerCase();
-    return list.filter(
-      (p) =>
-        p.requisition_number.toLowerCase().includes(term) ||
-        p.supplier.toLowerCase().includes(term) ||
-        p.purchase_order_number.toLowerCase().includes(term) ||
-        p.notes?.toLowerCase().includes(term),
-    );
-  }, [rawRequisitions, statusFilter, debouncedSearch]);
+  // Notifications link to `/requisitions?open=<id>`: open that requisition once it is loaded.
+  const [params, setParams] = useSearchParams();
+  const openId = Number(params.get('open')) || 0;
+  const { data: linked, error: linkError } = useGetRequisitionByIdQuery(openId, { skip: !openId });
+  useEffect(() => {
+    if (!openId || !linkError) return;
+    // A link to a requisition that is gone or no longer shared with this person: say so, and drop the link.
+    const missing = typeof linkError === 'object' && 'status' in linkError && linkError.status === 404;
+    notify.error('Unable to open the requisition', {
+      description: missing
+        ? `RQN-${String(openId).padStart(6, '0')} no longer exists or is not shared with you.`
+        : getApiErrorMessage(linkError, 'Please try again.'),
+    });
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('open');
+      return next;
+    }, { replace: true });
+  }, [openId, linkError, setParams]);
+  useEffect(() => {
+    if (!openId || !linked || linked.id !== openId) return;
+    queueMicrotask(() => setSelectedRequisition(linked));
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete('open');
+      return next;
+    }, { replace: true });
+  }, [openId, linked, setParams]);
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
     setPage(pagination.current ?? 1);
@@ -126,6 +173,18 @@ export const RequisitionsPage: React.FC = () => {
       key: 'request_date',
       width: 130,
       render: (value: string) => (value ? dayjs(value).format('DD MMM YYYY') : '—'),
+    },
+    {
+      title: FIELD.requiredDate,
+      dataIndex: 'needed_by_date',
+      key: 'needed_by_date',
+      width: 210,
+      render: (value: string | null, record: IRequisition) => (
+        <Space size={6} style={{ whiteSpace: 'nowrap' }}>
+          <span>{value ? dayjs(value).format('DD MMM YYYY') : '—'}</span>
+          {record.is_overdue && <StatusBadge fit tone="danger" label="Overdue" />}
+        </Space>
+      ),
     },
     {
       title: FIELD.estimatedAmount,
@@ -170,24 +229,40 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
-              New requisition
-            </Button>
+            {(canRequest || transferOnly) && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
+                {transferOnly ? 'New internal transfer' : 'New requisition'}
+              </Button>
+            )}
           </Space>
         }
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Requisitions" value={totalCount.toLocaleString()} note="In the register" icon={<OrderedListOutlined />} />
-        <MetricCard label="Drafts" value={kpis.draftCount.toLocaleString()} note="Not yet sent to company · current page" icon={<EditOutlined />} accent="#aa7532" tint="#fcf3e6" />
-        <MetricCard label={FIELD.estimatedAmount} value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · not currency-converted" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
-        <MetricCard label="Vendors" value={kpis.suppliers.toLocaleString()} note={`${kpis.totalItems} line items on this page`} icon={<SafetyCertificateOutlined />} accent="#7a668f" tint="#f2eff7" />
+        <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${(summary?.status_counts.draft ?? 0).toLocaleString()} drafts not yet sent`} icon={<OrderedListOutlined />} />
+        <MetricCard label="Awaiting delivery" value={(summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={`${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
+        <MetricCard label={FIELD.estimatedAmount} value={totals.length === 1 ? formatMoney(Number(totals[0].amount), totals[0].currency) : totals.length === 0 ? '—' : totals.map((t) => formatMoney(Number(t.amount), t.currency)).join(' · ')} note="Excluding cancelled · not currency-converted" icon={<DollarOutlined />} />
+        <MetricCard label="Vendors" value={(summary?.supplier_count ?? 0).toLocaleString()} note={`${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
       </div>
 
       <section className={styles.surface} aria-label="Requisition register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Requisition register</h2><p className={styles.surfaceDescription}>Select a requisition to open it.</p></div>
-          <span className={styles.count}>{totalCount.toLocaleString()} requisitions</span>
+          <Space size={12}>
+            <Segmented
+              aria-label="Which requisitions"
+              value={scope}
+              onChange={(val) => {
+                setScope(val as 'all' | 'shared');
+                setPage(1);
+              }}
+              options={[
+                { label: 'All', value: 'all' },
+                { label: 'Shared with me', value: 'shared' },
+              ]}
+            />
+            <span className={styles.count}>{totalCount.toLocaleString()} requisitions</span>
+          </Space>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.requisitionFilters}>
@@ -195,29 +270,54 @@ export const RequisitionsPage: React.FC = () => {
               <Segmented
                 value={statusFilter}
                 onChange={(val) => {
-                  setStatusFilter(val as 'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'cancelled');
+                  setStatusFilter(val as StatusFilter);
                   setPage(1);
                 }}
-                options={[
-                  { label: 'All requisitions', value: 'all' },
-                  {
+                options={STATUS_TABS.map((tab) => {
+                  const count = statusCount(tab.value);
+                  return {
+                    value: tab.value,
                     label: (
                       <Space size={6}>
-                        <span>Drafts on this page</span>
-                        {kpis.draftCount > 0 && <span>({kpis.draftCount})</span>}
+                        <span>{tab.label}</span>
+                        {count !== undefined && <span className={styles.count}>{count.toLocaleString()}</span>}
                       </Space>
                     ),
-                    value: 'draft',
-                  },
-                  { label: 'Sent to company', value: 'submitted' },
-                  { label: 'Ordered by company', value: 'ordered' },
-                  { label: 'Received', value: 'received' },
-                  { label: 'Cancelled', value: 'cancelled' },
-                ]}
+                  };
+                })}
               />
             </div>
+            <Checkbox
+              checked={overdueOnly}
+              onChange={(event) => {
+                setOverdueOnly(event.target.checked);
+                setPage(1);
+              }}
+            >
+              Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
+            </Checkbox>
+            {sourceUnits.length > 0 && (
+              <Cascader
+                aria-label="Transfers from"
+                placeholder="Transfers from…"
+                changeOnSelect
+                allowClear
+                showSearch
+                value={sourceUnit}
+                style={{ minWidth: 200 }}
+                options={sourceUnits.map((unit) => ({
+                  value: unit.id,
+                  label: unit.name,
+                  children: unit.groups.map((group) => ({ value: group.id, label: group.name })),
+                }))}
+                onChange={(value) => {
+                  setSourceUnit(((value ?? []) as number[]).slice(0, 2));
+                  setPage(1);
+                }}
+              />
+            )}
             <FullTextSearch
-              placeholder="Search by requisition no., vendor, PO # or notes..."
+              placeholder="Search by requisition no., vendor, PO #, notes or item..."
               value={search}
               onSearch={(val) => {
                 setSearch(val);
@@ -235,7 +335,7 @@ export const RequisitionsPage: React.FC = () => {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={filteredRequisitions}
+          dataSource={requisitions}
           onRow={(record) => ({
             className: tableStyles.clickableRow,
             tabIndex: 0,
@@ -263,6 +363,7 @@ export const RequisitionsPage: React.FC = () => {
       </section>
 
       <CreateRequisitionModal
+        transferOnly={transferOnly}
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={() => void refetch()}

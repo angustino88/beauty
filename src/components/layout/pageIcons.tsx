@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  ApiOutlined, AppstoreOutlined, CodeSandboxOutlined, BankOutlined, BarChartOutlined, BuildOutlined,
+  KeyOutlined, ApiOutlined, AppstoreOutlined, CodeSandboxOutlined, BankOutlined, BarChartOutlined, BuildOutlined,
   BugOutlined, CalendarOutlined, ContainerOutlined, CustomerServiceOutlined, DatabaseOutlined,
   DesktopOutlined, ExperimentOutlined, FileProtectOutlined, FileTextOutlined, HeatMapOutlined,
   HistoryOutlined, HomeOutlined, InboxOutlined, LaptopOutlined, LayoutOutlined,
@@ -18,6 +18,7 @@ export const sectionIcons: Record<string, React.ReactNode> = {
 };
 
 export const pageIcons: Record<string, React.ReactNode> = {
+  keys: <KeyOutlined />,
   dashboard: <HomeOutlined />, '3d-dashboard': <HeatMapOutlined />, leaderboard: <TrophyOutlined />,
   'booking-calendar': <CalendarOutlined />, 'my-bookings': <HistoryOutlined />,
   mapping: <LayoutOutlined />, rooms: <BankOutlined />, stations: <DatabaseOutlined />,

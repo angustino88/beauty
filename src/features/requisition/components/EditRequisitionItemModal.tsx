@@ -1,19 +1,41 @@
 import React from 'react';
 import {
+  Alert,
   Modal,
   Form,
   Input,
   InputNumber,
   Select,
   Button,
+  Table,
 } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';
 import { getItemEtag } from '../mapper';
 import {
   useGetRequisitionPrioritiesQuery,
+  useLazyGetRequisitionLineQuery,
   useUpdateRequisitionItemMutation,
 } from '../api';
+
+/** Someone else saved (412) or removed (404) the line since this form loaded it. */
+type Conflict =
+  | { kind: 'changed'; saved: IRequisitionItem; mine: IUpdateRequisitionItemPayload }
+  | { kind: 'removed'; mine: IUpdateRequisitionItemPayload };
+
+const errorStatus = (err: unknown) =>
+  err && typeof err === 'object' && 'status' in err ? (err as { status: unknown }).status : undefined;
+
+const CONFLICT_FIELDS: { key: keyof IUpdateRequisitionItemPayload & keyof IRequisitionItem; label: string }[] = [
+  { key: 'description', label: 'Description' },
+  { key: 'quantity', label: 'Quantity' },
+  { key: 'unit', label: 'Unit' },
+  { key: 'unit_price', label: 'Unit price' },
+  { key: 'purpose', label: 'Purpose' },
+  { key: 'notes', label: 'Notes' },
+];
+
+const show = (value: unknown) => (value === undefined || value === null || value === '' ? '—' : String(value));
 
 interface EditRequisitionItemModalProps {
   open: boolean;
@@ -53,6 +75,8 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
 }) => {
   const [form] = Form.useForm<FormValues>();
   const [updateItem, { isLoading }] = useUpdateRequisitionItemMutation();
+  const [loadLine, { isFetching: loadingLatest }] = useLazyGetRequisitionLineQuery();
+  const [conflict, setConflict] = React.useState<Conflict | null>(null);
   const { data: priorities = [], isFetching: loadingPriorities } =
     useGetRequisitionPrioritiesQuery(undefined, { skip: !open });
 
@@ -72,38 +96,115 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
 
   if (!item) return null;
 
-  const handleFinish = async (values: FormValues) => {
+  const save = async (payload: IUpdateRequisitionItemPayload, ifMatch: string) => {
     try {
-      const payload: IUpdateRequisitionItemPayload = {
-        currency,
-        description: values.description.trim(),
-        quantity: values.quantity,
-        unit: values.unit?.trim() || undefined,
-        unit_price: Number(values.unit_price).toFixed(2),
-        purpose: values.purpose?.trim() || undefined,
-        priority_id: values.priority_id,
-        notes: values.notes?.trim() || undefined,
-      };
-
-      const ifMatch = getItemEtag(item);
-
-      await updateItem({
-        requisitionId,
-        itemId: item.id,
-        body: payload,
-        ifMatch,
-      }).unwrap();
-
+      await updateItem({ requisitionId, itemId: item.id, body: payload, ifMatch }).unwrap();
       notify.success('Line item updated');
+      setConflict(null);
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err: unknown) {
+      const status = errorStatus(err);
+      if (status === 412) {
+        // Never retry silently: show what was saved meanwhile next to the unsaved values.
+        try {
+          const saved = await loadLine({ requisitionId, itemId: item.id }).unwrap();
+          setConflict({ kind: 'changed', saved, mine: payload });
+        } catch (loadErr) {
+          setConflict(errorStatus(loadErr) === 404 ? { kind: 'removed', mine: payload } : null);
+        }
+        return;
+      }
+      if (status === 404) {
+        setConflict({ kind: 'removed', mine: payload });
+        return;
+      }
       notify.error('Unable to update line item', {
         description: getApiErrorMessage(err, 'Please review your changes and try again.'),
       });
     }
   };
+
+  const handleFinish = async (values: FormValues) => {
+    const payload: IUpdateRequisitionItemPayload = {
+      currency,
+      description: values.description.trim(),
+      quantity: values.quantity,
+      unit: values.unit?.trim() || undefined,
+      unit_price: Number(values.unit_price).toFixed(2),
+      purpose: values.purpose?.trim() || undefined,
+      priority_id: values.priority_id,
+      notes: values.notes?.trim() || undefined,
+    };
+    await save(payload, getItemEtag(item));
+  };
+
+  const discardMine = () => {
+    setConflict(null);
+    onClose();
+    onSuccess?.();
+  };
+
+  if (conflict) {
+    return (
+      <Modal
+        title={conflict.kind === 'changed' ? 'This line changed while you were editing' : 'This line was removed'}
+        open={open}
+        onCancel={discardMine}
+        width={680}
+        destroyOnHidden
+        footer={
+          conflict.kind === 'changed'
+            ? [
+                <Button key="discard" onClick={discardMine}>Keep saved values</Button>,
+                <Button
+                  key="apply"
+                  type="primary"
+                  loading={isLoading}
+                  onClick={() => void save(conflict.mine, getItemEtag(conflict.saved))}
+                >
+                  Apply my values to the latest version
+                </Button>,
+              ]
+            : [<Button key="close" type="primary" onClick={discardMine}>Close</Button>]
+        }
+      >
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message={
+            conflict.kind === 'changed'
+              ? 'Someone saved this line after you opened it. Nothing was overwritten. Compare the values, then choose.'
+              : 'Someone removed this line after you opened it. Your values are shown so you can copy them.'
+          }
+        />
+        <Table
+          size="small"
+          pagination={false}
+          loading={loadingLatest}
+          rowKey="key"
+          dataSource={CONFLICT_FIELDS.map(({ key, label }) => ({
+            key,
+            label,
+            saved: conflict.kind === 'changed' ? show(conflict.saved[key]) : '—',
+            mine: show(conflict.mine[key]),
+          }))}
+          columns={[
+            { title: 'Field', dataIndex: 'label', width: 120 },
+            ...(conflict.kind === 'changed' ? [{ title: 'Saved now', dataIndex: 'saved' }] : []),
+            {
+              title: 'Your values',
+              dataIndex: 'mine',
+              render: (value: string, row: { saved: string; mine: string }) =>
+                conflict.kind === 'changed' && row.saved !== row.mine ? <strong>{value}</strong> : value,
+            },
+          ]}
+        />
+      </Modal>
+    );
+  }
 
   return (
     <Modal

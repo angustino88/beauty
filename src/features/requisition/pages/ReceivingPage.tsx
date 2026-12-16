@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Button, Segmented, Space, Table, Typography } from 'antd';
+import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
+  ClockCircleOutlined,
   ContainerOutlined,
+  InboxOutlined,
   FileDoneOutlined,
   FileSyncOutlined,
   ReloadOutlined,
-  StopOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
@@ -14,14 +15,21 @@ import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { useGetRequisitionByIdQuery } from '../api';
-import { useGetGoodsReceiptRegisterQuery } from '../receivingApi';
-import type { GoodsReceiptState, IGoodsReceiptRegisterRow } from '../types';
+import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLazyGetRequisitionByIdQuery } from '../api';
+import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery, useLazyGetOutstandingLinesQuery } from '../receivingApi';
+import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } from '../types';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { RefId } from '../components/RefId';
+import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
+import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
 
 type StateFilter = 'all' | GoodsReceiptState;
+type View = 'receipts' | 'awaiting';
+
+const fmtDate = (value: string | null) => (value ? dayjs(value).format('DD MMM YYYY') : '—');
 
 const fmtDateTime = (value: string) => (value ? dayjs(value).format('DD MMM YYYY, HH:mm') : '—');
 
@@ -31,31 +39,204 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
   return rejected ? `${accepted} accepted · ${rejected} rejected` : `${accepted} accepted`;
 }
 
-/** Receiving Management: every goods receipt (GRN) across requisitions, newest delivery first. */
+/** Receiving Management: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
+  const [view, setView] = useState<View>('awaiting');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [selected, setSelected] = useState<IOutstandingLine[]>([]);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [receiveId, setReceiveId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [state, setState] = useState<StateFilter>('all');
   const [search, setSearch] = useState('');
   const [openRequisitionId, setOpenRequisitionId] = useState<number | null>(null);
+  // Administrators read every requisition but receive only where shared: start them on what they can receive.
+  const auditsAll = usePermission('procurement.view_all');
+  const [receivableOnly, setReceivableOnly] = useState(auditsAll);
+  const [preparing, setPreparing] = useState(false);
+  const [fetchLines] = useLazyGetOutstandingLinesQuery();
+  const [loadRequisition] = useLazyGetRequisitionByIdQuery();
+  const [loadItems] = useLazyGetEveryRequisitionItemQuery();
+  const [loadingId, setLoadingId] = useState<number | null>(null);
   const q = useDebouncedValue(search, 300).trim();
+  const receivable = receivableOnly || undefined;
 
-  const { data, isFetching, refetch } = useGetGoodsReceiptRegisterQuery({
-    page,
-    page_size: pageSize,
-    state: state === 'all' ? undefined : state,
-    q: q || undefined,
-  });
+  const { data, isFetching, refetch } = useGetGoodsReceiptRegisterQuery(
+    { page, page_size: pageSize, state: state === 'all' ? undefined : state, q: q || undefined, receivable },
+    { skip: view !== 'receipts' },
+  );
+  const outstanding = useGetOutstandingLinesQuery(
+    { page, page_size: pageSize, q: q || undefined, overdue: overdueOnly || undefined, receivable },
+    { skip: view !== 'awaiting' },
+  );
+  const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true, receivable });
+  const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, receivable });
   // Totals for the metric cards: one row per query, the count comes from the pagination.
-  const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1 });
-  const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature' });
-  const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided' });
+  const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, receivable });
+  const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature', receivable });
+  const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
   const rows = data?.data ?? [];
   const count = data?.count ?? 0;
 
-  const open = (row: IGoodsReceiptRegisterRow) => setOpenRequisitionId(row.requisition.id);
+  /**
+   * Load what a requisition action needs before showing it, so a requisition that is gone or no longer shared
+   * with the caller says so instead of doing nothing.
+   */
+  const withRequisition = async (requisitionId: number, needsLines: boolean, then: () => void) => {
+    setLoadingId(requisitionId);
+    try {
+      await Promise.all([
+        loadRequisition(requisitionId, true).unwrap(),
+        ...(needsLines ? [loadItems(requisitionId, true).unwrap()] : []),
+      ]);
+      then();
+    } catch (err) {
+      const missing = err && typeof err === 'object' && 'status' in err && (err as { status: unknown }).status === 404;
+      notify.error('Unable to open the requisition', {
+        description: missing
+          ? 'It no longer exists or is no longer shared with you. Refresh the list.'
+          : getApiErrorMessage(err, 'Please try again.'),
+      });
+    } finally {
+      setLoadingId(null);
+    }
+  };
+  const openRequisitionById = (requisitionId: number) =>
+    void withRequisition(requisitionId, false, () => setOpenRequisitionId(requisitionId));
+  const receiveFor = (requisitionId: number) =>
+    void withRequisition(requisitionId, true, () => setReceiveId(requisitionId));
+  const open = (row: IGoodsReceiptRegisterRow) => openRequisitionById(row.requisition.id);
+  const outstandingRows = outstanding.data?.data ?? [];
+  const outstandingCount = outstanding.data?.count ?? 0;
+  // Selected lines on the page just loaded take its fresh copy (version, outstanding quantity), so a selection
+  // never carries a stale ETag from an earlier load; lines on other pages are refreshed before recording.
+  const freshById = new Map(outstandingRows.map((line) => [line.id, line]));
+  const current = selected.map((line) => freshById.get(line.id) ?? line);
+  const selectedRequisitions = new Set(current.map((line) => line.requisition.id)).size;
+
+  /** Reload every selected line from the server: current versions and quantities, received lines dropped. */
+  const refreshSelection = async (lines: IOutstandingLine[]): Promise<IOutstandingLine[]> => {
+    const requisitionIds = [...new Set(lines.map((line) => line.requisition.id))];
+    const results = await Promise.all(
+      requisitionIds.map((requisitionId) =>
+        fetchLines({ page: 1, page_size: 100, requisition_id: requisitionId }).unwrap(),
+      ),
+    );
+    const fresh = new Map(results.flatMap((result) => result.data).map((line) => [line.id, line]));
+    const next = lines.flatMap((line) => {
+      const latest = fresh.get(line.id);
+      return latest && latest.can_receive ? [latest] : [];
+    });
+    setSelected(next);
+    const dropped = lines.length - next.length;
+    if (dropped > 0) {
+      notify.warning(`${dropped} selected line${dropped === 1 ? ' was' : 's were'} removed`, {
+        description: 'They were received or closed in the meantime, or you can no longer receive them.',
+      });
+    }
+    return next;
+  };
+
+  const startDelivery = async () => {
+    setPreparing(true);
+    try {
+      const next = await refreshSelection(current);
+      if (next.length > 0) setDeliveryOpen(true);
+    } catch (err) {
+      notify.error('Unable to load the selected lines', { description: getApiErrorMessage(err, 'Please try again.') });
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const handleStale = async () => {
+    try {
+      const next = await refreshSelection(current);
+      if (next.length === 0) setDeliveryOpen(false);
+    } catch {
+      // The warning already shown asks the user to try again; the next attempt refreshes once more.
+    }
+  };
+
+  const outstandingColumns: ColumnsType<IOutstandingLine> = [
+    {
+      title: 'Requisition',
+      key: 'requisition',
+      width: 190,
+      render: (_, line) => (
+        <div>
+          <Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => openRequisitionById(line.requisition.id)}>
+            <RefId value={line.requisition.name} />
+          </Button>
+          <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{line.supplier || line.channel_label}</Typography.Text></div>
+        </div>
+      ),
+    },
+    { title: 'Line', dataIndex: 'description', key: 'description' },
+    {
+      title: 'Outstanding',
+      key: 'outstanding',
+      width: 170,
+      render: (_, line) => (
+        <div>
+          <div>{line.quantity_outstanding} {line.unit || 'pcs'}</div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {line.quantity_accepted} of {line.quantity} received{line.quantity_closed ? ` · ${line.quantity_closed} closed` : ''}
+          </Typography.Text>
+        </div>
+      ),
+    },
+    {
+      title: 'Required date',
+      key: 'needed_by_date',
+      width: 170,
+      render: (_, line) => (
+        <Space size={6} wrap>
+          <span>{fmtDate(line.needed_by_date)}</span>
+          {line.days_late ? <StatusBadge fit tone="danger" label={`${line.days_late} d late`} /> : null}
+        </Space>
+      ),
+    },
+    {
+      title: 'Status',
+      key: 'status',
+      width: 140,
+      render: (_, line) => <StatusBadge status={line.status} label={line.status_label} />,
+    },
+    {
+      title: '',
+      key: 'action',
+      width: 110,
+      render: (_, line) => (
+        <Tooltip title={line.can_receive ? undefined : 'Only the owner, its editors and storekeepers receive this requisition'}>
+          <Button
+            size="small"
+            icon={<InboxOutlined />}
+            disabled={!line.can_receive}
+            loading={loadingId === line.requisition.id}
+            onClick={() => receiveFor(line.requisition.id)}
+          >
+            Receive
+          </Button>
+        </Tooltip>
+      ),
+    },
+  ];
+
+  const receivableToggle = (
+    <Checkbox
+      checked={receivableOnly}
+      onChange={(event) => {
+        setReceivableOnly(event.target.checked);
+        setPage(1);
+      }}
+    >
+      Only what I can receive
+    </Checkbox>
+  );
 
   const columns: ColumnsType<IGoodsReceiptRegisterRow> = [
     {
@@ -124,94 +305,200 @@ export const ReceivingPage: React.FC = () => {
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={
-          <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
+            loading={view === 'receipts' ? isFetching : outstanding.isFetching}
+          >
             Refresh
           </Button>
         }
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Goods receipts" value={(all.data?.count ?? 0).toLocaleString()} note="All deliveries recorded" icon={<ContainerOutlined />} />
-        <MetricCard label="Awaiting signature" value={(awaiting.data?.count ?? 0).toLocaleString()} note="No signed record uploaded yet" icon={<FileSyncOutlined />} accent="#aa7532" tint="#fcf3e6" />
-        <MetricCard label="Signed" value={Math.max(0, (all.data?.count ?? 0) - (awaiting.data?.count ?? 0) - (voided.data?.count ?? 0)).toLocaleString()} note="Active receipts with a signed record" icon={<FileDoneOutlined />} accent="#38789a" tint="#eaf3f8" />
-        <MetricCard label="Voided" value={(voided.data?.count ?? 0).toLocaleString()} note="Corrected; kept for the audit trail" icon={<StopOutlined />} accent="#7a668f" tint="#f2eff7" />
+        <MetricCard label="Lines awaiting delivery" value={(awaitingLines.data?.count ?? 0).toLocaleString()} note={`${(overdueLines.data?.count ?? 0).toLocaleString()} past their required date`} icon={<ClockCircleOutlined />} />
+        <MetricCard label="Goods receipts" value={(all.data?.count ?? 0).toLocaleString()} note={`${(voided.data?.count ?? 0).toLocaleString()} voided, kept for the audit trail`} icon={<ContainerOutlined />} />
+        <MetricCard label="Awaiting signature" value={(awaiting.data?.count ?? 0).toLocaleString()} note="No signed record uploaded yet" icon={<FileSyncOutlined />} />
+        <MetricCard label="Signed" value={Math.max(0, (all.data?.count ?? 0) - (awaiting.data?.count ?? 0) - (voided.data?.count ?? 0)).toLocaleString()} note="Active receipts with a signed record" icon={<FileDoneOutlined />} />
       </div>
 
-      <section className={styles.surface} aria-label="Goods receipt register">
-        <div className={styles.surfaceHeading}>
-          <div>
-            <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
-            <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
+      <Segmented<View>
+        value={view}
+        onChange={(value) => {
+          setView(value);
+          setPage(1);
+        }}
+        options={[
+          { value: 'awaiting', label: <Space size={6}><ClockCircleOutlined />Awaiting delivery</Space> },
+          { value: 'receipts', label: <Space size={6}><ContainerOutlined />Goods receipts</Space> },
+        ]}
+        style={{ alignSelf: 'flex-start' }}
+      />
+
+      {view === 'awaiting' ? (
+        <section className={styles.surface} aria-label="Lines awaiting delivery">
+          <div className={styles.surfaceHeading}>
+            <div>
+              <h2 className={styles.surfaceTitle}>Awaiting delivery</h2>
+              <p className={styles.surfaceDescription}>
+                Ordered lines not yet fully received. Select lines from several requisitions to record one delivery for all of them.
+              </p>
+            </div>
+            <Space wrap>
+              {selected.length > 0 && (
+                <Button onClick={() => setSelected([])}>Clear selection</Button>
+              )}
+              <Button type="primary" icon={<InboxOutlined />} disabled={current.length === 0} loading={preparing} onClick={() => void startDelivery()}>
+                {current.length === 0
+                  ? 'Record one delivery'
+                  : `Record one delivery (${current.length} line${current.length === 1 ? '' : 's'}, ${selectedRequisitions} requisition${selectedRequisitions === 1 ? '' : 's'})`}
+              </Button>
+            </Space>
           </div>
-          <span className={styles.count}>{count.toLocaleString()} receipts</span>
-        </div>
-        <div className={styles.toolbar}>
-          <div className={styles.requisitionFilters}>
-            <div className={styles.statusFilter}>
-              <Segmented<StateFilter>
-                value={state}
-                onChange={(value) => {
-                  setState(value);
+          <div className={styles.toolbar}>
+            <div className={styles.requisitionFilters}>
+              <FullTextSearch
+                placeholder="Search by RQN no., supplier or line..."
+                value={search}
+                onSearch={(value) => {
+                  setSearch(value);
                   setPage(1);
                 }}
-                options={[
-                  { label: 'All receipts', value: 'all' },
-                  { label: 'Awaiting signature', value: 'awaiting_signature' },
-                  { label: 'Active', value: 'active' },
-                  { label: 'Voided', value: 'voided' },
-                ]}
               />
+              <Checkbox
+                checked={overdueOnly}
+                onChange={(event) => {
+                  setOverdueOnly(event.target.checked);
+                  setPage(1);
+                }}
+              >
+                Overdue only
+              </Checkbox>
+              {receivableToggle}
             </div>
-            <FullTextSearch
-              placeholder="Search by GRN or RQN no., supplier, delivery note..."
-              value={search}
-              onSearch={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
-            />
           </div>
-        </div>
+          <Table<IOutstandingLine>
+            rowKey="id"
+            columns={outstandingColumns}
+            dataSource={outstandingRows}
+            loading={outstanding.isFetching}
+            rowSelection={{
+              preserveSelectedRowKeys: true,
+              selectedRowKeys: current.map((line) => line.id),
+              getCheckboxProps: (line) => ({ disabled: !line.can_receive }),
+              onChange: (_keys, rows) =>
+                // Rows from other pages are kept by antd as undefined; keep our own copies of them.
+                setSelected((prev) => {
+                  const byId = new Map(prev.map((line) => [line.id, line]));
+                  return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
+                }),
+            }}
+            locale={{ emptyText: q || overdueOnly ? 'No outstanding lines match these filters.' : 'Nothing is awaiting delivery.' }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: outstandingCount,
+              showSizeChanger: true,
+              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} lines`,
+            }}
+            onChange={(pagination: TablePaginationConfig) => {
+              setPage(pagination.current ?? 1);
+              setPageSize(pagination.pageSize ?? 10);
+            }}
+            className={`${tableStyles.table} ${styles.tableWrap}`}
+            scroll={{ x: 1000 }}
+            size="middle"
+          />
+        </section>
+      ) : (
+        <section className={styles.surface} aria-label="Goods receipt register">
+          <div className={styles.surfaceHeading}>
+            <div>
+              <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
+              <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
+            </div>
+            <span className={styles.count}>{count.toLocaleString()} receipts</span>
+          </div>
+          <div className={styles.toolbar}>
+            <div className={styles.requisitionFilters}>
+              <div className={styles.statusFilter}>
+                <Segmented<StateFilter>
+                  value={state}
+                  onChange={(value) => {
+                    setState(value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { label: 'All receipts', value: 'all' },
+                    { label: 'Awaiting signature', value: 'awaiting_signature' },
+                    { label: 'Active', value: 'active' },
+                    { label: 'Voided', value: 'voided' },
+                  ]}
+                />
+              </div>
+              <FullTextSearch
+                placeholder="Search by GRN or RQN no., supplier, delivery note..."
+                value={search}
+                onSearch={(value) => {
+                  setSearch(value);
+                  setPage(1);
+                }}
+              />
+              {receivableToggle}
+            </div>
+          </div>
 
-        <Table<IGoodsReceiptRegisterRow>
-          rowKey="id"
-          columns={columns}
-          dataSource={rows}
-          loading={isFetching}
-          onRow={(row) => ({
-            className: tableStyles.clickableRow,
-            tabIndex: 0,
-            onClick: () => open(row),
-            onKeyDown: (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                open(row);
-              }
-            },
-          })}
-          locale={{ emptyText: q || state !== 'all' ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.' }}
-          pagination={{
-            current: page,
-            pageSize,
-            total: count,
-            showSizeChanger: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} receipts`,
-          }}
-          onChange={(pagination: TablePaginationConfig) => {
-            setPage(pagination.current ?? 1);
-            setPageSize(pagination.pageSize ?? 10);
-          }}
-          className={`${tableStyles.table} ${styles.tableWrap}`}
-          scroll={{ x: 1000 }}
-          size="middle"
-        />
-      </section>
+          <Table<IGoodsReceiptRegisterRow>
+            rowKey="id"
+            columns={columns}
+            dataSource={rows}
+            loading={isFetching || loadingId !== null}
+            onRow={(row) => ({
+              className: tableStyles.clickableRow,
+              tabIndex: 0,
+              onClick: () => open(row),
+              onKeyDown: (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  open(row);
+                }
+              },
+            })}
+            locale={{ emptyText: q || state !== 'all' ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.' }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: count,
+              showSizeChanger: true,
+              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} receipts`,
+            }}
+            onChange={(pagination: TablePaginationConfig) => {
+              setPage(pagination.current ?? 1);
+              setPageSize(pagination.pageSize ?? 10);
+            }}
+            className={`${tableStyles.table} ${styles.tableWrap}`}
+            scroll={{ x: 1000 }}
+            size="middle"
+          />
+        </section>
+      )}
 
       <RequisitionDetailDrawer
         open={openRequisitionId !== null && Boolean(openRequisition)}
         requisition={openRequisition ?? null}
         initialTab="receipts"
         onClose={() => setOpenRequisitionId(null)}
+      />
+      {receiveId !== null && <ReceiveForRequisition requisitionId={receiveId} onClose={() => setReceiveId(null)} />}
+      <MultiDeliveryModal
+        open={deliveryOpen}
+        lines={current}
+        onClose={() => setDeliveryOpen(false)}
+        onStale={handleStale}
+        onRecorded={() => {
+          setDeliveryOpen(false);
+          setSelected([]);
+        }}
       />
     </div>
   );

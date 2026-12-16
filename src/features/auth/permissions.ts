@@ -16,9 +16,11 @@ export const LABS_PERMISSIONS = [
   'leaderboard.read',
   'bench_booking.manage_own',
   'organization.read',
+  'key_booking.manage_own',
   // Lab Coordinator (lab operator)
   'lab_operations.manage',
   'finance.manage',
+  'procurement.request',
   'bench_booking.manage_any',
   'bench_booking.approve',
   'bench_booking.book_during_downtime',
@@ -33,7 +35,20 @@ export const LABS_PERMISSIONS = [
   'telemetry_profile.approve',
   'service_desk.administer',
   'directory.read',
+  'procurement.view_all',
+  // Storekeeper
+  'procurement.receive',
 ] as const;
+
+/** Any of these opens the procurement pages; each requisition then decides what the user may see and do. */
+export const PROCUREMENT_PERMISSIONS = [
+  'procurement.request',
+  'procurement.receive',
+  'procurement.view_all',
+] as const satisfies readonly LabsPermission[];
+
+/** One permission, or several of which any one is enough. */
+export type PermissionRequirement = LabsPermission | readonly LabsPermission[];
 
 export type LabsPermission = (typeof LABS_PERMISSIONS)[number];
 
@@ -58,4 +73,11 @@ export function permissionSetFrom(effective?: EffectivePermissionsPayload | null
 /** Whether `permissions` holds `permission`. Deny by default. */
 export function holds(permissions: PermissionSet | null | undefined, permission: LabsPermission): boolean {
   return Boolean(permissions?.[permission]);
+}
+
+/** Whether `permissions` meets `requirement`: the permission, or any one of a list. Deny by default. */
+export function meets(permissions: PermissionSet | null | undefined, requirement: PermissionRequirement): boolean {
+  return typeof requirement === 'string'
+    ? holds(permissions, requirement)
+    : requirement.some((permission) => holds(permissions, permission));
 }

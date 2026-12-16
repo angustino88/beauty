@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mapRequisition,
+  mapSourceUnits,
   mapRequisitionListResponse,
   mapRequisitionItem,
   mapRequisitionItemListResponse,
@@ -120,13 +121,13 @@ test('getRequisitionEtag and getItemEtag construct strong RFC entity tags', () =
   assert.equal(getRequisitionEtag({ id: 4, version: 1 }), '"requisition-4-v1"');
   assert.equal(getRequisitionEtag({ id: 4, version: 3 }), '"requisition-4-v3"');
   assert.equal(getRequisitionEtag({ id: 4, etag: '"custom-etag"' }), '"custom-etag"');
-  assert.equal(getRequisitionEtag({ id: 4 }), '*');
-  assert.equal(getRequisitionEtag(null), '*');
+  assert.equal(getRequisitionEtag({ id: 4 }), '');
+  assert.equal(getRequisitionEtag(null), '');
 
   assert.equal(getItemEtag({ id: 8, version: 2 }), '"item-8-v2"');
   assert.equal(getItemEtag({ id: 8, etag: '"item-etag"' }), '"item-etag"');
-  assert.equal(getItemEtag({ id: 8 }), '*');
-  assert.equal(getItemEtag(undefined), '*');
+  assert.equal(getItemEtag({ id: 8 }), '');
+  assert.equal(getItemEtag(undefined), '');
 });
 
 test('mapRequisitionPriority maps priority options', () => {
@@ -221,4 +222,19 @@ test('line value money object maps to a plain decimal (not "VND 170000000.00")',
   });
   assert.equal(item.line_value, '170000000.00');
   assert.equal(Number.isNaN(parseFloat(item.line_value ?? '')), false);
+});
+
+test('a transfer reads its source unit; the source-unit choices keep their groups', () => {
+  const transfer = mapRequisition({
+    id: 7,
+    supplier: 'EDS · EDS1',
+    source_department: { id: 3, name: 'EDS' },
+    source_group: { id: 9, name: 'EDS1' },
+  });
+  assert.deepEqual(transfer.source_department, { id: 3, name: 'EDS' });
+  assert.deepEqual(transfer.source_group, { id: 9, name: 'EDS1' });
+  assert.equal(mapRequisition({ id: 8 }).source_department, null);
+  assert.deepEqual(mapSourceUnits({ data: [{ id: 3, name: 'EDS', groups: [{ id: 9, name: 'EDS1' }, null] }, { bad: true }] }), [
+    { id: 3, name: 'EDS', groups: [{ id: 9, name: 'EDS1' }] },
+  ]);
 });
