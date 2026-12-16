@@ -1,0 +1,97 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Frontend: Install dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "cloud-download", "color": "terminal.ansiYellow" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Run dev server",
+      "type": "shell",
+      "command": "npm run dev",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "icon": { "id": "server", "color": "terminal.ansiGreen" },
+      "problemMatcher": {
+        "owner": "vite-dev",
+        "pattern": { "regexp": "^(?!)$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "VITE v",
+          "endsPattern": "Local:"
+        }
+      }
+    },
+    {
+      "label": "Frontend: Build",
+      "type": "shell",
+      "command": "npm run build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "icon": { "id": "package", "color": "terminal.ansiBlue" },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Frontend: Typecheck",
+      "type": "shell",
+      "command": "npm run typecheck",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "check", "color": "terminal.ansiCyan" },
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Frontend: Lint",
+      "type": "shell",
+      "command": "npm run lint",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "checklist", "color": "terminal.ansiYellow" },
+      "problemMatcher": ["$eslint-stylish"]
+    },
+    {
+      "label": "Frontend: Unit tests",
+      "type": "shell",
+      "command": "npm test",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "icon": { "id": "beaker", "color": "terminal.ansiGreen" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: E2E tests (build first)",
+      "type": "shell",
+      "command": "npm run build && npm run test:e2e",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "test",
+      "icon": { "id": "play-circle", "color": "terminal.ansiMagenta" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Generate API client",
+      "type": "shell",
+      "command": "npm run api:generate",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "file-code", "color": "terminal.ansiMagenta" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Docker nginx up",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.dev.yml up -d",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "package", "color": "terminal.ansiBlue" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: Docker nginx down",
+      "type": "shell",
+      "command": "docker compose -f docker-compose.dev.yml down",
+      "options": { "cwd": "${workspaceFolder}" },
+      "icon": { "id": "debug-stop", "color": "terminal.ansiRed" },
+      "problemMatcher": []
+    }
+  ]
+}
