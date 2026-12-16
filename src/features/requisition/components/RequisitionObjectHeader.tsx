@@ -24,7 +24,7 @@ import {
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';
-import { formatMoney } from '@/features/finance/components/formatMoney';
+import { useMoneyDisplay } from '@/shared/currency';
 import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionDocumentType } from '../types';
 import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
@@ -82,6 +82,7 @@ export const RequisitionObjectHeader: React.FC<{
   estimatedValue: number;
   actions: RequisitionHeaderActions;
 }> = ({ order, items, documents, estimatedValue, actions }) => {
+  const money = useMoneyDisplay();
   const status = (order.status || '').toLowerCase();
   const isDraft = status === 'draft';
   const cancelled = status === 'cancelled';
@@ -173,8 +174,8 @@ export const RequisitionObjectHeader: React.FC<{
   const facts = [
     {
       label: FIELD.estimatedAmount,
-      value: estimatedValue > 0 ? formatMoney(estimatedValue, order.currency) : 'To be quoted',
-      note: estimatedValue > 0 && !priced ? 'Some prices unknown' : undefined,
+      value: estimatedValue > 0 ? money.format(estimatedValue, order.currency) : 'To be quoted',
+      note: [estimatedValue > 0 && !priced ? 'Some prices unknown' : '', money.original(estimatedValue, order.currency) ?? ''].filter(Boolean).join(' · ') || undefined,
       muted: estimatedValue <= 0,
     },
     {

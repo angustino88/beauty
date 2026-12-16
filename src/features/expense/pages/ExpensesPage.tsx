@@ -17,7 +17,7 @@ import {
   ApartmentOutlined,
 } from '@ant-design/icons';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
-import { formatMoney } from '@/features/finance/components/formatMoney';
+import { DisplayCurrencySwitch, useMoneyDisplay } from '@/shared/currency';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
@@ -82,6 +82,7 @@ export const ExpensesPage: React.FC = () => {
     );
   }, [rawExpenses, debouncedSearch]);
 
+  const money = useMoneyDisplay();
   const kpis = useMemo(() => {
     const totals = rawExpenses.reduce<Record<string, number>>((acc, e) => {
       acc[e.currency] = (acc[e.currency] ?? 0) + (Number(e.amount) || 0);
@@ -94,6 +95,15 @@ export const ExpensesPage: React.FC = () => {
     const activeContracts = rawExpenses.filter((e) => !e.valid_until || new Date(e.valid_until) >= new Date()).length;
     return { totals, monthlyTotals, activeContracts };
   }, [rawExpenses]);
+
+  /** One currency: its total. Several: the total in the display currency if one is picked, else "Multiple currencies". */
+  const kpiValue = (byCurrency: Record<string, number>) => {
+    const entries = Object.entries(byCurrency);
+    if (entries.length === 0) return '—';
+    if (entries.length === 1) return money.format(entries[0][1], entries[0][0]);
+    const converted = money.total(entries.map(([currency, amount]) => ({ amount, currency })));
+    return converted?.complete ? converted.text : 'Multiple currencies';
+  };
 
   const handleTableChange = (pagination: TablePaginationConfig) => {
     setPage(pagination.current ?? 1);
@@ -151,7 +161,7 @@ export const ExpensesPage: React.FC = () => {
       align: 'right',
       width: 130,
       render: (amt: string, record: IExpense) => (
-        <span className={styles.amount}>{formatMoney(Number(amt) || 0, record.currency)}</span>
+        <span className={styles.amount} title={money.original(Number(amt) || 0, record.currency)}>{money.format(Number(amt) || 0, record.currency)}</span>
       ),
     },
     {
@@ -181,6 +191,7 @@ export const ExpensesPage: React.FC = () => {
         icon={<WalletOutlined />}
         actions={
           <Space>
+            <DisplayCurrencySwitch />
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={expensesLoading}>
               Refresh
             </Button>
@@ -197,8 +208,8 @@ export const ExpensesPage: React.FC = () => {
 
       <div className={styles.metricGrid}>
         <MetricCard label="Expenses" value={totalCount.toLocaleString()} note="Obligations in the register" icon={<WalletOutlined />} />
-        <MetricCard label="Listed commitments" value={Object.keys(kpis.totals).length === 1 ? formatMoney(Object.values(kpis.totals)[0], Object.keys(kpis.totals)[0]) : Object.keys(kpis.totals).length === 0 ? '—' : 'Multiple currencies'} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
-        <MetricCard label="Monthly commitments" value={Object.keys(kpis.monthlyTotals).length === 1 ? formatMoney(Object.values(kpis.monthlyTotals)[0], Object.keys(kpis.monthlyTotals)[0]) : Object.keys(kpis.monthlyTotals).length === 0 ? '—' : 'Multiple currencies'} note="Monthly items on this page" icon={<CalendarOutlined />} accent="#7a668f" tint="#f2eff7" />
+        <MetricCard label="Listed commitments" value={kpiValue(kpis.totals)} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
+        <MetricCard label="Monthly commitments" value={kpiValue(kpis.monthlyTotals)} note="Monthly items on this page" icon={<CalendarOutlined />} accent="#7a668f" tint="#f2eff7" />
         <MetricCard label="Active agreements" value={kpis.activeContracts.toLocaleString()} note="Current items on this page" icon={<ApartmentOutlined />} accent="#aa7532" tint="#fcf3e6" />
       </div>
 
