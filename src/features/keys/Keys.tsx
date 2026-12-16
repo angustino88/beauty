@@ -29,6 +29,7 @@ import {
   EnvironmentOutlined,
   ArrowLeftOutlined,
   CheckCircleFilled,
+  CheckOutlined,
 } from "@ant-design/icons";
 import { nextQuarter, nextAvailable } from "./availability";
 import { LockerLayout } from "./LockerLayout";
@@ -506,7 +507,14 @@ export default function Keys() {
                   </div>
                   {!creating && message}
                   {notice && (
-                    <Alert closable showIcon type="success" title={notice} />
+                    <Alert
+                      className="ks-notice"
+                      closable
+                      showIcon
+                      type="success"
+                      icon={<CheckOutlined />}
+                      title={notice}
+                    />
                   )}
                   {slot && !key && manager && (
                     <Form

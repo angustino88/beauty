@@ -648,3 +648,42 @@
     height: 32px;
   }
 }
+
+.ks-notice.ant-alert {
+  align-items: center;
+  padding: 9px 12px;
+  border: 0;
+  border-left: 3px solid #1f9d73;
+  border-radius: 8px;
+  color: #086447;
+  background: color-mix(in srgb, #1f9d73 10%, transparent);
+}
+.ks-notice .ant-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: #fff;
+  background: #1f9d73;
+}
+.ks-notice .ant-alert-title,
+.ks-notice .ant-alert-message {
+  color: inherit;
+  font-weight: 600;
+}
+.ks-notice .ant-alert-close-icon {
+  color: inherit;
+  opacity: 0.7;
+}
+[data-theme="dark"] .ks-notice.ant-alert {
+  color: #8ff0cd;
+  border-left-color: #53dbb1;
+  background: color-mix(in srgb, #53dbb1 12%, transparent);
+}
+[data-theme="dark"] .ks-notice .ant-alert-icon {
+  color: #06251b;
+  background: #53dbb1;
+}
