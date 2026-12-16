@@ -168,6 +168,13 @@ export interface MountRackEquipmentPayload {
   rack_unit: number;
   rack_unit_height: number;
   rack_face: 'front' | 'rear';
+  /** Defaults to rails on the server. */
+  mount_type?: 'rails' | 'shelf' | 'ears' | 'zero_u';
+  /** Required for a 0U unit. */
+  zero_u_side?: 'left' | 'right' | '';
+  depth_mm?: number | null;
+  /** Only for a unit on a shelf. */
+  shelf_offset_mm?: number | null;
 }
 
 export interface EquipmentOptionItem {

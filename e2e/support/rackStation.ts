@@ -28,6 +28,29 @@ export interface StationOptions {
   model?: boolean;
   /** Select the station after loading (default true). */
   select?: boolean;
+  /** Labs permissions of the signed-in user (default read only). */
+  permissions?: string[];
+  /** Equipment that can be mounted, and their records. */
+  candidates?: { id: number; name: string; sku: string; power_draw_w: number | null; weight_kg: number | null }[];
+}
+
+type RackItem = Record<string, unknown> & { equipment_id: number };
+
+const MOUNTED: RackItem = {
+  equipment_id: 900,
+  sku: 'SRV-01',
+  name: 'Compute Node 01',
+  category: 'Server',
+  power_draw_w: 450,
+  rack_unit: 10,
+  rack_unit_height: 2,
+  rack_face: 'front',
+};
+
+/** What the mocked backend holds, and the placement calls the page made. */
+export interface RackBackend {
+  rack: RackItem[];
+  calls: { method: string; equipmentId: number; body: Record<string, unknown> | null }[];
 }
 
 // Mocked Labs API for one rack station (42U or unsized) with a shelf bench and a mounted device.
@@ -58,7 +81,7 @@ const BENCH_LAYOUT = {
   },
 };
 
-function layout(options: StationOptions) {
+function layout(options: StationOptions, backend: RackBackend) {
   return {
     data: {
       rooms: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2, width_m: null, length_m: null }],
@@ -80,18 +103,7 @@ function layout(options: StationOptions) {
             max_load_kg: null,
             network_port_capacity: null,
           },
-          rack: [
-            {
-              equipment_id: 900,
-              sku: 'SRV-01',
-              name: 'Compute Node 01',
-              category: 'Server',
-              power_draw_w: 450,
-              rack_unit: 10,
-              rack_unit_height: 2,
-              rack_face: 'front',
-            },
-          ],
+          rack: backend.rack,
           storage_items_count: 0,
           conditions: null,
           layout: { width_mm: 600, depth_mm: 1200, height_mm: 2000, orientation_degrees: 0 },
@@ -130,16 +142,68 @@ function layout(options: StationOptions) {
   };
 }
 
-export async function openStation(page: Page, options: StationOptions) {
-  await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
+export async function openStation(page: Page, options: StationOptions): Promise<RackBackend> {
+  const backend: RackBackend = { rack: [{ ...MOUNTED }], calls: [] };
+  await setupAuthenticatedSession(page, { permissions: options.permissions ?? ['dashboard.read'] });
+  const candidates = options.candidates ?? [];
+  await page.route('**/api/labs/equipment/options**', (route) =>
+    route.fulfill({ json: { data: { results: candidates.map(({ id, name, sku }) => ({ id, name, sku })) } } }),
+  );
+  await page.route(/\/api\/labs\/equipment\/\d+(\/placement)?(\?.*)?$/, (route) => {
+    const request = route.request();
+    const match = /equipment\/(\d+)(\/placement)?/.exec(new URL(request.url()).pathname);
+    const equipmentId = Number(match?.[1]);
+    if (!match?.[2]) {
+      const record = candidates.find((candidate) => candidate.id === equipmentId);
+      return record ? route.fulfill({ json: { data: record } }) : route.fulfill({ status: 404, json: { error: { message: 'Not found' } } });
+    }
+    const body = request.postDataJSON() as Record<string, unknown> | null;
+    backend.calls.push({ method: request.method(), equipmentId, body });
+    const others = backend.rack.filter((item) => item.equipment_id !== equipmentId);
+    if (request.method() === 'DELETE') {
+      backend.rack = others;
+      return route.fulfill({ status: 204, body: '' });
+    }
+    const known = backend.rack.find((item) => item.equipment_id === equipmentId);
+    const record = candidates.find((candidate) => candidate.id === equipmentId);
+    backend.rack = [
+      ...others,
+      {
+        equipment_id: equipmentId,
+        sku: known?.sku ?? record?.sku ?? '',
+        name: known?.name ?? record?.name ?? '',
+        category: known?.category ?? null,
+        power_draw_w: known?.power_draw_w ?? record?.power_draw_w ?? null,
+        rack_unit: body?.rack_unit,
+        rack_unit_height: body?.rack_unit_height,
+        rack_face: body?.rack_face,
+        mount_type: body?.mount_type,
+        zero_u_side: body?.zero_u_side || null,
+        depth_mm: body?.depth_mm ?? null,
+        shelf_offset_mm: body?.shelf_offset_mm ?? null,
+      },
+    ];
+    return route.fulfill({ json: { data: { equipment_id: equipmentId } } });
+  });
   // No DCIM topology for this room: the page shows stations only.
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) =>
     route.fulfill({ status: 404, json: { error: { message: 'Not found' } } }),
   );
+  // Operators read the room list from the operations API.
+  await page.route(/\/api\/labs\/rooms(\?.*)?$/, (route) =>
+    route.fulfill({ json: { data: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2 }], meta: { pagination: { count: 1 } } } }),
+  );
+  await page.route('**/api/labs/rooms/1/mapping**', (route) => route.fulfill({ json: layout(options, backend) }));
+  await page.route('**/api/labs/stations?**', (route) =>
+    route.fulfill({ json: { data: [{ ...STATION, room_id: 1 }], meta: { pagination: { count: 1 } } } }),
+  );
+  await page.route('**/api/labs/telemetry/rooms/*/scene', (route) =>
+    route.fulfill({ json: { data: { room_id: 1, stations: [], sensors: [] } } }),
+  );
   await page.route('**/api/labs/benches/501/layout', (route) => route.fulfill({ json: BENCH_LAYOUT }));
   await page.route('**/api/labs/dashboard/rooms**', (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/layout')) return route.fulfill({ json: layout(options) });
+    if (path.endsWith('/layout')) return route.fulfill({ json: layout(options, backend) });
     return route.fulfill({
       json: { data: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2 }], meta: { pagination: { count: 1 } } },
     });
@@ -149,6 +213,6 @@ export async function openStation(page: Page, options: StationOptions) {
     return route.fulfill({ contentType: 'model/gltf-binary', body: readFileSync(new URL(name, MODELS)) });
   });
   await page.goto('/dashboard/3d');
-  if (options.select === false) return;
-  await page.getByRole('button', { name: /Test Station 001/ }).first().click();
+  if (options.select !== false) await page.getByRole('button', { name: /Test Station 001/ }).first().click();
+  return backend;
 }

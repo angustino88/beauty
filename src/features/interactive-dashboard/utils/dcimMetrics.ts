@@ -70,6 +70,8 @@ export function findContiguousFreeU(
   if (totalU <= 0) return [];
   const occupied = new Uint8Array(totalU + 1);
   for (const item of items) {
+    // 0U units sit in a side channel and use no rack units.
+    if (item.mount_type === "zero_u") continue;
     const itemFace = (item.rack_face || "front").toLowerCase();
     if (itemFace !== face && itemFace !== "both") continue;
     const start = Math.max(1, item.rack_unit);

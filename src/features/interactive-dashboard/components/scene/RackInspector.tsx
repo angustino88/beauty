@@ -32,6 +32,22 @@ import {
 } from "../../utils/rackGeometry";
 import { rackMovingParts, railPartId, toggleRackPart } from "../../utils/rackMotion";
 import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
+import { ImportedModel } from "../../models/ImportedModel";
+import { RackEditorPanel } from "./RackEditorPanel";
+import type { SimulatedStationState } from "../../utils/dcimSimulation";
+import type { IDashboardRackItem, RackMountType } from "../../../spaces/room/types";
+import { feedLoad, itemPlacement, type RackPlacement, type RackState } from "../../utils/rackPlacement";
+import {
+  applyOverrides,
+  describeEdit,
+  placedItem,
+  settleOverrides,
+  undoRequest,
+  type RackEdit,
+  type RackOverrides,
+  type RackRequest,
+} from "../../utils/rackEdits";
+import { rackElevationSvg } from "../../utils/rackSvg";
 import { SceneText } from "./SceneText";
 
 type RackView = "iso" | "front" | "rear";
@@ -311,7 +327,91 @@ function RackRails({ units, layout, frame }: { units: number; layout: RackLayout
   );
 }
 
-/** A mounted device on its slide rails: ears on the rail plane, sliding out of its face when open. */
+/** Rack-mount depth used when the API does not say (most 1U-2U servers are 600-800 mm deep). */
+const DEFAULT_UNIT_DEPTH_M = 0.7;
+
+/** The fallback body of a device with no 3D model: a chassis with its front panel, ports and status LEDs. */
+function UnitBox({
+  item,
+  h,
+  depth,
+  faceSign,
+  isRear,
+  selected,
+  thermalColor,
+}: {
+  item: RackItems[number];
+  h: number;
+  depth: number;
+  faceSign: number;
+  isRear: boolean;
+  selected: boolean;
+  thermalColor: string | null;
+}) {
+  const bodyW = RACK_DEVICE_WIDTH_M - 0.034;
+  const accent = categoryColor(item.category);
+  const isSwitch = /switch|network|patch|router/i.test(`${item.category ?? ""} ${item.name}`);
+  return (
+    <>
+      <mesh position={[0, 0, -faceSign * (depth / 2)]} castShadow receiveShadow>
+        <boxGeometry args={[bodyW, h, depth]} />
+        <meshStandardMaterial
+          color={thermalColor ?? (selected ? "#1d3a5c" : "#162436")}
+          metalness={0.65}
+          roughness={0.4}
+          emissive={selected ? "#38bdf8" : (thermalColor ?? "#000000")}
+          emissiveIntensity={selected ? 0.38 : thermalColor ? 0.25 : 0}
+        />
+      </mesh>
+      {/* Front panel with ears across the full 482.6 mm. */}
+      <mesh position={[0, 0, faceSign * 0.004]}>
+        <boxGeometry args={[RACK_DEVICE_WIDTH_M, h, 0.008]} />
+        <meshStandardMaterial color="#0f1b2b" metalness={0.5} roughness={0.45} />
+      </mesh>
+      {(isSwitch ? Array.from({ length: 8 }, (_, idx) => idx) : Array.from({ length: 4 }, (_, idx) => idx)).map((idx) => (
+        <mesh
+          key={idx}
+          position={
+            isSwitch ? [-0.14 + idx * 0.04, -h * 0.12, faceSign * 0.01] : [-0.15 + idx * 0.095, -h * 0.16, faceSign * 0.01]
+          }
+        >
+          <boxGeometry args={isSwitch ? [0.026, Math.min(0.016, h * 0.34), 0.006] : [0.08, Math.min(0.018, h * 0.26), 0.005]} />
+          <meshStandardMaterial
+            color={isSwitch ? "#38bdf8" : "#24384e"}
+            emissive={isSwitch ? "#38bdf8" : "#000000"}
+            emissiveIntensity={isSwitch ? 0.45 : 0}
+            metalness={0.7}
+            roughness={0.35}
+          />
+        </mesh>
+      ))}
+      <mesh position={[-bodyW / 2 + 0.03, 0, faceSign * 0.011]}>
+        <boxGeometry args={[0.018, h * 0.72, 0.006]} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.2} toneMapped={false} />
+      </mesh>
+      <mesh position={[bodyW / 2 - 0.03, 0, faceSign * 0.011]}>
+        <boxGeometry args={[0.014, Math.min(0.014, h * 0.35), 0.006]} />
+        <meshStandardMaterial color="#34d399" emissive="#34d399" emissiveIntensity={1.6} toneMapped={false} />
+      </mesh>
+      <SceneText
+        position={[0, h * 0.12, faceSign * 0.013]}
+        rotation={[0, isRear ? Math.PI : 0, 0]}
+        fontSize={Math.min(0.029, h * 0.38)}
+        color={selected ? "#e0f2fe" : "#cbd5e1"}
+        anchorX="center"
+        anchorY="middle"
+      >
+        {(item.name || item.sku).slice(0, 18)}
+      </SceneText>
+    </>
+  );
+}
+
+/**
+ * A mounted device at its units and face. On slide rails it slides out of its face when open; on ears or a shelf
+ * it stays put, and on a shelf it sits back by its shelf offset. It is drawn with its own 3D model (front face on
+ * the ear plane, depth not scaled) and falls back to a box.
+ */
 function MountedUnit({
   item,
   layout,
@@ -332,26 +432,30 @@ function MountedUnit({
   const isRear = (item.rack_face || "front").toLowerCase() === "rear";
   const faceSign = isRear ? -1 : 1;
   const { front, rear, railDepth } = railPlanes(frame.depth);
-  const earZ = isRear ? rear : front;
+  const mountType = item.mount_type ?? "rails";
+  const offset = mountType === "shelf" ? (item.shelf_offset_mm ?? 0) / 1000 : 0;
+  const earZ = (isRear ? rear : front) - faceSign * offset;
   const h = Math.max(0.01, item.rack_unit_height * layout.pitch - 0.0008);
   const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + (item.rack_unit_height * layout.pitch) / 2;
-  const depth = Math.min(railDepth * (isRear ? 0.45 : 0.9), 0.8);
+  const depth = Math.min(item.depth_mm ? item.depth_mm / 1000 : Math.min(railDepth * 0.9, DEFAULT_UNIT_DEPTH_M), railDepth);
   const travel = Math.min(depth * 0.75, 0.6);
-  const bodyW = RACK_DEVICE_WIDTH_M - 0.034;
-  const accent = categoryColor(item.category);
-  const isSwitch = /switch|network|patch|router/i.test(`${item.category ?? ""} ${item.name}`);
+  const model = useVisualModel(item.visual_model_id);
   const slide = useRef<THREE.Group>(null);
-  const target = extended ? faceSign * travel : 0;
+  const target = extended && mountType === "rails" ? faceSign * travel : 0;
   useFrame((_state, delta) => {
     const node = slide.current;
     if (node) node.position.z = easeToward(node.position.z, target, delta);
   });
+  const box = (
+    <UnitBox item={item} h={h} depth={depth} faceSign={faceSign} isRear={isRear} selected={selected} thermalColor={thermalColor} />
+  );
 
   return (
     <group position={[0, y, earZ]}>
       <group
         ref={slide}
         name={`rack-item-${item.equipment_id}`}
+        userData={{ mountType, modelled: Boolean(model) }}
         onClick={(e) => {
           if (e.delta < 5) {
             e.stopPropagation();
@@ -359,61 +463,77 @@ function MountedUnit({
           }
         }}
       >
-        <mesh position={[0, 0, -faceSign * (depth / 2)]} castShadow receiveShadow>
-          <boxGeometry args={[bodyW, h, depth]} />
-          <meshStandardMaterial
-            color={thermalColor ?? (selected ? "#1d3a5c" : "#162436")}
-            metalness={0.65}
-            roughness={0.4}
-            emissive={selected ? "#38bdf8" : (thermalColor ?? "#000000")}
-            emissiveIntensity={selected ? 0.38 : thermalColor ? 0.25 : 0}
-          />
-        </mesh>
-        {/* Front panel with ears across the full 482.6 mm. */}
-        <mesh position={[0, 0, faceSign * 0.004]}>
-          <boxGeometry args={[RACK_DEVICE_WIDTH_M, h, 0.008]} />
-          <meshStandardMaterial color="#0f1b2b" metalness={0.5} roughness={0.45} />
-        </mesh>
-        {(isSwitch ? Array.from({ length: 8 }, (_, idx) => idx) : Array.from({ length: 4 }, (_, idx) => idx)).map(
-          (idx) => (
-            <mesh
-              key={idx}
-              position={
-                isSwitch
-                  ? [-0.14 + idx * 0.04, -h * 0.12, faceSign * 0.01]
-                  : [-0.15 + idx * 0.095, -h * 0.16, faceSign * 0.01]
-              }
-            >
-              <boxGeometry args={isSwitch ? [0.026, Math.min(0.016, h * 0.34), 0.006] : [0.08, Math.min(0.018, h * 0.26), 0.005]} />
-              <meshStandardMaterial
-                color={isSwitch ? "#38bdf8" : "#24384e"}
-                emissive={isSwitch ? "#38bdf8" : "#000000"}
-                emissiveIntensity={isSwitch ? 0.45 : 0}
-                metalness={0.7}
-                roughness={0.35}
-              />
-            </mesh>
-          ),
+        {model ? (
+          <>
+            <group position={[0, -h / 2, 0]} rotation={[0, isRear ? Math.PI : 0, 0]}>
+              {/* A deep box limit: the width and height fit the units, the depth stays the model's own. */}
+              <ImportedModel model={model} anchor="front" dimensions={[RACK_DEVICE_WIDTH_M, h, 3]} fallback={<group rotation={[0, isRear ? Math.PI : 0, 0]} position={[0, h / 2, 0]}>{box}</group>} />
+            </group>
+            {(selected || thermalColor) && (
+              <mesh position={[0, 0, faceSign * 0.006]}>
+                <boxGeometry args={[RACK_DEVICE_WIDTH_M + 0.01, h + 0.006, 0.004]} />
+                <meshBasicMaterial color={selected ? "#38bdf8" : (thermalColor ?? "#38bdf8")} transparent opacity={0.35} depthWrite={false} />
+              </mesh>
+            )}
+          </>
+        ) : (
+          box
         )}
-        <mesh position={[-bodyW / 2 + 0.03, 0, faceSign * 0.011]}>
-          <boxGeometry args={[0.018, h * 0.72, 0.006]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.2} toneMapped={false} />
-        </mesh>
-        <mesh position={[bodyW / 2 - 0.03, 0, faceSign * 0.011]}>
-          <boxGeometry args={[0.014, Math.min(0.014, h * 0.35), 0.006]} />
-          <meshStandardMaterial color="#34d399" emissive="#34d399" emissiveIntensity={1.6} toneMapped={false} />
-        </mesh>
-        <SceneText
-          position={[0, h * 0.12, faceSign * 0.013]}
-          rotation={[0, isRear ? Math.PI : 0, 0]}
-          fontSize={Math.min(0.029, h * 0.38)}
-          color={selected ? "#e0f2fe" : "#cbd5e1"}
-          anchorX="center"
-          anchorY="middle"
-        >
-          {(item.name || item.sku).slice(0, 18)}
-        </SceneText>
       </group>
+    </group>
+  );
+}
+
+/** A 0U unit (a vertical PDU) in its side channel at the rear, between the rear rails and the side panel. */
+function ZeroUUnit({
+  item,
+  layout,
+  frame,
+  selected,
+  onSelect,
+}: {
+  item: RackItems[number];
+  layout: RackLayout;
+  frame: RackFrame;
+  selected: boolean;
+  onSelect: (id: number) => void;
+}) {
+  const { rear, front } = railPlanes(frame.depth);
+  const isRear = (item.rack_face || "rear") === "rear";
+  const side = item.zero_u_side === "right" ? 1 : -1;
+  const x = side * (frame.width / 2 - 0.045);
+  const z = isRear ? rear - 0.07 : front + 0.03;
+  const h = item.rack_unit_height * layout.pitch;
+  const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + h / 2;
+  const outlets = Math.max(2, Math.floor(h / 0.09));
+  return (
+    <group
+      name={`rack-item-${item.equipment_id}`}
+      userData={{ mountType: "zero_u" }}
+      position={[x, y, z]}
+      onClick={(e) => {
+        if (e.delta < 5) {
+          e.stopPropagation();
+          onSelect(item.equipment_id);
+        }
+      }}
+    >
+      <mesh castShadow>
+        <boxGeometry args={[0.052, h, 0.055]} />
+        <meshStandardMaterial
+          color={selected ? "#7c2d12" : "#1f2937"}
+          emissive={selected ? "#f59e0b" : "#000000"}
+          emissiveIntensity={selected ? 0.4 : 0}
+          metalness={0.5}
+          roughness={0.45}
+        />
+      </mesh>
+      {Array.from({ length: outlets }, (_, idx) => (
+        <mesh key={idx} position={[-side * 0.027, -h / 2 + ((idx + 0.5) / outlets) * h, 0]}>
+          <boxGeometry args={[0.004, 0.03, 0.03]} />
+          <meshStandardMaterial color="#f59e0b" emissive="#f59e0b" emissiveIntensity={0.5} toneMapped={false} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -556,7 +676,17 @@ function RackInterior({
         );
       })}
 
-      {items.map((item) => (
+      {items.map((item) =>
+        item.mount_type === "zero_u" ? (
+          <ZeroUUnit
+            key={item.equipment_id}
+            item={item}
+            layout={layout}
+            frame={frame}
+            selected={selectedId === item.equipment_id}
+            onSelect={onSelect}
+          />
+        ) : (
         <MountedUnit
           key={item.equipment_id}
           item={item}
@@ -569,16 +699,25 @@ function RackInterior({
           }
           onSelect={onSelect}
         />
-      ))}
+        ),
+      )}
     </group>
   );
 }
+
+const MOUNT_LABELS: Record<RackMountType, string> = {
+  rails: "Rails",
+  shelf: "On a shelf",
+  ears: "Ears (fixed)",
+  zero_u: "0U side channel",
+};
 
 export function RackInspector({
   station,
   roomId,
   canEdit = false,
   initialEquipmentId,
+  simState,
   onClose,
   onInspectBench,
 }: {
@@ -586,13 +725,23 @@ export function RackInspector({
   roomId?: number;
   canEdit?: boolean;
   initialEquipmentId?: number | null;
+  /** The station's power simulation: which feeds are live. */
+  simState?: SimulatedStationState;
   onClose: () => void;
   /** Opens the bench inspector for a shelf. */
   onInspectBench?: (benchId: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const units = station.capacity?.rack_units ?? 42;
-  const items = useMemo(() => station.rackItems ?? [], [station.rackItems]);
+  const serverItems = useMemo(() => station.rackItems ?? [], [station.rackItems]);
+  // Optimistic edits show at once and are dropped when the room layout reloads with them (or rolled back).
+  const [overrides, setOverrides] = useState<RackOverrides>(() => new Map());
+  const [settledFor, setSettledFor] = useState(serverItems);
+  if (settledFor !== serverItems) {
+    setSettledFor(serverItems);
+    setOverrides((current) => settleOverrides(current, serverItems));
+  }
+  const items = useMemo(() => applyOverrides(serverItems, overrides), [serverItems, overrides]);
   const shelves = useMemo(() => rackShelves(units, station.slots, items), [units, station.slots, items]);
   const [selectedId, setSelectedId] = useState<number | null>(
     initialEquipmentId ?? items[0]?.equipment_id ?? null,
@@ -647,12 +796,6 @@ export function RackInspector({
     [parts, openParts],
   );
 
-  // Move / Mount controls state.
-  const [targetU, setTargetU] = useState<number>(1);
-  const [targetHeight, setTargetHeight] = useState<number>(2);
-  const [targetFace, setTargetFace] = useState<"front" | "rear">("front");
-  const [mountEquipmentId, setMountEquipmentId] = useState<string>("");
-
   const [mountEquipment, { isLoading: mounting }] = useMountRackEquipmentMutation();
   const [unmountEquipment, { isLoading: unmounting }] = useUnmountRackEquipmentMutation();
   const { data: candidates = [] } = useGetRackMountCandidatesQuery({}, { skip: !editMode || !canEdit });
@@ -665,15 +808,7 @@ export function RackInspector({
 
   const selectedItem = items.find((i) => i.equipment_id === selectedId) ?? null;
 
-  const selectItem = (eqId: number | null) => {
-    setSelectedId(eqId);
-    const found = items.find((i) => i.equipment_id === eqId);
-    if (found) {
-      setTargetU(found.rack_unit);
-      setTargetHeight(found.rack_unit_height);
-      setTargetFace(found.rack_face === "rear" ? "rear" : "front");
-    }
-  };
+  const selectItem = (eqId: number | null) => setSelectedId(eqId);
 
   const faceFilter: "front" | "rear" = view === "rear" ? "rear" : "front";
   const freeRanges = useMemo(
@@ -683,70 +818,117 @@ export function RackInspector({
   const maxFreeU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);
   const powerRated = station.capacity?.power_capacity_w ?? 0;
 
-  const handleMoveSelected = async (overrideU?: number) => {
-    if (!selectedItem) return;
-    const nextU = overrideU ?? targetU;
-    try {
-      await mountEquipment({
-        equipmentId: selectedItem.equipment_id,
-        roomId,
-        body: {
-          station_id: station.id,
-          rack_unit: nextU,
-          rack_unit_height: targetHeight,
-          rack_face: targetFace,
-        },
-      }).unwrap();
-      setTargetU(nextU);
-      notify.success(`Moved ${selectedItem.name || selectedItem.sku} to U${nextU}`);
-    } catch (err: unknown) {
-      notify.error("Unable to move rack unit", {
-        description: getApiErrorMessage(err, "Check that target U-slots are free and within rack height."),
-      });
-    }
-  };
-
-  const handleMountNew = async () => {
-    const eqId = Number(mountEquipmentId);
-    if (!eqId) return;
-    try {
-      await mountEquipment({
-        equipmentId: eqId,
-        roomId,
-        body: {
-          station_id: station.id,
-          rack_unit: targetU,
-          rack_unit_height: targetHeight,
-          rack_face: targetFace,
-        },
-      }).unwrap();
-      setMountEquipmentId("");
-      notify.success(`Mounted equipment at U${targetU} (${targetHeight}U ${targetFace})`);
-    } catch (err: unknown) {
-      notify.error("Unable to mount equipment", {
-        description: getApiErrorMessage(err, "Target rack units may already be occupied."),
-      });
-    }
-  };
-
-  const handleUnmount = async () => {
-    if (!selectedItem) return;
-    try {
-      await unmountEquipment({ equipmentId: selectedItem.equipment_id, roomId }).unwrap();
-      setSelectedId(null);
-      notify.success(`Unmounted ${selectedItem.name || selectedItem.sku}`);
-    } catch (err: unknown) {
-      notify.error("Unable to unmount equipment", {
-        description: getApiErrorMessage(err, "Please try again."),
-      });
-    }
-  };
-
   const mountedIds = useMemo(() => new Set(items.map((i) => i.equipment_id)), [items]);
   const unmountedCandidates = useMemo(
     () => candidates.filter((c) => !mountedIds.has(c.id)),
     [candidates, mountedIds],
   );
+
+  const rackState: RackState = useMemo(
+    () => ({
+      units,
+      depthMm: station.sizeMm?.depth_mm ?? null,
+      items,
+      shelves: shelves.map((shelf) => ({ unit: shelf.unit, height: shelf.height, name: shelf.bench.name })),
+      powerCapacityW: station.capacity?.power_capacity_w ?? null,
+      maxLoadKg: station.capacity?.max_load_kg ?? null,
+      loadInstalledKg: station.capacity?.load_installed_kg ?? 0,
+    }),
+    [units, station.sizeMm, items, shelves, station.capacity],
+  );
+
+  // Every change is one call, shown at once and rolled back if the server refuses it; the last ones can be undone.
+  const [history, setHistory] = useState<RackEdit[]>([]);
+  const busy = mounting || unmounting;
+  const send = async (request: RackRequest) => {
+    if (request.kind === "unmount") {
+      await unmountEquipment({ equipmentId: request.equipmentId, roomId }).unwrap();
+      return;
+    }
+    const { placement } = request;
+    await mountEquipment({
+      equipmentId: request.equipmentId,
+      roomId,
+      body: {
+        station_id: station.id,
+        rack_unit: placement.unit,
+        rack_unit_height: placement.height,
+        rack_face: placement.face,
+        mount_type: placement.mountType,
+        zero_u_side: placement.mountType === "zero_u" ? (placement.zeroUSide ?? "") : "",
+        depth_mm: placement.depthMm ?? null,
+        shelf_offset_mm: placement.mountType === "shelf" ? (placement.shelfOffsetMm ?? null) : null,
+      },
+    }).unwrap();
+  };
+  const apply = async (edit: RackEdit, request: RackRequest, { undo = false } = {}) => {
+    const previous = overrides;
+    setOverrides((current) => new Map(current).set(edit.equipmentId, edit.after));
+    try {
+      await send(request);
+      setHistory((current) => (undo ? current.slice(0, -1) : [...current.slice(-9), edit]));
+      notify.success(undo ? `Undone: ${describeEdit({ ...edit, before: edit.after, after: edit.before })}` : describeEdit(edit));
+    } catch (err: unknown) {
+      setOverrides((current) => {
+        const next = new Map(current);
+        if (previous.has(edit.equipmentId)) next.set(edit.equipmentId, previous.get(edit.equipmentId) ?? null);
+        else next.delete(edit.equipmentId);
+        return next;
+      });
+      notify.error(undo ? "Unable to undo" : "The rack was not changed", {
+        description: getApiErrorMessage(err, "The rack units may have been taken. The view shows the rack as saved."),
+      });
+    }
+  };
+  const place = (unit: { equipmentId: number; name: string; item: IDashboardRackItem | null }, placement: RackPlacement) => {
+    const candidate = unmountedCandidates.find((option) => option.id === unit.equipmentId);
+    const base = unit.item ?? {
+      equipment_id: unit.equipmentId,
+      sku: candidate?.sku ?? "",
+      name: unit.name,
+      category: null,
+      power_draw_w: null,
+    };
+    const after = placedItem(base, placement);
+    void apply({ equipmentId: unit.equipmentId, name: unit.name, before: unit.item, after }, {
+      kind: "mount",
+      equipmentId: unit.equipmentId,
+      placement,
+    });
+    setSelectedId(unit.equipmentId);
+  };
+  const unmount = (item: IDashboardRackItem) => {
+    void apply(
+      { equipmentId: item.equipment_id, name: item.name || item.sku, before: item, after: null },
+      { kind: "unmount", equipmentId: item.equipment_id },
+    );
+    setSelectedId(null);
+  };
+  const lastEdit = history.at(-1) ?? null;
+  const undo = () => {
+    if (!lastEdit) return;
+    const request = undoRequest(lastEdit);
+    const after = request.kind === "mount" ? placedItem(lastEdit.after ?? lastEdit.before!, request.placement) : null;
+    void apply({ ...lastEdit, before: lastEdit.after, after }, request, { undo: true });
+  };
+
+  const exportSvg = () => {
+    const svg = rackElevationSvg({
+      name: station.name,
+      units,
+      items,
+      shelves: rackState.shelves,
+      location: station.slotCode ? `Slot ${station.slotCode}` : undefined,
+    });
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${station.name.replace(/[^\w.-]+/g, "_")}-elevation.svg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const feeds = feedLoad(items, station.capacity?.power_capacity_w ?? null);
 
   return (
     <dialog
@@ -782,6 +964,9 @@ export function RackInspector({
               {editMode ? "Done Editing" : "Edit Rack"}
             </button>
           )}
+          <button type="button" data-testid="rack-export-svg" onClick={exportSvg}>
+            Export SVG
+          </button>
           <button autoFocus onClick={onClose}>
             Close
           </button>
@@ -792,8 +977,8 @@ export function RackInspector({
         {editMode && (
           <p className="dcim-bench-hint" role="status">
             {selectedItem
-              ? `Editing ${selectedItem.name || selectedItem.sku}: click any green Free U block in 3D or use controls below to relocate.`
-              : "Click a mounted chassis to relocate/unmount, or mount new equipment below."}
+              ? `Selected ${selectedItem.name || selectedItem.sku}: click a green free block in 3D to move it there, or drag it on the unit list.`
+              : "Click a mounted unit to move it, or choose a unit below to mount."}
           </p>
         )}
         <Canvas camera={{ position: [2.2, 1.28, 2.85], fov: 40 }} shadows dpr={[1, 2]}>
@@ -825,8 +1010,11 @@ export function RackInspector({
                   shelves={shelves}
                   onInspectBench={onInspectBench}
                   onPickFreeU={(startU) => {
-                    setTargetU(startU);
-                    if (selectedItem) void handleMoveSelected(startU);
+                    if (!selectedItem || busy) return;
+                    place(
+                      { equipmentId: selectedItem.equipment_id, name: selectedItem.name || selectedItem.sku, item: selectedItem },
+                      { ...itemPlacement(selectedItem), unit: startU },
+                    );
                   }}
                 />
               );
@@ -867,66 +1055,17 @@ export function RackInspector({
       </div>
 
       {editMode && canEdit && (
-        <div className="dcim-bench-editbar">
-          <label>
-            Start U
-            <input
-              type="number"
-              min={1}
-              max={units}
-              value={targetU}
-              onChange={(e) => setTargetU(Math.max(1, Math.min(units, Number(e.target.value) || 1)))}
-              style={{ width: 64 }}
-            />
-          </label>
-          <label>
-            Height (U)
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={targetHeight}
-              onChange={(e) => setTargetHeight(Math.max(1, Math.min(12, Number(e.target.value) || 1)))}
-              style={{ width: 58 }}
-            />
-          </label>
-          <label>
-            Face
-            <select value={targetFace} onChange={(e) => setTargetFace(e.target.value as "front" | "rear")}>
-              <option value="front">Front</option>
-              <option value="rear">Rear</option>
-            </select>
-          </label>
-          {selectedItem && (
-            <>
-              <button type="button" className="is-primary" disabled={mounting} onClick={() => void handleMoveSelected()}>
-                {mounting ? "Moving…" : `Move to U${targetU}`}
-              </button>
-              <button type="button" className="is-danger" disabled={unmounting} onClick={() => void handleUnmount()}>
-                {unmounting ? "Removing…" : "Unmount"}
-              </button>
-            </>
-          )}
-          <span className="dcim-editbar-sep" />
-          <label>
-            Mount unit
-            <select value={mountEquipmentId} onChange={(e) => setMountEquipmentId(e.target.value)}>
-              <option value="">Select equipment…</option>
-              {unmountedCandidates.map((eq) => (
-                <option key={eq.id} value={eq.id}>
-                  {eq.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={!mountEquipmentId || mounting}
-            onClick={() => void handleMountNew()}
-          >
-            Mount @ U{targetU}
-          </button>
-        </div>
+        <RackEditorPanel
+          rack={rackState}
+          candidates={unmountedCandidates}
+          selectedItem={selectedItem}
+          onSelectItem={selectItem}
+          busy={busy}
+          lastEdit={lastEdit}
+          onPlace={place}
+          onUnmount={unmount}
+          onUndo={undo}
+        />
       )}
 
       <footer className="dcim-rack-dialog-footer">
@@ -1016,6 +1155,12 @@ export function RackInspector({
                   : ""}{" "}
                 ({selectedItem.rack_unit_height}U · {selectedItem.rack_face || "front"})
               </strong>{" "}
+              · {MOUNT_LABELS[selectedItem.mount_type ?? "rails"]}
+              {selectedItem.mount_type === "zero_u" && selectedItem.zero_u_side ? ` (${selectedItem.zero_u_side})` : ""}
+              {selectedItem.depth_mm != null ? ` · ${selectedItem.depth_mm} mm deep` : ""}
+              {selectedItem.mount_type === "shelf" && selectedItem.shelf_offset_mm != null
+                ? ` · ${selectedItem.shelf_offset_mm} mm back`
+                : ""}{" "}
               · {selectedItem.category || "Uncategorized"} · {selectedItem.sku}
               {selectedItem.power_draw_w != null && (
                 <>
@@ -1030,6 +1175,20 @@ export function RackInspector({
           )}
           <small>
             Max contiguous free ({faceFilter}): <strong>{maxFreeU}U</strong>
+          </small>
+          <small data-testid="rack-feeds">
+            Feeds A/B: <strong>{Math.round(feeds.perFeedW)} W</strong> each
+            {feeds.perFeedCapacityW != null ? ` of ${Math.round(feeds.perFeedCapacityW)} W` : ""}
+            {simState && simState.configuredFeeds.length > 0
+              ? ` · live ${simState.activeFeeds.map((feed) => (feed === "feed_a" ? "A" : "B")).join("+") || "none"}`
+              : ""}
+            {simState?.failoverState && simState.failoverState !== "nominal" ? ` · ${simState.failoverState}` : ""}
+            {feeds.survivesFeedLoss === false ? (
+              <span className="dcim-rack-dialog-warning" role="note">
+                {" "}
+                · {Math.round(feeds.onOneFeedW)} W on one feed is over its {Math.round(feeds.perFeedCapacityW ?? 0)} W
+              </span>
+            ) : null}
           </small>
         </div>
       </footer>

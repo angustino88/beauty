@@ -14,6 +14,8 @@ export interface RackFit {
   floor: number;
 }
 
+export type ModelAnchor = "center" | "front";
+
 type ModelChildren = (surfaceHeight: number, footprint: [number, number], rack: RackFit) => ReactNode;
 
 class ModelBoundary extends Component<
@@ -37,6 +39,7 @@ function LoadedModel({
   file,
   dimensions,
   fitFootprint = false,
+  anchor = "center",
   onLoaded,
   children,
 }: {
@@ -44,6 +47,8 @@ function LoadedModel({
   file: ModelFile;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  /** `front`: the model's front face (+Z) sits at z = 0 and it reaches back into -Z, like a device on its rails. */
+  anchor?: ModelAnchor;
   onLoaded?: () => void;
   children?: ModelChildren;
 }) {
@@ -62,7 +67,7 @@ function LoadedModel({
   useEffect(() => { markModelLoaded(file.cacheKey, url); }, [file.cacheKey, url]);
   useDetailLifetime(url, scene, file.level);
   const [w, h, d] = dimensions;
-  const { object, scale, center, bottom, height, footprint } = useMemo(() => {
+  const { object, scale, center, front, bottom, height, footprint } = useMemo(() => {
     const object = scene.clone(true);
     object.rotation.y += (model.rotation * Math.PI) / 180;
     object.updateMatrixWorld(true);
@@ -86,6 +91,7 @@ function LoadedModel({
       object,
       scale,
       center: box.getCenter(new Vector3()),
+      front: box.max.z,
       bottom: box.min.y,
       height: size.y * scale[1],
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
@@ -100,7 +106,7 @@ function LoadedModel({
       ]}
     >
       <group scale={scale}>
-        <group position={[-center.x, -bottom, -center.z]}>
+        <group position={[-center.x, -bottom, anchor === "front" ? -front : -center.z]}>
           <primitive object={object} />
         </group>
       </group>
@@ -116,6 +122,7 @@ export function ImportedModel({
   model: VisualModel;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  anchor?: ModelAnchor;
   onLoaded?: () => void;
   fallback: ReactNode;
   onError?: () => void;

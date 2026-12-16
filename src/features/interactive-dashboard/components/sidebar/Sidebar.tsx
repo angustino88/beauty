@@ -1185,6 +1185,7 @@ export function Sidebar({
           roomId={roomId}
           canEdit={canEdit}
           initialEquipmentId={rackInspectItem.itemId}
+          simState={simulation?.stationsById[selected.id]}
           onClose={() => setRackInspectItem({ open: false, itemId: null })}
           onInspectBench={(id) => {
             setRackInspectItem({ open: false, itemId: null });

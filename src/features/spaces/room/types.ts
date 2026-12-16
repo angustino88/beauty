@@ -172,7 +172,19 @@ export interface IDashboardRackItem {
   rack_unit: number;
   rack_unit_height: number;
   rack_face: string;
+  /** How the unit is held; older APIs send nothing, which means rails. */
+  mount_type?: RackMountType;
+  /** Side channel of a 0U unit. */
+  zero_u_side?: "left" | "right" | null;
+  /** Depth from the mounting face, when known. */
+  depth_mm?: number | null;
+  /** A unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm?: number | null;
+  /** The unit's 3D model (equipment, then product model, then category); its asset is in the room's visual_models. */
+  visual_model_id?: number | null;
 }
+
+export type RackMountType = "rails" | "shelf" | "ears" | "zero_u";
 
 export interface IDashboardStationCapacity {
   bench_capacity: number | null;
