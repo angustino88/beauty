@@ -34,11 +34,15 @@ export const RequestApprovalModal: React.FC<{
 
   // Keep chosen people selectable while a search narrows the list.
   const options = useMemo(() => {
-    const byId = new Map<number, IUserRef & { username?: string }>();
-    [...currentApprovers, ...(initial ?? []), ...(q.trim() ? matches ?? [] : [])].forEach((user) => byId.set(user.id, user));
-    return [...byId.values()].map((user) => ({
-      value: user.id,
-      label: 'username' in user && user.username ? `${user.name} (${user.username})` : user.name,
+    const byId = new Map<number, { id: number; name: string; username: string }>();
+    [
+      ...currentApprovers.map((user) => ({ id: user.id, name: user.display_name, username: user.username })),
+      ...(initial ?? []),
+      ...(q.trim() ? matches ?? [] : []),
+    ].forEach((person) => byId.set(person.id, person));
+    return [...byId.values()].map((person) => ({
+      value: person.id,
+      label: person.username ? `${person.name} (${person.username})` : person.name,
     }));
   }, [currentApprovers, initial, matches, q]);
 

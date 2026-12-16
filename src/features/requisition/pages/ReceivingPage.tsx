@@ -261,7 +261,7 @@ export const ReceivingPage: React.FC = () => {
       width: 200,
       render: (_, row) => (
         <div>
-          <div>{row.received_by_name || row.recorded_by?.name || '—'}</div>
+          <div>{row.received_by_name || row.recorded_by?.display_name || '—'}</div>
           {row.carrier && <Typography.Text type="secondary" style={{ fontSize: 12 }}>via {row.carrier}</Typography.Text>}
         </div>
       ),

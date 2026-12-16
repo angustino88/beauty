@@ -26,7 +26,7 @@ import type {
   TransactionType,
 } from './types';
 import { readWireMoney } from './wire.ts';
-import { mapChoice, mapReceivingSummary, mapRequisitionApproval } from './receivingMapper.ts';
+import { mapChoice, mapPersonPick, mapReceivingSummary, mapRequisitionApproval, mapUserRef } from './receivingMapper.ts';
 
 function extractStatus(status: unknown): { code: string; label: string } {
   if (typeof status === 'string') {
@@ -82,13 +82,6 @@ export function getItemEtag(
   return '';
 }
 
-function mapUserRef(raw: unknown): IUserRef | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const rec = raw as Record<string, unknown>;
-  if (typeof rec.id !== 'number') return null;
-  return { id: rec.id, name: typeof rec.name === 'string' ? rec.name : String(rec.id) };
-}
-
 const ACCESS_ROLES: RequisitionAccessRole[] = ['owner', 'editor', 'viewer', 'receiver', 'approver', 'auditor', 'none'];
 
 export function mapRequisitionAccess(raw: unknown): IRequisitionAccess | undefined {
@@ -137,14 +130,10 @@ export function mapCollaboratorCandidates(raw: unknown): ICollaboratorCandidate[
   const rows = (raw as { data?: unknown })?.data ?? raw;
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row): ICollaboratorCandidate[] => {
-    const user = mapUserRef(row);
-    if (!user) return [];
+    const person = mapPersonPick(row);
+    if (!person) return [];
     const rec = row as Record<string, unknown>;
-    return [{
-      ...user,
-      username: typeof rec.username === 'string' ? rec.username : '',
-      email: typeof rec.email === 'string' ? rec.email : '',
-    }];
+    return [{ ...person, email: typeof rec.email === 'string' ? rec.email : '' }];
   });
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Button, Popconfirm, Popover, Tooltip } from 'antd';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   CheckCircleFilled,
   CloseOutlined,
@@ -27,7 +28,6 @@ import {
   fillGrid,
   fillTarget,
   inRange,
-  initials,
   isViewActive,
   parseCell,
   parseTsv,
@@ -222,7 +222,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   }, [remoteEditing]);
   const changedBy = useMemo(() => {
     const map = new Map<number, string>();
-    for (const change of changes) if (change.itemId !== null) map.set(change.itemId, change.actor?.name ?? 'someone');
+    for (const change of changes) if (change.itemId !== null) map.set(change.itemId, change.actor?.display_name ?? 'someone');
     return map;
   }, [changes]);
   const conflictByCell = useMemo(
@@ -618,7 +618,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       ) : null
     );
     if (isEditing && edit) {
-      const warning = edit.error ?? (typingRemote ? `${typingRemote.user.name} is also typing here` : '');
+      const warning = edit.error ?? (typingRemote ? `${typingRemote.user.display_name} is also typing here` : '');
       content = (
         <Tooltip open={Boolean(warning)} title={warning}>
           {renderEditor(edit)}
@@ -654,7 +654,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         {content}
         {remote && !isEditing && (
           <i className={`${styles.remoteTag} ${typingRemote ? '' : styles.remoteTagQuiet}`}>
-            {remote.map((entry) => firstName(entry.user.name)).join(', ')}
+            {remote.map((entry) => firstName(entry.user.display_name)).join(', ')}
             {typingRemote ? ' ✎' : ''}
           </i>
         )}
@@ -788,8 +788,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 const where = editingOf(user);
                 const line = where ? rows.findIndex((row) => row.id === where.item_id) + 1 : 0;
                 const label = where
-                  ? `${user.name} — ${SHEET_COLUMNS.find((column) => column.field === where.field)?.label}${line ? `, line ${line}` : ''}${where.is_typing ? ' (typing)' : ''}`
-                  : `${user.name} — viewing`;
+                  ? `${user.display_name} — ${SHEET_COLUMNS.find((column) => column.field === where.field)?.label}${line ? `, line ${line}` : ''}${where.is_typing ? ' (typing)' : ''}`
+                  : `${user.display_name} — viewing`;
                 return (
                   <Tooltip key={user.id} title={where ? `${label}. Click to go there.` : label}>
                     <button
@@ -799,7 +799,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                       aria-label={label}
                       onClick={() => where && jumpTo(where.item_id, where.field)}
                     >
-                      {initials(user.name)}
+                      <UserAvatar size={22} username={user.username} displayName={user.display_name} />
                     </button>
                   </Tooltip>
                 );

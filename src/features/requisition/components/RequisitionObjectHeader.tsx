@@ -138,9 +138,9 @@ export const RequisitionObjectHeader: React.FC<{
       key: 'approval',
       done: approved,
       label: approved
-        ? `Approved by ${approval.decided_by?.name ?? 'an approver'}`
+        ? `Approved by ${approval.decided_by?.display_name ?? 'an approver'}`
         : approval.status === 'pending'
-          ? `Awaiting approval${approval.approvers.length ? ` from ${approval.approvers.map((p) => p.name).join(', ')}` : ''}`
+          ? `Awaiting approval${approval.approvers.length ? ` from ${approval.approvers.map((p) => p.display_name).join(', ')}` : ''}`
           : approval.status === 'stale'
             ? 'Changed since approval: request it again'
             : approval.status === 'rejected'
@@ -219,7 +219,7 @@ export const RequisitionObjectHeader: React.FC<{
               <StatusBadge
                 tone={approval.status === 'approved' ? 'success' : approval.status === 'pending' ? 'warning' : 'danger'}
                 label={approval.status_label}
-                title={approval.approvers.length ? `Approvers: ${approval.approvers.map((p) => p.name).join(', ')}` : undefined}
+                title={approval.approvers.length ? `Approvers: ${approval.approvers.map((p) => p.display_name).join(', ')}` : undefined}
               />
             )}
           </div>

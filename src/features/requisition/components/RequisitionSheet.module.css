@@ -18,7 +18,8 @@
 
 /* People here, coloured like their cursors */
 .people { display: inline-flex; align-items: center; padding-left: 4px; }
-.person { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; padding: 0; border: 2px solid var(--lm-surface); border-radius: 50%; background: var(--remote-color); color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; transition: transform .12s ease; }
+/* The shared UserAvatar inside a ring in the person's sheet colour (the same colour marks their cell). */
+.person { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; padding: 0; border: 2px solid var(--remote-color); border-radius: 50%; background: var(--lm-surface); overflow: hidden; cursor: pointer; transition: transform .12s ease; }
 .person:hover, .person:focus-visible { z-index: 1; transform: translateY(-1px); outline: none; box-shadow: 0 0 0 2px var(--remote-color); }
 .personTyping { box-shadow: 0 0 0 2px var(--lm-surface), 0 0 0 4px var(--remote-color); }
 

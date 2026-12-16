@@ -153,7 +153,7 @@ export function useRequisitionLive({
       ...previous.filter((change) => now - change.at < CHANGE_HIGHLIGHT_MS),
       ...itemIds.map((itemId) => ({ itemId, actor: message.actor, at: now })),
     ]);
-    const who = message.actor?.name ?? 'Someone';
+    const who = message.actor?.display_name ?? 'Someone';
     const lines = message.item_ids.length;
     setAnnouncement(
       lines > 1 ? `${who} changed ${lines} lines` : message.item_id ? `${who} changed a line` : `${who} changed the requisition`,
