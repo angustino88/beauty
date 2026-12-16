@@ -49,7 +49,6 @@ import {
   useServiceDeskPrioritiesOptionsRetrieveQuery,
   useServiceDeskTeamsOptionsRetrieveQuery,
   useServiceDeskTicketsActionsAssignCreateByKeyMutation,
-  useServiceDeskTicketsActivityRetrieveByKeyQuery,
   useServiceDeskTicketsCommentsCreateByKeyMutation,
   useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation,
   useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation,
@@ -67,6 +66,7 @@ import {
 import { InlineAlert, notify } from '@/shared/notifications';
 import { userLabel } from '@/shared/utils/userRef';
 import {
+  useGetServiceDeskTicketActivityQuery,
   useRemoveServiceDeskWatcherMutation,
   useUploadServiceDeskAttachmentMutation,
 } from '../api';
@@ -131,6 +131,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   }, { replace: true });
 
   // Conversation composer state
+  const [activityPage, setActivityPage] = useState(1);
   const [comment, setComment] = useState('');
   const [replyVisibility, setReplyVisibility] = useState<VisibilityEnum>('public');
   const [replyFiles, setReplyFiles] = useState<UploadFile[]>([]);
@@ -166,10 +167,11 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     isError: commentsError,
   } = useServiceDeskTicketsCommentsRetrieveByKeyQuery(ticketArg);
   const {
-    data: activity,
+    currentData: activity,
     refetch: refetchActivity,
     isError: activityError,
-  } = useServiceDeskTicketsActivityRetrieveByKeyQuery(ticketArg);
+    isFetching: activityFetching,
+  } = useGetServiceDeskTicketActivityQuery({ key, page: activityPage }, { refetchOnMountOrArgChange: true });
 
   const ticket = detail?.data;
   useDocumentTitle(ticket ? `${ticket.key} · ${ticket.subject}` : key);
@@ -509,6 +511,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const attachmentsList = toServiceDeskAttachments(ticket.attachments);
   const commentsList = comments?.data ?? [];
   const activityList = activity?.data ?? [];
+  const activityPagination = activity?.meta?.pagination;
   const currentState = ticket.status_system_state?.value;
   const currentStatusMeta = getTicketStatusMeta(ticket.status, currentState, ticket.is_status_final);
   const watcherIds = (ticket.watchers ?? []).map((watcher) => watcher.user.id);
@@ -1177,13 +1180,17 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     label: (
                       <Space size={6}>
                         <HistoryOutlined />
-                        <span>Activity ({activityList.length})</span>
+                        <span>Activity ({activityPagination?.count ?? activityList.length})</span>
                       </Space>
                     ),
                     children: (
                       <TicketActivityTab
                         activities={activityList}
                         isError={activityError}
+                        isLoading={activityFetching && !activity}
+                        page={activityPage}
+                        pagination={activityPagination}
+                        onPageChange={setActivityPage}
                         onRetry={() => void refetchActivity()}
                         userDirectoryByUsername={userDirectoryByUsername}
                       />
