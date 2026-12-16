@@ -127,6 +127,9 @@ for (const theme of ['light', 'dark'] as const) {
     await capture(modal, `booking-conflict-${theme}`);
     await modal.getByText('11:00 - 12:00').click();
     await expect(modal).not.toContainText('Already booked');
+    await modal.getByRole('button', { name: '+30 min' }).click();
+    await expect(modal).toContainText('Booking duration: 30 minutes');
+    await expect(modal.getByRole('button', { name: '+30 min' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test(`bench mapping (${theme})`, async ({ page }) => {
