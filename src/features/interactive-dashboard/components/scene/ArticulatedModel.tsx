@@ -226,7 +226,7 @@ function LoadedArticulatedModel({
               mat.depthWrite = false;
             } else {
               const act = actuatorMap.get(saved.actuatorNode);
-              if (act?.kind === "hinge") {
+              if (act?.kind === "hinge" || act?.kind === "detach") {
                 mat.transparent = true;
                 mat.opacity = Math.min(saved.opacity, 0.24);
                 mat.depthWrite = false;
@@ -257,7 +257,7 @@ function LoadedArticulatedModel({
       const node = prepared.nodesByName.get(act.node);
       if (!node) continue;
       const isOpen = openNodes.has(act.node);
-      if (act.kind === "slide") {
+      if (act.kind === "slide" || act.kind === "detach") {
         const rest = prepared.restPositions.get(act.node);
         if (!rest) continue;
         const target = rest[act.axis] + (isOpen ? (act.travel_m ?? 0) : 0);

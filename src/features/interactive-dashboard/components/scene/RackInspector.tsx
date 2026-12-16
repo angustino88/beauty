@@ -31,6 +31,7 @@ import {
   unitCentre,
 } from "../../utils/rackGeometry";
 import { rackMovingParts, railPartId, toggleRackPart } from "../../utils/rackMotion";
+import { toggleActuatorSet } from "../../utils/storageLayout";
 import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
 import { ImportedModel } from "../../models/ImportedModel";
 import { RackEditorPanel } from "./RackEditorPanel";
@@ -780,20 +781,16 @@ export function RackInspector({
   const togglePart = useCallback(
     (id: string) => {
       if (!parts.some((part) => part.id === id)) {
-        // Not a door or a device (e.g. a drawer in a custom shell): ArticulatedModel moves it freely.
-        setOpenParts((open) => {
-          const next = new Set(open);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
-          return next;
-        });
+        // Not a door or a device (a side panel, a drawer in a custom shell): ArticulatedModel moves it, after
+        // what it requires.
+        setOpenParts((open) => toggleActuatorSet(open, id, shellActuators ?? [], false));
         return;
       }
       const result = toggleRackPart(id, openParts, parts);
       setMotionNote(result.check.ok ? null : result.check.reason);
       setOpenParts(result.open);
     },
-    [parts, openParts],
+    [parts, openParts, shellActuators],
   );
 
   const [mountEquipment, { isLoading: mounting }] = useMountRackEquipmentMutation();
@@ -1095,6 +1092,21 @@ export function RackInspector({
                 {openParts.has(part.id) ? `Close ${part.label.toLowerCase()}` : `Open ${part.label.toLowerCase()}`}
               </button>
             ))}
+          {(shellLoaded ? (shellActuators ?? []) : [])
+            .filter((act) => act.kind === "detach")
+            .map((act) => {
+              const label = act.node.includes("left") ? "left side panel" : act.node.includes("right") ? "right side panel" : act.node;
+              return (
+                <button
+                  type="button"
+                  key={act.node}
+                  aria-pressed={openParts.has(act.node)}
+                  onClick={() => togglePart(act.node)}
+                >
+                  {openParts.has(act.node) ? `Refit ${label}` : `Remove ${label}`}
+                </button>
+              );
+            })}
           {selectedItem && (
             <button
               type="button"

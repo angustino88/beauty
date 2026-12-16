@@ -42,5 +42,12 @@ test.describe('close-up model files', () => {
     const parts = page.getByRole('group', { name: 'Moving parts' });
     await expect(parts.getByRole('button', { name: /front door/ })).toBeVisible();
     await expect(parts.getByRole('button', { name: /rear door/ })).toBeVisible();
+
+    // storage_spec v2: the shell's side panels lift off and go back.
+    await parts.getByRole('button', { name: 'Remove left side panel' }).click();
+    await expect(parts.getByRole('button', { name: 'Refit left side panel' })).toHaveAttribute('aria-pressed', 'true');
+    await parts.getByRole('button', { name: 'Refit left side panel' }).click();
+    await expect(parts.getByRole('button', { name: 'Remove left side panel' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(parts.getByRole('button', { name: 'Remove right side panel' })).toBeVisible();
   });
 });

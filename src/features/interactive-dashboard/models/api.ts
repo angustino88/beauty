@@ -24,12 +24,17 @@ export interface StorageCompartment {
 
 export interface StorageActuator {
   node: string;
-  kind: "slide" | "hinge";
+  /** `detach` (storage_spec v2): a part that lifts away along `axis` by `travel_m`, such as a rack side panel. */
+  kind: "slide" | "hinge" | "detach";
   axis: "x" | "y" | "z";
   travel_m?: number;
   compartment_id?: string | null;
   open_angle_deg?: number;
   covers_compartments?: string[];
+  /** v2: angles a hinge may rest at besides closed and `open_angle_deg`. */
+  snap_deg?: number[];
+  /** v2: actuators that must be open first. */
+  requires?: string[];
 }
 
 export interface StorageSpec {

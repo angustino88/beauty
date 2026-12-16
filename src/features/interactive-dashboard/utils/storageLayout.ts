@@ -276,16 +276,41 @@ export function toggleActuatorSet(
   const target = actuators.find((a) => a.node === nodeName);
   if (!target) return next;
   if (next.has(nodeName)) {
-    next.delete(nodeName);
+    closeWithDependants(next, nodeName, actuators);
     return next;
   }
-  if (exclusiveDrawers && target.kind === "slide") {
+  // Opening a part opens what it requires first (a KVM screen pulls its drawer out).
+  const opening = requirementsOf(nodeName, actuators);
+  if (exclusiveDrawers && opening.some((node) => actuators.find((a) => a.node === node)?.kind === "slide")) {
     for (const act of actuators) {
-      if (act.kind === "slide") next.delete(act.node);
+      if (act.kind === "slide" && !opening.includes(act.node) && next.has(act.node)) {
+        closeWithDependants(next, act.node, actuators);
+      }
     }
   }
-  next.add(nodeName);
+  for (const node of opening) next.add(node);
   return next;
+}
+
+/** `node` and everything it requires, requirements first (storage_spec v2 `requires`; cycles are ignored). */
+export function requirementsOf(node: string, actuators: readonly StorageActuator[]): string[] {
+  const order: string[] = [];
+  const visit = (current: string, seen: ReadonlySet<string>) => {
+    if (seen.has(current) || order.includes(current)) return;
+    const act = actuators.find((a) => a.node === current);
+    for (const needed of act?.requires ?? []) visit(needed, new Set([...seen, current]));
+    order.push(current);
+  };
+  visit(node, new Set());
+  return order;
+}
+
+/** Close `node` and every open part that needs it. */
+function closeWithDependants(open: Set<string>, node: string, actuators: readonly StorageActuator[]) {
+  open.delete(node);
+  for (const act of actuators) {
+    if (open.has(act.node) && act.requires?.includes(node)) closeWithDependants(open, act.node, actuators);
+  }
 }
 
 /** Open whatever drawer or hinged doors are needed to expose `compartment`. */
