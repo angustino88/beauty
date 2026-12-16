@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   Card,
@@ -124,42 +124,70 @@ function UploadModal({
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
-  const [previewFailed, setPreviewFailed] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed" | "timeout" | "unavailable">("loading");
   const request = useRef(0);
+  const automaticName = useRef(true);
+  const activeUrl = useRef("");
   const rotation = Form.useWatch("rotation", form) ?? 0;
   const surface = (Form.useWatch("surface_pct", form) ?? 100) / 100;
+  const pending = preparing || (!!file && status === "loading");
+  const disabled = !file || pending || status === "failed";
 
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const release = useCallback(() => {
+    request.current++;
+    if (activeUrl.current) URL.revokeObjectURL(activeUrl.current);
+    activeUrl.current = "";
+  }, []);
+  useEffect(() => release, [release]);
+
+  const loaded = useCallback(() => {
+    if (url === activeUrl.current) setStatus("ready");
+  }, [url]);
+  // Without WebGL the preview can never load: allow the validated file at once instead of waiting.
+  const unavailable = useCallback(() => {
+    if (url === activeUrl.current) setStatus((value) => (value === "loading" ? "unavailable" : value));
+  }, [url]);
+
+  useEffect(() => {
+    if (!url || status !== "loading") return;
+    const timer = window.setTimeout(() => {
+      if (activeUrl.current === url)
+        setStatus((value) => value === "loading" ? "timeout" : value);
+    }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [url, status]);
 
   const reset = () => {
-    request.current++;
+    release();
+    automaticName.current = true;
     form.resetFields();
     setFile(undefined);
     setUrl("");
     setError("");
-    setPreviewFailed(false);
+    setPreparing(false);
   };
 
   const choose = async (candidate?: File) => {
     if (!candidate) return;
     const current = ++request.current;
+    setPreparing(true);
     setError("");
     try {
       await validateGlb(candidate);
       if (current !== request.current) return;
+      const next = URL.createObjectURL(candidate);
+      if (activeUrl.current) URL.revokeObjectURL(activeUrl.current);
+      activeUrl.current = next;
       setFile(candidate);
-      setUrl(URL.createObjectURL(candidate));
-      setPreviewFailed(false);
-      if (!form.getFieldValue("name"))
+      setUrl(next);
+      setStatus("loading");
+      if (automaticName.current)
         form.setFieldValue("name", candidate.name.replace(/\.glb$/i, ""));
     } catch (failure) {
-      // Keep any previously chosen valid file; only report the rejected one.
       if (current === request.current) setError((failure as Error).message);
+    } finally {
+      if (current === request.current) setPreparing(false);
     }
   };
 
@@ -182,14 +210,16 @@ function UploadModal({
       title="Upload a 3D model"
       width={920}
       okText="Add to library"
-      okButtonProps={{ disabled: !file || previewFailed, loading: uploading.isLoading }}
+      okButtonProps={{ disabled, loading: uploading.isLoading }}
       onCancel={() => {
         reset();
         onClose();
       }}
       onOk={async () => {
-        if (!file) return;
+        if (!file || disabled) return;
+        const current = request.current;
         const details = fromForm(await form.validateFields());
+        if (current !== request.current) return;
         const body = new FormData();
         Object.entries(details).forEach(([key, value]) =>
           body.set(key, String(value ?? "")),
@@ -211,7 +241,9 @@ function UploadModal({
       destroyOnHidden
     >
       <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
-        <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
+        <Form form={form} name="upload-model" onValuesChange={(changed) => {
+          if ("name" in changed) automaticName.current = !changed.name;
+        }} layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
           <Form.Item
             label="GLB file"
             extra="Up to 15 MB with embedded textures. Draco/Meshopt geometry and KTX2/WebP textures are supported."
@@ -222,18 +254,35 @@ function UploadModal({
               type="file"
               aria-label="GLB file"
               accept=".glb,model/gltf-binary"
-              onChange={(e) => choose(e.target.files?.[0])}
+              disabled={uploading.isLoading}
+              onChange={(e) => {
+                void choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
             />
           </Form.Item>
+          <div role="status">
+            {pending ? "Preparing preview…" : file && `${file.name} · ${Math.ceil(file.size / 1024)} KB`}
+          </div>
           <DetailsFields />
         </Form>
         <div>
           <ModelPreview
             model={preview}
             height={420}
-            onError={() => setPreviewFailed(true)}
+            onLoaded={loaded}
+            onUnavailable={unavailable}
+            onError={() => {
+              if (url === activeUrl.current) setStatus("failed");
+            }}
           />
-          {previewFailed && (
+          {file && status === "unavailable" && (
+            <div role="alert">3D preview needs WebGL. You can still upload the validated file.</div>
+          )}
+          {file && status === "timeout" && (
+            <div role="alert">Preview timed out. You can still upload the validated file.</div>
+          )}
+          {file && status === "failed" && (
             <Typography.Text type="danger">
               The model could not render. Re-export a self-contained GLB with embedded textures.
             </Typography.Text>

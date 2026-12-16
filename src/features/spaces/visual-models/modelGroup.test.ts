@@ -97,3 +97,21 @@ describe("classifyModelGroup", () => {
     });
   });
 });
+
+it("reference equipment takes precedence over cabinet and workstation furniture", () => {
+  // Names as the backend reference models are seeded (lab-mango reference_models.py).
+  for (const name of [
+    "Server rack 42U 600x1200", "Network rack 48U 800x1000", "Rack server", "GPU server",
+    "Multi node chassis", "NVMe shelf", "Disk enclosure", "Blade chassis", "Tape library",
+    "DWDM shelf", "Fiber patch panel", "Copper patch panel", "Modular UPS", "Battery cabinet",
+    "Power distribution cabinet", "In row cooler", "Liquid cooling CDU", "PLC control cabinet",
+    "Laptop 13", "Workstation laptop 16", "Mini PC", "Compact workstation", "SFF desktop",
+  ]) assert.equal(classifyModelGroup("Reference · " + name), "it", name);
+  for (const name of [
+    "USB-C PD & USB4 protocol analyzer", "Precision LCR & impedance analyzer",
+    "FPGA development kit", "Motor control development board", "Sensor development kit",
+  ])
+    assert.equal(classifyModelGroup("Reference · " + name), "embedded", name);
+  assert.equal(classifyModelGroup("Reference · Tool cabinet"), "furniture");
+  assert.equal(classifyModelGroup("My UPS cabinet"), "custom");
+});
