@@ -24,6 +24,7 @@ import {
 } from '../mapper';
 import { useCreateExpenseMutation } from '../api';
 import type { IRoomOption } from '../api';
+import { inputPrecision, useCurrencies } from '@/shared/currency';
 
 interface CreateExpenseModalProps {
   open: boolean;
@@ -49,14 +50,6 @@ interface FormValues {
   notes?: string;
 }
 
-const CURRENCY_OPTIONS = [
-  { label: 'EUR (€)', value: 'EUR' },
-  { label: 'USD ($)', value: 'USD' },
-  { label: 'GBP (£)', value: 'GBP' },
-  { label: 'JPY (¥)', value: 'JPY' },
-  { label: 'CHF (Fr)', value: 'CHF' },
-];
-
 const RESOURCE_KIND_OPTIONS = (
   Object.entries(EXPENSE_RESOURCE_KIND_LABELS) as [ExpenseResourceKind, string][]
 ).map(([value, label]) => ({ value, label }));
@@ -72,6 +65,13 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
   const [form] = Form.useForm<FormValues>();
   const [selectedKind, setSelectedKind] = useState<ExpenseResourceKind>(defaultResourceKind);
   const [createExpense, { isLoading }] = useCreateExpenseMutation();
+  const { options: currencyOptions, defaultCurrency } = useCurrencies();
+  const precision = inputPrecision(Form.useWatch('currency', form) ?? defaultCurrency);
+
+  // The list may load after the form opens: start on the admin-chosen default unless the user picked one.
+  React.useEffect(() => {
+    if (open && !form.isFieldTouched('currency')) form.setFieldValue('currency', defaultCurrency);
+  }, [open, defaultCurrency, form]);
 
   const { data: benchOptions, isFetching: loadingBenches } =
     useLabsBenchesOptionsRetrieveQuery({}, { skip: !open || selectedKind !== 'bench' });
@@ -191,7 +191,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
           resource_id: defaultResourceKind === 'room' ? (defaultRoomId ?? rooms[0]?.id) : undefined,
           expense_type: defaultResourceKind === 'license' ? 'license_fee' : 'maintenance',
           billing_period: 'monthly',
-          currency: 'EUR',
+          currency: defaultCurrency,
           valid_from: dayjs(),
           amount: 0,
         }}
@@ -263,7 +263,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
             label="Amount"
             rules={[{ required: true, message: 'Please enter amount' }]}
           >
-            <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
+            <InputNumber min={0} step={precision ? 0.01 : 1} precision={precision} style={{ width: '100%' }} />
           </Form.Item>
 
           <Form.Item
@@ -271,7 +271,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
             label="Currency"
             rules={[{ required: true, message: 'Please select currency' }]}
           >
-            <Select options={CURRENCY_OPTIONS} />
+            <Select options={currencyOptions} showSearch />
           </Form.Item>
 
           <Form.Item

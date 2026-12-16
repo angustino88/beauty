@@ -31,17 +31,15 @@ import { ExpenseBreakdownChart } from '../components/ExpenseBreakdownChart';
 import { RoomExpenditureChart } from '../components/RoomExpenditureChart';
 import { FinancialReportItemsTable } from '../components/FinancialReportItemsTable';
 import { FinanceCashFlowBreakdown } from '../components/FinanceCashFlowBreakdown';
-
-const CURRENCY_OPTIONS = [
-  { label: 'EUR (€)', value: 'EUR' },
-  { label: 'USD ($)', value: 'USD' },
-  { label: 'GBP (£)', value: 'GBP' },
-  { label: 'JPY (¥)', value: 'JPY' },
-  { label: 'CHF (Fr)', value: 'CHF' },
-];
+import { useCurrencies } from '@/shared/currency';
 
 export const FinanceReportPage: React.FC = () => {
-  const [currency, setCurrency] = useState('EUR');
+  const [chosenCurrency, setCurrency] = useState<string | undefined>(undefined);
+  // Reports cover older records too, so switched-off currencies stay selectable; the default comes first.
+  const { options: currencyOptions, defaultCurrency, isLoading: currenciesLoading } = useCurrencies({
+    includeInactive: true,
+  });
+  const currency = chosenCurrency ?? defaultCurrency;
   const [selectedRoomId, setSelectedRoomId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState('trends');
 
@@ -68,7 +66,7 @@ export const FinanceReportPage: React.FC = () => {
     from_date: fromDateStr,
     to_date: toDateStr,
     room_id: selectedRoomId,
-  });
+  }, { skip: currenciesLoading });
 
   const {
     data: summaryData,
@@ -79,7 +77,7 @@ export const FinanceReportPage: React.FC = () => {
     currency,
     start_month: startMonthStr,
     end_month: endMonthStr,
-  });
+  }, { skip: currenciesLoading });
 
   const {
     data: trendsData,
@@ -90,7 +88,7 @@ export const FinanceReportPage: React.FC = () => {
     currency,
     start_month: startMonthStr,
     end_month: endMonthStr,
-  });
+  }, { skip: currenciesLoading });
 
   const {
     data: breakdownData,
@@ -101,7 +99,7 @@ export const FinanceReportPage: React.FC = () => {
     currency,
     start_month: startMonthStr,
     end_month: endMonthStr,
-  });
+  }, { skip: currenciesLoading });
 
   const handleRefresh = () => {
     void refetchReport();
@@ -140,7 +138,8 @@ export const FinanceReportPage: React.FC = () => {
                 id="report-currency"
                 value={currency}
                 onChange={setCurrency}
-                options={CURRENCY_OPTIONS}
+                options={currencyOptions}
+                showSearch
                 style={{ width: 130 }}
               />
             </div>

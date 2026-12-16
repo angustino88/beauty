@@ -5,6 +5,7 @@ import type { IRequisition, IRequisitionItem } from '../types';
 import { useReviseRequisitionPricesMutation } from '../receivingApi';
 import { getRequisitionEtag } from '../mapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
+import { inputPrecision } from '@/shared/currency';
 
 interface FormValues {
   reason: string;
@@ -81,14 +82,14 @@ export const RevisePricesModal: React.FC<{
               width: 180,
               render: (_, item) => (
                 <Form.Item name={['prices', String(item.id)]} noStyle>
-                  <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
+                  <InputNumber min={0} step={inputPrecision(requisition.currency) ? 0.01 : 1} precision={inputPrecision(requisition.currency)} style={{ width: '100%' }} />
                 </Form.Item>
               ),
             },
           ]}
         />
         <Form.Item name="total_amount" label={`Agreed total (${requisition.currency})`} style={{ marginTop: 16 }}>
-          <InputNumber min={0} step={0.01} precision={2} style={{ width: 220 }} />
+          <InputNumber min={0} step={inputPrecision(requisition.currency) ? 0.01 : 1} precision={inputPrecision(requisition.currency)} style={{ width: 220 }} />
         </Form.Item>
         <Form.Item name="reason" label="Reason / source of the price" rules={[{ required: true, min: 5, message: 'Give the reason (e.g. invoice number), at least 5 characters' }]}>
           <Input.TextArea rows={2} maxLength={2000} placeholder="e.g. Invoice INV-2026-4471 received" />

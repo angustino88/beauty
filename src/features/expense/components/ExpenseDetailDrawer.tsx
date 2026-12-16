@@ -21,6 +21,7 @@ import type { IExpense, IExpensePayment } from '../types';
 import { EXPENSE_TYPE_COLORS } from '../mapper';
 import { useGetExpensePaymentsQuery } from '../api';
 import { RecordExpensePaymentModal } from './RecordExpensePaymentModal';
+import { formatMoney, inputPrecision } from '@/shared/currency';
 
 interface ExpenseDetailDrawerProps {
   open: boolean;
@@ -78,8 +79,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
       key: 'amount',
       render: (amount: string, record: IExpensePayment) => (
         <strong style={{ color: record.transaction_type === 'refund' ? 'var(--lm-warning-fg)' : 'var(--lm-success-fg)' }}>
-          {record.transaction_type === 'refund' ? '-' : '+'} {expense.currency}{' '}
-          {parseFloat(amount || '0').toFixed(2)}
+          {record.transaction_type === 'refund' ? '-' : '+'} {formatMoney(parseFloat(amount || '0'), expense.currency)}
         </strong>
       ),
     },
@@ -137,7 +137,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           </Descriptions.Item>
           <Descriptions.Item label="Period Amount">
             <Typography.Text strong style={{ fontSize: 16 }}>
-              {expense.currency} {parseFloat(expense.amount).toFixed(2)}
+              {formatMoney(parseFloat(expense.amount), expense.currency)}
             </Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label="Supplier">
@@ -165,7 +165,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
               <Statistic
                 title="Agreed Rate"
                 value={parseFloat(expense.amount)}
-                precision={2}
+                precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
               />
             </Card>
@@ -175,7 +175,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
               <Statistic
                 title="Total Paid"
                 value={netPaid}
-                precision={2}
+                precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
                 valueStyle={{ color: 'var(--lm-success-fg)' }}
               />
