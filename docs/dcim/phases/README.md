@@ -5,3 +5,7 @@ Each numbered set shows the actual React editor in Chromium. The PR workflow run
 ## 1 • Dimensions and migration
 
 Added EIA pitch in metres, versioned Zod data, legacy conversion, shelf and opposite-face collision tests, load and feed limits and airflow warnings. Checked closed, open and extended states in the original editor as the visual baseline. Rendering still uses the old coordinate system at this point. Ratings are planning estimates.
+
+## 2 • Drive the front door and slide with reversible springs
+
+Replaced the global movement lock with per-joint motion. Unit tests cover simultaneous travel, mid-motion reversal, settling, front and rear interlocks, the stabiliser and fold clearance. Checked door and tray snapshots in Chromium. Multi-part frame integration follows in phase 3.
