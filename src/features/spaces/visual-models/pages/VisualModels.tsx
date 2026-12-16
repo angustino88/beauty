@@ -56,8 +56,8 @@ import {
   type VisualModelSelection,
 } from "@/features/interactive-dashboard/models/api";
 import { ModelPreview } from "@/features/interactive-dashboard/models/ModelPreview";
-import { cabinets, type Cabinet } from "@/features/interactive-dashboard/cabinets/catalog";
-import { readRackDraft, supportsRack, type Mount, type RackDraft } from "@/features/interactive-dashboard/cabinets/rack";
+import type { Cabinet } from "@/features/interactive-dashboard/cabinets/catalog";
+import type { Mount, RackDraft } from "@/features/interactive-dashboard/cabinets/rack";
 import { validateGlb } from "@/features/interactive-dashboard/models/validateGlb";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 
@@ -131,6 +131,25 @@ function DetailsFields() {
 const EmbeddedLab = lazy(() => import("@/features/interactive-dashboard/cabinets/EmbeddedLab"));
 const RackEditor = lazy(() => import("@/features/interactive-dashboard/cabinets/RackEditor"));
 
+type PresetCatalog = {
+  cabinets: Cabinet[];
+  rackCabinets: Cabinet[];
+};
+
+let presetCatalogPromise: Promise<PresetCatalog> | null = null;
+function loadPresetCatalog(): Promise<PresetCatalog> {
+  if (!presetCatalogPromise) {
+    presetCatalogPromise = Promise.all([
+      import("@/features/interactive-dashboard/cabinets/catalog"),
+      import("@/features/interactive-dashboard/cabinets/rack"),
+    ]).then(([catalogMod, rackMod]) => ({
+      cabinets: catalogMod.cabinets,
+      rackCabinets: catalogMod.cabinets.filter(rackMod.supportsRack),
+    }));
+  }
+  return presetCatalogPromise;
+}
+
 function UploadModal({
   source,
   open,
@@ -144,6 +163,7 @@ function UploadModal({
 }) {
   const [form] = Form.useForm<DetailsForm>();
   const [upload, uploading] = useUploadVisualModelAssetMutation();
+  const [presetCatalog, setPresetCatalog] = useState<PresetCatalog | null>(null);
   const [showLab, setShowLab] = useState(false);
   const [editingRack, setEditingRack] = useState<Cabinet | undefined>(source?.rack);
   const [drafts, setDrafts] = useState<Record<string, Mount[]>>(
@@ -167,6 +187,17 @@ function UploadModal({
       unmounted.current = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!open || presetCatalog) return;
+    let active = true;
+    void loadPresetCatalog().then((loaded) => {
+      if (active) setPresetCatalog(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, presetCatalog]);
 
   useEffect(
     () => () => {
@@ -348,7 +379,7 @@ function UploadModal({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(260px, 320px) 1fr",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
           gap: 20,
         }}
       >
@@ -378,13 +409,17 @@ function UploadModal({
               aria-label="Configure a rack"
               placeholder="Choose a rack to customize"
               value={null}
-              options={cabinets
-                .filter(supportsRack)
-                .map(({ id, name }) => ({ value: id, label: name }))}
+              loading={!presetCatalog}
+              options={(presetCatalog?.rackCabinets ?? []).map(({ id, name }) => ({
+                value: id,
+                label: name,
+              }))}
               onChange={(id: string) =>
-                setEditingRack(cabinets.find((model) => model.id === id))
+                setEditingRack(
+                  presetCatalog?.rackCabinets.find((model) => model.id === id),
+                )
               }
-              disabled={preparing || uploading.isLoading}
+              disabled={!presetCatalog || preparing || uploading.isLoading}
             />
           </Form.Item>
           <Form.Item
@@ -393,18 +428,24 @@ function UploadModal({
           >
             <Select
               aria-label="Built-in cabinet"
-              placeholder={`Search ${cabinets.length} cabinet presets`}
+              placeholder={
+                presetCatalog
+                  ? `Search ${presetCatalog.cabinets.length} cabinet presets`
+                  : "Loading cabinet presets…"
+              }
               value={null}
               showSearch={{ optionFilterProp: "label" }}
-              options={cabinets.map((model) => ({
+              options={(presetCatalog?.cabinets ?? []).map((model) => ({
                 value: model.id,
                 label: model.family + " · " + model.name,
               }))}
               onChange={(id: string) =>
-                void choose(cabinets.find((model) => model.id === id))
+                void choose(
+                  presetCatalog?.cabinets.find((model) => model.id === id),
+                )
               }
-              loading={preparing}
-              disabled={preparing || uploading.isLoading}
+              loading={!presetCatalog || preparing}
+              disabled={!presetCatalog || preparing || uploading.isLoading}
             />
           </Form.Item>
           <Form.Item
@@ -465,13 +506,34 @@ function AssetDetail({
   onCopy: (draft: RackDraft) => void;
 }) {
   const [form] = Form.useForm<DetailsForm>();
-  const [extras, setExtras] = useState<unknown>();
-  const draft = readRackDraft(extras);
+  const [draft, setDraft] = useState<RackDraft>();
+  const draftSeq = useRef(0);
   const [update, updating] = useUpdateVisualModelAssetMutation();
   const [remove, removing] = useDeleteVisualModelAssetMutation();
   // Version this form was loaded from; the server rejects saves over someone else's edit.
   const [baseVersion, setBaseVersion] = useState(asset.version);
   const [previewFailed, setPreviewFailed] = useState(false);
+
+  useEffect(() => {
+    const seq = draftSeq;
+    return () => {
+      seq.current++;
+    };
+  }, []);
+
+  const handleRootExtras = useCallback((extras: unknown) => {
+    const seq = ++draftSeq.current;
+    if (!extras || typeof extras !== "object" || !("rackLayout" in extras)) {
+      setDraft(undefined);
+      return;
+    }
+    void import("@/features/interactive-dashboard/cabinets/rack").then(
+      ({ readRackDraft }) => {
+        if (seq === draftSeq.current) setDraft(readRackDraft(extras));
+      },
+    );
+  }, []);
+
   const rotation = Form.useWatch("rotation", form) ?? asset.rotation;
   const surfacePct = Form.useWatch("surface_pct", form);
   const surface = surfacePct == null ? asset.surface : surfacePct / 100;
@@ -559,7 +621,7 @@ function AssetDetail({
             key={assetCacheKey(asset)}
             model={preview}
             height={460}
-            onRootExtras={setExtras}
+            onRootExtras={handleRootExtras}
             onError={() => setPreviewFailed(true)}
           />
           {draft && (

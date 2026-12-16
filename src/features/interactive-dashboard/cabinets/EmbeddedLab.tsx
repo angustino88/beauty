@@ -3,13 +3,13 @@ import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Box3, Vector3, type Group } from "three";
 import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Maximize,
-  Search,
-} from "lucide-react";
+  ArrowLeftIcon as ArrowLeft,
+  ChevronLeftIcon as ChevronLeft,
+  ChevronRightIcon as ChevronRight,
+  DownloadIcon as Download,
+  MaximizeIcon as Maximize,
+  SearchIcon as Search,
+} from "./icons";
 import { disposeCabinet } from "./buildCabinet";
 import { buildLabDevice } from "./buildLabDevice";
 import {

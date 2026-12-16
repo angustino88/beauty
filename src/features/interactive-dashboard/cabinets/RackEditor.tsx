@@ -1,15 +1,15 @@
 import { blocked, hinge, joint, type Pose } from "./joints";
 import { useRef, useState } from "react";
 import {
-  ArrowLeft,
-  Check,
-  DoorOpen,
-  Download,
-  HardDrive,
-  Maximize,
-  PanelBottomOpen,
-  Trash2,
-} from "lucide-react";
+  ArrowLeftIcon as ArrowLeft,
+  CheckIcon as Check,
+  DoorOpenIcon as DoorOpen,
+  DownloadIcon as Download,
+  HardDriveIcon as HardDrive,
+  MaximizeIcon as Maximize,
+  PanelBottomOpenIcon as PanelBottomOpen,
+  TrashIcon as Trash2,
+} from "./icons";
 import { matchesDevice } from "./embedded";
 import { buildDevice, buildRack } from "./buildRack";
 import { unitCount, type Cabinet } from "./catalog";
