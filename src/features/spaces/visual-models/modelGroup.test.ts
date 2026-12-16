@@ -97,3 +97,15 @@ describe("classifyModelGroup", () => {
     });
   });
 });
+
+it("reference equipment takes precedence over cabinet and workstation furniture", () => {
+  for (const name of [
+    "Blade chassis", "Tape library", "Patch panel", "Optical transport", "GPU server",
+    "NVMe", "Disk enclosure", "Workstation laptop", "Mini PC", "UPS cabinet",
+    "In-row cooler", "CDU cabinet", "Battery cabinet", "Compact workstation",
+  ]) assert.equal(classifyModelGroup("Reference · " + name), "it", name);
+  for (const name of ["USB protocol analyzer", "LCR meter", "USB-C PD & USB4 protocol analyzer", "Precision LCR & impedance analyzer", "Motor-control development board"])
+    assert.equal(classifyModelGroup("Reference · " + name), "embedded", name);
+  assert.equal(classifyModelGroup("Reference · Tool cabinet"), "furniture");
+  assert.equal(classifyModelGroup("My UPS cabinet"), "custom");
+});

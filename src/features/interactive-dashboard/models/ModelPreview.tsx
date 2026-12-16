@@ -23,13 +23,13 @@ export function ModelPreview({
   height = 360,
   showSurface = true,
   onError,
-  onRootExtras,
+  onLoaded,
 }: {
   model?: VisualModel;
   height?: number;
   showSurface?: boolean;
   onError?: () => void;
-  onRootExtras?: (extras: unknown) => void;
+  onLoaded?: () => void;
 }) {
   const webglFallback = <span>3D preview requires WebGL.</span>;
   return (
@@ -55,7 +55,7 @@ export function ModelPreview({
               dimensions={[2, 1.5, 1.5]}
               fallback={null}
               onError={onError}
-              onRootExtras={onRootExtras}
+              onLoaded={onLoaded}
             >
               {(height) =>
                 showSurface && (

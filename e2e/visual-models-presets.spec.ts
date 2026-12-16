@@ -153,170 +153,6 @@ async function setupMockedApp(page: Page) {
       });
     }
 
-    if (path.endsWith("/api/labs/rooms")) {
-      return route.fulfill({
-        json: {
-          data: [
-            {
-              id: 1,
-              sku: "RM-01",
-              name: "Test Hall",
-              rows: 2,
-              cols: 2,
-              width_m: 6,
-              length_m: 6,
-            },
-          ],
-          meta: { pagination: { count: 1 } },
-        },
-      });
-    }
-
-    if (path.endsWith("/api/labs/stations")) {
-      const latest = uploads.at(-1);
-      return route.fulfill({
-        json: {
-          data: [
-            {
-              id: 101,
-              sku: "ST-101",
-              name: "Storage Rack 01",
-              room: { id: 1, sku: "RM-01", name: "Test Hall" },
-              type: { id: 10, name: "Storage cabinet", key: "cabinet" },
-              visual_model_id: latest?.id ?? null,
-              lifecycle_status: { value: "in_service", label: "In service" },
-              access_policy: { value: "open", label: "Open" },
-              condition: { value: "operational", label: "Operational" },
-              availability: {
-                value: "available",
-                blocked_by: null,
-                condition: null,
-                reason: null,
-              },
-              activity_status: { value: "idle", label: "Idle" },
-            },
-          ],
-          meta: { pagination: { count: 1 } },
-        },
-      });
-    }
-
-    if (
-      path.endsWith("/api/labs/rooms/1/mapping") ||
-      path.endsWith("/api/labs/dashboard/rooms/1/layout")
-    ) {
-      const latest = uploads.at(-1);
-      return route.fulfill({
-        json: {
-          data: {
-            rooms: [
-              {
-                id: 1,
-                sku: "RM-01",
-                name: "Test Hall",
-                rows: 2,
-                cols: 2,
-                width_m: 6,
-                length_m: 6,
-              },
-            ],
-            room_slots: [
-              {
-                id: 1,
-                slot_code: "A01",
-                row_index: 0,
-                col_index: 0,
-                status: "usable",
-              },
-            ],
-            stations: [
-              {
-                id: 101,
-                sku: "ST-101",
-                name: "Storage Rack 01",
-                slot_id: 1,
-                station_type: "Storage cabinet",
-                model_kind: "cabinet",
-                visual_model_id: null,
-                storage_compartments_count: Array.isArray(latest?.storage_spec?.compartments)
-                  ? latest.storage_spec.compartments.length
-                  : 0,
-                storage_items_count: 0,
-              },
-            ],
-            station_slots: [],
-            benches: [],
-            equipment: [],
-            visual_models: [],
-          },
-          meta: { pagination: {} },
-        },
-      });
-    }
-
-    if (path.endsWith("/api/labs/rooms/1/dcim-topology")) {
-      return route.fulfill({
-        json: {
-          data: {
-            room_id: 1,
-            nodes: [],
-            links: [],
-            containment_zones: [],
-          },
-        },
-      });
-    }
-
-    if (path.endsWith("/api/labs/rooms/1/placement-review")) {
-      return route.fulfill({
-        json: {
-          data: {
-            summary: { error_count: 0, warning_count: 0, info_count: 0 },
-            findings: [],
-          },
-        },
-      });
-    }
-
-    if (path.endsWith("/api/labs/stations/101/storage-layout")) {
-      const latest = uploads.at(-1);
-      const spec = (latest?.storage_spec ?? {}) as {
-        compartments?: unknown[];
-        actuators?: unknown[];
-      };
-      return route.fulfill({
-        json: {
-          data: {
-            station_id: 101,
-            version: 1,
-            revision: "rev-1",
-            visual_model_id: latest?.id ?? null,
-            spec_source: "visual_model",
-            compartments: spec.compartments ?? [],
-            actuators: spec.actuators ?? [],
-            items: [],
-            visual_models: latest
-              ? [
-                  {
-                    id: latest.id,
-                    name: latest.name,
-                    url: latest.url,
-                    sha256: latest.sha256,
-                    rotation: latest.rotation,
-                    surface: latest.surface,
-                    storage_spec: latest.storage_spec,
-                  },
-                ]
-              : [],
-            warnings: [],
-            updated_at: "2026-12-16T00:00:00Z",
-            updated_by: { id: 7, name: "Alex Chen" },
-            can_edit: true,
-          },
-        },
-      });
-    }
-
     return route.fulfill({
       json: { data: [], meta: { pagination: { count: 0 } } },
     });
@@ -325,149 +161,66 @@ async function setupMockedApp(page: Page) {
   return { uploads };
 }
 
-test("choose a cabinet preset, wait for preview, save, and verify form fields and GLB StorageSpec", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
+function triangle(name: string, depth = 1) {
+  const json = JSON.stringify({
+    asset: { version: "2.0" },
+    scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+    buffers: [{ byteLength: 36 }],
+    bufferViews: [{ buffer: 0, byteLength: 36 }],
+    accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3",
+      min: [0, 0, 0], max: [1, 1, depth] }],
+  });
+  const length = Math.ceil(json.length / 4) * 4;
+  const buffer = Buffer.alloc(length + 64, 32);
+  buffer.write("glTF");
+  buffer.writeUInt32LE(2, 4);
+  buffer.writeUInt32LE(buffer.length, 8);
+  buffer.writeUInt32LE(length, 12);
+  buffer.write("JSON" + json, 16);
+  buffer.writeUInt32LE(36, 20 + length);
+  buffer.writeUInt32LE(0x004e4942, 24 + length);
+  [0, 0, 0, 1, 0, 0, 0, 1, depth].forEach((n, i) => buffer.writeFloatLE(n, length + 28 + i * 4));
+  return { name, mimeType: "model/gltf-binary", buffer };
+}
 
+test("preview and save a manual upload", async ({ page }) => {
   const { uploads } = await setupMockedApp(page);
   await page.goto("/spaces/3d-models");
-
   await page.getByRole("button", { name: "Upload" }).first().click();
-  const cabinetSelect = page.getByRole("combobox", { name: "Built-in cabinet" });
-  await expect(cabinetSelect).toBeEnabled();
-  await cabinetSelect.click();
-  await page.locator(".ant-select-item-option").filter({ hasText: "Compute · Compute rack" }).click();
-
-  // Wait for the 3D preview to finish loading before Save becomes enabled.
-  const saveButton = page.getByRole("button", { name: "Add to library" });
-  await expect(saveButton).toBeEnabled({ timeout: 30_000 });
-  await expect(page.getByLabel("Name")).toHaveValue("Compute rack");
-
-  await saveButton.click();
-  await expect(page.getByText("Compute rack", { exact: true }).first()).toBeVisible();
-
-  expect(uploads).toHaveLength(1);
-  expect(uploads[0].name).toBe("Compute rack");
-  expect(uploads[0].rotation).toBe(0);
-  expect(uploads[0].surface).toBe(1);
-
-  const gltf = parseGlbJson(uploads[0].glb);
-  expect(gltf.asset?.version).toBe("2.0");
-  expect(Array.isArray(gltf.meshes) && gltf.meshes.length > 0).toBe(true);
-  const nodeNames = new Set((gltf.nodes ?? []).map((n) => n.name).filter(Boolean));
-  for (const required of ["door_front", "door_rear", "panel_left", "panel_right"]) {
-    expect(nodeNames.has(required)).toBe(true);
-  }
-  const spec = gltf.asset?.extras?.labmango_storage as {
-    schema_version?: number;
-    compartments?: unknown[];
-    actuators?: Array<{ node: string }>;
-  };
-  expect(spec?.schema_version).toBe(1);
-  expect((spec?.compartments ?? []).length).toBeGreaterThanOrEqual(1);
-  for (const actuator of spec?.actuators ?? []) {
-    expect(nodeNames.has(actuator.node)).toBe(true);
-  }
-  expect(errors).toEqual([]);
+  const file = triangle("Triangle.glb");
+  await page.getByLabel("GLB file").setInputFiles(file);
+  const save = page.getByRole("button", { name: "Add to library" });
+  await expect(save).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByText(/Preview timed out/)).toHaveCount(0);
+  await save.click();
+  await expect.poll(() => uploads.length).toBe(1);
+  expect(uploads[0]).toMatchObject({ name: "Triangle", rotation: 0, surface: 1 });
+  expect(uploads[0].glb).toEqual(file.buffer);
 });
 
-test("configure a rack, upload, and restore it with Configure a copy", async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-
-  const { uploads } = await setupMockedApp(page);
-  await page.goto("/spaces/3d-models");
-
-  await page.getByRole("button", { name: "Upload" }).first().click();
-  const rackSelect = page.getByRole("combobox", { name: "Configure a rack" });
-  await expect(rackSelect).toBeEnabled();
-  await rackSelect.click();
-  await page.locator(".ant-select-item-option").filter({ hasText: "Compute rack" }).click();
-
-  await expect(page.getByText(/Visual template \(not inventory\)/)).toBeVisible();
-  await page.getByRole("button", { name: "Open door", exact: true }).click();
-  await page.getByRole("button", { name: "Pull out tray", exact: true }).click();
-  await page.getByRole("button", { name: "Install", exact: true }).click();
-  await page.getByRole("button", { name: "Slide in", exact: true }).click();
-  await page.getByRole("button", { name: "Use rack", exact: true }).click();
-
-  const saveButton = page.getByRole("button", { name: "Add to library" });
-  await expect(saveButton).toBeEnabled({ timeout: 30_000 });
-  await saveButton.click();
-
-  // Verify "Configure a copy" restores the embedded visual rackLayout template.
-  const copyButton = page.getByRole("button", { name: "Configure a copy" });
-  await expect(copyButton).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/Visual template only/)).toBeVisible();
-  await copyButton.click();
-  await expect(page.getByRole("button", { name: "U21 Rack server", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-
-  // Verify the uploaded GLB carries both rackLayout and labmango_storage.
-  expect(uploads).toHaveLength(1);
-  const gltf = parseGlbJson(uploads[0].glb);
-  const nodeNames = new Set((gltf.nodes ?? []).map((n) => n.name).filter(Boolean));
-  expect(nodeNames.has("door_front")).toBe(true);
-  expect(nodeNames.has("tray_U21")).toBe(true);
-  expect(nodeNames.has("rail_U21")).toBe(true);
-  expect(errors).toEqual([]);
-});
-
-test("uploaded preset GLB animates doors and bays in StorageInspector", async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-
+test("repeat selections update automatic names and preserve typed names", async ({ page }) => {
   await setupMockedApp(page);
   await page.goto("/spaces/3d-models");
-
   await page.getByRole("button", { name: "Upload" }).first().click();
-  const cabinetSelect = page.getByRole("combobox", { name: "Built-in cabinet" });
-  await expect(cabinetSelect).toBeEnabled();
-  await cabinetSelect.click();
-  await page.locator(".ant-select-item-option").filter({ hasText: "Compute · Compute rack" }).click();
-
-  const saveButton = page.getByRole("button", { name: "Add to library" });
-  await expect(saveButton).toBeEnabled({ timeout: 30_000 });
-  await saveButton.click();
-  await expect(page.getByText("Compute rack", { exact: true }).first()).toBeVisible();
-
-  // Open the uploaded preset GLB in StorageInspector against the mocked API response.
-  await page.goto("/dashboard/3d");
-  await page.getByRole("button", { name: /Storage Rack 01/ }).first().click();
-  const inspectStorage = page.getByRole("button", { name: /3D Storage/i });
-  await expect(inspectStorage).toBeVisible({ timeout: 20_000 });
-  await inspectStorage.click();
-
-  const dialog = page.getByRole("dialog", { name: /3D Storage Inspector/i });
-  await expect(dialog).toBeVisible({ timeout: 20_000 });
-  const bayRow = dialog.getByRole("listitem").filter({ hasText: /Bay 1/ });
-  await expect(bayRow).toBeVisible();
-  await expect(bayRow).toContainText("Closed");
-
-  // The uploaded spec reaches StorageInspector: every compartment is listed with
-  // its actuators. Clicking "Open all" is not exercised here because software
-  // WebGL (SwiftShader) stalls the main thread while rendering the 4K textures;
-  // node-name coverage for every actuator is in storageSpec.test.ts.
-  await expect(dialog.getByRole("button", { name: "Open all", exact: true })).toBeVisible();
-  await expect(dialog.locator("canvas")).toBeVisible();
-  expect(errors).toEqual([]);
+  const input = page.getByLabel("GLB file");
+  const name = page.getByLabel("Name", { exact: true });
+  for (const label of ["First", "Second", "Second"]) {
+    await input.setInputFiles(triangle(label + ".glb"));
+    await expect(input).toHaveValue("");
+    await expect(name).toHaveValue(label);
+  }
+  await name.fill("Personal");
+  await input.setInputFiles(triangle("Third.glb"));
+  await expect(page.getByText(/Third.glb/)).toBeVisible({ timeout: 15_000 });
+  await expect(name).toHaveValue("Personal");
 });
 
 test("preview timeout fallback marks preview as failed when WebGL is unavailable", async ({
   page,
 }) => {
   test.setTimeout(45_000);
-  // Disable WebGL contexts so ModelPreview cannot render or emit onRootExtras.
+  // Disable WebGL contexts so ModelPreview cannot render or emit onLoaded.
   await page.addInitScript(() => {
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (
@@ -487,71 +240,25 @@ test("preview timeout fallback marks preview as failed when WebGL is unavailable
 
   await page.getByRole("button", { name: "Upload" }).first().click();
 
-  // Build a minimal valid GLB file in memory and attach it via the file input.
-  const json = JSON.stringify({
-    asset: { version: "2.0" },
-    meshes: [{ primitives: [] }],
-  });
-  const encoded = Buffer.from(json, "utf8");
-  const paddedLen = Math.ceil(encoded.byteLength / 4) * 4;
-  const glb = Buffer.alloc(20 + paddedLen, 0x20);
-  glb.write("glTF", 0, "utf8");
-  glb.writeUInt32LE(2, 4);
-  glb.writeUInt32LE(glb.byteLength, 8);
-  glb.writeUInt32LE(paddedLen, 12);
-  glb.writeUInt32LE(0x4e4f534a, 16);
-  encoded.copy(glb, 20);
-
-  await page.getByLabel("GLB file").setInputFiles({
-    name: "Timeout test.glb",
-    mimeType: "model/gltf-binary",
-    buffer: glb,
-  });
-
-  const saveButton = page.getByRole("button", { name: "Add to library" });
-  await expect(saveButton).toBeDisabled();
-
-  // Fast-forward past PREVIEW_TIMEOUT_MS (10_000 ms).
-  await page.clock.runFor(11_000);
-
-  const alert = page.getByRole("alert");
-  await expect(alert).toBeVisible();
-  await expect(alert).toContainText(/timed out|could not render/i);
-  await expect(page.getByText("Preparing preview…")).toHaveCount(0);
-  await expect(saveButton).toBeDisabled();
+  await page.getByLabel("GLB file").setInputFiles(triangle("Timeout.glb"));
+  await expect(page.getByText("Preparing preview…")).toBeVisible();
+  const save = page.getByRole("button", { name: "Add to library" });
+  await expect(save).toBeDisabled();
+  await page.clock.fastForward(11_000);
+  await expect(page.getByText(/Preview timed out/)).toBeVisible();
+  await expect(save).toBeEnabled();
 });
 
-test("upload window and device gallery work cleanly on a mobile viewport", async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const errors: string[] = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-
-  await page.setViewportSize({ width: 390, height: 844 });
+test("an invalid bounding box blocks saving until a valid file replaces it", async ({ page }) => {
   await setupMockedApp(page);
   await page.goto("/spaces/3d-models");
-
   await page.getByRole("button", { name: "Upload" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Upload a 3D model" })).toBeVisible();
-
-  const browseButton = page.getByRole("button", {
-    name: "Browse lab devices and computers",
-  });
-  await expect(browseButton).toBeVisible();
-  await browseButton.click();
-
-  await page.getByRole("button", { name: "Laptops", exact: true }).click();
-  await expect(page.locator(".el-grid button")).toHaveCount(5);
-  await page.locator(".el-grid button").filter({ hasText: "13-inch ultrabook" }).click();
-
-  await expect(page.getByRole("heading", { name: "13-inch ultrabook" })).toBeVisible();
-  await page.getByRole("button", { name: "Close lid", exact: true }).click();
-  await page.getByRole("button", { name: "Open lid", exact: true }).click();
-
-  const hasOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-  );
-  expect(hasOverflow).toBe(false);
-  expect(errors).toEqual([]);
+  const input = page.getByLabel("GLB file");
+  await input.setInputFiles(triangle("Flat.glb", 0));
+  await expect(page.getByText(/The model could not render/)).toBeVisible({ timeout: 15_000 });
+  const save = page.getByRole("button", { name: "Add to library" });
+  await expect(save).toBeDisabled();
+  await input.setInputFiles(triangle("Replacement.glb"));
+  await expect(save).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByText(/The model could not render/)).toHaveCount(0);
 });
