@@ -83,7 +83,7 @@ import { AllocateResourceModal } from './AllocateResourceModal';
 import { ShareRequisitionModal } from './ShareRequisitionModal';
 import { useRequisitionLive, type EditingCell } from '../hooks/useRequisitionLive';
 import { RequisitionSheet } from './RequisitionSheet';
-import { initials, userColor } from '../sheet';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import { downloadRequisitionWorkbook } from '../workbook';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -345,7 +345,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   // Requisitions are private: only the owner and editors act on one; storekeepers receive; others read.
   const canAct = order.access ? order.access.can_act : true;
   const canReceive = order.access ? order.access.can_receive : true;
-  const ownerName = order.owner?.name ?? 'the creator';
+  const ownerName = order.owner?.display_name ?? 'the creator';
   const lockedDraftHint = `Only ${ownerName} and invited editors can change this draft`;
   const allowed = new Set((order.allowed_transitions ?? []).map((choice) => choice.value));
   const isCompanyChannel = (order.channel?.value ?? 'company_procurement') === 'company_procurement';
@@ -398,7 +398,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const handleRequestApproval = async (approverIds: number[], note: string) => {
     try {
       const updated = await requestApproval({ requisitionId, ifMatch: getRequisitionEtag(order), approverIds, note }).unwrap();
-      const names = updated.approval?.approvers.map((person) => person.name).join(', ');
+      const names = updated.approval?.approvers.map((person) => person.display_name).join(', ');
       notify.success('Approval requested', { description: names ? `Notified ${names}.` : undefined });
       setIsApprovalOpen(false);
     } catch (err) {
@@ -673,7 +673,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                     const cell = editingNames.get(user.id);
                     return (
                       <div key={user.id}>
-                        {user.id === currentUserId ? `${user.name} (you)` : user.name}
+                        {user.id === currentUserId ? `${user.display_name} (you)` : user.display_name}
                         {cell ? ` — editing line ${sheetLines.findIndex((line) => line.id === cell.item_id) + 1 || ''}` : ''}
                       </div>
                     );
@@ -683,9 +683,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             >
               <Avatar.Group max={{ count: 4 }} size="small" aria-label={`${online.length} people have this requisition open`}>
                 {online.map((user) => (
-                  <Avatar key={user.id} size="small" style={{ background: userColor(user.id), color: '#fff' }}>
-                    {initials(user.name)}
-                  </Avatar>
+                  <UserAvatar key={user.id} size={24} username={user.username} displayName={user.display_name} />
                 ))}
               </Avatar.Group>
             </Tooltip>
@@ -739,7 +737,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           <Alert
             type={order.approval.can_decide ? 'warning' : 'info'}
             showIcon
-            message={`Approval requested by ${order.approval.requested_by?.name ?? 'the owner'}${order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}`}
+            message={`Approval requested by ${order.approval.requested_by?.display_name ?? 'the owner'}${order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}`}
             description={order.approval.note || (order.approval.can_decide ? 'You can approve or reject it.' : 'Waiting for a lab administrator who does not edit this draft.')}
           />
         )}
@@ -747,7 +745,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           <Alert
             type="error"
             showIcon
-            message={`Approval rejected by ${order.approval.decided_by?.name ?? 'an approver'}`}
+            message={`Approval rejected by ${order.approval.decided_by?.display_name ?? 'an approver'}`}
             description={order.approval.reason}
           />
         )}

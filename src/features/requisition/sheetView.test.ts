@@ -92,7 +92,7 @@ test('cell history reads who changed a cell and words it for people', () => {
       {
         item_id: 7,
         field: { value: 'quantity', label: 'Quantity' },
-        actor: { id: 3, name: 'Ben Ito' },
+        actor: { id: 3, username: 'ben', display_name: 'Ben Ito' },
         changed_at: '2026-12-14T11:57:00Z',
         is_creation: false,
       },

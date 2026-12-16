@@ -251,16 +251,8 @@ export function planPaste(
 
 const PALETTE = ['#d4380d', '#1677ff', '#389e0d', '#c41d7f', '#d48806', '#08979c', '#531dab', '#7cb305'];
 
-/** A stable colour per person for their cursor and avatar. */
+/** A stable colour per person for their cursor and the ring around their avatar (UserAvatar). */
 export const userColor = (userId: number) => PALETTE[Math.abs(userId) % PALETTE.length];
-
-export const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('') || '?';
 
 /** A rectangular selection of cells (row indexes into the lines, column indexes into SHEET_COLUMNS). */
 export interface CellRange {
@@ -458,7 +450,7 @@ export const relativeTime = (iso: string, now = Date.now()) => {
 
 /** "Changed by Ben Ito · 3 min ago" for the hover card and the formula bar. */
 export const describeChange = (change: ILineCellChange, currentUserId: number | null | undefined, now = Date.now()) => {
-  const who = change.actor ? (change.actor.id === currentUserId ? 'You' : change.actor.name) : 'an API client';
+  const who = change.actor ? (change.actor.id === currentUserId ? 'You' : change.actor.display_name) : 'an API client';
   return `${change.is_creation ? 'Added by' : 'Changed by'} ${who} · ${relativeTime(change.changed_at, now)}`;
 };
 

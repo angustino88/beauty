@@ -25,13 +25,13 @@ test('maps a document with ENU-1 type and receipt relation', () => {
     size: 2048,
     sha256: 'a'.repeat(64),
     receipt: { id: 9, name: 'GRN-000001-01' },
-    uploaded_by: { id: 1, name: 'Admin' },
+    uploaded_by: { id: 1, username: 'admin', display_name: 'Admin' },
     is_voided: false,
     download_url: '/api/labs/requisitions/1/documents/4/download',
   });
   assert.equal(doc.document_type, 'delivery_note');
   assert.equal(doc.receipt_number, 'GRN-000001-01');
-  assert.equal(doc.uploaded_by?.name, 'Admin');
+  assert.equal(doc.uploaded_by?.display_name, 'Admin');
   assert.equal(shortHash(doc.sha256), 'aaaaaaaaaaaa');
 });
 

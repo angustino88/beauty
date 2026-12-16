@@ -61,7 +61,7 @@ export const TransferSourceField: React.FC<{
   });
   const persons: SourceOption[] = people.map((person) => ({
     value: `user:${person.id}`,
-    label: person.name,
+    label: person.display_name,
     kind: 'user',
     hint: 'Lab Mango user',
   }));
@@ -69,7 +69,7 @@ export const TransferSourceField: React.FC<{
   const offered = new Set([...departments, ...persons].map((o) => o.value));
   const keptLabel = current?.source_group
     ? `${current.source_department?.name ?? ''} · ${current.source_group.name}`
-    : (current?.source_department?.name ?? current?.source_user?.name ?? current?.source_name ?? '');
+    : (current?.source_department?.name ?? current?.source_user?.display_name ?? current?.source_name ?? '');
   const kept: SourceOption | null =
     currentValue && !offered.has(currentValue) && (!typed || keptLabel.toLowerCase().includes(typed.toLowerCase()))
       ? {

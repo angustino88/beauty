@@ -101,7 +101,7 @@ export const GoodsReceiptsPanel: React.FC<{
                 description={
                   <Space direction="vertical" size={2}>
                     <span>
-                      Recorded by {receipt.recorded_by?.name ?? 'unknown'}
+                      Recorded by {receipt.recorded_by?.display_name ?? 'unknown'}
                       {receipt.received_by_name ? ` · received by ${receipt.received_by_name}` : ''}
                       {receipt.delivery_note_number ? ` · DN ${receipt.delivery_note_number}` : ''}
                       {receipt.carrier ? ` · ${receipt.carrier}` : ''} · {receipt.document_ids.length} document(s)
@@ -124,7 +124,7 @@ export const GoodsReceiptsPanel: React.FC<{
                     </Typography.Text>
                     {receipt.is_voided && (
                       <Typography.Text type="danger">
-                        Voided by {receipt.voided_by?.name ?? 'unknown'} on {receipt.voided_at ? dayjs(receipt.voided_at).format('DD MMM YYYY HH:mm') : '—'}: {receipt.void_reason}
+                        Voided by {receipt.voided_by?.display_name ?? 'unknown'} on {receipt.voided_at ? dayjs(receipt.voided_at).format('DD MMM YYYY HH:mm') : '—'}: {receipt.void_reason}
                       </Typography.Text>
                     )}
                   </Space>
