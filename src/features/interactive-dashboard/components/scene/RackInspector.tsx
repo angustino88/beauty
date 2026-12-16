@@ -12,6 +12,7 @@ import {
 import type { StationData } from "../../types";
 import { categoryColor } from "../../utils/categoryColor";
 import { findContiguousFreeU } from "../../utils/dcimMetrics";
+import { rackShelves, shelfOccupancy, type RackShelf } from "../../utils/rackShelves";
 import { heatHex, normalise } from "../../utils/overlays";
 import { SceneText } from "./SceneText";
 
@@ -71,9 +72,14 @@ function RackChassis3D({
   editMode,
   faceFilter,
   onPickFreeU,
+  shelves = [],
+  onInspectBench,
 }: {
   units: number;
   items: NonNullable<StationData["rackItems"]>;
+  /** Benches mounted as shelves; their units count as used on both faces. */
+  shelves?: RackShelf[];
+  onInspectBench?: (benchId: number) => void;
   selectedId: number | null;
   onSelect: (id: number) => void;
   xray: boolean;
@@ -87,8 +93,8 @@ function RackChassis3D({
   const usableH = RACK_H - 0.24;
   const unitH = usableH / units;
   const freeRanges = useMemo(
-    () => findContiguousFreeU(units, items, faceFilter),
-    [units, items, faceFilter],
+    () => findContiguousFreeU(units, [...items, ...shelfOccupancy(shelves)], faceFilter),
+    [units, items, shelves, faceFilter],
   );
   const maxPower = useMemo(
     () => Math.max(500, ...items.map((item) => item.power_draw_w ?? 0)),
@@ -231,6 +237,52 @@ function RackChassis3D({
           );
         })}
 
+      {/* Benches mounted as shelves: a plate across the rails at their bottom unit, with a front lip. */}
+      {shelves.map((shelf) => {
+        const y = bottom + (shelf.unit - 1) * unitH;
+        return (
+          <group
+            key={`shelf-${shelf.bench.id}`}
+            position={[0, y, 0]}
+            onClick={(e) => {
+              if (e.delta < 5) {
+                e.stopPropagation();
+                onInspectBench?.(shelf.bench.id);
+              }
+            }}
+          >
+            <mesh position={[0, 0.008, 0]} castShadow receiveShadow>
+              <boxGeometry args={[RACK_W - 0.14, 0.016, RACK_D * 0.8]} />
+              <meshStandardMaterial
+                color={shelf.positionSet ? "#8a9aab" : "#b98a3a"}
+                metalness={0.6}
+                roughness={0.45}
+              />
+            </mesh>
+            <mesh position={[0, Math.min(unitH * 0.4, 0.03), RACK_D * 0.4]}>
+              <boxGeometry args={[RACK_W - 0.14, Math.min(unitH * 0.8, 0.06), 0.01]} />
+              <meshStandardMaterial color="#6b7c8d" metalness={0.6} roughness={0.45} />
+            </mesh>
+            {shelf.bench.equipment.slice(0, 4).map((device, index, list) => (
+              <mesh
+                key={device.id}
+                position={[((index + 0.5) / list.length - 0.5) * (RACK_W - 0.24), 0.016 + Math.min(unitH * shelf.height * 0.35, 0.06), 0]}
+                castShadow
+              >
+                <boxGeometry
+                  args={[
+                    ((RACK_W - 0.24) / list.length) * 0.8,
+                    Math.min(unitH * shelf.height * 0.7, 0.12),
+                    RACK_D * 0.5,
+                  ]}
+                />
+                <meshStandardMaterial color="#1f2f45" metalness={0.4} roughness={0.5} />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
+
       {/* Mounted equipment chassis with detailed faceplates & optional thermal load tint */}
       {items.map((item) => {
         const isRear = (item.rack_face || "front").toLowerCase() === "rear";
@@ -328,16 +380,20 @@ export function RackInspector({
   canEdit = false,
   initialEquipmentId,
   onClose,
+  onInspectBench,
 }: {
   station: StationData;
   roomId?: number;
   canEdit?: boolean;
   initialEquipmentId?: number | null;
   onClose: () => void;
+  /** Opens the bench inspector for a shelf. */
+  onInspectBench?: (benchId: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const units = station.capacity?.rack_units ?? 42;
   const items = useMemo(() => station.rackItems ?? [], [station.rackItems]);
+  const shelves = useMemo(() => rackShelves(units, station.slots, items), [units, station.slots, items]);
   const [selectedId, setSelectedId] = useState<number | null>(
     initialEquipmentId ?? items[0]?.equipment_id ?? null,
   );
@@ -377,8 +433,8 @@ export function RackInspector({
 
   const faceFilter: "front" | "rear" = view === "rear" ? "rear" : "front";
   const freeRanges = useMemo(
-    () => findContiguousFreeU(units, items, faceFilter),
-    [units, items, faceFilter],
+    () => findContiguousFreeU(units, [...items, ...shelfOccupancy(shelves)], faceFilter),
+    [units, items, shelves, faceFilter],
   );
   const maxFreeU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);
   const powerRated = station.capacity?.power_capacity_w ?? 0;
@@ -517,6 +573,8 @@ export function RackInspector({
             showFreeBlocks={showFree}
             editMode={editMode}
             faceFilter={faceFilter}
+            shelves={shelves}
+            onInspectBench={onInspectBench}
             onPickFreeU={(startU) => {
               setTargetU(startU);
               if (selectedItem) void handleMoveSelected(startU);
@@ -607,6 +665,25 @@ export function RackInspector({
             ))}
           </select>
         </label>
+        {shelves.length ? (
+          <div className="dcim-rack-dialog-shelves" role="group" aria-label="Shelves">
+            <span>Shelves</span>
+            {shelves.map((shelf) => (
+              <button
+                type="button"
+                key={shelf.bench.id}
+                data-testid="rack-shelf"
+                data-shelf-unit={shelf.unit}
+                onClick={() => onInspectBench?.(shelf.bench.id)}
+              >
+                {shelf.positionSet
+                  ? `U${shelf.unit}${shelf.height > 1 ? `–${shelf.unit + shelf.height - 1}` : ""}`
+                  : "Position not set"}{" "}
+                · {shelf.bench.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="dcim-rack-dialog-meta">
           {selectedItem ? (
             <span>

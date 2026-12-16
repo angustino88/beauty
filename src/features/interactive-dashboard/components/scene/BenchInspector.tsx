@@ -1,6 +1,8 @@
-import { ImportedModel } from "../../models/ImportedModel";
+import { ImportedModel, type RackFit } from "../../models/ImportedModel";
+import { rackLayout } from "../../models/rackZone";
+import type { RackShelf } from "../../utils/rackShelves";
 import { useVisualModel } from "../../models/useVisualModel";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -57,18 +59,93 @@ function BenchCamera({ view, targetY, shelfRise }: { view: BenchView; targetY: n
   );
 }
 
+/** A bench on a rack station: it is a shelf between the rails, never a table. */
+export interface BenchRack {
+  /** The rack station's model; the schematic rack is drawn when it is missing or fails to load. */
+  modelId?: number | null;
+  units: number;
+  /** Where the shelf sits; `null` when the rack has no free units for it. */
+  shelf: RackShelf | null;
+}
+
+/** Size the rack is drawn at in the inspector (scene units): a 600 x 2000 x 1000 mm rack, scaled up. */
+const RACK_SCENE: [number, number, number] = [1.2, 4, 2];
+
+function RackShelfScene({
+  rack,
+  fit,
+  width,
+  height,
+  depth,
+  children,
+}: {
+  rack: BenchRack;
+  fit?: RackFit;
+  width: number;
+  height: number;
+  depth: number;
+  children: (width: number, depth: number) => ReactNode;
+}) {
+  const { bottom, pitch } = rackLayout(rack.units, height, fit?.zone ?? null, fit?.scale, fit?.floor);
+  const shelf = rack.shelf;
+  const plateWidth = width * 0.8;
+  const plateDepth = depth * 0.82;
+  const y = shelf ? bottom + pitch * (shelf.unit - 1) : bottom;
+  return (
+    <>
+      {/* Without a rack model, draw a plain open frame: corner posts, base and top. */}
+      {fit ? null : (
+        <>
+          {[-1, 1].flatMap((sx) =>
+            [-1, 1].map((sz) => (
+              <Part
+                key={`${sx},${sz}`}
+                position={[sx * width * 0.47, height / 2, sz * depth * 0.47]}
+                size={[width * 0.05, height, width * 0.05]}
+                color="#2b3f57"
+              />
+            )),
+          )}
+          <Part position={[0, 0.04, 0]} size={[width, 0.08, depth]} color="#1e2f44" />
+          <Part position={[0, height - 0.04, 0]} size={[width, 0.08, depth]} color="#1e2f44" />
+        </>
+      )}
+      {[-1, 1].map((side) => (
+        <Part
+          key={side}
+          position={[side * width * 0.42, bottom + (pitch * rack.units) / 2, depth * 0.43]}
+          size={[width * 0.035, pitch * rack.units, 0.02]}
+          color="#64748b"
+        />
+      ))}
+      {shelf ? (
+        <group position={[0, y, 0]}>
+          {/* The shelf plate spans its units' bottom; its lip marks the front edge. */}
+          <Part position={[0, 0.012, 0]} size={[plateWidth, 0.024, plateDepth]} color={shelf.positionSet ? "#8a9aab" : "#b98a3a"} />
+          <Part position={[0, pitch * 0.25, plateDepth / 2]} size={[plateWidth, pitch * 0.5, 0.012]} color="#6b7c8d" />
+          <group position={[0, 0.026, 0]}>{children(plateWidth, plateDepth)}</group>
+        </group>
+      ) : null}
+    </>
+  );
+}
+
 export function BenchInspector({
   bench,
   location,
   onClose,
   stationModelId,
+  rack,
 }: {
   bench: Bench;
   location: string;
   onClose: () => void;
   /** The station's model, reused as the work surface when the bench has none of its own. */
   stationModelId?: number | null;
+  /** Set on a rack station: the bench is drawn as a shelf inside the rack model at its units. */
+  rack?: BenchRack | null;
 }) {
+  const rackModel = useVisualModel(rack ? rack.modelId : undefined);
   const custom = useVisualModel(bench.visual_model_id);
   const stationModel = useVisualModel(stationModelId);
   const ref = useRef<HTMLDialogElement>(null);
@@ -204,6 +281,34 @@ export function BenchInspector({
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
+  const assembly = (width: number, depth: number) => (
+    <BenchAssembly
+      bench={displayBench}
+      width={width}
+      depth={depth}
+      selected={id}
+      showLabels={showLabels}
+      onInspect={selectDevice}
+      {...arrangeProps}
+    />
+  );
+  // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
+  const rackFallback = rack ? (
+    <RackShelfScene rack={rack} width={RACK_SCENE[0]} height={RACK_SCENE[1]} depth={RACK_SCENE[2]}>
+      {assembly}
+    </RackShelfScene>
+  ) : null;
+  const rackScene = rack && planLevel === undefined ? (
+    rackModel ? (
+      <ImportedModel model={rackModel} dimensions={RACK_SCENE} fallback={rackFallback}>
+        {(height, footprint, fit) => (
+          <RackShelfScene rack={rack} fit={fit} width={footprint[0]} height={height} depth={footprint[1]}>
+            {assembly}
+          </RackShelfScene>
+        )}
+      </ImportedModel>
+    ) : rackFallback
+  ) : null;
   const fallback = (
     <>
       <BenchAssembly
@@ -230,9 +335,17 @@ export function BenchInspector({
     </>
   );
   const shelfRise = (tiers.at(-1)?.height_mm ?? 0) * scale;
+  // A rack shelf sits at its units; aim the camera there (the default rail span is 7 %–93 % of the height).
+  const rackTargetY = rack?.shelf
+    ? RACK_SCENE[1] * (0.07 + 0.86 * (rack.shelf.unit - 1 + rack.shelf.height / 2) / rack.units)
+    : RACK_SCENE[1] / 2;
   const targetY = planLevel === undefined
-    ? Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    ? rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
+  const shelf = rack?.shelf;
+  const shelfLabel = shelf
+    ? `U${shelf.unit}${shelf.height > 1 ? `–${shelf.unit + shelf.height - 1}` : ""}`
+    : null;
 
   return (
     <dialog
@@ -246,6 +359,15 @@ export function BenchInspector({
         <div>
           <small>{location}</small>
           <h2>{bench.name}</h2>
+          {rack ? (
+            <small className="dcim-bench-rack-note" data-testid="bench-rack-position">
+              {shelf
+                ? shelf.positionSet
+                  ? `Rack shelf · ${shelfLabel} · ${shelf.face === "rear" ? "rear" : "front"}`
+                  : `Rack shelf · Position not set · shown at ${shelfLabel}`
+                : "Rack shelf · No free units in this rack"}
+            </small>
+          ) : null}
           {editor.current?.updated_at && (
             <small>Last saved {editor.current.updated_by && `by ${editor.current.updated_by.name} `}
               · {new Date(editor.current.updated_at).toLocaleString()}</small>
@@ -267,7 +389,12 @@ export function BenchInspector({
             </div>
             <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
           </div>
-          <div className="dcim-bench-canvas">
+          <div
+            className="dcim-bench-canvas"
+            data-bench-mode={rack ? "rack" : "table"}
+            data-shelf-unit={shelf?.unit}
+            data-table-legs={!rack && planLevel === undefined && !custom ? "true" : "false"}
+          >
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
               <color attach="background" args={["#0d1929"]} />
@@ -277,7 +404,7 @@ export function BenchInspector({
               </Environment>
               <ambientLight intensity={0.75} />
               <directionalLight position={[3, 6, 4]} intensity={1.8} castShadow />
-              {planLevel === undefined && stationModel && !custom ? (
+              {rackScene ?? (planLevel === undefined && stationModel && !custom ? (
                 <ImportedModel
                   model={stationModel}
                   dimensions={[3, 1.5, 1.7]}
@@ -297,10 +424,12 @@ export function BenchInspector({
                     </group>
                   )}
                 </ImportedModel>
+              ) : rack ? (
+                assembly(3, 1.7)
               ) : (
                 fallback
-              )}
-              {planLevel === undefined && <ContactShadows position={[0, stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+              ))}
+              {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
               <BenchCamera view={view} targetY={targetY} shelfRise={shelfRise} />
             </Canvas>
           </div>

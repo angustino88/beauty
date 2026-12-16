@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test';
+import { setupAuthenticatedSession } from './mocks';
+
+// Mocked Labs API for one rack station (42U or unsized) with a shelf bench and a mounted device.
+
+// A rack station whose type name has no "rack" word: only the API kind makes it a rack.
+const STATION = { id: 1, sku: 'STN-001', name: 'Test Station 001' };
+export const SHELF_UNIT = 20;
+const SURFACE = { level: 0, name: 'Shelf', width_mm: 450, depth_mm: 600, height_mm: 0, origin_x_mm: 0, origin_y_mm: 0, source: 'default' };
+const BENCH_LAYOUT = {
+  data: {
+    bench_id: 501,
+    version: 1,
+    revision: 'r1',
+    surfaces: [SURFACE],
+    items: [
+      {
+        equipment_id: 901,
+        assignment_id: 77,
+        position: null,
+        footprint_mm: { width_mm: 300, depth_mm: 200, height_mm: 80 },
+        is_out_of_bounds: false,
+      },
+    ],
+    warnings: [],
+    updated_at: null,
+    updated_by: null,
+    can_edit: false,
+  },
+};
+
+function layout(options: { rackUnits: number | null; shelf: boolean }) {
+  return {
+    data: {
+      rooms: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2, width_m: null, length_m: null }],
+      room_slots: [
+        { id: 11, room_id: 1, row_index: 0, col_index: 0, slot_code: 'A1', x_mm: null, y_mm: null, width_mm: null, depth_mm: null, orientation_degrees: 0 },
+      ],
+      stations: [
+        {
+          ...STATION,
+          slot_id: 11,
+          visual_model_id: null,
+          type: { id: 3, name: 'Test Station Type', kind: 'rack', default_rack_units: options.rackUnits },
+          capacity: {
+            bench_capacity: 4,
+            rack_units: options.rackUnits,
+            rack_units_used: 4,
+            power_capacity_w: 5000,
+            power_reserved_w: null,
+            max_load_kg: null,
+            network_port_capacity: null,
+          },
+          rack: [
+            {
+              equipment_id: 900,
+              sku: 'SRV-01',
+              name: 'Compute Node 01',
+              category: 'Server',
+              power_draw_w: 450,
+              rack_unit: 10,
+              rack_unit_height: 2,
+              rack_face: 'front',
+            },
+          ],
+          storage_items_count: 0,
+          conditions: null,
+          layout: { width_mm: 600, depth_mm: 1200, height_mm: 2000, orientation_degrees: 0 },
+        },
+      ],
+      station_slots: [{ id: 21, station_id: 1, position_index: 0, slot_code: 'P1', label: 'Shelf position', width_mm: null }],
+      benches: [
+        {
+          id: 501,
+          uid: 'b-501',
+          sku: 'BCH-501',
+          name: 'Shelf Bench 501',
+          setup_location_id: 1,
+          station_slot_id: 21,
+          visual_model_id: null,
+          surfaces: [SURFACE],
+          layout_version: 1,
+          rack: options.shelf ? { rack_unit: SHELF_UNIT, rack_unit_height: 2, rack_face: 'front' } : null,
+        },
+      ],
+      equipment: [
+        {
+          id: 901,
+          uid: 'e-901',
+          sku: 'DUT-01',
+          name: 'Test Device 01',
+          category: { id: 1, name: 'Device' },
+          bench_id: 501,
+          bench_assignment: { id: 77, role: 'dut', position: 0, is_monitored: false, assigned_at: '2026-01-01T00:00:00Z', layout: null },
+          visual_model_id: null,
+          footprint_mm: { width_mm: 300, depth_mm: 200, height_mm: 80 },
+        },
+      ],
+      visual_models: [],
+    },
+  };
+}
+
+export async function openStation(page: Page, options: { rackUnits: number | null; shelf: boolean }) {
+  await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
+  // No DCIM topology for this room: the page shows stations only.
+  await page.route('**/api/labs/rooms/*/dcim-topology', (route) =>
+    route.fulfill({ status: 404, json: { error: { message: 'Not found' } } }),
+  );
+  await page.route('**/api/labs/benches/501/layout', (route) => route.fulfill({ json: BENCH_LAYOUT }));
+  await page.route('**/api/labs/dashboard/rooms**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/layout')) return route.fulfill({ json: layout(options) });
+    return route.fulfill({
+      json: { data: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2 }], meta: { pagination: { count: 1 } } },
+    });
+  });
+  await page.goto('/dashboard/3d');
+  await page.getByRole('button', { name: /Test Station 001/ }).first().click();
+}

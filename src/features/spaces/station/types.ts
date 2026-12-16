@@ -33,6 +33,8 @@ export interface IStation extends LocationState {
   sku: string;
   name: string;
   type?: { id: number; name: string } | null;
+  /** Physical kind from the station type (newer APIs); `null` without a type. */
+  kind?: { value: string; label: string } | null;
   orientation_degrees?: number;
   room?: IStationRoomRef | null;
   room_id?: number | null;

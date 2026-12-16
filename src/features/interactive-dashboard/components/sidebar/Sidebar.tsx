@@ -6,6 +6,7 @@ import { PlacementReviewCard } from "./PlacementReviewCard";
 import { PowerCablesPanel } from "./PowerCablesPanel";
 import { ThermalSimPanel } from "./ThermalSimPanel";
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -35,6 +36,7 @@ import { STATION_THRESHOLDS } from "../../config/stationThresholds";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 import { StationCard } from "./StationCard";
 import { categoryColor } from "../../utils/categoryColor";
+import { rackShelves, rackSizeMissing, shelfForBench, shelfOccupancy, type RackShelf } from "../../utils/rackShelves";
 import {
   computeRoomRollup,
   deriveStationAlerts,
@@ -156,21 +158,30 @@ function CapacityRow({
 function RackElevation({
   units,
   items,
+  shelves = [],
   powerCapacityW,
   onInspect3D,
+  onInspectBench,
 }: {
   units: number;
   items: NonNullable<StationData["rackItems"]>;
+  /** Benches drawn as shelves at their units (or at the lowest free units until a position is set). */
+  shelves?: RackShelf[];
   powerCapacityW?: number | null;
   onInspect3D: (equipmentId?: number | null) => void;
+  onInspectBench?: (benchId: number) => void;
 }) {
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const faces: { key: string; label: string }[] = [
     { key: "front", label: "Front" },
     { key: "rear", label: "Rear" },
   ];
-  const free = Math.max(0, units - items.reduce((total, item) => total + item.rack_unit_height, 0));
-  const freeFront = useMemo(() => findContiguousFreeU(units, items, "front"), [units, items]);
+  // A shelf takes the whole depth of its units, like a mounted device, so it blocks both faces.
+  const occupied = useMemo(() => [...items, ...shelfOccupancy(shelves)], [items, shelves]);
+  const used = items.reduce((total, item) => total + item.rack_unit_height, 0) +
+    shelves.reduce((total, shelf) => total + shelf.height, 0);
+  const free = Math.max(0, units - used);
+  const freeFront = useMemo(() => findContiguousFreeU(units, occupied, "front"), [units, occupied]);
   const maxContiguous = freeFront.reduce((best, r) => Math.max(best, r.sizeU), 0);
   const selectedItem = items.find((item) => item.equipment_id === selectedItemId) ?? null;
 
@@ -223,6 +234,20 @@ function RackElevation({
                     </button>
                   );
                 })}
+              {shelves.map((shelf) => (
+                <button
+                  type="button"
+                  key={`shelf-${shelf.bench.id}`}
+                  className={`dcim-rack-item is-shelf${shelf.positionSet ? "" : " is-unset"}`}
+                  style={{ gridRow: `${units - (shelf.unit + shelf.height - 1) + 1} / span ${shelf.height}` }}
+                  onClick={() => onInspectBench?.(shelf.bench.id)}
+                  title={`Shelf ${shelf.positionSet ? `U${shelf.unit}${shelf.height > 1 ? `–${shelf.unit + shelf.height - 1}` : ""}` : "· position not set"} · ${shelf.bench.name} · ${shelf.bench.equipment.length} ${shelf.bench.equipment.length === 1 ? "device" : "devices"}`}
+                  aria-label={`Shelf ${shelf.bench.name}${shelf.positionSet ? ` at U${shelf.unit}` : ", position not set"}`}
+                >
+                  {shelf.bench.name}
+                  {shelf.bench.equipment.length ? ` · ${shelf.bench.equipment.map((device) => device.name || device.sku).join(", ")}` : ""}
+                </button>
+              ))}
             </div>
           </div>
         ))}
@@ -264,9 +289,11 @@ function StationDetail({
   onInspectBench,
   onInspectRack,
   onInspectStorage,
+  canEdit = false,
 }: {
   station: StationData;
   simState?: SimulatedStationState;
+  canEdit?: boolean;
   pinned: boolean;
   onBack: () => void;
   onFocus: () => void;
@@ -277,11 +304,20 @@ function StationDetail({
 }) {
   const visualModel = useVisualModel(station.visualModelId);
   const storageCompartmentsCount = visualModel?.storageSpec?.compartments?.length ?? 0;
+  // A rack shows 3D Storage only when its model really has compartments; the rack comes first.
   const isStorageStation =
-    station.modelKind === "cabinet" ||
-    station.modelKind === "shelf" ||
-    storageCompartmentsCount > 0 ||
-    (station.storageItemsCount ?? 0) > 0;
+    station.modelKind === "rack"
+      ? storageCompartmentsCount > 0
+      : station.modelKind === "cabinet" ||
+        station.modelKind === "shelf" ||
+        storageCompartmentsCount > 0 ||
+        (station.storageItemsCount ?? 0) > 0;
+  const sizeMissing = rackSizeMissing(station);
+  const rackUnits = station.modelKind === "rack" ? station.capacity?.rack_units ?? 0 : 0;
+  const shelves = useMemo(
+    () => (rackUnits ? rackShelves(rackUnits, station.slots, station.rackItems) : []),
+    [rackUnits, station.slots, station.rackItems],
+  );
   const used = station.benchCount;
   const capacity = station.benchCapacity;
   const benches = (station.slots ?? []).flatMap((slot) => slot.benches.map((bench) => ({ slot, bench })));
@@ -333,6 +369,22 @@ function StationDetail({
           ) : null}
         </div>
       </div>
+
+      {sizeMissing ? (
+        <div className="dcim-rack-warning" role="status">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <div>
+            <strong>Rack size not set</strong>
+            <small>
+              The station type is a rack, but this station has no rack height (U). Rack elevation and U mounting
+              stay off until it is set.
+            </small>
+            {canEdit ? (
+              <Link to={`/spaces/station?q=${encodeURIComponent(station.name)}`}>Set the rack size</Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="dcim-metrics">
         <MetricTile
@@ -447,8 +499,10 @@ function StationDetail({
         <RackElevation
           units={station.capacity.rack_units}
           items={station.rackItems ?? []}
+          shelves={shelves}
           powerCapacityW={station.capacity.power_capacity_w}
           onInspect3D={onInspectRack}
+          onInspectBench={onInspectBench}
         />
       ) : null}
 
@@ -925,6 +979,7 @@ export function Sidebar({
             onInspectBench={setBenchId}
             onInspectRack={(itemId) => setRackInspectItem({ open: true, itemId: itemId ?? null })}
             onInspectStorage={() => setStorageStationId(selected.id)}
+            canEdit={canEdit}
           />
         </div>
       ) : activeTab === "power" ? (
@@ -1041,6 +1096,15 @@ export function Sidebar({
           key={activeBench.id}
           bench={activeBench}
           stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
+          rack={
+            selected.modelKind === "rack" && selected.capacity?.rack_units
+              ? {
+                  modelId: selected.visualModelId,
+                  units: selected.capacity.rack_units,
+                  shelf: shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems),
+                }
+              : null
+          }
           location={[selected.name, slot.label].join(" / ")}
           onClose={() => setBenchId(null)}
         />
@@ -1054,6 +1118,10 @@ export function Sidebar({
           canEdit={canEdit}
           initialEquipmentId={rackInspectItem.itemId}
           onClose={() => setRackInspectItem({ open: false, itemId: null })}
+          onInspectBench={(id) => {
+            setRackInspectItem({ open: false, itemId: null });
+            setBenchId(id);
+          }}
         />
       ) : null}
 

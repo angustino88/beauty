@@ -189,7 +189,8 @@ export interface IDashboardStationCapacity {
 
 /** What the room mapping adds per station for the DCIM view. */
 export interface IDashboardStationInfo {
-  type?: { id: number; name: string } | null;
+  /** `kind` and `default_rack_units` come from newer APIs; older ones send only `{ id, name }`. */
+  type?: { id: number; name: string; kind?: string | null; default_rack_units?: number | null } | null;
   capacity?: IDashboardStationCapacity;
   rack?: IDashboardRackItem[];
   storage_items_count?: number;

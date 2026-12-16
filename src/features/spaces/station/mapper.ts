@@ -57,6 +57,7 @@ export function mapStationApiItem(raw: unknown): IStation {
     sku: asString(st.sku),
     name: asString(st.name),
     type: isRecord(st.type) ? { id: asNumber(st.type.id), name: asString(st.type.name) } : null,
+    kind: isRecord(st.kind) ? { value: asString(st.kind.value), label: asString(st.kind.label) } : null,
     orientation_degrees: asNumber(st.orientation_degrees),
     room: room
       ? {

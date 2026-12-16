@@ -31,7 +31,7 @@ export function toStationData(
 ): StationData {
     const type = info?.type === undefined ? station.type : info.type;
     const geometry = { ...(info?.layout ?? station), type };
-    const visual = stationVisual(geometry, { trueScale });
+    const visual = stationVisual(geometry, { trueScale, kind: station.kind });
     const temperature = station.temperature ?? null;
     const humidity = station.humidity ?? null;
     const powerUsage = station.power_usage ?? null;

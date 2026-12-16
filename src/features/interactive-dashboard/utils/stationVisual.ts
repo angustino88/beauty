@@ -22,18 +22,30 @@ export const TYPE_LABELS = {
   generic: "Other / unspecified",
 };
 
-export function stationVisual(
-  station: Pick<
-    IStation,
-    "type" | "width_mm" | "height_mm" | "depth_mm"
-  > & { orientation_degrees?: number | null },
-  { trueScale = false }: { trueScale?: boolean } = {},
-) {
-  const name = station.type?.name?.trim() || null;
+export type StationKind = StationData["modelKind"];
+
+const STATION_KINDS: readonly StationKind[] = ["rack", "table", "cabinet", "shelf", "generic"];
+
+/** A station type as the API sends it. `kind` comes from newer APIs: a plain string or a `{ value }` choice. */
+export interface StationTypeRef {
+  id?: number;
+  name?: string | null;
+  kind?: string | { value: string } | null;
+  default_rack_units?: number | null;
+}
+
+/** The backend's kind when the API sends a known one, otherwise `null`. */
+export function apiStationKind(kind: StationTypeRef["kind"]): StationKind | null {
+  const value = typeof kind === "string" ? kind : kind?.value;
+  return STATION_KINDS.find((known) => known === value) ?? null;
+}
+
+/** Fallback for older APIs without `kind`: guess it from words in the type name. */
+export function guessStationKind(name: string | null | undefined): StationKind {
   const tokens = (name ?? "").toLowerCase().split(/[^a-z0-9]+/);
   const has = (...words: string[]) =>
     words.some((word) => tokens.includes(word));
-  const modelKind: StationData["modelKind"] = has(
+  return has(
     "rack",
     "racks",
     "hil",
@@ -59,6 +71,18 @@ export function stationVisual(
         : has("shelf", "shelves", "shelving")
           ? "shelf"
           : "generic";
+}
+
+export function stationVisual(
+  station: Pick<IStation, "width_mm" | "height_mm" | "depth_mm"> & {
+    type?: StationTypeRef | null;
+    orientation_degrees?: number | null;
+  },
+  { trueScale = false, kind }: { trueScale?: boolean; kind?: StationTypeRef["kind"] } = {},
+) {
+  const name = station.type?.name?.trim() || null;
+  const modelKind: StationKind =
+    apiStationKind(station.type?.kind ?? kind) ?? guessStationKind(name);
   const defaults = {
     rack: [0.8, 2.2, 1],
     table: [1.8, 0.9, 0.85],
