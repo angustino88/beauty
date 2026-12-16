@@ -5,7 +5,7 @@ import { Box3, Vector3, type Group } from 'three'
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Maximize, Search } from 'lucide-react'
 import { buildLabDevice } from './buildLabDevice'
 import { disposeCabinet } from './buildCabinet'
-import { labDevices, labFamilies, type LabDevice } from './embedded'
+import { labDevices, labFamilies, matchesDevice, type LabDevice } from './embedded'
 import { exportGroup } from './exportCabinet'
 import './embedded.css'
 
@@ -13,38 +13,43 @@ const pictures = import.meta.glob<string>('./equipment/*.webp', { eager:true, im
 const views = ['Orbit','Top','Front','Rear'] as const
 type View = typeof views[number]
 
-function Specimen({ device, view, reset }: {device:LabDevice, view:View, reset:number}) {
+function Specimen({ device, view, reset, lidOpen }: {device:LabDevice, lidOpen:boolean, view:View, reset:number}) {
   const ref = useRef<Group>(null)
   const { get, size, invalidate } = useThree()
   const board = device.family==='Development boards'
+  const laptop = device.family==='Laptops'
+  const shadowHeight = useRef<Group>(null)
   useLayoutEffect(() => {
     const parent = ref.current!
-    const group = buildLabDevice(device,true)
+    const group = buildLabDevice(device,true,false,lidOpen)
     const bounds = new Box3().setFromObject(group)
     const center = bounds.getCenter(new Vector3())
     group.position.sub(center)
+    shadowHeight.current!.position.y = -center.y
     parent.add(group)
     return () => {
       parent.remove(group)
       disposeCabinet(group)
     }
-  },[device])
+  },[device,lidOpen])
 
   useLayoutEffect(() => {
     const camera = get().camera
     const bounds = new Box3().setFromObject(ref.current!)
     camera.position.set(...(view==='Top' ? [0,10,.001] : view==='Front' ? [0,0,10] :
-      view==='Rear' ? [0,0,-10] : [3.9,board ? 10 : 3.2,9]) as [number,number,number])
+      view==='Rear' ? [0,0,-10] : [3.9,board || (laptop && !lidOpen) ? 10 : laptop ? 4.7 : 3.2,9]) as [number,number,number])
     camera.lookAt(0,0,0)
     camera.updateMatrixWorld()
     const extent = bounds.applyMatrix4(camera.matrixWorldInverse).getSize(new Vector3())
     camera.zoom = .79*Math.min(size.width/extent.x,size.height/extent.y)
     camera.updateProjectionMatrix()
     invalidate()
-  },[device,board,get,view,size,reset,invalidate])
+  },[device,board,laptop,lidOpen,get,view,size,reset,invalidate])
   return <>
     <group ref={ref} dispose={null}/>
-    <ContactShadows key={device.id} position={[0,-device.units*.03,0]} frames={2} scale={1.5} far={.38} resolution={512} blur={1.6} opacity={.34}/>
+    <group ref={shadowHeight}>
+      <ContactShadows key={device.id+lidOpen} frames={2} scale={1.5} far={.38} resolution={512} blur={1.6} opacity={.34}/>
+    </group>
     <OrbitControls makeDefault enablePan={false} enableDamping={false} maxPolarAngle={Math.PI*.53}/>
   </>
 }
@@ -55,13 +60,15 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
   const [device,setDevice] = useState<LabDevice>()
   const [view,setView] = useState<View>('Orbit')
   const [reset,setReset] = useState(0)
+  const [lidOpen,setLidOpen] = useState(true)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const filtered = labDevices.filter(d => (family==='All' || family===d.family) &&
-    [d.name,d.id,d.family].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
+    matchesDevice(d,query))
 
   function inspect(next?: LabDevice) {
     setView('Orbit')
+    setLidOpen(true)
     setDevice(next)
     setError('')
   }
@@ -71,7 +78,7 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
     setBusy(true)
     setError('')
     try {
-      const file = await exportGroup(buildLabDevice(device,true))
+      const file = await exportGroup(buildLabDevice(device,true,false,lidOpen))
       if (upload && onFile) onFile(file)
       else {
         const link = document.createElement('a')
@@ -89,7 +96,7 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
   return <div className="el-lab">
     <div className="el-header">
       <button onClick={() => device ? inspect() : close()} disabled={busy}><ArrowLeft size={16}/>{device ? 'All devices' : 'Back'}</button>
-      <strong>Embedded lab</strong>
+      <strong>Devices</strong>
       <span>{device ? device.family : filtered.length+' devices'}</span>
       {device && <>
         <button disabled={busy} onClick={() => output(false)}><Download size={16}/>GLB</button>
@@ -99,7 +106,7 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
     {device ? <div className="el-inspect">
       <div className="el-name">
         <button aria-label="Previous device" disabled={busy} onClick={() => inspect(filtered.at(filtered.indexOf(device)-1))}><ChevronLeft size={18}/></button>
-        <div><h2>{device.name}</h2><span>{device.units}U tray space · 4,096 px texture</span></div>
+        <div><h2>{device.name}</h2><span>{device.units}U{device.family==='Laptops' ? ' closed' : ''} tray space · 4,096 px texture</span></div>
         <button aria-label="Next device" disabled={busy} onClick={() => inspect(filtered[(filtered.indexOf(device)+1)%filtered.length])}><ChevronRight size={18}/></button>
       </div>
       <div className="el-viewport">
@@ -108,11 +115,14 @@ export default function EmbeddedLab({ close, onFile }: { close:()=>void, onFile?
           <hemisphereLight args={['#f4f8ff','#b2c4e2',2]}/>
           <directionalLight color="#fffaff" position={[4,8,6]} intensity={2.3}/>
           <directionalLight color="#e2ebff" position={[-4,4,-5]} intensity={2}/>
-          <Specimen reset={reset} device={device} view={view}/>
+          <Specimen lidOpen={lidOpen} reset={reset} device={device} view={view}/>
         </Canvas>
       </div>
       {error && <div role="alert">{error}</div>}
       <div className="el-views">
+        {device.family==='Laptops' && <button disabled={busy} onClick={() => setLidOpen(!lidOpen)}>
+          {lidOpen ? 'Close lid' : 'Open lid'}
+        </button>}
         {views.map(v => <button key={v} aria-pressed={view===v} onClick={() => { setView(v);setReset(n=>n+1) }}>{v}</button>)}
         <button aria-label="Fit device" onClick={() => { setView('Orbit'); setReset(n=>n+1) }}><Maximize size={16}/></button>
       </div>

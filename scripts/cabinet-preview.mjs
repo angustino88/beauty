@@ -21,7 +21,7 @@ function thumbnail(group, center, device, lab) {
   }
   camera.position.set(device ? 2.3 : 3.2, 2.45, 8)
   if (lab) {
-    camera.position.set(3,lab.family==='Development boards' ? 10 : 3.1,8)
+    camera.position.set(3,lab.family==='Development boards' ? 10 : lab.family==='Laptops' ? 4.4 : 3.1,8)
     const bounds = new T.Box3().setFromObject(group).getSize(new T.Vector3())
     camera.zoom = Math.min(1.06/(bounds.x+.36*bounds.z),.628/(bounds.y+bounds.z*(lab.family==='Development boards' ? .96 : .42)))
     camera.updateProjectionMatrix()

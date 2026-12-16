@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { cabinets, findModel, unitCount } from './catalog.ts'
 import { classifyModelGroup } from '../../spaces/visual-models/modelGroup.ts'
-import { labDevices, labFamilies } from './embedded.ts'
+import { isComputer, labDevices, labFamilies, matchesDevice } from './embedded.ts'
 import { rackDevices, atUnit, canMount, devices, readRackDraft, starterLayout, supportsRack, validLayout } from './rack.ts'
 
 const compute = findModel('compute')!
@@ -50,18 +50,27 @@ test('malformed, unsupported and overlapping rack metadata is ignored', () => {
   assert.ok(validLayout(compute,[]))
 })
 
-test('20 embedded devices have unique IDs, previews, library classification and tray clearance', () => {
-  assert.equal(labDevices.length,20)
-  assert.equal(new Set(devices.map(d => d.id)).size,30)
-  assert.equal(new Set(devices.map(d => d.name)).size,30)
+test('30 lab devices and computers have unique IDs, previews, library classification and tray clearance', () => {
+  assert.equal(labDevices.length,30)
+  assert.equal(new Set(devices.map(d => d.id)).size,40)
+  assert.equal(new Set(devices.map(d => d.name)).size,40)
   for (const family of labFamilies) assert.equal(labDevices.filter(d=>d.family===family).length,5)
   for (const d of labDevices) {
     assert.ok(existsSync(new URL('./equipment/' + d.id + '.webp', import.meta.url)),d.id)
-    assert.equal(classifyModelGroup('Reference · '+d.name),'embedded',d.id)
+    assert.equal(classifyModelGroup('Reference · '+d.name),isComputer(d) ? 'it' : 'embedded',d.id)
     assert.ok(d.width < .8)
     for (const rack of cabinets.filter(supportsRack)) {
       assert.ok(canMount(rack,[],{ id:d.id, unit:1 }),d.id)
       assert.ok(!canMount(rack,[],{ id:d.id, unit:unitCount(rack)-d.units+2 }))
     }
   }
+})
+
+test('computers are searchable by brand, family or model in either picker', () => {
+  const ids = (q:string) => labDevices.filter(d => matchesDevice(d,q)).map(d => d.id)
+  assert.equal(ids('embedded').length,20)
+  assert.equal(ids('computer').length,10)
+  assert.deepEqual(ids('Apple laptop'),['macbook-air','macbook-pro'])
+  assert.deepEqual(ids('Mac mini'),['mac-mini'])
+  assert.deepEqual(ids('hp ZBook'),['zbook'])
 })

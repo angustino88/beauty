@@ -35,7 +35,7 @@ test('4K cabinet and device exports round-trip within the library size limit', {
     for (const script of ['check-cabinet-exports', 'check-rack']) {
       const { stdout } = await promisify(execFile)(process.execPath, ['scripts/' + script + '.mjs'], { env })
       const sizes = [...stdout.matchAll(/\.glb (\d+)/g)].map(m => Number(m[1]))
-      assert.ok(sizes.length >= (script === 'check-rack' ? 30 : 32))
+      assert.ok(sizes.length >= (script === 'check-rack' ? 45 : 32))
       console.log(script, sizes.length, 'exports verified, largest file in bytes', Math.max(...sizes))
     }
   } finally {

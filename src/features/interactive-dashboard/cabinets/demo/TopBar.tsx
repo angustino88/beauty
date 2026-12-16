@@ -12,7 +12,7 @@ export function TopBar({ library, open, room, changeRoom, openLab }: {
       <div><b>{room}</b><span>North campus · Level 2</span></div>
       {!library && <button aria-label="Next room" onClick={() => changeRoom(1)}><ChevronRight size={17}/></button>}
     </div>
-    <button className="dc-btn dc-lab" onClick={openLab}>Embedded lab</button>
+    <button className="dc-btn dc-lab" onClick={openLab}>Devices</button>
     <button className="dc-primary" onClick={open}>
       {library ? <ArrowLeft size={16}/> : <LayoutGrid size={16}/>}{library ? 'Room view' : 'Model library'}
     </button>

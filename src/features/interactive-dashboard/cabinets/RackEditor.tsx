@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, Check, DoorOpen, Download, HardDrive, Maximize, PanelBottomOpen, Trash2 } from 'lucide-react'
+import { matchesDevice } from './embedded'
 import { buildDevice, buildRack } from './buildRack'
 import { unitCount, type Cabinet } from './catalog'
 import { exportGroup } from './exportCabinet'
@@ -21,8 +22,8 @@ export default function RackEditor({ rack, initial, close, save, onFile }: Props
   const [layout, setLayout] = useState(() => initial ?? starterLayout(rack))
   const capacity = unitCount(rack)
   const [query,setQuery] = useState('')
-  const matches = devices.filter(d => [d.name, d.id, 'family' in d ? 'embedded '+d.family : 'rack']
-    .join(' ').toLowerCase().includes(query.toLowerCase().trim()))
+  const matches = devices.filter(d => 'family' in d ? matchesDevice(d,query) :
+    [d.name,d.id,'rack'].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   const [device, setDevice] = useState(devices[0])
   const [unit, setUnit] = useState(() => Math.ceil(capacity/2))
   const [open, setOpen] = useState(false)

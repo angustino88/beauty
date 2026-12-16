@@ -4,28 +4,32 @@ In **Spaces → 3D models** (`/spaces/3d-models`), select **Upload** and search 
 
 Choose a saved model in the station editor or set it as a default under **Catalog defaults**. Inspect the result in the existing dashboard at `/dashboard/3d`. The preset dimensions, front panels, indicator lights and cables are illustrations. Use inventory records and telemetry for actual specifications and readings. Existing saved GLBs keep their original appearance. To use a revised design, add the new preset to the library and select it for the station.
 
-## Embedded lab
+## Lab devices and computers
 
-Choose **Spaces → 3D models → Upload → Browse embedded lab devices** for the twenty standalone models below. Filter by family or search by name. Open a model to orbit it, inspect its front, rear and top, or download the GLB. Choose **Use device** and then **Add to library** to save a copy. The default reference names appear in the **Embedded** filter. Custom names follow the existing library naming rules.
+Choose **Spaces → 3D models → Upload → Browse lab devices and computers** for the thirty standalone models below. Filter by family or search by name. Open a model to orbit it, inspect its front, rear and top, or download the GLB. Choose **Use device** and then **Add to library** to save a copy. Default reference names for laptops and mini PCs appear under **IT**. Lab instruments and boards appear under **Embedded**. Custom names follow the existing library naming rules.
 
 | Family | Devices |
 | --- | --- |
+| Laptops | MacBook Air 13, MacBook Pro 16, HP ZBook Fury 16, Lenovo ThinkPad P1, Dell Precision 5680 |
+| Mini PCs | Mac mini M4, Mac Studio, HP Z2 Mini G9, Dell OptiPlex Micro, Lenovo ThinkCentre Tiny |
 | Development boards | MCU dev board, FPGA development kit, Linux dev board, motor control dev board, sensor development kit |
 | Interfaces | JTAG debugger, logic analyzer, CAN FD interface, USB protocol analyzer, serial breakout box |
 | Measurement | Mixed-signal oscilloscope, waveform generator, bench multimeter, spectrum analyzer, LCR meter |
 | Power and I/O | Triple DC power supply, electronic load, source-measure unit, battery simulator, HIL I/O module |
 
-Each standalone device GLB contains a 4,096-pixel-wide circuit board or instrument panel texture and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative. The U rating describes the tray clearance in this editor.
+Select **Laptops** or **Mini PCs** to inspect a computer. **Close lid** and **Open lid** set the laptop pose for standalone downloads and library uploads. Rack trays always hold closed laptops, which reserve 1U. These models illustrate the products for layout planning. Dimensions, port layouts and finishes are approximate.
+
+Each standalone device GLB contains 4,096-pixel-wide artwork and separate three-dimensional hardware. Texture height follows the surface aspect ratio. Readings and component layouts are illustrative. The U rating describes the tray clearance in this editor.
 
 ![Twenty embedded lab models](dcim/embedded.jpg)
 
 [MCU board close-up](dcim/el-mcu.jpg) · [Oscilloscope close-up](dcim/el-oscilloscope.jpg)
 
-In the development demo at `/dcim.html`, open **Embedded lab** in the top bar to browse and export the same models.
+In the development demo at `/dcim.html`, open **Devices** in the top bar to browse and export the same models.
 
 ## Mount equipment in a rack
 
-In **Spaces → 3D models → Upload**, choose **Configure a rack**. The editor offers ten compatible frames from the cabinet library. Each starts partially populated so there is space to install more equipment. Search for **embedded** in the equipment picker to see the twenty lab devices, or clear the search to include the ten rack devices below. The original cabinet presets remain available.
+In **Spaces → 3D models → Upload**, choose **Configure a rack**. The editor offers ten compatible frames from the cabinet library. Each starts partially populated so there is space to install more equipment. Search for **embedded** in the equipment picker to see the twenty lab devices, search for **computer** to see the ten computers, or clear the search to include all forty devices. The original cabinet presets remain available.
 
 1. Select **Open door** or click the glass door in the 3D view.
 2. Pick a device and its lowest rack unit. Click a slot in the 3D view, select a row in the elevation, or use **Start unit** on mobile. U1 is at the bottom. The editor checks depth, capacity and overlap.
@@ -80,7 +84,7 @@ The close-up viewer and standalone GLB exports draw fresh artwork at full resolu
 
 - Set `CHROMIUM_PATH` and run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/resolution.test.ts` to verify the exported textures and library file limits with an isolated local server. CI runs this check when Chrome is installed.
 - Run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/rack.test.ts` for rack fit, capacity and metadata tests.
-- With the development server and Playwright Chromium, run `node scripts/check-rack.mjs` to verify all thirty devices, mixed assemblies, a full rack and an empty frame. Add `--thumbs` to rebuild the equipment images.
+- With the development server and Playwright Chromium, run `node scripts/check-rack.mjs` to verify all forty devices, the five closed laptop poses, mixed assemblies, a full rack and an empty frame. Add `--thumbs` to rebuild the equipment images.
 - Run `node scripts/check-rack-ui.mjs` for door, tray, install, removal and local persistence checks across desktop and mobile.
 - Run `node scripts/check-rack-library.mjs` to check upload and reconfiguration with a mocked library API.
 - Run `node --experimental-strip-types --test src/features/interactive-dashboard/cabinets/catalog.test.ts` to check model matching, coverage and station IDs.

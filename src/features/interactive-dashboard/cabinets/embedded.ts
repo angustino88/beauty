@@ -1,5 +1,5 @@
 // Width and depth are in cabinet coordinates. Units include tray clearance.
-export const labFamilies = ['Development boards', 'Interfaces', 'Measurement', 'Power & I/O'] as const
+export const labFamilies = ['Development boards', 'Interfaces', 'Measurement', 'Power & I/O', 'Laptops', 'Mini PCs'] as const
 export interface LabDevice {
   id: string
   family: typeof labFamilies[number]
@@ -35,4 +35,25 @@ export const labDevices = [
   device('Power & I/O', 'smu', 'Source-measure unit', 3, .61, .46, '#76efcf'),
   device('Power & I/O', 'bms', 'Battery simulator', 4, .68, .54, '#b998ff'),
   device('Power & I/O', 'hil', 'HIL I/O module', 4, .745, .485, '#39d6bf'),
+  device('Laptops', 'macbook-air', 'MacBook Air 13', 1, .54, .381, '#abbfd2'),
+  device('Laptops', 'macbook-pro', 'MacBook Pro 16', 1, .632, .436, '#4a4e57'),
+  device('Laptops', 'zbook', 'HP ZBook Fury 16', 1, .645, .449, '#78838e'),
+  device('Laptops', 'thinkpad', 'Lenovo ThinkPad P1', 1, .633, .433, '#252831'),
+  device('Laptops', 'precision', 'Dell Precision 5680', 1, .636, .426, '#bdc4cb'),
+  device('Mini PCs', 'mac-mini', 'Mac mini M4', 2, .224, .224, '#c5cbd1'),
+  device('Mini PCs', 'mac-studio', 'Mac Studio', 3, .348, .348, '#c5cbd1'),
+  device('Mini PCs', 'z2-mini', 'HP Z2 Mini G9', 3, .372, .386, '#343b46'),
+  device('Mini PCs', 'optiplex', 'Dell OptiPlex Micro', 2, .319, .314, '#303743'),
+  device('Mini PCs', 'thinkcentre', 'Lenovo ThinkCentre Tiny', 2, .316, .324, '#21252b'),
 ]
+
+export function isComputer(d: LabDevice) {
+  return d.family === 'Laptops' || d.family === 'Mini PCs'
+}
+
+export function matchesDevice(d: LabDevice, query: string) {
+  const category = isComputer(d) ? 'computer' : 'embedded'
+  const brand = d.id.startsWith('mac') ? 'apple' : ''
+  const text = [d.name, d.id, brand+' '+d.family, category, brand+' '+d.name].join(' ').toLowerCase()
+  return text.includes(query.toLowerCase().trim().replace(/\s+/g, ' '))
+}

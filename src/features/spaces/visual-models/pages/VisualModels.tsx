@@ -259,7 +259,7 @@ function UploadModal({
         <Form form={form} name="upload-model" layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
           <Form.Item>
             <Button block onClick={() => setShowLab(true)} disabled={preparing || uploading.isLoading}>
-              Browse embedded lab devices
+              Browse lab devices and computers
             </Button>
           </Form.Item>
           <Form.Item label="Configure a rack" extra="Open a rack and mount devices, or select a single device.">

@@ -42,7 +42,7 @@ try {
   const click = name => page.getByRole('button', { name, exact:true }).click()
   await page.goto(url.href)
   await page.getByRole('button',{name:/Upload$/}).click()
-  await click('Browse embedded lab devices')
+  await click('Browse lab devices and computers')
   await page.locator('.el-grid button').filter({hasText:'FPGA development kit'}).click()
   await click('Use device')
   await click('Add to library')

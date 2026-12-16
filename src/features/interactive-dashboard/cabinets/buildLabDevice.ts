@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { printWidth } from './printSurface'
 import { hardwareKit } from './buildCabinet'
-import type { LabDevice } from './embedded'
+import { buildComputer } from './buildComputer'
+import { isComputer, type LabDevice } from './embedded'
 import { artwork, display, type Artwork } from './labArtwork'
 import { populateBoard } from './labBoards'
 
@@ -207,7 +208,7 @@ function instrument(kit: Kit, art: Artwork, device: LabDevice, h: number, d: num
   }
 }
 
-export function buildLabDevice(device: LabDevice, high: boolean, mounted = false) {
+export function buildLabDevice(device: LabDevice, high: boolean, mounted = false, lidOpen = true) {
   const scale = device.width/1000
   const depth = device.depth/scale
   const height = (device.units*.06-.014)/scale
@@ -215,6 +216,7 @@ export function buildLabDevice(device: LabDevice, high: boolean, mounted = false
   const fine = high && !mounted
   const kit = hardwareKit(fine,device.accent)
   const width = !high ? printWidth.room : mounted ? printWidth.mounted : printWidth.standalone
+  if (isComputer(device)) return buildComputer(device, width, fine, lidOpen && !mounted)
   const art = artwork(board ? depth : height-24,width)
   if (board) populateBoard(kit,art,device,depth,fine)
   else instrument(kit,art,device,height,depth,fine)
