@@ -5,6 +5,8 @@ import * as THREE from "three";
 import type { StorageActuator, StorageCompartment } from "../../models/api";
 import { markModelLoaded, modelLoadUrl, type VisualModel } from "../../models/resolve";
 import { DRACO_DECODER_PATH, withKtx2 } from "../../models/decoders";
+import type { RackFit } from "../../models/ImportedModel";
+import { readRackZone } from "../../models/rackZone";
 
 export interface ArticulatedModelBounds {
   width: number;
@@ -15,6 +17,9 @@ export interface ArticulatedModelBounds {
   /** Rest local position [x, y, z] of each articulated node inside the GLB. */
   nodeRestPositions?: Record<string, [number, number, number]>;
 }
+
+/** Drawn in the grounded, centred frame of the model: units on its rails, labels, overlays. */
+type ArticulatedChildren = (rack: RackFit, bounds: ArticulatedModelBounds) => ReactNode;
 
 interface SavedMaterialState {
   material: THREE.MeshStandardMaterial;
@@ -66,6 +71,7 @@ function LoadedArticulatedModel({
   onHoverActuator,
   onBoundsReady,
   renderCompartment,
+  children,
 }: {
   model: VisualModel;
   url: string;
@@ -77,9 +83,12 @@ function LoadedArticulatedModel({
   onHoverActuator?: (nodeName: string | null) => void;
   onBoundsReady?: (bounds: ArticulatedModelBounds) => void;
   renderCompartment: (compartment: StorageCompartment) => ReactNode;
+  children?: ArticulatedChildren;
 }) {
   const gl = useThree((state) => state.gl);
-  const { scene } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  const { scene, asset } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
+  // Backend rack shells record their rail span; the model is drawn at its own size, so the scale is 1.
+  const zone = useMemo(() => readRackZone(asset?.extras), [asset]);
   useEffect(() => {
     markModelLoaded(model.cacheKey, url);
   }, [model.cacheKey, url]);
@@ -340,6 +349,7 @@ function LoadedArticulatedModel({
           </group>
         ))}
       </group>
+      {children?.({ zone, scale: 1, floor: -prepared.bounds.offset[1] }, prepared.bounds)}
     </group>
   );
 }
@@ -457,6 +467,8 @@ export function ArticulatedModel({
   onHoverActuator,
   onBoundsReady,
   renderCompartment,
+  fallback: customFallback,
+  children,
 }: {
   model: VisualModel | undefined;
   compartments: readonly StorageCompartment[];
@@ -467,8 +479,12 @@ export function ArticulatedModel({
   onHoverActuator?: (nodeName: string | null) => void;
   onBoundsReady?: (bounds: ArticulatedModelBounds) => void;
   renderCompartment: (compartment: StorageCompartment) => ReactNode;
+  /** Shown while loading, when the file fails, or with no model; the schematic storage cabinet by default. */
+  fallback?: ReactNode;
+  /** Drawn in the model's grounded frame with its rack rails, e.g. the units of a rack shell. */
+  children?: ArticulatedChildren;
 }) {
-  const fallback = (
+  const fallback = customFallback ?? (
     <SchematicStorageCabinet
       compartments={compartments}
       xray={xray}
@@ -494,7 +510,9 @@ export function ArticulatedModel({
           onHoverActuator={onHoverActuator}
           onBoundsReady={onBoundsReady}
           renderCompartment={renderCompartment}
-        />
+        >
+          {children}
+        </LoadedArticulatedModel>
       </Suspense>
     </ArticulatedModelBoundary>
   );

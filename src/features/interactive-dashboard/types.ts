@@ -28,6 +28,8 @@ export interface StationData {
   slots?: import('../spaces/room/stationContents').StationPosition[];
   modelKind: 'rack' | 'table' | 'cabinet' | 'shelf' | 'generic';
   dimensions: [number, number, number];
+  /** Measured size from the station layout, in millimetres (null when not recorded). */
+  sizeMm?: import('./utils/rackGeometry').StationSizeMm;
   rotation: number;
   benchCount: number | null;
   benchCapacity: number | null;

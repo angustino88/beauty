@@ -1055,6 +1055,40 @@
   color: #e2e8f0;
   cursor: pointer;
 }
+/* Rack inspector: real size, height mismatch, and the moving parts with the blocked reason. */
+.dcim-rack-dialog-size,
+.dcim-rack-dialog-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.dcim-rack-dialog-parts > span:first-child {
+  color: #94a3b8;
+}
+.dcim-rack-dialog-parts button {
+  padding: 3px 8px;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  background: #1e293b;
+  color: #e2e8f0;
+  cursor: pointer;
+}
+.dcim-rack-dialog-parts button[aria-pressed="true"] {
+  border-color: #38bdf8;
+  background: #0c2a44;
+}
+.dcim-rack-dialog-parts button:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 1px;
+}
+.dcim-rack-dialog-warning,
+.dcim-rack-dialog-motion {
+  color: #fbbf24;
+  font-weight: 600;
+}
 .dcim-station-card-warning {
   display: flex;
   align-items: center;

@@ -37,6 +37,11 @@ export function toStationData(
     const powerUsage = station.power_usage ?? null;
     return {
         ...visual,
+        sizeMm: {
+            width_mm: geometry.width_mm ?? null,
+            depth_mm: geometry.depth_mm ?? null,
+            height_mm: geometry.height_mm ?? null,
+        },
         // The station field defaults to 0, so the measured slot supplies yaw unless a nonzero override exists.
         rotation: geometry.orientation_degrees ? visual.rotation : slotRotation ?? visual.rotation,
         stationTypeId: type?.id ?? null,

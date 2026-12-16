@@ -41,9 +41,27 @@ placement findings over racks, find-space ranks, and the per-rack feed split. Ea
 
 ## High-resolution models
 
-- `detail_url` per visual model: a second, finer GLB for close views. The room view keeps the light model.
+- `detail_url` per visual model: **added in lab-mango `claude/sleepy-planck-6eu46d`** on the library asset
+  (`/api/labs/visual-model-assets`), the room mapping's `visual_models` and the station storage layout. It is
+  an empty string when there is no close-up file. Example: `"detail_url": "https://…/visual_models/rack-detail.glb"`.
+- Still to do on the frontend (hi-res phase 7): load `detail_url` in the inspectors and near the camera, and
+  fall back to `url`.
 
 ## Rack inspector
 
-- `visual_model_id` and `mount_type` (rails, shelf, 0U, side) per rack item.
-- StorageSpec v2: compartments, rails and accessories per rack model.
+The inspector works without these fields: every item is drawn as a box on rails, and side panels stay static.
+
+- `GET /api/labs/dashboard/rooms/{id}/layout` → `stations[].rack[]`:
+  - `visual_model_id` (integer or null): the item's resolved model (equipment, then product model, then
+    category), so the inspector can draw it instead of a box. Its asset comes in `visual_models`, like stations.
+    Example: `{ "equipment_id": 11601, "visual_model_id": 42, … }`.
+  - `mount_type` (`"rails" | "shelf" | "ears" | "zero_u"`, default `"rails"`): how the item is held.
+  - `zero_u_side` (`"left" | "right" | null`): side channel of a 0U PDU.
+  - `shelf_offset_mm` (integer or null): depth offset of an item standing on a shelf.
+  - `depth_mm` (integer or null): to check depth clearance and allow half-depth items on both faces of a unit.
+- `storage_spec` v2 (`core/labs/features/visual_models/storage_spec.py`):
+  - actuator `kind: "detach"` for removable side panels (`panel_left`, `panel_right`), with `travel_m`.
+    Example: `{ "node": "panel_left", "kind": "detach", "axis": "x", "travel_m": -0.4 }`.
+  - `snap_deg: number[]` on hinges, for doors that rest at 90° and 180°.
+  - `requires: string[]`: actuators that must be open first (a KVM screen needs its drawer out).
+  - hinges on parts that are not storage (a laptop lid, a KVM screen), without `covers_compartments`.
