@@ -73,3 +73,17 @@ export function resolveAsset(asset: VisualModelSource): VisualModel {
     ...(hasStorage ? { storageSpec: asset.storage_spec } : {}),
   };
 }
+
+/**
+ * Room models from the layout plus those the DCIM topology's nodes show. Same id means the same asset;
+ * the layout's copy wins. `undefined` stays `undefined`: an older API, where the library query fills in.
+ */
+export function mergeModelSources(
+  roomModels: readonly VisualModelSource[] | undefined,
+  nodeModels: readonly VisualModelSource[] | undefined,
+): VisualModelSource[] | undefined {
+  if (roomModels === undefined) return undefined;
+  if (!nodeModels?.length) return roomModels as VisualModelSource[];
+  const ids = new Set(roomModels.map((model) => model.id));
+  return [...roomModels, ...nodeModels.filter((model) => !ids.has(model.id))];
+}

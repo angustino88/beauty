@@ -4,6 +4,8 @@ import type { FloorSpec } from '../../types';
 
 interface RoomFloorProps {
     floor: FloorSpec;
+    /** Draw the generic glass shell; off when the room's own walls come from its geometry. */
+    shell?: boolean;
 }
 
 const FLOOR_Y        = -1.4;
@@ -11,7 +13,7 @@ const THICKNESS      = 0.3;
 const WALL_H         = 0.62;
 const FLOOR_Z_OFFSET = 0.5;
 
-export function RoomFloor({ floor }: RoomFloorProps) {
+export function RoomFloor({ floor, shell = true }: RoomFloorProps) {
     const { floorWidth, floorDepth } = floor;
 
     const HALF_W       = floorWidth  / 2;
@@ -69,6 +71,7 @@ export function RoomFloor({ floor }: RoomFloorProps) {
                 <meshStandardMaterial color="#0d1827" roughness={0.85} metalness={0.35} />
             </mesh>
 
+            {shell && (<>
             {/* Baseboards */}
             <Baseboard position={[0,      FLOOR_Y + 0.06, -HALF_D]} size={[floorWidth, 0.18, 0.08]} />
             <Baseboard position={[0,      FLOOR_Y + 0.04,  HALF_D]} size={[floorWidth, 0.12, 0.08]} />
@@ -99,6 +102,7 @@ export function RoomFloor({ floor }: RoomFloorProps) {
             <WallRail position={[0,       FLOOR_Y + WALL_H + 0.02, -HALF_D]} size={[floorWidth + 0.08, 0.04, 0.09]} />
             <WallRail position={[-HALF_W, FLOOR_Y + WALL_H + 0.02, 0]}       size={[0.09, 0.04, floorDepth + 0.08]} />
             <WallRail position={[ HALF_W, FLOOR_Y + WALL_H + 0.02, 0]}       size={[0.09, 0.04, floorDepth + 0.08]} />
+            </>)}
         </group>
     );
 }

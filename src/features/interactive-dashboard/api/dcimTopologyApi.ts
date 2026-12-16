@@ -5,7 +5,18 @@ export interface DcimChoice<T extends string = string> {
   label: string;
 }
 
-export type DcimNodeKind = 'ups' | 'pdu' | 'busway' | 'crac' | 'crah' | 'cable_tray' | 'patch_panel';
+export type DcimNodeKind =
+  | 'ups'
+  | 'pdu'
+  | 'busway'
+  | 'crac'
+  | 'crah'
+  | 'cable_tray'
+  | 'patch_panel'
+  | 'in_row_cooler'
+  | 'rear_door_hx'
+  | 'fire_panel'
+  | 'leak_sensor';
 export type PowerFeedBus = 'none' | 'feed_a' | 'feed_b' | 'dual';
 export type DcimLinkType = 'power' | 'fiber' | 'copper' | 'cooling';
 export type CablePathway = 'overhead' | 'underfloor' | 'direct';
@@ -31,6 +42,8 @@ export interface DcimInfrastructureNode {
   supply_air_temp_c: string | null;
   airflow_cfm: number | null;
   is_redundant: boolean;
+  /** Library model the node shows in 3D; older APIs omit it. */
+  visual_model_id?: number | null;
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
@@ -111,6 +124,8 @@ export interface RoomDcimTopology {
   power_summary: DcimPowerSummary;
   thermal_summary: DcimThermalSummary;
   can_edit: boolean;
+  /** Library models the nodes show (`visual_model_id`), with their file URLs; older APIs omit it. */
+  visual_models?: import('../models/resolve').VisualModelSource[];
 }
 
 export interface CreateDcimNodePayload {

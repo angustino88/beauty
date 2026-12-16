@@ -8,6 +8,7 @@ import {
   capacityLevel,
   feedNodeIds,
   fitRanks,
+  floorLoadCheck,
   hiddenNodeKinds,
   layerCounts,
   roomCapacityBars,
@@ -59,7 +60,7 @@ test("the IT power bar shows live metered load when stations report power", () =
 
 test("layer counts and hidden kinds follow the topology node kinds", () => {
   assert.deepEqual(layerCounts(topology), { containment: 2, cooling: 1, power: 3, trays: 1 });
-  assert.deepEqual([...hiddenNodeKinds({ cooling: false, power: true, trays: true })].sort(), ["crac", "crah"]);
+  assert.deepEqual([...hiddenNodeKinds({ cooling: false, power: true, trays: true })].sort(), ["crac", "crah", "in_row_cooler", "rear_door_hx"]);
   assert.deepEqual(feedNodeIds(topology, "feed_a"), [1, 4]);
   assert.deepEqual(feedNodeIds(null, "feed_b"), []);
 });
@@ -87,4 +88,21 @@ test("fit ranks number only the stations that fit, in planner order", () => {
     { station: { id: 9 }, fits: false },
   ] as CapacityMatch[];
   assert.deepEqual([...fitRanks(matches)], [[7, 1], [3, 2]]);
+});
+
+test("floor load compares each station's footprint load with the room rating", () => {
+  const heavy = { id: 1, sizeMm: { width_mm: 600, depth_mm: 1000 }, capacity: { load_installed_kg: 900 } } as unknown as StationData;
+  const light = { id: 2, capacity: { load_installed_kg: 72 } } as unknown as StationData;
+  const empty = { id: 3, capacity: { load_installed_kg: 0 } } as unknown as StationData;
+  const check = floorLoadCheck([heavy, light, empty], 12);
+  // 900 kg × 9.80665 / 1000 over 0.6 m² = 14.71 kN/m².
+  assert.ok(Math.abs((check.peakKnM2 ?? 0) - 14.70998) < 1e-4);
+  assert.equal(check.peakStationId, 1);
+  assert.deepEqual(check.overIds, [1]);
+  assert.equal(check.ratedKnM2, 12);
+  const unrated = floorLoadCheck([light], null);
+  assert.equal(unrated.ratedKnM2, null);
+  assert.deepEqual(unrated.overIds, []);
+  // No size recorded: a 600 × 1200 mm footprint.
+  assert.ok(Math.abs((unrated.peakKnM2 ?? 0) - (72 * 9.80665) / 1000 / 0.72) < 1e-9);
 });

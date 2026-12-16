@@ -15,6 +15,8 @@ import type {
   IRoomDashboardLayout,
   IRoomDashboardRack,
   IRoomDashboardSlot,
+  IRoomFloorTiles,
+  IRoomGeometry,
   IDashboardConditions,
   IDashboardStationInfo,
   IRoomListResponse,
@@ -59,6 +61,11 @@ type MappingPage = {
   data: Record<string, unknown[]>;
   meta: { pagination: Record<string, { next_cursor: string | null }> };
 };
+
+/** A JSON field the API sends as `{}` when nothing is recorded; the backend has already validated it. */
+function recorded<T>(value: unknown): T | null {
+  return value && typeof value === "object" && "schema_version" in value ? (value as T) : null;
+}
 
 function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
   const envelope = (res as Record<string, unknown>) ?? {};
@@ -131,6 +138,10 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
         // Decimals arrive as strings.
         width_m: room.width_m == null ? null : Number(room.width_m),
         length_m: room.length_m == null ? null : Number(room.length_m),
+        usable_height_m: room.usable_height_m == null ? null : Number(room.usable_height_m),
+        floor_load_kn_m2: room.floor_load_kn_m2 == null ? null : Number(room.floor_load_kn_m2),
+        geometry: recorded<IRoomGeometry>(room.geometry),
+        floor_tiles: recorded<IRoomFloorTiles>(room.floor_tiles),
         conditions: (room.conditions as IDashboardConditions | null | undefined) ?? null,
       },
       slots,

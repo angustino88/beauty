@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { markModelLoaded, modelLoadUrl, resolveAsset } from './resolve.ts';
+import { markModelLoaded, mergeModelSources, modelLoadUrl, resolveAsset } from './resolve.ts';
 import type { VisualModelAsset } from './api.ts';
 
 const asset = (patch: Partial<VisualModelAsset> = {}): VisualModelAsset => ({
@@ -43,4 +43,13 @@ test('fresh signed URLs stay available until the asset loads successfully', () =
   const replacement = resolveAsset(asset({ sha256: 'c'.repeat(64), url: 'https://storage.example/replacement.glb' }));
   assert.notEqual(replacement.cacheKey, refreshed.cacheKey);
   assert.equal(modelLoadUrl(replacement), replacement.url);
+});
+
+test('node models join the room models once, and an older API keeps the library fallback', () => {
+  const rack = { id: 1, sha256: 'a' } as unknown as VisualModelAsset;
+  const cooler = { id: 2, sha256: 'b' } as unknown as VisualModelAsset;
+  assert.deepEqual(mergeModelSources([rack], [rack, cooler])?.map((model) => model.id), [1, 2]);
+  assert.equal(mergeModelSources(undefined, [cooler]), undefined);
+  const room = [rack];
+  assert.equal(mergeModelSources(room, []), room);
 });

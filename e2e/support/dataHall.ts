@@ -49,7 +49,44 @@ function rackItems(seed: number) {
   }));
 }
 
-function layout() {
+/** Walls, a door and a window, a building column and perforated cold-aisle tiles (`Room.geometry`, `Room.floor_tiles`). */
+export const ROOM_PLAN = {
+  usable_height_m: '3.200',
+  floor_load_kn_m2: '12.00',
+  geometry: {
+    schema_version: 1,
+    walls: [
+      { from: [0, 0], to: [18000, 0], thickness_mm: 250, openings: [] },
+      {
+        from: [18000, 0],
+        to: [18000, 12000],
+        thickness_mm: 250,
+        openings: [{ kind: 'window', offset_mm: 3000, width_mm: 4000, sill_mm: 900, height_mm: 1500 }],
+      },
+      {
+        from: [18000, 12000],
+        to: [0, 12000],
+        thickness_mm: 250,
+        openings: [{ kind: 'double_door', offset_mm: 7600, width_mm: 1800, sill_mm: 0, height_mm: 2400 }],
+      },
+      { from: [0, 12000], to: [0, 0], thickness_mm: 250, openings: [] },
+    ],
+    columns: [{ x_mm: 1200, y_mm: 9000, width_mm: 500, depth_mm: 500 }],
+  },
+  floor_tiles: {
+    schema_version: 1,
+    tile_mm: 600,
+    tiles: [
+      // The contained cold aisle between the rows (y 4200–5400 mm) under racks 1–10.
+      ...[7, 8].flatMap((row) =>
+        Array.from({ length: RACKS_PER_ROW }, (_, i) => ({ col: 7 + i, row, kind: 'perforated', open_percent: i % 3 === 0 ? 56 : 25 })),
+      ),
+      { col: 3, row: 15, kind: 'cutout' },
+    ],
+  },
+};
+
+function layout(withPlan = false) {
   const slots = STATIONS.map((s) => ({
     id: s.slotId,
     room_id: ROOM.id,
@@ -72,7 +109,7 @@ function layout() {
   );
   return {
     data: {
-      rooms: [ROOM],
+      rooms: [withPlan ? { ...ROOM, ...ROOM_PLAN } : ROOM],
       room_slots: slots,
       stations: STATIONS.map((s) => {
         const items = rackItems(s.id);
@@ -287,13 +324,13 @@ function review() {
 }
 
 /** Opens the 3D dashboard on the mocked data hall. */
-export async function openDataHall(page: Page) {
+export async function openDataHall(page: Page, { withPlan = false }: { withPlan?: boolean } = {}) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: topology() }));
   await page.route('**/api/labs/rooms/*/placement-review**', (route) => route.fulfill({ json: review() }));
   await page.route('**/api/labs/dashboard/rooms**', (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith('/layout')) return route.fulfill({ json: layout() });
+    if (path.endsWith('/layout')) return route.fulfill({ json: layout(withPlan) });
     return route.fulfill({ json: { data: [ROOM], meta: { pagination: { count: 1 } } } });
   });
   await page.goto('/dashboard/3d');

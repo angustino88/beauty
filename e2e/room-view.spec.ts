@@ -57,3 +57,28 @@ test.describe('data hall view', () => {
     await shot(page, '05-rack-feed-split');
   });
 });
+
+test.describe('data hall with recorded walls and floor tiles', () => {
+  test.setTimeout(120_000);
+
+  test('walls, tile kinds and the floor rating come from the room', async ({ page }) => {
+    await page.setViewportSize({ width: 1680, height: 1000 });
+    await openDataHall(page, { withPlan: true });
+    const panel = page.getByRole('complementary', { name: 'Room layers, capacity and alarms' });
+    const walls = panel.getByRole('switch', { name: /Walls & doors/ });
+    await expect(walls).toBeEnabled();
+    await expect(walls).toBeChecked();
+    await expect(walls).toHaveAccessibleName('Walls & doors 4');
+    await expect(panel.locator('label.dcim-layer').filter({ hasText: 'Walls & doors' })).toHaveAttribute(
+      'title',
+      '4 walls · 1 doors · 1 windows · 1 columns',
+    );
+    await expect(panel.getByRole('switch', { name: /Raised floor/ })).toHaveAccessibleName('Raised floor · 600 mm tiles 21');
+    await expect(panel.getByTestId('room-floor-load')).toHaveText(/^peak \d+\.\d kN\/m² of 12\.0 kN\/m² rated$/);
+    await expect(panel.getByText('3.20 m')).toBeVisible();
+    await shot(page, '06-room-walls-and-tiles');
+
+    await panel.locator('label.dcim-layer').filter({ hasText: 'Walls & doors' }).click();
+    await expect(walls).not.toBeChecked();
+  });
+});

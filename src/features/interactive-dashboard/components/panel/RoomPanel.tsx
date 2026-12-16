@@ -3,9 +3,12 @@ import type { RoomDcimTopology } from "../../api/dcimTopologyApi";
 import type { StationData } from "../../types";
 import type { RoomRollup, StationAlert } from "../../utils/dcimMetrics";
 import type { DcimSimulationResult, PueBasis } from "../../utils/dcimSimulation";
-import { capacityLevel, layerCounts, roomCapacityBars, type InfrastructureLayerKey } from "../../utils/roomInsight";
+import type { IRoomDashboardLayout } from "@/features/spaces/room/types";
+import { geometryCounts } from "../../utils/roomGeometry";
+import { capacityLevel, floorLoadCheck, layerCounts, roomCapacityBars, type InfrastructureLayerKey } from "../../utils/roomInsight";
 
 export interface RoomLayers {
+  walls: boolean;
   tiles: boolean;
   containment: boolean;
   doorsOpen: boolean;
@@ -51,6 +54,14 @@ function LayerSwitch({
   );
 }
 
+function floorLoadText(check: ReturnType<typeof floorLoadCheck>): string {
+  const peak = check.peakKnM2 == null ? null : `peak ${check.peakKnM2.toFixed(1)} kN/m²`;
+  if (check.ratedKnM2 == null) return peak ? `${peak} · no rating` : "No rating";
+  const rated = `${check.ratedKnM2.toFixed(1)} kN/m² rated`;
+  if (!peak) return rated;
+  return check.overIds.length > 0 ? `${peak} · ${check.overIds.length} over ${rated}` : `${peak} of ${rated}`;
+}
+
 const LEVEL_TEXT = { ok: "OK", high: "High", critical: "Near limit", unknown: "Not configured" } as const;
 
 /**
@@ -60,6 +71,8 @@ const LEVEL_TEXT = { ok: "OK", high: "High", critical: "Near limit", unknown: "N
  */
 export function RoomPanel({
   roomName,
+  roomPlan,
+  floorMeasured,
   rollup,
   topology,
   stations,
@@ -73,6 +86,10 @@ export function RoomPanel({
   onSelectStation,
 }: {
   roomName: string | undefined;
+  /** Walls, tile kinds and floor rating from the room layout. */
+  roomPlan?: IRoomDashboardLayout["room"] | null;
+  /** Walls need a measured room; a slot-grid room has no millimetre frame to draw them in. */
+  floorMeasured?: boolean;
   rollup: RoomRollup;
   topology: RoomDcimTopology | null | undefined;
   stations: readonly StationData[];
@@ -86,6 +103,14 @@ export function RoomPanel({
   onSelectStation: (stationId: number) => void;
 }) {
   const counts = layerCounts(topology);
+  const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
+  const floorLoad = floorLoadCheck(stations, roomPlan?.floor_load_kn_m2);
+  const wallsHint = !roomPlan?.geometry
+    ? "No walls recorded for this room yet (Room geometry in the API)."
+    : !floorMeasured
+      ? "Needs the room width and length to place the walls."
+      : `${plan.walls} walls · ${plan.doors} doors · ${plan.windows} windows · ${plan.columns} columns`;
+  const tileSize = roomPlan?.floor_tiles?.tile_mm ?? 600;
   const bars = roomCapacityBars(rollup, topology, stations);
   const set = (key: keyof RoomLayers) => (value: boolean) => onLayersChange({ ...layers, [key]: value });
   const summary = topology?.power_summary;
@@ -104,8 +129,21 @@ export function RoomPanel({
     <aside className="dcim-room-panel" aria-label="Room layers, capacity and alarms">
       <section>
         <h2>Layers</h2>
-        <LayerSwitch label="Walls & doors" checked={false} disabled hint="Needs room geometry from the API (docs/dcim-api-requests.md)." />
-        <LayerSwitch label="Raised floor · 600 mm tiles" checked={layers.tiles} onChange={set("tiles")} />
+        <LayerSwitch
+          label="Walls & doors"
+          checked={layers.walls}
+          count={plan.walls > 0 && floorMeasured ? plan.walls : undefined}
+          onChange={set("walls")}
+          disabled={plan.walls === 0 || !floorMeasured}
+          hint={wallsHint}
+        />
+        <LayerSwitch
+          label={`Raised floor · ${tileSize} mm tiles`}
+          checked={layers.tiles}
+          count={plan.perforated + plan.cutouts > 0 ? plan.perforated + plan.cutouts : undefined}
+          onChange={set("tiles")}
+          hint={plan.perforated + plan.cutouts > 0 ? `${plan.perforated} perforated or grate · ${plan.cutouts} cut-outs` : undefined}
+        />
         <LayerSwitch label="Aisle containment" checked={layers.containment} count={counts.containment} onChange={set("containment")} />
         <LayerSwitch
           label="Containment doors open"
@@ -157,6 +195,22 @@ export function RoomPanel({
               {redundancy ? redundancy.text : "No power topology"}
             </dd>
           </div>
+          <div>
+            <dt>Floor load</dt>
+            <dd
+              data-testid="room-floor-load"
+              className={floorLoad.ratedKnM2 == null ? undefined : floorLoad.overIds.length > 0 ? "is-warning" : "is-ok"}
+              title="Installed load over each station's footprint, against the room's rated floor load."
+            >
+              {floorLoadText(floorLoad)}
+            </dd>
+          </div>
+          {roomPlan?.usable_height_m != null ? (
+            <div>
+              <dt>Clear height</dt>
+              <dd>{`${roomPlan.usable_height_m.toFixed(2)} m`}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>PUE</dt>
             <dd>{pue ? `${pue.value.toFixed(2)} · ${pue.basis}` : "—"}</dd>

@@ -54,7 +54,7 @@ export function capacityLevel(ratio: number | null): "ok" | "high" | "critical" 
 
 /** Topology node kinds behind each switchable layer of the room panel. */
 export const LAYER_KINDS = {
-  cooling: ["crac", "crah"],
+  cooling: ["crac", "crah", "in_row_cooler", "rear_door_hx"],
   power: ["ups", "pdu", "busway"],
   trays: ["cable_tray", "patch_panel"],
 } as const satisfies Record<string, readonly DcimNodeKind[]>;
@@ -130,4 +130,43 @@ export function fitRanks(matches: readonly CapacityMatch[]): Map<number, number>
   const ranks = new Map<number, number>();
   for (const match of matches) if (match.fits) ranks.set(match.station.id, ranks.size + 1);
   return ranks;
+}
+
+/** Standard gravity: kilograms on a square metre to kN/m². */
+const KN_PER_KG = 9.80665 / 1000;
+/** Footprint used when a station records no size: a 600 × 1200 mm rack. */
+const DEFAULT_FOOTPRINT_M2 = 0.6 * 1.2;
+
+export interface FloorLoadCheck {
+  ratedKnM2: number | null;
+  /** Highest load spread over one station's footprint, or `null` when no station records its installed load. */
+  peakKnM2: number | null;
+  peakStationId: number | null;
+  /** Stations whose footprint load exceeds the room's rated floor load. */
+  overIds: number[];
+}
+
+/**
+ * Point load of each station (installed kg over its footprint) against the room's rated floor load.
+ * A static check: it ignores load spreading by the floor pedestals, so it errs on the safe side.
+ */
+export function floorLoadCheck(stations: readonly StationData[], ratedKnM2: number | null | undefined): FloorLoadCheck {
+  const rated = ratedKnM2 != null && Number.isFinite(ratedKnM2) && ratedKnM2 > 0 ? ratedKnM2 : null;
+  let peakKnM2: number | null = null;
+  let peakStationId: number | null = null;
+  const overIds: number[] = [];
+  for (const station of stations) {
+    const kg = station.capacity?.load_installed_kg;
+    if (kg == null || !(kg > 0)) continue;
+    const width = station.sizeMm?.width_mm;
+    const depth = station.sizeMm?.depth_mm;
+    const area = width && depth && width > 0 && depth > 0 ? (width * depth) / 1e6 : DEFAULT_FOOTPRINT_M2;
+    const load = (kg * KN_PER_KG) / area;
+    if (peakKnM2 == null || load > peakKnM2) {
+      peakKnM2 = load;
+      peakStationId = station.id;
+    }
+    if (rated != null && load > rated) overIds.push(station.id);
+  }
+  return { ratedKnM2: rated, peakKnM2, peakStationId, overIds };
 }

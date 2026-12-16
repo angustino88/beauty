@@ -4,7 +4,9 @@ import { memo, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { DcimInfrastructureNode, PowerFeedBus } from '../../api/dcimTopologyApi';
 import type { FloorSpec } from '../../types';
-import { roomMmToScene, type SimulatedNodeState } from '../../utils/dcimSimulation';
+import { isCoolingKind, roomMmToScene, type SimulatedNodeState } from '../../utils/dcimSimulation';
+import { ImportedModel } from '../../models/ImportedModel';
+import { useVisualModel } from '../../models/useVisualModel';
 
 const FEED_COLORS: Record<PowerFeedBus, string> = {
   feed_a: '#38bdf8',
@@ -18,7 +20,9 @@ function stateColor(sim: SimulatedNodeState): string {
   if (sim.state === 'overloaded') return '#f43f5e';
   if (sim.state === 'deenergized') return '#475569';
   if (sim.state === 'warning') return '#fbbf24';
-  if (sim.node.kind.value === 'crac' || sim.node.kind.value === 'crah') return '#22d3ee';
+  if (isCoolingKind(sim.node.kind.value)) return '#22d3ee';
+  if (sim.node.kind.value === 'fire_panel') return '#f87171';
+  if (sim.node.kind.value === 'leak_sensor') return '#60a5fa';
   if (sim.node.kind.value === 'patch_panel') return '#e879f9';
   if (sim.node.kind.value === 'cable_tray') return '#94a3b8';
   return FEED_COLORS[sim.node.power_feed.value] ?? '#38bdf8';
@@ -95,6 +99,41 @@ function NodeMesh({
   const transparent = dimmed;
   const util = sim.utilization != null ? Math.min(1.2, Math.max(0, sim.utilization)) : 0;
 
+  const model = useVisualModel(node.visual_model_id);
+  // Plinth and body of a floor-standing cabinet; a library model replaces them when the node has one.
+  const enclosure = (
+    <>
+        {/* Base plinth */}
+        <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w + 0.06, 0.1, d + 0.06]} />
+          <meshStandardMaterial color="#111e2e" metalness={0.5} roughness={0.5} transparent={transparent} opacity={opacity} />
+        </mesh>
+        {/* Main enclosure */}
+        <mesh position={[0, h / 2 + 0.04, 0]} castShadow receiveShadow>
+          <boxGeometry args={[w, h - 0.08, d]} />
+          <meshStandardMaterial
+            color={
+              isCoolingKind(kind)
+                ? '#1e3a4c'
+                : kind === 'fire_panel'
+                  ? '#4a1d1d'
+                  : kind === 'ups'
+                  ? '#1c293c'
+                  : kind === 'patch_panel'
+                    ? '#251e3d'
+                    : '#1b2d42'
+            }
+            metalness={0.55}
+            roughness={0.4}
+            emissive={selected || traced ? accent : sim.state === 'failed' || sim.state === 'overloaded' ? '#ef4444' : '#000000'}
+            emissiveIntensity={selected ? 0.28 : sim.state === 'failed' || sim.state === 'overloaded' ? 0.35 : traced ? 0.14 : 0}
+            transparent={transparent}
+            opacity={opacity}
+          />
+        </mesh>
+    </>
+  );
+
   return (
     <group
       position={basePos}
@@ -169,32 +208,11 @@ function NodeMesh({
       ) : (
         /* Floor-standing cabinet: UPS, PDU, CRAC/CRAH, or Core Switch / Patch Panel */
         <group>
-          {/* Base plinth */}
-          <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-            <boxGeometry args={[w + 0.06, 0.1, d + 0.06]} />
-            <meshStandardMaterial color="#111e2e" metalness={0.5} roughness={0.5} transparent={transparent} opacity={opacity} />
-          </mesh>
-          {/* Main enclosure */}
-          <mesh position={[0, h / 2 + 0.04, 0]} castShadow receiveShadow>
-            <boxGeometry args={[w, h - 0.08, d]} />
-            <meshStandardMaterial
-              color={
-                kind === 'crac' || kind === 'crah'
-                  ? '#1e3a4c'
-                  : kind === 'ups'
-                    ? '#1c293c'
-                    : kind === 'patch_panel'
-                      ? '#251e3d'
-                      : '#1b2d42'
-              }
-              metalness={0.55}
-              roughness={0.4}
-              emissive={selected || traced ? accent : sim.state === 'failed' || sim.state === 'overloaded' ? '#ef4444' : '#000000'}
-              emissiveIntensity={selected ? 0.28 : sim.state === 'failed' || sim.state === 'overloaded' ? 0.35 : traced ? 0.14 : 0}
-              transparent={transparent}
-              opacity={opacity}
-            />
-          </mesh>
+          {model ? (
+            <ImportedModel model={model} dimensions={[w, h, d]} fallback={enclosure} />
+          ) : (
+            enclosure
+          )}
           {/* Front vertical status & feed stripe */}
           <mesh position={[-w * 0.36, h * 0.52, d / 2 + 0.012]}>
             <boxGeometry args={[0.045, h * 0.78, 0.016]} />
@@ -224,7 +242,7 @@ function NodeMesh({
             </group>
           )}
           {/* CRAC / CRAH top discharge fan + intake grille */}
-          {(kind === 'crac' || kind === 'crah') && (
+          {(kind === 'crac' || kind === 'crah' || kind === 'in_row_cooler') && !model && (
             <>
               <mesh position={[0, h + 0.01, 0]}>
                 <cylinderGeometry args={[Math.min(w, d) * 0.36, Math.min(w, d) * 0.38, 0.04, 24]} />

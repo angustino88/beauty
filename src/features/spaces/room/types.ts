@@ -210,6 +210,29 @@ export interface IDashboardStationInfo {
   layout?: { width_mm: number | null; depth_mm: number | null; height_mm: number | null; orientation_degrees: number | null };
 }
 
+/** A door or window cut into a room wall, measured along the wall from its `from` end. */
+export interface IRoomWallOpening {
+  kind: "door" | "double_door" | "window";
+  offset_mm: number;
+  width_mm: number;
+  sill_mm: number;
+  height_mm: number;
+}
+
+/** Room outline and fixed obstacles, in millimetres from the room corner (same frame as slot `x_mm`/`y_mm`). */
+export interface IRoomGeometry {
+  schema_version: 1;
+  walls: { from: [number, number]; to: [number, number]; thickness_mm: number; openings: IRoomWallOpening[] }[];
+  columns: { x_mm: number; y_mm: number; width_mm: number; depth_mm: number }[];
+}
+
+/** Raised-floor tiles that are not plain solid tiles. */
+export interface IRoomFloorTiles {
+  schema_version: 1;
+  tile_mm: 500 | 600 | 610;
+  tiles: { col: number; row: number; kind: "perforated" | "grate" | "cutout"; open_percent?: number }[];
+}
+
 export interface IRoomDashboardLayout {
   visualModels?: import("@/features/interactive-dashboard/models/resolve").VisualModelSource[];
   contents?: Record<number, import('./stationContents').StationPosition[]>;
@@ -226,6 +249,13 @@ export interface IRoomDashboardLayout {
     setup_capacity: number | null;
     width_m?: number | null;
     length_m?: number | null;
+    /** Clear height under the ceiling or the lowest obstruction. */
+    usable_height_m?: number | null;
+    /** Rated floor load (kN/m²). */
+    floor_load_kn_m2?: number | null;
+    /** `null` when the room has no recorded geometry. */
+    geometry?: IRoomGeometry | null;
+    floor_tiles?: IRoomFloorTiles | null;
     conditions?: IDashboardConditions | null;
   };
   slots: IRoomDashboardSlot[];

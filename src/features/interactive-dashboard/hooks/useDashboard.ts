@@ -501,6 +501,8 @@ export function useDashboard() {
     slotAnchors,
     floor,
     roomConditions: layoutData?.room.conditions ?? null,
+    /** Walls, columns, tile kinds and floor rating; `null` until the room layout loads. */
+    roomPlan: layoutData?.room ?? null,
     sceneRoom: sceneRoomConditions(scene?.room),
     gateway: scene?.gateway ?? null,
     roomModels: layoutData ? layoutData.visualModels : EMPTY_MODELS,

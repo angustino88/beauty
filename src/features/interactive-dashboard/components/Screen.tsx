@@ -1,4 +1,5 @@
 import { ModelLibraryProvider } from "../models/ModelLibraryProvider";
+import { mergeModelSources } from "../models/resolve";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from "@react-three/drei";
 import {
@@ -58,11 +59,12 @@ import {
   matchCapacityPlan,
   type CapacityRequirement,
 } from "../utils/dcimMetrics";
-import { displayedPue, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
+import { displayedPue, isCoolingKind, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
 import { feedNodeIds, fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
 import { parseTileLabel, tileColumnLabel, tileRowLabel } from "../utils/floorTiles";
 import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
 import { TileGridLayer } from "./scene/TileGridLayer";
+import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
 import { FindingMarkers } from "./scene/FindingMarkers";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
 import {
@@ -139,6 +141,7 @@ export function Screen() {
     slotAnchors,
     floor,
     roomConditions,
+    roomPlan,
     sceneRoom,
     gateway,
     roomModels,
@@ -261,6 +264,7 @@ export function Screen() {
   const [showPowerCables, setShowPowerCables] = useState(true);
   const [cableFilter, setCableFilter] = useState<"all" | "power" | "network" | "cooling">("all");
   const [layers, setLayers] = useState<RoomLayers>({
+    walls: true,
     tiles: true,
     containment: true,
     doorsOpen: false,
@@ -270,6 +274,7 @@ export function Screen() {
     findings: true,
   });
   const showContainment = layers.containment;
+  const hasRoomWalls = floor.measured && (roomPlan?.geometry?.walls.length ?? 0) > 0;
   const hiddenKinds = useMemo(
     () => hiddenNodeKinds({ cooling: layers.cooling, power: layers.power, trays: layers.trays }),
     [layers.cooling, layers.power, layers.trays],
@@ -336,7 +341,7 @@ export function Screen() {
       const node = topology?.nodes.find((n) => n.id === nodeId);
       setSidebarTab((cur) => {
         if (cur === "power" || cur === "thermal") return cur;
-        return node?.kind.value === "crac" || node?.kind.value === "crah" ? "thermal" : "power";
+        return node && isCoolingKind(node.kind.value) ? "thermal" : "power";
       });
     },
     [currentRoom?.id, topology],
@@ -371,6 +376,10 @@ export function Screen() {
   const simulation = useMemo(
     () => simulateDcimState(topology, visibleStations, simulatedFailedIds, floor),
     [topology, visibleStations, simulatedFailedIds, floor],
+  );
+  const sceneModels = useMemo(
+    () => mergeModelSources(roomModels, topology?.visual_models),
+    [roomModels, topology?.visual_models],
   );
   const traceFocusKey =
     selectedNodeId != null
@@ -663,6 +672,8 @@ export function Screen() {
         {roomPanelOpen && !touring && !isEditMode && (
           <RoomPanel
             roomName={currentRoom?.name}
+            roomPlan={roomPlan}
+            floorMeasured={floor.measured}
             rollup={rollup}
             topology={topology}
             stations={visibleStations}
@@ -1116,10 +1127,14 @@ export function Screen() {
                 floor={floor}
               />
             )}
-            <RoomFloor floor={floor} />
+            <RoomFloor floor={floor} shell={!hasRoomWalls} />
+            {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
               {!isEditMode && <FloorZones slots={slotAnchors} />}
+              {layers.tiles && !isEditMode && (
+                <FloorTileKindsLayer tiles={roomPlan?.floor_tiles} floor={floor} showLabels={showLabels} />
+              )}
               {layers.tiles && !isEditMode && (
                 <TileGridLayer floor={floor} hover={!measureMode} onFloorClick={() => setNodeSelection(null)} />
               )}
@@ -1443,5 +1458,5 @@ export function Screen() {
       </div>
     </div>
   );
-  return <ModelLibraryProvider roomModels={roomModels}>{dashboard}</ModelLibraryProvider>;
+  return <ModelLibraryProvider roomModels={sceneModels}>{dashboard}</ModelLibraryProvider>;
 }
