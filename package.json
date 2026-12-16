@@ -13,6 +13,7 @@
     "check:budget": "node scripts/check-bundle-budget.mjs",
     "test": "node --experimental-strip-types --test src/**/*.test.ts",
     "test:e2e": "playwright test",
+    "docs:screenshots": "playwright test -c playwright.docs.config.ts",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "api:generate": "rtk-query-codegen-openapi scripts/rtk-query-codegen.mjs"
