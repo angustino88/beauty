@@ -20,23 +20,33 @@ Nothing here is guessed in the browser.
   depth (in mm) would let the inspector draw the plate at its real size.
 - High-resolution models (two levels of detail) and the professional rack inspector: see their sections below.
 
-## Room data hall (frontend phases 1–3 done; these need the backend)
+## Room data hall
 
-The room view now has the left panel (layers, capacity, redundancy, PUE, feed failure, alarms), floor tile labels,
-placement findings over racks, find-space ranks, and the per-rack feed split. Each item below is hidden or shown as
-"not in API" until the backend sends it.
+Done in lab-mango `claude/sleepy-planck-6eu46d` and drawn by the frontend:
 
-- Room geometry: walls, door and window openings, columns and `ceiling_mm`. The "Walls & doors" layer is disabled.
-- Tile types per 600 mm tile (solid, perforated with open %, grate, cable cut-out). Tiles are drawn as plain tiles.
-- Sensor positions at three heights per rack (top, middle, bottom inlet). The "Sensors" layer is disabled; the rack
-  panel shows one inlet temperature, not three.
-- Telemetry history (for example `GET /rooms/{id}/telemetry?from=&to=&step=`). The 24-hour replay slider is not built.
-- Floor load rating (kN/m²) per room or per tile. The capacity bar shows rated rack load in kg instead.
-- Measured power per feed per station (A and B). The feed split divides the station load evenly over its feeds and
-  says so.
-- Reservation owner and end date per slot. Find space skips reserved and blocked slots but cannot say who holds them.
-- `visual_model` per infrastructure node and new node kinds (in-row cooler, rear-door heat exchanger, fire panel,
-  leak sensor). Nodes are drawn as boxes in their kind colour.
+- Room geometry (`Room.geometry`: walls with door and window openings, columns) and tile kinds
+  (`Room.floor_tiles`: perforated or grate with open %, cut-out). Walls are drawn cut away at 1.2 m on measured
+  floors; the "Walls & doors" switch is on when the room has walls.
+- Floor load rating (`Room.floor_load_kn_m2`) and clear height (`Room.usable_height_m`) in the capacity panel; the
+  floor load check compares each station's installed kg over its footprint with the rating.
+- `visual_model_id` and new kinds on topology nodes (`in_row_cooler`, `rear_door_hx`, `fire_panel`,
+  `leak_sensor`); the topology sends the node models in `visual_models`. In-row and rear-door coolers count as
+  cooling in the thermal summary and the simulation.
+- Telemetry history: already served by `GET /api/labs/telemetry/targets/room/{id}/history` (1-hour rollups,
+  `include_descendants=true`, one metric per read, at most 50 series). The heat, humidity and power overlays have a
+  24 h replay on it. Rooms with more than 50 reporting stations get the API's 422 message instead.
+- Reservation holder and end date per slot (`RoomSlot.reserved_for`, `reserved_until`; set with
+  `POST /rooms/{id}/slots/{slot_id}/actions/reserve` and cleared with `.../actions/release`). Free reserved slots
+  are labelled with the holder; find space gives the reason it skips a slot.
+
+Still open (each needs a telemetry or airflow design decision first):
+
+- Sensor positions at three heights per rack (top, middle, bottom inlet). Proposal: a `mount_point` on
+  `ChannelTargetBinding` (`inlet_top`, `inlet_middle`, `inlet_bottom`, `outlet`, `feed_a`, `feed_b`), copied into
+  `TelemetryLatest` and the rollups at ingest, and grouped by it in the room scene. The "Sensors" layer stays
+  disabled; the rack panel shows one inlet temperature.
+- Measured power per feed per station (A and B): the same `mount_point` (`feed_a`, `feed_b`) on power channels.
+  Until then the feed split divides the station load evenly over its feeds and says so.
 - Perimeter cooling model (supply plenum, return path) for the airflow overlay.
 
 ## High-resolution models
@@ -44,12 +54,13 @@ placement findings over racks, find-space ranks, and the per-rack feed split. Ea
 - `detail_url` per visual model: **added in lab-mango `claude/sleepy-planck-6eu46d`** on the library asset
   (`/api/labs/visual-model-assets`), the room mapping's `visual_models` and the station storage layout. It is
   an empty string when there is no close-up file. Example: `"detail_url": "https://…/visual_models/rack-detail.glb"`.
-- Still to do on the frontend (hi-res phase 7): load `detail_url` in the inspectors and near the camera, and
-  fall back to `url`.
+- Frontend (hi-res phase 7, done): the inspectors and nearby stations load `detail_url` and fall back to `url`.
 
 ## Rack inspector
 
-The inspector works without these fields: every item is drawn as a box on rails, and side panels stay static.
+Done in lab-mango `claude/sleepy-planck-6eu46d`, and the inspector uses every field below. With an older API, every item
+is drawn as a box on rails and side panels stay static. `snap_deg` is validated by the backend; the frontend does not use it
+yet.
 
 - `GET /api/labs/dashboard/rooms/{id}/layout` → `stations[].rack[]`:
   - `visual_model_id` (integer or null): the item's resolved model (equipment, then product model, then
