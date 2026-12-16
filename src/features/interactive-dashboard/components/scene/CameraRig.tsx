@@ -16,7 +16,9 @@ const ROOM_TARGET = new Vector3(0, -0.3, 0.5);
 const OVERVIEW_CLEAR_SHARE = 0.68;
 
 function presetDirection(preset: CameraPreset, span: number) {
-  if (preset === "top") return new Vector3(0, span, 0.001);
+  // A small tilt towards the front keeps north up: with a near-zero offset, the glide from another view
+  // leaves a sideways remainder as large as the offset and the plan stays turned.
+  if (preset === "top") return new Vector3(0, span, span * 0.01);
   if (preset === "front") return new Vector3(0, span * 0.16, span);
   if (preset === "rear") return new Vector3(0, span * 0.16, -span);
   return new Vector3(span, span * 0.88, span);

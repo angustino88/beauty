@@ -167,3 +167,16 @@ test("deriveStationAlerts orders critical alerts before warnings", () => {
   assert.equal(alerts[0].severity, "critical");
   assert.equal(alerts[alerts.length - 1].severity, "warning");
 });
+
+test("matchCapacityPlan never offers a station on a reserved or blocked slot", () => {
+  const free = makeStation({ id: 1, name: "Free", slotCode: "A1" });
+  const reserved = makeStation({ id: 2, name: "Reserved", slotCode: "D09" });
+  const results = matchCapacityPlan(
+    [reserved, free],
+    { requiredU: 2, requiredPowerW: 0, requiredWeightKg: 0, requiredBenches: 0, face: "front" },
+    new Set(["D09"]),
+  );
+  assert.equal(results[0].station.name, "Free");
+  assert.equal(results[1].fits, false);
+  assert.deepEqual(results[1].reasons, ["Slot is reserved or blocked"]);
+});

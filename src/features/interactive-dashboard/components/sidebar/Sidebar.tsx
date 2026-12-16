@@ -46,6 +46,7 @@ import {
   type CapacityRequirement,
 } from "../../utils/dcimMetrics";
 import type { SimulatedStationState } from "../../utils/dcimSimulation";
+import { stationFeedSplit } from "../../utils/roomInsight";
 
 const STATUS_LABELS: Record<StationStatus, string> = {
   ok: "Healthy",
@@ -162,9 +163,12 @@ function RackElevation({
   powerCapacityW,
   onInspect3D,
   onInspectBench,
+  onFindSpace,
 }: {
   units: number;
   items: NonNullable<StationData["rackItems"]>;
+  /** Opens the planner to find room for a device like the selected one. */
+  onFindSpace?: (item: NonNullable<StationData["rackItems"]>[number]) => void;
   /** Benches drawn as shelves at their units (or at the lowest free units until a position is set). */
   shelves?: RackShelf[];
   powerCapacityW?: number | null;
@@ -273,6 +277,11 @@ function RackElevation({
             </small>
           </div>
           <button onClick={() => onInspect3D(selectedItem.equipment_id)}>3D</button>
+          {onFindSpace ? (
+            <button onClick={() => onFindSpace(selectedItem)} title="Find racks with room for a device like this one">
+              Find space
+            </button>
+          ) : null}
         </div>
       )}
     </div>
@@ -290,10 +299,13 @@ function StationDetail({
   onInspectRack,
   onInspectStorage,
   canEdit = false,
+  onFindSpace,
 }: {
   station: StationData;
   simState?: SimulatedStationState;
   canEdit?: boolean;
+  /** Opens the planner with these requirements filled in. */
+  onFindSpace?: (plan: CapacityRequirement) => void;
   pinned: boolean;
   onBack: () => void;
   onFocus: () => void;
@@ -415,6 +427,38 @@ function StationDetail({
         />
       </div>
 
+      {(() => {
+        const split = stationFeedSplit(simState, station);
+        if (!split) return null;
+        const other = split.feeds.length > 1;
+        return (
+          <section className="dcim-feed-card" aria-label="Power on rack feeds">
+            <h4 className="dcim-section-title">Power · rack feeds{split.estimated ? " (estimated)" : ""}</h4>
+            <div className="dcim-feed-tiles">
+              {split.feeds.map((feed) => (
+                <div key={feed.feed} className={feed.active ? "" : "is-down"}>
+                  <small>Feed {feed.label}{feed.active ? "" : " · down"}</small>
+                  <strong>{feed.kw.toFixed(1)} kW</strong>
+                  {split.capacityKw ? (
+                    <span className="dcim-meter" aria-hidden="true">
+                      <i style={{ width: `${Math.min(100, (feed.kw / split.capacityKw) * 100)}%` }} />
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <p className="dcim-panel-hint">
+              {other
+                ? `If feed A fails, feed B carries ${split.totalKw.toFixed(1)} kW` +
+                  (split.failoverRatio != null && split.capacityKw
+                    ? ` (${Math.round(split.failoverRatio * 100)}% of ${split.capacityKw.toFixed(1)} kW). ${split.failoverRatio > 1 ? "Overload." : split.failoverRatio > 0.8 ? "Close to the limit." : "OK."}`
+                    : ".")
+                : "Single feed: a feed failure powers this station off."}
+            </p>
+          </section>
+        );
+      })()}
+
       {simState && (
         <div className="dcim-twin-badges">
           <span className={`dcim-state-chip is-${simState.failoverState === "blackout" ? "failed" : simState.failoverState === "failover" || simState.failoverState === "spof" ? "warning" : "healthy"}`}>
@@ -503,6 +547,18 @@ function StationDetail({
           powerCapacityW={station.capacity.power_capacity_w}
           onInspect3D={onInspectRack}
           onInspectBench={onInspectBench}
+          onFindSpace={
+            onFindSpace
+              ? (item) =>
+                  onFindSpace({
+                    requiredU: item.rack_unit_height,
+                    requiredPowerW: item.power_draw_w ?? 0,
+                    requiredWeightKg: 0,
+                    requiredBenches: 0,
+                    face: item.rack_face === "rear" ? "rear" : "front",
+                  })
+              : undefined
+          }
         />
       ) : null}
 
@@ -646,15 +702,20 @@ function CapacityPlannerPanel({
   plan,
   onChange,
   onSelect,
+  excludedSlotCodes,
 }: {
   stations: StationData[];
   plan: CapacityRequirement;
   onChange: (next: CapacityRequirement) => void;
   onSelect: (id: number) => void;
+  excludedSlotCodes?: ReadonlySet<string>;
 }) {
   const active = hasCapacityRequirement(plan);
   const hasRackUnits = stations.some((station) => station.capacity?.rack_units);
-  const matches = useMemo(() => matchCapacityPlan(stations, plan), [stations, plan]);
+  const matches = useMemo(
+    () => matchCapacityPlan(stations, plan, excludedSlotCodes),
+    [stations, plan, excludedSlotCodes],
+  );
   const fitCount = matches.filter((m) => m.fits).length;
 
   const setNum = (field: "requiredU" | "requiredPowerW" | "requiredWeightKg" | "requiredBenches", raw: string) => {
@@ -847,6 +908,7 @@ export function Sidebar({
   onStatusFilterChange,
   capacityPlan,
   onCapacityPlanChange,
+  excludedSlotCodes,
   topology,
   simulation,
   failedNodeIds,
@@ -980,6 +1042,11 @@ export function Sidebar({
             onInspectRack={(itemId) => setRackInspectItem({ open: true, itemId: itemId ?? null })}
             onInspectStorage={() => setStorageStationId(selected.id)}
             canEdit={canEdit}
+            onFindSpace={(plan) => {
+              onCapacityPlanChange?.(plan);
+              onClearSelection?.();
+              setTab("planner");
+            }}
           />
         </div>
       ) : activeTab === "power" ? (
@@ -1023,6 +1090,7 @@ export function Sidebar({
             plan={capacityPlan ?? EMPTY_PLAN}
             onChange={(next) => onCapacityPlanChange?.(next)}
             onSelect={onSelect}
+            excludedSlotCodes={excludedSlotCodes}
           />
         </>
       ) : activeTab === "alerts" ? (

@@ -18,6 +18,32 @@ Nothing here is guessed in the browser.
   would make this explicit.
 - Shelf footprint: a rack shelf uses the bench's surfaces. A rack shelf product model with its own usable width and
   depth (in mm) would let the inspector draw the plate at its real size.
-- Room data hall, high-resolution models (two levels of detail) and the professional rack inspector: these three
-  prompts are not started. They need their own backend fields (room containment, model LOD URLs, rack accessories)
-  and are left for follow-up work.
+- High-resolution models (two levels of detail) and the professional rack inspector: see their sections below.
+
+## Room data hall (frontend phases 1–3 done; these need the backend)
+
+The room view now has the left panel (layers, capacity, redundancy, PUE, feed failure, alarms), floor tile labels,
+placement findings over racks, find-space ranks, and the per-rack feed split. Each item below is hidden or shown as
+"not in API" until the backend sends it.
+
+- Room geometry: walls, door and window openings, columns and `ceiling_mm`. The "Walls & doors" layer is disabled.
+- Tile types per 600 mm tile (solid, perforated with open %, grate, cable cut-out). Tiles are drawn as plain tiles.
+- Sensor positions at three heights per rack (top, middle, bottom inlet). The "Sensors" layer is disabled; the rack
+  panel shows one inlet temperature, not three.
+- Telemetry history (for example `GET /rooms/{id}/telemetry?from=&to=&step=`). The 24-hour replay slider is not built.
+- Floor load rating (kN/m²) per room or per tile. The capacity bar shows rated rack load in kg instead.
+- Measured power per feed per station (A and B). The feed split divides the station load evenly over its feeds and
+  says so.
+- Reservation owner and end date per slot. Find space skips reserved and blocked slots but cannot say who holds them.
+- `visual_model` per infrastructure node and new node kinds (in-row cooler, rear-door heat exchanger, fire panel,
+  leak sensor). Nodes are drawn as boxes in their kind colour.
+- Perimeter cooling model (supply plenum, return path) for the airflow overlay.
+
+## High-resolution models
+
+- `detail_url` per visual model: a second, finer GLB for close views. The room view keeps the light model.
+
+## Rack inspector
+
+- `visual_model_id` and `mount_type` (rails, shelf, 0U, side) per rack item.
+- StorageSpec v2: compartments, rails and accessories per rack model.

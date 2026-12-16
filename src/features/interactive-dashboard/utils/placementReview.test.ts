@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  findingLabel,
   formatClearance,
   previewLine,
   sortFindings,
@@ -75,4 +76,9 @@ test("preview line names the grid location and the worst actionable finding", ()
 test("clearances read in metres", () => {
   assert.equal(formatClearance(1830), "1.8 m");
   assert.equal(formatClearance(null), "—");
+});
+
+test("findingLabel names known rules and reads unknown codes as words", () => {
+  assert.equal(findingLabel("intake_faces_exhaust"), "Intake faces exhaust");
+  assert.equal(findingLabel("some_new_rule"), "some new rule");
 });

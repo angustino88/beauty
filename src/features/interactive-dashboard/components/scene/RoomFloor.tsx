@@ -26,19 +26,20 @@ export function RoomFloor({ floor }: RoomFloorProps) {
         canvas.height = size;
         const ctx = canvas.getContext('2d')!;
 
-        ctx.fillStyle = '#182739';
+        // Light raised-floor tiles (as in the data hall mockup) so the overlays read clearly.
+        ctx.fillStyle = '#c3d8d2';
         ctx.fillRect(0, 0, size, size);
 
         // Subtle inner brushed tile bevel
-        ctx.fillStyle = 'rgba(255,255,255,0.018)';
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.fillRect(size * 0.05, size * 0.05, size * 0.90, size * 0.90);
 
         // Raised-floor tile seam & corner fasteners
-        ctx.strokeStyle = '#2d435b';
+        ctx.strokeStyle = '#91aea7';
         ctx.lineWidth = size * 0.018;
         ctx.strokeRect(size * 0.012, size * 0.012, size - size * 0.024, size - size * 0.024);
 
-        ctx.fillStyle = '#3b5573';
+        ctx.fillStyle = '#7d9a93';
         const dot = size * 0.055;
         for (const [dx, dy] of [[dot, dot], [size - dot, dot], [dot, size - dot], [size - dot, size - dot]]) {
             ctx.beginPath();

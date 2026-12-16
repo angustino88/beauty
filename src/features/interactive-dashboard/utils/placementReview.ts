@@ -57,3 +57,23 @@ export function previewLine(station: PlacedStationReview | undefined): { severit
   if (!first) return { severity: 'ok', text: `${where} · clear: aisles and service space meet the rules` };
   return { severity: first.severity.value, text: `${where} · ${first.message}` };
 }
+
+/** Short names for the rules, so a marker reads without opening the review. */
+const CODE_LABEL: Record<string, string> = {
+  outside_room: 'Outside room',
+  overlap: 'Overlap',
+  front_clearance: 'Front clearance',
+  rear_clearance: 'Rear clearance',
+  narrow_cold_aisle: 'Narrow cold aisle',
+  intake_faces_exhaust: 'Intake faces exhaust',
+  intake_in_hot_aisle: 'Intake in hot aisle',
+  exhaust_into_cold_aisle: 'Exhaust into cold aisle',
+  electrical_working_space: 'Electrical working space',
+  off_grid_rotation: 'Off-grid rotation',
+  rack_without_units: 'Rack size not set',
+  rack_model_not_rack: 'Not a rack model',
+};
+
+export function findingLabel(code: string): string {
+  return CODE_LABEL[code] ?? code.replaceAll('_', ' ');
+}

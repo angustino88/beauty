@@ -1,0 +1,59 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openDataHall } from './support/dataHall';
+
+// Set DCIM_SCREENSHOT_DIR to save the PR screenshots of the data hall view.
+const SHOTS = process.env.DCIM_SCREENSHOT_DIR;
+
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  // Let the camera glide and the scene settle before the picture.
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+test.describe('data hall view', () => {
+  test.setTimeout(120_000);
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1680, height: 1000 });
+    await openDataHall(page);
+  });
+
+  test('the room panel shows layers, capacity and redundancy from the API', async ({ page }) => {
+    const panel = page.getByRole('complementary', { name: 'Room layers, capacity and alarms' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('switch', { name: /Cooling units/ })).toBeChecked();
+    await expect(panel.getByRole('switch', { name: /Walls & doors/ })).toBeDisabled();
+    await expect(panel.getByRole('meter', { name: /IT power · live/ })).toBeVisible();
+    await expect(panel.getByRole('meter', { name: /Cooling/ })).toHaveAttribute('aria-valuenow', /^\d/);
+    await expect(panel.getByText('2N healthy · 20 dual-fed')).toBeVisible();
+    // The placement review warning shows above its rack.
+    await expect(page.locator('.dcim-finding-marker.is-warning')).toContainText('Rear clearance', { timeout: 20_000 });
+    await shot(page, '01-data-hall-3d');
+
+    await page.getByRole('radio', { name: 'Heat', exact: true }).click();
+    await expect(page.getByLabel('Temperature scale')).toContainText('ASHRAE recommended 18–27 °C');
+    await shot(page, '02-inlet-temperature');
+
+    await page.locator('.dcim-view-tabs').getByRole('button', { name: 'Plan' }).click();
+    await shot(page, '03-plan-view-tiles');
+  });
+
+  test('failing feed A keeps every dual-fed rack on feed B', async ({ page }) => {
+    await page.getByRole('button', { name: 'Fail feed A' }).click();
+    await expect(page.getByRole('button', { name: 'Fail feed A' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('status').filter({ hasText: 'Every station stays powered on feed B.' })).toBeVisible();
+    await shot(page, '04-feed-a-failure');
+  });
+
+  test('searching a floor tile opens the rack on it with its feed split', async ({ page }) => {
+    // Rack A01 stands at x 4200 mm, y 3000 mm: column 7 (AH), row 5 (06).
+    await page.getByRole('searchbox', { name: /Search/ }).fill('AH06');
+    await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
+    await expect(page.locator('.dcim-sidebar').getByRole('heading', { name: 'Rack A01' })).toBeVisible();
+
+    await page.getByRole('searchbox', { name: /Search/ }).fill('B07');
+    await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
+    await expect(page.locator('.dcim-feed-card')).toContainText('If feed A fails, feed B carries 7.6 kW (95% of 8.0 kW).');
+    await shot(page, '05-rack-feed-split');
+  });
+});

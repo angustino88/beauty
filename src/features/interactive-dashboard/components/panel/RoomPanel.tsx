@@ -1,0 +1,229 @@
+import { AlertTriangle, CheckCircle2, Zap } from "lucide-react";
+import type { RoomDcimTopology } from "../../api/dcimTopologyApi";
+import type { StationData } from "../../types";
+import type { RoomRollup, StationAlert } from "../../utils/dcimMetrics";
+import type { DcimSimulationResult, PueBasis } from "../../utils/dcimSimulation";
+import { capacityLevel, layerCounts, roomCapacityBars, type InfrastructureLayerKey } from "../../utils/roomInsight";
+
+export interface RoomLayers {
+  tiles: boolean;
+  containment: boolean;
+  doorsOpen: boolean;
+  cooling: boolean;
+  power: boolean;
+  trays: boolean;
+  findings: boolean;
+}
+
+export type FailedFeed = "feed_a" | "feed_b" | null;
+
+function LayerSwitch({
+  label,
+  checked,
+  count,
+  onChange,
+  disabled,
+  hint,
+  swatch,
+}: {
+  label: string;
+  checked: boolean;
+  count?: number;
+  onChange?: (value: boolean) => void;
+  disabled?: boolean;
+  hint?: string;
+  swatch?: string;
+}) {
+  return (
+    <label className={`dcim-layer${disabled ? " is-disabled" : ""}`} title={hint}>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked && !disabled}
+        disabled={disabled}
+        onChange={(event) => onChange?.(event.target.checked)}
+      />
+      <span className="dcim-layer-track" aria-hidden="true" />
+      {swatch ? <i className="dcim-layer-swatch" style={{ background: swatch }} aria-hidden="true" /> : null}
+      <span className="dcim-layer-name">{label}</span>
+      {count != null ? <small>{count}</small> : disabled ? <small>not in API</small> : null}
+    </label>
+  );
+}
+
+const LEVEL_TEXT = { ok: "OK", high: "High", critical: "Near limit", unknown: "Not configured" } as const;
+
+/**
+ * Left panel of the room view (matches the data hall mockup): layer switches with counts, room capacity,
+ * redundancy and PUE, the feed-failure What-If, and active alarms. Everything comes from the room roll-up,
+ * the DCIM topology and its simulation; nothing is kept only in the browser.
+ */
+export function RoomPanel({
+  roomName,
+  rollup,
+  topology,
+  stations,
+  simulation,
+  pue,
+  alerts,
+  layers,
+  onLayersChange,
+  failedFeed,
+  onFailFeed,
+  onSelectStation,
+}: {
+  roomName: string | undefined;
+  rollup: RoomRollup;
+  topology: RoomDcimTopology | null | undefined;
+  stations: readonly StationData[];
+  simulation: DcimSimulationResult;
+  pue: { value: number; basis: PueBasis } | null;
+  alerts: readonly StationAlert[];
+  layers: RoomLayers;
+  onLayersChange: (layers: RoomLayers) => void;
+  failedFeed: FailedFeed;
+  onFailFeed: (feed: FailedFeed) => void;
+  onSelectStation: (stationId: number) => void;
+}) {
+  const counts = layerCounts(topology);
+  const bars = roomCapacityBars(rollup, topology, stations);
+  const set = (key: keyof RoomLayers) => (value: boolean) => onLayersChange({ ...layers, [key]: value });
+  const summary = topology?.power_summary;
+  const spof = simulation.spofStationIds;
+  const atRisk = [...new Set([...simulation.blackoutStationIds, ...spof])];
+  const names = new Map(stations.map((station) => [station.id, station.name]));
+  const redundancy = !summary
+    ? null
+    : summary.unfed_station_count > 0 || spof.length > 0
+      ? { ok: false, text: `${spof.length} single-fed · ${summary.unfed_station_count} unfed` }
+      : { ok: true, text: `2N healthy · ${summary.redundant_station_count} dual-fed` };
+  const hasFeeds = (topology?.nodes ?? []).some((node) => node.power_feed.value === "feed_a" || node.power_feed.value === "feed_b");
+  const layer = (key: InfrastructureLayerKey) => layers[key];
+
+  return (
+    <aside className="dcim-room-panel" aria-label="Room layers, capacity and alarms">
+      <section>
+        <h2>Layers</h2>
+        <LayerSwitch label="Walls & doors" checked={false} disabled hint="Needs room geometry from the API (docs/dcim-api-requests.md)." />
+        <LayerSwitch label="Raised floor · 600 mm tiles" checked={layers.tiles} onChange={set("tiles")} />
+        <LayerSwitch label="Aisle containment" checked={layers.containment} count={counts.containment} onChange={set("containment")} />
+        <LayerSwitch
+          label="Containment doors open"
+          checked={layers.doorsOpen}
+          onChange={set("doorsOpen")}
+          disabled={!layers.containment || counts.containment === 0}
+          hint="Slide the end doors of enclosed aisles."
+        />
+        <LayerSwitch label="Cooling units" swatch="#2dd4bf" checked={layer("cooling")} count={counts.cooling} onChange={set("cooling")} />
+        <LayerSwitch label="Busway & power A/B" swatch="#facc15" checked={layer("power")} count={counts.power} onChange={set("power")} />
+        <LayerSwitch label="Cable trays & panels" swatch="#f59e0b" checked={layer("trays")} count={counts.trays} onChange={set("trays")} />
+        <LayerSwitch label="Placement findings" swatch="#ef4444" checked={layers.findings} onChange={set("findings")} />
+        <LayerSwitch label="Sensors" checked={false} count={rollup.totalSensors} disabled hint="Sensor positions are not in the API yet." />
+      </section>
+
+      <section>
+        <h2>Capacity · {roomName ?? "Room"}</h2>
+        {bars.map((bar) => {
+          const level = capacityLevel(bar.ratio);
+          return (
+            <div key={bar.key} className={`dcim-capacity-row is-${level}`}>
+              <div>
+                <span>{bar.label}</span>
+                <strong>
+                  {bar.ratio == null
+                    ? "—"
+                    : `${Math.round(bar.used * 10) / 10} / ${Math.round(bar.total * 10) / 10} ${bar.unit} · ${Math.round(bar.ratio * 100)}%`}
+                </strong>
+              </div>
+              <div
+                className="dcim-capacity-bar"
+                role="meter"
+                aria-label={bar.label}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={bar.ratio == null ? undefined : Math.round(bar.ratio * 100)}
+                aria-valuetext={bar.ratio == null ? bar.missing : `${Math.round(bar.ratio * 100)}%, ${LEVEL_TEXT[level]}`}
+              >
+                <i style={{ width: `${Math.min(100, Math.round((bar.ratio ?? 0) * 100))}%` }} />
+              </div>
+              {bar.ratio == null ? <small>{bar.missing}</small> : null}
+            </div>
+          );
+        })}
+        <dl className="dcim-room-facts">
+          <div>
+            <dt>Redundancy A+B</dt>
+            <dd className={redundancy ? (redundancy.ok ? "is-ok" : "is-warning") : undefined}>
+              {redundancy ? redundancy.text : "No power topology"}
+            </dd>
+          </div>
+          <div>
+            <dt>PUE</dt>
+            <dd>{pue ? `${pue.value.toFixed(2)} · ${pue.basis}` : "—"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Feed failure</h2>
+        {hasFeeds ? (
+          <>
+            <div className="dcim-feed-buttons" role="group" aria-label="Simulate a feed failure">
+              {(["feed_a", "feed_b"] as const).map((feed) => (
+                <button
+                  key={feed}
+                  type="button"
+                  aria-pressed={failedFeed === feed}
+                  onClick={() => onFailFeed(failedFeed === feed ? null : feed)}
+                >
+                  <Zap size={13} aria-hidden="true" /> Fail feed {feed === "feed_a" ? "A" : "B"}
+                </button>
+              ))}
+            </div>
+            {failedFeed ? (
+              <p className="dcim-feed-result" role="status">
+                {atRisk.length
+                  ? `${atRisk.length} ${atRisk.length === 1 ? "station" : "stations"} at risk: ${atRisk
+                      .slice(0, 6)
+                      .map((id) => names.get(id) ?? `#${id}`)
+                      .join(", ")}${atRisk.length > 6 ? "…" : ""}`
+                  : `Every station stays powered on feed ${failedFeed === "feed_a" ? "B" : "A"}.`}
+                {simulation.overloadedNodeIds.length ? ` ${simulation.overloadedNodeIds.length} node(s) overloaded.` : ""}
+              </p>
+            ) : (
+              <p className="dcim-panel-hint">
+                {spof.length ? `${spof.length} single-fed ${spof.length === 1 ? "station" : "stations"} today.` : "Pick a feed to see what fails over."}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="dcim-panel-hint">No feed A/B nodes in this room's topology.</p>
+        )}
+      </section>
+
+      <section>
+        <h2>Active alarms · {alerts.length}</h2>
+        {alerts.length ? (
+          <ul className="dcim-alarm-list">
+            {alerts.slice(0, 8).map((alert) => (
+              <li key={alert.id}>
+                <button type="button" className={`is-${alert.severity}`} onClick={() => onSelectStation(alert.stationId)}>
+                  <strong>
+                    <AlertTriangle size={12} aria-hidden="true" /> {alert.title}
+                  </strong>
+                  <small>
+                    {alert.severity === "critical" ? "Critical" : "Warning"} · {alert.stationName} · {alert.detail}
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="dcim-panel-hint">
+            <CheckCircle2 size={13} aria-hidden="true" /> No active alarms.
+          </p>
+        )}
+      </section>
+    </aside>
+  );
+}

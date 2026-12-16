@@ -45,6 +45,7 @@ function StationBoxComponent({
   overlayLevel = null,
   xrayMode = false,
   planMatch = null,
+  planRank = null,
   dimmed = false,
   failoverState,
   simulatedDeltaC = 0,
@@ -237,6 +238,12 @@ function StationBoxComponent({
               onTogglePin={() => onTogglePin(station.id)}
               failoverState={failoverState}
               simulatedDeltaC={simulatedDeltaC}
+              rackUnits={
+                station.capacity?.rack_units
+                  ? { used: station.capacity.rack_units_used ?? 0, total: station.capacity.rack_units }
+                  : null
+              }
+              planRank={planRank}
             />
           </Html>
         )}

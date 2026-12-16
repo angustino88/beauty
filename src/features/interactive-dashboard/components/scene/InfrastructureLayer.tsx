@@ -292,6 +292,7 @@ export const InfrastructureLayer = memo(function InfrastructureLayer({
   tracedNodeIds,
   showLabels,
   onSelectNode,
+  hiddenKinds,
 }: {
   nodes: DcimInfrastructureNode[];
   nodesById: Record<number, SimulatedNodeState>;
@@ -300,13 +301,15 @@ export const InfrastructureLayer = memo(function InfrastructureLayer({
   tracedNodeIds: ReadonlySet<number>;
   showLabels: boolean;
   onSelectNode: (nodeId: number) => void;
+  /** Node kinds switched off in the room panel's layers. */
+  hiddenKinds?: ReadonlySet<string>;
 }) {
   const hasTrace = tracedNodeIds.size > 0;
   return (
     <group name="dcim-infrastructure-layer">
       {nodes.map((node) => {
         const sim = nodesById[node.id];
-        if (!sim) return null;
+        if (!sim || hiddenKinds?.has(node.kind.value)) return null;
         const selected = selectedNodeId === node.id;
         const traced = tracedNodeIds.has(node.id);
         return (

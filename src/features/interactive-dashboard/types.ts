@@ -98,6 +98,8 @@ export interface StationBoxProps {
   xrayMode?: boolean;
   /** What-If capacity planner highlight state. */
   planMatch?: 'match' | 'excluded' | null;
+  /** Rank among the find-space matches (1 = best), shown on the label. */
+  planRank?: number | null;
   /** Another station is focused: fade this one back. */
   dimmed?: boolean;
   /** What-If power failover state from the DCIM topology simulator. */
@@ -113,6 +115,8 @@ export type SidebarTab = 'inventory' | 'power' | 'thermal' | 'planner' | 'alerts
 /** Props for the Sidebar panel. */
 export interface SidebarProps {
   roomId?: number;
+  /** Reserved or blocked slot codes: find space never offers stations there. */
+  excludedSlotCodes?: ReadonlySet<string>;
   floor: FloorSpec;
   stations: StationData[];
   selectedId: number | null;
@@ -189,6 +193,10 @@ export interface StationLabelProps {
   onTogglePin: () => void;
   failoverState?: StationFailoverState;
   simulatedDeltaC?: number;
+  /** Rack units used and total, shown in the pinned callout of a rack. */
+  rackUnits?: { used: number; total: number } | null;
+  /** Rank among the racks that fit the planner's find-space request (1 = best). */
+  planRank?: number | null;
 }
 
 /** Props for the floating action button group. */
