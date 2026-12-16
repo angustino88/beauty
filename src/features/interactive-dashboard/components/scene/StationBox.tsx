@@ -205,7 +205,7 @@ function StationBoxComponent({
       )}
 
       <Suspense fallback={null}>
-        <StationModel station={station} color={color} />
+        <StationModel station={station} color={color} selected={selected} hovered={hovered} />
       </Suspense>
 
       {isEditMode && !isDragging && !isDeleteMode && <StationDragHint name={station.name} />}

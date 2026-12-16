@@ -1,5 +1,34 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { setupAuthenticatedSession } from './mocks';
+
+// Real backend rack shell (lab-mango reference model) at both levels, with its door spec.
+const MODELS = new URL('../fixtures/models/', import.meta.url);
+const SPECS = JSON.parse(readFileSync(new URL('specs.json', MODELS), 'utf8')) as Record<
+  string,
+  { sha256: string; surface: number; storage_spec: Record<string, unknown> }
+>;
+export const RACK_MODEL_KEY = 'server-rack-42u-600x1200';
+export const RACK_ROOM_URL = `/e2e-models/${RACK_MODEL_KEY}.room.glb`;
+export const RACK_DETAIL_URL = `/e2e-models/${RACK_MODEL_KEY}.detail.glb`;
+const RACK_MODEL = {
+  id: 42,
+  url: RACK_ROOM_URL,
+  detail_url: RACK_DETAIL_URL,
+  sha256: SPECS[RACK_MODEL_KEY].sha256,
+  rotation: 0,
+  surface: SPECS[RACK_MODEL_KEY].surface,
+  storage_spec: SPECS[RACK_MODEL_KEY].storage_spec,
+};
+
+export interface StationOptions {
+  rackUnits: number | null;
+  shelf: boolean;
+  /** Give the station the backend rack shell. */
+  model?: boolean;
+  /** Select the station after loading (default true). */
+  select?: boolean;
+}
 
 // Mocked Labs API for one rack station (42U or unsized) with a shelf bench and a mounted device.
 
@@ -29,7 +58,7 @@ const BENCH_LAYOUT = {
   },
 };
 
-function layout(options: { rackUnits: number | null; shelf: boolean }) {
+function layout(options: StationOptions) {
   return {
     data: {
       rooms: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2, width_m: null, length_m: null }],
@@ -40,7 +69,7 @@ function layout(options: { rackUnits: number | null; shelf: boolean }) {
         {
           ...STATION,
           slot_id: 11,
-          visual_model_id: null,
+          visual_model_id: options.model ? RACK_MODEL.id : null,
           type: { id: 3, name: 'Test Station Type', kind: 'rack', default_rack_units: options.rackUnits },
           capacity: {
             bench_capacity: 4,
@@ -96,12 +125,12 @@ function layout(options: { rackUnits: number | null; shelf: boolean }) {
           footprint_mm: { width_mm: 300, depth_mm: 200, height_mm: 80 },
         },
       ],
-      visual_models: [],
+      visual_models: options.model ? [RACK_MODEL] : [],
     },
   };
 }
 
-export async function openStation(page: Page, options: { rackUnits: number | null; shelf: boolean }) {
+export async function openStation(page: Page, options: StationOptions) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
   // No DCIM topology for this room: the page shows stations only.
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) =>
@@ -115,6 +144,11 @@ export async function openStation(page: Page, options: { rackUnits: number | nul
       json: { data: [{ id: 1, sku: 'ROOM-A', name: 'Server Room A', layout_rows: 2, layout_columns: 2 }], meta: { pagination: { count: 1 } } },
     });
   });
+  await page.route('**/e2e-models/*.glb', (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    return route.fulfill({ contentType: 'model/gltf-binary', body: readFileSync(new URL(name, MODELS)) });
+  });
   await page.goto('/dashboard/3d');
+  if (options.select === false) return;
   await page.getByRole('button', { name: /Test Station 001/ }).first().click();
 }

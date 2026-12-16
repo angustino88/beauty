@@ -39,7 +39,7 @@ export function stationsNeedingAttention(review: RoomPlacementReview | undefined
     const worst = worstSeverity(station.findings);
     return worst === 'ok' ? 0 : RANK[worst];
   };
-  return [...review.stations].sort(
+  return [...(review.stations ?? [])].sort(
     (a, b) => score(b) - score(a) || (a.grid_location ?? '').localeCompare(b.grid_location ?? '') || a.station_id - b.station_id,
   );
 }

@@ -3,7 +3,8 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { StorageActuator, StorageCompartment } from "../../models/api";
-import { markModelLoaded, modelLoadUrl, type VisualModel } from "../../models/resolve";
+import { markModelLoaded, pickModelFile, type ModelFile, type VisualModel } from "../../models/resolve";
+import { useDetailLifetime, useModelDetail } from "../../models/modelDetail";
 import { DRACO_DECODER_PATH, withKtx2 } from "../../models/decoders";
 import type { RackFit } from "../../models/ImportedModel";
 import { readRackZone } from "../../models/rackZone";
@@ -62,7 +63,7 @@ function findActuatorAncestor(
 
 function LoadedArticulatedModel({
   model,
-  url,
+  file,
   compartments,
   actuators,
   openNodes,
@@ -74,7 +75,7 @@ function LoadedArticulatedModel({
   children,
 }: {
   model: VisualModel;
-  url: string;
+  file: ModelFile;
   compartments: readonly StorageCompartment[];
   actuators: readonly StorageActuator[];
   openNodes: ReadonlySet<string>;
@@ -85,13 +86,15 @@ function LoadedArticulatedModel({
   renderCompartment: (compartment: StorageCompartment) => ReactNode;
   children?: ArticulatedChildren;
 }) {
+  const { url } = file;
   const gl = useThree((state) => state.gl);
   const { scene, asset } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
   // Backend rack shells record their rail span; the model is drawn at its own size, so the scale is 1.
   const zone = useMemo(() => readRackZone(asset?.extras), [asset]);
   useEffect(() => {
-    markModelLoaded(model.cacheKey, url);
-  }, [model.cacheKey, url]);
+    markModelLoaded(file.cacheKey, url);
+  }, [file.cacheKey, url]);
+  useDetailLifetime(url, scene, file.level);
 
   const actuatorMap = useMemo(
     () => new Map(actuators.map((a) => [a.node, a])),
@@ -492,25 +495,75 @@ export function ArticulatedModel({
       renderCompartment={renderCompartment}
     />
   );
+  const detail = useModelDetail();
 
   if (!model) return fallback;
 
-  const url = modelLoadUrl(model);
   return (
-    <ArticulatedModelBoundary key={`${model.cacheKey}:${url}`} fallback={fallback}>
+    <ArticulatedFile
+      model={model}
+      file={pickModelFile(model, false)}
+      fallback={fallback}
+      detail={detail}
+      compartments={compartments}
+      actuators={actuators}
+      openNodes={openNodes}
+      xray={xray}
+      onToggleActuator={onToggleActuator}
+      onHoverActuator={onHoverActuator}
+      onBoundsReady={onBoundsReady}
+      renderCompartment={renderCompartment}
+    >
+      {children}
+    </ArticulatedFile>
+  );
+}
+
+function ArticulatedFile({
+  model,
+  file,
+  fallback,
+  detail,
+  compartments,
+  actuators,
+  openNodes,
+  xray,
+  onToggleActuator,
+  onHoverActuator,
+  onBoundsReady,
+  renderCompartment,
+  children,
+}: Omit<Parameters<typeof LoadedArticulatedModel>[0], "children"> & {
+  fallback: ReactNode;
+  detail: boolean;
+  children?: ArticulatedChildren;
+}) {
+  const props = {
+    compartments,
+    actuators,
+    openNodes,
+    xray,
+    onToggleActuator,
+    onHoverActuator,
+    onBoundsReady,
+    renderCompartment,
+  };
+  const room = (
+    <ArticulatedModelBoundary key={`${file.cacheKey}:${file.url}`} fallback={fallback}>
       <Suspense fallback={fallback}>
-        <LoadedArticulatedModel
-          model={model}
-          url={url}
-          compartments={compartments}
-          actuators={actuators}
-          openNodes={openNodes}
-          xray={xray}
-          onToggleActuator={onToggleActuator}
-          onHoverActuator={onHoverActuator}
-          onBoundsReady={onBoundsReady}
-          renderCompartment={renderCompartment}
-        >
+        <LoadedArticulatedModel model={model} file={file} {...props}>
+          {children}
+        </LoadedArticulatedModel>
+      </Suspense>
+    </ArticulatedModelBoundary>
+  );
+  const close = detail ? pickModelFile(model, true) : null;
+  if (!close || close.level === "room") return room;
+  // The room file stands in while the close-up file loads, and stays if it fails.
+  return (
+    <ArticulatedModelBoundary key={`${close.cacheKey}:${close.url}`} fallback={room}>
+      <Suspense fallback={room}>
+        <LoadedArticulatedModel model={model} file={close} {...props}>
           {children}
         </LoadedArticulatedModel>
       </Suspense>

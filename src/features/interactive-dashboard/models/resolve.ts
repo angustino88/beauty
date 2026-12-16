@@ -3,6 +3,8 @@ import type { StorageSpec } from "./api.ts";
 
 export type VisualModelSource = MappingVisualModelRead & {
   storage_spec?: StorageSpec;
+  /** Close-up file of a backend reference model; empty or missing when there is none. */
+  detail_url?: string;
 };
 
 /** What the renderer needs to place one library model. */
@@ -10,6 +12,8 @@ export interface VisualModel {
   /** Identifies the file content; the GLB is loaded and cached once per key. */
   cacheKey: string;
   url: string;
+  /** Close-up file for inspectors and nearby stations; same shape and size as `url`. */
+  detailUrl?: string;
   rotation: number;
   scale: number;
   surface: number;
@@ -35,12 +39,31 @@ export function modelLoadUrl(model: VisualModel) {
   return loadedUrls.get(model.cacheKey) ?? model.url;
 }
 
+export type ModelLevel = "room" | "detail";
+
+/** One file of a model: its cache key, the URL to load and which level it is. */
+export interface ModelFile {
+  cacheKey: string;
+  url: string;
+  level: ModelLevel;
+}
+
+/** The file to load: the close-up file when asked for and available, else the room file. */
+export function pickModelFile(model: VisualModel, detail: boolean): ModelFile {
+  if (detail && model.detailUrl) {
+    const cacheKey = `${model.cacheKey}:detail`;
+    return { cacheKey, url: loadedUrls.get(cacheKey) ?? model.detailUrl, level: "detail" };
+  }
+  return { cacheKey: model.cacheKey, url: modelLoadUrl(model), level: "room" };
+}
+
 /** Placement comes from the asset; the renderer fits it into each resource's box. */
 export function resolveAsset(asset: VisualModelSource): VisualModel {
   const hasStorage = Boolean(asset.storage_spec?.compartments?.length);
   return {
     cacheKey: assetCacheKey(asset),
     url: asset.url,
+    ...(asset.detail_url ? { detailUrl: asset.detail_url } : {}),
     rotation: asset.rotation,
     scale: 1,
     surface: asset.surface,

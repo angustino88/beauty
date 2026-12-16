@@ -1,4 +1,5 @@
 import { ImportedModel, type RackFit } from "../../models/ImportedModel";
+import { DetailLevel } from "../../models/DetailLevel";
 import { rackLayout } from "../../models/rackZone";
 import type { RackShelf } from "../../utils/rackShelves";
 import { useVisualModel } from "../../models/useVisualModel";
@@ -397,40 +398,42 @@ export function BenchInspector({
           >
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
-              <color attach="background" args={["#0d1929"]} />
-              <Environment resolution={256} frames={1}>
-                <Lightformer form="rect" intensity={2.2} color="#dceeff" position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-                <Lightformer form="rect" intensity={1.1} color="#7dd3fc" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
-              </Environment>
-              <ambientLight intensity={0.75} />
-              <directionalLight position={[3, 6, 4]} intensity={1.8} castShadow />
-              {rackScene ?? (planLevel === undefined && stationModel && !custom ? (
-                <ImportedModel
-                  model={stationModel}
-                  dimensions={[3, 1.5, 1.7]}
-                  fallback={fallback}
-                >
-                  {(height, footprint) => (
-                    <group position={[0, height + 0.01, 0]}>
-                      <BenchAssembly
-                        bench={displayBench}
-                        width={footprint[0]}
-                        depth={footprint[1]}
-                        selected={id}
-                        showLabels={showLabels}
-                        onInspect={selectDevice}
-                        {...arrangeProps}
-                      />
-                    </group>
-                  )}
-                </ImportedModel>
-              ) : rack ? (
-                assembly(3, 1.7)
-              ) : (
-                fallback
-              ))}
-              {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-              <BenchCamera view={view} targetY={targetY} shelfRise={shelfRise} />
+              <DetailLevel detail>
+                <color attach="background" args={["#0d1929"]} />
+                <Environment resolution={256} frames={1}>
+                  <Lightformer form="rect" intensity={2.2} color="#dceeff" position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
+                  <Lightformer form="rect" intensity={1.1} color="#7dd3fc" position={[-4, 2, 0]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+                </Environment>
+                <ambientLight intensity={0.75} />
+                <directionalLight position={[3, 6, 4]} intensity={1.8} castShadow />
+                {rackScene ?? (planLevel === undefined && stationModel && !custom ? (
+                  <ImportedModel
+                    model={stationModel}
+                    dimensions={[3, 1.5, 1.7]}
+                    fallback={fallback}
+                  >
+                    {(height, footprint) => (
+                      <group position={[0, height + 0.01, 0]}>
+                        <BenchAssembly
+                          bench={displayBench}
+                          width={footprint[0]}
+                          depth={footprint[1]}
+                          selected={id}
+                          showLabels={showLabels}
+                          onInspect={selectDevice}
+                          {...arrangeProps}
+                        />
+                      </group>
+                    )}
+                  </ImportedModel>
+                ) : rack ? (
+                  assembly(3, 1.7)
+                ) : (
+                  fallback
+                ))}
+                {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+                <BenchCamera view={view} targetY={targetY} shelfRise={shelfRise} />
+              </DetailLevel>
             </Canvas>
           </div>
           <p className="dcim-bench-view-help">

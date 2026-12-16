@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { DetailLevel } from "../../models/DetailLevel";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -1017,62 +1018,64 @@ export function StorageInspector({
             </div>
           ) : (
             <Canvas camera={{ position: [1.8, 1.35, 2.3], fov: 40 }} shadows dpr={[1, 2]}>
-              <color attach="background" args={["#0b1523"]} />
-              <Environment resolution={256} frames={1}>
-                <Lightformer form="rect" intensity={2.3} color="#dceeff" position={[0, 4.5, 2]} rotation-x={Math.PI / 2} scale={[7, 7, 1]} />
-                <Lightformer form="rect" intensity={1.3} color="#7dd3fc" position={[4, 2.2, 2]} rotation-y={-Math.PI / 2} scale={[5, 4, 1]} />
-                <Lightformer form="rect" intensity={1.1} color="#a5f3fc" position={[-4, 2, 1]} rotation-y={Math.PI / 2} scale={[5, 3, 1]} />
-              </Environment>
-              <ambientLight intensity={0.72} />
-              <hemisphereLight args={["#dbeafe", "#24364d", 1.05]} />
-              <directionalLight position={[3, 6, 4.5]} intensity={1.85} castShadow />
-              <directionalLight position={[-3, 3, -3]} intensity={0.85} color="#93c5fd" />
+              <DetailLevel detail>
+                <color attach="background" args={["#0b1523"]} />
+                <Environment resolution={256} frames={1}>
+                  <Lightformer form="rect" intensity={2.3} color="#dceeff" position={[0, 4.5, 2]} rotation-x={Math.PI / 2} scale={[7, 7, 1]} />
+                  <Lightformer form="rect" intensity={1.3} color="#7dd3fc" position={[4, 2.2, 2]} rotation-y={-Math.PI / 2} scale={[5, 4, 1]} />
+                  <Lightformer form="rect" intensity={1.1} color="#a5f3fc" position={[-4, 2, 1]} rotation-y={Math.PI / 2} scale={[5, 3, 1]} />
+                </Environment>
+                <ambientLight intensity={0.72} />
+                <hemisphereLight args={["#dbeafe", "#24364d", 1.05]} />
+                <directionalLight position={[3, 6, 4.5]} intensity={1.85} castShadow />
+                <directionalLight position={[-3, 3, -3]} intensity={0.85} color="#93c5fd" />
 
-              <LibraryContext.Provider value={mergedLibrary}>
-                <ArticulatedModel
-                  model={useGlbModel}
-                  compartments={compartments}
-                  actuators={actuators}
-                  openNodes={openNodes}
-                  xray={xray}
-                  onToggleActuator={handleToggleActuator}
-                  onHoverActuator={setHoveredActuator}
-                  onBoundsReady={handleBoundsReady}
-                  renderCompartment={(comp) => {
-                    const compItems = itemsByCompartment.get(comp.id) ?? [];
-                    const accessible = isCompartmentAccessible(comp, openNodes);
-                    return (
-                      <CompartmentSurfaceLayer
-                        compartment={comp}
-                        items={compItems}
-                        isActive={activeCompartmentId === comp.id}
-                        isAccessible={accessible}
-                        arrange={arrange}
-                        selectedEquipmentId={selectedEquipmentId}
-                        warnedIds={warnedIds}
-                        showLabels={showLabels && (accessible || xray)}
-                        allowSelectedLabel={accessible || xray}
-                        canClickToPlace={
-                          arrange &&
-                          canEdit &&
-                          Boolean(selectedItem && !selectedItem.compartment_id)
-                        }
-                        onSelectEquipment={handleSelectEquipment}
-                        onMoveItem={updateItemPlacement}
-                        onClickSurface={handleClickSurface}
-                      />
-                    );
-                  }}
+                <LibraryContext.Provider value={mergedLibrary}>
+                  <ArticulatedModel
+                    model={useGlbModel}
+                    compartments={compartments}
+                    actuators={actuators}
+                    openNodes={openNodes}
+                    xray={xray}
+                    onToggleActuator={handleToggleActuator}
+                    onHoverActuator={setHoveredActuator}
+                    onBoundsReady={handleBoundsReady}
+                    renderCompartment={(comp) => {
+                      const compItems = itemsByCompartment.get(comp.id) ?? [];
+                      const accessible = isCompartmentAccessible(comp, openNodes);
+                      return (
+                        <CompartmentSurfaceLayer
+                          compartment={comp}
+                          items={compItems}
+                          isActive={activeCompartmentId === comp.id}
+                          isAccessible={accessible}
+                          arrange={arrange}
+                          selectedEquipmentId={selectedEquipmentId}
+                          warnedIds={warnedIds}
+                          showLabels={showLabels && (accessible || xray)}
+                          allowSelectedLabel={accessible || xray}
+                          canClickToPlace={
+                            arrange &&
+                            canEdit &&
+                            Boolean(selectedItem && !selectedItem.compartment_id)
+                          }
+                          onSelectEquipment={handleSelectEquipment}
+                          onMoveItem={updateItemPlacement}
+                          onClickSurface={handleClickSurface}
+                        />
+                      );
+                    }}
+                  />
+                </LibraryContext.Provider>
+
+                <ContactShadows position={[0, 0.002, 0]} scale={4.5} blur={2.2} opacity={0.55} color="#020617" />
+                <StorageCamera
+                  view={view}
+                  bounds={bounds}
+                  focusTarget={focusTarget}
+                  focusSeq={focusSeq}
                 />
-              </LibraryContext.Provider>
-
-              <ContactShadows position={[0, 0.002, 0]} scale={4.5} blur={2.2} opacity={0.55} color="#020617" />
-              <StorageCamera
-                view={view}
-                bounds={bounds}
-                focusTarget={focusTarget}
-                focusSeq={focusSeq}
-              />
+              </DetailLevel>
             </Canvas>
           )}
         </div>

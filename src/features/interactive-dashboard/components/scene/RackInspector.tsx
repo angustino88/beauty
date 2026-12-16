@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DetailLevel } from "../../models/DetailLevel";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -796,70 +797,72 @@ export function RackInspector({
           </p>
         )}
         <Canvas camera={{ position: [2.2, 1.28, 2.85], fov: 40 }} shadows dpr={[1, 2]}>
-          <color attach="background" args={["#0b1523"]} />
-          <Environment resolution={256} frames={1}>
-            <Lightformer form="rect" intensity={2.4} color="#dceeff" position={[0, 4, 2]} scale={[6, 6, 1]} />
-            <Lightformer form="rect" intensity={1.4} color="#7dd3fc" position={[4, 2, 2]} rotation-y={-Math.PI / 2} scale={[4, 4, 1]} />
-            <Lightformer form="rect" intensity={1.2} color="#6ee7f9" position={[-3, 2, -2]} rotation-y={Math.PI / 2} scale={[4, 3, 1]} />
-          </Environment>
-          <ambientLight intensity={0.65} />
-          <hemisphereLight args={["#dbeafe", "#273b54", 1.1]} />
-          <directionalLight position={[3, 5, 4]} intensity={2.0} castShadow />
-          <directionalLight position={[-3, 3, -4]} intensity={1.0} color="#93c5fd" />
-          {(() => {
-            const interior = (layout: RackLayout, drawn: RackFrame) => (
-              <RackInterior
-                units={units}
-                layout={layout}
-                frame={drawn}
-                items={items}
-                selectedId={selectedId}
-                onSelect={selectItem}
-                openParts={openParts}
-                thermalTint={thermalTint}
-                showFreeBlocks={showFree}
-                editMode={editMode}
-                faceFilter={faceFilter}
-                shelves={shelves}
-                onInspectBench={onInspectBench}
-                onPickFreeU={(startU) => {
-                  setTargetU(startU);
-                  if (selectedItem) void handleMoveSelected(startU);
-                }}
-              />
-            );
-            const schematic = (
-              <group>
-                <SchematicRackShell frame={schematicFrame} openParts={openParts} xray={xray} onTogglePart={togglePart} />
-                {interior(rackLayout(units, schematicFrame.height, schematicRackZone(units)), schematicFrame)}
-              </group>
-            );
-            return model ? (
-              <ArticulatedModel
-                model={model}
-                compartments={NO_COMPARTMENTS}
-                actuators={model.storageSpec?.actuators ?? []}
-                openNodes={openParts}
-                xray={xray}
-                onToggleActuator={togglePart}
-                onBoundsReady={handleShellBounds}
-                renderCompartment={renderNoCompartment}
-                fallback={schematic}
-              >
-                {(rack, bounds) =>
-                  interior(rackLayout(units, bounds.height, rack.zone, rack.scale, rack.floor), {
-                    width: bounds.width,
-                    depth: bounds.depth,
-                    height: bounds.height,
-                  })
-                }
-              </ArticulatedModel>
-            ) : (
-              schematic
-            );
-          })()}
-          <ContactShadows position={[0, 0.002, 0]} scale={4} blur={2.2} opacity={0.6} color="#020617" />
-          <InspectorCamera view={view} frame={frame} />
+          <DetailLevel detail>
+            <color attach="background" args={["#0b1523"]} />
+            <Environment resolution={256} frames={1}>
+              <Lightformer form="rect" intensity={2.4} color="#dceeff" position={[0, 4, 2]} scale={[6, 6, 1]} />
+              <Lightformer form="rect" intensity={1.4} color="#7dd3fc" position={[4, 2, 2]} rotation-y={-Math.PI / 2} scale={[4, 4, 1]} />
+              <Lightformer form="rect" intensity={1.2} color="#6ee7f9" position={[-3, 2, -2]} rotation-y={Math.PI / 2} scale={[4, 3, 1]} />
+            </Environment>
+            <ambientLight intensity={0.65} />
+            <hemisphereLight args={["#dbeafe", "#273b54", 1.1]} />
+            <directionalLight position={[3, 5, 4]} intensity={2.0} castShadow />
+            <directionalLight position={[-3, 3, -4]} intensity={1.0} color="#93c5fd" />
+            {(() => {
+              const interior = (layout: RackLayout, drawn: RackFrame) => (
+                <RackInterior
+                  units={units}
+                  layout={layout}
+                  frame={drawn}
+                  items={items}
+                  selectedId={selectedId}
+                  onSelect={selectItem}
+                  openParts={openParts}
+                  thermalTint={thermalTint}
+                  showFreeBlocks={showFree}
+                  editMode={editMode}
+                  faceFilter={faceFilter}
+                  shelves={shelves}
+                  onInspectBench={onInspectBench}
+                  onPickFreeU={(startU) => {
+                    setTargetU(startU);
+                    if (selectedItem) void handleMoveSelected(startU);
+                  }}
+                />
+              );
+              const schematic = (
+                <group>
+                  <SchematicRackShell frame={schematicFrame} openParts={openParts} xray={xray} onTogglePart={togglePart} />
+                  {interior(rackLayout(units, schematicFrame.height, schematicRackZone(units)), schematicFrame)}
+                </group>
+              );
+              return model ? (
+                <ArticulatedModel
+                  model={model}
+                  compartments={NO_COMPARTMENTS}
+                  actuators={model.storageSpec?.actuators ?? []}
+                  openNodes={openParts}
+                  xray={xray}
+                  onToggleActuator={togglePart}
+                  onBoundsReady={handleShellBounds}
+                  renderCompartment={renderNoCompartment}
+                  fallback={schematic}
+                >
+                  {(rack, bounds) =>
+                    interior(rackLayout(units, bounds.height, rack.zone, rack.scale, rack.floor), {
+                      width: bounds.width,
+                      depth: bounds.depth,
+                      height: bounds.height,
+                    })
+                  }
+                </ArticulatedModel>
+              ) : (
+                schematic
+              );
+            })()}
+            <ContactShadows position={[0, 0.002, 0]} scale={4} blur={2.2} opacity={0.6} color="#020617" />
+            <InspectorCamera view={view} frame={frame} />
+          </DetailLevel>
         </Canvas>
       </div>
 

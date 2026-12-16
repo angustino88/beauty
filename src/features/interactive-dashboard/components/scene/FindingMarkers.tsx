@@ -17,7 +17,8 @@ export const FindingMarkers = memo(function FindingMarkers({
   stations: readonly StationData[];
   onSelect: (stationId: number) => void;
 }) {
-  if (!review) return null;
+  // A review without station entries (an older API or an error body) draws no markers rather than breaking the scene.
+  if (!review?.stations?.length) return null;
   const byId = new Map(stations.map((station) => [station.id, station]));
   return (
     <group name="dcim-finding-markers">

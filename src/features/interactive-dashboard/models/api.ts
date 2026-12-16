@@ -43,6 +43,8 @@ export interface VisualModelAsset {
   id: number;
   name: string;
   url: string;
+  /** Close-up file of a backend reference model; empty when there is none. */
+  detail_url?: string;
   sha256: string;
   size: number;
   source_url: string;

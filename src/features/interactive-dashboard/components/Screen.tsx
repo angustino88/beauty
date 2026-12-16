@@ -413,7 +413,7 @@ export function Screen() {
     );
     const tile = parseTileLabel(query);
     const tileName = tile ? `${tileColumnLabel(tile.column)}${tileRowLabel(tile.row)}` : null;
-    const byTile = tileName ? roomReview?.stations.find((station) => station.grid_location === tileName) : undefined;
+    const byTile = tileName ? roomReview?.stations?.find((station) => station.grid_location === tileName) : undefined;
     const id = byName?.id ?? byTile?.station_id;
     if (id != null) {
       setSidebarTab("inventory");
