@@ -45,14 +45,15 @@
 @media screen and (max-width: 768px) {
     .headerControls {
         flex-wrap: wrap;
+        justify-content: space-between;
         gap: 8px;
-        justify-content: flex-start;
     }
 
     .filterControl {
-        flex-basis: 160px;
+        order: 1;
         max-width: 100%;
         min-width: 0;
+        flex-basis: 100%;
     }
 }
 

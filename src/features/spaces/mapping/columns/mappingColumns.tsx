@@ -4,13 +4,11 @@ import { Space } from "antd";
 import { AppstoreAddOutlined, EnvironmentOutlined, PrinterOutlined } from "@ant-design/icons";
 import { TooltipButton } from "@/components/layout/TooltipButton";
 import { resourceText } from "@/components/inputs/ResourceOption";
-import type { MappingFilterOptions, MappingOptionItem, MappingState, ResourceMappingRow } from "../types";
-import { MAPPING_STATE_LABELS } from "../utils/mappingExportConfig";
+import type { MappingFilterOptions, MappingOptionItem, ResourceMappingRow } from "../types";
 import {
   renderBenchTag,
   MappingAssetSummary,
   type MappingAssetKind,
-  renderMappingStatus,
   renderRoomTag,
   renderStationTag,
 } from "./mappingColumnRenderers";
@@ -41,11 +39,6 @@ const serverFilter = (
 const choices = (items: MappingOptionItem[]) =>
   items.map((item) => ({ text: resourceText(item.sku, item.name) || String(item.id), value: item.id }));
 
-const STATE_FILTERS = (Object.keys(MAPPING_STATE_LABELS) as MappingState[]).map((state) => ({
-  text: MAPPING_STATE_LABELS[state],
-  value: state,
-}));
-
 export const buildMappingColumns = ({
   filters,
   filterOptions,
@@ -63,13 +56,6 @@ export const buildMappingColumns = ({
     fixed: pinColumns ? "left" : undefined,
     ...serverFilter("bench", choices(filterOptions.benches), filters),
     render: (_v, row) => renderBenchTag(row),
-  },
-  {
-    title: "Mapping",
-    key: "state",
-    width: 155,
-    ...serverFilter("state", STATE_FILTERS, filters),
-    render: (_v, row) => renderMappingStatus(row),
   },
   {
     title: "Station",

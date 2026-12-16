@@ -70,9 +70,15 @@ export function Calendar({
   return (
     <>
       <div className={styles.calendarHeader}>
-        <Button className={styles.todayButton} onClick={() => calendarRef.current?.getApi().today()}>
-          Today
-        </Button>
+        <div className={styles.calendarTools}>
+          <Button className={styles.todayButton} onClick={() => calendarRef.current?.getApi().today()}>
+            Today
+          </Button>
+          <div className={styles.bookingKey} role="group" aria-label="Booking owner">
+            <span className="lm-tone-mine">Mine</span>
+            <span className="lm-tone-other">Others</span>
+          </div>
+        </div>
         <div className={styles.calendarTitle}>
           <Button aria-label="Previous date range" icon={<LeftOutlined />} shape="circle" onClick={() => calendarRef.current?.getApi().prev()} />
           <h2>{title}</h2>

@@ -48,11 +48,8 @@
 }
 
 .kpiHint {
-  overflow: hidden;
-  color: var(--lm-text-tertiary);
+  color: var(--lm-text-secondary);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .kpiBar {
@@ -228,15 +225,12 @@
   font-size: 12px;
 }
 
-.mappingStatus {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mappingStatus small {
-  color: var(--lm-text-tertiary);
-  font-size: 11.5px;
+.missingAssignment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lm-warning-fg);
+  font-size: 12px;
 }
 
 .assetSummary {
@@ -340,7 +334,7 @@
 
 .mappingTable :global(.ant-table-tbody > tr > td) {
   padding: 9px 10px;
-  vertical-align: top;
+  vertical-align: middle;
   background: var(--lm-surface);
   border-bottom-color: var(--lm-border);
 }
@@ -357,10 +351,6 @@
   color: var(--lm-text-secondary);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-
-.mappingTable :global(.ant-table-tbody > tr > td:last-child) {
-  padding-top: 13px;
 }
 
 .mappingTable :global(.ant-table-filter-trigger) {

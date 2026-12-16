@@ -25,7 +25,6 @@ import {
   SampleIcon,
   StationIcon,
 } from "@/features/lab-equipment/shared/components/EquipmentIcons";
-import { MAPPING_STATE_LABELS } from "../utils/mappingExportConfig";
 import styles from "./MappingVisualization.module.css";
 import { EQUIPMENT_CATEGORIES } from "@/features/lab-equipment/categories/registry";
 import { useCategoryKeyById } from "../hooks/useCategoryKeyById";
@@ -119,19 +118,21 @@ const Node = ({
   compact?: boolean;
   selected?: boolean;
 }) => {
+  const label = name || sku || `No ${type.toLowerCase()}`;
+  const details = [subLabel, sku !== label && sku].filter(Boolean).join(" · ");
   const content = (
     <>
       <span className={styles.nodeIcon}>{icon}</span>
       <span className={styles.nodeText}>
         {!compact && <span className={styles.nodeType}>{type}</span>}
-        <strong title={name ?? undefined}>{name || "Not mapped"}</strong>
-        {sku && <span className={styles.sku}>{subLabel ? `${subLabel} · ${sku}` : sku}</span>}
+        <strong title={name ?? undefined}>{label}</strong>
+        {details && <span className={styles.sku}>{details}</span>}
       </span>
     </>
   );
 
   const className = `${styles.node} ${muted ? styles.mutedNode : ""} ${compact ? styles.compactNode : ""} ${selected ? styles.selectedNode : ""}`;
-  const ariaLabel = `${type}: ${name || "Not mapped"}${sku ? `, ${sku}` : ""}`;
+  const ariaLabel = `${type}: ${label}${details ? `, ${details}` : ""}`;
 
   if (muted || !path) {
     return (
@@ -194,25 +195,18 @@ const MappingLane = ({
   return (
     <section className={styles.lane}>
       {/* 1. Room Node */}
-      <div className={styles.labNode}>
-        <Node
-          icon={<LabIcon />}
-          type="Room"
-          name={row.room?.name ?? null}
-          sku={row.room?.sku ?? null}
-          subLabel={row.room_slot ? `Slot ${row.room_slot.slot_code}` : null}
-          path="/spaces/room"
-          tone="lab"
-          muted={!row.room}
-          compact={compact}
-          selected={isSelected("room", row.room?.id)}
-        />
-        <span className={styles.mappingStatus}>
-          <span className={`${styles.statusDot} ${row.status.is_fully_mapped ? styles.completeDot : styles.partialDot}`} />
-          {MAPPING_STATE_LABELS[row.status.state]}
-        </span>
-        <span className={styles.detailCount}>{row.status.equipment_count} assets · {row.status.license_count} licences</span>
-      </div>
+      <Node
+        icon={<LabIcon />}
+        type="Room"
+        name={row.room?.name ?? null}
+        sku={row.room?.sku ?? null}
+        subLabel={row.room_slot ? `Slot ${row.room_slot.slot_code}` : null}
+        path="/spaces/room"
+        tone="lab"
+        muted={!row.room}
+        compact={compact}
+        selected={isSelected("room", row.room?.id)}
+      />
 
       <div className={styles.connector} aria-hidden="true" />
 

@@ -4,7 +4,6 @@
   --map-border: var(--lm-border-strong);
   --map-surface: var(--lm-surface);
   --map-canvas: var(--lm-surface-subtle);
-  --map-green: var(--lm-primary);
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--map-border);
@@ -169,7 +168,7 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--map-green);
+  background: var(--lm-cat-room);
   content: "";
 }
 
@@ -213,20 +212,13 @@
   box-shadow: 0 3px 10px rgba(27, 31, 36, 0.08);
 }
 
-.labNode,
 .coreNodes,
 .deviceNodes {
   min-width: 0;
 }
 
-.labNode {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px;
-  border-left: 3px solid var(--map-green);
-  background: var(--lm-surface-subtle);
+.lane > .node {
+  align-self: center;
 }
 
 .coreNodes,
@@ -574,8 +566,6 @@
   line-height: 1.25;
 }
 
-.nodeText strong,
-.sku,
 .nodeText strong {
   color: var(--map-text);
   font-size: 13px;
@@ -583,8 +573,7 @@
 }
 
 .nodeType,
-.sku,
-.mappingStatus {
+.sku {
   color: var(--map-muted);
   font-size: 11px;
 }
@@ -597,43 +586,6 @@
 
 .sku {
   margin-top: 3px;
-}
-
-.mappingStatus {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--map-muted);
-  font-size: 11px;
-}
-
-.detailCount {
-  color: var(--lm-text-secondary);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.statusDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--map-green);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--map-green) 18%, transparent);
-}
-
-.completeDot {
-  background: var(--lm-success-solid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--map-green) 18%, transparent);
-}
-
-.partialDot {
-  background: var(--lm-neutral-solid);
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
-}
-
-.compactVisualization .detailCount {
-  font-size: 9px;
 }
 
 .pagination {
@@ -757,7 +709,6 @@
   border-radius: 4px;
 }
 
-.compactVisualization .labNode,
 .compactVisualization .coreNodes,
 .compactVisualization .deviceNodes {
   gap: 4px;
@@ -871,8 +822,7 @@
 }
 
 .compactVisualization .nodeType,
-.compactVisualization .sku,
-.compactVisualization .mappingStatus {
+.compactVisualization .sku {
   font-size: 8px;
 }
 
@@ -882,12 +832,6 @@
 
 .compactVisualization .sku {
   margin-top: 1px;
-}
-
-.compactVisualization .statusDot {
-  width: 5px;
-  height: 5px;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lm-primary) 18%, transparent);
 }
 
 .compactVisualization .connector {

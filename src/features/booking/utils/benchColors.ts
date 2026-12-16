@@ -1,7 +1,4 @@
-/**
- * One colour per selected bench on the booking calendar, by its position in the selection. Green and orange are left
- * out: on the calendar they already mean "my booking" and "someone else's booking".
- */
+/** Bench dots follow selection order, independently of the booking owner. */
 export const BENCH_COLORS = [
   'var(--lm-chart-1)',
   'var(--lm-chart-5)',

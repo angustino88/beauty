@@ -1,12 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
-import { CheckCircleFilled, ExclamationCircleFilled, RightOutlined, WarningFilled } from "@ant-design/icons";
+import { ExclamationCircleFilled, RightOutlined } from "@ant-design/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type {
-  MappingState,
-  ResourceMappingRow,
-} from "../types";
-import { MAPPING_STATE_LABELS } from "../utils/mappingExportConfig";
+import type { ResourceMappingRow } from "../types";
 import {
   AccessoryIcon,
   ComputingIcon,
@@ -97,36 +93,19 @@ export const EmptyMapping = ({ label }: { label: string }) => (
   <span className={styles.emptyMapping}>{label}</span>
 );
 
-const STATE_ICONS: Record<MappingState, ReactNode> = {
-  fully_mapped: <CheckCircleFilled aria-hidden="true" />,
-  needs_equipment: <ExclamationCircleFilled aria-hidden="true" />,
-  needs_placement: <WarningFilled aria-hidden="true" />,
-};
-
-export const MappingStateTag = ({ state }: { state: MappingState }) => (
-  <span className={styles.stateTag} data-state={state}>
-    {STATE_ICONS[state]}
-    {MAPPING_STATE_LABELS[state]}
+const MissingAssignment = ({ label }: { label: string }) => (
+  <span className={styles.missingAssignment}>
+    <ExclamationCircleFilled aria-hidden="true" />
+    {label}
   </span>
 );
-
-export const renderMappingStatus = (row: ResourceMappingRow) => {
-  const { state, has_station } = row.status;
-  const hint = state === "needs_placement" ? (has_station ? "Station is not in a room" : "No station") : null;
-  return (
-    <span className={styles.mappingStatus}>
-      <MappingStateTag state={state} />
-      {hint && <small>{hint}</small>}
-    </span>
-  );
-};
 
 export const renderBenchTag = (row: ResourceMappingRow) => (
   <MappingAsset sku={row.bench.sku} name={row.bench.name} path={ENTITY_PATHS.bench} icon={<ComputingIcon />} />
 );
 
 export const renderStationTag = (row: ResourceMappingRow) => {
-  if (!row.station) return <EmptyMapping label="Not placed" />;
+  if (!row.station) return <MissingAssignment label="No station" />;
   return (
     <MappingAsset
       sku={row.station.sku}
@@ -139,7 +118,7 @@ export const renderStationTag = (row: ResourceMappingRow) => {
 };
 
 export const renderRoomTag = (row: ResourceMappingRow) => {
-  if (!row.room) return <EmptyMapping label={row.station ? "Station has no room" : "—"} />;
+  if (!row.room) return row.station ? <MissingAssignment label="No room" /> : <EmptyMapping label="—" />;
   return (
     <MappingAsset
       sku={row.room.sku}
@@ -160,7 +139,7 @@ export const MappingAssetSummary = ({ row, kind, onOpen }: {
 }) => {
   const isLicense = kind === "licenses";
   const count = isLicense ? new Set(row.licenses.map((license) => license.id)).size : row.equipment.length;
-  if (!count) return <EmptyMapping label={isLicense ? "No licenses" : "No equipment"} />;
+  if (!count) return isLicense ? <EmptyMapping label="No licenses" /> : <MissingAssignment label="No equipment" />;
 
   const noun = isLicense ? "license" : "unit";
   const label = `${count} ${noun}${count === 1 ? "" : "s"}`;

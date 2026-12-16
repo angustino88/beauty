@@ -1,14 +1,16 @@
 import { useState, type Key } from "react";
-import { Button, Card, Dropdown, Empty, Grid, Segmented, Table } from "antd";
+import { Button, Card, Dropdown, Empty, Grid, Segmented, Table, type TableProps } from "antd";
 import { InlineAlert } from "@/shared/notifications";
-import type { FilterValue } from "antd/es/table/interface";
 import {
   AppstoreOutlined,
+  CheckCircleFilled,
   ClearOutlined,
+  ExclamationCircleFilled,
   DownloadOutlined,
   LayoutOutlined,
   ReloadOutlined,
   TableOutlined,
+  WarningFilled,
 } from "@ant-design/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
@@ -19,7 +21,7 @@ import type { MappingState, ResourceMappingRow, TableFilters } from "../types";
 import { useMappingTable } from "../hooks/useMappingTable";
 import { useMappingExport } from "../hooks/useMappingExport";
 import { buildMappingColumns } from "../columns/mappingColumns";
-import { MappingStateTag, type MappingAssetKind } from "../columns/mappingColumnRenderers";
+import type { MappingAssetKind } from "../columns/mappingColumnRenderers";
 import { MappingVisualization } from "../components/MappingVisualization";
 import { BenchPlacementModal } from "../components/modals/BenchPlacementModal";
 import { MappingAssetsModal } from "../components/modals/MappingAssetsModal";
@@ -30,11 +32,11 @@ import { usePermission } from '@/features/auth/hooks/useCan';
 
 type MappingViewMode = "table" | "visualization";
 
-const STATE_CARDS: Array<{ state: MappingState; hint: string }> = [
-  { state: "fully_mapped", hint: "In a room, on a station, with equipment" },
-  { state: "needs_equipment", hint: "Placed, but nothing on the bench" },
-  { state: "needs_placement", hint: "No station, or a station without a room" },
-];
+const STATE_CARDS = [
+  { state: "fully_mapped", label: "Placed & equipped", icon: CheckCircleFilled, hint: "Station, room and equipment assigned" },
+  { state: "needs_equipment", label: "Needs equipment", icon: ExclamationCircleFilled, hint: "Placed, but no equipment assigned" },
+  { state: "needs_placement", label: "Needs placement", icon: WarningFilled, hint: "Missing a station or room" },
+] as const;
 
 const printLabels = (row: ResourceMappingRow) => {
   if (row.room) printDeviceLabel({ sku: row.room.sku, name: row.room.name });
@@ -84,22 +86,25 @@ export default function MappingPage() {
     onPrintLabels: printLabels,
   });
 
-  const handleTableChange = (
-    pagination: { current?: number; pageSize?: number },
-    nextFilters: Record<string, FilterValue | null>,
+  const handleTableChange: TableProps<ResourceMappingRow>["onChange"] = (
+    pagination, nextFilters, _sorter, extra,
   ) => {
-    const safe: TableFilters = {};
+    table.setPageSize(pagination.pageSize ?? table.pageSize);
+    if (extra.action === "paginate") {
+      table.setPage(pagination.current ?? 1);
+      return;
+    }
+    // The summary cards control state independently of the column filters.
+    const safe: TableFilters = { state: table.filters.state };
     for (const [key, value] of Object.entries(nextFilters)) {
       safe[key] = value ? value.filter((item): item is Key => typeof item !== "boolean") : null;
     }
-    const filtersChanged = JSON.stringify(safe) !== JSON.stringify(table.filters);
-    table.setPageSize(pagination.pageSize ?? table.pageSize);
-    if (filtersChanged) applyFilters(safe);
-    else table.setPage(pagination.current ?? 1);
+
+    applyFilters(safe);
   };
 
   const { summary } = table;
-  const placedShare = summary.benches ? Math.round((summary.fully_mapped / summary.benches) * 100) : 0;
+  const equippedShare = summary.benches ? Math.round((summary.fully_mapped / summary.benches) * 100) : 0;
 
   return (
     <div className={styles.page}>
@@ -110,13 +115,13 @@ export default function MappingPage() {
           <span className={styles.kpiLabel}>Benches</span>
           <strong>{table.isLoading ? "—" : summary.benches}</strong>
           <span className={styles.kpiHint}>
-            {table.isLoading ? " " : `${placedShare}% fully mapped · ${summary.equipment} units placed`}
+            {table.isLoading ? " " : `${equippedShare}% placed & equipped · ${summary.equipment} ${summary.equipment === 1 ? "unit" : "units"}`}
           </span>
           <span className={styles.kpiBar} aria-hidden="true">
-            <span style={{ width: `${placedShare}%` }} />
+            <span style={{ width: `${equippedShare}%` }} />
           </span>
         </div>
-        {STATE_CARDS.map(({ state, hint }) => (
+        {STATE_CARDS.map(({ state, label, icon: Icon, hint }) => (
           <button
             key={state}
             type="button"
@@ -126,7 +131,10 @@ export default function MappingPage() {
             onClick={() => toggleState(state)}
             title={activeState === state ? "Show all benches" : "Show only these benches"}
           >
-            <MappingStateTag state={state} />
+            <span className={styles.stateTag} data-state={state}>
+              <Icon aria-hidden="true" />
+              {label}
+            </span>
             <strong>{table.isLoading ? "—" : summary[state]}</strong>
             <span className={styles.kpiHint}>{hint}</span>
           </button>
@@ -201,7 +209,7 @@ export default function MappingPage() {
             dataSource={table.rows}
             sticky={{ offsetHeader: 0 }}
             tableLayout="fixed"
-            scroll={{ x: 1200 }}
+            scroll={{ x: 1045 }}
             onChange={handleTableChange}
             locale={{
               emptyText: table.loading && table.rows.length === 0 ? <span style={{ display: "none" }} /> : (
