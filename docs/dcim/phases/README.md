@@ -1,0 +1,7 @@
+# Rack editor verification
+
+Each numbered set shows the actual React editor in Chromium. The PR workflow runs TypeScript, lint, tests and production build on the phase commits.
+
+## 1 • Dimensions and migration
+
+Added EIA pitch in metres, versioned Zod data, legacy conversion, shelf and opposite-face collision tests, load and feed limits and airflow warnings. Checked closed, open and extended states in the original editor as the visual baseline. Rendering still uses the old coordinate system at this point. Ratings are planning estimates.
