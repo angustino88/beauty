@@ -9,3 +9,7 @@ Added EIA pitch in metres, versioned Zod data, legacy conversion, shelf and oppo
 ## 2 • Drive the front door and slide with reversible springs
 
 Replaced the global movement lock with per-joint motion. Unit tests cover simultaneous travel, mid-motion reversal, settling, front and rear interlocks, the stabiliser and fold clearance. Checked door and tray snapshots in Chromium. Multi-part frame integration follows in phase 3.
+
+## 3 • Generate the frame, service mechanisms and synchronized cable arms
+
+The isolated React scene exercises the parametric frame, rail scales, front and rear leaves, detachable sides, roof, brushes, telescopic carriers and folding KVM. Chromium captures show the closed-door interlock, 110° opening, detached panel, extended drawer and raised display. The production editor switches over in phase 4. Hardware dimensions are representative.

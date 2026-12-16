@@ -88,3 +88,6 @@
 
 .rk-find { padding:9px; background:#f6f9fc; color:#193352; border:1px solid var(--line); font:inherit; border-radius:7px; width:100% }
 @media(max-width:820px) { .rk-find { padding:5px 8px; font-size:12px } }
+.rack-editor .parts>div {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin:5px}
+.rack-editor .parts button {padding:6px 9px}
+.rack-editor .parts button[aria-pressed=true]{background:#215be6;color:white}
