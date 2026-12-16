@@ -1,5 +1,6 @@
 import { useVisualModel } from "../../models/useVisualModel";
-import { ImportedModel } from "../../models/ImportedModel";
+import { ImportedModel, type RackFit } from "../../models/ImportedModel";
+import { rackLayout } from "../../models/rackZone";
 import type { StationData } from "../../types";
 
 import { Part } from "./Part";
@@ -115,15 +116,18 @@ function RackUnits({
   width,
   height,
   depth,
+  rack,
 }: {
   station: StationData;
   width: number;
   height: number;
   depth: number;
+  /** The rack model's rails, when drawn on a GLB; the schematic rack has none. */
+  rack?: RackFit;
 }) {
   const units = station.capacity?.rack_units ?? 42;
-  const bottom = height * 0.07;
-  const unitHeight = (height * 0.86) / units;
+  // Backend rack shells record their rail span in the GLB; other rack models use 7 %–93 % of the height.
+  const { bottom, pitch: unitHeight } = rackLayout(units, height, rack?.zone ?? null, rack?.scale, rack?.floor);
   return (
     <>
       {[-1, 1].map((side) => (
@@ -231,7 +235,7 @@ export function StationModel({
           </group>
         }
       >
-        {(height, footprint) =>
+        {(height, footprint, rack) =>
           // Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units.
           station.modelKind === "table" || station.modelKind === "generic" ? (
             <StationContents
@@ -245,6 +249,7 @@ export function StationModel({
               width={footprint[0]}
               height={height}
               depth={footprint[1]}
+              rack={rack}
             />
           ) : null
         }

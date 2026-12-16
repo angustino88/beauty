@@ -101,6 +101,7 @@ export function mapStationApiItem(raw: unknown): IStation {
     humidity: asNullableNumber(st.humidity),
     power_usage: asNullableNumber(st.power_usage),
     image: asNullableString(st.image_url ?? st.image),
+    last_audit: st.last_audit ?? null,
     location: asNullableString(st.location),
     location_string: asNullableString(st.location_path || st.location_string || st.location),
     slots: Array.isArray(st.slots)

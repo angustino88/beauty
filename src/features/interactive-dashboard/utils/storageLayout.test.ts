@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  autoPlaceInCompartment,
+  clampPositionToCompartment,
+  compartmentLocalToMm,
+  computeLocalStorageWarnings,
+  fitsCompartment,
+  mmToCompartmentLocal,
+  openActuatorsForCompartment,
+  toggleActuatorSet,
+  type StorageLayoutItem,
+} from "./storageLayout.ts";
+import type { StorageActuator, StorageCompartment } from "../models/api.ts";
+
+const drawer1: StorageCompartment = {
+  id: "drawer_1",
+  label: "Drawer 1",
+  kind: "drawer",
+  width_mm: 846,
+  depth_mm: 486,
+  height_mm: 220,
+  attach_to_node: "drawer_1",
+  surface_origin_m: [0, 0.012, -0.004],
+  door_nodes: [],
+};
+
+const shelf3: StorageCompartment = {
+  id: "shelf_3",
+  label: "Upper Shelf 3",
+  kind: "shelf",
+  width_mm: 930,
+  depth_mm: 430,
+  height_mm: 275,
+  attach_to_node: null,
+  surface_origin_m: [0, 1.042, 0.005],
+  door_nodes: ["door_upper_left", "door_upper_right"],
+};
+
+const actuators: StorageActuator[] = [
+  { node: "drawer_1", kind: "slide", axis: "z", travel_m: 0.38, compartment_id: "drawer_1" },
+  { node: "drawer_2", kind: "slide", axis: "z", travel_m: 0.38, compartment_id: "drawer_2" },
+  { node: "door_upper_left", kind: "hinge", axis: "y", open_angle_deg: -108, covers_compartments: ["shelf_3"] },
+  { node: "door_upper_right", kind: "hinge", axis: "y", open_angle_deg: 108, covers_compartments: ["shelf_3"] },
+];
+
+test("mmToCompartmentLocal and compartmentLocalToMm round-trip with front-left origin", () => {
+  const [lx, ly, lz] = mmToCompartmentLocal({ x_mm: 200, y_mm: 100 }, drawer1);
+  assert.equal(ly, 0.012);
+  // x=200mm on 846mm wide drawer is left of center (-0.223 m)
+  assert.ok(Math.abs(lx - -0.223) < 1e-6);
+  // y=100mm (near front +Z) on 486mm deep drawer -> oz + (243 - 100)/1000 = +0.139 m
+  assert.ok(Math.abs(lz - 0.139) < 1e-6);
+  const back = compartmentLocalToMm(lx, lz, drawer1);
+  assert.ok(Math.abs(back.x_mm - 200) < 1e-6);
+  assert.ok(Math.abs(back.y_mm - 100) < 1e-6);
+});
+
+test("clampPositionToCompartment respects rotated footprints", () => {
+  const fp = { width: 240, depth: 120 };
+  const clamped = clampPositionToCompartment({ x_mm: 10, y_mm: 10, rotation_deg: 90 }, fp, drawer1, 10);
+  // At 90 deg, x_radius = 60, y_radius = 120.
+  assert.equal(clamped.x_mm, 60);
+  assert.equal(clamped.y_mm, 120);
+  assert.equal(fitsCompartment(drawer1, fp, clamped), true);
+});
+
+test("computeLocalStorageWarnings detects overlaps, tall items, and orphaned compartments", () => {
+  const items: StorageLayoutItem[] = [
+    {
+      equipment_id: 1,
+      assignment_id: 10,
+      sku: "DEV-1",
+      name: "Tall Scope",
+      category: "Oscilloscope",
+      visual_model_id: null,
+      compartment_id: "drawer_1",
+      footprint_mm: { width: 240, depth: 120 },
+      height_mm: 260,
+      position: { x_mm: 200, y_mm: 200, rotation_deg: 0 },
+      is_out_of_bounds: false,
+    },
+    {
+      equipment_id: 2,
+      assignment_id: 11,
+      sku: "DEV-2",
+      name: "VN1640A",
+      category: "Debugging",
+      visual_model_id: null,
+      compartment_id: "drawer_1",
+      footprint_mm: { width: 160, depth: 100 },
+      height_mm: 50,
+      position: { x_mm: 260, y_mm: 200, rotation_deg: 0 },
+      is_out_of_bounds: false,
+    },
+    {
+      equipment_id: 3,
+      assignment_id: 12,
+      sku: "DEV-3",
+      name: "Orphaned",
+      category: null,
+      visual_model_id: null,
+      compartment_id: "removed_bin",
+      footprint_mm: { width: 160, depth: 100 },
+      height_mm: null,
+      position: null,
+      is_out_of_bounds: true,
+    },
+  ];
+  const warnings = computeLocalStorageWarnings(items, [drawer1, shelf3]);
+  assert.deepEqual(warnings, [
+    { code: "height_exceeded", equipment_ids: [1] },
+    { code: "orphaned_compartment", equipment_ids: [3] },
+    { code: "overlap", equipment_ids: [1, 2] },
+  ]);
+});
+
+test("autoPlaceInCompartment finds a free non-overlapping slot", () => {
+  const occupied: StorageLayoutItem = {
+    equipment_id: 1,
+    assignment_id: 10,
+    sku: "DEV-1",
+    name: "First",
+    category: null,
+    visual_model_id: null,
+    compartment_id: "drawer_1",
+    footprint_mm: { width: 200, depth: 150 },
+    height_mm: 60,
+    position: { x_mm: 110, y_mm: 85, rotation_deg: 0 },
+    is_out_of_bounds: false,
+  };
+  const spot = autoPlaceInCompartment([occupied], 2, { width: 200, depth: 150 }, drawer1);
+  assert.equal(fitsCompartment(drawer1, { width: 200, depth: 150 }, spot), true);
+  const warnings = computeLocalStorageWarnings(
+    [
+      occupied,
+      { ...occupied, equipment_id: 2, assignment_id: 11, position: spot },
+    ],
+    [drawer1],
+  );
+  assert.equal(warnings.length, 0);
+});
+
+test("toggleActuatorSet enforces anti-tip single-drawer mode while doors open independently", () => {
+  const s1 = toggleActuatorSet(new Set(), "drawer_1", actuators, true);
+  assert.deepEqual([...s1], ["drawer_1"]);
+  const s2 = toggleActuatorSet(s1, "door_upper_left", actuators, true);
+  assert.deepEqual([...s2].sort(), ["door_upper_left", "drawer_1"]);
+  const s3 = toggleActuatorSet(s2, "drawer_2", actuators, true);
+  assert.deepEqual([...s3].sort(), ["door_upper_left", "drawer_2"]);
+  const s4 = openActuatorsForCompartment(new Set(["drawer_1"]), shelf3, actuators, true);
+  assert.deepEqual([...s4].sort(), ["door_upper_left", "door_upper_right", "drawer_1"]);
+});

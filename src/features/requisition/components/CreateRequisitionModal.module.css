@@ -85,3 +85,19 @@
 @media (max-width: 640px) {
   .channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Form sections shared by the create and edit dialogs. */
+.section { padding: 18px 0 2px; border-top: 1px solid var(--lm-border-subtle); }
+.section:first-of-type { padding-top: 14px; border-top: 0; }
+.sectionHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.sectionTitle { margin: 0; color: var(--lm-text); font-size: 14px; font-weight: 650; line-height: 1.4; }
+.sectionHint { margin: 2px 0 0; color: var(--lm-text-tertiary); font-size: 12px; line-height: 1.5; }
+
+/* Dialog footer: a short note on the left, the actions on the right. */
+.footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.footerNote { margin-right: auto; color: var(--lm-text-tertiary); font-size: 12px; text-align: left; }
+.subtitle { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: 12px; font-weight: 400; }
+
+@media (max-width: 640px) {
+  .footerNote { display: none; }
+}

@@ -139,6 +139,22 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.agentStorageQuotaReport,
       }),
     }),
+    agentTelemetryConfigRetrieve: build.query<
+      AgentTelemetryConfigRetrieveApiResponse,
+      AgentTelemetryConfigRetrieveApiArg
+    >({
+      query: () => ({ url: `/agent/telemetry/config` }),
+    }),
+    agentTelemetryDiscoveriesCreate: build.mutation<
+      AgentTelemetryDiscoveriesCreateApiResponse,
+      AgentTelemetryDiscoveriesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/agent/telemetry/discoveries`,
+        method: "POST",
+        body: queryArg.discoveryReport,
+      }),
+    }),
     agentTelemetrySamplesBulkCreate: build.mutation<
       AgentTelemetrySamplesBulkCreateApiResponse,
       AgentTelemetrySamplesBulkCreateApiArg
@@ -147,6 +163,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/agent/telemetry/samples/bulk`,
         method: "POST",
         body: queryArg.telemetryBulk,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     agentCheckUserAccess: build.mutation<
@@ -494,6 +513,139 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsAuditSessionsRetrieve: build.query<
+      LabsAuditSessionsRetrieveApiResponse,
+      LabsAuditSessionsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          scope_kind: queryArg.scopeKind,
+          started_by_id: queryArg.startedById,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsAuditSessionsCreate: build.mutation<
+      LabsAuditSessionsCreateApiResponse,
+      LabsAuditSessionsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions`,
+        method: "POST",
+        body: queryArg.createAuditSessionRequest,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    labsAuditSessionsRetrieveBySessionId: build.query<
+      LabsAuditSessionsRetrieveBySessionIdApiResponse,
+      LabsAuditSessionsRetrieveBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}`,
+      }),
+    }),
+    labsAuditSessionsPartialUpdateBySessionId: build.mutation<
+      LabsAuditSessionsPartialUpdateBySessionIdApiResponse,
+      LabsAuditSessionsPartialUpdateBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateAuditSessionRequest,
+      }),
+    }),
+    labsAuditSessionsActionsCancelCreateBySessionId: build.mutation<
+      LabsAuditSessionsActionsCancelCreateBySessionIdApiResponse,
+      LabsAuditSessionsActionsCancelCreateBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.auditSessionActionRequest,
+      }),
+    }),
+    labsAuditSessionsActionsCompleteCreateBySessionId: build.mutation<
+      LabsAuditSessionsActionsCompleteCreateBySessionIdApiResponse,
+      LabsAuditSessionsActionsCompleteCreateBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}/actions/complete`,
+        method: "POST",
+        body: queryArg.auditSessionActionRequest,
+      }),
+    }),
+    labsAuditSessionsItemsRetrieveBySessionId: build.query<
+      LabsAuditSessionsItemsRetrieveBySessionIdApiResponse,
+      LabsAuditSessionsItemsRetrieveBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}/items`,
+        params: {
+          membership: queryArg.membership,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          parent_uid: queryArg.parentUid,
+          q: queryArg.q,
+          resource_type: queryArg.resourceType,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsAuditSessionsScansCreateBySessionId: build.mutation<
+      LabsAuditSessionsScansCreateBySessionIdApiResponse,
+      LabsAuditSessionsScansCreateBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}/scans`,
+        method: "POST",
+        body: queryArg.recordSessionScanRequest,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    labsAuditSessionsSummaryRetrieveBySessionId: build.query<
+      LabsAuditSessionsSummaryRetrieveBySessionIdApiResponse,
+      LabsAuditSessionsSummaryRetrieveBySessionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/${queryArg.sessionId}/summary`,
+      }),
+    }),
+    labsAuditSessionsPreviewRetrieve: build.query<
+      LabsAuditSessionsPreviewRetrieveApiResponse,
+      LabsAuditSessionsPreviewRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/audit-sessions/preview`,
+        params: {
+          bench_group_id: queryArg.benchGroupId,
+          department_id: queryArg.departmentId,
+          equipment_category_id: queryArg.equipmentCategoryId,
+          equipment_kind_id: queryArg.equipmentKindId,
+          group_id: queryArg.groupId,
+          include_descendants: queryArg.includeDescendants,
+          include_inactive: queryArg.includeInactive,
+          include_licenses: queryArg.includeLicenses,
+          license_category_id: queryArg.licenseCategoryId,
+          owner_id: queryArg.ownerId,
+          resource_types: queryArg.resourceTypes,
+          resource_uids: queryArg.resourceUids,
+          root_bench_id: queryArg.rootBenchId,
+          root_building_id: queryArg.rootBuildingId,
+          root_room_id: queryArg.rootRoomId,
+          root_station_id: queryArg.rootStationId,
+          scope_kind: queryArg.scopeKind,
+          source_session_id: queryArg.sourceSessionId,
+        },
+      }),
+    }),
     labsAuditsRetrieve: build.query<
       LabsAuditsRetrieveApiResponse,
       LabsAuditsRetrieveApiArg
@@ -502,11 +654,14 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/audits`,
         params: {
           auditor_id: queryArg.auditorId,
+          date_from: queryArg.dateFrom,
+          date_to: queryArg.dateTo,
           page: queryArg.page,
           page_size: queryArg.pageSize,
           q: queryArg.q,
           resource_type: queryArg.resourceType,
           result: queryArg.result,
+          session_id: queryArg.sessionId,
         },
       }),
     }),
@@ -1462,6 +1617,63 @@ const injectedRtkApi = api.injectEndpoints({
       LabsDashboardSummaryRetrieveApiArg
     >({
       query: () => ({ url: `/api/labs/dashboard/summary` }),
+    }),
+    labsDcimContainmentZonesPartialUpdateByZoneId: build.mutation<
+      LabsDcimContainmentZonesPartialUpdateByZoneIdApiResponse,
+      LabsDcimContainmentZonesPartialUpdateByZoneIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-containment-zones/${queryArg.zoneId}`,
+        method: "PATCH",
+        body: queryArg.patchedDcimContainmentZoneUpdate,
+      }),
+    }),
+    labsDcimContainmentZonesDestroyByZoneId: build.mutation<
+      LabsDcimContainmentZonesDestroyByZoneIdApiResponse,
+      LabsDcimContainmentZonesDestroyByZoneIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-containment-zones/${queryArg.zoneId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsDcimLinksPartialUpdateByLinkId: build.mutation<
+      LabsDcimLinksPartialUpdateByLinkIdApiResponse,
+      LabsDcimLinksPartialUpdateByLinkIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-links/${queryArg.linkId}`,
+        method: "PATCH",
+        body: queryArg.patchedDcimLinkUpdate,
+      }),
+    }),
+    labsDcimLinksDestroyByLinkId: build.mutation<
+      LabsDcimLinksDestroyByLinkIdApiResponse,
+      LabsDcimLinksDestroyByLinkIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-links/${queryArg.linkId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsDcimNodesPartialUpdateByNodeId: build.mutation<
+      LabsDcimNodesPartialUpdateByNodeIdApiResponse,
+      LabsDcimNodesPartialUpdateByNodeIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-nodes/${queryArg.nodeId}`,
+        method: "PATCH",
+        body: queryArg.patchedDcimNodeUpdate,
+      }),
+    }),
+    labsDcimNodesDestroyByNodeId: build.mutation<
+      LabsDcimNodesDestroyByNodeIdApiResponse,
+      LabsDcimNodesDestroyByNodeIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dcim-nodes/${queryArg.nodeId}`,
+        method: "DELETE",
+      }),
     }),
     labsDepartmentsRetrieve: build.query<
       LabsDepartmentsRetrieveApiResponse,
@@ -4327,50 +4539,6 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
-    labsResourcesAuditsRetrieveByResourceTypeResourceId: build.query<
-      LabsResourcesAuditsRetrieveByResourceTypeResourceIdApiResponse,
-      LabsResourcesAuditsRetrieveByResourceTypeResourceIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/${queryArg.resourceType}/${queryArg.resourceId}/audits`,
-        params: {
-          page: queryArg.page,
-          page_size: queryArg.pageSize,
-        },
-      }),
-    }),
-    labsResourcesAuditsCreateByResourceTypeResourceId: build.mutation<
-      LabsResourcesAuditsCreateByResourceTypeResourceIdApiResponse,
-      LabsResourcesAuditsCreateByResourceTypeResourceIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/${queryArg.resourceType}/${queryArg.resourceId}/audits`,
-        method: "POST",
-        body: queryArg.recordResourceAuditRequest,
-      }),
-    }),
-    labsResourcesIdAuditsRetrieveByResourceId: build.query<
-      LabsResourcesIdAuditsRetrieveByResourceIdApiResponse,
-      LabsResourcesIdAuditsRetrieveByResourceIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/id/${queryArg.resourceId}/audits`,
-        params: {
-          page: queryArg.page,
-          page_size: queryArg.pageSize,
-        },
-      }),
-    }),
-    labsResourcesIdAuditsCreateByResourceId: build.mutation<
-      LabsResourcesIdAuditsCreateByResourceIdApiResponse,
-      LabsResourcesIdAuditsCreateByResourceIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/id/${queryArg.resourceId}/audits`,
-        method: "POST",
-        body: queryArg.recordResourceAuditRequest,
-      }),
-    }),
     labsResourcesLookupRetrieve: build.query<
       LabsResourcesLookupRetrieveApiResponse,
       LabsResourcesLookupRetrieveApiArg
@@ -4382,28 +4550,6 @@ const injectedRtkApi = api.injectEndpoints({
           q: queryArg.q,
           types: queryArg.types,
         },
-      }),
-    }),
-    labsResourcesSkuAuditsRetrieveBySku: build.query<
-      LabsResourcesSkuAuditsRetrieveBySkuApiResponse,
-      LabsResourcesSkuAuditsRetrieveBySkuApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/sku/${queryArg.sku}/audits`,
-        params: {
-          page: queryArg.page,
-          page_size: queryArg.pageSize,
-        },
-      }),
-    }),
-    labsResourcesSkuAuditsCreateBySku: build.mutation<
-      LabsResourcesSkuAuditsCreateBySkuApiResponse,
-      LabsResourcesSkuAuditsCreateBySkuApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/resources/sku/${queryArg.sku}/audits`,
-        method: "POST",
-        body: queryArg.recordResourceAuditRequest,
       }),
     }),
     labsResourcesUidAuditsRetrieveByUid: build.query<
@@ -4550,6 +4696,54 @@ const injectedRtkApi = api.injectEndpoints({
         method: "POST",
       }),
     }),
+    labsRoomsDcimContainmentZonesCreateByRoomId: build.mutation<
+      LabsRoomsDcimContainmentZonesCreateByRoomIdApiResponse,
+      LabsRoomsDcimContainmentZonesCreateByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/dcim-containment-zones`,
+        method: "POST",
+        body: queryArg.dcimContainmentZoneCreate,
+      }),
+    }),
+    labsRoomsDcimLinksCreateByRoomId: build.mutation<
+      LabsRoomsDcimLinksCreateByRoomIdApiResponse,
+      LabsRoomsDcimLinksCreateByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/dcim-links`,
+        method: "POST",
+        body: queryArg.dcimLinkCreate,
+      }),
+    }),
+    labsRoomsDcimNodesCreateByRoomId: build.mutation<
+      LabsRoomsDcimNodesCreateByRoomIdApiResponse,
+      LabsRoomsDcimNodesCreateByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/dcim-nodes`,
+        method: "POST",
+        body: queryArg.dcimNodeCreate,
+      }),
+    }),
+    labsRoomsDcimTopologyRetrieveByRoomId: build.query<
+      LabsRoomsDcimTopologyRetrieveByRoomIdApiResponse,
+      LabsRoomsDcimTopologyRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/dcim-topology`,
+      }),
+    }),
+    labsRoomsDcimTopologyActionsBootstrapCreateByRoomId: build.mutation<
+      LabsRoomsDcimTopologyActionsBootstrapCreateByRoomIdApiResponse,
+      LabsRoomsDcimTopologyActionsBootstrapCreateByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/dcim-topology/actions/bootstrap`,
+        method: "POST",
+        body: queryArg.bootstrapRoomTopology,
+      }),
+    }),
     labsRoomsExpensesRetrieveByRoomId: build.query<
       LabsRoomsExpensesRetrieveByRoomIdApiResponse,
       LabsRoomsExpensesRetrieveByRoomIdApiArg
@@ -4652,6 +4846,19 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/rooms/${queryArg.roomId}/observations`,
         method: "POST",
         body: queryArg.roomObservationWrite,
+      }),
+    }),
+    labsRoomsPlacementReviewRetrieveByRoomId: build.query<
+      LabsRoomsPlacementReviewRetrieveByRoomIdApiResponse,
+      LabsRoomsPlacementReviewRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.roomId}/placement-review`,
+        params: {
+          orientation_degrees: queryArg.orientationDegrees,
+          slot_id: queryArg.slotId,
+          station_id: queryArg.stationId,
+        },
       }),
     }),
     labsRoomsSlotsRetrieveByRoomId: build.query<
@@ -5024,6 +5231,24 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    labsStationsStorageLayoutRetrieveByStationId: build.query<
+      LabsStationsStorageLayoutRetrieveByStationIdApiResponse,
+      LabsStationsStorageLayoutRetrieveByStationIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/stations/${queryArg.stationId}/storage-layout`,
+      }),
+    }),
+    labsStationsStorageLayoutUpdateByStationId: build.mutation<
+      LabsStationsStorageLayoutUpdateByStationIdApiResponse,
+      LabsStationsStorageLayoutUpdateByStationIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/stations/${queryArg.stationId}/storage-layout`,
+        method: "PUT",
+        body: queryArg.storageLayoutWrite,
+      }),
+    }),
     labsStationsFiltersRetrieve: build.query<
       LabsStationsFiltersRetrieveApiResponse,
       LabsStationsFiltersRetrieveApiArg
@@ -5196,6 +5421,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.gatewayCreate,
       }),
     }),
+    labsTelemetryGatewaysPartialUpdateByDeviceId: build.mutation<
+      LabsTelemetryGatewaysPartialUpdateByDeviceIdApiResponse,
+      LabsTelemetryGatewaysPartialUpdateByDeviceIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/gateways/${queryArg.deviceId}`,
+        method: "PATCH",
+        body: queryArg.patchedGatewayUpdate,
+      }),
+    }),
     labsTelemetryGatewaysActionsBindScopeCreateByDeviceId: build.mutation<
       LabsTelemetryGatewaysActionsBindScopeCreateByDeviceIdApiResponse,
       LabsTelemetryGatewaysActionsBindScopeCreateByDeviceIdApiArg
@@ -5216,6 +5451,14 @@ const injectedRtkApi = api.injectEndpoints({
           page: queryArg.page,
           page_size: queryArg.pageSize,
         },
+      }),
+    }),
+    labsTelemetryRoomsSceneRetrieveByRoomId: build.query<
+      LabsTelemetryRoomsSceneRetrieveByRoomIdApiResponse,
+      LabsTelemetryRoomsSceneRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/rooms/${queryArg.roomId}/scene`,
       }),
     }),
     labsTelemetrySourcesCreate: build.mutation<
@@ -5248,6 +5491,15 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.bindTarget,
       }),
     }),
+    labsTelemetrySourcesActionsRequestScanCreateByDeviceId: build.mutation<
+      LabsTelemetrySourcesActionsRequestScanCreateByDeviceIdApiResponse,
+      LabsTelemetrySourcesActionsRequestScanCreateByDeviceIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/sources/${queryArg.deviceId}/actions/request-scan`,
+        method: "POST",
+      }),
+    }),
     labsTelemetrySourcesChannelsRetrieveByDeviceId: build.query<
       LabsTelemetrySourcesChannelsRetrieveByDeviceIdApiResponse,
       LabsTelemetrySourcesChannelsRetrieveByDeviceIdApiArg
@@ -5276,6 +5528,90 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}`,
+      }),
+    }),
+    labsTelemetryTargetsEnergyRetrieveByTargetTypeResourceId: build.query<
+      LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiResponse,
+      LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/energy`,
+        params: {
+          from: queryArg["from"],
+          include_descendants: queryArg.includeDescendants,
+          interval: queryArg.interval,
+          metric: queryArg.metric,
+          to: queryArg.to,
+        },
+      }),
+    }),
+    labsTelemetryTargetsHistoryRetrieveByTargetTypeResourceId: build.query<
+      LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiResponse,
+      LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/history`,
+        params: {
+          from: queryArg["from"],
+          include_descendants: queryArg.includeDescendants,
+          metrics: queryArg.metrics,
+          resolution: queryArg.resolution,
+          to: queryArg.to,
+        },
+      }),
+    }),
+    labsTelemetryTargetsLatestRetrieveByTargetTypeResourceId: build.query<
+      LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiResponse,
+      LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/latest`,
+        params: {
+          include_descendants: queryArg.includeDescendants,
+          metrics: queryArg.metrics,
+        },
+      }),
+    }),
+    labsTelemetryThresholdsRetrieve: build.query<
+      LabsTelemetryThresholdsRetrieveApiResponse,
+      LabsTelemetryThresholdsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/thresholds`,
+        params: {
+          metric_id: queryArg.metricId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    labsTelemetryThresholdsCreate: build.mutation<
+      LabsTelemetryThresholdsCreateApiResponse,
+      LabsTelemetryThresholdsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/thresholds`,
+        method: "POST",
+        body: queryArg.thresholdCreate,
+      }),
+    }),
+    labsTelemetryThresholdsPartialUpdateByThresholdId: build.mutation<
+      LabsTelemetryThresholdsPartialUpdateByThresholdIdApiResponse,
+      LabsTelemetryThresholdsPartialUpdateByThresholdIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/thresholds/${queryArg.thresholdId}`,
+        method: "PATCH",
+        body: queryArg.patchedThresholdUpdate,
+      }),
+    }),
+    labsTelemetryThresholdsDestroyByThresholdId: build.mutation<
+      LabsTelemetryThresholdsDestroyByThresholdIdApiResponse,
+      LabsTelemetryThresholdsDestroyByThresholdIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/telemetry/thresholds/${queryArg.thresholdId}`,
+        method: "DELETE",
       }),
     }),
     labsVisualModelAssetsRetrieve: build.query<
@@ -6414,9 +6750,19 @@ export type AgentReportStorageQuotasApiResponse =
 export type AgentReportStorageQuotasApiArg = {
   agentStorageQuotaReport: AgentStorageQuotaReport;
 };
+export type AgentTelemetryConfigRetrieveApiResponse =
+  /** status 200  */ AgentTelemetryConfigTelemetryGatewayConfigDetailResponse;
+export type AgentTelemetryConfigRetrieveApiArg = void;
+export type AgentTelemetryDiscoveriesCreateApiResponse =
+  /** status 200  */ AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse;
+export type AgentTelemetryDiscoveriesCreateApiArg = {
+  discoveryReport: DiscoveryReport;
+};
 export type AgentTelemetrySamplesBulkCreateApiResponse =
   /** status 200  */ AgentTelemetryIngestTelemetryTelemetryIngestResultDetailResponse;
 export type AgentTelemetrySamplesBulkCreateApiArg = {
+  /** UUID per batch; reuse it on retry with the same body to get the first response. */
+  "Idempotency-Key"?: string;
   telemetryBulk: TelemetryBulk;
 };
 export type AgentCheckUserAccessApiResponse =
@@ -6656,27 +7002,148 @@ export type LabsAnalyticsUserLabUsageRetrieveApiArg = {
 export type LabsAuditCatalogRetrieveApiResponse =
   /** status 200  */ AuditCatalogResponseRead;
 export type LabsAuditCatalogRetrieveApiArg = {
-  /** Return only rows created, changed or deleted at or after this time. Omit for a full download. */
+  /** Return only rows created, changed, audited, or deleted at or after this time. */
   changedSince?: string;
   /** Opaque next_cursor from the previous page. Send it alone; it carries the filter and page size. */
   cursor?: string;
   pageSize?: number;
 };
-export type LabsAuditsRetrieveApiResponse =
-  /** status 200  */ AllResourceAuditListSerializersResourceAuditItemPaginatedResponseRead;
-export type LabsAuditsRetrieveApiArg = {
-  auditorId?: number;
+export type LabsAuditSessionsRetrieveApiResponse =
+  /** status 200  */ AuditSessionListSerializersAuditSessionPaginatedResponseRead;
+export type LabsAuditSessionsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
   /** Free-text search term. */
   q?: string;
-  resourceType?: string;
-  /** * `PASS` - PASS
-   * `FAIL` - FAIL
-   * `NOT_ASSESSED` - NOT_ASSESSED
-   * `OK` - OK
-   * `NOK` - NOK */
-  result?: "PASS" | "FAIL" | "NOT_ASSESSED" | "OK" | "NOK";
+  /** * `container` - Space / setup
+   * `filter` - Category / group
+   * `custom` - Selected resources
+   * `all` - All inventory */
+  scopeKind?: "container" | "filter" | "custom" | "all";
+  startedById?: number;
+  /** * `in_progress` - In progress
+   * `completed` - Completed
+   * `cancelled` - Cancelled */
+  status?: "in_progress" | "completed" | "cancelled";
+};
+export type LabsAuditSessionsCreateApiResponse =
+  /** status 201  */ AuditSessionCreateSerializersAuditSessionDetailResponseRead;
+export type LabsAuditSessionsCreateApiArg = {
+  /** Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse. */
+  "Idempotency-Key"?: string;
+  createAuditSessionRequest: CreateAuditSessionRequest;
+};
+export type LabsAuditSessionsRetrieveBySessionIdApiResponse =
+  /** status 200  */ AuditSessionDetailSerializersAuditSessionDetailResponseRead;
+export type LabsAuditSessionsRetrieveBySessionIdApiArg = {
+  sessionId: number;
+};
+export type LabsAuditSessionsPartialUpdateBySessionIdApiResponse =
+  /** status 200  */ AuditSessionDetailSerializersAuditSessionDetailResponseRead;
+export type LabsAuditSessionsPartialUpdateBySessionIdApiArg = {
+  sessionId: number;
+  patchedUpdateAuditSessionRequest: PatchedUpdateAuditSessionRequest;
+};
+export type LabsAuditSessionsActionsCancelCreateBySessionIdApiResponse =
+  /** status 200  */ AuditSessionCancelActionSerializersAuditSessionDetailResponseRead;
+export type LabsAuditSessionsActionsCancelCreateBySessionIdApiArg = {
+  sessionId: number;
+  auditSessionActionRequest: AuditSessionActionRequest;
+};
+export type LabsAuditSessionsActionsCompleteCreateBySessionIdApiResponse =
+  /** status 200  */ AuditSessionCompleteActionSerializersAuditSessionDetailResponseRead;
+export type LabsAuditSessionsActionsCompleteCreateBySessionIdApiArg = {
+  sessionId: number;
+  auditSessionActionRequest: AuditSessionActionRequest;
+};
+export type LabsAuditSessionsItemsRetrieveBySessionIdApiResponse =
+  /** status 200  */ AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead;
+export type LabsAuditSessionsItemsRetrieveBySessionIdApiArg = {
+  /** * `expected` - Expected
+   * `unexpected` - Unexpected */
+  membership?: "expected" | "unexpected";
+  page?: number;
+  pageSize?: number;
+  parentUid?: string;
+  /** Free-text search term. */
+  q?: string;
+  /** * `equipment` - Equipment
+   * `bench` - Bench
+   * `station` - Station
+   * `room` - Room
+   * `license` - License */
+  resourceType?: "equipment" | "bench" | "station" | "room" | "license";
+  sessionId: number;
+  /** * `pending` - Pending
+   * `pass` - Pass
+   * `fail` - Fail
+   * `missing` - Missing
+   * `not_assessed` - Not assessed */
+  status?: "pending" | "pass" | "fail" | "missing" | "not_assessed";
+};
+export type LabsAuditSessionsScansCreateBySessionIdApiResponse =
+  /** status 201  */ AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponseRead;
+export type LabsAuditSessionsScansCreateBySessionIdApiArg = {
+  /** Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse. */
+  "Idempotency-Key"?: string;
+  sessionId: number;
+  recordSessionScanRequest: RecordSessionScanRequest;
+};
+export type LabsAuditSessionsSummaryRetrieveBySessionIdApiResponse =
+  /** status 200  */ AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponseRead;
+export type LabsAuditSessionsSummaryRetrieveBySessionIdApiArg = {
+  sessionId: number;
+};
+export type LabsAuditSessionsPreviewRetrieveApiResponse =
+  /** status 200  */ AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponseRead;
+export type LabsAuditSessionsPreviewRetrieveApiArg = {
+  benchGroupId?: number;
+  departmentId?: number;
+  equipmentCategoryId?: number;
+  equipmentKindId?: number;
+  groupId?: number;
+  includeDescendants?: boolean;
+  includeInactive?: boolean;
+  includeLicenses?: boolean;
+  licenseCategoryId?: number;
+  ownerId?: number;
+  /** Optional comma-separated subset of: equipment, bench, station, room, license. */
+  resourceTypes?: string;
+  /** Optional comma-separated UUIDs for scope_kind=custom. */
+  resourceUids?: string;
+  rootBenchId?: number;
+  rootBuildingId?: number;
+  rootRoomId?: number;
+  rootStationId?: number;
+  /** * `container` - Space / setup
+   * `filter` - Category / group
+   * `custom` - Selected resources
+   * `all` - All inventory */
+  scopeKind: "container" | "filter" | "custom" | "all";
+  sourceSessionId?: number;
+};
+export type LabsAuditsRetrieveApiResponse =
+  /** status 200  */ AllResourceAuditListSerializersResourceAuditItemPaginatedResponseRead;
+export type LabsAuditsRetrieveApiArg = {
+  auditorId?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  /** * `equipment` - Equipment
+   * `bench` - Bench
+   * `station` - Station
+   * `room` - Room
+   * `license` - License */
+  resourceType?: "equipment" | "bench" | "station" | "room" | "license";
+  /** * `PASS` - Pass
+   * `FAIL` - Fail
+   * `MISSING` - Missing
+   * `NOT_ASSESSED` - Not assessed */
+  result?: "PASS" | "FAIL" | "MISSING" | "NOT_ASSESSED";
+  sessionId?: number;
 };
 export type LabsAuditsRetrieveByAuditIdApiResponse =
   /** status 200  */ ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead;
@@ -7316,6 +7783,36 @@ export type LabsDashboardRoomsLayoutRetrieveByResourceIdApiArg = {
 export type LabsDashboardSummaryRetrieveApiResponse =
   /** status 200  */ DashboardOperationalSummaryDataSerializersDashboardOperationalSummaryDetailResponse;
 export type LabsDashboardSummaryRetrieveApiArg = void;
+export type LabsDcimContainmentZonesPartialUpdateByZoneIdApiResponse =
+  /** status 200  */ DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponseRead;
+export type LabsDcimContainmentZonesPartialUpdateByZoneIdApiArg = {
+  zoneId: number;
+  patchedDcimContainmentZoneUpdate: PatchedDcimContainmentZoneUpdate;
+};
+export type LabsDcimContainmentZonesDestroyByZoneIdApiResponse = unknown;
+export type LabsDcimContainmentZonesDestroyByZoneIdApiArg = {
+  zoneId: number;
+};
+export type LabsDcimLinksPartialUpdateByLinkIdApiResponse =
+  /** status 200  */ DcimLinkUpdateSerializersDcimLinkDetailResponseRead;
+export type LabsDcimLinksPartialUpdateByLinkIdApiArg = {
+  linkId: number;
+  patchedDcimLinkUpdate: PatchedDcimLinkUpdate;
+};
+export type LabsDcimLinksDestroyByLinkIdApiResponse = unknown;
+export type LabsDcimLinksDestroyByLinkIdApiArg = {
+  linkId: number;
+};
+export type LabsDcimNodesPartialUpdateByNodeIdApiResponse =
+  /** status 200  */ DcimNodeUpdateSerializersDcimNodeDetailResponseRead;
+export type LabsDcimNodesPartialUpdateByNodeIdApiArg = {
+  nodeId: number;
+  patchedDcimNodeUpdate: PatchedDcimNodeUpdate;
+};
+export type LabsDcimNodesDestroyByNodeIdApiResponse = unknown;
+export type LabsDcimNodesDestroyByNodeIdApiArg = {
+  nodeId: number;
+};
 export type LabsDepartmentsRetrieveApiResponse =
   /** status 200  */ DepartmentCatalogListSerializersDepartmentPaginatedResponseRead;
 export type LabsDepartmentsRetrieveApiArg = {
@@ -9260,55 +9757,14 @@ export type LabsResourceMappingsRetrieveApiArg = {
   state?: "fully_mapped" | "needs_equipment" | "needs_placement";
   stationId?: number;
 };
-export type LabsResourcesAuditsRetrieveByResourceTypeResourceIdApiResponse =
-  /** status 200  */ TypedResourceAuditListSerializersResourceAuditItemPaginatedResponseRead;
-export type LabsResourcesAuditsRetrieveByResourceTypeResourceIdApiArg = {
-  page?: number;
-  pageSize?: number;
-  resourceId: string;
-  resourceType: string;
-};
-export type LabsResourcesAuditsCreateByResourceTypeResourceIdApiResponse =
-  /** status 201  */ TypedResourceAuditItemSerializersResourceAuditItemDetailResponseRead;
-export type LabsResourcesAuditsCreateByResourceTypeResourceIdApiArg = {
-  resourceId: string;
-  resourceType: string;
-  recordResourceAuditRequest: RecordResourceAuditRequest;
-};
-export type LabsResourcesIdAuditsRetrieveByResourceIdApiResponse =
-  /** status 200  */ ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponseRead;
-export type LabsResourcesIdAuditsRetrieveByResourceIdApiArg = {
-  page?: number;
-  pageSize?: number;
-  resourceId: number;
-};
-export type LabsResourcesIdAuditsCreateByResourceIdApiResponse =
-  /** status 201  */ ResourceAuditItemByIdSerializersResourceAuditItemDetailResponseRead;
-export type LabsResourcesIdAuditsCreateByResourceIdApiArg = {
-  resourceId: number;
-  recordResourceAuditRequest: RecordResourceAuditRequest;
-};
 export type LabsResourcesLookupRetrieveApiResponse =
   /** status 200  */ ResourceLookupSerializersResourceLookupMatchListResponseRead;
 export type LabsResourcesLookupRetrieveApiArg = {
   limit?: number;
-  /** Name, UID or SKU. */
+  /** Name, UID, SKU or equipment LOG label. */
   q: string;
   /** Comma-separated: room, station, bench, equipment, license. Default: every type you may read. */
   types?: string;
-};
-export type LabsResourcesSkuAuditsRetrieveBySkuApiResponse =
-  /** status 200  */ ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponseRead;
-export type LabsResourcesSkuAuditsRetrieveBySkuApiArg = {
-  page?: number;
-  pageSize?: number;
-  sku: string;
-};
-export type LabsResourcesSkuAuditsCreateBySkuApiResponse =
-  /** status 201  */ ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponseRead;
-export type LabsResourcesSkuAuditsCreateBySkuApiArg = {
-  sku: string;
-  recordResourceAuditRequest: RecordResourceAuditRequest;
 };
 export type LabsResourcesUidAuditsRetrieveByUidApiResponse =
   /** status 200  */ ResourceAuditListByUidSerializersResourceAuditItemPaginatedResponseRead;
@@ -9320,7 +9776,7 @@ export type LabsResourcesUidAuditsRetrieveByUidApiArg = {
 export type LabsResourcesUidAuditsCreateByUidApiResponse =
   /** status 201  */ ResourceAuditItemByUidSerializersResourceAuditItemDetailResponseRead;
 export type LabsResourcesUidAuditsCreateByUidApiArg = {
-  /** Optional replay key, 1 to 128 characters (the audit tool sends a UUID), scoped to the auditor. Same key and body returns the stored audit with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse. Keys are kept with the audit for as long as the audit exists. */
+  /** Optional replay key, 1 to 128 characters (UUID recommended), scoped to the actor. Same key and body returns the stored record with Idempotency-Replayed: true; same key with a different body returns 422 idempotency_key_reuse. */
   "Idempotency-Key"?: string;
   uid: string;
   recordResourceAuditRequest: RecordResourceAuditRequest;
@@ -9412,6 +9868,35 @@ export type LabsRoomsActionsGenerateSlotsCreateByRoomIdApiResponse =
 export type LabsRoomsActionsGenerateSlotsCreateByRoomIdApiArg = {
   roomId: number;
 };
+export type LabsRoomsDcimContainmentZonesCreateByRoomIdApiResponse =
+  /** status 201  */ DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponseRead;
+export type LabsRoomsDcimContainmentZonesCreateByRoomIdApiArg = {
+  roomId: number;
+  dcimContainmentZoneCreate: DcimContainmentZoneCreate;
+};
+export type LabsRoomsDcimLinksCreateByRoomIdApiResponse =
+  /** status 201  */ DcimLinkCreateSerializersDcimLinkDetailResponseRead;
+export type LabsRoomsDcimLinksCreateByRoomIdApiArg = {
+  roomId: number;
+  dcimLinkCreate: DcimLinkCreate;
+};
+export type LabsRoomsDcimNodesCreateByRoomIdApiResponse =
+  /** status 201  */ DcimNodeCreateSerializersDcimNodeDetailResponseRead;
+export type LabsRoomsDcimNodesCreateByRoomIdApiArg = {
+  roomId: number;
+  dcimNodeCreate: DcimNodeCreate;
+};
+export type LabsRoomsDcimTopologyRetrieveByRoomIdApiResponse =
+  /** status 200  */ RoomDcimTopologySerializersRoomDcimTopologyDetailResponseRead;
+export type LabsRoomsDcimTopologyRetrieveByRoomIdApiArg = {
+  roomId: number;
+};
+export type LabsRoomsDcimTopologyActionsBootstrapCreateByRoomIdApiResponse =
+  /** status 200  */ RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponseRead;
+export type LabsRoomsDcimTopologyActionsBootstrapCreateByRoomIdApiArg = {
+  roomId: number;
+  bootstrapRoomTopology: BootstrapRoomTopology;
+};
 export type LabsRoomsExpensesRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomExpenseListSerializersExpensePaginatedResponseRead;
 export type LabsRoomsExpensesRetrieveByRoomIdApiArg = {
@@ -9502,6 +9987,14 @@ export type LabsRoomsObservationsCreateByRoomIdApiResponse =
 export type LabsRoomsObservationsCreateByRoomIdApiArg = {
   roomId: number;
   roomObservationWrite: RoomObservationWrite;
+};
+export type LabsRoomsPlacementReviewRetrieveByRoomIdApiResponse =
+  /** status 200  */ RoomPlacementReviewSerializersRoomPlacementReviewDetailResponseRead;
+export type LabsRoomsPlacementReviewRetrieveByRoomIdApiArg = {
+  orientationDegrees?: number;
+  roomId: number;
+  slotId?: number;
+  stationId?: number;
 };
 export type LabsRoomsSlotsRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomSlotListSerializersRoomSlotPaginatedResponseRead;
@@ -9737,6 +10230,17 @@ export type LabsStationsSlotsDestroyByStationIdSlotIdApiArg = {
   slotId: number;
   stationId: number;
 };
+export type LabsStationsStorageLayoutRetrieveByStationIdApiResponse =
+  /** status 200  */ StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponseRead;
+export type LabsStationsStorageLayoutRetrieveByStationIdApiArg = {
+  stationId: number;
+};
+export type LabsStationsStorageLayoutUpdateByStationIdApiResponse =
+  /** status 200  */ StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponseRead;
+export type LabsStationsStorageLayoutUpdateByStationIdApiArg = {
+  stationId: number;
+  storageLayoutWrite: StorageLayoutWrite;
+};
 export type LabsStationsFiltersRetrieveApiResponse =
   /** status 200  */ StationFiltersFilteringFilterMetadataDetailResponse;
 export type LabsStationsFiltersRetrieveApiArg = {
@@ -9853,6 +10357,12 @@ export type LabsTelemetryGatewaysCreateApiResponse =
 export type LabsTelemetryGatewaysCreateApiArg = {
   gatewayCreate: GatewayCreate;
 };
+export type LabsTelemetryGatewaysPartialUpdateByDeviceIdApiResponse =
+  /** status 200  */ TelemetryGatewayUpdateSerializersDeviceDetailDetailResponseRead;
+export type LabsTelemetryGatewaysPartialUpdateByDeviceIdApiArg = {
+  deviceId: number;
+  patchedGatewayUpdate: PatchedGatewayUpdate;
+};
 export type LabsTelemetryGatewaysActionsBindScopeCreateByDeviceIdApiResponse =
   /** status 200  */ TelemetryGatewayBindScopeSerializersScopeBindingDetailResponse;
 export type LabsTelemetryGatewaysActionsBindScopeCreateByDeviceIdApiArg = {
@@ -9864,6 +10374,11 @@ export type LabsTelemetryMetricsRetrieveApiResponse =
 export type LabsTelemetryMetricsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
+};
+export type LabsTelemetryRoomsSceneRetrieveByRoomIdApiResponse =
+  /** status 200  */ TelemetryRoomSceneSerializersSceneDetailResponseRead;
+export type LabsTelemetryRoomsSceneRetrieveByRoomIdApiArg = {
+  roomId: number;
 };
 export type LabsTelemetrySourcesCreateApiResponse =
   /** status 201  */ TelemetrySourceCreateSerializersDeviceDetailDetailResponseRead;
@@ -9881,6 +10396,11 @@ export type LabsTelemetrySourcesActionsBindTargetCreateByDeviceIdApiResponse =
 export type LabsTelemetrySourcesActionsBindTargetCreateByDeviceIdApiArg = {
   deviceId: number;
   bindTarget: BindTarget;
+};
+export type LabsTelemetrySourcesActionsRequestScanCreateByDeviceIdApiResponse =
+  /** status 200  */ TelemetrySourceRequestScanSerializersDeviceDetailDetailResponseRead;
+export type LabsTelemetrySourcesActionsRequestScanCreateByDeviceIdApiArg = {
+  deviceId: number;
 };
 export type LabsTelemetrySourcesChannelsRetrieveByDeviceIdApiResponse =
   /** status 200  */ TelemetrySourceChannelListSerializersChannelPaginatedResponseRead;
@@ -9900,6 +10420,77 @@ export type LabsTelemetryTargetsRetrieveByTargetTypeResourceIdApiResponse =
 export type LabsTelemetryTargetsRetrieveByTargetTypeResourceIdApiArg = {
   resourceId: number;
   targetType: string;
+};
+export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiResponse =
+  /** status 200  */ TelemetryTargetEnergySerializersEnergyDetailResponseRead;
+export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg = {
+  /** Start; default 7 local days ago. */
+  from?: string;
+  /** Include what is placed inside (default yes). */
+  includeDescendants?: boolean;
+  /** hour (≤ 31 d) or day (≤ 731 d).
+    
+    * `hour` - Per hour
+    * `day` - Per day */
+  interval?: "hour" | "day";
+  /** A counter metric key. */
+  metric?: string;
+  resourceId: number;
+  targetType: string;
+  /** End (exclusive); default now. */
+  to?: string;
+};
+export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiResponse =
+  /** status 200  */ TelemetryTargetHistorySerializersHistoryDetailResponseRead;
+export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg = {
+  /** Start (inclusive); default 24 h ago. */
+  from?: string;
+  /** Also what is placed inside (stations, benches, equipment). */
+  includeDescendants?: boolean;
+  /** Comma-separated metric keys, e.g. power_w,temperature_c. */
+  metrics?: string;
+  /** raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.
+    
+    * `raw` - Raw readings
+    * `1m` - 1 minute
+    * `1h` - 1 hour */
+  resolution?: "raw" | "1m" | "1h";
+  resourceId: number;
+  targetType: string;
+  /** End (exclusive); default now. */
+  to?: string;
+};
+export type LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiResponse =
+  /** status 200  */ TelemetryTargetLatestSerializersLatestReadingsDetailResponseRead;
+export type LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiArg = {
+  /** Also what is placed inside (stations, benches, equipment). */
+  includeDescendants?: boolean;
+  /** Comma-separated metric keys, e.g. power_w,temperature_c. */
+  metrics?: string;
+  resourceId: number;
+  targetType: string;
+};
+export type LabsTelemetryThresholdsRetrieveApiResponse =
+  /** status 200  */ TelemetryThresholdListSerializersThresholdPaginatedResponseRead;
+export type LabsTelemetryThresholdsRetrieveApiArg = {
+  metricId?: string;
+  page?: number;
+  pageSize?: number;
+};
+export type LabsTelemetryThresholdsCreateApiResponse =
+  /** status 201  */ TelemetryThresholdCreateSerializersThresholdDetailResponseRead;
+export type LabsTelemetryThresholdsCreateApiArg = {
+  thresholdCreate: ThresholdCreate;
+};
+export type LabsTelemetryThresholdsPartialUpdateByThresholdIdApiResponse =
+  /** status 200  */ TelemetryThresholdUpdateSerializersThresholdDetailResponseRead;
+export type LabsTelemetryThresholdsPartialUpdateByThresholdIdApiArg = {
+  thresholdId: number;
+  patchedThresholdUpdate: PatchedThresholdUpdate;
+};
+export type LabsTelemetryThresholdsDestroyByThresholdIdApiResponse = unknown;
+export type LabsTelemetryThresholdsDestroyByThresholdIdApiArg = {
+  thresholdId: number;
 };
 export type LabsVisualModelAssetsRetrieveApiResponse =
   /** status 200  */ VisualModelAssetListSerializersAssetPaginatedResponseRead;
@@ -11189,10 +11780,96 @@ export type AgentStorageQuotaReport = {
   measured_at: string;
   measurements: AgentStorageQuotaItem[];
 };
+export type GatewayConfigScope = {
+  id: number;
+  name: string;
+  /** room, station or equipment. */
+  type: string;
+};
+export type GatewayConfigChannel = {
+  channel_id: number;
+  /** Metric key, e.g. power_w. */
+  metric: string;
+  /** Protocol-specific, e.g. {unit_id} for Modbus. */
+  address?: {
+    [key: string]: any;
+  };
+  /** Device profile reference `<key>@<version>`. */
+  profile?: string;
+};
+export type GatewayConfigSource = {
+  device_uid: string;
+  /** Source kind, e.g. modbus_tcp. */
+  kind: string;
+  /** Kind-specific connection settings. */
+  settings: {
+    [key: string]: any;
+  };
+  channels: GatewayConfigChannel[];
+};
+export type GatewayConfigProfile = {
+  protocol: string;
+  read_map: {
+    [key: string]: any;
+  };
+};
+export type GatewayConfigScan = {
+  device_uid: string;
+  /** Source kind, e.g. modbus_tcp. */
+  kind: string;
+  /** Where to reach it (host or last seen address). */
+  address: string;
+};
+export type GatewayConfig = {
+  /** Report it with every sample operation. */
+  config_version: number;
+  scope: GatewayConfigScope;
+  poll_interval_s: number;
+  push_interval_s: number;
+  sources: GatewayConfigSource[];
+  /** Keyed by profile reference. */
+  profiles: {
+    [key: string]: GatewayConfigProfile;
+  };
+  /** Sources to probe; answer through discovery with `probe`. */
+  scans: GatewayConfigScan[];
+};
+export type AgentTelemetryConfigTelemetryGatewayConfigDetailResponse = {
+  data: GatewayConfig;
+};
 export type TelemetryOperationError = {
   code: string;
   /** Index of the rejected reading in the operation. */
   reading?: number;
+};
+export type DiscoveryResult = {
+  device_uid: string;
+  /** discovered, refreshed, known (already claimed) or rejected. */
+  status: string;
+  errors: TelemetryOperationError[];
+};
+export type DiscoveryReportResult = {
+  results: DiscoveryResult[];
+};
+export type AgentTelemetryDiscoveriesTelemetryDiscoveryReportResultDetailResponse =
+  {
+    data: DiscoveryReportResult;
+  };
+export type DiscoveredDevice = {
+  /** Source kind, e.g. modbus_tcp. */
+  kind: string;
+  /** MAC address or serial number. */
+  device_uid: string;
+  address?: string;
+  manufacturer?: string;
+  model?: string;
+  /** Scan findings, only when the configuration listed the device in `scans` (Modbus: {unit_ids: [...]}); at most 8 KiB. */
+  probe?: {
+    [key: string]: any;
+  } | null;
+};
+export type DiscoveryReport = {
+  devices: DiscoveredDevice[];
 };
 export type TelemetryOperationResult = {
   /** accepted, duplicate, partially_accepted or rejected. */
@@ -11649,54 +12326,63 @@ export type UserLabUsage = {
 export type UserLabUsageSerializersUserLabUsageListResponse = {
   data: UserLabUsage[];
 };
-export type AuditCatalogItem = {
-  uid: string;
-  sku: string;
+export type AuditCatalogItem = {};
+export type AuditNamedRelation = {};
+export type AuditNamedRelationRead = {
+  id: number;
   name: string;
-  /** Equipment only; empty for other types. */
-  serial_number: string;
-  /** Equipment lifecycle_state; bench, station or room lifecycle_status; or the newest status record of a license; empty when none exists. */
-  status: string;
-  /** Computed from downtime (operational, in_maintenance, out_of_service); empty for licenses. */
-  condition: string;
-  /** Bench: setup station name. Station: room name. Room: building name. Otherwise empty. */
-  location: string;
-  /** License expiry; null for other types. */
-  expires_at: string | null;
-  updated_at: string;
-  /** True when the resource was deleted; remove it from the local copy. */
-  is_deleted: boolean;
+};
+export type AuditCatalogHierarchy = {};
+export type AuditUidRelation = {};
+export type AuditUidRelationRead = {
+  id: number;
+  uid: string;
+  name: string;
+};
+export type AuditCatalogHierarchyRead = {
+  building: AuditNamedRelationRead | null;
+  room: AuditUidRelationRead | null;
+  station: AuditUidRelationRead | null;
+  bench: AuditUidRelationRead | null;
+  parent_uid: string | null;
+  location_path: string;
+};
+export type AuditCatalogLastAudit = {};
+export type AuditCatalogLastAuditRead = {
+  audited_at: string;
+  result: ChoiceRead;
 };
 export type AuditCatalogItemRead = {
+  id: number;
   uid: string;
   resource_type: ChoiceRead;
   sku: string;
   name: string;
-  /** Equipment only; empty for other types. */
   serial_number: string;
-  /** Equipment lifecycle_state; bench, station or room lifecycle_status; or the newest status record of a license; empty when none exists. */
+  /** Equipment LOG label printed on the asset; empty for other types. */
+  log_label: string;
   status: string;
-  /** Computed from downtime (operational, in_maintenance, out_of_service); empty for licenses. */
   condition: string;
-  /** Bench: setup station name. Station: room name. Room: building name. Otherwise empty. */
+  category: AuditNamedRelationRead | null;
+  kind: AuditNamedRelationRead | null;
+  department: AuditNamedRelationRead | null;
+  group: AuditNamedRelationRead | null;
+  owner: UserReferenceRead | null;
+  hierarchy: AuditCatalogHierarchyRead;
   location: string;
-  /** License expiry; null for other types. */
   expires_at: string | null;
+  last_audit: AuditCatalogLastAuditRead | null;
   updated_at: string;
-  /** True when the resource was deleted; remove it from the local copy. */
   is_deleted: boolean;
 };
 export type AuditCatalogPagination = {
-  /** Always null: not computed for cursor pages. */
   count: number | null;
   page_size: number;
   next_cursor: string | null;
-  /** Always null: the catalog pages forward only. */
   previous_cursor: string | null;
 };
 export type AuditCatalogMeta = {
   pagination: AuditCatalogPagination;
-  /** Time the sync started. Store it and send it as changed_since on the next sync. */
   sync_started_at: string;
 };
 export type AuditCatalogResponse = {
@@ -11707,6 +12393,295 @@ export type AuditCatalogResponseRead = {
   data: AuditCatalogItemRead[];
   meta: AuditCatalogMeta;
 };
+export type AuditSessionListSerializersAuditSessionPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AuditSessionListSerializersAuditSessionPaginationMeta = {
+  pagination: AuditSessionListSerializersAuditSessionPagination;
+};
+export type AuditSession = {
+  title: string;
+  notes?: string;
+  started_at?: string;
+  completed_at?: string | null;
+};
+export type Relation = {};
+export type RelationRead = {
+  id: number;
+  name: string;
+};
+export type AuditSessionRead = {
+  id: number;
+  uid: string;
+  title: string;
+  notes?: string;
+  status: ChoiceRead;
+  scope_kind: ChoiceRead;
+  root_kind: ChoiceRead | null;
+  root_building: RelationRead | null;
+  root_room: AuditUidRelationRead | null;
+  root_station: AuditUidRelationRead | null;
+  root_bench: AuditUidRelationRead | null;
+  is_descendants_included: boolean;
+  is_licenses_included: boolean;
+  is_inactive_included: boolean;
+  resource_types: ChoiceRead[];
+  department: RelationRead | null;
+  group: RelationRead | null;
+  owner: UserReferenceRead | null;
+  equipment_category: RelationRead | null;
+  equipment_kind: RelationRead | null;
+  bench_group: RelationRead | null;
+  license_category: RelationRead | null;
+  source_session: AuditNamedRelationRead | null;
+  started_by: UserReferenceRead;
+  started_at?: string;
+  completed_by: UserReferenceRead | null;
+  completed_at?: string | null;
+  expected_count: number;
+  audited_count: number;
+  pending_count: number;
+  pass_count: number;
+  fail_count: number;
+  missing_count: number;
+  not_assessed_count: number;
+  unexpected_count: number;
+  progress_pct: number;
+};
+export type AuditSessionListSerializersAuditSessionPaginatedResponse = {
+  meta: AuditSessionListSerializersAuditSessionPaginationMeta;
+  data: AuditSession[];
+};
+export type AuditSessionListSerializersAuditSessionPaginatedResponseRead = {
+  meta: AuditSessionListSerializersAuditSessionPaginationMeta;
+  data: AuditSessionRead[];
+};
+export type AuditSessionCreateSerializersAuditSessionDetailResponse = {
+  data: AuditSession;
+};
+export type AuditSessionCreateSerializersAuditSessionDetailResponseRead = {
+  data: AuditSessionRead;
+};
+export type AuditScopeKindEnum = "container" | "filter" | "custom" | "all";
+export type ResourceTypeEnum =
+  "equipment" | "bench" | "station" | "room" | "license";
+export type CreateAuditSessionRequest = {
+  title?: string;
+  notes?: string;
+  scope_kind: AuditScopeKindEnum;
+  root_building_id?: number | null;
+  root_room_id?: number | null;
+  root_station_id?: number | null;
+  root_bench_id?: number | null;
+  include_descendants?: boolean;
+  include_licenses?: boolean;
+  resource_types?: ResourceTypeEnum[];
+  department_id?: number | null;
+  group_id?: number | null;
+  owner_id?: number | null;
+  equipment_category_id?: number | null;
+  equipment_kind_id?: number | null;
+  bench_group_id?: number | null;
+  license_category_id?: number | null;
+  include_inactive?: boolean;
+  resource_uids?: string[];
+  source_session_id?: number | null;
+};
+export type AuditSessionDetailSerializersAuditSessionDetailResponse = {
+  data: AuditSession;
+};
+export type AuditSessionDetailSerializersAuditSessionDetailResponseRead = {
+  data: AuditSessionRead;
+};
+export type PatchedUpdateAuditSessionRequest = {
+  title?: string;
+  notes?: string;
+};
+export type AuditSessionCancelActionSerializersAuditSessionDetailResponse = {
+  data: AuditSession;
+};
+export type AuditSessionCancelActionSerializersAuditSessionDetailResponseRead =
+  {
+    data: AuditSessionRead;
+  };
+export type AuditSessionActionRequest = {
+  notes?: string | null;
+};
+export type AuditSessionCompleteActionSerializersAuditSessionDetailResponse = {
+  data: AuditSession;
+};
+export type AuditSessionCompleteActionSerializersAuditSessionDetailResponseRead =
+  {
+    data: AuditSessionRead;
+  };
+export type AuditSessionItemListSerializersAuditSessionItemPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AuditSessionItemListSerializersAuditSessionItemPaginationMeta = {
+  pagination: AuditSessionItemListSerializersAuditSessionItemPagination;
+};
+export type AuditSessionItem = {
+  resource_uid: string;
+  resource_object_id: number;
+  expected_parent_uid?: string | null;
+  expected_sku?: string;
+  expected_name?: string;
+  expected_serial_number?: string;
+  expected_location_path?: string;
+  expected_category?: string;
+  expected_department?: string;
+  expected_group?: string;
+  scanned_at?: string | null;
+  remarks?: string;
+};
+export type AuditSessionItemRead = {
+  id: number;
+  resource_uid: string;
+  resource_object_id: number;
+  resource_type: ChoiceRead;
+  membership: ChoiceRead;
+  status: ChoiceRead;
+  expected_parent_uid?: string | null;
+  expected_sku?: string;
+  expected_name?: string;
+  expected_serial_number?: string;
+  expected_location_path?: string;
+  expected_category?: string;
+  expected_department?: string;
+  expected_group?: string;
+  latest_audit_id: number | null;
+  scanned_at?: string | null;
+  scanned_by: UserReferenceRead | null;
+  remarks?: string;
+};
+export type AuditSessionItemListSerializersAuditSessionItemPaginatedResponse = {
+  meta: AuditSessionItemListSerializersAuditSessionItemPaginationMeta;
+  data: AuditSessionItem[];
+};
+export type AuditSessionItemListSerializersAuditSessionItemPaginatedResponseRead =
+  {
+    meta: AuditSessionItemListSerializersAuditSessionItemPaginationMeta;
+    data: AuditSessionItemRead[];
+  };
+export type AuditSessionScanResponse = {};
+export type ResourceAuditItem = {
+  remarks?: string;
+  audited_at: string;
+};
+export type AuditedResource = {};
+export type AuditedResourceRead = {
+  id: number;
+  uid: string;
+  name: string;
+  type: ResourceTypeEnum;
+};
+export type ResourceAuditItemRead = {
+  id: number;
+  resource: AuditedResourceRead;
+  session: AuditNamedRelationRead | null;
+  auditor: UserReferenceRead;
+  result: ChoiceRead;
+  remarks?: string;
+  audited_at: string;
+  created_at: string;
+};
+export type AuditSessionSummary = {};
+export type AuditSessionTypeBreakdown = {};
+export type AuditSessionTypeBreakdownRead = {
+  resource_type: ChoiceRead;
+  expected_count: number;
+  pending_count: number;
+  pass_count: number;
+  fail_count: number;
+  missing_count: number;
+  not_assessed_count: number;
+  unexpected_count: number;
+};
+export type AuditSessionSummaryRead = {
+  expected_count: number;
+  audited_count: number;
+  pending_count: number;
+  pass_count: number;
+  fail_count: number;
+  missing_count: number;
+  not_assessed_count: number;
+  unexpected_count: number;
+  progress_pct: number;
+  by_type: AuditSessionTypeBreakdownRead[];
+};
+export type AuditSessionScanResponseRead = {
+  audit: ResourceAuditItemRead;
+  item: AuditSessionItemRead;
+  summary: AuditSessionSummaryRead;
+};
+export type AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponse =
+  {
+    data: AuditSessionScanResponse;
+  };
+export type AuditSessionScanCreateSerializersAuditSessionScanResponseDetailResponseRead =
+  {
+    data: AuditSessionScanResponseRead;
+  };
+export type ResourceAuditResultEnum =
+  "PASS" | "FAIL" | "MISSING" | "NOT_ASSESSED";
+export type RecordSessionScanRequest = {
+  resource_uid: string;
+  result: ResourceAuditResultEnum;
+  remarks?: string;
+  audited_at?: string | null;
+};
+export type AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponse =
+  {
+    data: AuditSessionSummary;
+  };
+export type AuditSessionSummaryDetailSerializersAuditSessionSummaryDetailResponseRead =
+  {
+    data: AuditSessionSummaryRead;
+  };
+export type AuditScopePreview = {};
+export type AuditScopeSampleItem = {};
+export type AuditScopeSampleItemRead = {
+  uid: string;
+  resource_type: ChoiceRead;
+  sku: string;
+  name: string;
+  location_path: string;
+};
+export type AuditSessionOverlap = {};
+export type AuditSessionOverlapRead = {
+  id: number;
+  uid: string;
+  title: string;
+  status: ChoiceRead;
+  started_at: string;
+  started_by: UserReferenceRead;
+};
+export type AuditScopePreviewRead = {
+  total_count: number;
+  by_type: {
+    [key: string]: number;
+  };
+  is_over_limit: boolean;
+  limit: number;
+  sample_items: AuditScopeSampleItemRead[];
+  overlapping_sessions: AuditSessionOverlapRead[];
+};
+export type AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponse =
+  {
+    data: AuditScopePreview;
+  };
+export type AuditScopePreviewDetailSerializersAuditScopePreviewDetailResponseRead =
+  {
+    data: AuditScopePreviewRead;
+  };
 export type AllResourceAuditListSerializersResourceAuditItemPagination = {
   count: number;
   page: number;
@@ -11716,27 +12691,6 @@ export type AllResourceAuditListSerializersResourceAuditItemPagination = {
 };
 export type AllResourceAuditListSerializersResourceAuditItemPaginationMeta = {
   pagination: AllResourceAuditListSerializersResourceAuditItemPagination;
-};
-export type ResourceAuditItem = {
-  remarks?: string;
-  audited_at: string;
-};
-export type AuditedResource = {};
-export type AuditedResourceTypeEnum =
-  "equipment" | "bench" | "station" | "room" | "license";
-export type AuditedResourceRead = {
-  id: number;
-  name: string;
-  type: AuditedResourceTypeEnum;
-};
-export type ResourceAuditItemRead = {
-  id: number;
-  resource: AuditedResourceRead;
-  auditor: UserReferenceRead;
-  result: ChoiceRead;
-  remarks?: string;
-  audited_at: string;
-  created_at: string;
 };
 export type AllResourceAuditListSerializersResourceAuditItemPaginatedResponse =
   {
@@ -11755,10 +12709,8 @@ export type ResourceAuditDetailSerializersResourceAuditItemDetailResponseRead =
   {
     data: ResourceAuditItemRead;
   };
-export type AuditResultInputEnum =
-  "PASS" | "FAIL" | "NOT_ASSESSED" | "OK" | "NOK";
 export type PatchedUpdateResourceAuditRequest = {
-  result?: AuditResultInputEnum;
+  result?: ResourceAuditResultEnum;
   remarks?: string;
   audited_at?: string | null;
 };
@@ -12237,6 +13189,11 @@ export type BenchListSerializersBenchPaginationMeta = {
   pagination: BenchListSerializersBenchPagination;
 };
 export type Bench = {};
+export type ResourceLastAudit = {};
+export type ResourceLastAuditRead = {
+  audited_at: string;
+  result: ChoiceRead;
+};
 export type LabsBenchRoomReference = {};
 export type LabsBenchRoomReferenceRead = {
   id: number;
@@ -12272,6 +13229,8 @@ export type BenchRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
   description: string;
@@ -12351,6 +13310,8 @@ export type BenchResourceDetailRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
   description: string;
@@ -12821,6 +13782,8 @@ export type MappingStation = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
 };
 export type MappingStationRead = {
   id: number;
@@ -12837,6 +13800,8 @@ export type MappingStationRead = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
 };
 export type MappingStationSlot = {
   id: number;
@@ -12908,6 +13873,8 @@ export type MappingVisualModel = {
   sha256: string;
   rotation: number;
   surface: number;
+  /** Interactive compartment and actuator metadata for 3D storage cabinets and shelves. */
+  storage_spec?: any;
 };
 export type MappingVisualModelRead = {
   id: number;
@@ -12915,6 +13882,8 @@ export type MappingVisualModelRead = {
   sha256: string;
   rotation: number;
   surface: number;
+  /** Interactive compartment and actuator metadata for 3D storage cabinets and shelves. */
+  storage_spec?: any;
 };
 export type MappingLicenseCategory = {
   id: number;
@@ -13601,6 +14570,148 @@ export type DashboardOperationalSummaryDataSerializersDashboardOperationalSummar
   {
     data: DashboardOperationalSummary;
   };
+export type DcimContainmentZone = {};
+export type DcimContainmentZoneRead = {
+  id: number;
+  room_id: number;
+  code: string;
+  name: string;
+  zone_type: ChoiceRead;
+  ashrae_class: ChoiceRead;
+  x_mm: number;
+  y_mm: number;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  target_temp_min_c: string;
+  target_temp_max_c: string;
+  is_enclosed: boolean;
+  created_at: string;
+  updated_at: string;
+};
+export type DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponse =
+  {
+    data: DcimContainmentZone;
+  };
+export type DcimContainmentZoneUpdateSerializersDcimContainmentZoneDetailResponseRead =
+  {
+    data: DcimContainmentZoneRead;
+  };
+export type ZoneTypeEnum = "cold_aisle" | "hot_aisle" | "ambient";
+export type AshraeClassEnum = "recommended" | "a1" | "a2" | "a3" | "a4" | "h1";
+export type PatchedDcimContainmentZoneUpdate = {
+  code?: string;
+  name?: string;
+  zone_type?: ZoneTypeEnum;
+  ashrae_class?: AshraeClassEnum;
+  x_mm?: number;
+  y_mm?: number;
+  width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
+  target_temp_min_c?: string;
+  target_temp_max_c?: string;
+  is_enclosed?: boolean;
+};
+export type DcimLink = {};
+export type DcimLinkRead = {
+  id: number;
+  room_id: number;
+  label: string;
+  link_type: ChoiceRead;
+  power_feed: ChoiceRead;
+  pathway: ChoiceRead;
+  source_node_id: number | null;
+  source_station_id: number | null;
+  target_node_id: number | null;
+  target_station_id: number | null;
+  rated_capacity_w: number | null;
+  bandwidth_gbps: string | null;
+  source_port: string;
+  target_port: string;
+  waypoints_mm: number[][];
+  created_at: string;
+  updated_at: string;
+};
+export type DcimLinkUpdateSerializersDcimLinkDetailResponse = {
+  data: DcimLink;
+};
+export type DcimLinkUpdateSerializersDcimLinkDetailResponseRead = {
+  data: DcimLinkRead;
+};
+export type DcimLinkTypeEnum = "power" | "fiber" | "copper" | "cooling";
+export type PowerFeedEnum = "none" | "feed_a" | "feed_b" | "dual";
+export type PathwayEnum = "overhead" | "underfloor" | "direct";
+export type PatchedDcimLinkUpdate = {
+  label?: string;
+  link_type?: DcimLinkTypeEnum;
+  power_feed?: PowerFeedEnum;
+  pathway?: PathwayEnum;
+  source_node_id?: number | null;
+  source_station_id?: number | null;
+  target_node_id?: number | null;
+  target_station_id?: number | null;
+  rated_capacity_w?: number | null;
+  bandwidth_gbps?: string | null;
+  source_port?: string;
+  target_port?: string;
+  waypoints_mm?: number[][];
+};
+export type DcimNode = {};
+export type DcimNodeRead = {
+  id: number;
+  room_id: number;
+  code: string;
+  name: string;
+  kind: ChoiceRead;
+  power_feed: ChoiceRead;
+  position_x_mm: number;
+  position_y_mm: number;
+  elevation_mm: number;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  orientation_degrees: number;
+  rated_power_w: number | null;
+  rated_cooling_w: number | null;
+  supply_air_temp_c: string | null;
+  airflow_cfm: number | null;
+  is_redundant: boolean;
+  metadata: {
+    [key: string]: any;
+  };
+  created_at: string;
+  updated_at: string;
+};
+export type DcimNodeUpdateSerializersDcimNodeDetailResponse = {
+  data: DcimNode;
+};
+export type DcimNodeUpdateSerializersDcimNodeDetailResponseRead = {
+  data: DcimNodeRead;
+};
+export type DcimNodeKindEnum =
+  "ups" | "pdu" | "busway" | "crac" | "crah" | "cable_tray" | "patch_panel";
+export type PatchedDcimNodeUpdate = {
+  code?: string;
+  name?: string;
+  kind?: DcimNodeKindEnum;
+  power_feed?: PowerFeedEnum;
+  position_x_mm?: number;
+  position_y_mm?: number;
+  elevation_mm?: number;
+  width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
+  orientation_degrees?: number;
+  rated_power_w?: number | null;
+  rated_cooling_w?: number | null;
+  supply_air_temp_c?: string | null;
+  airflow_cfm?: number | null;
+  is_redundant?: boolean;
+  metadata?: {
+    [key: string]: any;
+  };
+};
 export type DepartmentCatalogListSerializersDepartmentPagination = {
   count: number;
   page: number;
@@ -13915,6 +15026,8 @@ export type EquipmentPlacementRead = {
   location_note: string;
   role: string;
   position: number;
+  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
+  storage_compartment: string;
   /** Lowest rack unit (1 = bottom). */
   rack_unit: number | null;
   rack_unit_height: number | null;
@@ -13991,6 +15104,8 @@ export type EquipmentItemRead = {
   sku: string;
   name: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   manufacturer: LabsNamedReferenceRead | null;
   product_model: LabsNamedReferenceRead | null;
   serial_number: string;
@@ -14070,6 +15185,8 @@ export type EquipmentDetailRead = {
   sku: string;
   name: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   manufacturer: LabsNamedReferenceRead | null;
   product_model: LabsNamedReferenceRead | null;
   serial_number: string;
@@ -14761,6 +15878,8 @@ export type EquipmentPlacementWrite = {
   rack_unit?: number | null;
   rack_unit_height?: number | null;
   rack_face?: RackFaceEnum | BlankEnum;
+  /** Non-rack station placements: compartment ID (drawer, shelf, locker, tray). */
+  storage_compartment?: string;
 };
 export type EquipmentStatusChangeListSerializersEquipmentStatusChangePagination =
   {
@@ -16043,8 +17162,6 @@ export type ExpenseSerializersExpenseDetailResponse = {
 export type ExpenseSerializersExpenseDetailResponseRead = {
   data: ExpenseRead;
 };
-export type ResourceTypeEnum =
-  "room" | "station" | "bench" | "equipment" | "license";
 export type ExpenseTypeEnum =
   | "rent"
   | "utilities"
@@ -17041,6 +18158,8 @@ export type LicenseRead = {
   group: LabsNamedReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   product: LabsNamedReferenceRead | null;
   vendor: LabsNamedReferenceRead | null;
   type: LabsNamedReferenceRead | null;
@@ -18474,70 +19593,11 @@ export type BenchMappingListResponseRead = {
   data: ResourceMappingDataRead;
   meta: BenchMappingListMeta;
 };
-export type TypedResourceAuditListSerializersResourceAuditItemPagination = {
-  count: number;
-  page: number;
-  page_size: number;
-  next: string | null;
-  previous: string | null;
-};
-export type TypedResourceAuditListSerializersResourceAuditItemPaginationMeta = {
-  pagination: TypedResourceAuditListSerializersResourceAuditItemPagination;
-};
-export type TypedResourceAuditListSerializersResourceAuditItemPaginatedResponse =
-  {
-    meta: TypedResourceAuditListSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItem[];
-  };
-export type TypedResourceAuditListSerializersResourceAuditItemPaginatedResponseRead =
-  {
-    meta: TypedResourceAuditListSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItemRead[];
-  };
-export type TypedResourceAuditItemSerializersResourceAuditItemDetailResponse = {
-  data: ResourceAuditItem;
-};
-export type TypedResourceAuditItemSerializersResourceAuditItemDetailResponseRead =
-  {
-    data: ResourceAuditItemRead;
-  };
-export type RecordResourceAuditRequest = {
-  result: AuditResultInputEnum;
-  remarks?: string;
-  audited_at?: string | null;
-};
-export type ResourceAuditListByIdSerializersResourceAuditItemPagination = {
-  count: number;
-  page: number;
-  page_size: number;
-  next: string | null;
-  previous: string | null;
-};
-export type ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta = {
-  pagination: ResourceAuditListByIdSerializersResourceAuditItemPagination;
-};
-export type ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponse =
-  {
-    meta: ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItem[];
-  };
-export type ResourceAuditListByIdSerializersResourceAuditItemPaginatedResponseRead =
-  {
-    meta: ResourceAuditListByIdSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItemRead[];
-  };
-export type ResourceAuditItemByIdSerializersResourceAuditItemDetailResponse = {
-  data: ResourceAuditItem;
-};
-export type ResourceAuditItemByIdSerializersResourceAuditItemDetailResponseRead =
-  {
-    data: ResourceAuditItemRead;
-  };
 export type ResourceLookupMatch = {};
 export type ResourceLookupMatchRead = {
   /** room, station, bench, equipment or license. */
   type: LabsChoiceReferenceRead;
-  /** How q matched, best first: uid_exact, sku_exact, name_exact, prefix, contains. */
+  /** How q matched, best first: uid_exact, sku_exact, label_exact (equipment LOG label), name_exact, prefix, contains. */
   match: LabsChoiceReferenceRead;
   resource: LabsUidNamedReferenceRead;
   sku: string;
@@ -18550,33 +19610,6 @@ export type ResourceLookupSerializersResourceLookupMatchListResponse = {
 export type ResourceLookupSerializersResourceLookupMatchListResponseRead = {
   data: ResourceLookupMatchRead[];
 };
-export type ResourceAuditListBySkuSerializersResourceAuditItemPagination = {
-  count: number;
-  page: number;
-  page_size: number;
-  next: string | null;
-  previous: string | null;
-};
-export type ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta = {
-  pagination: ResourceAuditListBySkuSerializersResourceAuditItemPagination;
-};
-export type ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponse =
-  {
-    meta: ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItem[];
-  };
-export type ResourceAuditListBySkuSerializersResourceAuditItemPaginatedResponseRead =
-  {
-    meta: ResourceAuditListBySkuSerializersResourceAuditItemPaginationMeta;
-    data: ResourceAuditItemRead[];
-  };
-export type ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponse = {
-  data: ResourceAuditItem;
-};
-export type ResourceAuditItemBySkuSerializersResourceAuditItemDetailResponseRead =
-  {
-    data: ResourceAuditItemRead;
-  };
 export type ResourceAuditListByUidSerializersResourceAuditItemPagination = {
   count: number;
   page: number;
@@ -18604,6 +19637,11 @@ export type ResourceAuditItemByUidSerializersResourceAuditItemDetailResponseRead
   {
     data: ResourceAuditItemRead;
   };
+export type RecordResourceAuditRequest = {
+  result: ResourceAuditResultEnum;
+  remarks?: string;
+  audited_at?: string | null;
+};
 export type RoomListSerializersRoomPagination = {
   count: number;
   page: number;
@@ -18627,6 +19665,8 @@ export type RoomRead = {
   owner: UserReferenceRead | null;
   remark: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   map_url: string;
   length_m: string | null;
   width_m: string | null;
@@ -18855,6 +19895,143 @@ export type RoomSlotGenerateSerializersRoomSlotPaginatedResponseRead = {
   meta: RoomSlotGenerateSerializersRoomSlotPaginationMeta;
   data: RoomSlotRead[];
 };
+export type DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponse =
+  {
+    data: DcimContainmentZone;
+  };
+export type DcimContainmentZoneCreateSerializersDcimContainmentZoneDetailResponseRead =
+  {
+    data: DcimContainmentZoneRead;
+  };
+export type DcimContainmentZoneCreate = {
+  code: string;
+  name: string;
+  zone_type: ZoneTypeEnum;
+  ashrae_class?: AshraeClassEnum;
+  x_mm?: number;
+  y_mm?: number;
+  width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
+  target_temp_min_c?: string;
+  target_temp_max_c?: string;
+  is_enclosed?: boolean;
+};
+export type DcimLinkCreateSerializersDcimLinkDetailResponse = {
+  data: DcimLink;
+};
+export type DcimLinkCreateSerializersDcimLinkDetailResponseRead = {
+  data: DcimLinkRead;
+};
+export type DcimLinkCreate = {
+  label?: string;
+  link_type: DcimLinkTypeEnum;
+  power_feed?: PowerFeedEnum;
+  pathway?: PathwayEnum;
+  source_node_id?: number | null;
+  source_station_id?: number | null;
+  target_node_id?: number | null;
+  target_station_id?: number | null;
+  rated_capacity_w?: number | null;
+  bandwidth_gbps?: string | null;
+  source_port?: string;
+  target_port?: string;
+  waypoints_mm?: number[][];
+};
+export type DcimNodeCreateSerializersDcimNodeDetailResponse = {
+  data: DcimNode;
+};
+export type DcimNodeCreateSerializersDcimNodeDetailResponseRead = {
+  data: DcimNodeRead;
+};
+export type DcimNodeCreate = {
+  code: string;
+  name: string;
+  kind: DcimNodeKindEnum;
+  power_feed?: PowerFeedEnum;
+  position_x_mm?: number;
+  position_y_mm?: number;
+  elevation_mm?: number;
+  width_mm?: number;
+  depth_mm?: number;
+  height_mm?: number;
+  orientation_degrees?: number;
+  rated_power_w?: number | null;
+  rated_cooling_w?: number | null;
+  supply_air_temp_c?: string | null;
+  airflow_cfm?: number | null;
+  is_redundant?: boolean;
+  metadata?: {
+    [key: string]: any;
+  };
+};
+export type PueBasisEnum = "measured" | "estimated";
+export type DcimPowerSummary = {
+  capacity_w: number;
+  it_load_w: number;
+  feed_a_load_w: number;
+  feed_b_load_w: number;
+  estimated_pue: number | null;
+  /** Metered room feed power over metered IT load; null unless both are metered. */
+  measured_pue: number | null;
+  /** Which PUE the dashboard should show: measured when available, else estimated.
+    
+    * `measured` - measured
+    * `estimated` - estimated */
+  pue_basis: (PueBasisEnum | NullEnum) | null;
+  /** Current power of the channels bound to the room's own feed. */
+  facility_power_w: number | null;
+  /** Placed stations whose load comes from a live power reading. */
+  metered_station_count: number;
+  redundant_station_count: number;
+  unfed_station_count: number;
+  spof_station_ids: number[];
+};
+export type DcimThermalSummary = {
+  cooling_capacity_w: number;
+  heat_load_w: number;
+  cooling_utilization_ratio: number | null;
+  ashrae_compliant_count: number;
+  ashrae_excursion_count: number;
+  avg_dew_point_c: number | null;
+  max_inlet_temp_c: number | null;
+};
+export type RoomDcimTopology = {
+  room_id: number;
+  nodes: DcimNode[];
+  links: DcimLink[];
+  containment_zones: DcimContainmentZone[];
+  power_summary: DcimPowerSummary;
+  thermal_summary: DcimThermalSummary;
+  can_edit: boolean;
+};
+export type RoomDcimTopologyRead = {
+  room_id: number;
+  nodes: DcimNodeRead[];
+  links: DcimLinkRead[];
+  containment_zones: DcimContainmentZoneRead[];
+  power_summary: DcimPowerSummary;
+  thermal_summary: DcimThermalSummary;
+  can_edit: boolean;
+};
+export type RoomDcimTopologySerializersRoomDcimTopologyDetailResponse = {
+  data: RoomDcimTopology;
+};
+export type RoomDcimTopologySerializersRoomDcimTopologyDetailResponseRead = {
+  data: RoomDcimTopologyRead;
+};
+export type RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponse =
+  {
+    data: RoomDcimTopology;
+  };
+export type RoomDcimTopologyBootstrapSerializersRoomDcimTopologyDetailResponseRead =
+  {
+    data: RoomDcimTopologyRead;
+  };
+export type BootstrapRoomTopology = {
+  /** When true, replaces existing facility nodes, links, and containment zones in the room. */
+  is_replace?: boolean;
+};
 export type RoomExpenseListSerializersExpensePagination = {
   count: number;
   page: number;
@@ -18970,6 +20147,89 @@ export type RoomObservationWrite = {
   humidity_percent?: string | null;
   power_usage_w?: number | null;
 };
+export type PlacementSummary = {
+  error_count: number;
+  warning_count: number;
+  info_count: number;
+};
+export type PlacementFinding = {
+  /** outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured. */
+  code: string;
+  message: string;
+  related_station_id: number | null;
+  related_node_code: string | null;
+};
+export type PlacementFindingRead = {
+  /** outside_room, overlap, front_clearance, rear_clearance, narrow_cold_aisle, intake_faces_exhaust, intake_in_hot_aisle, exhaust_into_cold_aisle, electrical_working_space, off_grid_rotation or unmeasured. */
+  code: string;
+  severity: ChoiceRead;
+  message: string;
+  related_station_id: number | null;
+  related_node_code: string | null;
+};
+export type PlacedStationReview = {
+  station_id: number;
+  name: string;
+  slot_id: number;
+  slot_code: string;
+  /** Racks (stations with rack units) also get the airflow rules. */
+  is_rack: boolean;
+  /** TIA-606 style floor-grid location: the 600 mm tile under the footprint's back-left corner, columns lettered from AA, rows numbered from 01. Null when the slot has no coordinates. */
+  grid_location: string | null;
+  orientation_degrees: number | null;
+  /** The station and slot record no size; a 600 x 1200 mm cabinet was assumed. */
+  is_footprint_assumed: boolean;
+  /** Clear floor in front, to the nearest obstacle or wall. */
+  front_clearance_mm: number | null;
+  /** Clear floor behind, to the nearest obstacle or wall. */
+  rear_clearance_mm: number | null;
+  findings: PlacementFinding[];
+};
+export type PlacedStationReviewRead = {
+  station_id: number;
+  name: string;
+  slot_id: number;
+  slot_code: string;
+  /** Racks (stations with rack units) also get the airflow rules. */
+  is_rack: boolean;
+  /** TIA-606 style floor-grid location: the 600 mm tile under the footprint's back-left corner, columns lettered from AA, rows numbered from 01. Null when the slot has no coordinates. */
+  grid_location: string | null;
+  orientation_degrees: number | null;
+  /** The station and slot record no size; a 600 x 1200 mm cabinet was assumed. */
+  is_footprint_assumed: boolean;
+  /** Clear floor in front, to the nearest obstacle or wall. */
+  front_clearance_mm: number | null;
+  /** Clear floor behind, to the nearest obstacle or wall. */
+  rear_clearance_mm: number | null;
+  findings: PlacementFindingRead[];
+};
+export type RoomPlacementReview = {
+  room_id: number;
+  /** Floor-tile pitch of the grid locations. */
+  tile_mm: number;
+  /** The room has a width and length, so walls were checked. */
+  is_room_measured: boolean;
+  preview_station_id: number | null;
+  summary: PlacementSummary;
+  stations: PlacedStationReview[];
+};
+export type RoomPlacementReviewRead = {
+  room_id: number;
+  /** Floor-tile pitch of the grid locations. */
+  tile_mm: number;
+  /** The room has a width and length, so walls were checked. */
+  is_room_measured: boolean;
+  preview_station_id: number | null;
+  summary: PlacementSummary;
+  stations: PlacedStationReviewRead[];
+};
+export type RoomPlacementReviewSerializersRoomPlacementReviewDetailResponse = {
+  data: RoomPlacementReview;
+};
+export type RoomPlacementReviewSerializersRoomPlacementReviewDetailResponseRead =
+  {
+    data: RoomPlacementReviewRead;
+  };
 export type RoomSlotListSerializersRoomSlotPagination = {
   count: number;
   page: number;
@@ -19104,6 +20364,8 @@ export type StationRead = {
   activity_status: LabsChoiceReferenceRead;
   safety_classification: string;
   image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
   active_bench_count: number;
   allocated_power_w: number;
   available_power_w: number | null;
@@ -19444,6 +20706,133 @@ export type PatchedStationSlotUpdate = {
   };
   compatible_bench_types?: number[];
 };
+export type StorageCompartment = {
+  id: string;
+  /** Compartment kind: drawer, shelf, locker, or tray. */
+  kind: string;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  attach_to_node: string | null;
+  surface_origin_m: number[];
+  door_nodes: string[];
+  label: string;
+};
+export type StorageActuator = {
+  node: string;
+  /** Actuator motion kind: slide or hinge. */
+  kind: string;
+  /** Local motion axis: x, y, or z. */
+  axis: string;
+  travel_m?: number;
+  compartment_id?: string | null;
+  open_angle_deg?: number;
+  covers_compartments?: string[];
+};
+export type StorageLayoutPosition = {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+};
+export type StorageLayoutFootprint = {
+  width: number;
+  depth: number;
+};
+export type StorageLayoutItem = {
+  equipment_id: number;
+  assignment_id: number;
+  compartment_id: string | null;
+  position: StorageLayoutPosition | null;
+  sku: string;
+  name: string;
+  category: string | null;
+  visual_model_id: number | null;
+  footprint_mm: StorageLayoutFootprint;
+  height_mm: number | null;
+  is_out_of_bounds: boolean;
+};
+export type StorageVisualModel = {
+  id: number;
+  sha256: string;
+  rotation: number;
+  surface: number;
+  storage_spec?: any;
+};
+export type StorageVisualModelRead = {
+  id: number;
+  url: string;
+  sha256: string;
+  rotation: number;
+  surface: number;
+  storage_spec?: any;
+};
+export type StorageLayoutWarning = {
+  code: string;
+  equipment_ids: number[];
+};
+export type StorageLayoutActor = {
+  id: number;
+  name: string;
+};
+export type StationStorageLayout = {
+  station_id: number;
+  version: number;
+  revision: string;
+  visual_model_id: number | null;
+  /** Origin of the compartment spec: visual_model or fallback. */
+  spec_source: string;
+  compartments: StorageCompartment[];
+  actuators: StorageActuator[];
+  items: StorageLayoutItem[];
+  visual_models?: StorageVisualModel[];
+  warnings: StorageLayoutWarning[];
+  updated_at: string | null;
+  updated_by: StorageLayoutActor | null;
+  can_edit: boolean;
+};
+export type StationStorageLayoutRead = {
+  station_id: number;
+  version: number;
+  revision: string;
+  visual_model_id: number | null;
+  /** Origin of the compartment spec: visual_model or fallback. */
+  spec_source: string;
+  compartments: StorageCompartment[];
+  actuators: StorageActuator[];
+  items: StorageLayoutItem[];
+  visual_models?: StorageVisualModelRead[];
+  warnings: StorageLayoutWarning[];
+  updated_at: string | null;
+  updated_by: StorageLayoutActor | null;
+  can_edit: boolean;
+};
+export type StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponse =
+  {
+    data: StationStorageLayout;
+  };
+export type StationStorageLayoutReadStorageLayoutStationStorageLayoutDetailResponseRead =
+  {
+    data: StationStorageLayoutRead;
+  };
+export type StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse =
+  {
+    data: StationStorageLayout;
+  };
+export type StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponseRead =
+  {
+    data: StationStorageLayoutRead;
+  };
+export type StorageLayoutPlacement = {
+  equipment_id: number;
+  assignment_id: number;
+  compartment_id: string | null;
+  position: StorageLayoutPosition | null;
+};
+export type StorageLayoutWrite = {
+  version: number;
+  revision: string;
+  items: StorageLayoutPlacement[];
+};
 export type StationFiltersFilteringFilterMetadataDetailResponse = {
   data: FilterMetadata;
 };
@@ -19688,11 +21077,24 @@ export type DeviceRead = {
   config_version: number;
   /** Gateways: last config version the gateway reported using. */
   config_version_applied: number | null;
+  /** Gateways: how often it polls its sources (seconds); sent in its configuration. */
+  poll_interval_s: number;
+  /** Gateways: how often it sends readings (seconds); sent in its configuration. */
+  push_interval_s: number;
   reported_by: LabsNamedReferenceRead | null;
   /** Informational address from the latest discovery report. */
   last_seen_address: string;
   first_seen_at: string | null;
   last_seen_at: string | null;
+  /** online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status. */
+  connectivity: LabsChoiceReferenceRead;
+  /** Sources: staff asked its gateway to probe it; cleared when a probe arrives. */
+  scan_requested_at: string | null;
+  /** Sources: what the latest scan found (Modbus: `unit_ids` that answered). */
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -19743,11 +21145,24 @@ export type DeviceDetailRead = {
   config_version: number;
   /** Gateways: last config version the gateway reported using. */
   config_version_applied: number | null;
+  /** Gateways: how often it polls its sources (seconds); sent in its configuration. */
+  poll_interval_s: number;
+  /** Gateways: how often it sends readings (seconds); sent in its configuration. */
+  push_interval_s: number;
   reported_by: LabsNamedReferenceRead | null;
   /** Informational address from the latest discovery report. */
   last_seen_address: string;
   first_seen_at: string | null;
   last_seen_at: string | null;
+  /** online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status. */
+  connectivity: LabsChoiceReferenceRead;
+  /** Sources: staff asked its gateway to probe it; cleared when a probe arrives. */
+  scan_requested_at: string | null;
+  /** Sources: what the latest scan found (Modbus: `unit_ids` that answered). */
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string | null;
   created_at: string;
   updated_at: string;
   channels: TelemetryEmbeddedChannelRead[];
@@ -19815,6 +21230,16 @@ export type GatewayCreate = {
   equipment_id: number;
   kind: GatewayCreateKindEnum;
 };
+export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse = {
+  data: DeviceDetail;
+};
+export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponseRead = {
+  data: DeviceDetailRead;
+};
+export type PatchedGatewayUpdate = {
+  poll_interval_s?: number;
+  push_interval_s?: number;
+};
 export type TelemetryScopeBinding = {
   gateway_id: number;
   target: TelemetryTarget;
@@ -19854,6 +21279,141 @@ export type TelemetryMetricListSerializersMetricPaginatedResponse = {
 export type TelemetryMetricListSerializersMetricPaginatedResponseRead = {
   meta: TelemetryMetricListSerializersMetricPaginationMeta;
   data: MetricRead[];
+};
+export type MetricState = {
+  value: string | null;
+  observed_at: string | null;
+  /** No reading within the gateway's expected interval. */
+  is_stale: boolean;
+  /** Power capacity the bands are relative to. */
+  capacity: string | null;
+  channel_count: number;
+};
+export type MetricStateRead = {
+  value: string | null;
+  observed_at: string | null;
+  /** No reading within the gateway's expected interval. */
+  is_stale: boolean;
+  level: LabsChoiceReferenceRead;
+  /** Power capacity the bands are relative to. */
+  capacity: string | null;
+  channel_count: number;
+};
+export type SceneRoom = {
+  id: number;
+  name: string;
+  /** Keyed by metric key. */
+  metrics: {
+    [key: string]: MetricState;
+  };
+};
+export type SceneRoomRead = {
+  id: number;
+  name: string;
+  /** Keyed by metric key. */
+  metrics: {
+    [key: string]: MetricStateRead;
+  };
+  /** Worst level of the metrics; unknown without fresh data. */
+  level: LabsChoiceReferenceRead;
+};
+export type SceneChildren = {
+  benches_with_telemetry: number;
+  equipment_with_telemetry: number;
+};
+export type SceneChildrenRead = {
+  benches_with_telemetry: number;
+  equipment_with_telemetry: number;
+  worst_level: LabsChoiceReferenceRead;
+};
+export type TelemetrySceneStation = {
+  id: number;
+  name: string;
+  /** Keyed by metric key. */
+  metrics: {
+    [key: string]: MetricState;
+  };
+  /** Benches and equipment inside with their own measurements. */
+  children: SceneChildren;
+};
+export type TelemetrySceneStationRead = {
+  id: number;
+  name: string;
+  /** Keyed by metric key. */
+  metrics: {
+    [key: string]: MetricStateRead;
+  };
+  /** Worst level of the metrics; unknown without fresh data. */
+  level: LabsChoiceReferenceRead;
+  /** Benches and equipment inside with their own measurements. */
+  children: SceneChildrenRead;
+};
+export type TelemetryEmbeddedDevice = {};
+export type TelemetryEmbeddedDeviceRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  kind: LabsChoiceReferenceRead;
+  /** Source: normalized MAC or serial. Gateway: its agent_uid. */
+  device_uid: string;
+  state: LabsChoiceReferenceRead;
+  manufacturer: string;
+  model: string;
+  equipment: LabsNamedReferenceRead | null;
+  install_location: TelemetryTarget | null;
+  room: LabsNamedReferenceRead | null;
+  scope: TelemetryTarget | null;
+  modbus: TelemetryModbusSettingsRead | null;
+  channel_count: number;
+  /** Gateways: bumped on any change to its config. */
+  config_version: number;
+  /** Gateways: last config version the gateway reported using. */
+  config_version_applied: number | null;
+  /** Gateways: how often it polls its sources (seconds); sent in its configuration. */
+  poll_interval_s: number;
+  /** Gateways: how often it sends readings (seconds); sent in its configuration. */
+  push_interval_s: number;
+  reported_by: LabsNamedReferenceRead | null;
+  /** Informational address from the latest discovery report. */
+  last_seen_address: string;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+  /** online, stale, offline or unknown; derived from last_seen_at (and, for a source, from its gateway). Separate from state and from the equipment's status. */
+  connectivity: LabsChoiceReferenceRead;
+  /** Sources: staff asked its gateway to probe it; cleared when a probe arrives. */
+  scan_requested_at: string | null;
+  /** Sources: what the latest scan found (Modbus: `unit_ids` that answered). */
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type TelemetryScene = {
+  room: SceneRoom;
+  stations: TelemetrySceneStation[];
+  /** Sources installed in the room, with connectivity. */
+  devices: TelemetryEmbeddedDevice[];
+  /** The room's gateway, if any. */
+  gateway: TelemetryEmbeddedDevice | null;
+  /** Changes when thresholds change; refetch then. */
+  thresholds_version: number;
+};
+export type TelemetrySceneRead = {
+  room: SceneRoomRead;
+  stations: TelemetrySceneStationRead[];
+  /** Sources installed in the room, with connectivity. */
+  devices: TelemetryEmbeddedDeviceRead[];
+  /** The room's gateway, if any. */
+  gateway: TelemetryEmbeddedDeviceRead | null;
+  /** Changes when thresholds change; refetch then. */
+  thresholds_version: number;
+};
+export type TelemetryRoomSceneSerializersSceneDetailResponse = {
+  data: TelemetryScene;
+};
+export type TelemetryRoomSceneSerializersSceneDetailResponseRead = {
+  data: TelemetrySceneRead;
 };
 export type TelemetrySourceCreateSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
@@ -19906,6 +21466,13 @@ export type TelemetrySourceBindTargetSerializersDeviceDetailDetailResponseRead =
   {
     data: DeviceDetailRead;
   };
+export type TelemetrySourceRequestScanSerializersDeviceDetailDetailResponse = {
+  data: DeviceDetail;
+};
+export type TelemetrySourceRequestScanSerializersDeviceDetailDetailResponseRead =
+  {
+    data: DeviceDetailRead;
+  };
 export type TelemetrySourceChannelListSerializersChannelPagination = {
   count: number;
   page: number;
@@ -19950,34 +21517,6 @@ export type ChannelsFromProfile = {
   target_type?: InstallLocationTypeEnum;
   target_id?: number;
 };
-export type TelemetryEmbeddedDevice = {};
-export type TelemetryEmbeddedDeviceRead = {
-  id: number;
-  role: LabsChoiceReferenceRead;
-  kind: LabsChoiceReferenceRead;
-  /** Source: normalized MAC or serial. Gateway: its agent_uid. */
-  device_uid: string;
-  state: LabsChoiceReferenceRead;
-  manufacturer: string;
-  model: string;
-  equipment: LabsNamedReferenceRead | null;
-  install_location: TelemetryTarget | null;
-  room: LabsNamedReferenceRead | null;
-  scope: TelemetryTarget | null;
-  modbus: TelemetryModbusSettingsRead | null;
-  channel_count: number;
-  /** Gateways: bumped on any change to its config. */
-  config_version: number;
-  /** Gateways: last config version the gateway reported using. */
-  config_version_applied: number | null;
-  reported_by: LabsNamedReferenceRead | null;
-  /** Informational address from the latest discovery report. */
-  last_seen_address: string;
-  first_seen_at: string | null;
-  last_seen_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
 export type TelemetryTargetOverview = {
   target: TelemetryTarget;
   /** Devices installed at this target. */
@@ -19999,6 +21538,220 @@ export type TelemetryTargetOverviewSerializersTargetOverviewDetailResponseRead =
   {
     data: TelemetryTargetOverviewRead;
   };
+export type EnergyBucket = {
+  /** Hour, or local midnight per day. */
+  starts_at: string;
+  value: string;
+};
+export type EnergyTarget = {
+  value: string;
+};
+export type EnergyTargetRead = {
+  target: TelemetryTarget;
+  value: string;
+};
+export type TelemetryEnergy = {
+  target: TelemetryTarget;
+  unit: string;
+  starts_at: string;
+  ends_at: string;
+  /** Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters inside it, so nothing is counted twice. */
+  consumption: string;
+  /** Meter channels that contributed. */
+  channel_count: number;
+  buckets: EnergyBucket[];
+  /** Every metered target, largest first (≤ 50), including superseded meters. */
+  targets: EnergyTarget[];
+};
+export type TelemetryEnergyRead = {
+  target: TelemetryTarget;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  unit: string;
+  interval: LabsChoiceReferenceRead;
+  starts_at: string;
+  ends_at: string;
+  /** Consumed over the period, in `unit`. A meter on a room's feed or a station supersedes the meters inside it, so nothing is counted twice. */
+  consumption: string;
+  /** Meter channels that contributed. */
+  channel_count: number;
+  buckets: EnergyBucket[];
+  /** Every metered target, largest first (≤ 50), including superseded meters. */
+  targets: EnergyTargetRead[];
+};
+export type TelemetryTargetEnergySerializersEnergyDetailResponse = {
+  data: TelemetryEnergy;
+};
+export type TelemetryTargetEnergySerializersEnergyDetailResponseRead = {
+  data: TelemetryEnergyRead;
+};
+export type HistoryPoint = {
+  /** Bucket start, or the reading time when raw. */
+  observed_at: string;
+  /** Mean (counters: increase). */
+  value: string;
+  min: string;
+  max: string;
+};
+export type HistorySeries = {
+  unit: string;
+  points: HistoryPoint[];
+};
+export type HistorySeriesRead = {
+  target: TelemetryTarget;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  unit: string;
+  /** Raw series only: the channel; otherwise channels combined. */
+  channel: LabsNamedReferenceRead | null;
+  points: HistoryPoint[];
+};
+export type TelemetryHistory = {
+  target: TelemetryTarget;
+  starts_at: string;
+  ends_at: string;
+  series: HistorySeries[];
+};
+export type TelemetryHistoryRead = {
+  target: TelemetryTarget;
+  resolution: LabsChoiceReferenceRead;
+  starts_at: string;
+  ends_at: string;
+  series: HistorySeriesRead[];
+};
+export type TelemetryTargetHistorySerializersHistoryDetailResponse = {
+  data: TelemetryHistory;
+};
+export type TelemetryTargetHistorySerializersHistoryDetailResponseRead = {
+  data: TelemetryHistoryRead;
+};
+export type LatestReading = {
+  unit: string;
+  value: string | null;
+  observed_at: string;
+  /** Older than the gateway's expected reporting interval. */
+  is_stale: boolean;
+};
+export type LatestReadingRead = {
+  channel: LabsNamedReferenceRead;
+  target: TelemetryTarget;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  unit: string;
+  value: string | null;
+  status: LabsChoiceReferenceRead;
+  observed_at: string;
+  /** Older than the gateway's expected reporting interval. */
+  is_stale: boolean;
+};
+export type TelemetryLatestReadings = {
+  target: TelemetryTarget;
+  readings: LatestReading[];
+};
+export type TelemetryLatestReadingsRead = {
+  target: TelemetryTarget;
+  readings: LatestReadingRead[];
+};
+export type TelemetryTargetLatestSerializersLatestReadingsDetailResponse = {
+  data: TelemetryLatestReadings;
+};
+export type TelemetryTargetLatestSerializersLatestReadingsDetailResponseRead = {
+  data: TelemetryLatestReadingsRead;
+};
+export type TelemetryThresholdListSerializersThresholdPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type TelemetryThresholdListSerializersThresholdPaginationMeta = {
+  pagination: TelemetryThresholdListSerializersThresholdPagination;
+};
+export type Threshold = {};
+export type ThresholdRead = {
+  id: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  /** Empty: the default for every target. */
+  target: TelemetryTarget | null;
+  relative_to: LabsChoiceReferenceRead | null;
+  critical_low: string | null;
+  warning_low: string | null;
+  warning_high: string | null;
+  critical_high: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type TelemetryThresholdListSerializersThresholdPaginatedResponse = {
+  meta: TelemetryThresholdListSerializersThresholdPaginationMeta;
+  data: Threshold[];
+};
+export type TelemetryThresholdListSerializersThresholdPaginatedResponseRead = {
+  meta: TelemetryThresholdListSerializersThresholdPaginationMeta;
+  data: ThresholdRead[];
+};
+export type TelemetryThresholdCreateSerializersThresholdDetailResponse = {
+  data: Threshold;
+};
+export type TelemetryThresholdCreateSerializersThresholdDetailResponseRead = {
+  data: ThresholdRead;
+};
+export type RelativeToEnum = "power_capacity";
+export type ThresholdCreate = {
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+  /** Metric key, e.g. temperature_c. */
+  metric_id: string;
+  /** Omit both for the default.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  target_type?: InstallLocationTypeEnum;
+  target_id?: number;
+};
+export type TelemetryThresholdUpdateSerializersThresholdDetailResponse = {
+  data: Threshold;
+};
+export type TelemetryThresholdUpdateSerializersThresholdDetailResponseRead = {
+  data: ThresholdRead;
+};
+export type PatchedThresholdUpdate = {
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+};
 export type VisualModelAssetListSerializersAssetPagination = {
   count: number;
   page: number;
@@ -20028,6 +21781,8 @@ export type AssetRead = {
   license?: string;
   rotation?: number;
   surface?: number;
+  /** Interactive compartment and actuator metadata for 3D storage models, or an empty object. */
+  storage_spec: any;
   /** Resources and catalog types using this model. */
   usage_count: number;
   version?: number;
@@ -20456,11 +22211,6 @@ export type PatchedAdminSettingsUpdate = {
 export type StatusTransition = {
   /** List of roles allowed to trigger this transition, e.g. ['agent', 'admin']. */
   allowed_roles?: any;
-};
-export type Relation = {};
-export type RelationRead = {
-  id: number;
-  name: string;
 };
 export type StatusTransitionRead = {
   id: number;
@@ -21798,6 +23548,8 @@ export const {
   useAgentMonitoringPolicyRetrieveQuery,
   useAgentRecordSessionLogMutation,
   useAgentReportStorageQuotasMutation,
+  useAgentTelemetryConfigRetrieveQuery,
+  useAgentTelemetryDiscoveriesCreateMutation,
   useAgentTelemetrySamplesBulkCreateMutation,
   useAgentCheckUserAccessMutation,
   useAadLoginCreateMutation,
@@ -21830,6 +23582,16 @@ export const {
   useLabsAnalyticsUserCountRetrieveQuery,
   useLabsAnalyticsUserLabUsageRetrieveQuery,
   useLabsAuditCatalogRetrieveQuery,
+  useLabsAuditSessionsRetrieveQuery,
+  useLabsAuditSessionsCreateMutation,
+  useLabsAuditSessionsRetrieveBySessionIdQuery,
+  useLabsAuditSessionsPartialUpdateBySessionIdMutation,
+  useLabsAuditSessionsActionsCancelCreateBySessionIdMutation,
+  useLabsAuditSessionsActionsCompleteCreateBySessionIdMutation,
+  useLabsAuditSessionsItemsRetrieveBySessionIdQuery,
+  useLabsAuditSessionsScansCreateBySessionIdMutation,
+  useLabsAuditSessionsSummaryRetrieveBySessionIdQuery,
+  useLabsAuditSessionsPreviewRetrieveQuery,
   useLabsAuditsRetrieveQuery,
   useLabsAuditsRetrieveByAuditIdQuery,
   useLabsAuditsPartialUpdateByAuditIdMutation,
@@ -21917,6 +23679,12 @@ export const {
   useLabsDashboardRoomsRetrieveQuery,
   useLabsDashboardRoomsLayoutRetrieveByResourceIdQuery,
   useLabsDashboardSummaryRetrieveQuery,
+  useLabsDcimContainmentZonesPartialUpdateByZoneIdMutation,
+  useLabsDcimContainmentZonesDestroyByZoneIdMutation,
+  useLabsDcimLinksPartialUpdateByLinkIdMutation,
+  useLabsDcimLinksDestroyByLinkIdMutation,
+  useLabsDcimNodesPartialUpdateByNodeIdMutation,
+  useLabsDcimNodesDestroyByNodeIdMutation,
   useLabsDepartmentsRetrieveQuery,
   useLabsDepartmentsRetrieveByDepartmentIdQuery,
   useLabsDepartmentsOptionsRetrieveQuery,
@@ -22173,13 +23941,7 @@ export const {
   useLabsRequisitionsTransactionsRetrieveByRequisitionIdQuery,
   useLabsRequisitionsTransactionsCreateByRequisitionIdMutation,
   useLabsResourceMappingsRetrieveQuery,
-  useLabsResourcesAuditsRetrieveByResourceTypeResourceIdQuery,
-  useLabsResourcesAuditsCreateByResourceTypeResourceIdMutation,
-  useLabsResourcesIdAuditsRetrieveByResourceIdQuery,
-  useLabsResourcesIdAuditsCreateByResourceIdMutation,
   useLabsResourcesLookupRetrieveQuery,
-  useLabsResourcesSkuAuditsRetrieveBySkuQuery,
-  useLabsResourcesSkuAuditsCreateBySkuMutation,
   useLabsResourcesUidAuditsRetrieveByUidQuery,
   useLabsResourcesUidAuditsCreateByUidMutation,
   useLabsRoomsRetrieveQuery,
@@ -22192,6 +23954,11 @@ export const {
   useLabsRoomsActionsChangeLifecycleCreateByRoomIdMutation,
   useLabsRoomsActionsForceDeleteCreateByRoomIdMutation,
   useLabsRoomsActionsGenerateSlotsCreateByRoomIdMutation,
+  useLabsRoomsDcimContainmentZonesCreateByRoomIdMutation,
+  useLabsRoomsDcimLinksCreateByRoomIdMutation,
+  useLabsRoomsDcimNodesCreateByRoomIdMutation,
+  useLabsRoomsDcimTopologyRetrieveByRoomIdQuery,
+  useLabsRoomsDcimTopologyActionsBootstrapCreateByRoomIdMutation,
   useLabsRoomsExpensesRetrieveByRoomIdQuery,
   useLabsRoomsExpensesCreateByRoomIdMutation,
   useLabsRoomsExpensesReportRetrieveByRoomIdQuery,
@@ -22201,6 +23968,7 @@ export const {
   useLabsRoomsImageDestroyByRoomIdMutation,
   useLabsRoomsObservationsRetrieveByRoomIdQuery,
   useLabsRoomsObservationsCreateByRoomIdMutation,
+  useLabsRoomsPlacementReviewRetrieveByRoomIdQuery,
   useLabsRoomsSlotsRetrieveByRoomIdQuery,
   useLabsRoomsFiltersRetrieveQuery,
   useLabsRoomsOptionsRetrieveQuery,
@@ -22236,6 +24004,8 @@ export const {
   useLabsStationsSlotsUpdateByStationIdSlotIdMutation,
   useLabsStationsSlotsPartialUpdateByStationIdSlotIdMutation,
   useLabsStationsSlotsDestroyByStationIdSlotIdMutation,
+  useLabsStationsStorageLayoutRetrieveByStationIdQuery,
+  useLabsStationsStorageLayoutUpdateByStationIdMutation,
   useLabsStationsFiltersRetrieveQuery,
   useLabsStationsOptionsRetrieveQuery,
   useLabsStationsReferenceDataRetrieveQuery,
@@ -22253,14 +24023,24 @@ export const {
   useLabsTelemetryDevicesActionsClaimCreateByDeviceIdMutation,
   useLabsTelemetryDevicesActionsRetireCreateByDeviceIdMutation,
   useLabsTelemetryGatewaysCreateMutation,
+  useLabsTelemetryGatewaysPartialUpdateByDeviceIdMutation,
   useLabsTelemetryGatewaysActionsBindScopeCreateByDeviceIdMutation,
   useLabsTelemetryMetricsRetrieveQuery,
+  useLabsTelemetryRoomsSceneRetrieveByRoomIdQuery,
   useLabsTelemetrySourcesCreateMutation,
   useLabsTelemetrySourcesPartialUpdateByDeviceIdMutation,
   useLabsTelemetrySourcesActionsBindTargetCreateByDeviceIdMutation,
+  useLabsTelemetrySourcesActionsRequestScanCreateByDeviceIdMutation,
   useLabsTelemetrySourcesChannelsRetrieveByDeviceIdQuery,
   useLabsTelemetrySourcesChannelsCreateByDeviceIdMutation,
   useLabsTelemetryTargetsRetrieveByTargetTypeResourceIdQuery,
+  useLabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdQuery,
+  useLabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdQuery,
+  useLabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdQuery,
+  useLabsTelemetryThresholdsRetrieveQuery,
+  useLabsTelemetryThresholdsCreateMutation,
+  useLabsTelemetryThresholdsPartialUpdateByThresholdIdMutation,
+  useLabsTelemetryThresholdsDestroyByThresholdIdMutation,
   useLabsVisualModelAssetsRetrieveQuery,
   useLabsVisualModelAssetsCreateMutation,
   useLabsVisualModelAssetsUpdateByAssetIdMutation,

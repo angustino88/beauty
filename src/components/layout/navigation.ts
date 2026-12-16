@@ -1,4 +1,4 @@
-import type { LabsPermission } from '@/features/auth/permissions';
+import { PROCUREMENT_PERMISSIONS, type LabsPermission, type PermissionRequirement } from '../../features/auth/permissions.ts';
 
 export type NavigationGroupKey =
   | 'overview'
@@ -17,8 +17,9 @@ export interface NavigationSection {
   key: string;
   label: string;
   group: NavigationGroupKey;
-  /** The permission the section's pages need; omitted for pages every signed-in user sees. */
-  requires?: LabsPermission;
+  /** The permission the section's pages need (or a list, any one of which is enough); omitted for pages every
+   * signed-in user sees. */
+  requires?: PermissionRequirement;
   pages: NavigationPage[];
 }
 
@@ -52,6 +53,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'my-bookings', label: 'My Bookings', group: 'booking', pages: [
     { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
   ] },
+  { key: 'keys', label: 'Key Management', group: 'booking', requires: 'key_booking.manage_own', pages: [
+    { path: '/keys', label: 'Key Management', icon: 'keys' },
+  ] },
   { key: 'spaces', label: 'Spaces', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },
@@ -79,7 +83,10 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'procurement', label: 'Procurement', group: 'finance', requires: 'finance.manage', pages: [
+  { key: 'audit', label: 'Inventory Audit', group: 'operations', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory Audit', icon: 'audit' },
+  ] },
+  { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
     { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
     { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
   ] },
@@ -97,7 +104,11 @@ export const navigationSections: NavigationSection[] = [
 ];
 
 export function getNavigationSections(can: (permission: LabsPermission) => boolean) {
-  return navigationSections.filter((section) => !section.requires || can(section.requires));
+  return navigationSections.filter((section) => {
+    const { requires } = section;
+    if (!requires) return true;
+    return typeof requires === 'string' ? can(requires) : requires.some(can);
+  });
 }
 
 export function groupNavigationSections(sections: NavigationSection[]): NavigationGroup[] {
@@ -163,4 +174,4 @@ export function splitHighlightSegments(text: string, query: string): HighlightSe
   }
   return segments;
 }
-
+

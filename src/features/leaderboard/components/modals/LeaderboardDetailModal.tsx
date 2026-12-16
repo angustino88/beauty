@@ -2,10 +2,10 @@ import {
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DesktopOutlined, FieldTimeOutlined,
   PieChartOutlined, RadarChartOutlined, SafetyCertificateOutlined, TeamOutlined, UnlockOutlined, UserOutlined,
 } from '@ant-design/icons';
-import { Avatar, Modal, Segmented, Skeleton, Typography } from 'antd';
+import { Modal, Segmented, Skeleton, Typography } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { getAvatarUrl } from '@/shared/utils/avatar';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import type {
   LeaderboardFilter, RankedLabItem,
   RankedPersonaItem, TopProjectItem, WeeklyUsageItem,
@@ -106,8 +106,6 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     };
   }, [open, type, selectedId, filter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const avatarSrc = getAvatarUrl(userRow?.avatar ?? null, userRow?.username ?? null) ?? undefined;
-
   const minutesAsHours = (v: number | null | undefined) => toHours(v != null ? v / 60 : undefined);
   // Scored KPIs first, then the other figures of the ranking row; targets live in the Assessment tab.
   const personaMetrics = useMemo<MetricRowProps[]>(() => !userRow ? [] : [
@@ -179,7 +177,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
 
       {type === 'persona' ? (
         <div className={styles.header}>
-          <Avatar size={72} src={avatarSrc} icon={!avatarSrc ? <UserOutlined /> : undefined} className={styles.avatar} />
+          <UserAvatar size={72} username={userRow?.username} displayName={userRow?.display_name} avatarUrl={userRow?.avatar ?? null} className={styles.avatar} />
           <div className={styles.headerText}>
             <h3 className={styles.headerTitle}>{userRow?.display_name || userRow?.username || '—'}</h3>
             <div className={styles.headerSub}><Text>{userRow?.username || '—'}</Text></div>

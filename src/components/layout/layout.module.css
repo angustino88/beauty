@@ -1604,9 +1604,6 @@
 
 .userAvatar :global(.ant-avatar) {
   display: block;
-  color: var(--lm-primary-fg);
-  background: var(--lm-primary-bg);
-  border: 1px solid var(--lm-primary-border);
   transition: border-color 150ms ease;
 }
 
@@ -1693,8 +1690,6 @@
 
 .accountMenuAvatar :global(.ant-avatar) {
   display: block;
-  color: var(--lm-primary-fg);
-  background: var(--lm-primary-bg);
 }
 
 .accountStatusDot {
@@ -1803,6 +1798,16 @@
   height: 1px;
   margin: 7px 6px;
   background: var(--lm-border-subtle);
+}
+
+.accountMenuWorkspace {
+  display: block;
+  padding: 2px 9px 6px;
+  overflow: hidden;
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .accountMenuAction {

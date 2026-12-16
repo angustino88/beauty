@@ -1,10 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Tooltip } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
-import { PersonIcon } from '@/components/display/PersonIcon';
 import type { StatusTone } from '@/shared/status/statusTone';
-import { normalizeAvatarUrl } from '@/shared/utils/avatar';
-import { useGetServiceDeskUserAvatarQuery } from '../api';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   getTicketPriorityMeta,
   getTicketSlaMeta,
@@ -314,16 +312,6 @@ export function TicketUserChip({
   onRemove?: () => void;
   removing?: boolean;
 }) {
-  const userObj = typeof user === 'object' && user !== null ? user : null;
-  const username = (userObj?.username || '').trim();
-  const directAvatar = normalizeAvatarUrl(userObj?.avatar_url);
-  const { data: fetchedAvatar } = useGetServiceDeskUserAvatarQuery(username, {
-    skip: !username || Boolean(directAvatar),
-  });
-  const resolvedAvatar = directAvatar ?? fetchedAvatar ?? null;
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const showImage = Boolean(resolvedAvatar && failedSrc !== resolvedAvatar);
-
   if (!user) {
     return <span className={styles.unassignedChip}>{emptyLabel}</span>;
   }
@@ -332,7 +320,7 @@ export function TicketUserChip({
     if (!trimmed) return <span className={styles.unassignedChip}>{emptyLabel}</span>;
     return (
       <span className={styles.userChip} title={trimmed}>
-        <PersonIcon size={18} />
+        <UserAvatar size={18} displayName={trimmed} avatarUrl={null} className={styles.userAvatar} />
         <span className={styles.userName}>{trimmed}</span>
       </span>
     );
@@ -348,17 +336,13 @@ export function TicketUserChip({
       <span
         className={`${styles.userChip} ${onRemove ? styles.userChipRemovable : ''}`}
       >
-        {showImage && resolvedAvatar ? (
-          <img
-            src={resolvedAvatar}
-            alt=""
-            aria-hidden="true"
-            className={styles.userAvatarImg}
-            onError={() => setFailedSrc(resolvedAvatar)}
-          />
-        ) : (
-          <PersonIcon size={18} />
-        )}
+        <UserAvatar
+          size={18}
+          username={user.username}
+          displayName={displayName}
+          avatarUrl={user.avatar_url || undefined}
+          className={styles.userAvatar}
+        />
         <span className={styles.userName}>{displayName}</span>
         {onRemove && (
           <button

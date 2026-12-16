@@ -33,10 +33,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
   const [status, setStatus] = useState<ConnectionStatus>("disconnected");
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<string[] | null>(null);
-  const [agentStatus, setAgentStatus] = useState<{
-    status: string;
-    node?: string;
-  } | null>(null);
+  const [agentStatus, setAgentStatus] = useState<{ status: string } | null>(null);
 
   // Derived: lock input whenever the socket is not fully connected, or the bot
   // is waiting for the user to pick one of the presented choices.
@@ -128,7 +125,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
         type: "auth",
         token: accessTokenRef.current ?? "",
         tab_id: TAB_ID,
-        utc_offset_minutes: -new Date().getTimezoneOffset(),
+        time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       pingRef.current = setInterval(() => send({ type: "ping" }), PING_INTERVAL);
     };
@@ -149,7 +146,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
             break;
 
           case "bot_state":
-            setAgentStatus({ status: data.status, node: data.node });
+            setAgentStatus({ status: data.status });
             break;
 
           case "bot_message": {

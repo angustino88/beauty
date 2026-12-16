@@ -2,7 +2,7 @@ import { Suspense, lazy, type ReactNode } from 'react';
 import { Spin } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useGetMeQuery } from '@/features/auth/api';
-import { holds, type LabsPermission } from '@/features/auth/permissions';
+import { meets, type PermissionRequirement } from '@/features/auth/permissions';
 import { PageLoadingFallback } from '@/components/layout/PageLoadingFallback';
 import { resolvePermissionRouteState } from './permissionRouteState';
 
@@ -10,8 +10,8 @@ const AccessDenied = lazy(() => import('@/pages/errors/AccessDenied'));
 
 interface PermissionRouteProps {
   children: ReactNode;
-  /** The Labs permission the page needs (`GET /api/users/me` → `effective_permissions`). */
-  permission: LabsPermission;
+  /** The Labs permission the page needs, or a list of which any one is enough (`GET /api/users/me`). */
+  permission: PermissionRequirement;
 }
 
 export default function PermissionRoute({ children, permission }: PermissionRouteProps) {
@@ -21,7 +21,7 @@ export default function PermissionRoute({ children, permission }: PermissionRout
   const { data, isLoading, isFetching, isUninitialized } = useGetMeQuery(undefined, {
     skip: !isLoggedIn || bootstrapStatus !== 'authenticated',
   });
-  const hasAccess = useAppSelector((state) => holds(state.me.permissions, permission));
+  const hasAccess = useAppSelector((state) => meets(state.me.permissions, permission));
   const decision = resolvePermissionRouteState({
     isLoggedIn,
     bootstrapStatus,

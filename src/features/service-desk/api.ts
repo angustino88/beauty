@@ -12,9 +12,7 @@ import {
   type ServiceDeskTicketsRetrieveApiArg,
   type TicketActivityRead,
   type TicketAttachmentRead,
-  type UsersRetrieveApiResponse,
 } from '@/shared/api/generated/api';
-import { normalizeAvatarUrl } from '@/shared/utils/avatar';
 import type {
   ServiceDeskTicketListResponse,
   ServiceDeskTicketQueryParams,
@@ -97,15 +95,6 @@ const serviceDeskApi = baseApi.injectEndpoints({
         params: userId !== undefined ? { user_id: userId } : undefined,
       }),
     }),
-    getServiceDeskUserAvatar: build.query<string | null, string>({
-      query: (username) => ({ url: '/api/users', params: { username } }),
-      transformResponse: (response: UsersRetrieveApiResponse, _meta, username) => {
-        const list = Array.isArray(response?.data) ? response.data : [];
-        const user = list.find((item) => item?.username === username);
-        return normalizeAvatarUrl(user?.avatar_url ?? null);
-      },
-      keepUnusedDataFor: 300,
-    }),
   }),
 });
 
@@ -114,7 +103,6 @@ export const {
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,
-  useGetServiceDeskUserAvatarQuery,
 } = serviceDeskApi;
 
 function saveBlob(blob: Blob, fileName: string) {

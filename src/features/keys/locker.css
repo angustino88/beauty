@@ -1,0 +1,222 @@
+.ks-work.ks-physical {
+  grid-template-columns: minmax(336px, 45%) minmax(0, 1fr);
+}
+.ks-physical .ks-tools {
+  padding-bottom: 12px;
+}
+.kl {
+  padding: 16px 20px 20px;
+  min-width: 0;
+}
+.kl-case {
+  margin: 14px 0 18px;
+  padding: 0 13px;
+  border-radius: 15px;
+  background: linear-gradient(125deg, #364258, #222b3d 60%, #303c50);
+  border: 1px solid #141b26;
+  box-shadow:
+    inset 0 1px 1px #ffffff6b,
+    0 2px 0 #161c28,
+    0 6px 12px #19223a28;
+  color: white;
+}
+.kl-plate,
+.kl-base {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kl-plate {
+  height: 48px;
+  padding-inline: 4px;
+}
+.kl-plate strong {
+  margin-right: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.kl-plate span {
+  color: #d5dfed;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #10192a77;
+  border: 1px solid #ffffff26;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-weight: 600;
+}
+.kl-plate:before,
+.kl-plate:after {
+  content: "";
+  border-radius: 100%;
+  width: 7px;
+  height: 7px;
+  background: linear-gradient(45deg, #97a2b1 39%, #333a47 41% 57%, #69788a 59%);
+  box-shadow: 0 0 0 1px #121c28;
+}
+.kl-door {
+  max-height: 485px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #627087 #151c27;
+  border: 3px solid #111924;
+  border-radius: 6px;
+  box-shadow: 0 1px 0 #ffffff38;
+  background: #1e2735;
+}
+.kl-rail {
+  display: grid;
+  background: linear-gradient(#334056, #293549 32%, #162032 33%, #202b3d);
+  box-shadow: inset 0 1px #ffffff19;
+  border-bottom: 2px solid #0c121b;
+  padding: 3px 0;
+}
+.kl-hook {
+  appearance: none;
+  position: relative;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  height: 100px;
+  margin: 0 2px;
+  padding: 0;
+  font: inherit;
+  --lamp: #b4bfce;
+  color: var(--lamp);
+  transition: background 0.15s;
+}
+.kl-hook:hover {
+  background: #ffffff14;
+}
+.kl-hook[aria-pressed="true"] {
+  background: #8263ef40;
+  box-shadow: inset 0 0 0 2px #c4adff;
+}
+.ks .kl-hook:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -5px;
+}
+.kl-id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: absolute;
+  inset: 3px 0 auto;
+  color: #f4f7ff;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kl-hook.green {
+  --lamp: #53dbb1;
+}
+.kl-hook.red {
+  --lamp: #ff8995;
+}
+.kl-hook.blue {
+  --lamp: #89bdff;
+}
+.kl-hook.orange {
+  --lamp: #ffc167;
+}
+.kl-id .anticon {
+  color: var(--lamp);
+  font-size: 12px;
+}
+.kl-id .ks-dot {
+  color: var(--lamp);
+  width: 6px;
+  height: 6px;
+  box-shadow: 0 0 6px var(--lamp);
+}
+.kl-socket {
+  position: absolute;
+  top: 25px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 100%;
+  background: radial-gradient(
+    #0a111d 33%,
+    #77879a 36%,
+    #ccd4de 48%,
+    #424c5a 63%,
+    #131824 66%
+  );
+  box-shadow: 0 3px 4px #0009;
+}
+.kl-key {
+  position: absolute;
+  width: 48px;
+  max-width: none;
+  top: 26px;
+  left: calc(50% - 24px);
+  filter: drop-shadow(1px 3px 2px #0005);
+}
+.kl-empty {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  right: 0;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+.kl-base {
+  height: 25px;
+  justify-content: center;
+  gap: 4px;
+}
+.kl-base i {
+  height: 4px;
+  width: 16px;
+  border-radius: 4px;
+  background: #151e2a;
+  box-shadow: 0 1px 0 #ffffff33;
+}
+.kl-legend {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.kl-legend b {
+  font-variant-numeric: tabular-nums;
+  padding-left: 6px;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+@container (max-width:980px) {
+  .ks-physical main {
+    padding: 16px;
+  }
+  .ks-physical .ks-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ks-physical .ks-fields label:first-child {
+    grid-column: 1/-1;
+  }
+  .kl {
+    padding: 12px;
+  }
+}
+@container (max-width:745px) {
+  .kl-hook {
+    height: 86px;
+  }
+  .kl-case {
+    padding-inline: 8px;
+  }
+  .kl-plate {
+    height: 36px;
+  }
+  .kl-door {
+    max-height: 60vh;
+  }
+}
