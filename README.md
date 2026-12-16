@@ -24,7 +24,7 @@ LabMango Frontend v2 is the current frontend for lab operations, built to replac
 
 ```bash
 git clone <repository-url>
-cd prj-labmango-frontend-refactor
+cd labmango-frontend
 npm install
 npm run dev
 ```
@@ -125,7 +125,7 @@ which role holds each one is Lab Mango's `docs/architecture/access-matrix.md`; t
 Top-level structure:
 
 ```text
-prj-labmango-frontend-refactor/
+labmango-frontend/
 ├── public/
 ├── src/
 │   ├── app/
