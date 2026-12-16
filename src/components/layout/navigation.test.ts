@@ -33,11 +33,17 @@ test('regular users see only public navigation, including in search', () => {
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
 });
 
+test('key management needs the key booking permission', () => {
+  const sections = getNavigationSections(holding('key_booking.manage_own'));
+  assert.ok(sections.some(({ key }) => key === 'keys'));
+  assert.equal(findNavigationPage('/keys', getNavigationSections(nobody)), undefined);
+});
+
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 13);
+  assert.equal(sections.length, 14);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 34);
+  assert.equal(paths.length, 35);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 5).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/booking-calendar', '/my-bookings',
@@ -104,7 +110,7 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
     'spaces', 'equipment', 'telemetry', 'audit', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 13);
+  assert.equal(totalGroupedSections, 14);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {
