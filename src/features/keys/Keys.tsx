@@ -28,7 +28,8 @@ import {
   ClockCircleOutlined,
   EnvironmentOutlined,
   ArrowLeftOutlined,
-  CheckCircleFilled,
+  CheckOutlined,
+  MinusOutlined,
 } from "@ant-design/icons";
 import { nextQuarter, nextAvailable } from "./availability";
 import { LockerLayout } from "./LockerLayout";
@@ -506,7 +507,22 @@ export default function Keys() {
                   </div>
                   {!creating && message}
                   {notice && (
-                    <Alert closable showIcon type="success" title={notice} />
+                    <Alert
+                      className={
+                        "ks-notice" + (/cancel/i.test(notice) ? " neutral" : "")
+                      }
+                      closable
+                      showIcon
+                      type={/cancel/i.test(notice) ? "info" : "success"}
+                      icon={
+                        /cancel/i.test(notice) ? (
+                          <MinusOutlined />
+                        ) : (
+                          <CheckOutlined />
+                        )
+                      }
+                      title={notice}
+                    />
                   )}
                   {slot && !key && manager && (
                     <Form
@@ -784,14 +800,15 @@ export default function Keys() {
                                   )}
                                 </span>
                               ) : (
-                                <>
-                                  <CheckCircleFilled /> Available · Ends{" "}
+                                <span className="ks-status green">
+                                  <i className="ks-dot" aria-hidden="true" />
+                                  Free until{" "}
                                   {end.format(
                                     start.isSame(end, "day")
                                       ? "HH:mm"
                                       : "D MMM, HH:mm",
                                   )}
-                                </>
+                                </span>
                               )}
                             </span>
                             <Button
