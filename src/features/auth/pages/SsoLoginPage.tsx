@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { lazy, Suspense, useCallback, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { InteractionStatus } from "@azure/msal-browser";
@@ -17,6 +17,11 @@ import { sanitizeReturnPath } from "../utils/returnPath";
 import WorkspaceSelect from "./WorkspaceSelect";
 import lockImage from "@/assets/lock.svg";
 import styles from "./SsoLoginPage.module.css";
+import { resolveStubEntraUrl } from "../dev/stubPersonaLogin";
+
+// Development only: `import.meta.env.DEV` is false in production builds, so this chunk is never loaded there.
+const STUB_ENTRA_URL = import.meta.env.DEV ? resolveStubEntraUrl() : null;
+const DevPersonaLogin = import.meta.env.DEV ? lazy(() => import("../dev/DevPersonaLogin")) : null;
 
 const RETURN_TO_KEY = "lm:returnTo";
 
@@ -37,7 +42,7 @@ export default function SsoLoginPage() {
   const location = useLocation();
   const helpUrl = resolveHelpUrl();
 
-  const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice } = useLogin();
+  const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice, loginToBackend } = useLogin();
   const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, {
     skip: !isLoggedIn || bootstrapStatus !== "authenticated",
   });
@@ -157,6 +162,11 @@ export default function SsoLoginPage() {
                 </Button>
               )}
             </div>
+            {DevPersonaLogin && STUB_ENTRA_URL && (
+              <Suspense fallback={null}>
+                <DevPersonaLogin stubUrl={STUB_ENTRA_URL} disabled={isLoading} onToken={loginToBackend} />
+              </Suspense>
+            )}
           </>
         )}
       </Card>

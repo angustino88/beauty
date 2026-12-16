@@ -23,6 +23,7 @@ import { TransferSourceField } from './TransferSourceField';
 import { useGetRequisitionSourceUnitsQuery } from '../api';
 import { transferSourcePayload } from '../transferSource';
 import { FormSection } from './FormSection';
+import { inputPrecision, useCurrencies } from '@/shared/currency';
 
 interface CreateRequisitionModalProps {
   open: boolean;
@@ -45,14 +46,6 @@ interface FormValues {
   notes?: string;
   items?: { description: string; purpose: string; quantity: number; unit_price?: number | null; notes?: string }[];
 }
-
-const CURRENCY_OPTIONS = [
-  { label: 'EUR (€)', value: 'EUR' },
-  { label: 'USD ($)', value: 'USD' },
-  { label: 'GBP (£)', value: 'GBP' },
-  { label: 'JPY (¥)', value: 'JPY' },
-  { label: 'CHF (Fr)', value: 'CHF' },
-];
 
 const CHANNEL_ICONS: Record<SourcingChannel, React.ReactNode> = {
   company_procurement: <BankOutlined />,
@@ -97,6 +90,14 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
   const isTransfer = channelValue === 'internal_transfer';
   const { data: units = [] } = useGetRequisitionSourceUnitsQuery(undefined, { skip: !open });
   const channel = SOURCING_CHANNEL_OPTIONS.find((o) => o.value === channelValue) ?? SOURCING_CHANNEL_OPTIONS[0];
+  const { options: currencyOptions, defaultCurrency } = useCurrencies();
+  const currency = Form.useWatch('currency', form) ?? defaultCurrency;
+  const precision = inputPrecision(currency);
+
+  // The list may load after the form opens: start on the admin-chosen default unless the user picked one.
+  React.useEffect(() => {
+    if (open && !form.isFieldTouched('currency')) form.setFieldValue('currency', defaultCurrency);
+  }, [open, defaultCurrency, form]);
 
   const handleFinish = async (values: FormValues) => {
     try {
@@ -163,7 +164,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
         layout="vertical"
         onFinish={handleFinish}
         requiredMark="optional"
-        initialValues={{ request_date: dayjs(), currency: 'EUR', sourcing_channel: initialChannel }}
+        initialValues={{ request_date: dayjs(), currency: defaultCurrency, sourcing_channel: initialChannel }}
       >
         <FormSection
           title="Sourcing"
@@ -215,10 +216,10 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
         <FormSection title="Budget" hint="An estimate is enough; leave the total empty if it is not known yet.">
           <div className={styles.formGrid}>
             <Form.Item name="currency" label="Currency" rules={[{ required: true, message: 'Select a currency' }]}>
-              <Select options={CURRENCY_OPTIONS} placeholder="Select currency" />
+              <Select options={currencyOptions} placeholder="Select currency" showSearch />
             </Form.Item>
             <Form.Item name="total_amount" label="Estimated total">
-              <InputNumber style={{ width: '100%' }} min={0} step={0.01} precision={2} placeholder="0.00" />
+              <InputNumber style={{ width: '100%' }} min={0} step={precision ? 0.01 : 1} precision={precision} placeholder={(0).toFixed(precision)} />
             </Form.Item>
           </div>
         </FormSection>
@@ -246,7 +247,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
                       <InputNumber min={1} precision={0} style={{ width: '100%' }} placeholder="1" />
                     </Form.Item>
                     <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="Leave empty if the price is not known yet">
-                      <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} placeholder="0.00" />
+                      <InputNumber min={0} step={precision ? 0.01 : 1} precision={precision} style={{ width: '100%' }} placeholder={(0).toFixed(precision)} />
                     </Form.Item>
                   </div>
                 </div>

@@ -41,10 +41,20 @@ export function mapChoice(raw: unknown): IChoice | null {
   return { value: record.value, label: str(record.label, record.value) };
 }
 
+/** The API's standard user relation `{id, username, display_name}` (REL-3). */
 export function mapUserRef(raw: unknown): IUserRef | null {
   const record = asRecord(raw);
   if (typeof record.id !== 'number') return null;
-  return { id: record.id, name: str(record.name, `User ${record.id}`) };
+  const username = str(record.username);
+  return { id: record.id, username, display_name: str(record.display_name) || username || `User ${record.id}` };
+}
+
+/** A person offered in a picker (approver or collaborator candidate): `{id, name, username}`. */
+export function mapPersonPick(raw: unknown): { id: number; name: string; username: string } | null {
+  const record = asRecord(raw);
+  if (typeof record.id !== 'number') return null;
+  const username = str(record.username);
+  return { id: record.id, name: str(record.name) || username || `User ${record.id}`, username };
 }
 
 export function mapReceivingSummary(raw: unknown): IRequisitionReceivingSummary | undefined {
@@ -302,8 +312,8 @@ export function mapApproverCandidates(raw: unknown): IApproverCandidate[] {
   const rows = asRecord(raw).data ?? raw;
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row): IApproverCandidate[] => {
-    const user = mapUserRef(row);
-    return user ? [{ ...user, username: str(asRecord(row).username) }] : [];
+    const person = mapPersonPick(row);
+    return person ? [person] : [];
   });
 }
 

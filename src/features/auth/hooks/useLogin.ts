@@ -16,6 +16,7 @@ import {
   setSelectedBackend,
   type RoutedBackend,
 } from "@/shared/lib/backendTarget";
+import { stubSession } from "../dev/stubPersonaLogin";
 
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI as string;
 
@@ -180,6 +181,7 @@ export function useLogin() {
 
     try {
       resetAutoLoginState();
+      stubSession.clear(); // a Microsoft sign-in replaces any developer stub persona session
       const nonce = await createLoginNonce();
       await instance.loginRedirect({
         scopes: ["openid", "profile", "offline_access"],

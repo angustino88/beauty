@@ -101,7 +101,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
                 <span>{doc.uploaded_at ? dayjs(doc.uploaded_at).format('DD MMM YYYY HH:mm') : '—'}</span>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>{doc.uploaded_by?.name ?? 'Unknown'}</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11 }}>{doc.uploaded_by?.display_name ?? 'Unknown'}</Typography.Text>
               </Space>
             ),
           },
@@ -111,7 +111,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             width: 100,
             render: (_, doc) =>
               doc.is_voided ? (
-                <Tooltip title={`${doc.void_reason} — ${doc.voided_by?.name ?? 'unknown'}, ${doc.voided_at ? dayjs(doc.voided_at).format('DD MMM YYYY HH:mm') : ''}`}>
+                <Tooltip title={`${doc.void_reason} — ${doc.voided_by?.display_name ?? 'unknown'}, ${doc.voided_at ? dayjs(doc.voided_at).format('DD MMM YYYY HH:mm') : ''}`}>
                   <span><StatusBadge tone="neutral" label="Voided" /></span>
                 </Tooltip>
               ) : (

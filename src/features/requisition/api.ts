@@ -27,6 +27,7 @@ import type {
   ILineCellChange,
 } from './types';
 import type { BatchBody } from './sheetSync';
+import { mapUserRef } from './receivingMapper';
 import {
   mapCollaboratorCandidates,
   mapRequisition,
@@ -105,8 +106,8 @@ export const requisitionApi = baseApi.injectEndpoints({
         const rows = (res as { data?: unknown })?.data ?? res;
         return Array.isArray(rows)
           ? rows.flatMap((row) => {
-              const r = row as { id?: unknown; name?: unknown };
-              return typeof r.id === 'number' ? [{ id: r.id, name: typeof r.name === 'string' ? r.name : `#${r.id}` }] : [];
+              const person = mapUserRef(row);
+              return person ? [person] : [];
             })
           : [];
       },

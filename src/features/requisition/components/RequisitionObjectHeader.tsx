@@ -24,7 +24,7 @@ import {
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';
-import { formatMoney } from '@/features/finance/components/formatMoney';
+import { useMoneyDisplay } from '@/shared/currency';
 import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionDocumentType } from '../types';
 import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
@@ -82,6 +82,7 @@ export const RequisitionObjectHeader: React.FC<{
   estimatedValue: number;
   actions: RequisitionHeaderActions;
 }> = ({ order, items, documents, estimatedValue, actions }) => {
+  const money = useMoneyDisplay();
   const status = (order.status || '').toLowerCase();
   const isDraft = status === 'draft';
   const cancelled = status === 'cancelled';
@@ -138,9 +139,9 @@ export const RequisitionObjectHeader: React.FC<{
       key: 'approval',
       done: approved,
       label: approved
-        ? `Approved by ${approval.decided_by?.name ?? 'an approver'}`
+        ? `Approved by ${approval.decided_by?.display_name ?? 'an approver'}`
         : approval.status === 'pending'
-          ? `Awaiting approval${approval.approvers.length ? ` from ${approval.approvers.map((p) => p.name).join(', ')}` : ''}`
+          ? `Awaiting approval${approval.approvers.length ? ` from ${approval.approvers.map((p) => p.display_name).join(', ')}` : ''}`
           : approval.status === 'stale'
             ? 'Changed since approval: request it again'
             : approval.status === 'rejected'
@@ -173,8 +174,8 @@ export const RequisitionObjectHeader: React.FC<{
   const facts = [
     {
       label: FIELD.estimatedAmount,
-      value: estimatedValue > 0 ? formatMoney(estimatedValue, order.currency) : 'To be quoted',
-      note: estimatedValue > 0 && !priced ? 'Some prices unknown' : undefined,
+      value: estimatedValue > 0 ? money.format(estimatedValue, order.currency) : 'To be quoted',
+      note: [estimatedValue > 0 && !priced ? 'Some prices unknown' : '', money.original(estimatedValue, order.currency) ?? ''].filter(Boolean).join(' · ') || undefined,
       muted: estimatedValue <= 0,
     },
     {
@@ -219,7 +220,7 @@ export const RequisitionObjectHeader: React.FC<{
               <StatusBadge
                 tone={approval.status === 'approved' ? 'success' : approval.status === 'pending' ? 'warning' : 'danger'}
                 label={approval.status_label}
-                title={approval.approvers.length ? `Approvers: ${approval.approvers.map((p) => p.name).join(', ')}` : undefined}
+                title={approval.approvers.length ? `Approvers: ${approval.approvers.map((p) => p.display_name).join(', ')}` : undefined}
               />
             )}
           </div>

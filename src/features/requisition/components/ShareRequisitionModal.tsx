@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Avatar, Button, Empty, List, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Empty, List, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
 import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   useGetCollaboratorCandidatesQuery,
   useGetRequisitionCollaboratorsQuery,
@@ -15,9 +16,6 @@ const ROLE_OPTIONS: { value: CollaboratorRole; label: string; description: strin
   { value: 'editor', label: 'Editor', description: 'Changes the draft and its lines, and can send or cancel it' },
   { value: 'viewer', label: 'Viewer', description: 'Follows the requisition; cannot change the draft' },
 ];
-
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?';
 
 /**
  * Share a requisition draft with other lab coordinators or administrators.
@@ -151,7 +149,7 @@ export const ShareRequisitionModal: React.FC<{
                         <Select
                           key="role"
                           size="small"
-                          aria-label={`Role of ${row.user.name}`}
+                          aria-label={`Role of ${row.user.display_name}`}
                           value={collaborator.role}
                           style={{ width: 100 }}
                           onChange={(next) => void changeRole(row.user.id, next)}
@@ -163,7 +161,7 @@ export const ShareRequisitionModal: React.FC<{
                       (canManage || self) && (
                         <Popconfirm
                           key="remove"
-                          title={self ? 'Leave this requisition?' : `Remove ${row.user.name}?`}
+                          title={self ? 'Leave this requisition?' : `Remove ${row.user.display_name}?`}
                           okText={self ? 'Leave' : 'Remove'}
                           okButtonProps={{ danger: true }}
                           onConfirm={() => remove(row.user.id, self)}
@@ -173,7 +171,7 @@ export const ShareRequisitionModal: React.FC<{
                             type="text"
                             danger
                             icon={<DeleteOutlined />}
-                            aria-label={self ? 'Leave requisition' : `Remove ${row.user.name}`}
+                            aria-label={self ? 'Leave requisition' : `Remove ${row.user.display_name}`}
                           />
                         </Popconfirm>
                       ),
@@ -181,8 +179,8 @@ export const ShareRequisitionModal: React.FC<{
               }
             >
               <List.Item.Meta
-                avatar={<Avatar size="small">{initials(row.user.name)}</Avatar>}
-                title={<span>{row.user.name}{self ? ' (you)' : ''}</span>}
+                avatar={<UserAvatar size={32} username={row.user.username} displayName={row.user.display_name} />}
+                title={<span>{row.user.display_name}{self ? ' (you)' : ''}</span>}
                 description={
                   row.owner
                     ? 'Creator · owns the draft'

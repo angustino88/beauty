@@ -57,7 +57,7 @@ function AuditEventRow({ event }: { event: IRequisitionAuditEvent }) {
         </div>
         <div className={styles.meta}>
           <time dateTime={event.occurred_at}>{dayjs(event.occurred_at).format('DD MMM YYYY, HH:mm')}</time>
-          <span>{event.actor?.name ?? event.actor_ref}</span>
+          <span>{event.actor?.display_name ?? event.actor_ref}</span>
           {event.event_hash && (
             <Tooltip title={`Event hash ${event.event_hash}`}>
               <code className={styles.hash}>{shortHash(event.event_hash)}</code>

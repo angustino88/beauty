@@ -21,7 +21,7 @@ import {
   ClockCircleOutlined,
 } from '@ant-design/icons';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
-import { formatMoney } from '@/features/finance/components/formatMoney';
+import { DisplayCurrencySwitch, useMoneyDisplay } from '@/shared/currency';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
@@ -106,6 +106,8 @@ export const RequisitionsPage: React.FC = () => {
   const statusCount = (value: StatusFilter) =>
     value === 'all' ? summary?.total_count : summary?.status_counts[value];
   const totals = summary?.estimated_totals ?? [];
+  const money = useMoneyDisplay();
+  const convertedTotal = money.total(totals.map((t) => ({ amount: Number(t.amount), currency: t.currency })));
 
   // Notifications link to `/requisitions?open=<id>`: open that requisition once it is loaded.
   const [params, setParams] = useSearchParams();
@@ -194,7 +196,7 @@ export const RequisitionsPage: React.FC = () => {
       render: (_val: string, record: IRequisition) => {
         const amount = estimatedAmount(record);
         return amount > 0
-          ? <span className={styles.amount}>{formatMoney(amount, record.currency)}</span>
+          ? <span className={styles.amount} title={money.original(amount, record.currency)}>{money.format(amount, record.currency)}</span>
           : <span className={styles.rowMeta}>To be quoted</span>;
       },
     },
@@ -226,6 +228,7 @@ export const RequisitionsPage: React.FC = () => {
         icon={<ShopOutlined />}
         actions={
           <Space>
+            <DisplayCurrencySwitch />
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
@@ -241,7 +244,12 @@ export const RequisitionsPage: React.FC = () => {
       <div className={styles.metricGrid}>
         <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${(summary?.status_counts.draft ?? 0).toLocaleString()} drafts not yet sent`} icon={<OrderedListOutlined />} />
         <MetricCard label="Awaiting delivery" value={(summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={`${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
-        <MetricCard label={FIELD.estimatedAmount} value={totals.length === 1 ? formatMoney(Number(totals[0].amount), totals[0].currency) : totals.length === 0 ? '—' : totals.map((t) => formatMoney(Number(t.amount), t.currency)).join(' · ')} note="Excluding cancelled · not currency-converted" icon={<DollarOutlined />} />
+        <MetricCard
+          label={FIELD.estimatedAmount}
+          value={totals.length === 0 ? '—' : convertedTotal && totals.length > 1 ? convertedTotal.text : totals.map((t) => money.format(Number(t.amount), t.currency)).join(' · ')}
+          note={convertedTotal ? (convertedTotal.complete ? 'Excluding cancelled · converted, approximate' : `Excluding cancelled · ${convertedTotal.unconverted.join(', ')} has no rate, left out`) : 'Excluding cancelled · not currency-converted'}
+          icon={<DollarOutlined />}
+        />
         <MetricCard label="Vendors" value={(summary?.supplier_count ?? 0).toLocaleString()} note={`${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
       </div>
 

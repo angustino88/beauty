@@ -14,6 +14,7 @@ import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
+import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
 import {
   useCreateRequisitionItemMutation,
   useCreateRequisitionItemResourceMutation,
@@ -64,7 +65,7 @@ const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
 export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = ({
   open,
   requisitionId,
-  currency = 'EUR',
+  currency = FALLBACK_CURRENCY,
   onClose,
   onSuccess,
 }) => {
@@ -327,7 +328,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
             label={`Unit Price (${currency})`}
             rules={[{ required: true, message: 'Please enter unit price' }]}
           >
-            <InputNumber min={0} step={0.01} precision={2} style={{ width: '100%' }} />
+            <InputNumber min={0} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
           </Form.Item>
         </div>
 

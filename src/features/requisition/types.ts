@@ -154,7 +154,9 @@ export interface IRequisitionApproval {
 }
 
 /** Someone the caller may ask to approve: holds approval rights, neither owns nor edits the draft. */
-export interface IApproverCandidate extends IUserRef {
+export interface IApproverCandidate {
+  id: number;
+  name: string;
   username: string;
 }
 
@@ -172,7 +174,7 @@ export interface IRequisitionRegisterSummary {
 /** A line still expecting units, across sent and ordered requisitions. */
 export interface IOutstandingLine {
   id: number;
-  requisition: IUserRef;
+  requisition: { id: number; name: string };
   /** The requisition's ETag, sent as If-Match when receiving. */
   requisition_etag: string;
   status: string;
@@ -268,7 +270,9 @@ export interface IRequisitionCollaborators {
   collaborators: IRequisitionCollaborator[];
 }
 
-export interface ICollaboratorCandidate extends IUserRef {
+export interface ICollaboratorCandidate {
+  id: number;
+  name: string;
   username: string;
   email: string;
 }
@@ -361,9 +365,11 @@ export type RequisitionDocumentType =
   | 'return_record'
   | 'other';
 
+/** A person on a requisition: the API's standard user relation (REL-3), as in every other feature. */
 export interface IUserRef {
   id: number;
-  name: string;
+  username: string;
+  display_name: string;
 }
 
 export interface IRequisitionDocument {

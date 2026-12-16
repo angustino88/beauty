@@ -45,6 +45,7 @@ test('cells keep required text, clear optional text and match priorities by name
   assert.equal(parseCell('priority_id', 'whenever', priorities).ok, false);
   assert.equal(displayValue('priority_id', 2, priorities), 'Urgent');
   assert.equal(displayValue('unit_price', '1234.5', priorities), '1,234.50');
+  assert.equal(displayValue('unit_price', '1234500', priorities, 'VND'), '1,234,500');
 });
 
 test('clipboard text round-trips, including quoted tabs, newlines and quotes', () => {
@@ -78,15 +79,15 @@ test('a lost race is retried only when nobody changed the same fields', () => {
 });
 
 test('live messages and presence read who edits which cell', () => {
-  const editing = [{ user: { id: 3, name: 'Ben' }, item_id: 7, field: { value: 'quantity', label: 'Quantity' }, is_typing: true }];
-  assert.deepEqual(mapRequisitionLiveMessage({ type: 'requisition.presence', online: [{ id: 3, name: 'Ben' }], editing }), {
+  const editing = [{ user: { id: 3, username: 'ben', display_name: 'Ben' }, item_id: 7, field: { value: 'quantity', label: 'Quantity' }, is_typing: true }];
+  assert.deepEqual(mapRequisitionLiveMessage({ type: 'requisition.presence', online: [{ id: 3, username: 'ben', display_name: 'Ben' }], editing }), {
     kind: 'presence',
-    online: [{ id: 3, name: 'Ben' }],
-    editing: [{ user: { id: 3, name: 'Ben' }, item_id: 7, field: 'quantity', is_typing: true }],
+    online: [{ id: 3, username: 'ben', display_name: 'Ben' }],
+    editing: [{ user: { id: 3, username: 'ben', display_name: 'Ben' }, item_id: 7, field: 'quantity', is_typing: true }],
   });
   assert.deepEqual(
-    mapRequisitionLiveMessage({ type: 'requisition.changed', version: 4, item_id: 7, item_ids: [7], action: 'item_update', actor: { id: 3, name: 'Ben' } }),
-    { kind: 'changed', version: 4, item_id: 7, item_ids: [7], action: 'item_update', actor: { id: 3, name: 'Ben' } },
+    mapRequisitionLiveMessage({ type: 'requisition.changed', version: 4, item_id: 7, item_ids: [7], action: 'item_update', actor: { id: 3, username: 'ben', display_name: 'Ben' } }),
+    { kind: 'changed', version: 4, item_id: 7, item_ids: [7], action: 'item_update', actor: { id: 3, username: 'ben', display_name: 'Ben' } },
   );
   assert.equal(mapRequisitionLiveMessage({ type: 'heartbeat' }), null);
   assert.deepEqual(mapRequisitionPresence({ data: { version: 2, online: [], editing: [{ user: { id: 1 }, item_id: 1, field: 'secret' }] } }).editing, []);

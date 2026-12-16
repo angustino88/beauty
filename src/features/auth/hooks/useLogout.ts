@@ -12,6 +12,7 @@ import { clearShownAlerts } from '@/features/notifications/shownAlerts';
 import { clearSelectedBackend } from '@/shared/lib/backendTarget';
 import { publishCrossTabEvent } from '@/shared/lib/crossTabSync';
 import { baseApi } from '@/shared/lib/api';
+import { stubSession } from '../dev/stubPersonaLogin';
 
 export interface LogoutResult {
   /** Full logout: API blacklist → MSAL clear → Redux clear */
@@ -53,6 +54,11 @@ export function useLogout(): LogoutResult {
     }
     publishCrossTabEvent({ type: 'logout' });
     handleClearRedux();
+    // Development stub persona: there is no Microsoft session to end.
+    if (stubSession.get()) {
+      stubSession.clear();
+      return;
+    }
     try {
       await instance.logoutRedirect({ postLogoutRedirectUri: '/login' });
     } catch {
@@ -68,6 +74,7 @@ export function useLogout(): LogoutResult {
     }
     // Other tabs use the same workspace (shared localStorage), so they sign out too.
     publishCrossTabEvent({ type: 'logout' });
+    stubSession.clear();
     handleClearRedux();
   }, [logoutApi, handleClearRedux]);
 
