@@ -253,6 +253,7 @@ export function Screen() {
   const [projection, setProjection] = useState<CameraProjection>("ortho");
   const [cameraReset, setCameraReset] = useState(0);
   const [showLabels, setShowLabels] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [colorMode, setColorMode] = useState<"status" | "type">("status");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("inventory");
@@ -1057,6 +1058,7 @@ export function Screen() {
               showVolumetric: showVolumetricThermal && !isEditMode,
               touring,
               hasActiveFailures: simulation.hasActiveFailures,
+              covered: inspectorOpen,
             })}
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
@@ -1412,6 +1414,7 @@ export function Screen() {
 
         <Activity mode={sidebarOpen && !touring ? "visible" : "hidden"}>
           <Sidebar
+            onInspectorOpenChange={setInspectorOpen}
             roomId={currentRoom?.id}
             floor={floor}
             stations={visibleStations}

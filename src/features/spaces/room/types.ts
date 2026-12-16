@@ -219,21 +219,22 @@ export interface IRoomWallOpening {
   kind: "door" | "double_door" | "window";
   offset_mm: number;
   width_mm: number;
-  sill_mm: number;
-  height_mm: number;
+  /** Filled in by the API (window 900 mm, door 0 mm); data written outside the API may lack them. */
+  sill_mm?: number;
+  height_mm?: number;
 }
 
 /** Room outline and fixed obstacles, in millimetres from the room corner (same frame as slot `x_mm`/`y_mm`). */
 export interface IRoomGeometry {
   schema_version: 1;
-  walls: { from: [number, number]; to: [number, number]; thickness_mm: number; openings: IRoomWallOpening[] }[];
-  columns: { x_mm: number; y_mm: number; width_mm: number; depth_mm: number }[];
+  walls: { from: [number, number]; to: [number, number]; thickness_mm?: number; openings?: IRoomWallOpening[] }[];
+  columns?: { x_mm: number; y_mm: number; width_mm: number; depth_mm: number }[];
 }
 
 /** Raised-floor tiles that are not plain solid tiles. */
 export interface IRoomFloorTiles {
   schema_version: 1;
-  tile_mm: 500 | 600 | 610;
+  tile_mm?: 500 | 600 | 610;
   tiles: { col: number; row: number; kind: "perforated" | "grate" | "cutout"; open_percent?: number }[];
 }
 

@@ -24,7 +24,7 @@ const GEOMETRY: IRoomGeometry = {
 };
 
 test("a wall splits into solid stretches, a door threshold and a window's sill and glass", () => {
-  const spans = wallSpans(12000, GEOMETRY.walls[0].openings, 1200);
+  const spans = wallSpans(12000, GEOMETRY.walls[0].openings ?? [], 1200);
   assert.deepEqual(
     spans.map((span) => [span.kind, span.start, span.end, span.bottom, span.top]),
     [
@@ -84,4 +84,25 @@ test("tile marks carry their grid label and skip tiles off the floor", () => {
   ]);
   assert.ok(Math.abs(marks[0].position[0] - (-6 + 0.9)) < 1e-9);
   assert.deepEqual(geometryCounts(GEOMETRY, tiles), { walls: 2, doors: 1, windows: 1, columns: 1, perforated: 2, cutouts: 1 });
+});
+
+test("geometry stored without the API's defaults still draws", () => {
+  const raw = {
+    schema_version: 1,
+    walls: [
+      { from: [0, 0], to: [12000, 0] },
+      { from: [0, 0], to: [0, 9000], openings: [{ kind: "window", offset_mm: 1000, width_mm: 1500 }] },
+    ],
+  } as unknown as IRoomGeometry;
+  const pieces = wallPieces(raw, FLOOR);
+  assert.equal(pieces[0].size[2], 0.2);
+  assert.deepEqual(
+    pieces.filter((piece) => piece.kind === "glass").map((piece) => piece.size[1]),
+    [0.3],
+  );
+  assert.deepEqual(columnBoxes(raw, FLOOR), []);
+  assert.deepEqual(geometryCounts(raw, { schema_version: 1 } as unknown as IRoomFloorTiles), {
+    walls: 2, doors: 0, windows: 1, columns: 0, perforated: 0, cutouts: 0,
+  });
+  assert.deepEqual(tileMarks({ schema_version: 1, tiles: [{ col: 0, row: 0, kind: "cutout" }] } as IRoomFloorTiles, FLOOR)[0].sizeM, 0.6);
 });

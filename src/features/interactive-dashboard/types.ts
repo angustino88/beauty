@@ -121,9 +121,10 @@ export type SidebarTab = 'inventory' | 'power' | 'thermal' | 'planner' | 'alerts
 /** Props for the Sidebar panel. */
 export interface SidebarProps {
   roomId?: number;
-  /** Reserved or blocked slot codes: find space never offers stations there. */
   /** Slot code → why find space skips it (reserved, blocked or retired). */
   excludedSlotCodes?: ReadonlyMap<string, string>;
+  /** Told when a bench, rack or storage inspector opens or closes, so the room behind it can stop rendering. */
+  onInspectorOpenChange?: (open: boolean) => void;
   floor: FloorSpec;
   stations: StationData[];
   selectedId: number | null;

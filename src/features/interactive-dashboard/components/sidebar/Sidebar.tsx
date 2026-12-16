@@ -5,7 +5,7 @@ import { useVisualModel } from "../../models/useVisualModel";
 import { PlacementReviewCard } from "./PlacementReviewCard";
 import { PowerCablesPanel } from "./PowerCablesPanel";
 import { ThermalSimPanel } from "./ThermalSimPanel";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -931,6 +931,7 @@ export function Sidebar({
   onToggleDelete,
   onSave,
   canEdit = false,
+  onInspectorOpenChange,
 }: SidebarProps) {
   const [search, setSearch] = useState("");
   const [localTab, setLocalTab] = useState<SidebarTab>("inventory");
@@ -942,6 +943,11 @@ export function Sidebar({
     itemId: null,
   });
   const [storageStationId, setStorageStationId] = useState<number | null>(null);
+  const inspectorOpen = benchId != null || rackInspectItem.open || storageStationId != null;
+  useEffect(() => {
+    onInspectorOpenChange?.(inspectorOpen);
+  }, [inspectorOpen, onInspectorOpenChange]);
+  useEffect(() => () => onInspectorOpenChange?.(false), [onInspectorOpenChange]);
 
   const activeTab = controlledTab ?? localTab;
   const setTab = (tab: SidebarTab) => {
