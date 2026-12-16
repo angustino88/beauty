@@ -708,7 +708,7 @@ function CapacityPlannerPanel({
   plan: CapacityRequirement;
   onChange: (next: CapacityRequirement) => void;
   onSelect: (id: number) => void;
-  excludedSlotCodes?: ReadonlySet<string>;
+  excludedSlotCodes?: ReadonlyMap<string, string>;
 }) {
   const active = hasCapacityRequirement(plan);
   const hasRackUnits = stations.some((station) => station.capacity?.rack_units);

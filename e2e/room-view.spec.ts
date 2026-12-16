@@ -66,7 +66,8 @@ test.describe('data hall with recorded walls and floor tiles', () => {
     await openDataHall(page, { withPlan: true });
     const panel = page.getByRole('complementary', { name: 'Room layers, capacity and alarms' });
     const walls = panel.getByRole('switch', { name: /Walls & doors/ });
-    await expect(walls).toBeEnabled();
+    // The layout arrives after the room list; software WebGL makes the first frame slow.
+    await expect(walls).toBeEnabled({ timeout: 20_000 });
     await expect(walls).toBeChecked();
     await expect(walls).toHaveAccessibleName('Walls & doors 4');
     await expect(panel.locator('label.dcim-layer').filter({ hasText: 'Walls & doors' })).toHaveAttribute(

@@ -174,9 +174,9 @@ test("matchCapacityPlan never offers a station on a reserved or blocked slot", (
   const results = matchCapacityPlan(
     [reserved, free],
     { requiredU: 2, requiredPowerW: 0, requiredWeightKg: 0, requiredBenches: 0, face: "front" },
-    new Set(["D09"]),
+    new Map([["D09", "Slot is reserved for GPU phase 2 until 2027-01-31"]]),
   );
   assert.equal(results[0].station.name, "Free");
   assert.equal(results[1].fits, false);
-  assert.deepEqual(results[1].reasons, ["Slot is reserved or blocked"]);
+  assert.deepEqual(results[1].reasons, ["Slot is reserved for GPU phase 2 until 2027-01-31"]);
 });

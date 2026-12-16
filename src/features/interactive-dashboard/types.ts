@@ -59,6 +59,10 @@ export interface SlotAnchor {
   slotType: string;
   /** usable, blocked or retired. */
   status: string;
+  /** Who holds the slot (team or project); empty when not reserved. */
+  reservedFor?: string;
+  /** Last day of the reservation (YYYY-MM-DD), or `null` when open-ended. */
+  reservedUntil?: string | null;
 }
 
 /** Floor size, and whether positions are measured (metres) or laid out on the row/column grid. */
@@ -118,7 +122,8 @@ export type SidebarTab = 'inventory' | 'power' | 'thermal' | 'planner' | 'alerts
 export interface SidebarProps {
   roomId?: number;
   /** Reserved or blocked slot codes: find space never offers stations there. */
-  excludedSlotCodes?: ReadonlySet<string>;
+  /** Slot code → why find space skips it (reserved, blocked or retired). */
+  excludedSlotCodes?: ReadonlyMap<string, string>;
   floor: FloorSpec;
   stations: StationData[];
   selectedId: number | null;

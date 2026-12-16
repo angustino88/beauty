@@ -110,7 +110,10 @@ function layout(withPlan = false) {
   return {
     data: {
       rooms: [withPlan ? { ...ROOM, ...ROOM_PLAN } : ROOM],
-      room_slots: slots,
+      // With the plan, free slot A11 is held for a project until the end of January.
+      room_slots: withPlan
+        ? slots.map((slot) => (slot.slot_code === 'A11' ? { ...slot, reserved_for: 'GPU phase 2', reserved_until: '2027-01-31' } : slot))
+        : slots,
       stations: STATIONS.map((s) => {
         const items = rackItems(s.id);
         const used = items.reduce((sum, item) => sum + item.rack_unit_height, 0);

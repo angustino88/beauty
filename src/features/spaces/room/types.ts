@@ -152,6 +152,10 @@ export interface IRoomDashboardSlot {
   orientation_degrees?: number | null;
   /** station, storage, aisle, safety, utility or reserved. */
   slot_type?: string;
+  /** Team, project or ticket holding the slot; empty when free. */
+  reserved_for?: string;
+  /** Last day of the reservation (YYYY-MM-DD), or `null` when open-ended. */
+  reserved_until?: string | null;
 }
 
 /** Current conditions from fresh telemetry placed in a room or station. */

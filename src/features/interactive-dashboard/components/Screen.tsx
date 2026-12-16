@@ -62,6 +62,7 @@ import {
 import { displayedPue, isCoolingKind, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
 import { feedNodeIds, fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
 import { parseTileLabel, tileColumnLabel, tileRowLabel } from "../utils/floorTiles";
+import { localDateIso, slotExclusion } from "../utils/slotGrid";
 import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
 import { TileGridLayer } from "./scene/TileGridLayer";
 import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
@@ -397,10 +398,17 @@ export function Screen() {
   );
 
   const planActive = sidebarTab === "planner" && hasCapacityRequirement(capacityPlan) && !isEditMode;
-  // Reserved, blocked and retired slots are never offered by find space.
+  // Reserved, blocked and retired slots are never offered by find space; the reason names the holder.
+  const [today] = useState(() => localDateIso(new Date()));
   const excludedSlotCodes = useMemo(
-    () => new Set(slotAnchors.filter((slot) => slot.slotType === "reserved" || slot.status !== "usable").map((slot) => slot.slotCode)),
-    [slotAnchors],
+    () =>
+      new Map(
+        slotAnchors.flatMap((slot) => {
+          const reason = slotExclusion(slot, today);
+          return reason ? [[slot.slotCode, reason] as const] : [];
+        }),
+      ),
+    [slotAnchors, today],
   );
   const planMatches = useMemo(
     () => (planActive ? matchCapacityPlan(visibleStations, capacityPlan, excludedSlotCodes) : null),
@@ -1135,7 +1143,7 @@ export function Screen() {
             {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
-              {!isEditMode && <FloorZones slots={slotAnchors} />}
+              {!isEditMode && <FloorZones slots={slotAnchors} today={today} />}
               {layers.tiles && !isEditMode && (
                 <FloorTileKindsLayer tiles={roomPlan?.floor_tiles} floor={floor} showLabels={showLabels} />
               )}

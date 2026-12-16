@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { computeFloorDimensions, getSlotAnchorPosition } from "./slotGrid.ts";
+import { activeReservation, computeFloorDimensions, getSlotAnchorPosition, localDateIso, slotExclusion } from "./slotGrid.ts";
+import type { SlotAnchor } from "../types.ts";
 
 describe("getSlotAnchorPosition", () => {
   it("places 0-based grid cells symmetrically inside the room floor bounds", () => {
@@ -17,5 +18,33 @@ describe("getSlotAnchorPosition", () => {
 
     assert.ok(first[2] > 0.5 - floorDepth / 2, `first z=${first[2]} should be inside back edge`);
     assert.ok(last[2] < 0.5 + floorDepth / 2, `last z=${last[2]} should be inside front edge`);
+  });
+});
+
+describe("slot reservations", () => {
+  const slot = (extra: Partial<SlotAnchor>) =>
+    ({ slotCode: "A01", slotType: "station", status: "usable", reservedFor: "", reservedUntil: null, ...extra }) as SlotAnchor;
+
+  it("lasts through its last day and names the holder", () => {
+    const held = slot({ reservedFor: " GPU phase 2 ", reservedUntil: "2026-12-31" });
+    assert.deepEqual(activeReservation(held, "2026-12-31"), { holder: "GPU phase 2", until: "2026-12-31" });
+    assert.equal(activeReservation(held, "2027-01-01"), null);
+    assert.deepEqual(activeReservation(slot({ reservedFor: "Ops" }), "2030-01-01"), { holder: "Ops", until: null });
+    assert.equal(activeReservation(slot({}), "2026-12-16"), null);
+  });
+
+  it("gives find space a reason for every slot it skips", () => {
+    assert.equal(slotExclusion(slot({}), "2026-12-16"), null);
+    assert.equal(slotExclusion(slot({ status: "blocked" }), "2026-12-16"), "Slot is blocked");
+    assert.equal(slotExclusion(slot({ slotType: "reserved" }), "2026-12-16"), "Slot is reserved");
+    assert.equal(
+      slotExclusion(slot({ reservedFor: "GPU phase 2", reservedUntil: "2027-01-31" }), "2026-12-16"),
+      "Slot is reserved for GPU phase 2 until 2027-01-31",
+    );
+    assert.equal(slotExclusion(slot({ reservedFor: "Old", reservedUntil: "2026-01-01" }), "2026-12-16"), null);
+  });
+
+  it("formats today in local time", () => {
+    assert.equal(localDateIso(new Date(2026, 0, 5, 23, 30)), "2026-01-05");
   });
 });
