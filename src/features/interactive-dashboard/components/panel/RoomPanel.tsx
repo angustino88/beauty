@@ -87,6 +87,7 @@ export function RoomPanel({
   failedFeed,
   onFailFeed,
   onSelectStation,
+  onEditWalls,
 }: {
   roomName: string | undefined;
   /** Walls, tile kinds and floor rating from the room layout. */
@@ -104,6 +105,8 @@ export function RoomPanel({
   failedFeed: FailedFeed;
   onFailFeed: (feed: FailedFeed) => void;
   onSelectStation: (stationId: number) => void;
+  /** Opens the wall editor; absent for people who cannot edit the room. */
+  onEditWalls?: () => void;
 }) {
   const counts = layerCounts(topology);
   const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
@@ -141,6 +144,11 @@ export function RoomPanel({
           unavailable={plan.walls === 0 ? "none recorded" : "needs room size"}
           hint={wallsHint}
         />
+        {onEditWalls && (
+          <button type="button" className="dcim-layer-edit" onClick={onEditWalls}>
+            {plan.walls > 0 ? "Edit walls & doors" : "Draw walls & doors"}
+          </button>
+        )}
         <LayerSwitch
           label={`Raised floor · ${tileSize} mm tiles`}
           checked={layers.tiles}

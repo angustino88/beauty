@@ -200,6 +200,27 @@ export const roomRtkApi = baseApi.injectEndpoints({
         { type: "ChangeLog", id },
       ],
     }),
+    /** Walls, openings and columns (and the room size they are drawn in), saved together from the wall editor. */
+    updateRoomGeometry: build.mutation<
+      void,
+      { id: number; geometry: IRoomGeometry | Record<string, never>; widthM?: number; lengthM?: number }
+    >({
+      query: ({ id, geometry, widthM, lengthM }) => ({
+        url: ENDPOINTS.UPDATE(id),
+        method: "PATCH",
+        body: {
+          geometry,
+          ...(widthM !== undefined ? { width_m: String(widthM) } : {}),
+          ...(lengthM !== undefined ? { length_m: String(lengthM) } : {}),
+        },
+      }),
+      invalidatesTags: (_r, error, { id }) => error ? [] : [
+        ...generateItemTag(TAG, id),
+        ...invalidateList(TAG),
+        { type: "Room", id: `layout-${id}` },
+        { type: "ChangeLog", id },
+      ],
+    }),
     deleteRoom: build.mutation<void, number>({
       query: (id) => ({ url: ENDPOINTS.DELETE(id), method: "DELETE" }),
       invalidatesTags: invalidateList(TAG),
@@ -349,6 +370,7 @@ export const {
   useGetRoomsQuery,
   useCreateRoomMutation,
   useUpdateRoomMutation,
+  useUpdateRoomGeometryMutation,
   useDeleteRoomMutation,
   useForceDeleteRoomMutation,
   useChangeRoomLifecycleMutation,

@@ -3549,3 +3549,23 @@
 .dcim-bench-panel .dcim-storage-item-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .dcim-bench-tier-select { display: grid; gap: 4px; font-size: 12px; color: #8fa8c2; }
 .dcim-size-estimated { color: #fbbf24; font-size: 11px; margin: 4px 0 0; }
+
+/* Room wall editor */
+.dcim-layer-edit { margin: 2px 0 6px 40px; padding: 3px 9px; font-size: 11px; }
+.dcim-wall-editor { width: min(1240px, 96vw); }
+.dcim-wall-stage svg { display: block; width: 100%; height: clamp(320px, 60dvh, 620px); background: #0b1523; touch-action: none; }
+.dcim-wall-stage svg[data-tool="wall"], .dcim-wall-stage svg[data-tool="column"] { cursor: crosshair; }
+.dcim-wall-handle { fill: #fbbf24; stroke: #0b1523; cursor: grab; }
+.dcim-wall-axis { fill: #6f8aa6; }
+.dcim-wall-measure { fill: #66ffe3; text-anchor: middle; }
+.dcim-wall-empty { display: grid; place-items: center; height: 320px; margin: 0; color: #8fa8c2; }
+.dcim-wall-panel { height: calc(clamp(320px, 60dvh, 620px) + 38px); overflow: auto; }
+.dcim-wall-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin: 6px 0; }
+.dcim-wall-fields label { display: grid; gap: 3px; font-size: 11px; color: #8fa8c2; }
+.dcim-wall-fields input, .dcim-wall-fields select { min-width: 0; padding: 4px 6px; border: 1px solid #2e475d; border-radius: 5px; background: #0f1c2c; color: #e2edf9; }
+.dcim-wall-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.dcim-wall-openings { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.dcim-wall-openings li { padding: 6px 8px; border: 1px solid; border-radius: 6px; background: #13243a; }
+.dcim-wall-remove { margin-top: 6px; border-color: #7f1d1d; color: #fecaca; }
+.dcim-wall-problems { color: #fecaca; font-size: 12px; }
+.dcim-wall-problems ul { margin: 4px 0 0; padding-left: 16px; }

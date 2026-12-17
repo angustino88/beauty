@@ -66,6 +66,7 @@ import { localDateIso, slotExclusion } from "../utils/slotGrid";
 import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
 import { TileGridLayer } from "./scene/TileGridLayer";
 import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
+import { RoomWallEditor } from "./panel/RoomWallEditor";
 import { FindingMarkers } from "./scene/FindingMarkers";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
 import {
@@ -112,6 +113,7 @@ export function Screen() {
   ensureAnimations();
   const navigate = useNavigate();
   const canEditLayout = usePermission("lab_operations.manage");
+  const [wallEditorOpen, setWallEditorOpen] = useState(false);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const threeSnapshotRef = useRef<{
     gl: THREE.WebGLRenderer;
@@ -682,8 +684,19 @@ export function Screen() {
           </div>
         )}
 
+        {wallEditorOpen && currentRoom && (
+          <RoomWallEditor
+            roomId={currentRoom.id}
+            roomName={roomPlan?.name ?? currentRoom.name}
+            widthM={roomPlan?.width_m}
+            lengthM={roomPlan?.length_m}
+            geometry={roomPlan?.geometry}
+            onClose={() => setWallEditorOpen(false)}
+          />
+        )}
         {roomPanelOpen && !touring && !isEditMode && (
           <RoomPanel
+            onEditWalls={canEditLayout && roomPlan ? () => setWallEditorOpen(true) : undefined}
             roomName={currentRoom?.name}
             roomPlan={roomPlan}
             floorMeasured={floor.measured}
