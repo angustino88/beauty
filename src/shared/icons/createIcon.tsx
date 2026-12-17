@@ -15,6 +15,10 @@ export interface AppIconProps extends HTMLAttributes<HTMLSpanElement> {
 type IconOptions = { filled?: boolean; spin?: boolean };
 
 export function createIcon(Glyph: LucideIcon, name: string, options: IconOptions = {}) {
+  // Lucide's outline icons rely on its default fill="none". Passing
+  // fill={undefined} overrides that default and the browser then fills the
+  // shape black, so set fill only for the solid (Filled) icons.
+  const glyphProps = options.filled ? { fill: 'currentColor' } : {};
   const Icon = forwardRef<HTMLSpanElement, AppIconProps>(function AppIcon(
     { className, spin = options.spin, rotate, ...rest },
     ref,
@@ -27,7 +31,7 @@ export function createIcon(Glyph: LucideIcon, name: string, options: IconOptions
         <Glyph
           size="1em"
           strokeWidth={1.75}
-          fill={options.filled ? 'currentColor' : undefined}
+          {...glyphProps}
           style={rotate ? { transform: `rotate(${rotate}deg)` } : undefined}
           aria-hidden
           focusable={false}
