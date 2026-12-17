@@ -13,6 +13,9 @@ import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
 
 import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
+import { useSurfaceColor } from "../../hooks/useSurfaceColor";
+import { categoryColor } from "../../utils/categoryColor";
+import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, type BenchPosition } from "../../utils/benchGeometry";
 
 const views = { iso: "3D", top: "Top", front: "Front" } as const;
@@ -40,6 +43,10 @@ function BenchCamera({ view, targetY, shelfRise }: { view: BenchView; targetY: n
     controls.current.target.lerp(new THREE.Vector3(0, targetY, 0), t);
     controls.current.update();
     if (state.camera.position.distanceToSquared(goal.current) < 1e-4) {
+      // Land exactly on the goal: over the top view a leftover offset of a few millimetres turns the plan.
+      state.camera.position.copy(goal.current);
+      controls.current.target.set(0, targetY, 0);
+      controls.current.update();
       goal.current = null;
     }
   });
@@ -78,6 +85,7 @@ function RackShelfScene({
   width,
   height,
   depth,
+  surfaceColor,
   children,
 }: {
   rack: BenchRack;
@@ -85,6 +93,7 @@ function RackShelfScene({
   width: number;
   height: number;
   depth: number;
+  surfaceColor: string;
   children: (width: number, depth: number) => ReactNode;
 }) {
   const { bottom, pitch } = rackLayout(rack.units, height, fit?.zone ?? null, fit?.scale, fit?.floor);
@@ -122,7 +131,7 @@ function RackShelfScene({
       {shelf ? (
         <group position={[0, y, 0]}>
           {/* The shelf plate spans its units' bottom; its lip marks the front edge. */}
-          <Part position={[0, 0.012, 0]} size={[plateWidth, 0.024, plateDepth]} color={shelf.positionSet ? "#8a9aab" : "#b98a3a"} />
+          <Part position={[0, 0.012, 0]} size={[plateWidth, 0.024, plateDepth]} color={shelf.positionSet ? surfaceColor : "#b98a3a"} />
           <Part position={[0, pitch * 0.25, plateDepth / 2]} size={[plateWidth, pitch * 0.5, 0.012]} color="#6b7c8d" />
           <group position={[0, 0.026, 0]}>{children(plateWidth, plateDepth)}</group>
         </group>
@@ -151,6 +160,7 @@ export function BenchInspector({
   const stationModel = useVisualModel(stationModelId);
   const ref = useRef<HTMLDialogElement>(null);
   const [showLabels, setShowLabels] = useState(false);
+  const surfacePick = useSurfaceColor();
   const [id, setId] = useState<number>();
   const [view, setView] = useState<BenchView>("iso");
   const [activeLevel, setActiveLevel] = useState(0);
@@ -224,6 +234,11 @@ export function BenchInspector({
     editor.start(importLocal);
     showTier(device ? surface.level : activeTier.level);
   }
+  function discard() {
+    setConfirmClose(false);
+    setActiveLevel(device ? editor.current?.items.find(item => item.equipment_id === device.id)?.position?.level ?? 0 : activeLevel);
+    editor.end();
+  }
   function moveDevice(deviceId: number, target: BenchPosition) {
     editor.change({ [deviceId]: target });
     setMoveError("");
@@ -276,7 +291,7 @@ export function BenchInspector({
   const displayBench = { ...bench, equipment: devices };
   const arrangeProps = { layout: positions, surfaces, planLevel,
     footprints: snapshot && Object.fromEntries(snapshot.items.map(item => [item.equipment_id, item.footprint_mm])),
-    editable, onMove: moveDevice };
+    editable, onMove: moveDevice, surfaceColor: surfacePick.color };
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
@@ -295,7 +310,7 @@ export function BenchInspector({
   );
   // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
   const rackFallback = rack ? (
-    <RackShelfScene rack={rack} width={RACK_SCENE[0]} height={RACK_SCENE[1]} depth={RACK_SCENE[2]}>
+    <RackShelfScene rack={rack} width={RACK_SCENE[0]} height={RACK_SCENE[1]} depth={RACK_SCENE[2]} surfaceColor={surfacePick.color}>
       {assembly}
     </RackShelfScene>
   ) : null;
@@ -303,7 +318,7 @@ export function BenchInspector({
     rackModel ? (
       <ImportedModel model={rackModel} dimensions={RACK_SCENE} fallback={rackFallback}>
         {(height, footprint, fit) => (
-          <RackShelfScene rack={rack} fit={fit} width={footprint[0]} height={height} depth={footprint[1]}>
+          <RackShelfScene rack={rack} fit={fit} width={footprint[0]} height={height} depth={footprint[1]} surfaceColor={surfacePick.color}>
             {assembly}
           </RackShelfScene>
         )}
@@ -388,7 +403,12 @@ export function BenchInspector({
                 </button>
               ))}
             </div>
-            <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
+            <div className="dcim-bench-viewbar-tools">
+              <SurfaceColorPicker value={surfacePick.key} onChange={surfacePick.choose} />
+              <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
+              {editor.allowed && <button aria-pressed={arrange} disabled={editor.saving || (!arrange && !devices.length)}
+                onClick={() => arrange ? discard() : begin()}>{arrange ? "Arranging" : "Arrange"}</button>}
+            </div>
           </div>
           <div
             className="dcim-bench-canvas"
@@ -461,16 +481,23 @@ export function BenchInspector({
           </section>
           <section>
             <h3>Equipment <span>{devices.length}</span></h3>
-            <select aria-label="Equipment" className="dcim-bench-equipment" value={device?.id ?? ""} disabled={!devices.length}
-              onChange={event => selectDevice(event.target.value ? Number(event.target.value) : undefined)}>
-              <option value="">{devices.length ? "Select equipment" : "No equipment assigned"}</option>
-              {tiers.map(tier => {
-                const equipment = equipmentByTier.get(tier.level) ?? [];
-                return equipment.length > 0 && <optgroup key={tier.level} label={tier.name}>
-                  {equipment.map(item => <option key={item.id} value={item.id}>{item.name || item.sku}</option>)}
-                </optgroup>;
-              })}
-            </select>
+            {!devices.length && <p>No equipment assigned.</p>}
+            <ul className="dcim-storage-item-list" aria-label="Equipment">
+              {tiers.flatMap(tier => (equipmentByTier.get(tier.level) ?? []).map(item => {
+                const foot = items.get(item.id)?.footprint_mm ?? item.footprint_mm;
+                return <li key={item.id}>
+                  <button type="button" aria-pressed={item.id === id}
+                    className={`dcim-storage-item-btn${item.id === id ? " is-active" : ""}`}
+                    onClick={() => selectDevice(item.id === id ? undefined : item.id)}>
+                    <i style={{ background: categoryColor(item.category?.name) }} />
+                    <span>
+                      <strong>{item.name || item.sku}</strong>
+                      <small>{item.sku} · {tier.name}{foot ? ` · ${Math.round(foot.width)}×${Math.round(foot.depth)} mm` : ""}</small>
+                    </span>
+                  </button>
+                </li>;
+              }))}
+            </ul>
             {device && <dl className="dcim-bench-details">
               <div><dt>Asset</dt><dd>{device.sku}</dd></div>
               <div><dt>Current tier</dt><dd>{surface.name}</dd></div>
@@ -505,7 +532,7 @@ export function BenchInspector({
             {moveError && <p className="dcim-bench-warning" role="status">{moveError}</p>}
             {moveStatus && <p role="status">{moveStatus}</p>}
           </section>}
-          {arrange && !device && <p>Select a device to move it to another tier.</p>}
+          {arrange && !device && <p>Select a device in the list or drag it on the surface.</p>}
         </aside>
       </div>
 
@@ -513,8 +540,6 @@ export function BenchInspector({
         <div className="dcim-bench-footer-actions">
           <span role="status">{editor.queryError ? "Layout unavailable" : editor.fetching && !snapshot ? "Loading layout…" : arrange
               ? editor.dirty ? "Unsaved changes" : "Editing layout" : editor.allowed ? "Shared layout" : "Read-only layout"}</span>
-          {!arrange && editor.allowed && <button className="dcim-layout-save" disabled={!devices.length}
-            onClick={() => begin()}>Arrange devices</button>}
           {arrange && <div className="dcim-layout-row">
             <button disabled={!editable || !editor.draft?.undo.length} onClick={() => stepHistory("undo")}>Undo</button>
             <button disabled={!editable || !editor.draft?.redo.length} onClick={() => stepHistory("redo")}>Redo</button>
@@ -526,11 +551,7 @@ export function BenchInspector({
                 setDestination(undefined);
                 setMoveStatus("");
               }}>Reset layout</button>
-            <button disabled={editor.saving} onClick={() => {
-              setConfirmClose(false);
-              setActiveLevel(device ? editor.current?.items.find(item => item.equipment_id === device.id)?.position?.level ?? 0 : activeLevel);
-              editor.end();
-            }}>Discard</button>
+            <button disabled={editor.saving} onClick={discard}>Discard</button>
             <button className="dcim-layout-save" disabled={!editable || !editor.dirty || !!outside?.length}
               onClick={() => { setConfirmClose(false); void editor.save(); }}>
               {editor.saving ? "Saving…" : "Save layout"}

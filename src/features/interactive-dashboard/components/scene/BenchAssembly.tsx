@@ -212,10 +212,12 @@ interface Props {
   footprints?: Record<number, Footprint>;
   editable?: boolean;
   onMove?: (id: number, position: BenchPosition) => void;
+  /** Colour of the work surface and shelves; defaults to the schematic's own colours. */
+  surfaceColor?: string;
 }
 
 export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
-  surfaces = bench.surfaces, planLevel, footprints, editable = false, onMove }: Props) {
+  surfaces = bench.surfaces, planLevel, footprints, editable = false, onMove, surfaceColor }: Props) {
   const model = useVisualModel(bench.visual_model_id);
   const base = surfaces?.find(s => s.level === 0) ?? DEFAULT_SURFACE;
   const plan = planLevel === undefined ? undefined : surfaces?.find(s => s.level === planLevel) ?? base;
@@ -243,7 +245,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
         <Part key={s.level}
           position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
             (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
-          size={[s.width_mm, 12, s.depth_mm]} color={plan ? "#35596a" : "#899b9d"} />
+          size={[s.width_mm, 12, s.depth_mm]} color={surfaceColor ?? (plan ? "#35596a" : "#899b9d")} />
       ))}
       {visible.map(item => {
         const { device, footprint, surface, position } = item;
@@ -275,7 +277,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
   const shelfHeight = Math.max(0, ...shelves.map(s => s.height_mm)) * scale;
   const schematic = <>
     <Part size={[w, unit * 0.06, d]} position={[0, unit * 0.03, 0]} color="#b7bdb7" />
-    <Part size={[w * 0.94, unit * 0.008, d * 0.86]} position={[0, unit * 0.064, d * 0.015]} color="#356b68" />
+    <Part size={[w * 0.94, unit * 0.008, d * 0.86]} position={[0, unit * 0.064, d * 0.015]} color={surfaceColor ?? "#356b68"} />
     <Part size={[w, unit * 0.09, d * 0.05]} position={[0, unit * 0.095, -d * 0.47]} color={metal} />
     {shelfHeight > 0 && [-1, 1].map(side => (
       <Part key={side} size={[0.045, shelfHeight, 0.045]}

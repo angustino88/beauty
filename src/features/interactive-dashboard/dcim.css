@@ -3523,3 +3523,28 @@
   color: #e6f1fb;
   font-variant-numeric: tabular-nums;
 }
+
+/* Surface colour swatches shared by the storage and bench inspectors. */
+.dcim-surface-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #8fa8c2;
+  font-size: 11px;
+}
+.dcim-surface-colors > span { margin-right: 2px; }
+.dcim-surface-colors > button {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #3a5670;
+  border-radius: 50%;
+}
+.dcim-surface-colors > button[aria-checked="true"] {
+  outline: 2px solid #fbbf24;
+  outline-offset: 1px;
+}
+.dcim-bench-viewbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dcim-bench-panel .dcim-storage-item-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.dcim-bench-tier-select { display: grid; gap: 4px; font-size: 12px; color: #8fa8c2; }
