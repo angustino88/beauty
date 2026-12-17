@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDate } from '@/shared/utils/formatDate';
 import { Select, Tooltip } from 'antd';
 import { useGetCurrenciesQuery } from './currencyApi';
 import { useDisplayCurrency } from './displayCurrency';
@@ -25,7 +26,7 @@ export const DisplayCurrencySwitch: React.FC<{ style?: React.CSSProperties }> = 
     <Tooltip
       title={
         convertible.length > 1
-          ? `Approximate, for viewing only; stored amounts are unchanged. Rates by Exchange Rate API${updated ? `, updated ${new Date(updated).toLocaleDateString()}` : ''}.`
+          ? `Approximate, for viewing only; stored amounts are unchanged. Rates by Exchange Rate API${updated ? `, updated ${formatDate(updated)}` : ''}.`
           : 'No exchange rates yet; amounts are shown in their own currency.'
       }
     >

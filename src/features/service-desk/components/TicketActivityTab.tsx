@@ -85,7 +85,7 @@ export function TicketActivityTab({
                   )}
                   <span>·</span>
                   <span>{event.event_type.label}</span>
-                  <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                     {formatDateTime(event.occurred_at)}
                   </Typography.Text>
                 </div>

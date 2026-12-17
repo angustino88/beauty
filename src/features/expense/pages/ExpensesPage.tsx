@@ -123,7 +123,7 @@ export const ExpensesPage: React.FC = () => {
         <Space orientation="vertical" size={2}>
           <span className={styles.rowTitle}>{name}</span>
           {record.reference && (
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
               Ref: {record.reference}
             </Typography.Text>
           )}

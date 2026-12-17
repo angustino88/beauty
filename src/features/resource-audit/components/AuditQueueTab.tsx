@@ -84,7 +84,7 @@ export function AuditQueueTab({
             <span className={styles.resourceCellName} title={row.target.name || row.target.sku}>
               {row.target.name || row.target.sku}
             </span>
-            <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" className={styles.mono} style={{ fontSize: 'var(--lm-text-xs)' }}>
               {row.target.sku || row.target.uid}
             </Typography.Text>
           </div>

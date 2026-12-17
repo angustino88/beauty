@@ -131,7 +131,7 @@ const AllocatedResourceCell: React.FC<{
   const resources = data?.data ?? [];
 
   if (isFetching) {
-    return <Typography.Text type="secondary" style={{ fontSize: 11 }}>Checking...</Typography.Text>;
+    return <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>Checking...</Typography.Text>;
   }
 
   if (resources.length === 0) {
@@ -172,7 +172,7 @@ const AllocatedResourceCell: React.FC<{
         type="link"
         icon={<LinkOutlined />}
         onClick={onAllocate}
-        style={{ padding: 0, fontSize: 11, height: 'auto' }}
+        style={{ padding: 0, fontSize: 'var(--lm-text-xs)', height: 'auto' }}
       >
         + Add Allocation
       </Button>}

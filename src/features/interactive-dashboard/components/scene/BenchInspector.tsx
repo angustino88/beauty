@@ -1,4 +1,5 @@
 import { ImportedModel, type RackFit } from "../../models/ImportedModel";
+import { formatDateTime } from '@/shared/utils/formatDate';
 import { DetailLevel } from "../../models/DetailLevel";
 import { rackLayout } from "../../models/rackZone";
 import type { RackShelf } from "../../utils/rackShelves";
@@ -371,7 +372,7 @@ export function BenchInspector({
           ) : null}
           {editor.current?.updated_at && (
             <small>Last saved {editor.current.updated_by && `by ${editor.current.updated_by.name} `}
-              · {new Date(editor.current.updated_at).toLocaleString()}</small>
+              · {formatDateTime(editor.current.updated_at)}</small>
           )}
         </div>
         <button autoFocus onClick={close} disabled={editor.saving}>Back to room</button>

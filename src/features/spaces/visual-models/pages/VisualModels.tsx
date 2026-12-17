@@ -484,7 +484,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                   }}
                 >
                   <span>{label}</span>
-                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 11 }}>
+                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 'var(--lm-text-xs)' }}>
                     {counts[value]}
                   </span>
                 </button>

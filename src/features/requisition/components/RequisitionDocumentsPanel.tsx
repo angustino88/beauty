@@ -82,7 +82,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
                 <Typography.Text delete={doc.is_voided}>{doc.original_filename}</Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                   {formatBytes(doc.size)} · SHA-256 <Tooltip title={doc.sha256}><code>{shortHash(doc.sha256)}</code></Tooltip>
                   {doc.reference_number ? ` · No. ${doc.reference_number}` : ''}
                 </Typography.Text>
@@ -102,7 +102,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
                 <span>{doc.uploaded_at ? dayjs(doc.uploaded_at).format('DD MMM YYYY, HH:mm') : '—'}</span>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>{doc.uploaded_by?.display_name ?? 'Unknown'}</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>{doc.uploaded_by?.display_name ?? 'Unknown'}</Typography.Text>
               </Space>
             ),
           },

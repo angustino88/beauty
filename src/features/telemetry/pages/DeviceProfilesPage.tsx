@@ -14,6 +14,7 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import { formatDateTime } from '@/shared/utils/formatDate';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
@@ -264,7 +265,7 @@ function ProfileDrawer({ profile, onClose, canApprove, onNewVersion }: {
               { key: 'manufacturer', label: 'Manufacturer', children: profile.manufacturer || '—' },
               { key: 'protocol', label: 'Protocol', children: profile.protocol.label },
               { key: 'used', label: 'Used by', children: `${profile.channel_count} measurement${profile.channel_count === 1 ? '' : 's'}` },
-              { key: 'approved', label: 'Approved', children: profile.approved_at ? new Date(profile.approved_at).toLocaleString() : '—' },
+              { key: 'approved', label: 'Approved', children: profile.approved_at ? formatDateTime(profile.approved_at) : '—' },
               { key: 'notes', label: 'Bench test notes', span: 2, children: profile.notes || '—' },
             ]}
           />

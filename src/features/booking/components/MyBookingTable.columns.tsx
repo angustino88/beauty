@@ -73,7 +73,7 @@ const DateRenderer = React.memo(({ value }: { value: string | undefined }) => {
         <Typography.Text style={{ display: 'block', color: 'var(--lm-text)', fontWeight: 500, fontSize: 12 }}>
           {date.format('DD MMM YYYY')}
         </Typography.Text>
-        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
+        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 'var(--lm-text-xs)' }}>
           {date.format('HH:mm')}
         </Typography.Text>
       </div>
@@ -240,7 +240,7 @@ export function buildMyBookingColumns({
             <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>
               {benchName}
             </Typography.Text>
-            <Typography.Text type="secondary" ellipsis style={{ display: 'block', marginTop: 2, fontSize: 11 }}>
+            <Typography.Text type="secondary" ellipsis style={{ display: 'block', marginTop: 2, fontSize: 'var(--lm-text-xs)' }}>
               {subText}
             </Typography.Text>
           </div>
@@ -301,7 +301,7 @@ export function buildMyBookingColumns({
         endedEarly(record) ? (
           <div>
             <DateRenderer value={actualEnd(record)} />
-            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 'var(--lm-text-xs)' }}>
               Booked until {dayjs(record.ends_at).format('HH:mm')}
             </Typography.Text>
           </div>

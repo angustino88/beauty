@@ -122,7 +122,7 @@ export const GoodsReceiptsPanel: React.FC<{
                         {line.condition_notes ? ` · ${line.condition_notes}` : ''}
                       </span>
                     ))}
-                    <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                    <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                       Record fingerprint <Tooltip title={receipt.record_fingerprint}><code>{shortHash(receipt.record_fingerprint)}</code></Tooltip>
                     </Typography.Text>
                     {receipt.is_voided && (

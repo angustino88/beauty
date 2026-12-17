@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatDateTime } from '@/shared/utils/formatDate';
 import { Button, Input, Rate, Typography } from 'antd';
 import { useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation } from '@/shared/api/generated/api';
 import { notify } from '@/shared/notifications';
@@ -76,7 +77,7 @@ export function TicketCsatCard({
           <p className={styles.csatSubtitle}>
             {hasExisting
               ? submittedAt
-                ? `Rated on ${new Date(submittedAt).toLocaleString()}`
+                ? `Rated on ${formatDateTime(submittedAt)}`
                 : 'Rating recorded for this ticket.'
               : 'Rate how well this request was handled to help the service desk team improve.'}
           </p>

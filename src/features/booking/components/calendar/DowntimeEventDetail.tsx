@@ -64,7 +64,7 @@ export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
           </span>
           {info.condition || 'Unavailable'}
         </Typography.Text>
-        <span style={{ color: 'var(--lm-downtime-fg)', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+        <span style={{ color: 'var(--lm-downtime-fg)', fontSize: 'var(--lm-text-xs)', fontWeight: 600, whiteSpace: 'nowrap' }}>
           {info.state === 'current' ? 'Active now' : 'Scheduled'}
         </span>
       </div>

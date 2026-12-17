@@ -73,6 +73,8 @@ for font sizes, weights and corners.
    the same 24-hour times on its axis and its events. Date pickers take
    input in the same format they show (`DD MMM YYYY`, or `DD MMM YYYY, HH:mm`
    with time), so the field reads like the rest of the app.
+   Never `toLocaleString()` or `toLocaleDateString()` for a date: they follow
+   the browser's language, so the same date reads differently per person.
 7. **Empty states** use `TableEmpty` from `@/shared/components/TableEmpty`,
    never a bare string: a picture (antd's small one by default; pass `image`
    for another), a short headline, one line of guidance and the next step as a
