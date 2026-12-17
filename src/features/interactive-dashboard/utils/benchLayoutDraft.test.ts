@@ -5,9 +5,10 @@ import { DEFAULT_FOOTPRINT, DEFAULT_SURFACE } from "./benchGeometry.ts";
 import { beginDraft, editDraft, isDirty, legacyPositions, rebaseDraft, stepDraft } from "./benchLayoutDraft.ts";
 
 const empty: SavedLayout = {
-  bench_id: 12, revision: "v0", version: 0, surfaces: [DEFAULT_SURFACE], updated_by: null,
+  bench_id: 12, revision: "v0", version: 0, surfaces: [{ ...DEFAULT_SURFACE, compartment_id: null }], updated_by: null,
   updated_at: null, can_edit: true, warnings: [], items: [1, 2].map(id => ({
-    assignment_id: id + 10, equipment_id: id, footprint_mm: DEFAULT_FOOTPRINT, position: null, is_out_of_bounds: false,
+    assignment_id: id + 10, equipment_id: id, footprint_mm: DEFAULT_FOOTPRINT, height_mm: null, dimensions_source: { value: "default", label: "Generic default" }, position: null,
+    is_out_of_bounds: false,
   })),
 };
 const front = { x_mm: 300, y_mm: 100, rotation_deg: 0, level: 0 };
@@ -42,7 +43,7 @@ describe("bench layout draft", () => {
       { ...remote.items[0], assignment_id: 102 }, remote.items[1],
     ] }), null);
     assert.equal(rebaseDraft(draft, { ...remote, items: [remote.items[0]] }), null);
-    assert.equal(rebaseDraft(draft, { ...remote, surfaces: [{ ...DEFAULT_SURFACE, depth_mm: 400 }] }), null);
+    assert.equal(rebaseDraft(draft, { ...remote, surfaces: [{ ...DEFAULT_SURFACE, compartment_id: null, depth_mm: 400 }] }), null);
     assert.equal(draft.positions[2], back);
   });
 

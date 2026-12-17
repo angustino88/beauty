@@ -26,6 +26,7 @@ function LayerSwitch({
   count,
   onChange,
   disabled,
+  unavailable = "not in API",
   hint,
   swatch,
 }: {
@@ -34,6 +35,8 @@ function LayerSwitch({
   count?: number;
   onChange?: (value: boolean) => void;
   disabled?: boolean;
+  /** Why a disabled layer cannot be shown; says "not in API" only when the API has no such data at all. */
+  unavailable?: string;
   hint?: string;
   swatch?: string;
 }) {
@@ -49,7 +52,7 @@ function LayerSwitch({
       <span className="dcim-layer-track" aria-hidden="true" />
       {swatch ? <i className="dcim-layer-swatch" style={{ background: swatch }} aria-hidden="true" /> : null}
       <span className="dcim-layer-name">{label}</span>
-      {count != null ? <small>{count}</small> : disabled ? <small>not in API</small> : null}
+      {count != null ? <small>{count}</small> : disabled ? <small>{unavailable}</small> : null}
     </label>
   );
 }
@@ -106,7 +109,7 @@ export function RoomPanel({
   const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
   const floorLoad = floorLoadCheck(stations, roomPlan?.floor_load_kn_m2);
   const wallsHint = !roomPlan?.geometry
-    ? "No walls recorded for this room yet (Room geometry in the API)."
+    ? "The API sends room geometry, but this room has no walls recorded yet."
     : !floorMeasured
       ? "Needs the room width and length to place the walls."
       : `${plan.walls} walls · ${plan.doors} doors · ${plan.windows} windows · ${plan.columns} columns`;
@@ -135,6 +138,7 @@ export function RoomPanel({
           count={plan.walls > 0 && floorMeasured ? plan.walls : undefined}
           onChange={set("walls")}
           disabled={plan.walls === 0 || !floorMeasured}
+          unavailable={plan.walls === 0 ? "none recorded" : "needs room size"}
           hint={wallsHint}
         />
         <LayerSwitch
@@ -150,6 +154,7 @@ export function RoomPanel({
           checked={layers.doorsOpen}
           onChange={set("doorsOpen")}
           disabled={!layers.containment || counts.containment === 0}
+          unavailable={counts.containment === 0 ? "no containment" : "containment off"}
           hint="Slide the end doors of enclosed aisles."
         />
         <LayerSwitch label="Cooling units" swatch="#2dd4bf" checked={layer("cooling")} count={counts.cooling} onChange={set("cooling")} />

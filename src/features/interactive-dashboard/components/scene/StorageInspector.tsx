@@ -27,6 +27,7 @@ import { categoryColor } from "../../utils/categoryColor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import {
+  estimatedSizeNote,
   autoPlaceInCompartment,
   clampPositionToCompartment,
   computeLocalStorageWarnings,
@@ -1294,6 +1295,11 @@ export function StorageInspector({
                   {Math.round(selectedItem.footprint_mm.width)}×{Math.round(selectedItem.footprint_mm.depth)}
                   {selectedItem.height_mm != null ? `×${Math.round(selectedItem.height_mm)}` : ""} mm
                 </small>
+                {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category) && (
+                  <small className="dcim-size-estimated" title="Record width, length and height on the equipment to use its real size.">
+                    {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category)}
+                  </small>
+                )}
                 {selectedItem.position && (
                   <small>
                     Pos: ({selectedItem.position.x_mm}, {selectedItem.position.y_mm}) mm ·{" "}

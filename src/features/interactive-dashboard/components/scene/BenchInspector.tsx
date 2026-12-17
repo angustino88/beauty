@@ -11,6 +11,8 @@ import * as THREE from "three";
 import { BenchAssembly, type Bench } from "./BenchAssembly";
 import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
+import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
+import { estimatedSizeNote, toggleActuatorSet } from "../../utils/storageLayout";
 
 import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
@@ -168,6 +170,11 @@ export function BenchInspector({
   const destinationId = useId();
   const [moveStatus, setMoveStatus] = useState("");
   const editor = useBenchLayoutEditor(bench.id);
+  // A rack bench whose tiers are the rack's storage compartments is drawn like storage: in the rack's own model,
+  // each tier on its compartment floor, with the doors and drawers working as in the storage inspector.
+  const rackSpec = rack ? rackModel?.storageSpec : undefined;
+  const [openNodes, setOpenNodes] = useState<Set<string> | null>(null);
+  const [rackBounds, setRackBounds] = useState<ArticulatedModelBounds | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [moveError, setMoveError] = useState("");
   const arrange = !!editor.draft;
@@ -175,6 +182,11 @@ export function BenchInspector({
   const surfaces = snapshot?.surfaces ?? bench.surfaces ?? [DEFAULT_SURFACE];
   const baseSurface = surfaces.find(s => s.level === 0) ?? DEFAULT_SURFACE;
   const tiers = [...surfaces].sort((a, b) => a.level - b.level);
+  const compartmentMode = !!rackSpec?.compartments?.length
+    && tiers.length > 0 && tiers.every(tier => rackSpec.compartments?.some(c => c.id === tier.compartment_id));
+  const actuators = rackSpec?.actuators ?? [];
+  // Open every door and drawer at first so the bench's devices are in view, as Open all does in storage.
+  const open = openNodes ?? new Set(actuators.map(a => a.node));
   const activeTier = tiers.find(tier => tier.level === activeLevel) ?? baseSurface;
   const items = new Map(snapshot?.items.map(item => [item.equipment_id, item]));
   const devices = snapshot
@@ -291,6 +303,7 @@ export function BenchInspector({
   const displayBench = { ...bench, equipment: devices };
   const arrangeProps = { layout: positions, surfaces, planLevel,
     footprints: snapshot && Object.fromEntries(snapshot.items.map(item => [item.equipment_id, item.footprint_mm])),
+    heights: snapshot && Object.fromEntries(snapshot.items.map(item => [item.equipment_id, item.height_mm])),
     editable, onMove: moveDevice, surfaceColor: surfacePick.color };
   useEffect(() => {
     const dialog = ref.current;
@@ -314,7 +327,27 @@ export function BenchInspector({
       {assembly}
     </RackShelfScene>
   ) : null;
-  const rackScene = rack && planLevel === undefined ? (
+  const compartmentScene = compartmentMode && rackModel && rackSpec?.compartments && planLevel === undefined ? (
+    <ArticulatedModel
+      model={rackModel}
+      compartments={rackSpec.compartments}
+      actuators={actuators}
+      openNodes={open}
+      xray={false}
+      onToggleActuator={node => setOpenNodes(toggleActuatorSet(open, node, actuators, true))}
+      onBoundsReady={setRackBounds}
+      renderCompartment={comp => {
+        const tier = tiers.find(t => t.compartment_id === comp.id);
+        if (!tier) return null;
+        // Millimetres to metres: the model is drawn at its real size, so a tier's plan maps 1:1000 onto its floor.
+        return <group position={comp.surface_origin_m} name={`bench-tier-${tier.level}`}>
+          <BenchAssembly bench={displayBench} width={tier.width_mm / 1000} depth={tier.depth_mm / 1000}
+            selected={id} showLabels={showLabels} onInspect={selectDevice} {...arrangeProps} planLevel={tier.level} />
+        </group>;
+      }}
+    />
+  ) : null;
+  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? (
     rackModel ? (
       <ImportedModel model={rackModel} dimensions={RACK_SCENE} fallback={rackFallback}>
         {(height, footprint, fit) => (
@@ -324,7 +357,7 @@ export function BenchInspector({
         )}
       </ImportedModel>
     ) : rackFallback
-  ) : null;
+  ) : null);
   const fallback = (
     <>
       <BenchAssembly
@@ -356,7 +389,7 @@ export function BenchInspector({
     ? RACK_SCENE[1] * (0.07 + 0.86 * (rack.shelf.unit - 1 + rack.shelf.height / 2) / rack.units)
     : RACK_SCENE[1] / 2;
   const targetY = planLevel === undefined
-    ? rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
   const shelf = rack?.shelf;
   const shelfLabel = shelf
@@ -377,7 +410,9 @@ export function BenchInspector({
           <h2>{bench.name}</h2>
           {rack ? (
             <small className="dcim-bench-rack-note" data-testid="bench-rack-position">
-              {shelf
+              {compartmentMode
+                ? `Rack compartments · ${tiers.length} ${tiers.length === 1 ? "tier" : "tiers"} from the rack model`
+                : shelf
                 ? shelf.positionSet
                   ? `Rack shelf · ${shelfLabel} · ${shelf.face === "rear" ? "rear" : "front"}`
                   : `Rack shelf · Position not set · shown at ${shelfLabel}`
@@ -412,7 +447,7 @@ export function BenchInspector({
           </div>
           <div
             className="dcim-bench-canvas"
-            data-bench-mode={rack ? "rack" : "table"}
+            data-bench-mode={compartmentMode ? "rack-compartments" : rack ? "rack" : "table"}
             data-shelf-unit={shelf?.unit}
             data-table-legs={!rack && planLevel === undefined && !custom ? "true" : "false"}
           >
@@ -452,7 +487,7 @@ export function BenchInspector({
                   fallback
                 ))}
                 {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-                <BenchCamera view={view} targetY={targetY} shelfRise={shelfRise} />
+                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} />
               </DetailLevel>
             </Canvas>
           </div>
@@ -477,7 +512,7 @@ export function BenchInspector({
                 </li>;
               })}
             </ul>
-            {editor.allowed && tiers.length === 1 && <p>Add shelves under <strong>Edit Bench → Bench layout</strong>.</p>}
+            {editor.allowed && tiers.length === 1 && !compartmentMode && <p>Add shelves under <strong>Edit Bench → Bench layout</strong>.</p>}
           </section>
           <section>
             <h3>Equipment <span>{devices.length}</span></h3>
@@ -501,8 +536,14 @@ export function BenchInspector({
             {device && <dl className="dcim-bench-details">
               <div><dt>Asset</dt><dd>{device.sku}</dd></div>
               <div><dt>Current tier</dt><dd>{surface.name}</dd></div>
-              {selectedItem && <div><dt>Footprint</dt>
-                <dd>{selectedItem.footprint_mm.width} × {selectedItem.footprint_mm.depth} mm</dd></div>}
+              {selectedItem && <div><dt>Size</dt>
+                <dd>{selectedItem.footprint_mm.width} × {selectedItem.footprint_mm.depth}
+                  {selectedItem.height_mm != null ? ` × ${selectedItem.height_mm}` : ""} mm</dd></div>}
+              {selectedItem && estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null) && (
+                <p className="dcim-size-estimated" title="Record width, length and height on the equipment to use its real size.">
+                  {estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null)}
+                </p>
+              )}
               {position && <div><dt>Position</dt>
                 <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
             </dl>}

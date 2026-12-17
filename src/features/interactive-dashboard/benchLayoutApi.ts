@@ -1,5 +1,5 @@
 import { generatedApi } from "@/shared/api/generated/api";
-export type { BenchLayout as SavedLayout } from "@/shared/api/generated/api";
+export type { BenchLayoutRead as SavedLayout } from "@/shared/api/generated/api";
 
 const layoutApi = generatedApi.enhanceEndpoints({
   endpoints: {

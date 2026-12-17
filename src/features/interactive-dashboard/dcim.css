@@ -3548,3 +3548,4 @@
 .dcim-bench-viewbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dcim-bench-panel .dcim-storage-item-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .dcim-bench-tier-select { display: grid; gap: 4px; font-size: 12px; color: #8fa8c2; }
+.dcim-size-estimated { color: #fbbf24; font-size: 11px; margin: 4px 0 0; }

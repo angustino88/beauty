@@ -7493,12 +7493,12 @@ export type LabsBenchesImageDestroyByBenchIdApiArg = {
   benchId: number;
 };
 export type LabsBenchesLayoutRetrieveByBenchIdApiResponse =
-  /** status 200  */ BenchLayoutReadLayoutBenchLayoutDetailResponse;
+  /** status 200  */ BenchLayoutReadLayoutBenchLayoutDetailResponseRead;
 export type LabsBenchesLayoutRetrieveByBenchIdApiArg = {
   benchId: number;
 };
 export type LabsBenchesLayoutUpdateByBenchIdApiResponse =
-  /** status 200  */ BenchLayoutSaveLayoutBenchLayoutDetailResponse;
+  /** status 200  */ BenchLayoutSaveLayoutBenchLayoutDetailResponseRead;
 export type LabsBenchesLayoutUpdateByBenchIdApiArg = {
   benchId: number;
   benchLayoutWrite: BenchLayoutWrite;
@@ -13527,6 +13527,7 @@ export type BenchLayoutSurface = {
   origin_y_mm: number;
   height_mm: number;
   source: string;
+  compartment_id: string | null;
 };
 export type BenchLayoutPosition = {
   x_mm: number;
@@ -13543,6 +13544,16 @@ export type BenchLayoutItem = {
   assignment_id: number;
   position: BenchLayoutPosition | null;
   footprint_mm: BenchLayoutFootprint;
+  height_mm: number | null;
+  is_out_of_bounds: boolean;
+};
+export type BenchLayoutItemRead = {
+  equipment_id: number;
+  assignment_id: number;
+  position: BenchLayoutPosition | null;
+  footprint_mm: BenchLayoutFootprint;
+  height_mm: number | null;
+  dimensions_source: ChoiceRead;
   is_out_of_bounds: boolean;
 };
 export type BenchLayoutWarning = {
@@ -13564,11 +13575,28 @@ export type BenchLayout = {
   updated_by: BenchLayoutActor | null;
   can_edit: boolean;
 };
+export type BenchLayoutRead = {
+  bench_id: number;
+  version: number;
+  revision: string;
+  surfaces: BenchLayoutSurface[];
+  items: BenchLayoutItemRead[];
+  warnings: BenchLayoutWarning[];
+  updated_at: string | null;
+  updated_by: BenchLayoutActor | null;
+  can_edit: boolean;
+};
 export type BenchLayoutReadLayoutBenchLayoutDetailResponse = {
   data: BenchLayout;
 };
+export type BenchLayoutReadLayoutBenchLayoutDetailResponseRead = {
+  data: BenchLayoutRead;
+};
 export type BenchLayoutSaveLayoutBenchLayoutDetailResponse = {
   data: BenchLayout;
+};
+export type BenchLayoutSaveLayoutBenchLayoutDetailResponseRead = {
+  data: BenchLayoutRead;
 };
 export type BenchLayoutPlacement = {
   equipment_id: number;
@@ -13820,6 +13848,7 @@ export type Surface = {
   origin_x_mm: number;
   origin_y_mm: number;
   source: string;
+  compartment_id: string | null;
 };
 export type MappingBench = {
   id: number;
@@ -20751,6 +20780,20 @@ export type StorageLayoutItem = {
   height_mm: number | null;
   is_out_of_bounds: boolean;
 };
+export type StorageLayoutItemRead = {
+  equipment_id: number;
+  assignment_id: number;
+  compartment_id: string | null;
+  position: StorageLayoutPosition | null;
+  sku: string;
+  name: string;
+  category: string | null;
+  visual_model_id: number | null;
+  footprint_mm: StorageLayoutFootprint;
+  height_mm: number | null;
+  dimensions_source: ChoiceRead;
+  is_out_of_bounds: boolean;
+};
 export type StorageVisualModel = {
   id: number;
   sha256: string;
@@ -20799,7 +20842,7 @@ export type StationStorageLayoutRead = {
   spec_source: string;
   compartments: StorageCompartment[];
   actuators: StorageActuator[];
-  items: StorageLayoutItem[];
+  items: StorageLayoutItemRead[];
   visual_models?: StorageVisualModelRead[];
   warnings: StorageLayoutWarning[];
   updated_at: string | null;

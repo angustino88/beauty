@@ -159,7 +159,13 @@ function SchematicInstrument({
 }
 
 /** Fit the actual meshes, including connectors and handles, to the declared physical footprint. */
-function FittedSchematic({ footprint, children, family }: { footprint: Footprint; children: ReactNode; family: string }) {
+function FittedSchematic({ footprint, height, children, family }: {
+  footprint: Footprint;
+  /** Real device height in the same units as the footprint; the schematic keeps its proportions without one. */
+  height?: number | null;
+  children: ReactNode;
+  family: string;
+}) {
   const group = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     const content = group.current;
@@ -179,22 +185,29 @@ function FittedSchematic({ footprint, children, family }: { footprint: Footprint
     if (bounds.isEmpty()) return;
     const size = bounds.getSize(new THREE.Vector3());
     if (size.x <= 0 || size.z <= 0) return;
-    content.scale.set(footprint.width / size.x, Math.min(footprint.width / size.x, footprint.depth / size.z), footprint.depth / size.z);
+    const yScale = height && size.y > 0 ? height / size.y : Math.min(footprint.width / size.x, footprint.depth / size.z);
+    content.scale.set(footprint.width / size.x, yScale, footprint.depth / size.z);
     const centre = bounds.getCenter(new THREE.Vector3());
     content.position.set(-centre.x, -bounds.min.y, -centre.z).multiply(content.scale);
-  }, [footprint.width, footprint.depth, family]);
+  }, [footprint.width, footprint.depth, height, family]);
   return <group ref={group}>{children}</group>;
 }
 
-function Instrument({ device, selected, footprint }: { device: Device; selected: boolean; footprint: Footprint }) {
+function Instrument({ device, selected, footprint, height }: {
+  device: Device;
+  selected: boolean;
+  footprint: Footprint;
+  height?: number | null;
+}) {
   const model = useVisualModel(device.visual_model_id);
   const fallback = (
-    <FittedSchematic footprint={footprint} family={instrumentFamily(device.name, device.category?.name)}>
+    <FittedSchematic footprint={footprint} height={height} family={instrumentFamily(device.name, device.category?.name)}>
       <SchematicInstrument device={device} selected={selected} />
     </FittedSchematic>
   );
   return model ? (
-    <ImportedModel model={model} dimensions={[footprint.width, footprint.width, footprint.depth]} fitFootprint fallback={fallback} />
+    <ImportedModel model={model} dimensions={[footprint.width, height ?? footprint.width, footprint.depth]}
+      fitFootprint fitHeight={!!height} fallback={fallback} />
   ) : fallback;
 }
 
@@ -210,6 +223,8 @@ interface Props {
   /** Isolated overhead plan with physical dimensions for the selected tier. */
   planLevel?: number;
   footprints?: Record<number, Footprint>;
+  /** Real device heights in mm from the layout, when known. */
+  heights?: Record<number, number | null | undefined>;
   editable?: boolean;
   onMove?: (id: number, position: BenchPosition) => void;
   /** Colour of the work surface and shelves; defaults to the schematic's own colours. */
@@ -217,7 +232,7 @@ interface Props {
 }
 
 export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
-  surfaces = bench.surfaces, planLevel, footprints, editable = false, onMove, surfaceColor }: Props) {
+  surfaces = bench.surfaces, planLevel, footprints, heights, editable = false, onMove, surfaceColor }: Props) {
   const model = useVisualModel(bench.visual_model_id);
   const base = surfaces?.find(s => s.level === 0) ?? DEFAULT_SURFACE;
   const plan = planLevel === undefined ? undefined : surfaces?.find(s => s.level === planLevel) ?? base;
@@ -256,14 +271,15 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           onSelect={onInspect ? () => onInspect(device.id) : undefined}
           onMove={onMove ? next => onMove(device.id, next) : undefined}>
           {onInspect && (showLabels || isSelected) && (
-            <Html center position={[0, Math.max(footprint.width, footprint.depth) * 0.85, 0]} zIndexRange={[4, 1]}>
+            <Html center position={[0, (heights?.[device.id] ?? Math.max(footprint.width, footprint.depth) * 0.85) + 40,
+              footprint.depth / 2 + 40]} zIndexRange={[4, 1]}>
               <button type="button" className="dcim-device-tag" aria-pressed={isSelected}
                 title={device.name || device.sku} onClick={() => onInspect(device.id)}>
                 {device.name || device.sku}
               </button>
             </Html>
           )}
-          <Instrument device={device} selected={isSelected} footprint={footprint} />
+          <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />
         </BenchDeviceSlot>;
       })}
     </group>;

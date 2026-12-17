@@ -26,8 +26,18 @@ export interface StorageLayoutItem {
   compartment_id: string | null;
   footprint_mm: StorageFootprint;
   height_mm: number | null;
+  /** Where the drawn size comes from: the device's own record, a typical size for its category, or the generic default. */
+  dimensions_source?: { value: string; label: string };
   position: StoragePosition | null;
   is_out_of_bounds: boolean;
+}
+
+/** A note to show next to a size that was not recorded for the device, or null when it was. */
+export function estimatedSizeNote(source: { value: string; label: string } | undefined, category: string | null): string | null {
+  if (!source || source.value === "recorded") return null;
+  return source.value === "category_typical"
+    ? `Estimated · typical ${category ?? "device"} size; no dimensions recorded`
+    : "Estimated · no dimensions recorded";
 }
 
 export interface StorageLayoutWarning {
