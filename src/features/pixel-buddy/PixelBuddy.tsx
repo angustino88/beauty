@@ -4,14 +4,13 @@ import styles from './PixelBuddy.module.css';
 
 export interface PixelBuddyProps {
   pose?: BuddyPose;
-  /** Rendered width and height in CSS pixels. Multiples of 16 keep every pixel crisp. */
+  /** Rendered width and height in CSS pixels. Multiples of 32 keep every pixel the same size. */
   size?: number;
   className?: string;
 }
 
 /** Pip, drawn as crisp SVG pixels. Always decorative: callers label the control around it. */
 export const PixelBuddy = memo(function PixelBuddy({ pose = 'idle', size = 48, className }: PixelBuddyProps) {
-  const runs = useMemo(() => toRuns(POSES[pose]), [pose]);
   return (
     <svg
       className={[styles.sprite, className].filter(Boolean).join(' ')}
@@ -23,6 +22,16 @@ export const PixelBuddy = memo(function PixelBuddy({ pose = 'idle', size = 48, c
       focusable="false"
       data-pose={pose}
     >
+      <BuddyPixels pose={pose} />
+    </svg>
+  );
+});
+
+/** Pip's pixels as SVG rects, for use inside another SVG (the scenes place Pip this way). */
+export const BuddyPixels = memo(function BuddyPixels({ pose }: { pose: BuddyPose }) {
+  const runs = useMemo(() => toRuns(POSES[pose]), [pose]);
+  return (
+    <>
       {runs.map((run) => (
         <rect
           key={`${run.x}-${run.y}`}
@@ -33,6 +42,6 @@ export const PixelBuddy = memo(function PixelBuddy({ pose = 'idle', size = 48, c
           style={{ fill: `var(--pb-${run.color})` }}
         />
       ))}
-    </svg>
+    </>
   );
 });

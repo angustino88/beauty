@@ -1,0 +1,47 @@
+/* Scene palette: props share Pip's ink outline and sit on a soft lab floor that follows the theme. */
+.scene {
+  --ps-outline: #2a1758;
+  --ps-ink: #1d1336;
+  --ps-floor: #ebe7f4;
+  --ps-floor-dark: #d6cfe9;
+  --ps-bench: #9d90cc;
+  --ps-bench-dark: #6e62a3;
+  --ps-bench-leg: #4a4170;
+  --ps-glass: #eeeaf9;
+  --ps-glass-shine: #ffffff;
+  --ps-pink: #ff8fbd;
+  --ps-cyan: #7fe0f2;
+  --ps-green: #56cf7c;
+  --ps-metal: #6b6890;
+  --ps-metal-light: #a3a0c6;
+  --ps-accent: #6d3fd6;
+  --ps-rack: #3a3550;
+  --ps-rack-light: #56506f;
+  --ps-red: #ff5a5f;
+  --ps-amber: #ffc94a;
+  --ps-smoke: #c9c4d9;
+  --ps-door-frame: #4a4170;
+  --ps-door: #8a7cc0;
+  --ps-door-light: #a597d8;
+  --ps-white: #ffffff;
+  --ps-box: #e2b06a;
+  --ps-box-dark: #c48f45;
+  --ps-box-inside: #7a5426;
+  --ps-door-glow: #fff1bf;
+  --ps-floor-glow: #f8efd2;
+  --ps-mango-dark: #f39a2e;
+  --ps-stem: #2f7a46;
+
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+:global(html[data-theme='dark']) .scene {
+  --ps-floor: #262833;
+  --ps-floor-dark: #31343f;
+  --ps-accent: #a98cf0;
+  --ps-smoke: #8d88a3;
+  --ps-glass: #d9d3ee;
+}
+

@@ -1,34 +1,41 @@
 /*
- * Pip's palette. Built around the Lab Mango purple (--lm-primary #6d3fd6) with a dark ink outline,
- * cyan goggle lenses and a green sprout. Kept here, not in tokens.css, because only Pip uses it.
+ * Pip's palette, built around the Lab Mango purple (--lm-primary #6d3fd6): five body tones lit from
+ * the top left, an ink outline, cyan goggle lenses and a green sprout. Kept here, not in tokens.css,
+ * because only the pixel art uses it.
+ * `.palette` carries only the colours, for SVGs that draw Pip inside a larger picture.
  */
-.sprite {
-  --pb-outline: #2b1a5c;
-  --pb-body: #9b7bea;
-  --pb-highlight: #d9cbfb;
-  --pb-shade: #7a52d9;
-  --pb-goggle: #3d3a52;
-  --pb-lens: #7fdcf0;
-  --pb-shine: #e8fbff;
-  --pb-eye: #ffffff;
-  --pb-ink: #1b1233;
-  --pb-cheek: #f49ac1;
-  --pb-mouth: #2b1a5c;
-  --pb-tongue: #f06d93;
-  --pb-leaf: #3fbf6a;
+.sprite,
+.palette {
+  --pb-body-1: #5b32b8;
+  --pb-body-2: #7448d6;
+  --pb-body-3: #8f68ea;
+  --pb-body-4: #b093f5;
+  --pb-body-5: #d8c8ff;
+  --pb-outline: #2a1758;
+  --pb-strap: #3a3550;
+  --pb-strap-light: #56506f;
+  --pb-frame: #2f2b45;
+  --pb-lens: #7fe0f2;
+  --pb-lens-dark: #4bb7d6;
+  --pb-shine: #f2feff;
+  --pb-leaf-dark: #2f9a57;
+  --pb-leaf: #56cf7c;
+  --pb-stem: #2f7a46;
+  --pb-ink: #1d1336;
+  --pb-glint: #ffffff;
+  --pb-glint-soft: #b9a6e8;
+  --pb-cheek: #ff8fbd;
+  --pb-mouth: #1d1336;
+  --pb-tongue: #ff7aa2;
+}
 
+.sprite {
   display: block;
   flex-shrink: 0;
-  image-rendering: pixelated;
   overflow: visible;
 }
 
-/* On a dark surface the ink outline would disappear, so Pip gets a faint light rim. */
+/* On a dark surface the ink outline would sink in, so Pip gets a faint light rim. */
 :global(html[data-theme='dark']) .sprite {
-  --pb-outline: #120a2b;
-  --pb-body: #a98cf0;
-  --pb-highlight: #e3d8fd;
-  --pb-shade: #8460e0;
-  --pb-goggle: #2a2740;
-  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.6));
+  filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.55));
 }

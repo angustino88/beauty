@@ -1,10 +1,10 @@
-import { Spin } from 'antd';
+import { PixelLoader } from '@/features/pixel-buddy';
 
 export function FullscreenLoading() {
   return (
-    <Spin
-      size="large"
-      description="Loading..."
+    <PixelLoader
+      label="Loading..."
+      quip="Pip is switching on the lab lights."
       fullscreen
     />
   );

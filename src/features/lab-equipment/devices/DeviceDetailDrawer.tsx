@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Descriptions, Drawer, Empty, Select, Skeleton, Switch, Timeline, Tooltip } from 'antd';
+import { Button, Descriptions, Drawer, Select, Skeleton, Switch, Timeline, Tooltip } from 'antd';
+import { PixelEmpty } from '@/features/pixel-buddy';
 import { equipmentPagedConfig, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import dayjs from 'dayjs';
@@ -204,7 +205,7 @@ export function DeviceDetailDrawer({ connectionId, onClose }: { connectionId: nu
           <section className={styles.panel} aria-labelledby="history-title">
             <h3 id="history-title" className={styles.panelTitle}>Connection history</h3>
             {connection.history.length === 0 ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No history in recent reports" />
+              <PixelEmpty description="No history in recent reports" />
             ) : (
               <Timeline
                 items={connection.history.map((change) => ({

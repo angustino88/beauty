@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Empty, Input, Segmented, Select, Table, Tag } from 'antd';
+import { Input, Segmented, Select, Table, Tag } from 'antd';
+import { PixelEmpty } from '@/features/pixel-buddy';
 import { InlineAlert } from '@/shared/notifications';
 import type { LabsLicenseObservationsRetrieveApiArg } from '@/shared/api/generated/api';
 import { useGetLicenseObservationsQuery } from './api';
@@ -81,10 +82,7 @@ export function FoundLicensesPanel({ checkId, onClearCheck }: { checkId?: number
         }}
         locale={{
           emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={scope === 'attention' && !status ? 'Nothing needs attention' : 'No license found yet'}
-            />
+            <PixelEmpty description={scope === 'attention' && !status ? 'Nothing needs attention' : 'No license found yet'} />
           ),
         }}
       />

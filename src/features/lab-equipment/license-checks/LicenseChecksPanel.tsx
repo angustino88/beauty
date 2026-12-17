@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Table, Tag, Tooltip } from 'antd';
+import { Badge, Button, Drawer, Input, Popconfirm, Switch, Table, Tag, Tooltip } from 'antd';
+import { PixelEmpty } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -34,7 +35,7 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
         loading={false}
         dataSource={data ?? []}
         pagination={false}
-        locale={{ emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No computer has reported this check yet" /> }}
+        locale={{ emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : <PixelEmpty description="No computer has reported this check yet" /> }}
         columns={[
           { title: 'Computer', key: 'computing', render: (_, run) => run.computing.name },
           {
@@ -217,10 +218,7 @@ export function LicenseChecksPanel({
         scroll={{ x: 1000 }}
         locale={{
           emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={canManageLicenseChecks ? 'No license check yet. Start from the Vector License Client preset.' : 'No license check yet. An administrator can add one.'}
-            />
+            <PixelEmpty description={canManageLicenseChecks ? 'No license check yet. Start from the Vector License Client preset.' : 'No license check yet. An administrator can add one.'} />
           ),
         }}
       />

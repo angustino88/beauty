@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Empty, Input, Popconfirm, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Input, Popconfirm, Segmented, Select, Skeleton, Tag } from 'antd';
+import { PixelEmpty } from '@/features/pixel-buddy';
 import { equipmentPagedConfig, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { type EquipmentHardwareIdKindEnum } from '@/shared/api/generated/api';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
@@ -93,7 +94,7 @@ export function EquipmentHardwareIds({ equipmentId, canEdit }: { equipmentId: nu
         />
       )}
       {data && data.length === 0 && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No hardware ID registered. Link a reported device in Lab Monitoring, or add its ID here." />
+        <PixelEmpty description="No hardware ID registered. Link a reported device in Lab Monitoring, or add its ID here." />
       )}
       {data && data.length > 0 && (
         <ul className={styles.hardwareIdList} aria-label="Registered hardware IDs">

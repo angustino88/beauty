@@ -1,4 +1,5 @@
-import { Empty, Table, type TableProps } from 'antd';
+import { Table, type TableProps } from 'antd';
+import { PixelEmpty } from '@/features/pixel-buddy';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { TicketWorkLogRead, WorkLogReportEntryRead, WorkLogReportSummaryRead } from '@/shared/api/generated/api';
@@ -130,7 +131,7 @@ export function WorkLogTable({
         hideOnSinglePage: true,
         showSizeChanger: false,
       }}
-      locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyLabel} /> }}
+      locale={{ emptyText: <PixelEmpty description={emptyLabel} /> }}
     />
   );
 }

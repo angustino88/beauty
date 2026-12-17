@@ -11,7 +11,7 @@ export default function NotFound() {
   return (
     <Result
       status={showBuddy ? undefined : '404'}
-      icon={showBuddy ? <BuddyResultArt pose="confused" caption="Pip checked under every bench. Nothing here." /> : undefined}
+      icon={showBuddy ? <BuddyResultArt scene="notFound" caption="Pip checked under every bench. Nothing here." /> : undefined}
       title="Page not found"
       subTitle="The page you are looking for does not exist or may have been moved."
       extra={(

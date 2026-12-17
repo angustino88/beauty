@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMsal } from '@azure/msal-react';
 import { InteractionStatus } from '@azure/msal-browser';
-import { Spin } from 'antd';
+import { PixelLoader } from '@/features/pixel-buddy';
 
 export default function AuthRedirectPage() {
   const { instance, inProgress } = useMsal();
@@ -26,7 +26,7 @@ export default function AuthRedirectPage() {
 
   return (
     <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>
-      {busy ? <Spin size="large" description="Signing in with Microsoft..." /> : null}
+      {busy ? <PixelLoader label="Signing in with Microsoft..." quip="Pip is holding the door for you." /> : null}
     </div>
   );
 }

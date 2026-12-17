@@ -1,7 +1,12 @@
 export { PixelBuddy, type PixelBuddyProps } from './PixelBuddy';
+export { PixelScene, type PixelSceneProps } from './PixelScene';
+export { PixelEmpty } from './PixelEmpty';
+export { PixelLoader, type PixelLoaderProps } from './PixelLoader';
+export { PixelAuthArt } from './PixelAuthArt';
 export { PixelBuddyCompanion } from './PixelBuddyCompanion';
 export { PixelBuddySetting } from './PixelBuddySetting';
 export { BuddyResultArt } from './BuddyResultArt';
 export { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
 export { getPixelBuddyEnabled, setPixelBuddyEnabled, PIXEL_BUDDY_STORAGE_KEY } from './buddyPrefs';
 export type { BuddyPose } from './sprite';
+export type { SceneName } from './scenes';

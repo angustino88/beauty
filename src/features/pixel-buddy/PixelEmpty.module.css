@@ -1,0 +1,9 @@
+/* Ant Design sizes the empty picture box for its own art; let the pixel scene keep its height. */
+.empty :global(.ant-empty-image) {
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.scene {
+  margin: 0 auto;
+}

@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
 import { resolveHelpUrl } from "@/shared/config/env";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
+import { PixelAuthArt, PixelLoader, usePixelBuddyEnabled } from "@/features/pixel-buddy";
 import { authActions } from "../authSlice";
 import { meActions, meFromUser } from "../meSlice";
 import { useGetMeQuery } from "../api";
@@ -41,6 +42,7 @@ export default function SsoLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const helpUrl = resolveHelpUrl();
+  const showBuddy = usePixelBuddyEnabled();
 
   const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice, loginToBackend } = useLogin();
   const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, {
@@ -116,9 +118,13 @@ export default function SsoLoginPage() {
           />
         ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
-            <div className={styles.restrictedIcon} aria-hidden="true">
-              <img className={styles.lockImage} src={lockImage} alt="" />
-            </div>
+            {showBuddy ? (
+              <PixelAuthArt scene="accessDenied" />
+            ) : (
+              <div className={styles.restrictedIcon} aria-hidden="true">
+                <img className={styles.lockImage} src={lockImage} alt="" />
+              </div>
+            )}
             <h1 className={styles.restrictedTitle}>Sign-in failed</h1>
             <p className={styles.restrictedDescription} role="alert">{authError}</p>
             <div className={styles.contentDivider} />
@@ -145,12 +151,17 @@ export default function SsoLoginPage() {
           </div>
         ) : (
           <>
+            <PixelAuthArt />
             <h1 className={styles.subtitle}>
               Sign in with your Bosch account to continue
             </h1>
             <div className={styles.actionArea}>
               {isLoading ? (
-                <Spin size="large" description="Signing in with Microsoft..." />
+                showBuddy ? (
+                  <PixelLoader label="Signing in with Microsoft..." quip="Pip is holding the door for you." />
+                ) : (
+                  <Spin size="large" description="Signing in with Microsoft..." />
+                )
               ) : (
                 <Button
                   type="primary"
