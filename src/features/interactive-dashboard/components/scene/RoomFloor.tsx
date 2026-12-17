@@ -18,6 +18,9 @@ const FLOOR_Y        = -1.4;
 const THICKNESS      = 0.3;
 const WALL_H         = 0.62;
 const FLOOR_Z_OFFSET = 0.5;
+/** Linear multiplier on the floor texture, calibrated so the lit floor renders near its swatch colour. */
+const FLOOR_LIGHT_BALANCE = 0.42;
+const FLOOR_TINT = new THREE.Color().setScalar(FLOOR_LIGHT_BALANCE);
 
 export function RoomFloor({ floor, shell = true, finish = floorFinish(null), tileMm }: RoomFloorProps) {
     const { floorWidth, floorDepth } = floor;
@@ -84,10 +87,15 @@ export function RoomFloor({ floor, shell = true, finish = floorFinish(null), til
             {/* Floor slab + lower structural plinth trim */}
             <mesh position={[0, SLAB_Y, 0]} receiveShadow>
                 <boxGeometry args={[floorWidth, THICKNESS, floorDepth]} />
+                {/* The floor faces every light at once (sun, sky, ambient and the overhead studio panel), so it is lit
+                    about twice as strongly as a rack's sides; FLOOR_LIGHT_BALANCE brings it back to its swatch colour
+                    instead of washing out to white. */}
                 <meshStandardMaterial
                     map={tileTexture}
-                    roughness={finish.key === 'epoxy' ? 0.45 : finish.key === 'vinyl' ? 0.7 : 0.82}
-                    metalness={finish.key === 'raised' ? 0.12 : 0.02}
+                    color={FLOOR_TINT}
+                    roughness={finish.roughness}
+                    metalness={0}
+                    envMapIntensity={finish.sheen}
                 />
             </mesh>
             <mesh position={[0, SLAB_Y - THICKNESS / 2 - 0.03, 0]}>

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
 /**
- * Neutral floor finishes for the room view. Each stays grey or warm-grey so racks (blue, purple, teal), selection
+ * Neutral floor finishes for the room view. `roughness` keeps them matte and `sheen` is how much of the studio
+ * environment light they pick up: a floor faces the large overhead light panel, so at full strength it washes out
+ * to near-white and blooms. Each stays grey or warm-grey so racks (blue, purple, teal), selection
  * outlines (cyan) and the heat and airflow overlays read clearly on top of it.
  */
 export const FLOOR_FINISHES = [
-  { key: "raised", label: "Raised floor", base: "#aab1b8", seam: "#8a939c", fastener: "#717b85", tileMm: null, fasteners: true },
-  { key: "concrete", label: "Sealed concrete", base: "#a7abaf", seam: "#8f9499", fastener: null, tileMm: 1200, fasteners: false },
-  { key: "vinyl", label: "Anti-static vinyl", base: "#bdb6aa", seam: "#a59e92", fastener: null, tileMm: 600, fasteners: false },
-  { key: "epoxy", label: "Dark epoxy", base: "#4d5560", seam: "#5f6872", fastener: null, tileMm: 1200, fasteners: false },
+  { key: "raised", label: "Raised floor", base: "#aab1b8", seam: "#8a939c", fastener: "#717b85", tileMm: null, fasteners: true, roughness: 0.9, sheen: 0.3 },
+  { key: "concrete", label: "Sealed concrete", base: "#a7abaf", seam: "#8f9499", fastener: null, tileMm: 1200, fasteners: false, roughness: 0.95, sheen: 0.25 },
+  { key: "vinyl", label: "Anti-static vinyl", base: "#bdb6aa", seam: "#a59e92", fastener: null, tileMm: 600, fasteners: false, roughness: 0.85, sheen: 0.3 },
+  { key: "epoxy", label: "Dark epoxy", base: "#4d5560", seam: "#5f6872", fastener: null, tileMm: 1200, fasteners: false, roughness: 0.6, sheen: 0.45 },
 ] as const;
 
 export type FloorFinish = (typeof FLOOR_FINISHES)[number];

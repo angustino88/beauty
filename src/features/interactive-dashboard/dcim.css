@@ -1678,6 +1678,8 @@
 .dcim-map-selection small,.dcim-map-key { color: #b9c8d3; font-size: 12px; }
 .dcim-map-key { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
 .dcim-map-key i { width: 12px; height: 10px; background: repeating-linear-gradient(135deg,#324051 0 3px,#8a9aaa 3px 4px); }
+/* The browser's own focus ring is drawn in map units and swamps a small room; the stroke below replaces it. */
+.dcim-minimap g { outline: none; }
 .dcim-minimap g:focus-visible rect { stroke: white; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 .dcim-layout-row {
