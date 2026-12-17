@@ -86,6 +86,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'audit', label: 'Inventory Audit', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/audit', label: 'Inventory Audit', icon: 'audit' },
   ] },
+  { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
+    { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
+  ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
     { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
     { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
