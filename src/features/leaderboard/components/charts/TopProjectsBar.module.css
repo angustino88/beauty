@@ -16,7 +16,7 @@
 
 .icon {
   font-size: var(--lm-text-lg);
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
   flex-shrink: 0;
   width: 22px;
   text-align: center;

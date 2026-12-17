@@ -86,10 +86,6 @@
 
 .eventHeader :global(.ant-btn) {
   flex-shrink: 0;
-  height: 26px;
-  color: var(--lm-primary-fg);
-  font-size: var(--lm-text-xs);
-  font-weight: var(--lm-weight-strong);
 }
 
 .transition {

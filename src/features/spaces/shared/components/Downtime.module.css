@@ -208,13 +208,13 @@
 
 .stateCurrent {
   background: var(--lm-danger-bg);
-  color: var(--lm-danger-solid);
+  color: var(--lm-danger-fg);
   border: 1px solid var(--lm-danger-border);
 }
 
 .stateScheduled {
   background: var(--lm-info-bg);
-  color: var(--lm-info-solid);
+  color: var(--lm-info-fg);
   border: 1px solid var(--lm-info-border);
 }
 

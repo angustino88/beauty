@@ -84,7 +84,6 @@
   min-width: 80px;
   height: var(--table-control-height);
   padding-inline: 10px;
-  border-radius: var(--lm-radius-sm);
 }
 
 .actions {
@@ -102,28 +101,6 @@
 .actions :global(.ant-btn) {
   height: var(--table-control-height);
   padding-inline: 10px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  border-color: var(--lm-border-strong);
-  border-radius: var(--lm-radius-sm);
-  box-shadow: none;
-}
-
-.actions :global(.ant-btn:hover) {
-  color: var(--table-accent);
-  border-color: var(--table-accent);
-  background: var(--table-accent-soft);
-}
-
-.actions :global(.ant-btn-primary) {
-  color: #ffffff;
-  border-color: var(--table-accent);
-  background: var(--table-accent);
-}
-
-.actions :global(.ant-btn-primary:hover) {
-  color: #ffffff !important;
-  border-color: var(--table-accent-hover) !important;
-  background: var(--table-accent-hover) !important;
 }
 
 .table {

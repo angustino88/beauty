@@ -101,6 +101,21 @@ for font sizes, weights and corners.
     `--lm-primary-fg`). A tile changes to a status tone only when its number
     needs attention, such as warning for unassigned tickets or danger for
     overdue ones.
+14. **Text on colour.** A selected or active state takes one of two forms,
+    and nothing in between:
+    - tint: `--lm-primary-bg` fill, `--lm-primary` border, `--lm-primary-fg`
+      text (chips, nav items, segmented and toggle buttons, quick picks);
+    - filled: `--lm-primary` fill with `--lm-on-primary` text (a chosen
+      suggestion, the primary button).
+    The same holds for every tone: `--lm-<tone>-fg` on `--lm-<tone>-bg`.
+    `--lm-primary` and `--lm-<tone>-solid` are for fills, borders, stripes
+    and dots, never for text or icons; text and icons in a hue use the
+    `-fg` token. Every text pair is at least 4.5:1 in both themes, and icons
+    at least 3:1. On a booking, the person's name stays in `--lm-text`.
+15. **Buttons follow the theme.** Pages don't recolour, resize or reshape
+    `.ant-btn`. Use `type="primary"` for the one main action and the default
+    button for the rest. Dark hero bands (Finance) are the one exception and
+    only change colours.
 
 ## Palette
 

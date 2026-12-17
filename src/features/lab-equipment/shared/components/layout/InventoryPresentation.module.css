@@ -32,8 +32,6 @@
 .searchColumn { flex: 1 1 280px !important; min-width: 0; }
 .inventory :global(.full-text-search-input) { min-width: 0; }
 .inventory :global(.ant-btn), .inventory :global(.ant-input) { font-family: inherit; }
-.inventory :global(.ant-btn:not(.ant-btn-primary)) { border-color: var(--register-border); color: var(--lm-text-secondary); }
-.inventory :global(.ant-btn:not(.ant-btn-primary):hover) { border-color: var(--lm-primary); color: var(--register-accent); }
 .inventory :global(.ant-input-affix-wrapper:focus-within) { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }
 .inventory :global(.ant-segmented) { padding: 3px; font-size: var(--lm-text-xs); color: var(--lm-text-secondary); background: var(--lm-surface-subtle); }
 .inventory :global(.ant-segmented-item-label) { min-height: 24px; line-height: 24px; }

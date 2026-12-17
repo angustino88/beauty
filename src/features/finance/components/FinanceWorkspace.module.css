@@ -67,7 +67,7 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
   font-size: var(--lm-text-overline);
   font-weight: var(--lm-weight-strong);
   letter-spacing: .13em;
@@ -96,12 +96,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-.heroActions :global(.ant-btn) {
-  height: 38px;
-  font-weight: var(--lm-weight-strong);
-  border-radius: var(--lm-radius-md);
 }
 
 .heroActions :global(.ant-btn-default) {

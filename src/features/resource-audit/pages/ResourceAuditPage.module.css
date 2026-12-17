@@ -2939,7 +2939,7 @@
   border: none;
   border-radius: var(--lm-radius-sm);
   background: transparent;
-  color: var(--lm-danger-solid);
+  color: var(--lm-danger-fg);
   cursor: pointer;
   opacity: 0;
   transition: opacity 120ms ease, background 120ms ease;

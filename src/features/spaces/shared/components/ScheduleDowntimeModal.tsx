@@ -261,7 +261,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
                 }`}
                 onClick={() => form.setFieldValue('condition', 'out_of_service')}
               >
-                <div className={styles.conditionTitle} style={{ color: 'var(--lm-danger-solid)' }}>
+                <div className={styles.conditionTitle} style={{ color: 'var(--lm-danger-fg)' }}>
                   <ExclamationCircleOutlined />
                   <span>{CONDITION_LABELS.out_of_service}</span>
                 </div>

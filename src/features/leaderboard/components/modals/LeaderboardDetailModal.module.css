@@ -107,7 +107,7 @@
 
 .metricCardIcon {
   font-size: var(--lm-text-lg);
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
   flex-shrink: 0;
   width: 22px;
   text-align: center;
@@ -157,4 +157,4 @@
   color: var(--lm-primary-fg) !important;
   font-weight: var(--lm-weight-strong);
 }
-.viewSwitch :global(.ant-segmented-item:not(.ant-segmented-item-selected):hover) { color: var(--lm-primary) !important; }
+.viewSwitch :global(.ant-segmented-item:not(.ant-segmented-item-selected):hover) { color: var(--lm-primary-fg) !important; }

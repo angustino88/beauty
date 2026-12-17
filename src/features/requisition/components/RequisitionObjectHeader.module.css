@@ -29,7 +29,7 @@
 .step_done .dot { border-color: var(--lm-primary); background: var(--lm-primary); color: #fff; }
 .step_done:not(:last-child)::after { background: var(--lm-primary) !important; }
 .step_current { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
-.step_current .dot { border: 2px solid var(--lm-primary); color: var(--lm-primary); box-shadow: 0 0 0 3px var(--lm-primary-bg); }
+.step_current .dot { border: 2px solid var(--lm-primary); color: var(--lm-primary-fg); box-shadow: 0 0 0 3px var(--lm-primary-bg); }
 .step_upcoming .dot { color: var(--lm-text-disabled); }
 .stepperCancelled li { color: var(--lm-text-tertiary); }
 .stepLabel { line-height: 1; }

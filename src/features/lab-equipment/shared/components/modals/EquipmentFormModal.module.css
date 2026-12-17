@@ -77,7 +77,7 @@
 }
 
 .form :global(.ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before) {
-  color: var(--lm-danger-solid);
+  color: var(--lm-danger-fg);
   font-size: var(--lm-text-sm);
   margin-inline-end: 4px;
 }

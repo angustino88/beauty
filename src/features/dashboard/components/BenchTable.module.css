@@ -149,5 +149,5 @@
 }
 
 .favoriteActiveBtn:hover :global(.anticon) {
-  color: var(--lm-primary) !important;
+  color: var(--lm-primary-fg) !important;
 }

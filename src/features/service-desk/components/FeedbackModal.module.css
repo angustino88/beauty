@@ -67,7 +67,7 @@
 }
 
 .fieldActionLink:hover:not(:disabled) {
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
 }
 
 .fieldMutedNote {
@@ -122,7 +122,7 @@
 }
 
 .typeOptionActive svg {
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
 }
 
 /* --- Clean Inputs --- */
@@ -160,7 +160,7 @@
 
 .uploadSlot:hover:not(:disabled) {
   border-color: var(--lm-primary);
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
   background: color-mix(in srgb, var(--lm-primary) 6%, var(--lm-surface-muted));
 }
 
@@ -253,7 +253,7 @@
   background: color-mix(in srgb, var(--lm-surface) 92%, var(--lm-primary));
   border: 2px dashed var(--lm-primary);
   border-radius: var(--lm-radius-md);
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
   pointer-events: none;
@@ -298,7 +298,7 @@
 }
 
 .contextToggleActive svg {
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
 }
 
 .contextPathText {
@@ -361,7 +361,7 @@
 .csatScoreLabel {
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
-  color: var(--lm-primary);
+  color: var(--lm-primary-fg);
 }
 
 .csatSummaryComment {

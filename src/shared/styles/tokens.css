@@ -118,7 +118,7 @@
   --lm-warning-border: #f2daa8;
 
   --lm-danger-fg: #b3232d;
-  --lm-danger-solid: #e0454b;
+  --lm-danger-solid: #d63a41;
   --lm-danger-bg: #fdecec;
   --lm-danger-border: #f5c6c8;
 
@@ -252,7 +252,7 @@ html[data-theme='dark'] {
   --lm-warning-border: #6a512a;
 
   --lm-danger-fg: #ea8f94;
-  --lm-danger-solid: #d9575f;
+  --lm-danger-solid: #c8434b;
   --lm-danger-bg: #31191d;
   --lm-danger-border: #57282e;
 

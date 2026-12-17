@@ -9,7 +9,7 @@
 }
 
 .bookingForm :global(.ant-form-item-required::before) {
-  color: var(--lm-danger-solid) !important;
+  color: var(--lm-danger-fg) !important;
 }
 
 .section {
@@ -132,8 +132,9 @@
   outline-offset: 2px;
 }
 
-.suggestionButtonSelected {
-  color: var(--lm-primary-fg);
+.suggestionButtonSelected,
+.suggestionButtonSelected:hover {
+  color: var(--lm-on-primary);
   border-color: var(--lm-primary);
   background: var(--lm-primary);
 }

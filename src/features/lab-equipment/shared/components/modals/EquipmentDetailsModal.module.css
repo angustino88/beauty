@@ -6,7 +6,7 @@
 .detailsDescriptions :global(.ant-descriptions-item-content) { color: var(--lm-text); font-size: var(--lm-text-xs); overflow-wrap: anywhere; }
 .detailsDescriptions :global(.ant-descriptions-row > th),
 .detailsDescriptions :global(.ant-descriptions-row > td) { padding: 10px 12px !important; border-color: var(--lm-border) !important; }
-.detailsDescriptions a { color: var(--lm-primary); }
+.detailsDescriptions a { color: var(--lm-primary-fg); }
 
 .heroStatus {
 	position: absolute;

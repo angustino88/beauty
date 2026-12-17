@@ -78,7 +78,9 @@
     gap: 5px;
     overflow: hidden;
     margin-top: auto;
-    color: var(--lm-booking-meta, var(--lm-text-secondary));
+    /* The person stays in plain text colour: in the booking hue it blended into the fill */
+    color: var(--lm-text);
+    font-weight: var(--lm-weight-medium);
     font-size: var(--lm-text-overline);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -196,13 +198,6 @@
     background: var(--lm-booking-solid);
 }
 
-.todayButton {
-    font-weight: var(--lm-weight-strong);
-    height: 28px;
-    padding: 0 10px;
-    font-size: var(--lm-text-xs);
-}
-
 .calendarTitle {
     display: flex;
     align-items: center;
@@ -220,13 +215,6 @@
     line-height: 28px;
     text-align: center;
     white-space: nowrap;
-}
-
-.calendarTitle :global(.ant-btn) {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    font-size: var(--lm-text-xs);
 }
 
 .calendarViewbar {

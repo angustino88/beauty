@@ -49,7 +49,6 @@
   min-width: 80px;
   height: var(--equipment-control-height);
   padding-inline: 10px;
-  border-radius: var(--lm-radius-sm);
 }
 
 .actions {
@@ -62,14 +61,6 @@
 .actions :global(.ant-btn) {
   height: var(--equipment-control-height);
   padding-inline: 10px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  border-color: var(--lm-border-strong);
-  border-radius: var(--lm-radius-sm);
-  box-shadow: none;
-}
-
-.actions :global(.ant-btn-primary) {
-  color: #ffffff;
 }
 
 .table :global(.ant-table) {

@@ -140,8 +140,8 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
 .menuTitle { color: var(--lm-danger-fg); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-medium); }
 .menuHint { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 
-.successIcon { color: var(--lm-success-solid); }
-.warningIcon { color: var(--lm-warning-solid); }
+.successIcon { color: var(--lm-success-fg); }
+.warningIcon { color: var(--lm-warning-fg); }
 
 .mono { font-family: var(--lm-font-mono); font-size: var(--lm-text-sm); overflow-wrap: anywhere; }
 .muted { color: var(--lm-text-secondary); }

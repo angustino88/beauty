@@ -1861,7 +1861,7 @@
 
 .accountMenuAction:global(.ant-btn-dangerous) :global(.ant-btn-icon) {
   background: var(--lm-danger-bg);
-  color: var(--lm-danger-solid);
+  color: var(--lm-danger-fg);
 }
 
 .accountMenuAction:global(.ant-btn-dangerous):hover,

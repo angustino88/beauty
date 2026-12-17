@@ -124,7 +124,7 @@
 
 .headerIconButton:hover {
   color: #ffffff;
-  background: var(--lm-surface-muted) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Message area: subtle paper fibers + vignette */
@@ -492,7 +492,7 @@
   border-radius: var(--lm-radius-md);
 }
 .headerIconButton:hover {
-  background: var(--lm-surface-muted) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Messages area: flat parchment */

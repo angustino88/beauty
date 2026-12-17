@@ -9,16 +9,16 @@
 }
 
 .current {
-  background: var(--lm-accent-soft, #f3e8ff);
-  color: var(--lm-accent-text, #6d28d9);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
 }
 
 .occupied {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--lm-neutral-bg);
+  color: var(--lm-neutral-fg);
 }
 
 .unavailable {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--lm-danger-bg);
+  color: var(--lm-danger-fg);
 }

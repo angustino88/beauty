@@ -28,8 +28,8 @@
 .insight { display: inline-flex; align-items: center; gap: 6px; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); }
 .insight svg { width: 14px; height: 14px; flex: 0 0 auto; }
 .insight strong { color: var(--lm-text); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; }
-.insightReady svg { color: var(--lm-success-solid); }
-.insightAttention svg { color: var(--lm-warning-solid); }
+.insightReady svg { color: var(--lm-success-fg); }
+.insightAttention svg { color: var(--lm-warning-fg); }
 .insightAttention strong { color: var(--lm-warning-fg); }
 .insightCalm svg { color: var(--lm-text-disabled); }
 

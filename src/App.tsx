@@ -123,7 +123,7 @@ export default function App() {
         colorInfo: isDark ? "#4a84de" : "#3b82f6",
         colorSuccess: isDark ? "#2f9e63" : "#1f9d57",
         colorWarning: isDark ? "#d39a37" : "#c27803",
-        colorError: isDark ? "#e37d87" : "#e0454b",
+        colorError: isDark ? "#e37d87" : "#d63a41",
         fontFamily: FONT_STACK,
         colorLink: isDark ? "#c4b7fa" : "#5a2fc0",
         colorBgLayout: isDark ? "#15161b" : "#f6f5f9",

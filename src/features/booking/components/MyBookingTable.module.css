@@ -37,8 +37,8 @@
 /* Approve / reject: the filled circle icon carries the colour, as an accent on
    an otherwise quiet button. Hover tints the button in the same colour; when no
    decision is pending the buttons stay in place, disabled, so rows align. */
-.approveButton:global(.ant-btn) { --decision: var(--lm-success-solid); --decision-bg: var(--lm-success-bg); }
-.rejectButton:global(.ant-btn) { --decision: var(--lm-danger-solid); --decision-bg: var(--lm-danger-bg); }
+.approveButton:global(.ant-btn) { --decision: var(--lm-success-fg); --decision-bg: var(--lm-success-bg); }
+.rejectButton:global(.ant-btn) { --decision: var(--lm-danger-fg); --decision-bg: var(--lm-danger-bg); }
 
 .approveButton:global(.ant-btn) :global(.anticon),
 .rejectButton:global(.ant-btn) :global(.anticon) {
