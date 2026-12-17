@@ -1,11 +1,11 @@
-import dayjs from 'dayjs';
 import { Empty, Segmented, Skeleton, Space, Table, Typography } from 'antd';
-import { formatDateTime } from '@/shared/utils/formatDate';
 import { useMemo, useState } from 'react';
 import { InlineAlert } from '@/shared/notifications';
 import { useGetTargetHistoryQuery } from '../api';
 import { HISTORY_RANGES, historyWindow, nearestPoint, plotSeries, type HistoryRange, type PlotPoint } from '../historyChart';
 import type { HistorySeries, TargetType } from '../types';
+import dayjs from 'dayjs';
+import { formatDateTime } from '@/shared/utils/formatDate';
 
 const WIDTH = 560;
 const HEIGHT = 120;
