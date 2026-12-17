@@ -13528,6 +13528,7 @@ export type BenchLayoutSurface = {
   height_mm: number;
   source: string;
   compartment_id: string | null;
+  holds: string | null;
 };
 export type BenchLayoutPosition = {
   x_mm: number;
@@ -13540,6 +13541,7 @@ export type BenchLayoutFootprint = {
   depth: number;
 };
 export type BenchLayoutItem = {
+  category: string | null;
   equipment_id: number;
   assignment_id: number;
   position: BenchLayoutPosition | null;
@@ -13548,6 +13550,7 @@ export type BenchLayoutItem = {
   is_out_of_bounds: boolean;
 };
 export type BenchLayoutItemRead = {
+  category: string | null;
   equipment_id: number;
   assignment_id: number;
   position: BenchLayoutPosition | null;
@@ -13849,6 +13852,7 @@ export type Surface = {
   origin_y_mm: number;
   source: string;
   compartment_id: string | null;
+  holds: string | null;
 };
 export type MappingBench = {
   id: number;
@@ -20745,6 +20749,7 @@ export type StorageCompartment = {
   attach_to_node: string | null;
   surface_origin_m: number[];
   door_nodes: string[];
+  holds?: string;
   label: string;
 };
 export type StorageActuator = {

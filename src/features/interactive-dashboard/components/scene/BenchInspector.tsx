@@ -303,7 +303,9 @@ export function BenchInspector({
     const placed = positions ? positions[item.id] : item.bench_assignment?.layout;
     return tier.level === (tiers.find(t => t.level === placed?.level)?.level ?? 0);
   })]));
-  const destinations = position && selectedItem ? tiers.filter(tier => tier.level !== surface.level).map(tier => ({
+  // A tier that holds one category (a monitor carriage) takes only that category.
+  const destinations = position && selectedItem ? tiers.filter(tier => tier.level !== surface.level
+    && (!tier.holds || tier.holds === selectedItem.category)).map(tier => ({
     tier,
     position: positionOnTier(position, surface, tier, selectedItem.footprint_mm),
   })) : [];
@@ -591,7 +593,11 @@ export function BenchInspector({
                   <button aria-pressed={planLevel === tier.level} onClick={() => showTier(tier.level)}>
                     <strong>{tier.name}</strong>
                     <span>{count} {count === 1 ? "device" : "devices"}</span>
-                    <small>{tier.width_mm} × {tier.depth_mm} mm{tier.height_mm ? ` · +${tier.height_mm} mm` : ""}</small>
+                    <small>
+                      {tier.width_mm} × {tier.depth_mm} mm
+                      {tier.holds ? ` · ${tier.holds === "Display" ? "Monitor" : tier.holds} only`
+                        : tier.height_mm ? ` · +${tier.height_mm} mm` : ""}
+                    </small>
                   </button>
                 </li>;
               })}

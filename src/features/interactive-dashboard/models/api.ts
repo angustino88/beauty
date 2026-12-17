@@ -20,6 +20,8 @@ export interface StorageCompartment {
   attach_to_node: string | null;
   surface_origin_m: [number, number, number];
   door_nodes: string[];
+  /** The one equipment category it takes (a monitor carriage holds "Display"); listed once such a device is here. */
+  holds?: string;
 }
 
 export interface StorageActuator {

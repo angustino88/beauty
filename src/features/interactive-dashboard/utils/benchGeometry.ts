@@ -10,6 +10,8 @@ export interface Surface {
   source: string;
   /** Set when the tier is one of the rack's storage compartments. */
   compartment_id?: string | null;
+  /** The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything. */
+  holds?: string | null;
 }
 
 export interface Footprint {
