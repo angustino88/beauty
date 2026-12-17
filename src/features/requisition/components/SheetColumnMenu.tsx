@@ -61,7 +61,7 @@ export const SheetColumnMenu: React.FC<SheetColumnMenuProps> = ({ field, label, 
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onSearch={applyFilter}
-            enterButton="Filter"
+            enterButton={<Button size="small">Filter</Button>}
           />
           <p className={styles.columnMenuNote}>Only you see this sort and filter.</p>
         </div>
