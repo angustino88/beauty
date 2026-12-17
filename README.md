@@ -52,33 +52,31 @@ It writes the settings below into this repository's `.env.local`, starts the stu
 `npm run dev`, and prints one URL per user. Ctrl+C stops everything. Options and details: the backend's
 `tools/stubs/README.md`. If this repository is elsewhere, add `--frontend PATH`.
 
-### Manual
+### Running the frontend yourself
 
-1. Put these in `.env.local` (git-ignored; Vite reads it at startup only, so restart `npm run dev` after a change).
-   `VITE_API_URL` stays empty so `/api` goes through the Vite proxy and each `<user>.localhost` tab keeps its cookies:
+To keep `npm run dev` in your own terminal (or IDE), let the backend command start only its side:
 
-   ```bash
-   VITE_API_URL=
-   VITE_ROUTER_URL=
-   DEV_PROXY_TARGET=http://127.0.0.1:8000
-   VITE_STUB_ENTRA_URL=http://127.0.0.1:8765
-   ```
+```bash
+# backend folder: writes the settings into both repositories, then starts the backend side only
+uv run python -m tools.stubs dev init
+uv run python -m tools.stubs dev up --no-frontend
+```
 
-2. In the backend, once: `uv run python -m tools.stubs entra init` and paste the printed block into its `.env`.
-   Make sure its `CSRF_TRUSTED_ORIGINS` (if set) includes `http://*.localhost:3000`.
-3. Start, each in its own terminal:
+```bash
+# this folder
+npm run dev
+```
 
-   ```bash
-   # backend folder
-   uv run python -m tools.stubs entra serve --browser-login
-   uv run python manage.py runserver
-   uv run python -m tools.stubs scenario setup   # once the backend is up: creates the test users and lab
-   ```
+`dev init` writes these into `.env.local` (in a marked block; you can also add them by hand). Vite reads them
+at startup only, so restart `npm run dev` after a change. `VITE_API_URL` stays empty so `/api` goes through the
+Vite proxy and each `<user>.localhost` tab keeps its own cookies:
 
-   ```bash
-   # this folder
-   npm run dev
-   ```
+```bash
+VITE_API_URL=
+VITE_ROUTER_URL=
+DEV_PROXY_TARGET=http://127.0.0.1:8000
+VITE_STUB_ENTRA_URL=http://127.0.0.1:8765
+```
 
 ### Signing in as several users
 
@@ -101,17 +99,15 @@ highlighted button under **Developer sign-in**:
 
 Typical flows: **booking** alice + carol; **approval** olivia → paul (+ priya); **shared edit** olivia + eddie +
 ella. An approver may not be the owner, an editor or the requester, so approve as paul or priya. To make
-requisitions require approval, start the backend with `PROCUREMENT_APPROVAL_REQUIRED=True` (or
-`dev up --approval-required`). Separate browser profiles or a private window work too.
+requisitions require approval, add `--approval-required` to `dev up`. Separate browser profiles or a private window work too.
 
 ### Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| No **Developer sign-in** on the sign-in page | Not running `npm run dev`, `VITE_STUB_ENTRA_URL` empty or not a loopback URL, or the stub server is not running with `--browser-login`. Restart `npm run dev` after editing `.env.local`. |
-| "Stub issuer answered 404" | The stub server runs without `--browser-login`. |
-| **Sign-in failed: You do not have permission to perform this action** | The backend refused the CSRF check (403), not the user. Either `VITE_API_URL` points at the backend directly (empty it so the Vite proxy is used), or the backend's `CSRF_TRUSTED_ORIGINS` lacks `http://*.localhost:3000`. DevTools → Network → `aad-login` shows the real reason. |
-| "The Microsoft token is invalid or has expired" | The test users are not seeded (`scenario setup`), the backend `.env` lacks the stub block, or the stub server was restarted after `entra rotate` without restarting the backend. |
+| No **Developer sign-in** on the sign-in page | Not running `npm run dev`, `VITE_STUB_ENTRA_URL` empty, or `dev up` not running in the backend. Restart `npm run dev` after editing `.env.local`. |
+| **Sign-in failed: You do not have permission to perform this action** | The backend refused the CSRF check (403), not the user: usually `VITE_API_URL` points at the backend directly. Run `dev init` again (or empty it) and restart `npm run dev`. |
+| "The Microsoft token is invalid or has expired" | The test users were not created: run `dev up` without `--no-seed` once. |
 | Signing in as one user signs out another | Both tabs use the same host name; use `<user>.localhost:3000`. |
 | Port 3000 is taken and Vite picks another port | Stop the other process: the backend trusts port 3000 only. |
 
