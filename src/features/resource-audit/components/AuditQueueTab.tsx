@@ -67,7 +67,7 @@ export function AuditQueueTab({
         const dt = dayjs(value);
         return (
           <div className={styles.dateCell} title={dt.format('YYYY-MM-DD HH:mm:ss')}>
-            <span className={styles.dateCellPrimary}>{dt.format('MMM D')}</span>
+            <span className={styles.dateCellPrimary}>{dt.format('DD MMM')}</span>
             <span className={styles.dateCellSub}>{dt.format('HH:mm:ss')}</span>
           </div>
         );
@@ -213,7 +213,7 @@ export function AuditQueueTab({
             </h3>
             <span className={styles.syncPanelMeta}>
               {catalogStats.lastSyncAt
-                ? `Updated ${dayjs(catalogStats.lastSyncAt).format('MMM D, HH:mm')}`
+                ? `Updated ${dayjs(catalogStats.lastSyncAt).format('DD MMM, HH:mm')}`
                 : 'Not synced'}
             </span>
           </div>

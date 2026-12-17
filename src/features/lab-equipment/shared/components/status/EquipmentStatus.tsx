@@ -293,7 +293,7 @@ export function UpdateEquipmentStatusModal({
         <EquipmentStatus status={record.display_status ?? record.status} />
       </div>
       {(record.loan || record.placement || record.is_calibration_overdue) && <div className={styles.summaryDetails}>
-        {record.loan && <span>With {borrower} · Due {dayjs(record.loan.due_at).format('D MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' · Overdue' : ''}</span>}
+        {record.loan && <span>With {borrower} · Due {dayjs(record.loan.due_at).format('DD MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' · Overdue' : ''}</span>}
         {record.placement && <span>{location}</span>}
         {record.is_calibration_overdue && <span className={styles.overdue}>Calibration overdue</span>}
       </div>}

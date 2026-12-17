@@ -14,7 +14,7 @@
 
 .surface {
   padding: 20px;
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface);
 }

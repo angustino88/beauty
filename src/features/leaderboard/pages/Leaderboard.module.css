@@ -22,7 +22,7 @@
 }
 
 .card {
-  border-radius: 14px;
+  border-radius: var(--lm-radius-lg);
   box-shadow: var(--lm-shadow-sm);
   border: 1px solid var(--lm-border);
   overflow: hidden;
@@ -32,7 +32,7 @@
 .page :global(.ant-segmented .ant-segmented-item-selected) {
   background: var(--lm-surface-muted) !important;
   color: var(--lm-primary-fg) !important;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   box-shadow: none !important;
 }
 

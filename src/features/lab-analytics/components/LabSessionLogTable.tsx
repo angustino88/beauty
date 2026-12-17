@@ -159,7 +159,7 @@ export function LabSessionLogTable() {
       <p className={styles.summary} aria-live="polite">
         {isError
           ? "Sessions could not be loaded. Lab coordinators and admins can see this list."
-          : `${total.toLocaleString()} ${total === 1 ? "session" : "sessions"} · logins ${range[0].format("D MMM YYYY")} – ${range[1].format("D MMM YYYY")}`}
+          : `${total.toLocaleString()} ${total === 1 ? "session" : "sessions"} · logins ${range[0].format("DD MMM YYYY")} – ${range[1].format("DD MMM YYYY")}`}
       </p>
       <Table<LabSessionLogEntry>
         className={`${tableStyles.table} ${tableStyles.nowrapHeader}`}

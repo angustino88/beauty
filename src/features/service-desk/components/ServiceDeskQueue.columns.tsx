@@ -16,7 +16,7 @@ import {
 import styles from './ServiceDeskTickets.module.css';
 
 const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
-const SHORT_DATE_FORMAT = 'MMM D, YYYY';
+const SHORT_DATE_FORMAT = 'DD MMM YYYY';
 dayjs.extend(relativeTime);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

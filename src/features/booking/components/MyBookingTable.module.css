@@ -11,7 +11,7 @@
 .bookingTable :global(.ant-table-header table), .bookingTable :global(.ant-table-body table) { table-layout: fixed; }
 .bookingTable :global(.ant-table-body) { overflow-x: scroll !important; scrollbar-width: auto; scrollbar-color: var(--lm-neutral-solid) var(--lm-border-subtle); }
 .bookingTable :global(.ant-table-body::-webkit-scrollbar) { width: 12px; height: 12px; }
-.bookingTable :global(.ant-table-body::-webkit-scrollbar-thumb) { background: var(--lm-neutral-solid); border: 2px solid var(--lm-border-subtle); border-radius: 6px; }
+.bookingTable :global(.ant-table-body::-webkit-scrollbar-thumb) { background: var(--lm-neutral-solid); border: 2px solid var(--lm-border-subtle); border-radius: var(--lm-radius-sm); }
 .bookingTable :global(.ant-table-sticky-scroll) { z-index: 10; }
 .bookingCode { display: block; white-space: normal; overflow-wrap: anywhere; }
 .bookingCode code { white-space: normal; overflow-wrap: anywhere; }
@@ -26,7 +26,7 @@
   flex: 0 0 auto;
   align-items: center;
   color: var(--indicator-accent);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .tooltipTarget {
@@ -43,7 +43,7 @@
 .approveButton:global(.ant-btn) :global(.anticon),
 .rejectButton:global(.ant-btn) :global(.anticon) {
   color: var(--decision);
-  font-size: 18px;
+  font-size: var(--lm-text-lg);
   transition: transform 140ms ease;
 }
 

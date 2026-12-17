@@ -1,6 +1,6 @@
 .metricValue {
   color: var(--lm-text);
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -9,11 +9,11 @@
   display: inline-block;
   min-width: 44px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -32,8 +32,8 @@
   height: 26px;
   border-radius: 50%;
   color: var(--lm-text-tertiary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -61,13 +61,13 @@
 
 .memberName {
   color: var(--lm-text);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   white-space: nowrap;
 }
 
 .memberSub {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   white-space: nowrap;
 }
 
@@ -77,8 +77,8 @@
   flex: none;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
-  font-size: 16px;
+  font-size: var(--lm-text-lg);
 }

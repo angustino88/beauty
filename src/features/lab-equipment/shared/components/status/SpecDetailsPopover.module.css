@@ -5,8 +5,8 @@
 .heading {
   margin-bottom: 10px;
   color: var(--lm-text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
 }
 
 .list {
@@ -29,14 +29,14 @@
 
 .row dt {
   color: var(--lm-text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
 }
 
 .row dd {
   color: var(--lm-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   text-align: right;
 }
 

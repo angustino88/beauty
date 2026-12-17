@@ -12,7 +12,7 @@
   padding: 10px 12px;
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -26,10 +26,10 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--lm-radius-md);
   color: var(--lm-primary-fg);
   background: var(--lm-primary-bg);
-  font-size: 16px;
+  font-size: var(--lm-text-lg);
 }
 
 .icon[data-phase='watching'] {
@@ -47,8 +47,8 @@
   align-items: center;
   gap: 2px 8px;
   color: var(--lm-text);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--lm-weight-strong);
+  font-size: var(--lm-text-md);
 }
 
 .titleText {
@@ -59,16 +59,16 @@
 .meta {
   margin-top: 2px;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   font-variant-numeric: tabular-nums;
 }
 
 .badge {
   flex: none;
   padding: 0 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   line-height: 20px;
   color: var(--lm-primary-fg);
   background: var(--lm-primary-bg);
@@ -89,14 +89,14 @@
   padding: 22px 16px;
   text-align: center;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   border: 1px dashed var(--lm-border-strong);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-subtle);
 }
 
 .emptyIcon {
-  font-size: 22px;
+  font-size: var(--lm-text-2xl);
   color: var(--lm-primary-fg);
 }
 
@@ -104,7 +104,7 @@
   padding: 16px 20px;
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
 }
 
 .cardHeader {
@@ -122,14 +122,14 @@
   gap: 8px;
   margin: 0;
   color: var(--lm-text);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
 }
 
 .cardCount {
   padding: 0 8px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-xs);
   line-height: 20px;
   color: var(--lm-text-secondary);
   background: var(--lm-neutral-bg);
@@ -149,7 +149,7 @@
   gap: 6px;
   margin-top: 4px;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .summary {
@@ -158,11 +158,11 @@
   align-items: flex-start;
   padding: 10px 12px;
   margin-top: 4px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   color: var(--lm-text);
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   line-height: 1.5;
 }
 
@@ -252,7 +252,7 @@ a.titleText:hover {
   position: relative;
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   background: var(--lm-neutral-bg);
 }
 
@@ -278,7 +278,7 @@ a.titleText:hover {
   display: flex;
   justify-content: space-between;
   color: var(--lm-text-tertiary);
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   font-variant-numeric: tabular-nums;
 }
 
@@ -287,12 +287,12 @@ a.titleText:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .nextFree {
   color: var(--lm-text-secondary);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .nextFree[data-free-now='true'] {
@@ -309,10 +309,10 @@ a.titleText:hover {
 .bookNow {
   margin-left: auto;
   padding: 2px 10px;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   color: var(--lm-on-primary);
   background: var(--lm-primary);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .bookNow:hover {
@@ -328,8 +328,8 @@ a.titleText:hover {
 .sectionTitle {
   margin: 0 0 8px;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -341,7 +341,7 @@ a.titleText:hover {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
 }
 
@@ -352,8 +352,8 @@ a.titleText:hover {
 
 .countdown {
   color: var(--lm-text);
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: var(--lm-weight-strong);
+  font-size: var(--lm-text-sm);
 }
 
 .countdown[data-soon='true'] {

@@ -47,20 +47,20 @@
   width: 100%;
   overflow: hidden;
   color: var(--lm-text);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.slotFirst .name { font-size: 17px; }
+.slotFirst .name { font-size: var(--lm-text-lg); }
 
 .sub {
   width: 100%;
   overflow: hidden;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -95,8 +95,8 @@
   border-radius: 50%;
   background: var(--lm-surface-muted);
   color: var(--lm-text-secondary);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -104,8 +104,8 @@
 
 .score {
   color: var(--lm-text);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -114,8 +114,8 @@
 
 .scoreLabel {
   color: var(--lm-text-tertiary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -131,8 +131,8 @@
 @media (max-width: 600px) {
   .stage { gap: 8px; padding: 32px 12px 0; }
   .slotRunnerUp { margin-top: 24px; }
-  .name { font-size: 13px; }
-  .slotFirst .name { font-size: 15px; }
-  .score { font-size: 18px; }
-  .slotFirst .score { font-size: 22px; }
+  .name { font-size: var(--lm-text-sm); }
+  .slotFirst .name { font-size: var(--lm-text-md); }
+  .score { font-size: var(--lm-text-lg); }
+  .slotFirst .score { font-size: var(--lm-text-2xl); }
 }

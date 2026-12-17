@@ -11,14 +11,14 @@
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   overflow: hidden;
 }
 .table :global(.ant-table) { background: transparent; }
 .table :global(.ant-table-thead > tr > th) {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   white-space: nowrap;
 }
 .table :global(.ant-table-tbody > tr > td) { vertical-align: middle; }
@@ -28,7 +28,7 @@
 
 .cellStack { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 18px; }
 .cellMain { color: var(--lm-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cellSub { color: var(--lm-text-tertiary); font-size: 12px; white-space: nowrap; }
+.cellSub { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); white-space: nowrap; }
 
 .conditionChip {
   display: inline-flex;
@@ -37,9 +37,9 @@
   align-self: flex-start;
   padding: 0 7px;
   height: 22px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: var(--lm-radius-sm);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   white-space: nowrap;
   color: var(--lm-warning-fg);
   background: var(--lm-warning-bg);
@@ -52,7 +52,7 @@
 }
 
 .actorCell { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: var(--lm-text-secondary); }
-.actorIcon { flex: 0 0 auto; font-size: 11px; color: var(--lm-text-tertiary); }
+.actorIcon { flex: 0 0 auto; font-size: var(--lm-text-overline); color: var(--lm-text-tertiary); }
 .actorName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Header */
@@ -66,13 +66,13 @@
 
 .tabTitleArea h4 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
 
 .tabSubtitle {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
 }
 
@@ -81,7 +81,7 @@
   background: var(--lm-warning-bg);
   border: 1px solid var(--lm-warning-border);
   border-left: 4px solid var(--lm-warning-solid);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   padding: 14px 18px;
   display: flex;
   align-items: center;
@@ -160,8 +160,8 @@
 }
 
 .activeTitle {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-warning-fg);
   display: flex;
   align-items: center;
@@ -169,7 +169,7 @@
 }
 
 .activeMeta {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-secondary);
   display: flex;
   align-items: center;
@@ -178,7 +178,7 @@
 }
 
 .activeNote {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
   margin-top: 4px;
   font-style: italic;
@@ -199,9 +199,9 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
+  border-radius: var(--lm-radius-xs);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -232,15 +232,15 @@
 
 /* Duration format */
 .durationText {
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   font-variant-numeric: tabular-nums;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .durationOngoing {
   color: var(--lm-warning-fg);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   white-space: nowrap;
 }
 
@@ -256,7 +256,7 @@
 
 .conditionCard {
   border: 2px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   padding: 12px 14px;
   cursor: pointer;
   background: var(--lm-surface);
@@ -285,12 +285,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
-  font-size: 13px;
+  font-weight: var(--lm-weight-strong);
+  font-size: var(--lm-text-sm);
 }
 
 .conditionDesc {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
   line-height: 1.35;
 }
@@ -305,15 +305,15 @@
 
 .presetLabel {
   margin-right: 4px;
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
 }
 
 .presetBtn {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   padding: 1px 8px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
 }
 
 .presetBtn.presetBtnActive {

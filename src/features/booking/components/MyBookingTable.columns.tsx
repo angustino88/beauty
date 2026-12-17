@@ -68,13 +68,13 @@ const DateRenderer = React.memo(({ value }: { value: string | undefined }) => {
 
   const date = dayjs(value);
   return (
-    <Tooltip title={date.format('YYYY-MM-DD hh:mm A')} placement="topLeft">
+    <Tooltip title={date.format('DD MMM YYYY, HH:mm')} placement="topLeft">
       <div style={{ minWidth: 0, lineHeight: 1.35, textAlign: 'left' }}>
         <Typography.Text style={{ display: 'block', color: 'var(--lm-text)', fontWeight: 500, fontSize: 12 }}>
-          {date.format('MMM D, YYYY')}
+          {date.format('DD MMM YYYY')}
         </Typography.Text>
         <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
-          {date.format('h:mm A')}
+          {date.format('HH:mm')}
         </Typography.Text>
       </div>
     </Tooltip>
@@ -302,7 +302,7 @@ export function buildMyBookingColumns({
           <div>
             <DateRenderer value={actualEnd(record)} />
             <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
-              Booked until {dayjs(record.ends_at).format('h:mm A')}
+              Booked until {dayjs(record.ends_at).format('HH:mm')}
             </Typography.Text>
           </div>
         ) : (

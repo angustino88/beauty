@@ -21,7 +21,7 @@
 
 .sectionHint {
   color: var(--lm-text-tertiary);
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
 }
 
 .sectionHeader::after {
@@ -34,8 +34,8 @@
 .sectionTitle {
   margin: 0;
   color: var(--lm-text);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.25;
 }
 
@@ -48,7 +48,7 @@
 .kpiGrid :global(.ant-card) {
   flex: 1;
   border-color: var(--lm-border);
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   box-shadow: none;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
@@ -69,7 +69,7 @@
 .kpiGrid :global(.ant-statistic-content) {
   color: var(--lm-text);
   font-size: 30px;
-  font-weight: 700;
+  font-weight: var(--lm-weight-strong);
   line-height: 1.15;
 }
 
@@ -82,7 +82,7 @@
 
 .chartGrid :global(.ant-card) {
   border-color: var(--lm-border);
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   box-shadow: none;
   overflow: hidden;
   transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -105,7 +105,7 @@
 
 .chartGrid :global(.ant-typography.ant-typography-h5) {
   color: var(--lm-text);
-  font-size: 15px;
+  font-size: var(--lm-text-md);
 }
 
 .chartGrid :global(.ant-card-body) {
@@ -114,7 +114,7 @@
 
 .sessionLog :global(.ant-card) {
   border-color: var(--lm-border);
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   box-shadow: none;
 }
 

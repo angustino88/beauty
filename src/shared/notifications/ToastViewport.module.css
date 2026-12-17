@@ -23,7 +23,7 @@
   align-items: start;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-notif-surface);
   border: 1px solid var(--lm-notif-border);
   box-shadow: var(--lm-notif-shadow);
@@ -44,7 +44,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-md);
   flex-shrink: 0;
   margin-top: 1px;
 }
@@ -95,8 +95,8 @@
 }
 
 .title {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.4;
   color: var(--lm-text);
   word-break: break-word;
@@ -106,10 +106,10 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--lm-radius-sm);
   font-family: var(--lm-font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.45;
   background: var(--lm-surface-muted);
   color: var(--lm-text);
@@ -126,9 +126,9 @@
   display: inline-flex;
   align-items: center;
   padding: 0 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.6;
   background: var(--lm-surface-muted);
@@ -136,8 +136,8 @@
 }
 
 .description {
-  font-size: 12.5px;
-  font-weight: 400;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-regular);
   line-height: 1.45;
   color: var(--lm-text-secondary);
   word-break: break-word;
@@ -156,7 +156,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   line-height: 1.4;
   color: var(--lm-text-secondary);
 }
@@ -164,7 +164,7 @@
 .detailDot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   flex-shrink: 0;
   transform: translateY(-1px);
   background: var(--lm-neutral-solid);
@@ -179,7 +179,7 @@
 }
 
 .detailLabel {
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
 
@@ -193,11 +193,11 @@
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
   font-family: var(--lm-font-sans);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.3;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
@@ -219,7 +219,7 @@
   width: 26px;
   height: 26px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: transparent;
   color: var(--lm-text-tertiary);
   cursor: pointer;

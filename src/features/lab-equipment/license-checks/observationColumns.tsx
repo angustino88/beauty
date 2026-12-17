@@ -62,7 +62,7 @@ export function observationColumns(options: { showComputer?: boolean } = {}): Co
       width: 150,
       render: (_, row) => (
         <Tooltip title={`First seen ${dayjs(row.first_seen_at).format('DD MMM YYYY, HH:mm')} · ${row.check.name}`}>
-          <span>{row.removed_at ? `Gone since ${dayjs(row.removed_at).format('DD MMM HH:mm')}` : dayjs(row.last_seen_at).format('DD MMM YYYY, HH:mm')}</span>
+          <span>{row.removed_at ? `Gone since ${dayjs(row.removed_at).format('DD MMM, HH:mm')}` : dayjs(row.last_seen_at).format('DD MMM YYYY, HH:mm')}</span>
         </Tooltip>
       ),
     },

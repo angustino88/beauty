@@ -1138,7 +1138,7 @@ export default function ResourceAuditPage() {
               title={
                 isOnline
                   ? catalogStats.lastSyncAt
-                    ? `Catalog synced ${dayjs(catalogStats.lastSyncAt).format('MMM D, HH:mm')} — click to refresh`
+                    ? `Catalog synced ${dayjs(catalogStats.lastSyncAt).format('DD MMM, HH:mm')} — click to refresh`
                     : 'Download catalog for offline scanning'
                   : 'Offline mode'
               }

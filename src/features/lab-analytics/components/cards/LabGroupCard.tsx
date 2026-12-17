@@ -21,7 +21,7 @@ export const LabGroupCard = memo(function LabGroupCard({
   const { data: response, isFetching, isError, refetch } = useLabsAnalyticsBenchGroupRetrieveQuery();
   const data = response ? mapLabGroupSummary(response) : undefined;
   const activeGroups = data ? data.filter((entry) => entry.entries > 0).length : 0;
-  const dateLabel = `Right now · ${dayjs().format("D MMM YYYY")}`;
+  const dateLabel = `Right now · ${dayjs().format("DD MMM YYYY")}`;
   const subtitle = activeGroups > 0
     ? `${activeGroups.toLocaleString()} ${activeGroups === 1 ? "group" : "groups"} · ${dateLabel}`
     : dateLabel;

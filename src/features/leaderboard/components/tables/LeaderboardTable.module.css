@@ -12,12 +12,12 @@
 
 .search {
   max-width: 280px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
 }
 
 .count {
   color: var(--lm-text-tertiary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   font-variant-numeric: tabular-nums;
 }
 

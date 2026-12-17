@@ -16,15 +16,15 @@
 .title {
   margin: 0;
   color: var(--lm-text);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.3;
 }
 
 .subtitle {
   margin: 4px 0 0;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .refresh {
@@ -37,8 +37,8 @@
   justify-content: space-between;
   padding: 0 14px 6px;
   color: var(--lm-text-tertiary);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
@@ -50,7 +50,7 @@
   max-height: min(360px, 50dvh);
   overflow-y: auto;
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
 }
 
@@ -95,11 +95,11 @@
   width: 36px;
   height: 36px;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-muted);
   color: var(--lm-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.02em;
 }
 
@@ -125,8 +125,8 @@
 .name {
   overflow: hidden;
   color: var(--lm-text);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -135,9 +135,9 @@
   flex: none;
   padding: 0 6px;
   border: 1px solid var(--lm-primary-border);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   color: var(--lm-primary-fg);
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   line-height: 18px;
 }
 
@@ -145,7 +145,7 @@
   overflow: hidden;
   color: var(--lm-text-tertiary);
   font-family: var(--lm-font-mono);
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -156,7 +156,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -198,7 +198,7 @@
 .summary {
   margin: 10px 2px 18px;
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .hint {

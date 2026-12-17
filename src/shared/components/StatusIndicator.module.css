@@ -36,7 +36,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   color: var(--indicator-accent);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .statusDot {

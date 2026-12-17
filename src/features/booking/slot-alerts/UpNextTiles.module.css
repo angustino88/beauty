@@ -13,8 +13,8 @@
 .label {
   margin: 0;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -32,7 +32,7 @@
   height: 58px;
   padding: 0 12px;
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
   color: inherit;
   font: inherit;
@@ -67,10 +67,10 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   color: var(--lm-text-secondary);
   background: var(--lm-neutral-bg);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
 }
 
 /* Each kind keeps its own colour; urgent tones below override it. */
@@ -110,31 +110,31 @@
 
 .tileTitle {
   color: var(--lm-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
 }
 
 .tileStatus {
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .tileStatus[data-tone='free'] {
   color: var(--lm-success-fg);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .tileStatus[data-tone='soon'] {
   color: var(--lm-warning-fg);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .more {
   justify-content: center;
   border-style: dashed;
   color: var(--lm-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   gap: 6px;
 }
 
@@ -151,9 +151,9 @@
   margin: 0;
   padding: 10px 12px;
   border: 1px dashed var(--lm-border-strong);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .empty button {
@@ -162,6 +162,6 @@
   background: none;
   color: var(--lm-primary-fg);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   cursor: pointer;
 }

@@ -1,9 +1,9 @@
 .tag {
   margin-left: auto;
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.4;
   white-space: nowrap;
 }

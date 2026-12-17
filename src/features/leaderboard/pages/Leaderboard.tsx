@@ -112,7 +112,7 @@ export default function Leaderboard() {
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!personaLoading && rankedPersona.length === 0 ? (
-                  <Empty description="No data for the selected period" style={{ padding: 48 }} />
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data for the selected period" style={{ padding: 48 }} />
                 ) : (
                   <>
                     <LeaderboardPodium items={rankedPersona.slice(0, 3)} type="persona" loading={personaLoading} />
@@ -135,7 +135,7 @@ export default function Leaderboard() {
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
                 {!labLoading && rankedLab.length === 0 ? (
-                  <Empty description="No data for the selected period" style={{ padding: 48 }} />
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data for the selected period" style={{ padding: 48 }} />
                 ) : (
                   <>
                     <LeaderboardPodium items={rankedLab.slice(0, 3)} type="lab" loading={labLoading} />

@@ -517,7 +517,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         <AssetDetail key={asset.id} asset={asset} onDeleted={() => setSelected(undefined)} />
       ) : (
         <Card>
-          <Empty description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
             {!assets.length && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setUploadOpen(true)}>
                 Upload a model
@@ -640,7 +640,7 @@ export default function VisualModelsPage() {
       </div>
       {assets.isError ? (
         <Card>
-          <Empty description="Cannot load the 3D model library.">
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Cannot load the 3D model library.">
             <Button onClick={() => assets.refetch()}>Retry</Button>
           </Empty>
         </Card>

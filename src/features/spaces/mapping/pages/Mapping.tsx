@@ -163,7 +163,7 @@ export default function MappingPage() {
             />
             <TooltipButton responsive tooltip="Clear search and filters" icon={<ClearOutlined />}
               onClick={resetFilters} disabled={!hasFilters}>
-              Reset
+              Clear filters
             </TooltipButton>
             <TooltipButton responsive tooltip="Reload mapping" icon={<ReloadOutlined />}
               onClick={() => void table.refetch()}>

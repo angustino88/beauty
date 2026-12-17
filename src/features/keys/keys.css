@@ -41,7 +41,7 @@
 .ks small {
   display: block;
   color: var(--mute);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 .ks header,
 .ks-between,
@@ -76,7 +76,7 @@
 .ks nav button {
   padding: 11px 0;
   border-bottom: 2px solid transparent;
-  font-weight: 550;
+  font-weight: var(--lm-weight-medium);
   gap: 7px;
   color: var(--mute);
   white-space: nowrap;
@@ -89,9 +89,9 @@
 .ks nav b {
   background: var(--tint);
   color: var(--brand);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   padding: 0 7px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
 }
 .ks-work {
   display: grid;
@@ -116,7 +116,7 @@
 }
 .ks-tools > .ant-select {
   margin-left: -11px;
-  font-size: 15px;
+  font-size: var(--lm-text-md);
 }
 .ks-tools .ant-input-affix-wrapper {
   height: 38px;
@@ -128,7 +128,7 @@
   color: var(--mute);
 }
 .ks-tools .ks-between .ant-select {
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   color: var(--brand);
   margin-right: -7px;
 }
@@ -161,11 +161,11 @@
   color: var(--mute);
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: var(--lm-text-lg);
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
 }
 .ks-list [aria-pressed="true"] .ks-icon {
   color: var(--brand);
@@ -184,7 +184,7 @@
 }
 .ks-label small,
 .ks-event small {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   margin-top: 2px;
 }
 /* Same pill as <StatusBadge>: soft status fill, status border, 24px tall.
@@ -208,7 +208,7 @@
   border: 1px solid var(--lm-neutral-border);
 }
 .ks-status .anticon {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   opacity: 0.9;
 }
 .ks-dot {
@@ -281,7 +281,7 @@
 }
 .ks-hero div > span:last-child {
   color: var(--mute);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   white-space: pre-wrap;
 }
 .key-art {
@@ -291,7 +291,7 @@
 }
 .ks-track {
   height: 16px;
-  border-radius: 5px;
+  border-radius: var(--lm-radius-sm);
   background: repeating-linear-gradient(
     90deg,
     var(--line) 0 calc(100% / 48 - 2px),
@@ -305,7 +305,7 @@
   background: var(--busy);
   position: absolute;
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
 }
 .ks-track i.selected {
   background: var(--brand);
@@ -314,7 +314,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--mute);
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   margin-top: -15px;
 }
 .ks-fields {
@@ -326,7 +326,7 @@
   display: grid;
   gap: 6px;
   color: var(--mute);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   min-width: 0;
 }
 .ks-fields .ant-picker,
@@ -336,11 +336,11 @@
   min-width: 0;
 }
 .ks-confirm {
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 .ks-confirm .ant-btn {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   padding-inline: 22px;
 }
 .ks-section {
@@ -372,11 +372,11 @@
   padding: 25px 30px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--lm-radius-lg);
 }
 .ks-agenda h2 {
   margin-bottom: 16px;
-  font-size: 19px;
+  font-size: var(--lm-text-xl);
 }
 .ks-agenda .ks-event {
   border-top: 1px solid var(--line);
@@ -389,13 +389,13 @@
   height: 54px;
   width: 50px;
   padding: 5px;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   line-height: 1;
 }
 .ks-date small {
   color: inherit;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
 }
 .ks .ks-back {
   display: none;
@@ -460,7 +460,7 @@
     padding: 8px 0;
   }
   .ks nav button {
-    font-size: 13px;
+    font-size: var(--lm-text-sm);
   }
   .ks nav .anticon {
     display: none;
@@ -472,7 +472,7 @@
     font-size: var(--lm-text-xl);
   }
   .ks-list .ks-status {
-    font-size: 11px;
+    font-size: var(--lm-text-overline);
   }
 }
 .ks nav button,
@@ -501,7 +501,7 @@
 .ks-legend {
   display: flex;
   gap: 18px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--mute);
   margin-top: -10px;
   align-items: center;
@@ -511,7 +511,7 @@
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: var(--lm-radius-xs);
   background: var(--brand);
   margin-right: 5px;
 }
@@ -526,14 +526,14 @@
   border-bottom-color: var(--brand);
 }
 .ks-confirm span[role="alert"] {
-  color: #b94034;
+  color: var(--lm-danger-fg);
 }
 .ks-work main .ant-alert {
   flex-shrink: 0;
 }
 @media (max-width: 660px) {
   .ks nav button {
-    font-size: 13px;
+    font-size: var(--lm-text-sm);
   }
   .ks nav {
     gap: 12px;
@@ -547,11 +547,11 @@
     gap: 6px;
   }
   .ks header .ks-actions button:last-child {
-    font-size: 12px;
+    font-size: var(--lm-text-xs);
     padding: 0 8px;
   }
   .ks header small {
-    font-size: 11px;
+    font-size: var(--lm-text-overline);
   }
   .ks-work main {
     padding: 14px;
@@ -600,7 +600,7 @@
   height: 24px;
 }
 .ks-track.clash i.selected {
-  background: repeating-linear-gradient(135deg, #e86471 0 4px, #ffc0c7 4px 7px);
+  background: repeating-linear-gradient(135deg, var(--lm-danger-solid) 0 4px, var(--lm-danger-bg) 4px 7px);
 }
 .ks-now {
   position: absolute;
@@ -621,7 +621,7 @@
   padding: 0;
   background: none;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 .ks-legend button {
   margin-left: auto;
@@ -638,23 +638,21 @@
 .ks-confirm [role="alert"] {
   display: block;
 }
-[data-theme="dark"] .ks-confirm [role="alert"] {
-  color: #ff929c;
-}
 @media (pointer: coarse) {
   .ks-track {
     height: 32px;
   }
 }
 
+/* Notices use the status tones, which already carry their dark values. */
 .ks-notice.ant-alert {
   align-items: center;
   padding: 9px 12px;
   border: 0;
-  border-left: 3px solid #1f9d73;
-  border-radius: 8px;
-  color: #086447;
-  background: color-mix(in srgb, #1f9d73 10%, transparent);
+  border-left: 3px solid var(--lm-success-solid);
+  border-radius: var(--lm-radius-md);
+  color: var(--lm-success-fg);
+  background: var(--lm-success-bg);
 }
 .ks-notice .ant-alert-icon {
   display: grid;
@@ -663,47 +661,28 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: 11px;
-  color: #fff;
-  background: #1f9d73;
+  font-size: var(--lm-text-overline);
+  color: var(--lm-text-inverse);
+  background: var(--lm-success-solid);
 }
 .ks-notice .ant-alert-title,
 .ks-notice .ant-alert-message {
   color: inherit;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 .ks-notice .ant-alert-close-icon {
   color: inherit;
   opacity: 0.7;
 }
-[data-theme="dark"] .ks-notice.ant-alert {
-  color: #8ff0cd;
-  border-left-color: #53dbb1;
-  background: color-mix(in srgb, #53dbb1 12%, transparent);
-}
-[data-theme="dark"] .ks-notice .ant-alert-icon {
-  color: #06251b;
-  background: #53dbb1;
-}
 .ks-confirm .ks-status {
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
   padding: 5px 12px;
 }
 .ks-notice.neutral.ant-alert {
-  color: #3c4660;
-  border-left-color: #7b87a1;
-  background: color-mix(in srgb, #7b87a1 12%, transparent);
+  color: var(--lm-neutral-fg);
+  border-left-color: var(--lm-neutral-solid);
+  background: var(--lm-neutral-bg);
 }
 .ks-notice.neutral .ant-alert-icon {
-  color: #fff;
-  background: #7b87a1;
-}
-[data-theme="dark"] .ks-notice.neutral.ant-alert {
-  color: #d3d9e8;
-  border-left-color: #8d99b3;
-  background: color-mix(in srgb, #8d99b3 14%, transparent);
-}
-[data-theme="dark"] .ks-notice.neutral .ant-alert-icon {
-  color: #141b29;
-  background: #a9b3c9;
+  background: var(--lm-neutral-solid);
 }

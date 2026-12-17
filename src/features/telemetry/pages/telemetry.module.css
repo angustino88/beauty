@@ -17,7 +17,7 @@
   gap: 2px;
   padding: 14px 16px;
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
   box-shadow: var(--lm-shadow-sm);
   color: var(--lm-text);
@@ -42,7 +42,7 @@
 }
 
 .tileLabel {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -50,13 +50,13 @@
 
 .tileValue {
   font-size: 26px;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .tileHint {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
 }
 
@@ -73,19 +73,19 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-muted);
   color: var(--lm-text-secondary);
-  font-size: 16px;
+  font-size: var(--lm-text-lg);
 }
 
 .deviceName {
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
 }
 
 .mono {
   font-family: var(--lm-font-mono);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   font-variant-numeric: tabular-nums;
 }
 

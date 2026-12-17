@@ -4,7 +4,7 @@
 
 .title {
   margin-bottom: 10px;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
 
@@ -16,7 +16,7 @@
 
 .cell {
   border: 1px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   text-align: center;
   padding: 10px 8px;
   transition: box-shadow 0.15s;
@@ -28,14 +28,14 @@
 
 .weekday {
   display: block;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-secondary);
   margin-bottom: 4px;
 }
 
 .value {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
 }
 
 .loading {

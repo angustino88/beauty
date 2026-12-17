@@ -37,7 +37,9 @@ The mapping lives in `src/shared/status/statusTone.ts`; render statuses with
 ## Type, spacing and size
 
 Sizes live next to the colours in `tokens.css`, and antd's theme in
-`src/App.tsx` uses the same numbers. Use the tokens, not pixel values.
+`src/App.tsx` uses the same numbers. Use the tokens, not pixel values: every
+feature stylesheet except the interactive dashboard and the games uses them
+for font sizes, weights and corners.
 
 | Group     | Tokens                                                                 |
 |-----------|------------------------------------------------------------------------|
@@ -60,8 +62,18 @@ Sizes live next to the colours in `tokens.css`, and antd's theme in
    so people can tell more columns sit underneath.
 5. **Search** uses a default button. The filled primary button stays for the
    page's main create or confirm action.
-6. **Calendar times** use one format on the time axis and on events
-   ("1:00 PM").
+6. **Dates and times** are shown as `DD MMM YYYY, HH:mm` (24-hour), or the
+   parts of it a view needs (`DD MMM YYYY`, `DD MMM, HH:mm`, `HH:mm`); the
+   helpers are in `src/shared/utils/formatDate.ts`. Machine formats
+   (`YYYY-MM-DD`, file names, API values) stay as they are. The calendar uses
+   the same 24-hour times on its axis and its events.
+7. **Empty states** use antd's small `Empty.PRESENTED_IMAGE_SIMPLE`
+   illustration with a one-line description.
+8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
+   controls and decoration. Text people need to read, such as "Not set",
+   uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
+9. **Focus**: anything that removes the outline replaces it with
+   `box-shadow: var(--lm-focus-ring)`.
 
 ## Palette
 

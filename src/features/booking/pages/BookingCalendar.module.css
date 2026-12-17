@@ -1,6 +1,6 @@
 .calendarCard {
     border: 1px solid var(--lm-border);
-    border-radius: 12px;
+    border-radius: var(--lm-radius-lg);
 }
 
 .calendarCard :global(.ant-card-body) {
@@ -18,8 +18,8 @@
 .filterLabel {
     flex: 0 0 auto;
     color: var(--lm-text-secondary);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--lm-text-sm);
+    font-weight: var(--lm-weight-strong);
 }
 
 .filterControl {

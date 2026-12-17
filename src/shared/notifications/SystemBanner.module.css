@@ -4,11 +4,11 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
-  font-size: 13.5px;
+  font-size: var(--lm-text-md);
   line-height: 1.45;
   animation: lmBannerEnter 180ms ease-out both;
 }
@@ -80,14 +80,14 @@
 }
 
 .title {
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   word-break: break-word;
 }
 
 .description {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-regular);
   color: var(--lm-text-secondary);
   word-break: break-word;
 }
@@ -107,7 +107,7 @@
   width: 26px;
   height: 26px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: transparent;
   color: var(--lm-text-secondary);
   cursor: pointer;

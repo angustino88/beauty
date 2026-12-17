@@ -8,5 +8,5 @@
 .top { width: 92px; }
 .label {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }

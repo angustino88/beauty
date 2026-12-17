@@ -15,8 +15,8 @@ import { ExclamationCircleOutlined, ToolOutlined } from '@ant-design/icons';
 import { DATE_FORMAT } from '@/shared/utils/booking';
 import type { BenchBookingItem } from '../../types';
 
-// One time format for the time axis and the events on it, e.g. "1:00 PM".
-const CALENDAR_TIME_FORMAT: FormatterInput = { hour: 'numeric', minute: '2-digit', meridiem: 'short' };
+// One 24-hour time format for the time axis and its events ("13:00"), as in the rest of the app.
+const CALENDAR_TIME_FORMAT: FormatterInput = { hour: '2-digit', minute: '2-digit', hour12: false };
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -37,7 +37,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     ? dayjs(event.end).diff(dayjs(event.start), 'minute')
     : 0;
   const isCompactEvent = !event.allDay && durationMinutes <= 45;
-  const compactTimeText = event.start ? dayjs(event.start).format('h:mm A') : timeText;
+  const compactTimeText = event.start ? dayjs(event.start).format('HH:mm') : timeText;
   const showCreator = durationMinutes >= 90;
   const benchColor = event.extendedProps?.benchColor as string | undefined;
   const benchSku = event.extendedProps?.benchSku as string | undefined;

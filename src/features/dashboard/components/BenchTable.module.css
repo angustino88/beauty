@@ -1,5 +1,5 @@
 .customTableStyles:global(.ant-card) {
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface);
   box-shadow: none;
@@ -26,7 +26,7 @@
 
 .customTableStyles :global(.ant-table-container) {
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   overflow: hidden;
 }
 
@@ -102,7 +102,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--lm-radius-xs);
   color: var(--lm-primary-fg);
   background: transparent;
   font: inherit;

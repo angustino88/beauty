@@ -12,8 +12,8 @@
 
 .modalTitle {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: -0.02em;
   color: var(--lm-text);
   line-height: 1.3;
@@ -21,8 +21,8 @@
 
 .modalSubtitle {
   margin: 0;
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-regular);
   color: var(--lm-text-secondary);
   line-height: 1.4;
 }
@@ -49,8 +49,8 @@
 }
 
 .fieldLabel {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   line-height: 1.35;
 }
@@ -59,8 +59,8 @@
   border: none;
   background: transparent;
   padding: 0;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   color: var(--lm-text-tertiary);
   cursor: pointer;
   transition: color 140ms ease;
@@ -71,7 +71,7 @@
 }
 
 .fieldMutedNote {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
   line-height: 1.4;
 }
@@ -82,7 +82,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-muted);
   border: 1px solid var(--lm-border);
 }
@@ -94,12 +94,12 @@
   gap: 7px;
   height: 36px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid transparent;
   background: transparent;
   color: var(--lm-text-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
   cursor: pointer;
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
@@ -116,7 +116,7 @@
 .typeOptionActive {
   background: var(--lm-surface);
   color: var(--lm-text);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   border-color: color-mix(in srgb, var(--lm-primary) 50%, var(--lm-border));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
@@ -127,13 +127,13 @@
 
 /* --- Clean Inputs --- */
 .textInput {
-  border-radius: 8px !important;
-  font-size: 13.5px !important;
+  border-radius: var(--lm-radius-md) !important;
+  font-size: var(--lm-text-md) !important;
 }
 
 .detailsArea {
-  border-radius: 8px !important;
-  font-size: 13.5px !important;
+  border-radius: var(--lm-radius-md) !important;
+  font-size: var(--lm-text-md) !important;
   line-height: 1.55 !important;
 }
 
@@ -147,7 +147,7 @@
 .uploadSlot {
   width: 72px;
   height: 72px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   border: 1.5px dashed var(--lm-border);
   background: var(--lm-surface-muted);
   color: var(--lm-text-tertiary);
@@ -178,7 +178,7 @@
   position: relative;
   width: 72px;
   height: 72px;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface-muted);
   overflow: hidden;
@@ -203,7 +203,7 @@
 }
 
 .attachmentFileName {
-  font-size: 10px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text);
   max-width: 100%;
   overflow: hidden;
@@ -222,7 +222,7 @@
   right: 4px;
   width: 20px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   border: 1px solid var(--lm-border);
   background: color-mix(in srgb, var(--lm-surface) 92%, transparent);
   color: var(--lm-text);
@@ -252,10 +252,10 @@
   gap: 6px;
   background: color-mix(in srgb, var(--lm-surface) 92%, var(--lm-primary));
   border: 2px dashed var(--lm-primary);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   color: var(--lm-primary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   pointer-events: none;
 }
 
@@ -275,12 +275,12 @@
   gap: 6px;
   height: 28px;
   padding: 0 9px;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid transparent;
   background: transparent;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   cursor: pointer;
   max-width: 210px;
   transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -315,7 +315,7 @@
 
 /* --- Post-Resolution CSAT Card (Ticket Detail) --- */
 .csatCard {
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface);
   padding: 16px 18px;
@@ -340,14 +340,14 @@
 
 .csatTitle {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
 
 .csatSubtitle {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
   color: var(--lm-text-secondary);
 }
 
@@ -359,17 +359,17 @@
 }
 
 .csatScoreLabel {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-primary);
 }
 
 .csatSummaryComment {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   color: var(--lm-text-secondary);
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-muted);
   border: 1px solid var(--lm-border-subtle);
   white-space: pre-wrap;

@@ -238,7 +238,7 @@ function AuditTargetCardImpl({
     }
 
     if (latestAudit?.result?.value === 'FAIL' || latestAudit?.result?.value === 'MISSING') {
-      const dateStr = dayjs(latestAudit.audited_at).format('MMM D');
+      const dateStr = dayjs(latestAudit.audited_at).format('DD MMM');
       const remarkSnippet = (latestAudit.remarks || '').trim();
       const verb = latestAudit.result.value === 'MISSING' ? 'marked missing' : 'failed';
       list.push({
@@ -249,7 +249,7 @@ function AuditTargetCardImpl({
           ? `Last audit ${verb} (${dateStr}) — ${remarkSnippet}`
           : `Last audit ${verb} (${dateStr})`,
         detail: remarkSnippet
-          ? `Prior audit on ${dayjs(latestAudit.audited_at).format('MMM D, YYYY')}: ${remarkSnippet}`
+          ? `Prior audit on ${dayjs(latestAudit.audited_at).format('DD MMM YYYY')}: ${remarkSnippet}`
           : undefined,
       });
     }
@@ -486,7 +486,7 @@ function AuditTargetCardImpl({
               <strong className={lastAuditToneClass}>
                 {formatAuditResultLabel(latestAudit.result?.value, latestAudit.result?.label)}
               </strong>{' '}
-              · {dayjs(latestAudit.audited_at).format('MMM D')}
+              · {dayjs(latestAudit.audited_at).format('DD MMM')}
             </span>
           )}
           {uidHistory.isFetching && <Spin size="small" />}
@@ -548,7 +548,7 @@ function AuditTargetCardImpl({
                       </span>
                     )}
                   </div>
-                  <span className={styles.historyDate}>{dayjs(entry.audited_at).format('MMM D, YYYY HH:mm')}</span>
+                  <span className={styles.historyDate}>{dayjs(entry.audited_at).format('DD MMM YYYY, HH:mm')}</span>
                 </div>
               ))}
             </div>

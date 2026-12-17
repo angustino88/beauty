@@ -36,7 +36,7 @@ export interface AgentComputer {
   sku?: string | null;
 }
 
-const formatTime = (value: string | null | undefined) => (value ? dayjs(value).format('MMM D, YYYY HH:mm') : '—');
+const formatTime = (value: string | null | undefined) => (value ? dayjs(value).format('DD MMM YYYY, HH:mm') : '—');
 const Ago = ({ value, never = 'Never' }: { value: string | null | undefined; never?: string }) =>
   value ? <Tooltip title={formatTime(value)}><span>{dayjs(value).fromNow()}</span></Tooltip> : <span>{never}</span>;
 const Mono = ({ value }: { value: string }) => (

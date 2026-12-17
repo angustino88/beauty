@@ -15,10 +15,10 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 12px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
   color: var(--lm-text-secondary);
 }
 

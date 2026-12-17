@@ -26,7 +26,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   color: var(--tone-fg);
   background: var(--tone-bg);
   box-shadow: inset 0 0 0 1px var(--tone-border);
@@ -42,22 +42,22 @@
 .body { min-width: 0; padding-top: 3px; }
 
 .titleRow { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.title { color: var(--lm-text); font-size: 13px; font-weight: 600; }
-.entity { color: var(--lm-text-secondary); font-size: 13px; }
+.title { color: var(--lm-text); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
+.entity { color: var(--lm-text-secondary); font-size: var(--lm-text-sm); }
 
-.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; color: var(--lm-text-tertiary); font-size: 12px; }
+.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 2px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .meta > :not(.hash) + :not(.hash)::before { content: '·'; margin-right: 8px; color: var(--lm-text-disabled); }
 
 .hash {
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
   background: var(--lm-surface-muted);
   color: var(--lm-text-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
 }
 
-.reason { margin: 6px 0 0; color: var(--lm-text-secondary); font-size: 12px; font-style: italic; }
+.reason { margin: 6px 0 0; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); font-style: italic; }
 
 .toggle {
   display: inline-flex;
@@ -69,17 +69,17 @@
   background: none;
   color: var(--lm-primary-fg);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   cursor: pointer;
 }
-.toggle:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; border-radius: 3px; }
-.toggle :global(.anticon) { font-size: 10px; transition: transform .15s; }
+.toggle:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; border-radius: var(--lm-radius-xs); }
+.toggle :global(.anticon) { font-size: var(--lm-text-overline); transition: transform .15s; }
 .toggleOpen :global(.anticon) { transform: rotate(90deg); }
 
 .diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-.diff > div { min-width: 0; padding: 8px 10px; border: 1px solid var(--lm-border-subtle); border-radius: 8px; background: var(--lm-surface-subtle); }
-.diff label { display: block; margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.diff pre { margin: 0; color: var(--lm-text-secondary); font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff > div { min-width: 0; padding: 8px 10px; border: 1px solid var(--lm-border-subtle); border-radius: var(--lm-radius-md); background: var(--lm-surface-subtle); }
+.diff label { display: block; margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: .04em; text-transform: uppercase; }
+.diff pre { margin: 0; color: var(--lm-text-secondary); font-size: var(--lm-text-overline); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
   .diff { grid-template-columns: minmax(0, 1fr); }

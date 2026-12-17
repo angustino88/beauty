@@ -3,7 +3,7 @@
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--lm-border);
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   box-shadow: 0 18px 48px rgba(31, 53, 56, 0.14);
 }
 
@@ -26,13 +26,13 @@
 
 .heading strong {
   color: var(--lm-text);
-  font-size: 17px;
+  font-size: var(--lm-text-lg);
 }
 
 .heading span {
   color: var(--lm-text-tertiary);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-regular);
   overflow-wrap: anywhere;
 }
 
@@ -57,7 +57,7 @@
   padding: 16px 18px;
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
-  border-radius: 9px;
+  border-radius: var(--lm-radius-md);
   box-shadow: 0 2px 6px rgba(29, 47, 58, 0.03);
 }
 
@@ -76,7 +76,7 @@
   gap: 4px 10px;
   min-width: 0;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .actor {
@@ -88,8 +88,8 @@
   flex-shrink: 0;
   height: 26px;
   color: var(--lm-primary-fg);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
 }
 
 .transition {
@@ -108,8 +108,8 @@
 
 .stepLabel {
   color: var(--lm-text-tertiary);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -119,14 +119,14 @@
   align-items: center;
   min-height: 26px;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .arrow {
   align-self: flex-end;
   margin-bottom: 6px;
   color: var(--lm-text-tertiary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .reason {
@@ -137,13 +137,13 @@
   padding-top: 12px;
   border-top: 1px solid var(--lm-border-subtle);
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   overflow-wrap: anywhere;
 }
 
 .reason span {
   color: var(--lm-text-tertiary);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .pagination {
@@ -155,7 +155,7 @@
   padding: 16px 24px;
   border-top: 1px solid var(--lm-border);
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .detailsModal :global(.ant-modal-body) {
@@ -173,14 +173,14 @@
   padding: 16px;
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
 }
 
 .details :global(.ant-descriptions-item-label) {
   width: 140px;
   background: var(--lm-surface-subtle) !important;
   color: var(--lm-text-secondary);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .details :global(.ant-descriptions-item-content) {

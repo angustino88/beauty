@@ -56,8 +56,8 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
     const from = dayjs(booking?.starts_at);
     const to = dayjs(booking ? actualEnd(booking) : undefined);
     return from.isSame(to, 'day')
-      ? `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('h:mm A')}`
-      : `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('dddd, MMM D, YYYY h:mm A')}`;
+      ? `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('HH:mm')}`
+      : `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('dddd, DD MMM YYYY, HH:mm')}`;
   };
 
   const projectName = booking?.project?.name || 'Unknown project';

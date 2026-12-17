@@ -24,11 +24,11 @@ const lineStyle = { color: 'var(--lm-text-secondary)', fontSize: '12px' } as con
 function formatWindow(start?: Date | null, end?: Date | null, openEnded?: boolean): string {
   if (!start) return '—';
   const from = dayjs(start);
-  if (openEnded || !end) return `${from.format('dddd, MMM D, YYYY h:mm A')} - until resolved`;
+  if (openEnded || !end) return `${from.format('dddd, DD MMM YYYY, HH:mm')} - until resolved`;
   const to = dayjs(end);
   return from.isSame(to, 'day')
-    ? `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('h:mm A')}`
-    : `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('dddd, MMM D, YYYY h:mm A')}`;
+    ? `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('HH:mm')}`
+    : `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('dddd, DD MMM YYYY, HH:mm')}`;
 }
 
 /** Hover card for a downtime window on the booking calendar; laid out like the booking detail card. */

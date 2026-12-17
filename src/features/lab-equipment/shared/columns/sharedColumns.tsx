@@ -48,11 +48,11 @@ export function LastAuditCell({ resourceUid }: {
 export function renderAuditCell(audit: ILabAudit | null | undefined) {
   if (!audit?.audited_at) return '—';
   const isApproved = ['ok', 'pass'].includes(audit.audit_status?.toLowerCase() ?? '');
-  const label = dayjs(audit.audited_at).format('MMM D, YYYY');
+  const label = dayjs(audit.audited_at).format('DD MMM YYYY');
   const details = [
     { label: 'Audit ID', value: audit.audit_id || '—' },
     { label: 'Auditor', value: audit.auditor || '—' },
-    { label: 'Audited at', value: dayjs(audit.audited_at).format('MMM D, YYYY, h:mm A') },
+    { label: 'Audited at', value: dayjs(audit.audited_at).format('DD MMM YYYY, HH:mm') },
     { label: 'Remarks', value: audit.remarks || 'No remarks' },
   ];
 

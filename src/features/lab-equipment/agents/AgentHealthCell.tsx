@@ -13,7 +13,7 @@ export function AgentHealthCell({ agent, loading, onOpen }: {
 }) {
   if (loading && !agent) return <span className={styles.muted}>…</span>;
   const status = agentStatus(agent);
-  const tip = agent?.last_seen_at ? `${status.hint} Last heartbeat ${dayjs(agent.last_seen_at).format('MMM D, HH:mm')}.` : status.hint;
+  const tip = agent?.last_seen_at ? `${status.hint} Last heartbeat ${dayjs(agent.last_seen_at).format('DD MMM, HH:mm')}.` : status.hint;
   return (
     <Tooltip title={tip}>
       <button

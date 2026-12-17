@@ -30,8 +30,8 @@ function period(range: { starts_at: string; ends_at: string }) {
   const start = dayjs(range.starts_at);
   const end = dayjs(range.ends_at);
   return start.isSame(end, 'year')
-    ? `${start.format('D MMM')} – ${end.format('D MMM YYYY')}`
-    : `${start.format('D MMM YYYY')} – ${end.format('D MMM YYYY')}`;
+    ? `${start.format('DD MMM')} – ${end.format('DD MMM YYYY')}`
+    : `${start.format('DD MMM YYYY')} – ${end.format('DD MMM YYYY')}`;
 }
 
 function ScorePanel({ assessment }: { assessment: LeaderboardAssessment }) {

@@ -366,7 +366,7 @@ export default function Keys() {
       </nav>
       {tab === "Keys" || physical ? (
         !locker ? (
-          <Empty description="No lockers configured" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No lockers configured" />
         ) : (
           <div
             className={
@@ -491,7 +491,7 @@ export default function Keys() {
                 {physical ? "Back to locker" : "All keys"}
               </Button>
               {!slot ? (
-                <Empty description="No matching slots" />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching slots" />
               ) : (
                 <>
                   <div className="ks-hero">
@@ -638,7 +638,7 @@ export default function Keys() {
                         <>
                           <div className="ks-between">
                             <h3>Reserve key</h3>
-                            <small>{start.format("ddd, D MMM YYYY")}</small>
+                            <small>{start.format("ddd, DD MMM YYYY")}</small>
                           </div>
                           <div
                             className={"ks-track" + (conflict ? " clash" : "")}
@@ -795,7 +795,7 @@ export default function Keys() {
                                       }}
                                     >
                                       Use next opening ·{" "}
-                                      {dayjs(suggested).format("D MMM, HH:mm")}
+                                      {dayjs(suggested).format("DD MMM, HH:mm")}
                                     </button>
                                   )}
                                 </span>
@@ -849,7 +849,7 @@ export default function Keys() {
                             <ClockCircleOutlined />
                             <div>
                               <strong>
-                                {dayjs(b.starts_at).format("D MMM, HH:mm")} –{" "}
+                                {dayjs(b.starts_at).format("DD MMM, HH:mm")} –{" "}
                                 {dayjs(b.ends_at).format(
                                   dayjs(b.ends_at).isSame(
                                     dayjs(b.starts_at),
@@ -1053,7 +1053,7 @@ export default function Keys() {
                 </div>
               ))
             ) : (
-              <Empty description="No recorded activity" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No recorded activity" />
             )
           ) : mine.length ? (
             mine.map((b) => (
@@ -1098,7 +1098,7 @@ export default function Keys() {
               </button>
             ))
           ) : (
-            <Empty description="No upcoming bookings" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No upcoming bookings" />
           )}
         </div>
       )}

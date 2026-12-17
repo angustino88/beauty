@@ -20,8 +20,8 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: var(--lm-radius-sm);
+  font-size: var(--lm-text-overline);
 }
 
 .primaryIcon {
@@ -40,8 +40,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
-  font-size: 13px;
+  font-weight: var(--lm-weight-strong);
+  font-size: var(--lm-text-sm);
   color: var(--lm-text);
 }
 
@@ -49,7 +49,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-secondary);
 }
 
@@ -66,7 +66,7 @@ a.secondary:hover {
 }
 
 .muted {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   font-style: italic;
   color: var(--lm-text-tertiary);
 }
@@ -74,8 +74,8 @@ a.secondary:hover {
 .slot {
   flex: none;
   padding: 0 6px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
   line-height: 18px;
   color: var(--lm-text-secondary);
   background: var(--lm-surface-muted);
@@ -88,7 +88,7 @@ a.secondary:hover {
   gap: 2px;
   margin: 0;
   min-width: 180px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   line-height: 1.45;
 }
 .tooltipPath > div {
@@ -103,5 +103,5 @@ a.secondary:hover {
   margin: 0;
 }
 .tooltipCurrent dd {
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }

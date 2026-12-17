@@ -67,7 +67,7 @@ export const GoodsReceiptsPanel: React.FC<{
         )}
       </div>
       {receipts.length === 0 && !isFetching ? (
-        <Empty description="No goods received yet" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No goods received yet" />
       ) : (
         <List<IGoodsReceipt>
           loading={isFetching}
@@ -95,7 +95,7 @@ export const GoodsReceiptsPanel: React.FC<{
                       ? <StatusBadge fit tone="success" label="Signed record on file" />
                       : <StatusBadge fit tone="warning" label="Awaiting signed record" />)}
                     {receipt.lines.some((line) => line.discrepancy !== 'none') && <StatusBadge fit tone="danger" label="Deviation" />}
-                    <Typography.Text type="secondary">{dayjs(receipt.received_at).format('DD MMM YYYY HH:mm')}</Typography.Text>
+                    <Typography.Text type="secondary">{dayjs(receipt.received_at).format('DD MMM YYYY, HH:mm')}</Typography.Text>
                   </Space>
                 }
                 description={
@@ -124,7 +124,7 @@ export const GoodsReceiptsPanel: React.FC<{
                     </Typography.Text>
                     {receipt.is_voided && (
                       <Typography.Text type="danger">
-                        Voided by {receipt.voided_by?.display_name ?? 'unknown'} on {receipt.voided_at ? dayjs(receipt.voided_at).format('DD MMM YYYY HH:mm') : '—'}: {receipt.void_reason}
+                        Voided by {receipt.voided_by?.display_name ?? 'unknown'} on {receipt.voided_at ? dayjs(receipt.voided_at).format('DD MMM YYYY, HH:mm') : '—'}: {receipt.void_reason}
                       </Typography.Text>
                     )}
                   </Space>

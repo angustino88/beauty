@@ -5,9 +5,9 @@
   color: var(--badge-fg);
   background: var(--badge-bg);
   border: 1px solid var(--badge-border);
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  border-radius: var(--lm-radius-sm);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   line-height: 16px;
   overflow-wrap: anywhere;
   vertical-align: middle;

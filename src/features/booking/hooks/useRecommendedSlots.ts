@@ -100,7 +100,7 @@ export function useRecommendedSlots(
     failed: isError || !!(data && data.total_count > data.data.length),
     conflict: conflict
       ? [dayjs(conflict.starts_at), dayjs(actualEnd(conflict))]
-          .map((time) => time.format('MMM D, HH:mm'))
+          .map((time) => time.format('DD MMM, HH:mm'))
           .join(' – ')
       : undefined,
   };

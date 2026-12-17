@@ -34,7 +34,7 @@ export const FinanceTrendsChart: React.FC<FinanceTrendsChartProps> = ({ currency
   if (!loading && (!data || data.length === 0)) {
     return (
       <Card className={styles.chartCard} title="Monthly cash flow">
-        <Empty description="No trend data available for the selected period" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No trend data available for the selected period" />
       </Card>
     );
   }
