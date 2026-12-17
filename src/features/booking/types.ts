@@ -89,6 +89,8 @@ export interface BenchBookingItem {
   ends_at: string;
   /** When a completed booking released the bench (may be before ends_at); null otherwise. */
   completed_at: string | null;
+  /** The repeating series this booking belongs to (P2.1), or null. */
+  series_id: number | null;
   status: string;
   approval_status: string;
   reason: string;

@@ -13,6 +13,7 @@ import {
   LabUsageTimeFrameCard,
   UserStorageQuotaCard,
 } from "../components";
+import { NoShowReportCard } from "../no-shows/NoShowReportCard";
 import styles from "./LabAnalytics.module.css";
 import { usePermission } from '@/features/auth/hooks/useCan';
 
@@ -63,6 +64,16 @@ export function LabAnalytics() {
         </div>
         <OperationalAnalyticsCards />
       </section>
+
+      {canSeeSessions && (
+        <section className={styles.section} aria-labelledby="analytics-no-shows">
+          <div className={styles.sectionHeader}>
+            <h2 id="analytics-no-shows" className={styles.sectionTitle}>No-shows</h2>
+            <span className={styles.sectionHint}>Bookings nobody turned up for; a report only</span>
+          </div>
+          <NoShowReportCard />
+        </section>
+      )}
 
       {canSeeSessions && (
         <section className={styles.section} aria-labelledby="analytics-sessions">

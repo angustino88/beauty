@@ -1,8 +1,9 @@
-import { Form, Modal } from 'antd';
+import { Button, Form, Modal } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { extractBookingErrorMessage, processBookingBody } from '@/shared/utils/booking';
-import { confirmAction, notify } from '@/shared/notifications';
+import { InlineAlert, confirmAction, notify } from '@/shared/notifications';
+import { useCancelBookingSeriesMutation } from '../scheduling/schedulingApi';
 import type { IBenchBookingFormValues } from '../types';
 import type { BenchBookingUpdateRequest } from '../mapper';
 import { BookingForm } from './BookingForm';
@@ -34,6 +35,9 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
   const [updateBooking] = useUpdateBenchBookingMutation();
   const [cancelBooking] = useCancelBenchBookingMutation();
   const [completeBooking] = useCompleteBenchBookingMutation();
+  const [cancelSeries, { isLoading: isCancellingSeries }] = useCancelBookingSeriesMutation();
+  const [seriesId, setSeriesId] = useState<number | null>(null);
+  const [bookingStatus, setBookingStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (!eventId) return;
@@ -45,6 +49,8 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
         const benchId = data.bench?.id ?? null;
         const projectId = data.project?.id ?? null;
         const reason = data.reason || undefined;
+        setSeriesId(data.series_id);
+        setBookingStatus(data.status);
 
         form.setFieldsValue({
           starts_at: start,
@@ -61,6 +67,30 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
         });
       });
   }, [eventId, fetchBooking, form]);
+
+  const handleCancelFollowing = () => {
+    if (!seriesId || !eventId) return;
+    confirmAction({
+      title: 'Cancel this and later dates?',
+      description:
+        'Every upcoming booking of this repeating series from this date on is cancelled. Earlier dates and bookings already in progress are kept.',
+      confirmText: 'Cancel dates',
+      cancelText: 'Keep',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          const count = await cancelSeries({ seriesId, fromBookingId: Number(eventId) }).unwrap();
+          notify.success(count ? `${count} booking${count === 1 ? '' : 's'} cancelled` : 'Nothing left to cancel');
+          refetchBooking?.();
+          onClose?.();
+        } catch (error: unknown) {
+          notify.error('Unable to cancel the series', {
+            description: extractBookingErrorMessage(error, 'Please try again.'),
+          });
+        }
+      },
+    });
+  };
 
   const handleOk = async () => {
     try {
@@ -182,6 +212,20 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
       modalRender={(node) => <div onClick={(e) => e.stopPropagation()}>{node}</div>}
       style={{ top: '10%' }}
     >
+      {seriesId && bookingStatus === 'reserved' && (
+        <InlineAlert
+          variant="info"
+          compact
+          style={{ marginBottom: 12 }}
+          title="Part of a repeating booking"
+          description="Changes here apply to this date only."
+          action={
+            <Button size="small" danger loading={isCancellingSeries} onClick={handleCancelFollowing}>
+              Cancel this and later dates
+            </Button>
+          }
+        />
+      )}
       <BookingForm form={form} formProps={{ onFinish: handleOnFinish }} />
     </Modal>
   );
