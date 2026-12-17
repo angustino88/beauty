@@ -30,7 +30,7 @@
   color: var(--lm-text);
   pointer-events: auto;
   overflow: hidden;
-  animation: lmToastEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: lmToastEnter 200ms var(--lm-ease-standard) both;
 }
 
 .toast:focus-visible {
@@ -199,7 +199,7 @@
   padding: 4px 10px;
   border-radius: var(--lm-radius-sm);
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .actionBtn:hover {
@@ -224,7 +224,7 @@
   color: var(--lm-text-tertiary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .closeBtn:hover {

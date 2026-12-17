@@ -80,7 +80,7 @@
 
 .customTableStyles :global(.ant-table-tbody > tr:hover > td) {
   background: var(--lm-surface-subtle) !important;
-  transition: background 120ms ease;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .customTableStyles :global(.ant-table-tbody > tr.ant-table-row-selected > td) {

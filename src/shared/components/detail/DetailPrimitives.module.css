@@ -74,7 +74,7 @@
 
 /* Linked resources */
 .linked { display: flex; flex-direction: column; margin: 0; padding: 0; overflow: hidden; list-style: none; background: var(--lm-surface); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); }
-.linked li { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px 12px; transition: background-color 0.12s ease; }
+.linked li { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px 12px; transition: background-color var(--lm-duration-fast) var(--lm-ease-standard); }
 .linked li + li { border-top: 1px solid var(--lm-border-subtle); }
 .linked li:hover { background: var(--lm-surface-subtle); }
 .linkedTitle { min-width: 0; flex: 1; overflow: hidden; color: var(--lm-text); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); text-overflow: ellipsis; white-space: nowrap; }

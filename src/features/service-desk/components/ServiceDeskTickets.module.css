@@ -62,7 +62,7 @@
   background: var(--badge-bg);
   border: 1px solid var(--badge-border);
   box-shadow: 0 1px 1px rgba(26, 23, 35, 0.03);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .statusBadgeCompact {
@@ -262,7 +262,7 @@
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-overline);
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .userChipRemoveBtn:hover:not(:disabled) {
@@ -357,7 +357,7 @@ button.statCard {
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 button.statCard:hover {
@@ -720,7 +720,7 @@ button.statCard[aria-pressed='true'] {
   text-decoration: none;
   padding: 4px 8px;
   border-radius: var(--lm-radius-sm);
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .backLink:hover {
@@ -1473,7 +1473,7 @@ button.statCard[aria-pressed='true'] {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .durationChip:hover:not(:disabled) {

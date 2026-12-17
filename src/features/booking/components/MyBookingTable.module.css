@@ -44,7 +44,7 @@
 .rejectButton:global(.ant-btn) :global(.anticon) {
   color: var(--decision);
   font-size: var(--lm-text-lg);
-  transition: transform 140ms ease;
+  transition: transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .approveButton:global(.ant-btn):not(:disabled):hover,

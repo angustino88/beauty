@@ -50,10 +50,10 @@
 .donutCenter span { color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); text-transform: uppercase; letter-spacing: 0.06em; }
 .donutLegendWrap { display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 8px; }
 .donutLegendControls { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.donutSearch { min-width: 0; flex: 1; height: 28px; padding: 0 10px; color: var(--lm-text); font: inherit; font-size: var(--lm-text-xs); background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); outline: none; transition: border-color 0.15s ease; }
+.donutSearch { min-width: 0; flex: 1; height: 28px; padding: 0 10px; color: var(--lm-text); font: inherit; font-size: var(--lm-text-xs); background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); outline: none; transition: border-color var(--lm-duration-fast) var(--lm-ease-standard); }
 .donutSearch::placeholder { color: var(--lm-text-tertiary); }
 .donutSearch:focus { border-color: var(--lm-primary); }
-.donutCollapseBtn { flex: 0 0 auto; height: 28px; padding: 0 10px; color: var(--lm-primary-fg, var(--lm-primary)); font: inherit; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); white-space: nowrap; cursor: pointer; background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); transition: border-color 0.15s ease, background-color 0.15s ease; }
+.donutCollapseBtn { flex: 0 0 auto; height: 28px; padding: 0 10px; color: var(--lm-primary-fg, var(--lm-primary)); font: inherit; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); white-space: nowrap; cursor: pointer; background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard); }
 .donutCollapseBtn:hover { background: var(--lm-surface-muted); border-color: var(--lm-border-strong); }
 .donutCollapseBtn:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
 .donutLegend { display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; gap: 2px; margin: 0; padding: 0 4px 0 0; overflow-y: auto; scrollbar-width: thin; list-style: none; }
@@ -65,10 +65,10 @@
 .donutLegend em { min-width: 38px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .donutLegend .donutOtherRow { padding: 0; }
 .donutLegend .donutOtherRow:hover { background: transparent; }
-.donutOtherToggle { display: flex; width: 100%; align-items: center; gap: 10px; padding: 6px 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; background: transparent; border: 0; border-radius: var(--lm-radius-md); transition: background-color 0.15s ease; }
+.donutOtherToggle { display: flex; width: 100%; align-items: center; gap: 10px; padding: 6px 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; background: transparent; border: 0; border-radius: var(--lm-radius-md); transition: background-color var(--lm-duration-fast) var(--lm-ease-standard); }
 .donutOtherToggle:hover { background: var(--lm-surface-subtle); }
 .donutOtherToggle:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
-.donutExpandLink { align-self: flex-start; flex: 0 0 auto; padding: 2px 10px; color: var(--lm-primary-fg, var(--lm-primary)); font: inherit; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); cursor: pointer; background: transparent; border: 0; border-radius: var(--lm-radius-sm); transition: background-color 0.15s ease; }
+.donutExpandLink { align-self: flex-start; flex: 0 0 auto; padding: 2px 10px; color: var(--lm-primary-fg, var(--lm-primary)); font: inherit; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); cursor: pointer; background: transparent; border: 0; border-radius: var(--lm-radius-sm); transition: background-color var(--lm-duration-fast) var(--lm-ease-standard); }
 .donutExpandLink:hover { background: var(--lm-surface-subtle); }
 .donutExpandLink:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
 .donutLegend .donutLegendEmpty { justify-content: center; padding: 18px 10px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }

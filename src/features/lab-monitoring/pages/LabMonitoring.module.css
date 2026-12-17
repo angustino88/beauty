@@ -3,7 +3,7 @@
 }
 
 .row {
-  transition: background-color 600ms ease;
+  transition: background-color var(--lm-duration-slow) var(--lm-ease-standard);
 }
 
 .monitoringTable :global(.ant-table-tbody > tr:nth-child(even):not(:hover) > td) {

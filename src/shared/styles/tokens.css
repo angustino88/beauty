@@ -59,6 +59,15 @@
   --lm-space-10: 40px;
   --lm-space-12: 48px;
 
+  /* Motion. Fast for hover and colour changes, base for things that move or
+     open (drawers, tabs, popovers), slow for larger panels. One easing curve
+     that starts quickly and settles; reduced motion turns it all off. */
+  --lm-duration-fast: 140ms;
+  --lm-duration-base: 200ms;
+  --lm-duration-slow: 320ms;
+  --lm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --lm-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
   /* Corner radius: checkbox · tags · controls · cards and dialogs · pills. */
   --lm-radius-xs: 4px;
   --lm-radius-sm: 6px;

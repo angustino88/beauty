@@ -50,7 +50,7 @@
   border-color: var(--lm-border);
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .kpiGrid :global(.ant-col) {
@@ -85,7 +85,7 @@
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
   overflow: hidden;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color var(--lm-duration-base) var(--lm-ease-standard), box-shadow var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .chartGrid :global(.ant-card:hover) {

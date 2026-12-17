@@ -134,6 +134,11 @@ for font sizes, weights and corners.
     `--lm-success-fg`, an open one the exclamation-circle in
     `--lm-warning-fg`. Notification icons share one neutral tile, and only
     the icon colour changes with the kind.
+18. **Motion** uses the tokens: `--lm-duration-fast` (140ms) for hover and
+    colour, `--lm-duration-base` (200ms) for things that open or move,
+    `--lm-duration-slow` (320ms) for large panels, all with
+    `--lm-ease-standard`. App.tsx gives antd the same values. Under reduced
+    motion, transitions are instant and looping animations stop on their own.
 
 ## Palette
 

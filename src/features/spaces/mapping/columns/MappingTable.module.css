@@ -65,13 +65,13 @@
   height: 100%;
   border-radius: inherit;
   background: var(--lm-success-solid);
-  transition: width 200ms ease;
+  transition: width var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .kpiCard {
   cursor: pointer;
   font: inherit;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .kpiCard:hover {

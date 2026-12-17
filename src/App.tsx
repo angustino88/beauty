@@ -119,6 +119,11 @@ export default function App() {
       // Ant Design's palette algorithm takes literal colors. Shared values
       // mirror the semantic tokens in shared/styles/tokens.css.
       token: {
+        // Motion follows --lm-duration-* and --lm-ease-standard in tokens.css.
+        motionDurationFast: "0.14s",
+        motionDurationMid: "0.2s",
+        motionDurationSlow: "0.32s",
+        motionEaseOut: "cubic-bezier(0.2, 0, 0, 1)",
         colorPrimary: isDark ? "#7053d2" : "#6d3fd6",
         colorInfo: isDark ? "#4a84de" : "#3b82f6",
         colorSuccess: isDark ? "#2f9e63" : "#1f9d57",

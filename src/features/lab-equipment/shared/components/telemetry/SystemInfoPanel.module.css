@@ -164,7 +164,7 @@
   height: 100%;
   border-radius: var(--lm-radius-full);
   background: var(--meter-color, var(--sec-solid));
-  transition: width 0.2s ease;
+  transition: width var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .rows {

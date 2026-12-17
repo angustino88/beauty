@@ -13,7 +13,7 @@
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-md);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .row:hover {

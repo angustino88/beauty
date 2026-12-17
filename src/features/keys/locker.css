@@ -87,7 +87,7 @@
   font: inherit;
   --lamp: #b4bfce;
   color: var(--lamp);
-  transition: background 0.15s;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 .kl-hook:hover {
   background: #ffffff14;

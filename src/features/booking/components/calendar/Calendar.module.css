@@ -1,7 +1,7 @@
 .eventlist {
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(24, 55, 43, 0.14);
-    transition: box-shadow 160ms ease, transform 160ms ease;
+    transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .eventlist:hover,

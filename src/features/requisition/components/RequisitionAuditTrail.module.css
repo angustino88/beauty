@@ -73,7 +73,7 @@
   cursor: pointer;
 }
 .toggle:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; border-radius: var(--lm-radius-xs); }
-.toggle :global(.anticon) { font-size: var(--lm-text-overline); transition: transform .15s; }
+.toggle :global(.anticon) { font-size: var(--lm-text-overline); transition: transform var(--lm-duration-fast) var(--lm-ease-standard); }
 .toggleOpen :global(.anticon) { transform: rotate(90deg); }
 
 .diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }

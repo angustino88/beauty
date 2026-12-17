@@ -260,7 +260,7 @@
   padding: 12px 14px;
   cursor: pointer;
   background: var(--lm-surface);
-  transition: all 0.15s ease;
+  transition: all var(--lm-duration-fast) var(--lm-ease-standard);
   display: flex;
   flex-direction: column;
   gap: 4px;

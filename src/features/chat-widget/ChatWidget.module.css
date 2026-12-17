@@ -13,7 +13,7 @@
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
   /* overflow must be visible so the activeDot badge peeks out of the circle */
   overflow: visible;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--lm-duration-base) var(--lm-ease-standard), box-shadow var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .floatingButton:hover {
@@ -255,7 +255,7 @@
 
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
   line-height: 1.5;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .input :global(textarea.ant-input::placeholder),
@@ -292,7 +292,7 @@
   background: none;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .commandItem:hover {

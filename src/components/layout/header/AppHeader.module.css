@@ -69,7 +69,7 @@
   color: var(--lm-text);
   text-decoration: none;
   border-radius: var(--lm-radius-md);
-  transition: opacity 150ms ease;
+  transition: opacity var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .brand:hover {
@@ -89,7 +89,7 @@
   width: 29px;
   height: 29px;
   flex-shrink: 0;
-  transition: transform 180ms ease;
+  transition: transform var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .appTitle {
@@ -136,9 +136,7 @@
   white-space: nowrap;
   overflow: hidden;
   transition:
-    border-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 :global(html[data-theme='dark']) .seasonChip {
@@ -159,7 +157,7 @@
     transparent 80%
   );
   transform: translateX(-125%);
-  transition: transform 540ms ease;
+  transition: transform var(--lm-duration-slow) var(--lm-ease-standard);
   pointer-events: none;
 }
 
@@ -280,9 +278,7 @@
   cursor: pointer;
   font-size: var(--lm-text-md);
   transition:
-    color 150ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease;
+    color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .headerIconButton:hover {
@@ -394,9 +390,7 @@
   white-space: nowrap;
   overflow: hidden;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+    background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .switcherQuickBtn:hover {
@@ -446,9 +440,7 @@
   cursor: pointer;
   font: inherit;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+    background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .switcherCard:hover {

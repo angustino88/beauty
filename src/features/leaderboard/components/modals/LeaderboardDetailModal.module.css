@@ -97,7 +97,7 @@
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
   border-radius: var(--lm-radius-md);
-  transition: box-shadow 0.15s, border-color 0.15s;
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .metricCard:hover {

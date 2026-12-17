@@ -37,7 +37,7 @@ body {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 180ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-timing-function: var(--lm-ease-standard);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -49,3 +49,15 @@ body {
 }
 
 
+
+/* Reduced motion: state changes still happen, without the movement. Looping
+   animations (spinners, skeleton shimmer, seasonal scenes) handle reduced
+   motion themselves, so a loading indicator never freezes half-drawn. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

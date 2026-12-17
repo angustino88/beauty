@@ -45,9 +45,7 @@
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
   transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    box-shadow 120ms ease;
+    color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .zoomToolbar button:hover:not(:disabled) {
@@ -203,8 +201,7 @@
   background: var(--lm-surface);
   box-shadow: 0 1px 2px rgba(27, 31, 36, 0.05);
   transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease;
+    border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .lane:hover {
@@ -490,9 +487,7 @@
   background: var(--map-surface);
   text-decoration: none;
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease,
-    transform 140ms ease;
+    border-color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .node:hover {

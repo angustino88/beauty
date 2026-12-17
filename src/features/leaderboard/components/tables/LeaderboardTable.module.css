@@ -54,7 +54,7 @@
 .table :global(.ant-table-tbody > tr > td) {
   padding: 12px 14px;
   border-bottom: 1px solid var(--lm-border-subtle);
-  transition: background 0.15s;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .table :global(.ant-table-tbody > tr:hover > td) {

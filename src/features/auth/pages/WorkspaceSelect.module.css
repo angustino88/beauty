@@ -64,7 +64,7 @@
   cursor: pointer;
   outline: none;
   user-select: none;
-  transition: background-color 120ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .row + .row {

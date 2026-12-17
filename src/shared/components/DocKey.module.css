@@ -14,7 +14,7 @@
   line-height: 20px;
   white-space: nowrap;
   text-decoration: none;
-  transition: border-color 0.12s ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 button.key {
