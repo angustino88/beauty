@@ -50,6 +50,7 @@ import {
 import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
 import type { ServiceDeskTicket } from '../types';
 import { exportServiceDeskQueueExcel } from '../utils/export';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 const lifecycleOptions = [
   { label: 'All tickets', value: 'all' },
@@ -280,7 +281,7 @@ export default function ServiceDeskTickets() {
               <span className={styles.statValue}>{stats.open_total}</span>
               <span className={styles.statSubtext}>{stats.created} created · {stats.resolved} resolved in {stats.window_days} days</span>
             </div>
-            <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><InboxOutlined /></span>
+            <span className={styles.statIconBox} aria-hidden="true"><InboxOutlined /></span>
           </div>
 
           <button
@@ -295,7 +296,7 @@ export default function ServiceDeskTickets() {
               <span className={styles.statValue}>{stats.unassigned}</span>
               <span className={styles.statSubtext}>Unresolved tickets without an owner</span>
             </div>
-            <span className={`${styles.statIconBox} ${styles.toneWarning}`} aria-hidden="true"><UserSwitchOutlined /></span>
+            <span className={`${styles.statIconBox} ${stats.unassigned > 0 ? styles.toneWarning : ''}`} aria-hidden="true"><UserSwitchOutlined /></span>
           </button>
 
           {currentUserId ? (
@@ -311,7 +312,7 @@ export default function ServiceDeskTickets() {
                 <span className={styles.statValue}>{stats.mine_open}</span>
                 <span className={styles.statSubtext}>My unresolved tickets</span>
               </div>
-              <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
+              <span className={styles.statIconBox} aria-hidden="true"><TeamOutlined /></span>
             </button>
           ) : (
             <div className={styles.statCard}>
@@ -320,7 +321,7 @@ export default function ServiceDeskTickets() {
                 <span className={styles.statValue}>{stats.mine_open}</span>
                 <span className={styles.statSubtext}>My unresolved tickets</span>
               </div>
-              <span className={`${styles.statIconBox} ${styles.toneInfo}`} aria-hidden="true"><TeamOutlined /></span>
+              <span className={styles.statIconBox} aria-hidden="true"><TeamOutlined /></span>
             </div>
           )}
 
@@ -339,7 +340,7 @@ export default function ServiceDeskTickets() {
               </span>
             </div>
             <span
-              className={`${styles.statIconBox} ${stats.overdue > 0 ? styles.toneDanger : styles.toneNeutral}`}
+              className={`${styles.statIconBox} ${stats.overdue > 0 ? styles.toneDanger : ''}`}
               aria-hidden="true"
             >
               <AlertOutlined />
@@ -357,7 +358,7 @@ export default function ServiceDeskTickets() {
                   {stats.csat_responses} {stats.csat_responses === 1 ? 'rating' : 'ratings'} in {stats.window_days} days
                 </span>
               </div>
-              <span className={`${styles.statIconBox} ${styles.toneSuccess}`} aria-hidden="true">
+              <span className={styles.statIconBox} aria-hidden="true">
                 <StarOutlined />
               </span>
             </div>
@@ -566,9 +567,13 @@ export default function ServiceDeskTickets() {
           rowKey={(record) => String(record.id ?? record.key)}
           loading={{ spinning: isFetching, description: 'Loading tickets...' }}
           locale={{
-            emptyText: hasActiveFilters
-              ? 'No tickets match these filters. Try a broader search or reset the filters.'
-              : 'No tickets yet. Create a ticket to get help from the service desk team.',
+            emptyText: (
+              <TableEmpty
+                description={hasActiveFilters
+                  ? 'No tickets match these filters. Try a broader search or reset the filters.'
+                  : 'No tickets yet. Create a ticket to get help from the service desk team.'}
+              />
+            ),
           }}
           onChange={handleTableChange}
           onRow={(record) => ({

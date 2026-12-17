@@ -18,6 +18,7 @@ import { useGetBenchFilterOptionsQuery } from "../api";
 import type { DashboardState } from "../hooks/useDashboardState";
 import type { DashboardBench } from "../types";
 import type { MouseEvent } from "react";
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 export interface BenchTableProps {
   data: DashboardBench[];
@@ -169,7 +170,7 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={{ offsetHeader: 0 }}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet." }}
+        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : <TableEmpty description={hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet."} /> }}
         onChange={state.handleTableChange}
         pagination={{
           total: totalCount,

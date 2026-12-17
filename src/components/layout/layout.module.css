@@ -1536,6 +1536,14 @@
   overflow-y: auto;
 }
 
+/* The content area takes focus only as the skip link's target (tabIndex -1).
+   Chrome then drew its default black outline around the whole page, so the
+   page title looked pressed against a hard border. Controls inside keep their
+   own focus rings. */
+.content:focus {
+  outline: none;
+}
+
 /* ---------- Sidebar Footer: Account Card & Popover ---------- */
 
 .usernameContainer {

@@ -21,6 +21,7 @@ import { DeviceDetailDrawer } from './DeviceDetailDrawer';
 import { DeviceDot, ToneBadge } from './DeviceBits';
 import type { DeviceConnection } from './types';
 import styles from './Devices.module.css';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 type FilterKey = 'all' | 'attention' | 'connected' | 'unplugged';
 const DEVICE_PANEL_WS_EVENTS = [
@@ -276,7 +277,7 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
         loading={false}
         scroll={{ x: 980 }}
         onRow={(row) => ({ onClick: () => setOpenId(row.id), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: isFetching && !currentData ? <span style={{ display: 'none' }} /> : 'No devices match these filters' }}
+        locale={{ emptyText: isFetching && !currentData ? <span style={{ display: 'none' }} /> : <TableEmpty description="No devices match these filters" /> }}
         pagination={{
           current: page,
           pageSize: pagination?.page_size ?? DEVICE_CONNECTIONS_PAGE_SIZE,

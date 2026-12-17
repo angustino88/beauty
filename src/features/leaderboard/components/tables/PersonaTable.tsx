@@ -4,6 +4,7 @@ import { SearchOutlined } from '@/shared/icons';
 import type { RankedPersonaItem } from '../../types';
 import { personaColumns } from './columns/personaColumns';
 import styles from './LeaderboardTable.module.css';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 interface PersonaTableProps {
   data: RankedPersonaItem[];
@@ -46,7 +47,7 @@ export function PersonaTable({ data, loading, currentUserId, onRowClick }: Perso
           className: currentUserId != null && record.id === currentUserId ? styles.currentRow : undefined,
           style: { cursor: onRowClick ? 'pointer' : 'default' },
         })}
-        locale={{ emptyText: query ? 'No member matches the search' : 'No data for the selected period' }}
+        locale={{ emptyText: <TableEmpty description={query ? 'No member matches the search' : 'No data for the selected period'} /> }}
       />
     </div>
   );

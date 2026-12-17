@@ -339,8 +339,6 @@
   font-size: var(--lm-text-sm);
 }
 .ks-confirm .ant-btn {
-  font-size: var(--lm-text-md);
-  font-weight: var(--lm-weight-strong);
   padding-inline: 22px;
 }
 .ks-section {

@@ -25,6 +25,7 @@ import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { RefId } from '../components/RefId';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 type StateFilter = 'all' | GoodsReceiptState;
 type View = 'receipts' | 'awaiting';
@@ -393,7 +394,7 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: q || overdueOnly ? 'No outstanding lines match these filters.' : 'Nothing is awaiting delivery.' }}
+            locale={{ emptyText: <TableEmpty description={q || overdueOnly ? 'No outstanding lines match these filters.' : 'Nothing is awaiting delivery.'} /> }}
             pagination={{
               current: page,
               pageSize,
@@ -464,7 +465,7 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: q || state !== 'all' ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.' }}
+            locale={{ emptyText: <TableEmpty description={q || state !== 'all' ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.'} /> }}
             pagination={{
               current: page,
               pageSize,

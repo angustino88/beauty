@@ -27,7 +27,7 @@
 }
 
 .panel {
-  --table-control-height: 30px;
+  --table-control-height: var(--lm-control-md);
   --table-accent: var(--lm-primary);
   --table-accent-hover: var(--lm-primary-hover);
   min-width: 0;

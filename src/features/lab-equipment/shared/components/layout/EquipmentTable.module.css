@@ -1,5 +1,5 @@
 .tableCard {
-  --equipment-control-height: 32px;
+  --equipment-control-height: var(--lm-control-md);
   overflow: visible;
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-md);
@@ -43,7 +43,6 @@
 
 .search :global(.ant-input-affix-wrapper .ant-input) {
   height: 100%;
-  font-size: var(--lm-text-sm);
 }
 
 .search :global(.ant-btn) {
@@ -51,8 +50,6 @@
   height: var(--equipment-control-height);
   padding-inline: 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
-  font-weight: var(--lm-weight-medium);
   border-radius: var(--lm-radius-sm);
 }
 
@@ -67,8 +64,6 @@
   height: var(--equipment-control-height);
   padding-inline: 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
-  font-weight: var(--lm-weight-strong);
   border-color: var(--lm-border-strong);
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
@@ -129,7 +124,6 @@
 .table :global(.ant-select-selection-item),
 .table :global(.ant-picker-input > input) {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
 }
 
 .table :global(.ant-tag) {
@@ -144,7 +138,6 @@
 .table :global(.ant-btn) {
   min-height: 28px;
   font-family: inherit;
-  font-size: var(--lm-text-sm);
   border-radius: var(--lm-radius-xs);
 }
 

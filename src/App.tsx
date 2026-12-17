@@ -90,8 +90,12 @@ export default function App() {
           borderRadiusLG: 8,
           defaultPadding: "10px 14px",
         },
+        // One button look everywhere: 14px text at medium weight, 32px high.
+        // Pages don't override button size or weight.
+        Button: { fontWeight: 500 },
         ...(isDark && {
           Button: {
+            fontWeight: 500,
             defaultHoverColor: "#c4b7fa",
             defaultActiveColor: "#d8ceff",
             dangerColor: "#15161b",

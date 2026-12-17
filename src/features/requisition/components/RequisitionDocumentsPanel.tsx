@@ -13,6 +13,7 @@ import { RECEIPT_EVIDENCE_TYPES, formatBytes, shortHash } from '../receivingMapp
 import { ReasonModal } from './ReasonModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 
 export const RequisitionDocumentsPanel: React.FC<{
@@ -62,7 +63,7 @@ export const RequisitionDocumentsPanel: React.FC<{
         pagination={false}
         scroll={{ x: 820 }}
         rowClassName={(doc) => (doc.is_voided ? 'lm-row-voided' : '')}
-        locale={{ emptyText: 'No documents attached yet' }}
+        locale={{ emptyText: <TableEmpty description="No documents attached yet" /> }}
         columns={[
           {
             title: 'Type',

@@ -42,6 +42,7 @@ import {
 import { ModelPreview } from "@/features/interactive-dashboard/models/ModelPreview";
 import { validateGlb } from "@/features/interactive-dashboard/models/validateGlb";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
@@ -494,7 +495,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
           aria-label="Library models"
           style={{ maxHeight: 520, overflowY: "auto" }}
           dataSource={filtered}
-          locale={{ emptyText: assets.length ? "No matching models" : "No models yet" }}
+          locale={{ emptyText: <TableEmpty description={assets.length ? "No matching models" : "No models yet"} /> }}
           renderItem={(item) => (
             <List.Item
               onClick={() => setSelected(item.id)}

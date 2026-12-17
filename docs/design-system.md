@@ -70,7 +70,8 @@ for font sizes, weights and corners.
    input in the same format they show (`DD MMM YYYY`, or `DD MMM YYYY, HH:mm`
    with time), so the field reads like the rest of the app.
 7. **Empty states** use antd's small `Empty.PRESENTED_IMAGE_SIMPLE`
-   illustration with a one-line description.
+   illustration with a one-line description. A table's `locale.emptyText`
+   uses `TableEmpty` from `@/shared/components/TableEmpty`, never a bare string.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
    controls and decoration. Text people need to read, such as "Not set",
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
@@ -90,6 +91,16 @@ for font sizes, weights and corners.
     select, a button or a line of status text. Content that is already on
     screen and refreshing keeps showing, with the table's own `loading`
     overlay.
+12. **Controls are one size.** Buttons, inputs, selects and date pickers use
+    the theme: 32px high, 14px text, buttons at medium weight. Pages don't set
+    their own height, font size or weight on `.ant-btn`, `.ant-input`,
+    `.ant-select` or `.ant-picker`, so a header button and a toolbar button
+    match. Use antd's `size="small"` or `size="large"` when a place needs a
+    different size.
+13. **Stat tiles** use the brand tile (`--lm-primary-bg` and
+    `--lm-primary-fg`). A tile changes to a status tone only when its number
+    needs attention, such as warning for unassigned tickets or danger for
+    overdue ones.
 
 ## Palette
 

@@ -7,6 +7,7 @@ import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';
 import { useGetRequisitionDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
 import { DISCREPANCY_OPTIONS, RECEIPT_EVIDENCE_TYPES, REJECT_ONLY_DISCREPANCIES, shortHash } from '../receivingMapper';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 interface LineState {
   accepted: number;
@@ -142,7 +143,7 @@ export const ReceiveGoodsModal: React.FC<{
           pagination={false}
           dataSource={openItems}
           scroll={{ x: 900, y: 420 }}
-          locale={{ emptyText: 'Every ordered unit has already been received.' }}
+          locale={{ emptyText: <TableEmpty description="Every ordered unit has already been received." /> }}
           columns={[
             { title: 'Line', dataIndex: 'description', key: 'description', width: 180 },
             { title: 'Outstanding', key: 'outstanding', width: 100, render: (_, item) => `${outstanding(item)} ${item.unit || 'pcs'}` },

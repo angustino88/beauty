@@ -13,6 +13,7 @@ import { exportSessionLogExcel } from "../utils/export";
 import { labSessionLogColumns } from "./LabSessionLogTable.columns";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 const { RangePicker } = DatePicker;
 const EXPORT_PAGE_SIZE = 100;
@@ -170,7 +171,7 @@ export function LabSessionLogTable() {
         columns={labSessionLogColumns}
         dataSource={data?.results ?? []}
         onChange={handleTableChange}
-        locale={{ emptyText: "No sessions in this period. Widen the date range or clear the filters." }}
+        locale={{ emptyText: <TableEmpty description="No sessions in this period. Widen the date range or clear the filters." /> }}
         pagination={{
           total,
           current: page,

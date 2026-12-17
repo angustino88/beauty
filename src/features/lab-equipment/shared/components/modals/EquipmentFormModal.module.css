@@ -97,17 +97,7 @@
 .form :global(.ant-select),
 .form :global(.ant-picker) {
   width: 100%;
-  font-size: var(--lm-text-sm);
   border-radius: var(--lm-radius-md);
-}
-
-.form :global(input.ant-input),
-.form :global(.ant-input-affix-wrapper),
-.form :global(.ant-input-number),
-.form :global(.ant-select-single),
-.form :global(.ant-select-multiple),
-.form :global(.ant-picker) {
-  min-height: 36px;
 }
 
 .form :global(.ant-input-number) {
@@ -117,17 +107,10 @@
 
 .form :global(.ant-input-number-input),
 .form :global(.ant-picker-input > input) {
-  font-size: var(--lm-text-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.form :global(.ant-select-selection-placeholder),
-.form :global(.ant-select-selection-item) {
-  font-size: var(--lm-text-sm);
-}
-
 .form :global(textarea.ant-input) {
-  font-size: var(--lm-text-sm);
   line-height: 1.5;
   padding: 8px 11px;
 }

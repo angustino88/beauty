@@ -4,7 +4,7 @@
 .register .hero::after { display: none; }
 .register .hero h1 { color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
 .register .hero p, .register .eyebrow { color: var(--lm-text-tertiary); }
-.register .heroActions :global(.ant-btn) { height: 30px; font-size: var(--lm-text-xs); border-radius: var(--lm-radius-sm); }
+.register .heroActions :global(.ant-btn) { border-radius: var(--lm-radius-sm); }
 .register .heroActions :global(.ant-btn-default) { color: var(--lm-text); border-color: var(--lm-border); background: var(--lm-surface); }
 .register .heroActions :global(.ant-btn-default:hover) { color: var(--lm-primary-fg) !important; border-color: var(--lm-primary) !important; background: var(--lm-surface-muted) !important; }
 .register .heroActions :global(.ant-btn-primary) { color: #fff; border-color: var(--lm-primary); background: var(--lm-primary); }

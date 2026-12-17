@@ -4,6 +4,7 @@ import { SearchOutlined } from '@/shared/icons';
 import type { RankedLabItem } from '../../types';
 import { labColumns } from './columns/labColumns';
 import styles from './LeaderboardTable.module.css';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 interface LabTableProps {
   data: RankedLabItem[];
@@ -44,7 +45,7 @@ export function LabTable({ data, loading, onRowClick }: LabTableProps) {
           onClick: () => onRowClick?.(record),
           style: { cursor: onRowClick ? 'pointer' : 'default' },
         })}
-        locale={{ emptyText: query ? 'No bench matches the search' : 'No data for the selected period' }}
+        locale={{ emptyText: <TableEmpty description={query ? 'No bench matches the search' : 'No data for the selected period'} /> }}
       />
     </div>
   );

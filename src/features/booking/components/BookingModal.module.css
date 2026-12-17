@@ -27,13 +27,10 @@
 
 .bookingModal :global(.ant-btn-primary) {
   min-width: 140px;
-  font-weight: var(--lm-weight-strong);
-  background: var(--lm-primary);
 }
 
 .bookingModal :global(.ant-btn-default) {
   min-width: 86px;
-  font-weight: var(--lm-weight-strong);
 }
 
 .modalTitle {

@@ -13,12 +13,10 @@
 /* Same title and description as components/layout/PageHeader. */
 .pageHeading h1 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
 .pageHeading p { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); line-height: var(--lm-leading-sm); }
-.inventory .createButton:global(.ant-btn) { height: 36px; padding: 0 14px; border: 1px solid var(--lm-primary); border-radius: var(--lm-radius-md); background: var(--lm-primary); color: #fff !important; box-shadow: none; font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
-.inventory .createButton:global(.ant-btn:hover) { border-color: var(--lm-primary); background: var(--lm-primary); color: #fff; }
 .inventory .createButton:global(.ant-btn:focus-visible) { outline: 2px solid var(--lm-primary); outline-offset: 2px; }
 
 .inventory {
-  --equipment-control-height: 34px;
+  --equipment-control-height: var(--lm-control-md);
   min-width: 0;
   width: 100%;
   border-color: var(--register-border);
@@ -33,8 +31,7 @@
 .inventory :global(.ant-card-body) { min-width: 0; }
 .searchColumn { flex: 1 1 280px !important; min-width: 0; }
 .inventory :global(.full-text-search-input) { min-width: 0; }
-.inventory :global(.ant-input-affix-wrapper) { height: 36px; border-radius: var(--lm-radius-md); }
-.inventory :global(.ant-btn), .inventory :global(.ant-input) { font-family: inherit; font-size: var(--lm-text-xs); }
+.inventory :global(.ant-btn), .inventory :global(.ant-input) { font-family: inherit; }
 .inventory :global(.ant-btn:not(.ant-btn-primary)) { border-color: var(--register-border); color: var(--lm-text-secondary); }
 .inventory :global(.ant-btn:not(.ant-btn-primary):hover) { border-color: var(--lm-primary); color: var(--register-accent); }
 .inventory :global(.ant-input-affix-wrapper:focus-within) { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }

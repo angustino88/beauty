@@ -1,10 +1,10 @@
 /* Opt-in register presentation. No global or dashboard selectors. */
 .registerPage { display: flex; flex-direction: column; gap: 16px; min-width: 0; color: var(--lm-text); }
-.registerPage .registerCard { --table-control-height: 30px; --table-accent: var(--lm-primary); --table-accent-hover: var(--lm-primary-hover); border-color: var(--lm-border); border-radius: var(--lm-radius-md); overflow: hidden; box-shadow: 0 1px 3px #182b3b08; }
+.registerPage .registerCard { --table-control-height: var(--lm-control-md); --table-accent: var(--lm-primary); --table-accent-hover: var(--lm-primary-hover); border-color: var(--lm-border); border-radius: var(--lm-radius-md); overflow: hidden; box-shadow: 0 1px 3px #182b3b08; }
 .registerCard :global(.ant-card-body) { padding: 0; }
 .registerPage .toolbar { position: static; margin: 0; padding: 10px 12px; gap: 10px 12px; border-bottom: 1px solid var(--lm-border); }
 .registerPage .actions { flex-wrap: wrap; }
-.registerPage .search :global(.ant-btn), .registerPage .actions :global(.ant-btn), .registerPage .search :global(.ant-input) { font-family: inherit; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); }
+.registerPage .search :global(.ant-btn), .registerPage .actions :global(.ant-btn), .registerPage .search :global(.ant-input) { font-family: inherit; }
 .registerHeading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 12px; background: var(--lm-surface-subtle); border-bottom: 1px solid var(--lm-border); }
 .registerHeading :global(h4.ant-typography) { font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); color: var(--lm-text); }
 .registerHeading :global(.ant-typography) { font-size: var(--lm-text-xs); }
@@ -30,7 +30,7 @@
   --table-accent: var(--lm-primary);
   --table-accent-hover: var(--lm-primary-hover);
   --table-accent-soft: var(--lm-surface-muted);
-  --table-control-height: 32px;
+  --table-control-height: var(--lm-control-md);
   border: 1px solid var(--lm-border-strong);
   border-radius: var(--lm-radius-sm);
   box-shadow: 0 1px 2px rgba(27, 31, 36, 0.04);
@@ -78,7 +78,6 @@
 
 .search :global(.ant-input-affix-wrapper .ant-input) {
   height: 100%;
-  font-size: var(--lm-text-sm);
 }
 
 .search :global(.ant-btn) {
@@ -86,8 +85,6 @@
   height: var(--table-control-height);
   padding-inline: 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
-  font-weight: var(--lm-weight-medium);
   border-color: var(--table-accent);
   border-radius: var(--lm-radius-sm);
   background: var(--table-accent);
@@ -114,8 +111,6 @@
   height: var(--table-control-height);
   padding-inline: 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
-  font-weight: var(--lm-weight-strong);
   border-color: var(--lm-border-strong);
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
@@ -193,7 +188,6 @@
 .table :global(.ant-select-selection-item),
 .table :global(.ant-picker-input > input) {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  font-size: var(--lm-text-sm);
 }
 
 .table :global(.ant-tag) {
@@ -208,7 +202,6 @@
 .table :global(.ant-btn) {
   min-height: 28px;
   font-family: inherit;
-  font-size: var(--lm-text-sm);
   border-radius: var(--lm-radius-xs);
 }
 
