@@ -10,3 +10,4 @@ export function countLabel(count: number, singular: string, plural = `${singular
 export function documentNumber(displayName: string): string {
   return displayName.split(' · ')[0].trim();
 }
+

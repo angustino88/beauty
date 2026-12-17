@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -268,6 +268,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
+  // The open tab, kept per requisition: another requisition starts on `initialTab` again.
+  const [tabFor, setTabFor] = useState<{ id: number; key: string } | null>(null);
+  const tabsRef = useRef<HTMLElement>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
@@ -732,6 +735,10 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
             approving: decidingApproval,
+            onShowReceipts: () => {
+              setTabFor({ id: order.id, key: 'receipts' });
+              tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
           }}
         />
         {isDraft && order.approval?.status === 'pending' && (
@@ -827,11 +834,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             </div>
           )}
         </section>
-        <section className={detailStyles.panel} aria-label="Order line items and payments">
+        <section ref={tabsRef} className={detailStyles.panel} aria-label="Order line items and payments">
         <Tabs
           key={order.id}
           className={detailStyles.tabs}
-          defaultActiveKey={initialTab}
+          activeKey={tabFor?.id === order.id ? tabFor.key : initialTab}
+          onChange={(key) => setTabFor({ id: order.id, key })}
           items={[
             {
               key: 'items',

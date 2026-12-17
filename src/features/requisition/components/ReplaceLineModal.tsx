@@ -7,6 +7,7 @@ import { useReplaceRequisitionLineMutation } from '../receivingApi';
 import { CLOSE_REASON_OPTIONS } from '../receivingMapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 import { inputPrecision } from '@/shared/currency';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface FormValues {
   reason_code: LineCloseReason;
@@ -86,7 +87,7 @@ export const ReplaceLineModal: React.FC<{
         type="info"
         showIcon
         style={{ marginBottom: 12 }}
-        message={`The ${outstanding} outstanding unit(s) of this line are closed and the replacement is added, linked to it.`}
+        message={`The outstanding ${countLabel(outstanding, 'unit')} of this line ${outstanding === 1 ? 'is' : 'are'} closed and the replacement is added, linked to it.`}
         description="What already arrived on the original line stays on record. The change is numbered as an order amendment."
       />
       <Form

@@ -59,6 +59,9 @@
 .fact dd { margin: 0; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .fact dd.muted { color: var(--lm-text-tertiary); font-weight: var(--lm-weight-medium); }
 .fact small { display: block; margin-top: 2px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); }
+.factLink { padding: 0; border: 0; background: none; color: var(--lm-primary-fg); font: inherit; text-decoration: underline; text-decoration-color: var(--lm-primary-border); text-underline-offset: 2px; cursor: pointer; }
+.factLink:hover { text-decoration-color: currentColor; }
+.factLink:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; border-radius: 2px; }
 .bar { height: 4px; margin-top: 8px; border-radius: var(--lm-radius-xs); background: var(--lm-surface-muted); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: var(--lm-radius-xs); background: var(--lm-success-solid); }
 

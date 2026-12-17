@@ -8,6 +8,7 @@ import { getRequisitionEtag } from '../mapper';
 import { useGetRequisitionDocumentsQuery, useRecordLoanReturnMutation } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface ReturnValues {
   returned_at: dayjs.Dayjs;
@@ -65,7 +66,7 @@ export const LoanReturnModal: React.FC<{ open: boolean; requisition: IRequisitio
           type="warning"
           showIcon
           style={{ marginBottom: 12 }}
-          message={`${allocated} resource(s) are still registered against this loan.`}
+          message={`${countLabel(allocated, 'resource')} ${allocated === 1 ? 'is' : 'are'} still registered against this loan.`}
           description="Remove those links first (Line items → expand a line); they describe equipment the lab no longer holds."
         />
       )}

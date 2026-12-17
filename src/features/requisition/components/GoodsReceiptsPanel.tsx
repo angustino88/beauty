@@ -10,6 +10,9 @@ import {
   useVoidGoodsReceiptMutation,
 } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
+import { goodsReceiptLink } from '../links';
+import { DocKey } from '@/shared/components/DocKey';
+import { countLabel } from '@/shared/utils/countLabel';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import { ReasonModal } from './ReasonModal';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
@@ -89,7 +92,7 @@ export const GoodsReceiptsPanel: React.FC<{
               <List.Item.Meta
                 title={
                   <Space wrap>
-                    <Typography.Text strong delete={receipt.is_voided}>{receipt.receipt_number}</Typography.Text>
+                    <DocKey value={receipt.receipt_number} voided={receipt.is_voided} to={goodsReceiptLink(receipt.receipt_number)} title="Open in Receiving Management" />
                     {receipt.is_voided ? <StatusBadge fit tone="neutral" label="Voided" /> : <StatusBadge fit tone="success" label="Active" />}
                     {!receipt.is_voided && (receipt.signed_record_count > 0
                       ? <StatusBadge fit tone="success" label="Signed record on file" />
@@ -104,7 +107,7 @@ export const GoodsReceiptsPanel: React.FC<{
                       Recorded by {receipt.recorded_by?.display_name ?? 'unknown'}
                       {receipt.received_by_name ? ` · received by ${receipt.received_by_name}` : ''}
                       {receipt.delivery_note_number ? ` · DN ${receipt.delivery_note_number}` : ''}
-                      {receipt.carrier ? ` · ${receipt.carrier}` : ''} · {receipt.document_ids.length} document(s)
+                      {receipt.carrier ? ` · ${receipt.carrier}` : ''} · {countLabel(receipt.document_ids.length, 'document')}
                     </span>
                     {receipt.lines.map((line) => (
                       <span key={line.id}>

@@ -42,6 +42,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { FIELD } from '../labels';
 import { RefLabeled } from '../components/RefId';
 import { DocKey } from '@/shared/components/DocKey';
+import { requisitionLink } from '../links';
 import { countLabel } from '@/shared/utils/countLabel';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
@@ -159,7 +160,7 @@ export const RequisitionsPage: React.FC = () => {
         ) : null;
         return (
           <div className={styles.keyCell}>
-            <DocKey value={record.requisition_number} />
+            <DocKey value={record.requisition_number} to={requisitionLink(record.id)} onClick={() => setSelectedRequisition(record)} />
             {reference && <div className={styles.rowMeta}>{reference}</div>}
           </div>
         );

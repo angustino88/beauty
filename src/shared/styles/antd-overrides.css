@@ -44,6 +44,13 @@
   border-radius: 3px;
 }
 
+/* The tab panel takes focus when its tab is chosen; the tab itself already shows the focus ring, so the panel
+   needs no box of its own (it framed the whole panel in lavender). */
+.ant-tabs .ant-tabs-tabpane:focus,
+.ant-tabs .ant-tabs-tabpane:focus-visible {
+  outline: none;
+}
+
 /* Tab label: icon + text (+ optional count), as on the service desk ticket page. */
 .lm-tab-label {
   display: inline-flex;

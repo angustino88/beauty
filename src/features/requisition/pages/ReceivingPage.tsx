@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
@@ -24,6 +25,7 @@ import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } fr
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { DocKey } from '@/shared/components/DocKey';
 import { countLabel, documentNumber } from '@/shared/utils/countLabel';
+import { goodsReceiptLink, requisitionLink } from '../links';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
 import { TableEmpty } from '@/shared/components/TableEmpty';
@@ -61,6 +63,24 @@ export const ReceivingPage: React.FC = () => {
   const [loadRequisition] = useLazyGetRequisitionByIdQuery();
   const [loadItems] = useLazyGetEveryRequisitionItemQuery();
   const [loadingId, setLoadingId] = useState<number | null>(null);
+  // A goods receipt link (`/receiving?view=receipts&grn=GRN-…`) shows that receipt, also when the page is open.
+  const [params] = useSearchParams();
+  const grnParam = params.get('grn') ?? '';
+  const viewParam = params.get('view') === 'receipts' || grnParam ? 'receipts' : null;
+  const linkKey = `${viewParam ?? ''}|${grnParam}`;
+  const [appliedLink, setAppliedLink] = useState('|');
+  if (linkKey !== appliedLink) {
+    setAppliedLink(linkKey);
+    if (viewParam) {
+      setView(viewParam);
+      setPage(1);
+    }
+    if (grnParam) {
+      setSearch(grnParam);
+      setState('all');
+      setOpenRequisitionId(null);
+    }
+  }
   const q = useDebouncedValue(search, 300).trim();
   const receivable = receivableOnly || undefined;
 
@@ -173,6 +193,7 @@ export const ReceivingPage: React.FC = () => {
           <DocKey
             value={documentNumber(line.requisition.name)}
             title="Open requisition"
+            to={requisitionLink(line.requisition.id)}
             onClick={() => openRequisitionById(line.requisition.id)}
           />
           {(line.supplier || line.channel_label) && <div className={styles.rowMeta}>{line.supplier || line.channel_label}</div>}
@@ -249,7 +270,7 @@ export const ReceivingPage: React.FC = () => {
       width: 190,
       render: (_, row) => (
         <div className={styles.keyCell}>
-          <DocKey value={row.receipt_number} />
+          <DocKey value={row.receipt_number} voided={row.is_voided} to={goodsReceiptLink(row.receipt_number)} onClick={() => open(row)} />
           <div className={styles.rowMeta}>{fmtDateTime(row.received_at)}</div>
         </div>
       ),
@@ -262,6 +283,7 @@ export const ReceivingPage: React.FC = () => {
         <DocKey
           value={documentNumber(row.requisition.name)}
           title="Open requisition"
+          to={requisitionLink(row.requisition.id)}
           onClick={() => openRequisitionById(row.requisition.id)}
         />
       ),
@@ -465,7 +487,7 @@ export const ReceivingPage: React.FC = () => {
             dataSource={rows}
             loading={isFetching || loadingId !== null}
             onRow={(row) => ({
-              className: tableStyles.clickableRow,
+              className: row.receipt_number === grnParam ? `${tableStyles.clickableRow} ${styles.linkedRow}` : tableStyles.clickableRow,
               tabIndex: 0,
               onClick: () => open(row),
               onKeyDown: (event) => {

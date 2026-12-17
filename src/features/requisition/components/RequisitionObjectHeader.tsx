@@ -63,6 +63,8 @@ export interface RequisitionHeaderActions {
   onApprove?: () => void;
   onReject?: () => void;
   approving?: boolean;
+  /** Shows the goods receipts (the tab below the summary). */
+  onShowReceipts?: () => void;
 }
 
 interface Requirement {
@@ -193,7 +195,11 @@ export const RequisitionObjectHeader: React.FC<{
     {
       label: FIELD.documents,
       value: String(receiving?.active_document_count ?? documents.filter((d) => !d.is_voided).length),
-      note: receiving?.active_receipt_count ? `${receiving.active_receipt_count} goods receipt(s)` : undefined,
+      note: receiving?.active_receipt_count
+        ? actions.onShowReceipts
+          ? <button type="button" className={styles.factLink} onClick={actions.onShowReceipts}>{countLabel(receiving.active_receipt_count, 'goods receipt')}</button>
+          : countLabel(receiving.active_receipt_count, 'goods receipt')
+        : undefined,
     },
     order.channel?.value === 'loan'
       ? { label: FIELD.returnDueDate, value: fmtDate(order.loan_return_date) }

@@ -363,6 +363,15 @@
   font-weight: var(--lm-weight-strong);
 }
 
+/* The row a link pointed to (a goods receipt opened from its requisition). */
+.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr).linkedRow > td {
+  background: var(--lm-primary-bg);
+}
+
+.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr).linkedRow > td:first-child {
+  box-shadow: inset 3px 0 0 var(--lm-primary);
+}
+
 .keyCell {
   display: flex;
   flex-direction: column;

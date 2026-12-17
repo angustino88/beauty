@@ -22,6 +22,7 @@ import { useGetRequisitionAuditEventsQuery, useGetRequisitionAuditIntegrityQuery
 import { shortHash } from '../receivingMapper';
 import styles from './RequisitionAuditTrail.module.css';
 import { ContentLoader } from '@/shared/components/ContentLoader';
+import { countLabel } from '@/shared/utils/countLabel';
 
 /** Icon and tone per audit action. Only removals are red; everything else stays calm. */
 const ACTION_META: Record<string, { tone: StatusTone; icon: React.ReactNode }> = {
@@ -107,7 +108,7 @@ export const RequisitionAuditTrail: React.FC<{ requisitionId: number }> = ({ req
           title={integrity.is_valid ? 'History verified — nothing was changed outside the app' : 'History check failed'}
           description={
             integrity.is_valid
-              ? `${integrity.event_count} chained event(s)`
+              ? countLabel(integrity.event_count, 'chained event')
               : `Event #${integrity.first_broken_event_id} or a later one was altered, removed or inserted outside the application. Report this to an administrator.`
           }
         />
