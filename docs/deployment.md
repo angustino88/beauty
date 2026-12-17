@@ -21,7 +21,7 @@ Router's `docs/deployment.md` for the Router side.
 A user who belongs to several workspaces gets `409 ambiguous_route`. If the Router allows it
 (`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
 "Select a workspace" screen on the sign-in page, and the account menu offers "Switch workspace". The screen
-lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
+lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/health/ready` through
 the Router, sent without credentials; the workspace chosen last is listed first and preselected. Offline
 workspaces stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
 more than one workspace".

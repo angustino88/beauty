@@ -345,8 +345,9 @@ export type BackendStatus =
 export const PING_TIMEOUT_MS = 4000;
 
 /**
- * Pings a workspace through the Router (`GET /t/<prefix_key>/healthz`, no credentials) twice and keeps the
- * faster answer, so connection set-up does not count as latency. Any error, timeout or non-2xx is offline.
+ * Pings a workspace through the Router (`GET /t/<prefix_key>/health/ready`, no credentials) twice and keeps the
+ * faster answer, so connection set-up does not count as latency. Any error, timeout or non-2xx is offline:
+ * readiness answers 503 when the workspace's database is down, so a workspace that cannot serve shows offline.
  */
 export async function pingBackend(
   backend: RoutedBackend,
@@ -355,7 +356,7 @@ export async function pingBackend(
   const routerUrl = options.routerUrl ?? readConfig().routerUrl;
   const fetchImpl: FetchLike = options.fetchImpl ?? ((input, init) => fetch(input, init));
   const now = options.now ?? (() => (typeof performance === 'undefined' ? Date.now() : performance.now()));
-  const url = joinUrl(joinUrl(routerUrl, backend.prefix), '/healthz');
+  const url = joinUrl(joinUrl(routerUrl, backend.prefix), '/health/ready');
   let best: number | null = null;
   for (let attempt = 0; attempt < (options.attempts ?? 2); attempt += 1) {
     const controller = new AbortController();

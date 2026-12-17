@@ -66,7 +66,7 @@ In router mode the sign-in flow is: Microsoft sign-in (MSAL) → `POST /routing/
 `{"data": {"backend_id", "name", "prefix"}}` → sign-in, the API, WebSockets and token refresh use that prefix. The
 chosen backend is kept in localStorage (`labmango.routedBackend`) until sign-out. A user in several workspaces
 picks one on a "Select a workspace" screen when the Router offers the list (`POST /routing/resolve/user/choices`,
-after a `409`); each workspace's status and latency come from its `/t/<prefix>/healthz`, and the last choice is
+after a `409`); each workspace's status and latency come from its `/t/<prefix>/health/ready`, and the last choice is
 remembered in `labmango.preferredBackend` to preselect it. All backend URLs are built by
 `src/shared/lib/backendTarget.ts`; do not read `VITE_API_URL` anywhere else.
 
