@@ -144,8 +144,6 @@
 .menuTitle { display: block; margin: 0 4px 8px; color: var(--lm-text); font-size: var(--lm-text-xs); }
 .searchContext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 20px; background: var(--lm-surface-subtle); color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); border-bottom: 1px solid var(--lm-border); }
 .searchContext :global(.ant-tag) { margin: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
-.emptyState { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 16px; color: var(--lm-text-tertiary); }
-.emptyState strong { color: var(--lm-text); font-size: var(--lm-text-md); }
 .page button:focus-visible, .columnMenu button:focus-visible { outline: 2px solid var(--register-accent); outline-offset: 2px; }
 
 @media (max-width: 900px) {

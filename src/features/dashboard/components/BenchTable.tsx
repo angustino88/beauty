@@ -1,6 +1,6 @@
 // src/features/dashboard/components/BenchTable.tsx
 import React, { memo, useCallback, useMemo } from "react";
-import { Card, Grid, Table } from "antd";
+import { Button, Card, Grid, Table } from "antd";
 import {
   ClearOutlined,
   UndoOutlined,
@@ -170,7 +170,15 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={{ offsetHeader: 0 }}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : <TableEmpty description={hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet."} /> }}
+        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : hasFilters ? (
+          <TableEmpty
+            title="No matching benches"
+            description="No benches match the search or filters."
+            action={<Button onClick={state.clearAllFilters}>Clear filters</Button>}
+          />
+        ) : (
+          <TableEmpty title="No benches yet" description="Benches appear here once they are added under Spaces." />
+        ) }}
         onChange={state.handleTableChange}
         pagination={{
           total: totalCount,

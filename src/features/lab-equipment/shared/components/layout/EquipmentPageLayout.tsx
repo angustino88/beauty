@@ -1,8 +1,9 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Empty, Row, Table, Tag, Tooltip } from 'antd';
+import { Button, Card, Checkbox, Col, Dropdown, Row, Table, Tag, Tooltip } from 'antd';
 import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TooltipButton } from '@/components/layout/TooltipButton';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import ChangeLogModal from '../modals/ChangeLogModal';
@@ -374,15 +375,21 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           tableLayout="fixed"
           sticky={professionalTable ? false : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
-          locale={{ emptyText: loading ? <span style={{ display: 'none' }} /> : professionalTable ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={
-              <div className={professional.emptyState}>
-                <strong>{search || activeFilterCount ? `No matching ${itemPlural}` : `No ${itemPlural} registered`}</strong>
-                <span>{search || activeFilterCount ? 'Try a different search or clear the active filters.' : `${title} will appear here once added.`}</span>
-                {(search || activeFilterCount > 0) && <Button onClick={handleClearAll}>Clear search and filters</Button>}
-              </div>
-            } />
-          ) : 'No records found' }}
+          locale={{ emptyText: loading ? <span style={{ display: 'none' }} /> : (
+            search || activeFilterCount ? (
+              <TableEmpty
+                title={`No matching ${itemPlural}`}
+                description="Try a different search or clear the active filters."
+                action={<Button onClick={handleClearAll}>Clear search and filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title={`No ${itemPlural} registered`}
+                description={`${title} will appear here once added.`}
+                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title}`}</Button> : undefined}
+              />
+            )
+          ) }}
           rowClassName={(_, index) => (index % 2 === 1 ? 'stripedRow' : '')}
           onRow={(record) => ({
             onClick: (event) => {

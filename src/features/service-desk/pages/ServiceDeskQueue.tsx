@@ -569,11 +569,19 @@ export default function ServiceDeskTickets() {
           loading={{ spinning: isFetching, description: 'Loading tickets...' }}
           locale={{
             emptyText: (
-              <TableEmpty
-                description={hasActiveFilters
-                  ? 'No tickets match these filters. Try a broader search or reset the filters.'
-                  : 'No tickets yet. Create a ticket to get help from the service desk team.'}
-              />
+              hasActiveFilters ? (
+                <TableEmpty
+                  title="No matching tickets"
+                  description="Try a broader search or reset the filters."
+                  action={<Button onClick={clearFilters}>Reset filters</Button>}
+                />
+              ) : (
+                <TableEmpty
+                  title="No tickets yet"
+                  description="Create a ticket to get help from the service desk team."
+                  action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateModalOpen(true)}>New ticket</Button>}
+                />
+              )
             ),
           }}
           onChange={handleTableChange}

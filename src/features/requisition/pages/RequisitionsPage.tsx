@@ -40,6 +40,7 @@ import { CreateRequisitionModal } from '../components/CreateRequisitionModal';
 import { EditRequisitionDraftModal } from '../components/EditRequisitionDraftModal';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { FIELD } from '../labels';
 import { RefLabeled } from '../components/RefId';
@@ -90,6 +91,18 @@ export const RequisitionsPage: React.FC = () => {
   const canRequest = usePermission('procurement.request');
   const canReceive = usePermission('procurement.receive');
   const transferOnly = !canRequest && canReceive;
+  const filtered = Boolean(search) || scope !== 'all' || statusFilter !== 'all' || overdueOnly
+    || sourceUnit.length > 0 || isRangeActive(requestRange) || isRangeActive(neededRange);
+  const clearFilters = () => {
+    setSearch('');
+    setScope('all');
+    setStatusFilter('all');
+    setOverdueOnly(false);
+    setSourceUnit([]);
+    setRequestRange({});
+    setNeededRange({});
+    setPage(1);
+  };
   const { data: sourceUnits = [] } = useGetRequisitionSourceUnitsQuery();
   const sourceFilter = { source_department: sourceUnit[0], source_group: sourceUnit[1] };
   const [selectedRequisition, setSelectedRequisition] = useState<IRequisition | null>(null);
@@ -466,6 +479,25 @@ export const RequisitionsPage: React.FC = () => {
             showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'requisition')}`,
           }}
           onChange={handleTableChange}
+          locale={{
+            emptyText: isFetching ? <span /> : filtered ? (
+              <TableEmpty
+                title="No matching requisitions"
+                description="Try another search, or clear the filters to see every requisition."
+                action={<Button onClick={clearFilters}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title="No requisitions yet"
+                description="Raise a requisition to request goods for the lab."
+                action={(canRequest || transferOnly) ? (
+                  <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
+                    {transferOnly ? 'New internal transfer' : 'New requisition'}
+                  </Button>
+                ) : undefined}
+              />
+            ),
+          }}
           className={`${tableStyles.table} ${styles.tableWrap}`}
           scroll={{ x: 960 }}
           tableLayout="fixed"

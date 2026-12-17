@@ -1,0 +1,31 @@
+.empty {
+  margin-block: var(--lm-space-6);
+}
+
+.copy {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lm-space-1);
+  max-width: 46ch;
+}
+
+.title {
+  color: var(--lm-text);
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
+  line-height: var(--lm-leading-md);
+}
+
+.description {
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-sm);
+  line-height: var(--lm-leading-sm);
+}
+
+.action {
+  display: flex;
+  justify-content: center;
+  gap: var(--lm-space-2);
+  margin-top: var(--lm-space-1);
+}

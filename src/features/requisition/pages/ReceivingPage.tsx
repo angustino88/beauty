@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
@@ -54,6 +54,7 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
 /** Receiving Management: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
   const [view, setView] = useState<View>('awaiting');
+  const navigate = useNavigate();
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [selected, setSelected] = useState<IOutstandingLine[]>([]);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
@@ -463,7 +464,15 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: <TableEmpty description={q || overdueOnly || linesByDate ? 'No outstanding lines match these filters.' : 'Nothing is awaiting delivery.'} /> }}
+            locale={{ emptyText: q || overdueOnly || linesByDate ? (
+              <TableEmpty
+                title="No matching lines"
+                description="No outstanding lines match these filters."
+                action={<Button onClick={() => { setSearch(''); setOverdueOnly(false); setNeededRange({}); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty title="Nothing awaiting delivery" description="Every ordered line has been received or closed." />
+            ) }}
             pagination={{
               current: page,
               pageSize,
@@ -542,7 +551,19 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: <TableEmpty description={q || state !== 'all' || receiptsByDate ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.'} /> }}
+            locale={{ emptyText: q || state !== 'all' || receiptsByDate ? (
+              <TableEmpty
+                title="No matching receipts"
+                description="No goods receipts match these filters."
+                action={<Button onClick={() => { setSearch(''); setState('all'); setReceivedRange({}); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title="No goods receipts yet"
+                description="Receive goods from a requisition to record one."
+                action={<Button onClick={() => navigate('/requisitions')}>Open requisitions</Button>}
+              />
+            ) }}
             pagination={{
               current: page,
               pageSize,

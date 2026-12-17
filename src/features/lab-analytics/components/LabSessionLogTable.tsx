@@ -171,7 +171,7 @@ export function LabSessionLogTable() {
         columns={labSessionLogColumns}
         dataSource={data?.results ?? []}
         onChange={handleTableChange}
-        locale={{ emptyText: <TableEmpty description="No sessions in this period. Widen the date range or clear the filters." /> }}
+        locale={{ emptyText: <TableEmpty title="No sessions in this period" description="Widen the date range or clear the filters." /> }}
         pagination={{
           total,
           current: page,

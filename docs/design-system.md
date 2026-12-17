@@ -73,9 +73,12 @@ for font sizes, weights and corners.
    the same 24-hour times on its axis and its events. Date pickers take
    input in the same format they show (`DD MMM YYYY`, or `DD MMM YYYY, HH:mm`
    with time), so the field reads like the rest of the app.
-7. **Empty states** use antd's small `Empty.PRESENTED_IMAGE_SIMPLE`
-   illustration with a one-line description. A table's `locale.emptyText`
-   uses `TableEmpty` from `@/shared/components/TableEmpty`, never a bare string.
+7. **Empty states** use `TableEmpty` from `@/shared/components/TableEmpty`,
+   never a bare string: a picture (antd's small one by default; pass `image`
+   for another), a short headline, one line of guidance and the next step as a
+   button. Empty because of filters: "No matching …" and a Clear filters
+   button. Empty because nothing exists yet: "No … yet" and the create button
+   the page already has, when the person may create.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
    controls and decoration. Text people need to read, such as "Not set",
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.

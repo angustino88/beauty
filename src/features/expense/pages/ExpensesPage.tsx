@@ -34,6 +34,7 @@ import {
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 import { countLabel } from '@/shared/utils/countLabel';
 
 const EMPTY_EXPENSES: IExpense[] = [];
@@ -336,6 +337,21 @@ export const ExpensesPage: React.FC = () => {
             },
           })}
           loading={expensesLoading}
+          locale={{
+            emptyText: expensesLoading ? <span /> : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
+              <TableEmpty
+                title="No matching expenses"
+                description="Try another search, or clear the filters to see every expense."
+                action={<Button onClick={() => { setSearch(''); setTypeFilter(undefined); setPeriodFilter(undefined); setSelectedResourceKind(undefined); setSelectedRoomId(undefined); setPage(1); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title="No expenses yet"
+                description="Record a lab cost, such as a licence, a service contract or a repair."
+                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New Expense</Button>}
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize,
