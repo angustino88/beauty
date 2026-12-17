@@ -538,9 +538,10 @@ export function BenchInspector({
               <div><dt>Current tier</dt><dd>{surface.name}</dd></div>
               {selectedItem && <div><dt>Size</dt>
                 <dd>{selectedItem.footprint_mm.width} × {selectedItem.footprint_mm.depth}
-                  {selectedItem.height_mm != null ? ` × ${selectedItem.height_mm}` : ""} mm</dd></div>}
+                  {selectedItem.height_mm != null ? ` × ${selectedItem.height_mm}` : ""} mm
+                  {selectedItem.dimensions_source?.value === "product_model" ? " · manufacturer size" : ""}</dd></div>}
               {selectedItem && estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null) && (
-                <p className="dcim-size-estimated" title="Record width, length and height on the equipment to use its real size.">
+                <p className="dcim-size-estimated" title="Record width, length and height on the equipment, or the published size on its product model, to use its real size.">
                   {estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null)}
                 </p>
               )}

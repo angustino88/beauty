@@ -1294,9 +1294,10 @@ export function StorageInspector({
                   {selectedItem.sku} · {selectedItem.category ?? "Uncategorized"} ·{" "}
                   {Math.round(selectedItem.footprint_mm.width)}×{Math.round(selectedItem.footprint_mm.depth)}
                   {selectedItem.height_mm != null ? `×${Math.round(selectedItem.height_mm)}` : ""} mm
+                  {selectedItem.dimensions_source?.value === "product_model" ? " · manufacturer size" : ""}
                 </small>
                 {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category) && (
-                  <small className="dcim-size-estimated" title="Record width, length and height on the equipment to use its real size.">
+                  <small className="dcim-size-estimated" title="Record width, length and height on the equipment, or the published size on its product model, to use its real size.">
                     {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category)}
                   </small>
                 )}

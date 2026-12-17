@@ -1,3 +1,4 @@
+import { FLOOR_FINISHES, type FloorFinishKey } from "../../hooks/useFloorFinish";
 import { AlertTriangle, CheckCircle2, Zap } from "lucide-react";
 import type { RoomDcimTopology } from "../../api/dcimTopologyApi";
 import type { StationData } from "../../types";
@@ -88,6 +89,8 @@ export function RoomPanel({
   onFailFeed,
   onSelectStation,
   onEditWalls,
+  floorFinish,
+  onFloorFinish,
 }: {
   roomName: string | undefined;
   /** Walls, tile kinds and floor rating from the room layout. */
@@ -107,6 +110,9 @@ export function RoomPanel({
   onSelectStation: (stationId: number) => void;
   /** Opens the wall editor; absent for people who cannot edit the room. */
   onEditWalls?: () => void;
+  /** The room's floor finish and its picker; the picker is hidden without a handler. */
+  floorFinish?: FloorFinishKey;
+  onFloorFinish?: (key: FloorFinishKey) => void;
 }) {
   const counts = layerCounts(topology);
   const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
@@ -159,6 +165,23 @@ export function RoomPanel({
           onChange={set("tiles")}
           hint={plan.perforated + plan.cutouts > 0 ? `${plan.perforated} perforated or grate · ${plan.cutouts} cut-outs` : undefined}
         />
+        {onFloorFinish && (
+          <div className="dcim-floor-finish" role="radiogroup" aria-label="Floor finish">
+            <span>Floor</span>
+            {FLOOR_FINISHES.map((finish) => (
+              <button
+                key={finish.key}
+                type="button"
+                role="radio"
+                aria-checked={(floorFinish ?? FLOOR_FINISHES[0].key) === finish.key}
+                aria-label={finish.label}
+                title={finish.label}
+                style={{ background: finish.base, borderColor: finish.seam }}
+                onClick={() => onFloorFinish(finish.key)}
+              />
+            ))}
+          </div>
+        )}
         <LayerSwitch label="Aisle containment" checked={layers.containment} count={counts.containment} onChange={set("containment")} />
         <LayerSwitch
           label="Containment doors open"

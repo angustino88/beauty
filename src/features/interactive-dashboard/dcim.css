@@ -3573,3 +3573,7 @@
 .dcim-wall-warnings ul { margin: 4px 0 0; padding-left: 16px; }
 .dcim-wall-stage svg[data-tool="select"] .dcim-wall-slot { cursor: grab; }
 .dcim-wall-slot-label { fill: #cfe3f5; font-weight: 600; pointer-events: none; }
+.dcim-floor-finish { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px 34px; font-size: 11px; color: #8fa6bd; }
+.dcim-floor-finish span { margin-right: 2px; }
+.dcim-floor-finish button { width: 18px; height: 18px; padding: 0; border-radius: 4px; border: 2px solid; cursor: pointer; }
+.dcim-floor-finish button[aria-checked="true"] { outline: 2px solid #66ffe3; outline-offset: 1px; }

@@ -38,7 +38,7 @@ import {
   toRoomSlug,
   withStationInfo,
 } from "../utils/stationMapper";
-import { floorSpec, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
+import { floorSpec, gridCellSize, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
 import { applyScene, sceneRoomConditions } from "../utils/stationMapper";
 import { useRoomTelemetry } from "./useRoomTelemetry";
 import { dashboardInvalidations, type DashboardContext } from "../utils/dashboardEvents";
@@ -212,6 +212,8 @@ export function useDashboard() {
 
     const stationById = new Map<number, IStation>(allStations.map((station) => [station.id, station]));
     const slotByCode = new Map(slotAnchors.map((slot) => [slot.slotCode, slot]));
+    // On a slot grid each station stands in a cell; it keeps its real size unless it cannot turn inside it.
+    const cell = floor.measured ? undefined : gridCellSize(floor);
     const next: StationData[] = [];
 
     for (const slot of layoutData.slots) {
@@ -226,6 +228,7 @@ export function useDashboard() {
           {
             ...toStationData(detail, anchor?.position ?? null, slot.slot_code, {
               trueScale: floor.measured,
+              cell,
               info,
               slotRotation: floor.measured ? anchor?.rotation : undefined,
             }),
@@ -243,14 +246,14 @@ export function useDashboard() {
         makeFallbackStation(station.id, station.sku, station.name, currentRoom);
       const info = layoutData.stations?.[detail.id];
       next.push(withStationInfo({
-        ...toStationData(detail, null, null, { trueScale: floor.measured, info }),
+        ...toStationData(detail, null, null, { trueScale: floor.measured, cell, info }),
         slots: layoutData.contents?.[detail.id],
         visualModelId: layoutData.station_models?.[detail.id],
       }, info));
     }
 
     setStationState(next.map((station) => applyScene(station, sceneStations.get(station.id))));
-  }, [allStations, currentRoom, layoutData, slotAnchors, floor.measured, sceneStations]);
+  }, [allStations, currentRoom, layoutData, slotAnchors, floor, sceneStations]);
 
   const moveStation = useCallback(
     (id: number, position: [number, number, number]) => {

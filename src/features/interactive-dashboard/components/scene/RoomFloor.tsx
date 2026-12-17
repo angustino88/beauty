@@ -1,19 +1,25 @@
 import * as THREE from 'three';
 import { useEffect, useMemo } from 'react';
 import type { FloorSpec } from '../../types';
+import { floorFinish, floorTileMetres, type FloorFinish } from '../../hooks/useFloorFinish';
 
 interface RoomFloorProps {
     floor: FloorSpec;
     /** Draw the generic glass shell; off when the room's own walls come from its geometry. */
     shell?: boolean;
+    /** Floor finish; a neutral raised floor by default. */
+    finish?: FloorFinish;
+    /** Raised-floor tile edge from the room's floor tiles, in mm; 600 mm when not recorded. */
+    tileMm?: number | null;
 }
+
 
 const FLOOR_Y        = -1.4;
 const THICKNESS      = 0.3;
 const WALL_H         = 0.62;
 const FLOOR_Z_OFFSET = 0.5;
 
-export function RoomFloor({ floor, shell = true }: RoomFloorProps) {
+export function RoomFloor({ floor, shell = true, finish = floorFinish(null), tileMm }: RoomFloorProps) {
     const { floorWidth, floorDepth } = floor;
 
     const HALF_W       = floorWidth  / 2;
@@ -28,34 +34,48 @@ export function RoomFloor({ floor, shell = true }: RoomFloorProps) {
         canvas.height = size;
         const ctx = canvas.getContext('2d')!;
 
-        // Light raised-floor tiles (as in the data hall mockup) so the overlays read clearly.
-        ctx.fillStyle = '#c3d8d2';
+        // A neutral finish, distinct from the racks and the selection outline; seams stay subtle.
+        ctx.fillStyle = finish.base;
         ctx.fillRect(0, 0, size, size);
+        if (finish.key === 'concrete') {
+            // A light aggregate speckle, the same on every tile so the repeat stays calm.
+            let seed = 7;
+            for (let i = 0; i < 900; i += 1) {
+                seed = (seed * 16807) % 2147483647;
+                const x = seed % size;
+                seed = (seed * 16807) % 2147483647;
+                const y = seed % size;
+                ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+        } else if (finish.key === 'raised') {
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.fillRect(size * 0.05, size * 0.05, size * 0.90, size * 0.90);
+        }
 
-        // Subtle inner brushed tile bevel
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.fillRect(size * 0.05, size * 0.05, size * 0.90, size * 0.90);
+        ctx.strokeStyle = finish.seam;
+        ctx.lineWidth = size * (finish.key === 'raised' ? 0.016 : 0.008);
+        ctx.strokeRect(size * 0.008, size * 0.008, size - size * 0.016, size - size * 0.016);
 
-        // Raised-floor tile seam & corner fasteners
-        ctx.strokeStyle = '#91aea7';
-        ctx.lineWidth = size * 0.018;
-        ctx.strokeRect(size * 0.012, size * 0.012, size - size * 0.024, size - size * 0.024);
-
-        ctx.fillStyle = '#7d9a93';
-        const dot = size * 0.055;
-        for (const [dx, dy] of [[dot, dot], [size - dot, dot], [dot, size - dot], [size - dot, size - dot]]) {
-            ctx.beginPath();
-            ctx.arc(dx, dy, size * 0.012, 0, Math.PI * 2);
-            ctx.fill();
+        if (finish.fasteners && finish.fastener) {
+            ctx.fillStyle = finish.fastener;
+            const dot = size * 0.055;
+            for (const [dx, dy] of [[dot, dot], [size - dot, dot], [dot, size - dot], [size - dot, size - dot]]) {
+                ctx.beginPath();
+                ctx.arc(dx, dy, size * 0.011, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        // One tile per unit; on a measured plan that is a standard 600 mm raised-floor tile pattern per metre.
-        tex.repeat.set(floor.measured ? floorWidth / 0.6 : floorWidth, floor.measured ? floorDepth / 0.6 : floorDepth);
+        // Scene units are metres on every floor, so tiles are drawn at their real size.
+        const tile = floorTileMetres(finish, tileMm);
+        tex.repeat.set(floorWidth / tile, floorDepth / tile);
+        tex.anisotropy = 4;
         return tex;
-    }, [floorWidth, floorDepth, floor.measured]);
+    }, [floorWidth, floorDepth, finish, tileMm]);
 
     useEffect(() => () => tileTexture.dispose(), [tileTexture]);
 
@@ -64,7 +84,11 @@ export function RoomFloor({ floor, shell = true }: RoomFloorProps) {
             {/* Floor slab + lower structural plinth trim */}
             <mesh position={[0, SLAB_Y, 0]} receiveShadow>
                 <boxGeometry args={[floorWidth, THICKNESS, floorDepth]} />
-                <meshStandardMaterial map={tileTexture} roughness={0.78} metalness={0.12} />
+                <meshStandardMaterial
+                    map={tileTexture}
+                    roughness={finish.key === 'epoxy' ? 0.45 : finish.key === 'vinyl' ? 0.7 : 0.82}
+                    metalness={finish.key === 'raised' ? 0.12 : 0.02}
+                />
             </mesh>
             <mesh position={[0, SLAB_Y - THICKNESS / 2 - 0.03, 0]}>
                 <boxGeometry args={[floorWidth + 0.16, 0.06, floorDepth + 0.16]} />

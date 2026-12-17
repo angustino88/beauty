@@ -34,7 +34,8 @@ export interface StorageLayoutItem {
 
 /** A note to show next to a size that was not recorded for the device, or null when it was. */
 export function estimatedSizeNote(source: { value: string; label: string } | undefined, category: string | null): string | null {
-  if (!source || source.value === "recorded") return null;
+  // Recorded on the asset, or the manufacturer's published size for its product model: not an estimate.
+  if (!source || source.value === "recorded" || source.value === "product_model") return null;
   return source.value === "category_typical"
     ? `Estimated · typical ${category ?? "device"} size; no dimensions recorded`
     : "Estimated · no dimensions recorded";
