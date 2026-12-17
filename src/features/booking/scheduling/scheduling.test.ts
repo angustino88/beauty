@@ -42,7 +42,7 @@ test('a series rule uses the first booking for the date, times and default weekd
     reason: 'Course',
     weekdays: [2],
     interval_weeks: 1,
-    starts_on: '2027-01-05',
+    start_date: '2027-01-05',
     start_time: '09:00',
     end_time: '12:00',
     count: 4,
@@ -55,7 +55,7 @@ test('a series rule uses the first booking for the date, times and default weekd
     endsAt: end,
     repeat: repeat({ weekdays: [4, 2], intervalWeeks: 2, end: 'until', until: '2027-03-01' }),
   });
-  assert.deepEqual([until.weekdays, until.interval_weeks, until.ends_on, until.count], [[2, 4], 2, '2027-03-01', undefined]);
+  assert.deepEqual([until.weekdays, until.interval_weeks, until.end_date, until.count], [[2, 4], 2, '2027-03-01', undefined]);
 });
 
 test('repeat problems mirror the server rules', () => {

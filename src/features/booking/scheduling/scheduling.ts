@@ -39,11 +39,11 @@ export interface SeriesRuleRequest {
   reason: string;
   weekdays: IsoWeekday[];
   interval_weeks: number;
-  starts_on: string;
+  start_date: string;
   start_time: string;
   end_time: string;
   count?: number;
-  ends_on?: string;
+  end_date?: string;
   skip_unavailable?: boolean;
 }
 
@@ -117,11 +117,11 @@ export function buildSeriesRule(args: {
     reason: args.reason,
     weekdays,
     interval_weeks: repeat.intervalWeeks || 1,
-    starts_on: localDate(args.startsAt),
+    start_date: localDate(args.startsAt),
     start_time: localTime(args.startsAt),
     end_time: localTime(args.endsAt),
   };
-  if (repeat.end === 'until' && repeat.until) rule.ends_on = repeat.until;
+  if (repeat.end === 'until' && repeat.until) rule.end_date = repeat.until;
   else rule.count = repeat.count ?? 4;
   return rule;
 }

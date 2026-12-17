@@ -68,7 +68,7 @@ export const serviceRecordsApi = baseApi.injectEndpoints({
       query: ({ id, file }) => {
         const body = new FormData();
         body.append('file', file);
-        return { url: `/api/labs/service-records/${id}/certificate`, method: 'POST', body };
+        return { url: `/api/labs/service-records/${id}/actions/attach-certificate`, method: 'POST', body };
       },
       transformResponse: (res: unknown) => mapServiceRecord(unwrapData(res)),
       invalidatesTags: (_res, _err, { id }) => [LIST, { type: 'ServiceRecord', id }],
