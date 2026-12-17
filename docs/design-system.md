@@ -66,7 +66,9 @@ for font sizes, weights and corners.
    parts of it a view needs (`DD MMM YYYY`, `DD MMM, HH:mm`, `HH:mm`); the
    helpers are in `src/shared/utils/formatDate.ts`. Machine formats
    (`YYYY-MM-DD`, file names, API values) stay as they are. The calendar uses
-   the same 24-hour times on its axis and its events.
+   the same 24-hour times on its axis and its events. Date pickers take
+   input in the same format they show (`DD MMM YYYY`, or `DD MMM YYYY, HH:mm`
+   with time), so the field reads like the rest of the app.
 7. **Empty states** use antd's small `Empty.PRESENTED_IMAGE_SIMPLE`
    illustration with a one-line description.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
@@ -74,6 +76,20 @@ for font sizes, weights and corners.
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
 9. **Focus**: anything that removes the outline replaces it with
    `box-shadow: var(--lm-focus-ring)`.
+10. **Icons** come from one set: import them from `@/shared/icons`, which
+    draws Lucide glyphs under the Ant icon names (`PlusOutlined`,
+    `DeleteOutlined` and so on) at 1em with a 1.75 stroke, so they size and
+    colour like text. Don't import `@ant-design/icons` in features; the only
+    Ant glyphs left are the three operating-system logos, which Lucide lacks,
+    and antd's own built-in control icons. Lucide components used directly
+    (navigation, page icons) keep their explicit size.
+11. **Loading** has one pattern for content: `ContentLoader` from
+    `@/shared/components/ContentLoader`, a skeleton that holds the space the
+    content will take. Route-level waits (sign-in, permission checks) keep the
+    centred large spinner. A small `Spin` is only for inline waits inside a
+    select, a button or a line of status text. Content that is already on
+    screen and refreshing keeps showing, with the table's own `loading`
+    overlay.
 
 ## Palette
 

@@ -11,7 +11,6 @@ import {
   Modal,
   Popconfirm,
   Select,
-  Spin,
   TimePicker,
   Tooltip,
 } from "antd";
@@ -30,7 +29,7 @@ import {
   ArrowLeftOutlined,
   CheckOutlined,
   MinusOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { nextQuarter, nextAvailable } from "./availability";
 import { LockerLayout } from "./LockerLayout";
 import { KeyArt } from "./KeyArt";
@@ -39,6 +38,7 @@ import dayjs from "dayjs";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { failureMessage, keysApi, type Slot } from "./api";
 import { attemptKeys } from "./idempotency";
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const fmt = (v: string) => dayjs(v).format("DD MMM YYYY, HH:mm");
 const current = (b: { starts_at: string; ends_at: string }) =>
@@ -126,7 +126,7 @@ export default function Keys() {
         action={<Button onClick={refetch}>Retry</Button>}
       />
     );
-  if (!lockerList.data || (locker && !board.data)) return <Spin />;
+  if (!lockerList.data || (locker && !board.data)) return <ContentLoader rows={6} label="Loading key lockers" />;
   const slots = board.data?.slots ?? [];
 
   const physical = tab === "Locker";
@@ -716,7 +716,7 @@ export default function Keys() {
                                 allowClear={false}
                                 value={start}
                                 disabledDate={(d) => d.isBefore(dayjs(), "day")}
-                                format="D MMM YYYY"
+                                format="DD MMM YYYY"
                                 onChange={(d) =>
                                   d &&
                                   setStart(
@@ -769,7 +769,7 @@ export default function Keys() {
                               End date and time{" "}
                               <DatePicker
                                 showTime={{ format: "HH:mm" }}
-                                format="D MMM YYYY HH:mm"
+                                format="DD MMM YYYY, HH:mm"
                                 allowClear={false}
                                 value={end}
                                 disabledDate={(d) => d.isBefore(start, "day")}
@@ -963,7 +963,7 @@ export default function Keys() {
                                     >
                                       <DatePicker
                                         showTime={{ format: "HH:mm" }}
-                                        format="D MMM YYYY HH:mm"
+                                        format="DD MMM YYYY, HH:mm"
                                         disabledDate={(d) =>
                                           d.isBefore(dayjs(), "day")
                                         }

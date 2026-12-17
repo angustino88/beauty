@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, DatePicker, Flex, Form, Tag, Table } from "antd";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
-import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@ant-design/icons";
+import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TablePaginationConfig } from "antd/es/table";
 import type { Dayjs } from "dayjs";
 import { useGetLabMonitoringListQuery, useLazyGetLabMonitoringExportQuery } from "../api";
@@ -13,7 +13,6 @@ import styles from "../pages/LabMonitoring.module.css";
 import tableStyles from "@/components/tables/AppTable.module.css";
 
 const { RangePicker } = DatePicker;
-const DATE_FORMAT = "YYYY-MM-DD";
 
 export interface MonitoringEventsPanelProps {
   benchId?: number;
@@ -105,7 +104,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
       <Form className={tableStyles.toolbar} form={form} onValuesChange={handleFilterChange} style={{ width: "100%" }}>
         <Flex gap={12} wrap="wrap" align="center" style={{ width: "100%" }}>
           <Form.Item name="period" style={{ marginBottom: 0, flex: "1 1 260px", minWidth: 240, maxWidth: 360 }}>
-            <RangePicker format={DATE_FORMAT} style={{ width: "100%" }} aria-label="Period" />
+            <RangePicker format="DD MMM YYYY" style={{ width: "100%" }} aria-label="Period" />
           </Form.Item>
           {computingId !== undefined && (
             <Tag closable onClose={onClearComputing} color="purple">

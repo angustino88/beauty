@@ -2,7 +2,7 @@ import {
   ReloadOutlined,
   ZoomInOutlined,
   ZoomOutOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { Button, Empty, Pagination, Skeleton } from "antd";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";

@@ -30,7 +30,7 @@ import {
   HistoryOutlined,
   StopOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './RequisitionDetail.module.css';

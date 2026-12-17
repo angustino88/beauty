@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from 'antd';
 import { confirmAction, notify } from '@/shared/notifications';
-import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type { EnrollmentGrantRead } from '@/shared/api/generated/api';

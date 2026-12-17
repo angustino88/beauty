@@ -6,7 +6,7 @@ import {
   LinkOutlined,
   PlusOutlined,
   SettingOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { ResourceBadge } from "@/components/display/ResourceBadge";
 import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
 import {

@@ -1,0 +1,4 @@
+.root {
+  width: 100%;
+  padding-block: var(--lm-space-4);
+}

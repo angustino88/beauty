@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Input, Table } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@/shared/icons';
 import type { RankedPersonaItem } from '../../types';
 import { personaColumns } from './columns/personaColumns';
 import styles from './LeaderboardTable.module.css';

@@ -13,7 +13,7 @@ import {
   BuildOutlined,
   SettingOutlined,
   InboxOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 export interface CategoryExtraField {
   name: string;

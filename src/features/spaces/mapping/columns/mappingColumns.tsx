@@ -1,7 +1,7 @@
 import type { Key } from "react";
 import type { ColumnsType } from "antd/es/table";
 import { Space } from "antd";
-import { AppstoreAddOutlined, EnvironmentOutlined, PrinterOutlined } from "@ant-design/icons";
+import { AppstoreAddOutlined, EnvironmentOutlined, PrinterOutlined } from "@/shared/icons";
 import { TooltipButton } from "@/components/layout/TooltipButton";
 import { resourceText } from "@/components/inputs/ResourceOption";
 import type { MappingFilterOptions, MappingOptionItem, ResourceMappingRow } from "../types";

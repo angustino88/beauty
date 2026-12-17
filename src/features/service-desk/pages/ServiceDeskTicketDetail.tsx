@@ -36,7 +36,7 @@ import {
   ReloadOutlined,
   SendOutlined,
   TagOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useAppDispatch } from '@/app/store';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
@@ -101,6 +101,7 @@ import {
   getTicketStatusMeta,
   getResolutionLabel,
 } from '../ticketPresentation';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const formatDate = formatDateTime;
 
@@ -493,9 +494,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
 
   if (isLoading) {
     return (
-      <div style={{ display: 'grid', placeItems: 'center', minHeight: 320 }}>
-        <Spin size="large" />
-      </div>
+      <ContentLoader rows={10} minHeight={320} label="Loading ticket" />
     );
   }
   if (isError || !ticket) {

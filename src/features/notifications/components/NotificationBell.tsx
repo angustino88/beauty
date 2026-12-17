@@ -5,7 +5,7 @@ import {
   DesktopOutlined,
   ExclamationCircleFilled,
   InfoCircleFilled,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Button, Drawer, Grid, Popover, Segmented, Skeleton, Switch, Tooltip } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

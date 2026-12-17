@@ -1,4 +1,4 @@
-import { Button, Empty, Space, Spin, Timeline, Typography } from 'antd';
+import { Button, Empty, Space, Timeline, Typography } from 'antd';
 import type { PaginationMeta, TicketActivityRead } from '@/shared/api/generated/api';
 import { InlineAlert } from '@/shared/notifications';
 import { formatDateTime } from '@/shared/utils/formatDate';
@@ -6,6 +6,7 @@ import { userLabel } from '@/shared/utils/userRef';
 import { formatTicketActivityLines } from '../ticketPresentation';
 import { TicketUserChip } from './TicketBadges';
 import styles from './ServiceDeskTickets.module.css';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 export interface TicketDirectoryUser {
   id?: number;
@@ -48,7 +49,7 @@ export function TicketActivityTab({
     );
   }
 
-  if (isLoading) return <Spin />;
+  if (isLoading) return <ContentLoader rows={4} label="Loading activity" />;
 
   if (!activities.length) {
     return (

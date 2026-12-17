@@ -1,4 +1,4 @@
-import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@/shared/icons';
 import { Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';

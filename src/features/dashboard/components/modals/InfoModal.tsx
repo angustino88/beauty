@@ -8,7 +8,7 @@ import {
   TagOutlined,
   ThunderboltOutlined,
   UserOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { useState, useEffect } from 'react';
 import { isCurrentlyBooked } from '../../types';
 import type { DashboardBench, DashboardBenchDetail } from '../../types';

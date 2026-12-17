@@ -4,8 +4,8 @@ import {
   EditOutlined,
   UserOutlined,
   LockOutlined,
-} from '@ant-design/icons';
-import { Space, Spin, Typography, Button, Tooltip } from 'antd';
+} from '@/shared/icons';
+import { Space, Typography, Button, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';
@@ -16,6 +16,7 @@ import { BenchBookingEdit } from '../BenchBookingEdit';
 import { FollowBookingButton } from '../../slot-alerts/FollowBookingButton';
 import type { BenchBookingItem } from '../../types';
 import { actualEnd } from '../../utils/bookingTimes';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 interface EventDetailModalProps {
   eventId?: string | number;
@@ -131,9 +132,11 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 )}
             </Space>
           </>
+        ) : isFetching ? (
+          <ContentLoader rows={3} label="Loading booking" />
         ) : (
           <Space style={{ display: 'flex', justifyContent: 'center', padding: 20, width: 200 }}>
-            {isFetching ? <Spin /> : <Typography.Text>No data found.</Typography.Text>}
+            <Typography.Text>No data found.</Typography.Text>
           </Space>
         )}
       </Space>

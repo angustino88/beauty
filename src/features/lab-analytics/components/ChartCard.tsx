@@ -1,8 +1,9 @@
-import { Button, Modal, Spin, Tooltip } from 'antd';
+import { Button, Modal, Tooltip } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import styles from './ChartCard.module.css';
-import { DownloadOutlined, ExpandOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ExpandOutlined } from '@/shared/icons';
 import type { ReactNode } from 'react';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 interface ChartCardProps {
   id: number;
@@ -37,7 +38,7 @@ export function ChartCard({
   onOpen,
   onClose,
 }: ChartCardProps) {
-  const loadingBox = <div className={styles.center}><Spin /></div>;
+  const loadingBox = <ContentLoader rows={5} minHeight={180} label="Loading chart" />;
   const errorBox = (
     <InlineAlert variant="error" title="Unable to load chart data" onRetry={onRetry} />
   );

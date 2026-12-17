@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@/shared/icons';
 import { Button, Input } from 'antd';
 import { useRef } from 'react';
 

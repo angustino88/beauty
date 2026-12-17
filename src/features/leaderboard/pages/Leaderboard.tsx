@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Card, Empty, Segmented, Tabs, Typography } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import { DesktopOutlined, ExportOutlined, TeamOutlined, TrophyOutlined } from '@ant-design/icons';
+import { DesktopOutlined, ExportOutlined, TeamOutlined, TrophyOutlined } from '@/shared/icons';
 import { Button } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useLeaderboardState } from '../hooks/useLeaderboardState';

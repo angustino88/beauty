@@ -14,7 +14,7 @@ import {
   Tag,
   Tooltip,
 } from 'antd';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';
@@ -282,9 +282,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
         <div className={styles.sectionBody}>
           <Row gutter={[20, 0]}>
             <Col xs={24} sm={12}>
-              <Form.Item label="From Datetime" name="starts_at" rules={[{ required: true, message: 'Please select start time' }]}>
+              <Form.Item label="Starts" name="starts_at" rules={[{ required: true, message: 'Choose when the booking starts' }]}>
                 <DatePicker
-                  placeholder={DATETIMEFORMAT}
+                  placeholder="Start date and time"
                   showTime={{ format: TIME_FORMAT, minuteStep: 5 }}
                   style={{ width: '100%' }}
                   onChange={() => checkDatetime()}
@@ -297,9 +297,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
-              <Form.Item label="To Datetime" name="ends_at" rules={[{ required: true, message: 'Please select end time' }]}>
+              <Form.Item label="Ends" name="ends_at" rules={[{ required: true, message: 'Choose when the booking ends' }]}>
                 <DatePicker
-                  placeholder={DATETIMEFORMAT}
+                  placeholder="End date and time"
                   showTime={{ format: TIME_FORMAT, minuteStep: 5 }}
                   style={{ width: '100%' }}
                   minDate={selectFromDate ?? dayjs()}

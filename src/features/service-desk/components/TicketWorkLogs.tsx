@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, DatePicker, Form, Input, Modal, Popconfirm, Space, Tooltip } from 'antd';
-import { BarChartOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { BarChartOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
 import {

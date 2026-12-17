@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button, Empty, Popover, Spin } from 'antd';
+import { Button, Empty, Popover } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
-import { RadarChartOutlined } from '@ant-design/icons';
+import { RadarChartOutlined } from '@/shared/icons';
 import { Link } from 'react-router-dom';
 import { useGetDeviceConnectionsQuery } from '../devices/devicesApi';
 import { connectionCounts, deviceConnectionPresentation, formatObserved } from '../devices/devicePresentation';
@@ -9,6 +9,7 @@ import { DeviceDetailDrawer } from '../devices/DeviceDetailDrawer';
 import { DeviceDot } from '../devices/DeviceBits';
 import type { DeviceConnection } from '../devices/types';
 import { useMonitoringReload } from '@/shared/ws/useMonitoringReload';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 import tableStyles from '../shared/components/layout/InventoryPresentation.module.css';
 import styles from '../devices/Devices.module.css';
 
@@ -94,7 +95,7 @@ export default function MonitoredDevicesPopover({ computingId, computingName }: 
           action={<Button size="small" onClick={() => void refetch()} loading={isFetching}>Retry</Button>}
         />
       )}
-      {isFetching && !currentData && <Spin description="Loading devices"><div style={{ minHeight: 80 }} /></Spin>}
+      {isFetching && !currentData && <ContentLoader rows={2} label="Loading devices" />}
       {!isFetching && !isError && rows.length === 0 && (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No devices reported yet" />
       )}

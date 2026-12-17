@@ -3,6 +3,7 @@ import { Alert, Form, Input, Modal, Select, Spin, Typography } from 'antd';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetApproverCandidatesQuery } from '../receivingApi';
 import type { IUserRef } from '../types';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const MAX_APPROVERS = 5;
 
@@ -68,7 +69,7 @@ export const RequestApprovalModal: React.FC<{
         description={isRequired ? 'This lab requires an approval before a requisition is committed.' : undefined}
       />
       {isLoading ? (
-        <Spin />
+        <ContentLoader rows={3} label="Loading approvers" />
       ) : (initial?.length ?? 0) === 0 ? (
         <Alert
           type="warning"

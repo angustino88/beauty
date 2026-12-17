@@ -1,4 +1,4 @@
-import { BellOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@ant-design/icons";
+import { BellOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@/shared/icons";
 import { Card, Col, Row } from "antd";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";

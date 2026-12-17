@@ -17,7 +17,7 @@ import {
   Typography,
   theme,
 } from "antd";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import {
   classifyModelGroup,
   countModelGroups,

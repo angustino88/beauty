@@ -5,7 +5,6 @@
 .card > header h3 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); }
 .card > header span { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .subhead { margin: 4px 0 0; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); text-transform: uppercase; letter-spacing: 0.04em; }
-.center { display: grid; min-height: 180px; place-items: center; }
 .uptime { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .uptimeTrack { display: inline-block; width: 56px; height: 6px; overflow: hidden; background: var(--lm-surface-muted); border-radius: var(--lm-radius-full); }
 .uptimeTrack span { display: block; height: 100%; border-radius: inherit; }

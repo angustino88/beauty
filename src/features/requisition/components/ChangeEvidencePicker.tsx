@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Checkbox, Space, Typography } from 'antd';
-import { PaperClipOutlined } from '@ant-design/icons';
+import { PaperClipOutlined } from '@/shared/icons';
 import { notify } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';
 import { useGetRequisitionDocumentsQuery } from '../receivingApi';

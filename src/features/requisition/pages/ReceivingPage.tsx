@@ -8,7 +8,7 @@ import {
   FileDoneOutlined,
   FileSyncOutlined,
   ReloadOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';

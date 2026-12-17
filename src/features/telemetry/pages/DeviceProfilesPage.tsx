@@ -15,7 +15,7 @@ import {
   Typography,
 } from 'antd';
 import { InlineAlert, notify } from '@/shared/notifications';
-import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/shared/components/StatusBadge';

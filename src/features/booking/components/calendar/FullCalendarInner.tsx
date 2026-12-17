@@ -11,7 +11,7 @@ import { Popover } from 'antd';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EventDetailModal } from './EventDetailModal';
 import { DowntimeEventDetail, type DowntimeEventInfo } from './DowntimeEventDetail';
-import { ExclamationCircleOutlined, ToolOutlined } from '@ant-design/icons';
+import { ExclamationCircleOutlined, ToolOutlined } from '@/shared/icons';
 import { DATE_FORMAT } from '@/shared/utils/booking';
 import type { BenchBookingItem } from '../../types';
 

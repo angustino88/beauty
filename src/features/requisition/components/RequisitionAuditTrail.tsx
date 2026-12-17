@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Empty, Spin, Tooltip } from 'antd';
+import { Empty, Tooltip } from 'antd';
 import {
   CheckOutlined,
   DeleteOutlined,
@@ -13,7 +13,7 @@ import {
   StopOutlined,
   SwapOutlined,
   TagOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { InlineAlert } from '@/shared/notifications';
 import type { StatusTone } from '@/shared/status/statusTone';
@@ -21,6 +21,7 @@ import type { IRequisitionAuditEvent } from '../types';
 import { useGetRequisitionAuditEventsQuery, useGetRequisitionAuditIntegrityQuery } from '../receivingApi';
 import { shortHash } from '../receivingMapper';
 import styles from './RequisitionAuditTrail.module.css';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 /** Icon and tone per audit action. Only removals are red; everything else stays calm. */
 const ACTION_META: Record<string, { tone: StatusTone; icon: React.ReactNode }> = {
@@ -94,7 +95,7 @@ export const RequisitionAuditTrail: React.FC<{ requisitionId: number }> = ({ req
   const { data: events = [], isFetching } = useGetRequisitionAuditEventsQuery(requisitionId, { skip: !requisitionId });
   const { data: integrity } = useGetRequisitionAuditIntegrityQuery(requisitionId, { skip: !requisitionId });
 
-  if (isFetching && events.length === 0) return <Spin />;
+  if (isFetching && events.length === 0) return <ContentLoader rows={4} label="Loading audit trail" />;
 
   return (
     <div>

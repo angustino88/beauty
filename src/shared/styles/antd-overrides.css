@@ -122,3 +122,30 @@ html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after {
 html body .ant-table-wrapper .ant-table-cell-fix-start-shadow-show::after {
   box-shadow: inset 12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
 }
+
+/* ---------- Icons ---------- */
+
+/* Lucide glyphs from src/shared/icons render inside span.anticon, sized at
+   1em and coloured by the text, like antd's own icons. */
+.lm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  font-style: normal;
+  line-height: 0;
+  text-align: center;
+  text-transform: none;
+  vertical-align: -0.125em;
+}
+.lm-icon > svg {
+  flex: none;
+}
+.lm-icon-spin > svg {
+  animation: lm-icon-spin 1s linear infinite;
+}
+@keyframes lm-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -15,7 +15,7 @@ import {
   CalendarOutlined,
   BuildOutlined,
   ApartmentOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import { DisplayCurrencySwitch, useMoneyDisplay } from '@/shared/currency';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';

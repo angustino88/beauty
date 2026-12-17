@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Table, Typography } from 'antd';
-import { CheckSquareOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { CheckSquareOutlined, PaperClipOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';

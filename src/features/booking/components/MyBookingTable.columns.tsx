@@ -5,7 +5,7 @@ import {
   CheckCircleFilled,
   ClockCircleFilled,
   CloseCircleFilled,
-  QuestionCircleOutlined } from '@ant-design/icons';
+  QuestionCircleOutlined } from '@/shared/icons';
 import { Space, Switch, Tag, Tooltip, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';

@@ -1,5 +1,5 @@
 import { Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
-import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined } from '@ant-design/icons';
+import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined } from '@/shared/icons';
 import { ChevronsUpDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import styleCss from './layout.module.css';

@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import { Button, DatePicker, Input, Select, Table } from "antd";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
-import { ExportOutlined, ReloadOutlined } from "@ant-design/icons";
+import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TableProps } from "antd/es/table";
 import { useMemo, useState } from "react";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";

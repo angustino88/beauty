@@ -16,7 +16,7 @@ import {
   Typography,
 } from "antd";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import { ResourceBadge } from "@/components/display/ResourceBadge";
 import { usePagedOptions } from "@/shared/hooks/usePagedOptions";
 import {

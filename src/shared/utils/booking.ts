@@ -4,7 +4,8 @@ import { getApiErrorMessage } from '../notifications/apiError.ts';
 export const DATE_FORMAT = 'YYYY-MM-DD';
 export const FULL_FORMAT = 'YYYY-MM-DD hh:mm A';
 export const TIME_FORMAT = 'HH:mm';
-export const DATETIMEFORMAT = `MM/DD/YYYY, ${TIME_FORMAT}`;
+// Date and time as people read and type it in pickers, e.g. 17 Dec 2026, 13:00.
+export const DATETIMEFORMAT = `DD MMM YYYY, ${TIME_FORMAT}`;
 export const BOOKING_DATETIME_FORMAT = 'YYYY-MM-DDTHH:mm:ssZ';
 
 export function roundUpToNearest5Minutes(dt: Dayjs): Dayjs {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Input, Popover } from 'antd';
-import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
+import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@/shared/icons';
 import styles from './RequisitionSheet.module.css';
 import type { SheetField } from '../types';
 import type { SheetView } from '../sheet';

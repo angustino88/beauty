@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { ExclamationCircleFilled, RightOutlined } from "@ant-design/icons";
+import { ExclamationCircleFilled, RightOutlined } from "@/shared/icons";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { ResourceMappingRow } from "../types";

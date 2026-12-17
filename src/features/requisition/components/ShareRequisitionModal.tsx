@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Empty, List, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
-import { DeleteOutlined, UserAddOutlined } from '@ant-design/icons';
+import { DeleteOutlined, UserAddOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { UserAvatar } from '@/shared/components/UserAvatar';

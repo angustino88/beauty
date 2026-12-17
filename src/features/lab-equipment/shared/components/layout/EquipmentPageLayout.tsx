@@ -1,6 +1,6 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
 import { Button, Card, Checkbox, Col, Dropdown, Empty, Row, Table, Tag, Tooltip } from 'antd';
-import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons';
+import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TooltipButton } from '@/components/layout/TooltipButton';

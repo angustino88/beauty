@@ -1,6 +1,6 @@
 import { Progress, Skeleton } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
-import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@ant-design/icons';
+import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Empty, List, Space, Tooltip, Typography } from 'antd';
-import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@ant-design/icons';
+import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionItem, IGoodsReceipt } from '../types';

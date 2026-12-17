@@ -1,4 +1,4 @@
-import { ProjectOutlined } from '@ant-design/icons';
+import { ProjectOutlined } from '@/shared/icons';
 import type { TopProjectItem } from '../../types';
 import styles from './TopProjectsBar.module.css';
 

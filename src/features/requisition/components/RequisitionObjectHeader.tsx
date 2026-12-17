@@ -20,7 +20,7 @@ import {
   StopOutlined,
   TagsOutlined,
   TeamOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';

@@ -6,7 +6,7 @@ import { UserChip } from '@/shared/components/UserChip';
 /* eslint-disable react-refresh/only-export-components */
 import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from 'antd';
 import type { MenuProps } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@/shared/icons';
 import { useState, type ReactNode } from 'react';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery } from '@/shared/api/generated/api';
 import dayjs from 'dayjs';

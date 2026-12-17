@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Button, Space, Table, Typography } from 'antd';
 import { notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import type { IFinancialReportItem } from '../types';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
 import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type { LabsChoiceReferenceRead } from '@/shared/api/generated/api';

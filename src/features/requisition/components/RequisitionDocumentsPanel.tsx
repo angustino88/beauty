@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Space, Table, Tooltip, Typography } from 'antd';
-import { DownloadOutlined, PaperClipOutlined, StopOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PaperClipOutlined, StopOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionDocument } from '../types';

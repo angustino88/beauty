@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, DatePicker, Empty, Segmented, Select, Table, type TableProps } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';

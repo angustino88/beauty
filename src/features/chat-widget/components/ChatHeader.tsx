@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge, Button } from 'antd';
-import { CloseOutlined, MinusOutlined } from '@ant-design/icons';
+import { CloseOutlined, MinusOutlined } from '@/shared/icons';
 import type { ConnectionStatus } from '../types/chat';
 import styles from '../ChatWidget.module.css';
 

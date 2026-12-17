@@ -8,7 +8,7 @@ import {
   LockOutlined,
   StopOutlined,
   UnlockOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { FormDialog } from '@/components/ui/form-dialog';
 import {
   ACCESS_POLICY_LABELS,

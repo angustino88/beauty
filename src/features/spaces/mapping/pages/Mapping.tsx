@@ -11,7 +11,7 @@ import {
   ReloadOutlined,
   TableOutlined,
   WarningFilled,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";

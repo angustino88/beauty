@@ -1,5 +1,5 @@
 import { Button, Space, Tooltip } from 'antd';
-import { SaveOutlined, ClearOutlined, CloseOutlined } from '@ant-design/icons';
+import { SaveOutlined, ClearOutlined, CloseOutlined } from '@/shared/icons';
 
 interface InlineEditActionsProps {
   onSave: () => void;

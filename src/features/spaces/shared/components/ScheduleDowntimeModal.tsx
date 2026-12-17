@@ -8,7 +8,7 @@ import {
   Select,
 } from 'antd';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
-import { ToolOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import { ToolOutlined, ExclamationCircleOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   BOOKING_ACCESS_LABELS,
@@ -312,7 +312,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
             label="Starts At"
             rules={[{ required: true, message: 'Start time is required' }]}
           >
-            <DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} />
+            <DatePicker showTime format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} />
           </Form.Item>
 
           <Form.Item
@@ -350,7 +350,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
             >
               <DatePicker
                 showTime
-                format="YYYY-MM-DD HH:mm"
+                format="DD MMM YYYY, HH:mm"
                 placeholder="Open-ended (until resolved)"
                 style={{ width: '100%' }}
                 onChange={() => setActivePreset(null)}

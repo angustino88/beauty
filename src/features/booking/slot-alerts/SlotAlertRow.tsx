@@ -1,4 +1,4 @@
-import { BellOutlined, CheckCircleOutlined, CloseOutlined, EyeOutlined, HourglassOutlined, TeamOutlined } from '@ant-design/icons';
+import { BellOutlined, CheckCircleOutlined, CloseOutlined, EyeOutlined, HourglassOutlined, TeamOutlined } from '@/shared/icons';
 import { Button, Popconfirm, Tooltip } from 'antd';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

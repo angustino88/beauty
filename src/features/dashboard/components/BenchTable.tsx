@@ -6,7 +6,7 @@ import {
   UndoOutlined,
   StarFilled,
   StarOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { useNavigate } from "react-router-dom";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";

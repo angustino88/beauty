@@ -4,7 +4,7 @@ import {
   LaptopOutlined,
   StarFilled,
   StarOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NavigateFunction } from 'react-router-dom';
 import type { MouseEvent } from 'react';

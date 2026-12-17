@@ -11,7 +11,7 @@ import {
   ExclamationCircleOutlined,
   LockOutlined,
   UnlockOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import relativeTime from 'dayjs/plugin/relativeTime';

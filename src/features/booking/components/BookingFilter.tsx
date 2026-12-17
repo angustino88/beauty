@@ -1,4 +1,4 @@
-import { CloseOutlined, SearchOutlined } from '@ant-design/icons';
+import { CloseOutlined, SearchOutlined } from '@/shared/icons';
 import { Form, type FormInstance, Select, Spin, Tooltip } from 'antd';
 import { useEffect, useMemo, useRef } from 'react';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';
