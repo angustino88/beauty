@@ -1,4 +1,4 @@
-# LabMango colour system
+# LabMango design system
 
 All colours live in `src/shared/styles/tokens.css` as `--lm-*` variables with a
 light and a dark value. Components never hard-code colours and never check the
@@ -33,6 +33,35 @@ theme; antd's theme in `src/App.tsx` mirrors the same values.
 
 The mapping lives in `src/shared/status/statusTone.ts`; render statuses with
 `<StatusBadge>` (`src/shared/components/StatusBadge.tsx`).
+
+## Type, spacing and size
+
+Sizes live next to the colours in `tokens.css`, and antd's theme in
+`src/App.tsx` uses the same numbers. Use the tokens, not pixel values.
+
+| Group     | Tokens                                                                 |
+|-----------|------------------------------------------------------------------------|
+| Text      | `--lm-text-2xl` 24, `xl` 20, `lg` 16, `md` 14 (body), `sm` 13, `xs` 12, `overline` 11 |
+| Weight    | `--lm-weight-regular` 400, `medium` 500, `strong` 600 (never 700)      |
+| Spacing   | `--lm-space-1` 4 up to `--lm-space-12` 48, on a 4px grid               |
+| Radius    | `--lm-radius-xs` 4, `sm` 6, `md` 8 (controls, cards), `lg` 12 (modals), `full` |
+| Controls  | `--lm-control-sm` 24, `md` 32, `lg` 40; table rows 40 or 48            |
+
+## Component rules
+
+1. **Page titles** are `--lm-text-2xl` at weight strong, with one line of
+   `--lm-text-sm` description under them. A page shows one breadcrumb at most.
+2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
+   24px high, `xs` text at weight strong, tone background and border.
+3. **Table headers** look the same everywhere: `sm` text at weight strong in
+   `--lm-text-secondary` on `--lm-surface-subtle`, written as the column title
+   is written (no uppercase). The rule lives in `antd-overrides.css`.
+4. **Pinned columns** show an edge shadow while the table scrolls under them,
+   so people can tell more columns sit underneath.
+5. **Search** uses a default button. The filled primary button stays for the
+   page's main create or confirm action.
+6. **Calendar times** use one format on the time axis and on events
+   ("1:00 PM").
 
 ## Palette
 

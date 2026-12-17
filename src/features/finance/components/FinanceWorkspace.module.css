@@ -2,7 +2,7 @@
 .register.workspace { gap: 16px; color: var(--lm-text); }
 .register .hero { min-height: auto; padding: 18px 20px; border: 1px solid var(--lm-border); border-radius: 8px; background: var(--lm-surface); color: var(--lm-text); box-shadow: none; }
 .register .hero::after { display: none; }
-.register .hero h1 { color: var(--lm-text); font-size: 20px; letter-spacing: 0; }
+.register .hero h1 { color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
 .register .hero p, .register .eyebrow { color: var(--lm-text-tertiary); }
 .register .heroActions :global(.ant-btn) { height: 30px; font-size: 12px; border-radius: 5px; }
 .register .heroActions :global(.ant-btn-default) { color: var(--lm-text); border-color: var(--lm-border); background: var(--lm-surface); }
@@ -77,10 +77,10 @@
 .hero h1 {
   margin: 0;
   color: #fff;
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 700;
-  letter-spacing: -.035em;
-  line-height: 1.2;
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
+  letter-spacing: -0.01em;
+  line-height: var(--lm-leading-2xl);
 }
 
 .hero p {
@@ -318,10 +318,8 @@
 
 .tableWrap:global(.ant-table-wrapper) :global(.ant-table-thead > tr > th) {
   color: var(--lm-text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .035em;
-  text-transform: uppercase;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   background: var(--lm-surface-subtle);
   border-bottom: 1px solid var(--lm-border);
 }

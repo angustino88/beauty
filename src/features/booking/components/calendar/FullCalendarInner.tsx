@@ -1,5 +1,5 @@
 import FullCalendar from '@fullcalendar/react';
-import type { EventContentArg, EventInput } from '@fullcalendar/core';
+import type { EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -14,6 +14,9 @@ import { DowntimeEventDetail, type DowntimeEventInfo } from './DowntimeEventDeta
 import { ExclamationCircleOutlined, ToolOutlined } from '@ant-design/icons';
 import { DATE_FORMAT } from '@/shared/utils/booking';
 import type { BenchBookingItem } from '../../types';
+
+// One time format for the time axis and the events on it, e.g. "1:00 PM".
+const CALENDAR_TIME_FORMAT: FormatterInput = { hour: 'numeric', minute: '2-digit', meridiem: 'short' };
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -197,8 +200,8 @@ const CustomizedFullCalendar = ({
       eventMaxStack={3}
       headerToolbar={false}
       eventClick={onClickEvent}
-      slotLabelFormat={{ hour: 'numeric', hour12: true, minute: '2-digit' }}
-      eventTimeFormat={{ hour: '2-digit', minute: '2-digit', meridiem: true }}
+      slotLabelFormat={CALENDAR_TIME_FORMAT}
+      eventTimeFormat={CALENDAR_TIME_FORMAT}
       timeZone="local"
       datesSet={(info) => {
         setTitle(info.view.title);

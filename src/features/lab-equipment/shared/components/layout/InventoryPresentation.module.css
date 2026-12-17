@@ -10,10 +10,9 @@
 
 .pageHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-width: 0; padding: 0 0 2px; }
 .headingCopy { min-width: 0; }
-.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--register-muted); font-size: 12px; font-weight: 500; }
-.breadcrumb span { color: var(--lm-text-disabled); }
-.pageHeading h1 { margin: 0; color: var(--lm-text); font-size: clamp(22px, 2vw, 28px); font-weight: 700; line-height: 1.18; letter-spacing: -.03em; }
-.pageHeading p { margin: 6px 0 0; color: var(--register-muted); font-size: 13px; line-height: 1.45; }
+/* Same title and description as components/layout/PageHeader. */
+.pageHeading h1 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
+.pageHeading p { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); line-height: var(--lm-leading-sm); }
 .inventory .createButton:global(.ant-btn) { height: 36px; padding: 0 14px; border: 1px solid var(--lm-primary); border-radius: 7px; background: var(--lm-primary); color: #fff !important; box-shadow: none; font-size: 13px; font-weight: 600; }
 .inventory .createButton:global(.ant-btn:hover) { border-color: var(--lm-primary); background: var(--lm-primary); color: #fff; }
 .inventory .createButton:global(.ant-btn:focus-visible) { outline: 2px solid var(--lm-primary); outline-offset: 2px; }

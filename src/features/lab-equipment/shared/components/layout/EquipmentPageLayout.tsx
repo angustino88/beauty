@@ -232,7 +232,6 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
       {professionalTable ? (
         <header className={`${professional.pageHeading} tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4`}>
           <div className={professional.headingCopy}>
-            <div className={professional.breadcrumb}>{spaceKind ? 'Spaces' : 'Lab equipment'} <span aria-hidden="true">/</span> {title}</div>
             <div className="tw:flex tw:items-center tw:gap-3">
               <span className="tw:flex tw:size-10 tw:items-center tw:justify-center tw:rounded-xl tw:bg-secondary tw:text-primary">
                 {spaceKind ? <Building2 aria-hidden="true" className="tw:size-5" /> : <Boxes aria-hidden="true" className="tw:size-5" />}

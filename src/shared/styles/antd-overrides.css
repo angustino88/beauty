@@ -96,3 +96,29 @@ html body .ant-tag:is(.ant-tag-purple, .ant-tag-magenta, .ant-tag-pink):not(.ant
   background: var(--lm-primary-bg);
   border-color: var(--lm-primary-border);
 }
+
+/* ---------- Table headers ---------- */
+
+/* One header style for every table: 13px strong secondary text on the subtle
+   surface, written as the column title is written (no forced uppercase).
+   Features may change header padding, never these colours, sizes or case. */
+html body .ant-table-wrapper .ant-table-thead > tr > th,
+html body .ant-table-wrapper .ant-table-thead > tr > td {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--lm-surface-subtle);
+}
+
+/* ---------- Pinned columns ---------- */
+
+/* When a wide table scrolls under a pinned column (Actions on Computing, for
+   example), a clear edge shadow shows that more columns sit underneath. */
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after {
+  box-shadow: inset -12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+}
+html body .ant-table-wrapper .ant-table-cell-fix-start-shadow-show::after {
+  box-shadow: inset 12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+}

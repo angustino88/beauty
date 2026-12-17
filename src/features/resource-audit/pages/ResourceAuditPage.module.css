@@ -1729,11 +1729,9 @@
 }
 
 .auditTable :global(.ant-table-thead > tr > th) {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
+  color: var(--lm-text-secondary);
   background: var(--lm-surface-subtle);
   padding: 10px 14px;
 }

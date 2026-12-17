@@ -36,8 +36,9 @@ export function FullTextSearch({ value, onSearch, placeholder, className }: Full
         />
       </div>
       <div className="full-text-search-action" style={{ flex: '0 0 auto' }}>
+        {/* A default button: the page's create or confirm action stays the one
+            filled primary in the toolbar. */}
         <Button
-          type="primary"
           icon={<SearchOutlined />}
           onClick={() => onSearch(readInputValue())}
           aria-label="Search"

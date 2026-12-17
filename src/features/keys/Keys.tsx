@@ -51,7 +51,7 @@ function status({ key: k }: Slot) {
     return dayjs(k.loan.due_at).isAfter(dayjs())
       ? ["Checked out", "blue"]
       : ["Overdue", "red"];
-  if (k.bookings.some(current)) return ["Reserved", "orange"];
+  if (k.bookings.some(current)) return ["Reserved", "cyan"];
   return ["Available", "green"];
 }
 const hours = (minutes: number) =>

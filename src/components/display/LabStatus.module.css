@@ -1,35 +1,31 @@
 /* Bench activity badge for the dashboard.
-   One fixed-width tag per status so the column reads as a clean strip: a status
-   glyph (shape differs per status, so colour is never the only cue), the label,
-   and — only when the bench is booked right now — a calendar glyph in an
-   attached end cap. The fill is a stronger tint of the status colour than the
-   generic StatusBadge uses, because on the dashboard status is the main signal. */
+   Same object as <StatusBadge> (shared/components/StatusIndicator.module.css):
+   a pill that hugs its label, on the soft status fill, with the same height,
+   radius, type and colours. The bench badge swaps the dot for a status glyph
+   (shape differs per status, so colour is never the only cue) and, only when
+   the bench is booked right now, adds a calendar glyph in an attached end cap. */
 .badge {
-  --tone-mix: 15%;
   display: inline-flex;
   box-sizing: border-box;
-  width: 146px;
+  min-width: var(--status-badge-min-width, 72px);
   max-width: 100%;
-  height: 26px;
+  height: var(--lm-badge-height);
   align-items: stretch;
   overflow: hidden;
   color: var(--tone-fg);
-  background: color-mix(in srgb, var(--tone-solid) var(--tone-mix), var(--lm-surface));
-  border-radius: 7px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone-solid) 34%, transparent);
-  font-size: 12.5px;
-  font-weight: 600;
+  background: var(--tone-bg);
+  border: 1px solid var(--tone-border);
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   line-height: 1;
   white-space: nowrap;
   vertical-align: middle;
 }
 
-:global(html[data-theme='dark']) .badge {
-  --tone-mix: 22%;
-}
-
+/* Kept for callers that pass `fit`; the badge hugs its label either way. */
 .fit {
-  width: auto;
+  min-width: 0;
 }
 
 .main {
@@ -37,12 +33,14 @@
   flex: 1 1 auto;
   min-width: 0;
   align-items: center;
-  gap: 7px;
-  padding: 0 10px 0 8px;
+  gap: 6px;
+  padding: 0 9px 0 7px;
 }
 
 .glyph {
   flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
   color: var(--tone-solid);
 }
 
@@ -52,21 +50,26 @@
   text-overflow: ellipsis;
 }
 
-/* Booked end cap: same colour family, one step deeper, so it reads as part of
-   the badge rather than a second badge. */
+/* Booked end cap: same colour family, separated by a hairline, so it reads as
+   part of the badge rather than a second badge. */
 .booked {
   display: inline-flex;
-  flex: 0 0 28px;
+  flex: 0 0 26px;
   align-items: center;
   justify-content: center;
+  padding-right: 2px;
   color: var(--tone-fg);
-  background: color-mix(in srgb, var(--tone-solid) 20%, transparent);
-  border-left: 1px solid color-mix(in srgb, var(--tone-solid) 34%, transparent);
+  border-left: 1px solid var(--tone-border);
 }
 
-.success { --tone-fg: var(--lm-success-fg); --tone-solid: var(--lm-success-solid); }
-.danger { --tone-fg: var(--lm-danger-fg); --tone-solid: var(--lm-danger-solid); }
-.warning { --tone-fg: var(--lm-warning-fg); --tone-solid: var(--lm-warning-solid); }
-.info { --tone-fg: var(--lm-info-fg); --tone-solid: var(--lm-info-solid); }
-.reserved { --tone-fg: var(--lm-reserved-fg); --tone-solid: var(--lm-reserved-solid); }
-.neutral { --tone-fg: var(--lm-neutral-fg); --tone-solid: var(--lm-neutral-solid); }
+.booked svg {
+  width: 13px;
+  height: 13px;
+}
+
+.success { --tone-fg: var(--lm-success-fg); --tone-solid: var(--lm-success-solid); --tone-bg: var(--lm-success-bg); --tone-border: var(--lm-success-border); }
+.danger { --tone-fg: var(--lm-danger-fg); --tone-solid: var(--lm-danger-solid); --tone-bg: var(--lm-danger-bg); --tone-border: var(--lm-danger-border); }
+.warning { --tone-fg: var(--lm-warning-fg); --tone-solid: var(--lm-warning-solid); --tone-bg: var(--lm-warning-bg); --tone-border: var(--lm-warning-border); }
+.info { --tone-fg: var(--lm-info-fg); --tone-solid: var(--lm-info-solid); --tone-bg: var(--lm-info-bg); --tone-border: var(--lm-info-border); }
+.reserved { --tone-fg: var(--lm-reserved-fg); --tone-solid: var(--lm-reserved-solid); --tone-bg: var(--lm-reserved-bg); --tone-border: var(--lm-reserved-border); }
+.neutral { --tone-fg: var(--lm-neutral-fg); --tone-solid: var(--lm-neutral-solid); --tone-bg: var(--lm-neutral-bg); --tone-border: var(--lm-neutral-border); }

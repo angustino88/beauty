@@ -100,13 +100,11 @@
 .table :global(.ant-table-thead > tr > th) {
   padding: 11px 14px;
   color: var(--lm-text-secondary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.35;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  background: var(--lm-surface-muted);
-  border-bottom: 1px solid var(--lm-border-strong);
+  background: var(--lm-surface-subtle);
+  border-bottom: 1px solid var(--lm-border);
 }
 
 .table :global(.ant-table-tbody > tr > td) {
@@ -155,8 +153,8 @@
 }
 
 .table :global(.ant-table-tbody > .stripedRow > td),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-left),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-right) {
+.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-start),
+.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
@@ -178,38 +176,33 @@
   background: var(--lm-primary-bg);
 }
 
-.table :global(.ant-table-cell-fix-left),
-.table :global(.ant-table-cell-fix-right) {
-  position: sticky;
-  z-index: 3;
+/* antd 6 names pinned cells fix-start and fix-end, and keeps their position,
+   stacking and edge shadow itself (see antd-overrides.css); only colours here. */
+.table :global(.ant-table-cell-fix-start),
+.table :global(.ant-table-cell-fix-end) {
   background: var(--lm-surface);
 }
 
-.table :global(.ant-table-cell-fix-left-last::after) {
-  box-shadow: 6px 0 10px -7px rgba(31, 35, 40, 0.38);
-}
-
-.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-left),
-.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-right) {
+.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-start),
+.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-end) {
   background: var(--lm-surface-muted);
 }
 
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-left),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-right) {
+.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-start),
+.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
-.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-left),
-.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-right) {
+.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-start),
+.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-end) {
   background: var(--lm-primary-bg);
 }
 
-.table :global(.ant-table-thead > tr > .ant-table-cell-fix-left),
-.table :global(.ant-table-thead > tr > .ant-table-cell-fix-right),
-.table :global(.ant-table-sticky-holder .ant-table-cell-fix-left),
-.table :global(.ant-table-sticky-holder .ant-table-cell-fix-right) {
-  z-index: 5 !important;
-  background: var(--lm-surface-muted);
+.table :global(.ant-table-thead > tr > .ant-table-cell-fix-start),
+.table :global(.ant-table-thead > tr > .ant-table-cell-fix-end),
+.table :global(.ant-table-sticky-holder .ant-table-cell-fix-start),
+.table :global(.ant-table-sticky-holder .ant-table-cell-fix-end) {
+  background: var(--lm-surface-subtle);
 }
 
 .table :global(.ant-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }

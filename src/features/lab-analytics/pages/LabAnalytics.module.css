@@ -126,9 +126,8 @@
 
 .sessionLog :global(.ant-table-thead > tr > th) {
   color: var(--lm-text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
 }
 
 @media (max-width: 900px) {

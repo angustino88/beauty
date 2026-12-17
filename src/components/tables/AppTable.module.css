@@ -224,13 +224,13 @@
   background: var(--lm-primary-bg);
 }
 
-.table :global(.ant-table-cell-fix-left),
-.table :global(.ant-table-cell-fix-right) {
+.table :global(.ant-table-cell-fix-start),
+.table :global(.ant-table-cell-fix-end) {
   background: var(--lm-surface);
 }
 
-.table :global(.ant-table-thead .ant-table-cell-fix-left),
-.table :global(.ant-table-thead .ant-table-cell-fix-right) {
+.table :global(.ant-table-thead .ant-table-cell-fix-start),
+.table :global(.ant-table-thead .ant-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
