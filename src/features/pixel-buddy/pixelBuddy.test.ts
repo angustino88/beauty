@@ -89,3 +89,13 @@ test('every scene and sprite colour has a CSS variable', () => {
     assert.match(spriteCss, new RegExp(`--pb-${name}:`), `missing --pb-${name}`);
   }
 });
+
+test('raised arms never cover the face, and the two wave frames differ', () => {
+  for (const [name, grid] of Object.entries(POSES)) {
+    // Inside the head, around the eyes and mouth, only the head, face and goggle colours appear.
+    for (const row of grid.slice(11, 18)) {
+      assert.match(row.slice(8, 24), /^[12345kwemtfl]+$/, `${name} row "${row}"`);
+    }
+  }
+  assert.notDeepEqual(POSES.waveA, POSES.waveB);
+});

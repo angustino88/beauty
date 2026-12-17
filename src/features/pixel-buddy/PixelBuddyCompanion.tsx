@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getToastsSnapshot, subscribeToasts } from '@/shared/notifications/toastStore';
+import type { ToastRecord } from '@/shared/notifications/types';
 import { PixelBuddy } from './PixelBuddy';
 import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips';
 import type { BuddyPose } from './sprite';
@@ -15,6 +16,8 @@ const WAVE_MS = 4500;
 const CHEER_MS = 2400;
 
 interface Act {
+  /** Unique per act, so the bubble replays its pop-in even when the same line comes up twice. */
+  id: number;
   mood: 'wave' | 'cheer';
   text: string;
   /** Read aloud by screen readers. Cheers stay silent because the success toast already speaks. */
@@ -23,7 +26,7 @@ interface Act {
 
 /**
  * Pip, the corner companion. Sits just left of the chat launcher, never over page content:
- * - click: waves and says something silly
+ * - click: waves and says a short, friendly line
  * - a success toast (booking made, goods received, ticket updated): a quick cheer
  * - two quiet minutes: dozes off until the next click, key press or pointer move
  * Hidden on narrow screens, where the bottom of the screen belongs to the mobile nav.
@@ -42,6 +45,7 @@ function Companion() {
   const lastQuipRef = useRef<string | null>(null);
   const lastCheerRef = useRef(0);
   const lastActivityRef = useRef(0);
+  const actIdRef = useRef(0);
 
   // Each act ends on its own; a new act restarts the clock.
   useEffect(() => {
@@ -91,18 +95,22 @@ function Companion() {
 
   // Cheer on new success toasts, skipping ones about deleting or cancelling.
   useEffect(() => {
-    const seen = new Set(getToastsSnapshot().map((toast) => `${toast.id}:${toast.variant}`));
+    const keyOf = (toast: ToastRecord) => `${toast.id}:${toast.variant}`;
+    let seen = new Set(getToastsSnapshot().map(keyOf));
     return subscribeToasts(() => {
-      for (const toast of getToastsSnapshot()) {
-        const key = `${toast.id}:${toast.variant}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
+      const toasts = getToastsSnapshot();
+      const previous = seen;
+      // Only remember toasts still on screen, so the set doesn't grow over a long session.
+      seen = new Set(toasts.map(keyOf));
+      for (const toast of toasts) {
+        if (previous.has(keyOf(toast))) continue;
         if (toast.variant !== 'success' || !isCheerWorthy(toast.title)) continue;
         const now = Date.now();
         if (now - lastCheerRef.current < CHEER_COOLDOWN_MS) continue;
         lastCheerRef.current = now;
         setSleeping(false);
-        setAct({ mood: 'cheer', text: pickQuip(CHEER_QUIPS, null, Math.random()), announce: false });
+        actIdRef.current += 1;
+        setAct({ id: actIdRef.current, mood: 'cheer', text: pickQuip(CHEER_QUIPS, null, Math.random()), announce: false });
       }
     });
   }, []);
@@ -112,7 +120,8 @@ function Companion() {
     lastQuipRef.current = text;
     setSleeping(false);
     setWaveFrame(0);
-    setAct({ mood: 'wave', text, announce: true });
+    actIdRef.current += 1;
+    setAct({ id: actIdRef.current, mood: 'wave', text, announce: true });
   }, []);
 
   let pose: BuddyPose = 'idle';
@@ -126,7 +135,7 @@ function Companion() {
   return (
     <div className={styles.dock} data-mood={mood}>
       {act ? (
-        <div key={act.text} className={styles.bubble} aria-hidden="true">
+        <div key={act.id} className={styles.bubble} aria-hidden="true">
           {act.text}
         </div>
       ) : null}

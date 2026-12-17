@@ -27,6 +27,11 @@
   --pb-cheek: #ff8fbd;
   --pb-mouth: #1d1336;
   --pb-tongue: #ff7aa2;
+  --pb-coat: #fbfaff;
+  --pb-coat-shade: #d6d0ea;
+  --pb-coat-line: #a79fc4;
+  --pb-boot: #3a3550;
+  --pb-boot-light: #625b80;
 }
 
 .sprite {
