@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Table,
@@ -11,6 +11,7 @@ import {
   Cascader,
 } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
+import type { SorterResult } from 'antd/es/table/interface';
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -27,10 +28,11 @@ import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { IRequisition } from '../types';
+import type { IRequisition, IRequisitionQueryParams } from '../types';
 import {
   useGetRequisitionByIdQuery,
   useGetRequisitionSourceUnitsQuery,
+  useGetEveryRequisitionQuery,
   useGetRequisitionsQuery,
 } from '../api';
 import { useGetRequisitionRegisterSummaryQuery } from '../receivingApi';
@@ -44,6 +46,8 @@ import { RefLabeled } from '../components/RefId';
 import { DocKey } from '@/shared/components/DocKey';
 import { requisitionLink } from '../links';
 import { countLabel } from '@/shared/utils/countLabel';
+import { inDayRange, isRangeActive, pageOf, sortRows, type DayRange, type SortDirection } from '@/shared/utils/dateRange';
+import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
 const estimatedAmount = (requisition: IRequisition): number => {
@@ -53,6 +57,8 @@ const estimatedAmount = (requisition: IRequisition): number => {
 import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';
 
 const EMPTY_REQUISITIONS: IRequisition[] = [];
+
+type SortField = 'request_date' | 'needed_by_date' | 'amount' | 'items';
 
 type StatusFilter = 'all' | 'draft' | 'submitted' | 'ordered' | 'received' | 'returned' | 'cancelled';
 
@@ -75,6 +81,9 @@ export const RequisitionsPage: React.FC = () => {
   const [overdueOnly, setOverdueOnly] = useState(false);
   // Internal transfers from one department (and group): [departmentId, groupId?].
   const [sourceUnit, setSourceUnit] = useState<number[]>([]);
+  const [requestRange, setRequestRange] = useState<DayRange>({});
+  const [neededRange, setNeededRange] = useState<DayRange>({});
+  const [sort, setSort] = useState<{ field?: SortField; order?: SortDirection }>({});
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   // Storekeepers and auditors open the register too; requesters raise requisitions. Someone who only receives
   // (no role does today: storekeepers are also coordinators or admins) would raise internal transfers only.
@@ -88,29 +97,80 @@ export const RequisitionsPage: React.FC = () => {
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  // Filters run on the server so the page count, the tabs and the totals describe the whole register.
-  const { data, isFetching, refetch } = useGetRequisitionsQuery({
-    page,
-    page_size: pageSize,
+  // Filters run on the server so the page count, the tabs and the totals describe the whole register. The list API
+  // takes no date range and sorts by dates only, so a date filter or an amount or item sort reads every matching
+  // requisition and filters, sorts and pages them here; the count still covers the whole result.
+  const serverFilters = {
     shared_with_me: scope === 'shared',
     status: statusFilter === 'all' ? undefined : statusFilter,
     q: debouncedSearch || undefined,
     overdue: overdueOnly || undefined,
     ...sourceFilter,
-  });
+  };
+  const clientSide = isRangeActive(requestRange) || isRangeActive(neededRange) || sort.field === 'amount' || sort.field === 'items';
+  const serverOrdering = sort.order && (sort.field === 'request_date' || sort.field === 'needed_by_date')
+    ? (`${sort.order === 'descend' ? '-' : ''}${sort.field}` as IRequisitionQueryParams['ordering'])
+    : undefined;
+  const paged = useGetRequisitionsQuery(
+    { page, page_size: pageSize, ordering: serverOrdering, ...serverFilters },
+    { skip: clientSide },
+  );
+  const every = useGetEveryRequisitionQuery(serverFilters, { skip: !clientSide });
+  const isFetching = clientSide ? every.isFetching : paged.isFetching;
+  const refetch = clientSide ? every.refetch : paged.refetch;
   const { data: summary } = useGetRequisitionRegisterSummaryQuery({
     shared_with_me: scope === 'shared',
     q: debouncedSearch || undefined,
     ...sourceFilter,
   });
 
-  const requisitions = data?.data ?? EMPTY_REQUISITIONS;
-  const totalCount = data?.pagination?.count ?? requisitions.length;
+  const money = useMoneyDisplay();
+  const matching = useMemo(() => {
+    if (!clientSide) return null;
+    const rows = (every.data ?? EMPTY_REQUISITIONS).filter(
+      (row) => inDayRange(row.request_date, requestRange) && inDayRange(row.needed_by_date, neededRange),
+    );
+    if (!sort.field || !sort.order) return rows;
+    const key = (row: IRequisition): string | number | null => {
+      if (sort.field === 'request_date') return row.request_date || null;
+      if (sort.field === 'needed_by_date') return row.needed_by_date || null;
+      if (sort.field === 'items') return row.item_count ?? 0;
+      const amount = estimatedAmount(row);
+      if (amount <= 0) return null;
+      // Mixed currencies sort by their value in the display currency when one is picked.
+      return money.total([{ amount, currency: row.currency }])?.total ?? amount;
+    };
+    return sortRows(rows, key, sort.order);
+  }, [clientSide, every.data, requestRange, neededRange, sort, money]);
+  const requisitions = matching ? pageOf(matching, page, pageSize) : paged.data?.data ?? EMPTY_REQUISITIONS;
+  const totalCount = matching ? matching.length : paged.data?.pagination?.count ?? requisitions.length;
   const statusCount = (value: StatusFilter) =>
     value === 'all' ? summary?.total_count : summary?.status_counts[value];
   const totals = summary?.estimated_totals ?? [];
-  const money = useMoneyDisplay();
+  // Estimated amount card: one figure on the value line. Mixed currencies show the converted sum when a display
+  // currency is picked, otherwise the largest currency, with the others named in the note. Zero totals are left out.
+  const priced = totals
+    .map((t) => ({ amount: Number(t.amount), currency: t.currency }))
+    .filter((t) => t.amount !== 0)
+    .sort((a, b) => b.amount - a.amount);
   const convertedTotal = money.total(totals.map((t) => ({ amount: Number(t.amount), currency: t.currency })));
+  const amountCard = (() => {
+    if (priced.length === 0) return { value: '—', note: 'Nothing priced yet · excluding cancelled' };
+    if (priced.length === 1) return { value: money.format(priced[0].amount, priced[0].currency), note: 'Excluding cancelled' };
+    if (convertedTotal) {
+      return {
+        value: convertedTotal.text,
+        note: convertedTotal.complete
+          ? `${countLabel(priced.length, 'currency', 'currencies')} converted, approximate · excluding cancelled`
+          : `${convertedTotal.unconverted.join(', ')} has no rate, left out · excluding cancelled`,
+      };
+    }
+    const [main, ...others] = priced;
+    return {
+      value: money.format(main.amount, main.currency),
+      note: `+ ${others.map((t) => money.format(t.amount, t.currency)).join(' + ')} · not converted · excluding cancelled`,
+    };
+  })();
 
   // Notifications link to `/requisitions?open=<id>`: open that requisition once it is loaded.
   const [params, setParams] = useSearchParams();
@@ -141,10 +201,23 @@ export const RequisitionsPage: React.FC = () => {
     }, { replace: true });
   }, [openId, linked, setParams]);
 
-  const handleTableChange = (pagination: TablePaginationConfig) => {
+  const handleTableChange = (
+    pagination: TablePaginationConfig,
+    _filters: unknown,
+    sorter: SorterResult<IRequisition> | SorterResult<IRequisition>[],
+  ) => {
+    const next = Array.isArray(sorter) ? sorter[0] : sorter;
+    const field = next?.order ? (next.columnKey as SortField) : undefined;
+    const order = next?.order ?? undefined;
+    if (field !== sort.field || order !== sort.order) {
+      setSort({ field, order });
+      setPage(1);
+      return;
+    }
     setPage(pagination.current ?? 1);
     setPageSize(pagination.pageSize ?? 10);
   };
+  const sortOrderFor = (field: SortField) => (sort.field === field ? sort.order ?? null : null);
 
   const columns: ColumnsType<IRequisition> = [
     {
@@ -177,14 +250,18 @@ export const RequisitionsPage: React.FC = () => {
       title: FIELD.requestDate,
       dataIndex: 'request_date',
       key: 'request_date',
-      width: 128,
+      width: 136,
+      sorter: true,
+      sortOrder: sortOrderFor('request_date'),
       render: (value: string) => (value ? dayjs(value).format('DD MMM YYYY') : '—'),
     },
     {
       title: FIELD.requiredDate,
       dataIndex: 'needed_by_date',
       key: 'needed_by_date',
-      width: 140,
+      width: 148,
+      sorter: true,
+      sortOrder: sortOrderFor('needed_by_date'),
       render: (value: string | null, record: IRequisition) => (
         <div className={styles.dateCell}>
           <span>{value ? dayjs(value).format('DD MMM YYYY') : '—'}</span>
@@ -195,9 +272,11 @@ export const RequisitionsPage: React.FC = () => {
     {
       title: FIELD.estimatedAmount,
       dataIndex: 'total_amount',
-      key: 'total_amount',
+      key: 'amount',
       align: 'right',
-      width: 150,
+      width: 168,
+      sorter: true,
+      sortOrder: sortOrderFor('amount'),
       render: (_val: string, record: IRequisition) => {
         const amount = estimatedAmount(record);
         return amount > 0
@@ -208,9 +287,11 @@ export const RequisitionsPage: React.FC = () => {
     {
       title: 'Items',
       dataIndex: 'item_count',
-      key: 'item_count',
+      key: 'items',
       align: 'right',
-      width: 90,
+      width: 100,
+      sorter: true,
+      sortOrder: sortOrderFor('items'),
       render: (count: number) => <span className={styles.mutedTag}>{count} {count === 1 ? 'item' : 'items'}</span>,
     },
     {
@@ -247,12 +328,12 @@ export const RequisitionsPage: React.FC = () => {
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${(summary?.status_counts.draft ?? 0).toLocaleString()} drafts not yet sent`} icon={<OrderedListOutlined />} />
+        <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${countLabel(summary?.status_counts.draft ?? 0, 'draft')} not yet sent`} icon={<OrderedListOutlined />} />
         <MetricCard label="Awaiting delivery" value={(summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={`${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
         <MetricCard
           label={FIELD.estimatedAmount}
-          value={totals.length === 0 ? '—' : convertedTotal && totals.length > 1 ? convertedTotal.text : totals.map((t) => money.format(Number(t.amount), t.currency)).join(' · ')}
-          note={convertedTotal ? (convertedTotal.complete ? 'Excluding cancelled · converted, approximate' : `Excluding cancelled · ${convertedTotal.unconverted.join(', ')} has no rate, left out`) : 'Excluding cancelled · not currency-converted'}
+          value={amountCard.value}
+          note={amountCard.note}
           icon={<DollarOutlined />}
         />
         <MetricCard label="Vendors" value={(summary?.supplier_count ?? 0).toLocaleString()} note={`${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
@@ -309,6 +390,22 @@ export const RequisitionsPage: React.FC = () => {
             >
               Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
             </Checkbox>
+            <DateRangeFilter
+              label="Requested"
+              value={requestRange}
+              onChange={(range) => {
+                setRequestRange(range);
+                setPage(1);
+              }}
+            />
+            <DateRangeFilter
+              label="Required by"
+              value={neededRange}
+              onChange={(range) => {
+                setNeededRange(range);
+                setPage(1);
+              }}
+            />
             {sourceUnits.length > 0 && (
               <Cascader
                 aria-label="Transfers from"

@@ -1,6 +1,7 @@
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { baseApi } from '@/shared/lib/api';
 import { collectPages } from './pagedList.ts';
+import { readEveryPage } from './everyPage.ts';
 import { toRequisitionAllocationWire, toRequisitionLineWire, toRequisitionTransactionWire, toRequisitionWire } from './wire.ts';
 import type {
   CollaboratorRole,
@@ -48,6 +49,33 @@ import {
 
 export const requisitionApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    /** Every requisition matching the filters (no paging): the register filters and sorts these by date and amount. */
+    getEveryRequisition: build.query<IRequisition[], Omit<IRequisitionQueryParams, 'page' | 'page_size'>>({
+      async queryFn(params, _api, _extra, fetchWithBQ) {
+        return readEveryPage<IRequisition>(
+          fetchWithBQ,
+          '/api/labs/requisitions',
+          {
+            ...(params.shared_with_me ? { shared_with_me: 'true' } : {}),
+            ...(params.status ? { status: params.status } : {}),
+            ...(params.q?.trim() ? { q: params.q.trim() } : {}),
+            ...(params.overdue ? { overdue: 'true' } : {}),
+            ...(params.source_department ? { source_department: params.source_department } : {}),
+            ...(params.source_group ? { source_group: params.source_group } : {}),
+            ...(params.source_user ? { source_user: params.source_user } : {}),
+          },
+          (raw) => {
+            const mapped = mapRequisitionListResponse(raw);
+            return { rows: mapped.data, count: mapped.pagination.count, hasNext: Boolean(mapped.pagination.next) };
+          },
+        );
+      },
+      providesTags: (result) => [
+        ...(result ?? []).map(({ id }) => ({ type: 'Requisition' as const, id })),
+        { type: 'Requisition' as const, id: 'LIST' },
+      ],
+    }),
+
     getRequisitions: build.query<IRequisitionListResponse, IRequisitionQueryParams | void>({
       query: (params) => ({
         url: '/api/labs/requisitions',
@@ -453,6 +481,7 @@ class PageError {
 
 export const {
   useGetRequisitionsQuery,
+  useGetEveryRequisitionQuery,
   useGetRequisitionByIdQuery,
   useGetRequisitionSourceUnitsQuery,
   useGetRequisitionSourcePeopleQuery,
