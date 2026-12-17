@@ -51,6 +51,7 @@ import { TICKET_TYPE_OPTIONS } from '../ticketPresentation';
 import type { ServiceDeskTicket } from '../types';
 import { exportServiceDeskQueueExcel } from '../utils/export';
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 const lifecycleOptions = [
   { label: 'All tickets', value: 'all' },
@@ -566,9 +567,9 @@ export default function ServiceDeskTickets() {
           tableLayout="auto"
           dataSource={rows}
           rowKey={(record) => String(record.id ?? record.key)}
-          loading={{ spinning: isFetching, description: 'Loading tickets...' }}
+          loading={{ spinning: isFetching && rows.length > 0, description: 'Loading tickets...' }}
           locale={{
-            emptyText: (
+            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading tickets" /> : (
               hasActiveFilters ? (
                 <TableEmpty
                   title="No matching tickets"

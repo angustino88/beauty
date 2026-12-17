@@ -4,6 +4,7 @@ import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlin
 import type { ColumnsType } from 'antd/es/table';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { TooltipButton } from '@/components/layout/TooltipButton';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import ChangeLogModal from '../modals/ChangeLogModal';
@@ -375,7 +376,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           tableLayout="fixed"
           sticky={professionalTable ? false : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
-          locale={{ emptyText: loading ? <span style={{ display: 'none' }} /> : (
+          locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
             search || activeFilterCount ? (
               <TableEmpty
                 title={`No matching ${itemPlural}`}

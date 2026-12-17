@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Spin } from 'antd';
+import { FullscreenLoading } from '@/components/layout/FullscreenLoading';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAppSelector } from '@/app/store';
 
@@ -15,11 +15,7 @@ export default function PrivateRoute({ children }: PrivateRouteProps) {
   const location = useLocation();
 
   if (bootstrapStatus === 'loading') {
-    return (
-      <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>
-        <Spin size="large" />
-      </div>
-    );
+    return <FullscreenLoading />;
   }
 
   if (!isLoggedIn) {

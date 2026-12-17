@@ -12,6 +12,7 @@ import { labMonitoringColumns } from "./labMonitoringColumns";
 import styles from "../pages/LabMonitoring.module.css";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 const { RangePicker } = DatePicker;
 
@@ -130,7 +131,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
         rowKey="id"
         rowClassName={(_, index) => `${styles.row} ${rowAdded && index === 0 ? styles.highlightRow : ""}`}
         loading={false}
-        locale={{ emptyText: isInitialFetch ? <span style={{ display: "none" }} /> : <TableEmpty title="No monitoring data" description="Try adjusting the filters." /> }}
+        locale={{ emptyText: isInitialFetch ? <TableSkeleton columns={6} label="Loading monitoring data" /> : <TableEmpty title="No monitoring data" description="Try adjusting the filters." /> }}
         onChange={handleTableChange}
         pagination={{
           total: data?.total_count ?? rows.length,

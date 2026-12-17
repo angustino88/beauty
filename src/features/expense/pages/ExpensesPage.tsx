@@ -35,6 +35,7 @@ import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { countLabel } from '@/shared/utils/countLabel';
 
 const EMPTY_EXPENSES: IExpense[] = [];
@@ -336,9 +337,9 @@ export const ExpensesPage: React.FC = () => {
               }
             },
           })}
-          loading={expensesLoading}
+          loading={expensesLoading && filteredExpenses.length > 0}
           locale={{
-            emptyText: expensesLoading ? <span /> : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
+            emptyText: expensesLoading ? <TableSkeleton columns={6} label="Loading expenses" /> : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
               <TableEmpty
                 title="No matching expenses"
                 description="Try another search, or clear the filters to see every expense."

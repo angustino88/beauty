@@ -1,5 +1,4 @@
 import { Suspense, lazy, type ReactNode } from 'react';
-import { Spin } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useGetMeQuery } from '@/features/auth/api';
 import { meets, type PermissionRequirement } from '@/features/auth/permissions';
@@ -31,11 +30,7 @@ export default function PermissionRoute({ children, permission }: PermissionRout
   });
 
   if (decision === 'loading') {
-    return (
-      <div style={{ minHeight: '40vh', display: 'grid', placeItems: 'center' }}>
-        <Spin size="large" />
-      </div>
-    );
+    return <PageLoadingFallback />;
   }
 
   if (decision === 'denied') {

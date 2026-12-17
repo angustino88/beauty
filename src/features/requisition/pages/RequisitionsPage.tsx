@@ -41,6 +41,7 @@ import { EditRequisitionDraftModal } from '../components/EditRequisitionDraftMod
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { FIELD } from '../labels';
 import { RefLabeled } from '../components/RefId';
@@ -470,7 +471,7 @@ export const RequisitionsPage: React.FC = () => {
               }
             },
           })}
-          loading={isFetching}
+          loading={isFetching && requisitions.length > 0}
           pagination={{
             current: page,
             pageSize,
@@ -480,7 +481,7 @@ export const RequisitionsPage: React.FC = () => {
           }}
           onChange={handleTableChange}
           locale={{
-            emptyText: isFetching ? <span /> : filtered ? (
+            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading requisitions" /> : filtered ? (
               <TableEmpty
                 title="No matching requisitions"
                 description="Try another search, or clear the filters to see every requisition."

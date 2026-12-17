@@ -37,6 +37,7 @@ import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 type StateFilter = 'all' | GoodsReceiptState;
 type View = 'receipts' | 'awaiting';
@@ -452,7 +453,7 @@ export const ReceivingPage: React.FC = () => {
             rowKey="id"
             columns={outstandingColumns}
             dataSource={outstandingRows}
-            loading={outstanding.isFetching}
+            loading={outstanding.isFetching && outstandingRows.length > 0}
             rowSelection={{
               preserveSelectedRowKeys: true,
               selectedRowKeys: current.map((line) => line.id),
@@ -464,7 +465,7 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: q || overdueOnly || linesByDate ? (
+            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : q || overdueOnly || linesByDate ? (
               <TableEmpty
                 title="No matching lines"
                 description="No outstanding lines match these filters."
@@ -539,7 +540,7 @@ export const ReceivingPage: React.FC = () => {
             rowKey="id"
             columns={columns}
             dataSource={rows}
-            loading={isFetching || loadingId !== null}
+            loading={(isFetching && rows.length > 0) || loadingId !== null}
             onRow={(row) => ({
               className: row.receipt_number === grnParam ? `${tableStyles.clickableRow} ${styles.linkedRow}` : tableStyles.clickableRow,
               tabIndex: 0,
@@ -551,7 +552,7 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: q || state !== 'all' || receiptsByDate ? (
+            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : q || state !== 'all' || receiptsByDate ? (
               <TableEmpty
                 title="No matching receipts"
                 description="No goods receipts match these filters."

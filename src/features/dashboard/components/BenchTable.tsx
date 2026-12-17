@@ -19,6 +19,7 @@ import type { DashboardState } from "../hooks/useDashboardState";
 import type { DashboardBench } from "../types";
 import type { MouseEvent } from "react";
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 export interface BenchTableProps {
   data: DashboardBench[];
@@ -170,7 +171,7 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={{ offsetHeader: 0 }}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : hasFilters ? (
+        locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : hasFilters ? (
           <TableEmpty
             title="No matching benches"
             description="No benches match the search or filters."

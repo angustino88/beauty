@@ -91,13 +91,14 @@ for font sizes, weights and corners.
     Ant glyphs left are the three operating-system logos, which Lucide lacks,
     and antd's own built-in control icons. Lucide components used directly
     (navigation, page icons) keep their explicit size.
-11. **Loading** has one pattern for content: `ContentLoader` from
-    `@/shared/components/ContentLoader`, a skeleton that holds the space the
-    content will take. Route-level waits (sign-in, permission checks) keep the
-    centred large spinner. A small `Spin` is only for inline waits inside a
-    select, a button or a line of status text. Content that is already on
-    screen and refreshing keeps showing, with the table's own `loading`
-    overlay.
+11. **Loading** keeps the shape of what is coming. A table's first load shows
+    `TableSkeleton` (grey rows in the table's shape) as its `emptyText`, with
+    the antd spinner off until rows exist; a refresh with rows on screen keeps
+    them and shows the table's own `loading` overlay. Other content uses
+    `ContentLoader`. A page waiting on a permission check or a lazy chunk shows
+    `PageLoadingFallback` (header and table placeholder); waiting for the
+    session shows `FullscreenLoading`. A small `Spin` is only for inline waits
+    inside a select, a button or a line of status text.
 12. **Controls are one size.** Buttons, inputs, selects and date pickers use
     the theme: 32px high, 14px text, buttons at medium weight. Pages don't set
     their own height, font size or weight on `.ant-btn`, `.ant-input`,
