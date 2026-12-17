@@ -1,0 +1,262 @@
+/* Receive goods: one scrolling area (no table scroll box inside it), sticky line toolbar and table header,
+   totals in the footer. */
+.modal :global(.ant-modal-body) {
+  padding: 0;
+}
+
+.scroll {
+  max-height: calc(100vh - 196px);
+  overflow-y: auto;
+  padding: 0 2px 4px;
+}
+
+.intro {
+  margin: 0 0 var(--lm-space-4);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+}
+
+.headerFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 var(--lm-space-4);
+}
+
+.section {
+  margin-top: var(--lm-space-2);
+  border: 1px solid var(--lm-border-subtle);
+  border-radius: var(--lm-radius-lg);
+  background: var(--lm-surface);
+}
+
+.section + .section {
+  margin-top: var(--lm-space-4);
+  padding: var(--lm-space-3) var(--lm-space-4) var(--lm-space-4);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--lm-text);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lm-space-3);
+}
+
+.sectionNote {
+  margin: var(--lm-space-1) 0 var(--lm-space-3) !important;
+  font-size: var(--lm-text-xs);
+}
+
+/* Sticky inside .scroll; the table header sticks right under it (offsetHeader 56). */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lm-space-3);
+  min-height: 56px;
+  padding: var(--lm-space-2) var(--lm-space-3);
+  border-bottom: 1px solid var(--lm-border-subtle);
+  border-radius: var(--lm-radius-lg) var(--lm-radius-lg) 0 0;
+  background: var(--lm-surface);
+  flex-wrap: wrap;
+}
+
+.toolbarStart,
+.toolbarEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--lm-space-2);
+  flex-wrap: wrap;
+}
+
+.search {
+  width: 240px;
+}
+
+.selectedCount {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
+}
+
+.lines :global(.ant-table-tbody > tr > td) {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  vertical-align: middle;
+}
+
+.enteredRow > td {
+  background: var(--lm-surface-subtle);
+}
+
+.lineNo {
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lineCell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lineName,
+.lineMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lineName {
+  color: var(--lm-text);
+  font-weight: var(--lm-weight-medium);
+}
+
+.lineMeta {
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+}
+
+.problem {
+  color: var(--lm-danger-fg);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+}
+
+.qty,
+.qtyStrong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qty {
+  color: var(--lm-text-secondary);
+}
+
+.qtyStrong {
+  color: var(--lm-text);
+  font-weight: var(--lm-weight-strong);
+}
+
+.qty small,
+.qtyStrong small {
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-regular);
+}
+
+.detailsToggle {
+  max-width: 100%;
+  color: var(--lm-text-secondary);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--lm-space-3);
+  padding: var(--lm-space-1) var(--lm-space-2) var(--lm-space-2) 92px;
+}
+
+.detailField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-1);
+}
+
+.detailField > span {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+}
+
+.required {
+  color: var(--lm-danger-fg);
+}
+
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-2);
+  width: 100%;
+}
+
+.doc {
+  align-items: center;
+}
+
+.docType {
+  margin-right: var(--lm-space-2);
+  color: var(--lm-text);
+  font-weight: var(--lm-weight-medium);
+}
+
+.docName {
+  color: var(--lm-text-secondary);
+}
+
+.docHash {
+  margin-left: var(--lm-space-2);
+  padding: 0 4px;
+  border-radius: var(--lm-radius-xs);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-tertiary);
+  font-family: var(--lm-font-mono);
+  font-size: var(--lm-text-overline);
+}
+
+.notes {
+  margin: var(--lm-space-4) 0 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lm-space-3);
+  flex-wrap: wrap;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--lm-space-3);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+
+.summary strong {
+  color: var(--lm-text);
+}
+
+.summaryProblem {
+  color: var(--lm-danger-fg);
+  font-weight: var(--lm-weight-medium);
+}
+
+.footerActions {
+  display: flex;
+  gap: var(--lm-space-2);
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .details {
+    padding-left: var(--lm-space-2);
+  }
+
+  .search {
+    width: 100%;
+  }
+}
