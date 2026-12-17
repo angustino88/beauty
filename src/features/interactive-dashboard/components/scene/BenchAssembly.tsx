@@ -193,6 +193,27 @@ function FittedSchematic({ footprint, height, children, family }: {
   return <group ref={group}>{children}</group>;
 }
 
+/** Depth of a flat panel hung on a VESA mount, with no stand (the original rack's monitors are 60 mm deep). */
+const HUNG_PANEL_DEPTH_MM = 60;
+
+/**
+ * A monitor hung on a carriage's VESA mount: a slim panel with no stand, its back against the mount, as the
+ * monitors in the rack's original design. Millimetres, centred on the footprint with its bottom at y = 0.
+ */
+function HungPanel({ width, height, selected }: { width: number; height: number; selected: boolean }) {
+  const depth = HUNG_PANEL_DEPTH_MM;
+  const front = 24;
+  const bezel = 12, chin = 20;
+  return <>
+    {/* Rear housing, inset from the edges, carrying the VESA plate. */}
+    <Part position={[0, height / 2, -front / 2]} size={[width - 60, height - 60, depth - front]} color="#202326" />
+    <Part position={[0, height / 2, depth / 2 - front / 2]} size={[width, height, front]} color={selected ? "#3a3220" : "#1a1a1a"} />
+    <Part position={[0, chin + (height - chin - bezel) / 2, depth / 2 + 0.5]}
+      size={[width - 2 * bezel, height - chin - bezel, 1]} color="#2b3640" />
+    <Part position={[width / 2 - 40, chin / 2, depth / 2 + 0.5]} size={[8, 2.5, 1]} color="#e8f1f5" glow />
+  </>;
+}
+
 function Instrument({ device, selected, footprint, height }: {
   device: Device;
   selected: boolean;
@@ -256,15 +277,22 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
     const displayedSurfaces = plan ? [plan] : shelves;
     const visible = plan ? placed.filter(item => item.surface.level === plan.level) : placed;
     return <group position={[scale * offsetX, surfaceHeight - scale * (plan?.height_mm ?? 0), scale * offsetZ]} scale={scale}>
-      {displayedSurfaces.map(s => (
+      {/* A carriage that holds one category (a monitor) has no floor: its device hangs on the mount. */}
+      {displayedSurfaces.filter(s => !s.holds).map(s => (
         <Part key={s.level}
           position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
             (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
           size={[s.width_mm, 12, s.depth_mm]} color={surfaceColor ?? (plan ? "#35596a" : "#899b9d")} />
       ))}
       {visible.map(item => {
-        const { device, footprint, surface, position } = item;
+        const { device, surface } = item;
         const isSelected = selected === device.id;
+        // On a carriage the monitor hangs flat against the mount at the back of the tier, not on a stand.
+        const hung = !!surface.holds;
+        const footprint = hung ? { width: item.footprint.width, depth: HUNG_PANEL_DEPTH_MM } : item.footprint;
+        const position = hung
+          ? { ...item.position, rotation_deg: 0, y_mm: surface.depth_mm - HUNG_PANEL_DEPTH_MM / 2 }
+          : item.position;
         return <BenchDeviceSlot key={device.id} name={device.name}
           position={position} surface={surface} base={base} footprint={footprint}
           editable={editable} selected={isSelected} neighbours={editable ? visible.filter(other => other !== item) : []}
@@ -279,7 +307,10 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
               </button>
             </Html>
           )}
-          <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />
+          {hung
+            ? <HungPanel width={footprint.width} height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)}
+                selected={isSelected} />
+            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />}
         </BenchDeviceSlot>;
       })}
     </group>;
