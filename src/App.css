@@ -8,10 +8,10 @@
   --fc-now-indicator-color: var(--lm-danger-solid);
 }
 
-/* Today: a quiet tint of the brand accent, not a separate colour */
+/* Today: a faint tint of the brand accent, kept well below the booking fills so bookings stay the strongest colour */
 .fc-day-today,
 .fc .fc-day-today {
-  background-color: color-mix(in srgb, var(--lm-primary) 6%, transparent) !important;
+  background-color: color-mix(in srgb, var(--lm-primary) 3%, transparent) !important;
 }
 
 .fc-col-header-cell-cushion,
@@ -35,15 +35,17 @@
 .fc .lm-event-mine {
   --lm-booking-solid: var(--lm-booking-mine-solid);
   --lm-booking-bg: var(--lm-booking-mine-bg);
+  --lm-booking-fg: var(--lm-booking-mine-fg);
 }
 .lm-tone-other,
 .fc .lm-event-other {
   --lm-booking-solid: var(--lm-booking-other-solid);
   --lm-booking-bg: var(--lm-booking-other-bg);
+  --lm-booking-fg: var(--lm-booking-other-fg);
 }
 
 .fc .lm-event {
-  border-width: 0 0 0 3px !important;
+  border-width: 0 0 0 4px !important;
   border-style: solid !important;
   border-radius: 6px !important;
   box-shadow: none;
@@ -52,7 +54,19 @@
 .fc .lm-event-other {
   background: var(--lm-booking-bg) !important;
   border-color: var(--lm-booking-solid) !important;
+  /* A hairline in the booking's own hue keeps the block's edge visible on the white grid */
+  outline: 1px solid color-mix(in srgb, var(--lm-booking-solid) 28%, transparent);
+  outline-offset: -1px;
   color: var(--lm-text) !important;
+  /* Time and creator lines take the booking's hue, so they read on the fill */
+  --lm-booking-meta: var(--lm-booking-fg);
+}
+/* List view: rows stay plain and the coloured dot carries Mine or Others; the tint shows on hover */
+.fc .fc-list-event.lm-event-mine,
+.fc .fc-list-event.lm-event-other {
+  background: transparent !important;
+  outline: none;
+  --lm-booking-meta: var(--lm-text-secondary);
 }
 .fc .lm-event .fc-event-main {
   color: inherit;

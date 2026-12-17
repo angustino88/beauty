@@ -35,7 +35,7 @@
 
 .compactEventTime {
     flex: 0 0 auto;
-    color: var(--lm-text-secondary);
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
     font-size: var(--lm-text-overline);
     font-weight: var(--lm-weight-strong);
     white-space: nowrap;
@@ -44,7 +44,7 @@
 .compactEventTime::after {
     content: "·";
     margin-left: 5px;
-    color: var(--lm-text-secondary);
+    color: inherit;
 }
 
 .compactEventTitle {
@@ -57,7 +57,7 @@
 }
 
 .timeGridEventTime {
-    color: var(--lm-text-secondary);
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
     font-size: var(--lm-text-overline);
     font-weight: var(--lm-weight-strong);
     white-space: nowrap;
@@ -78,7 +78,7 @@
     gap: 5px;
     overflow: hidden;
     margin-top: auto;
-    color: var(--lm-text-secondary);
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
     font-size: var(--lm-text-overline);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -102,7 +102,7 @@
 
 .monthEventTime {
     flex: 0 0 auto;
-    color: var(--lm-text-secondary);
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
     font-size: var(--lm-text-overline);
     font-weight: var(--lm-weight-strong);
 }
@@ -189,11 +189,11 @@
 
 .bookingKey button::before {
     content: "";
-    width: 13px;
-    height: 12px;
-    border-left: 3px solid var(--lm-booking-solid);
-    border-radius: var(--lm-radius-xs);
-    background: var(--lm-booking-bg);
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--lm-booking-solid);
 }
 
 .todayButton {
@@ -509,10 +509,11 @@
 }
 .options { display: grid; gap: 10px; }
 .hint { color: var(--lm-success-fg); margin: 4px 0 8px; font-size: var(--lm-text-xs); }
+/* Free time: a light green wash with a dashed edge, so it never looks like a booking */
 .calendarSurface :global(.lm-opening) {
-    background: var(--lm-success-solid);
-    opacity: .12;
-    border-inline-start: 3px solid var(--lm-success-fg);
+    background: color-mix(in srgb, var(--lm-success-solid) 9%, transparent);
+    opacity: 1;
+    border-inline-start: 3px dashed color-mix(in srgb, var(--lm-success-solid) 70%, transparent);
 }
 .calendarSurface :global(.fc-timegrid-slot) {
     height: 28px;

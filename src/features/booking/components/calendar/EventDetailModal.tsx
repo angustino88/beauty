@@ -89,7 +89,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 borderBottom: '1px solid var(--lm-border)',
                 borderRadius: '8px 8px 0 0',
                 backgroundColor: 'var(--lm-booking-bg)',
-                borderLeft: '3px solid var(--lm-booking-solid)',
+                borderLeft: '4px solid var(--lm-booking-solid)',
               }}
               onClick={(e) => e.stopPropagation()}
             >
