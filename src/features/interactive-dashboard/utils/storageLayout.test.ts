@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  requirementsOf,
   autoPlaceInCompartment,
   clampPositionToCompartment,
   compartmentLocalToMm,
@@ -150,4 +151,29 @@ test("toggleActuatorSet enforces anti-tip single-drawer mode while doors open in
   assert.deepEqual([...s3].sort(), ["door_upper_left", "drawer_2"]);
   const s4 = openActuatorsForCompartment(new Set(["drawer_1"]), shelf3, actuators, true);
   assert.deepEqual([...s4].sort(), ["door_upper_left", "door_upper_right", "drawer_1"]);
+});
+
+test("storage_spec v2: opening a part opens what it requires, closing it closes what needs it", () => {
+  const actuators = [
+    { node: "drawer", kind: "slide" as const, axis: "z" as const, travel_m: 0.4 },
+    { node: "other_drawer", kind: "slide" as const, axis: "z" as const, travel_m: 0.4 },
+    { node: "screen", kind: "hinge" as const, axis: "x" as const, open_angle_deg: -100, requires: ["drawer"] },
+    { node: "panel_left", kind: "detach" as const, axis: "x" as const, travel_m: -0.35 },
+  ];
+  assert.deepEqual(requirementsOf("screen", actuators), ["drawer", "screen"]);
+  const opened = toggleActuatorSet(new Set(["other_drawer"]), "screen", actuators, true);
+  // The drawer comes out first; the other drawer goes back in (one drawer at a time).
+  assert.deepEqual([...opened].sort(), ["drawer", "screen"]);
+  const closed = toggleActuatorSet(opened, "drawer", actuators, true);
+  assert.deepEqual([...closed], []);
+  // Opening another drawer pushes this one in, and the screen with it.
+  assert.deepEqual([...toggleActuatorSet(opened, "other_drawer", actuators, true)], ["other_drawer"]);
+  // A side panel lifts off on its own.
+  assert.deepEqual([...toggleActuatorSet(new Set(), "panel_left", actuators, false)], ["panel_left"]);
+  // A cycle does not loop.
+  const cyclic = [
+    { node: "a", kind: "hinge" as const, axis: "y" as const, open_angle_deg: 90, requires: ["b"] },
+    { node: "b", kind: "hinge" as const, axis: "y" as const, open_angle_deg: 90, requires: ["a"] },
+  ];
+  assert.deepEqual(requirementsOf("a", cyclic), ["b", "a"]);
 });

@@ -45,6 +45,7 @@ function StationBoxComponent({
   overlayLevel = null,
   xrayMode = false,
   planMatch = null,
+  planRank = null,
   dimmed = false,
   failoverState,
   simulatedDeltaC = 0,
@@ -204,7 +205,7 @@ function StationBoxComponent({
       )}
 
       <Suspense fallback={null}>
-        <StationModel station={station} color={color} />
+        <StationModel station={station} color={color} selected={selected} hovered={hovered} />
       </Suspense>
 
       {isEditMode && !isDragging && !isDeleteMode && <StationDragHint name={station.name} />}
@@ -237,6 +238,12 @@ function StationBoxComponent({
               onTogglePin={() => onTogglePin(station.id)}
               failoverState={failoverState}
               simulatedDeltaC={simulatedDeltaC}
+              rackUnits={
+                station.capacity?.rack_units
+                  ? { used: station.capacity.rack_units_used ?? 0, total: station.capacity.rack_units }
+                  : null
+              }
+              planRank={planRank}
             />
           </Html>
         )}

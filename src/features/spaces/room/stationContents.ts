@@ -1,11 +1,26 @@
 import type { ResourceMappingData, MappingEquipment } from '@/shared/api/generated/api';
 
+/** Where a bench sits in its rack when it is a rack shelf (lowest unit, 1 = bottom). */
+export interface BenchRackPosition {
+  rack_unit: number;
+  rack_unit_height: number;
+  rack_face: string;
+}
+
 export interface StationPosition {
   id: number;
   label: string;
   /** Width of the position along the station, when configured. */
   width_mm: number | null;
-  benches: { id: number; name: string; visual_model_id: number | null; surfaces?: import("@/features/interactive-dashboard/utils/benchGeometry").Surface[]; equipment: MappingEquipment[] }[];
+  benches: {
+    id: number;
+    name: string;
+    visual_model_id: number | null;
+    surfaces?: import("@/features/interactive-dashboard/utils/benchGeometry").Surface[];
+    /** Unit position when the bench is a shelf in a rack station; absent from older APIs. */
+    rack?: BenchRackPosition | null;
+    equipment: MappingEquipment[];
+  }[];
 }
 
 export function stationContents(data: Partial<ResourceMappingData>) {
@@ -27,7 +42,8 @@ export function stationContents(data: Partial<ResourceMappingData>) {
     }
     if (!slot) continue;
     const equipment: MappingEquipment[] = [];
-    slot.benches.push({ id: bench.id, name: bench.name || bench.sku, visual_model_id: bench.visual_model_id ?? null, surfaces: bench.surfaces, equipment });
+    const rack = (bench as typeof bench & { rack?: BenchRackPosition | null }).rack ?? null;
+    slot.benches.push({ id: bench.id, name: bench.name || bench.sku, visual_model_id: bench.visual_model_id ?? null, surfaces: bench.surfaces, rack, equipment });
     devices.set(bench.id, equipment);
   }
   for (const device of data.equipment) devices.get(device.bench_id ?? -1)?.push(device);

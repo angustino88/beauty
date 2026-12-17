@@ -5,7 +5,8 @@ import { useVisualModel } from "../../models/useVisualModel";
 import { PlacementReviewCard } from "./PlacementReviewCard";
 import { PowerCablesPanel } from "./PowerCablesPanel";
 import { ThermalSimPanel } from "./ThermalSimPanel";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -35,6 +36,7 @@ import { STATION_THRESHOLDS } from "../../config/stationThresholds";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 import { StationCard } from "./StationCard";
 import { categoryColor } from "../../utils/categoryColor";
+import { rackShelves, rackSizeMissing, shelfForBench, shelfOccupancy, type RackShelf } from "../../utils/rackShelves";
 import {
   computeRoomRollup,
   deriveStationAlerts,
@@ -44,6 +46,7 @@ import {
   type CapacityRequirement,
 } from "../../utils/dcimMetrics";
 import type { SimulatedStationState } from "../../utils/dcimSimulation";
+import { stationFeedSplit } from "../../utils/roomInsight";
 
 const STATUS_LABELS: Record<StationStatus, string> = {
   ok: "Healthy",
@@ -156,21 +159,33 @@ function CapacityRow({
 function RackElevation({
   units,
   items,
+  shelves = [],
   powerCapacityW,
   onInspect3D,
+  onInspectBench,
+  onFindSpace,
 }: {
   units: number;
   items: NonNullable<StationData["rackItems"]>;
+  /** Opens the planner to find room for a device like the selected one. */
+  onFindSpace?: (item: NonNullable<StationData["rackItems"]>[number]) => void;
+  /** Benches drawn as shelves at their units (or at the lowest free units until a position is set). */
+  shelves?: RackShelf[];
   powerCapacityW?: number | null;
   onInspect3D: (equipmentId?: number | null) => void;
+  onInspectBench?: (benchId: number) => void;
 }) {
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const faces: { key: string; label: string }[] = [
     { key: "front", label: "Front" },
     { key: "rear", label: "Rear" },
   ];
-  const free = Math.max(0, units - items.reduce((total, item) => total + item.rack_unit_height, 0));
-  const freeFront = useMemo(() => findContiguousFreeU(units, items, "front"), [units, items]);
+  // A shelf takes the whole depth of its units, like a mounted device, so it blocks both faces.
+  const occupied = useMemo(() => [...items, ...shelfOccupancy(shelves)], [items, shelves]);
+  const used = items.reduce((total, item) => total + item.rack_unit_height, 0) +
+    shelves.reduce((total, shelf) => total + shelf.height, 0);
+  const free = Math.max(0, units - used);
+  const freeFront = useMemo(() => findContiguousFreeU(units, occupied, "front"), [units, occupied]);
   const maxContiguous = freeFront.reduce((best, r) => Math.max(best, r.sizeU), 0);
   const selectedItem = items.find((item) => item.equipment_id === selectedItemId) ?? null;
 
@@ -223,6 +238,20 @@ function RackElevation({
                     </button>
                   );
                 })}
+              {shelves.map((shelf) => (
+                <button
+                  type="button"
+                  key={`shelf-${shelf.bench.id}`}
+                  className={`dcim-rack-item is-shelf${shelf.positionSet ? "" : " is-unset"}`}
+                  style={{ gridRow: `${units - (shelf.unit + shelf.height - 1) + 1} / span ${shelf.height}` }}
+                  onClick={() => onInspectBench?.(shelf.bench.id)}
+                  title={`Shelf ${shelf.positionSet ? `U${shelf.unit}${shelf.height > 1 ? `–${shelf.unit + shelf.height - 1}` : ""}` : "· position not set"} · ${shelf.bench.name} · ${shelf.bench.equipment.length} ${shelf.bench.equipment.length === 1 ? "device" : "devices"}`}
+                  aria-label={`Shelf ${shelf.bench.name}${shelf.positionSet ? ` at U${shelf.unit}` : ", position not set"}`}
+                >
+                  {shelf.bench.name}
+                  {shelf.bench.equipment.length ? ` · ${shelf.bench.equipment.map((device) => device.name || device.sku).join(", ")}` : ""}
+                </button>
+              ))}
             </div>
           </div>
         ))}
@@ -248,6 +277,11 @@ function RackElevation({
             </small>
           </div>
           <button onClick={() => onInspect3D(selectedItem.equipment_id)}>3D</button>
+          {onFindSpace ? (
+            <button onClick={() => onFindSpace(selectedItem)} title="Find racks with room for a device like this one">
+              Find space
+            </button>
+          ) : null}
         </div>
       )}
     </div>
@@ -264,9 +298,14 @@ function StationDetail({
   onInspectBench,
   onInspectRack,
   onInspectStorage,
+  canEdit = false,
+  onFindSpace,
 }: {
   station: StationData;
   simState?: SimulatedStationState;
+  canEdit?: boolean;
+  /** Opens the planner with these requirements filled in. */
+  onFindSpace?: (plan: CapacityRequirement) => void;
   pinned: boolean;
   onBack: () => void;
   onFocus: () => void;
@@ -277,11 +316,20 @@ function StationDetail({
 }) {
   const visualModel = useVisualModel(station.visualModelId);
   const storageCompartmentsCount = visualModel?.storageSpec?.compartments?.length ?? 0;
+  // A rack shows 3D Storage only when its model really has compartments; the rack comes first.
   const isStorageStation =
-    station.modelKind === "cabinet" ||
-    station.modelKind === "shelf" ||
-    storageCompartmentsCount > 0 ||
-    (station.storageItemsCount ?? 0) > 0;
+    station.modelKind === "rack"
+      ? storageCompartmentsCount > 0
+      : station.modelKind === "cabinet" ||
+        station.modelKind === "shelf" ||
+        storageCompartmentsCount > 0 ||
+        (station.storageItemsCount ?? 0) > 0;
+  const sizeMissing = rackSizeMissing(station);
+  const rackUnits = station.modelKind === "rack" ? station.capacity?.rack_units ?? 0 : 0;
+  const shelves = useMemo(
+    () => (rackUnits ? rackShelves(rackUnits, station.slots, station.rackItems) : []),
+    [rackUnits, station.slots, station.rackItems],
+  );
   const used = station.benchCount;
   const capacity = station.benchCapacity;
   const benches = (station.slots ?? []).flatMap((slot) => slot.benches.map((bench) => ({ slot, bench })));
@@ -334,6 +382,22 @@ function StationDetail({
         </div>
       </div>
 
+      {sizeMissing ? (
+        <div className="dcim-rack-warning" role="status">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <div>
+            <strong>Rack size not set</strong>
+            <small>
+              The station type is a rack, but this station has no rack height (U). Rack elevation and U mounting
+              stay off until it is set.
+            </small>
+            {canEdit ? (
+              <Link to={`/spaces/station?q=${encodeURIComponent(station.name)}`}>Set the rack size</Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       <div className="dcim-metrics">
         <MetricTile
           icon={<Thermometer size={13} />}
@@ -362,6 +426,38 @@ function StationDetail({
           max={Math.max(10, station.powerUsage ?? 0)}
         />
       </div>
+
+      {(() => {
+        const split = stationFeedSplit(simState, station);
+        if (!split) return null;
+        const other = split.feeds.length > 1;
+        return (
+          <section className="dcim-feed-card" aria-label="Power on rack feeds">
+            <h4 className="dcim-section-title">Power · rack feeds{split.estimated ? " (estimated)" : ""}</h4>
+            <div className="dcim-feed-tiles">
+              {split.feeds.map((feed) => (
+                <div key={feed.feed} className={feed.active ? "" : "is-down"}>
+                  <small>Feed {feed.label}{feed.active ? "" : " · down"}</small>
+                  <strong>{feed.kw.toFixed(1)} kW</strong>
+                  {split.capacityKw ? (
+                    <span className="dcim-meter" aria-hidden="true">
+                      <i style={{ width: `${Math.min(100, (feed.kw / split.capacityKw) * 100)}%` }} />
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            <p className="dcim-panel-hint">
+              {other
+                ? `If feed A fails, feed B carries ${split.totalKw.toFixed(1)} kW` +
+                  (split.failoverRatio != null && split.capacityKw
+                    ? ` (${Math.round(split.failoverRatio * 100)}% of ${split.capacityKw.toFixed(1)} kW). ${split.failoverRatio > 1 ? "Overload." : split.failoverRatio > 0.8 ? "Close to the limit." : "OK."}`
+                    : ".")
+                : "Single feed: a feed failure powers this station off."}
+            </p>
+          </section>
+        );
+      })()}
 
       {simState && (
         <div className="dcim-twin-badges">
@@ -447,8 +543,22 @@ function StationDetail({
         <RackElevation
           units={station.capacity.rack_units}
           items={station.rackItems ?? []}
+          shelves={shelves}
           powerCapacityW={station.capacity.power_capacity_w}
           onInspect3D={onInspectRack}
+          onInspectBench={onInspectBench}
+          onFindSpace={
+            onFindSpace
+              ? (item) =>
+                  onFindSpace({
+                    requiredU: item.rack_unit_height,
+                    requiredPowerW: item.power_draw_w ?? 0,
+                    requiredWeightKg: 0,
+                    requiredBenches: 0,
+                    face: item.rack_face === "rear" ? "rear" : "front",
+                  })
+              : undefined
+          }
         />
       ) : null}
 
@@ -592,15 +702,20 @@ function CapacityPlannerPanel({
   plan,
   onChange,
   onSelect,
+  excludedSlotCodes,
 }: {
   stations: StationData[];
   plan: CapacityRequirement;
   onChange: (next: CapacityRequirement) => void;
   onSelect: (id: number) => void;
+  excludedSlotCodes?: ReadonlyMap<string, string>;
 }) {
   const active = hasCapacityRequirement(plan);
   const hasRackUnits = stations.some((station) => station.capacity?.rack_units);
-  const matches = useMemo(() => matchCapacityPlan(stations, plan), [stations, plan]);
+  const matches = useMemo(
+    () => matchCapacityPlan(stations, plan, excludedSlotCodes),
+    [stations, plan, excludedSlotCodes],
+  );
   const fitCount = matches.filter((m) => m.fits).length;
 
   const setNum = (field: "requiredU" | "requiredPowerW" | "requiredWeightKg" | "requiredBenches", raw: string) => {
@@ -793,6 +908,7 @@ export function Sidebar({
   onStatusFilterChange,
   capacityPlan,
   onCapacityPlanChange,
+  excludedSlotCodes,
   topology,
   simulation,
   failedNodeIds,
@@ -815,6 +931,7 @@ export function Sidebar({
   onToggleDelete,
   onSave,
   canEdit = false,
+  onInspectorOpenChange,
 }: SidebarProps) {
   const [search, setSearch] = useState("");
   const [localTab, setLocalTab] = useState<SidebarTab>("inventory");
@@ -826,6 +943,11 @@ export function Sidebar({
     itemId: null,
   });
   const [storageStationId, setStorageStationId] = useState<number | null>(null);
+  const inspectorOpen = benchId != null || rackInspectItem.open || storageStationId != null;
+  useEffect(() => {
+    onInspectorOpenChange?.(inspectorOpen);
+  }, [inspectorOpen, onInspectorOpenChange]);
+  useEffect(() => () => onInspectorOpenChange?.(false), [onInspectorOpenChange]);
 
   const activeTab = controlledTab ?? localTab;
   const setTab = (tab: SidebarTab) => {
@@ -925,6 +1047,12 @@ export function Sidebar({
             onInspectBench={setBenchId}
             onInspectRack={(itemId) => setRackInspectItem({ open: true, itemId: itemId ?? null })}
             onInspectStorage={() => setStorageStationId(selected.id)}
+            canEdit={canEdit}
+            onFindSpace={(plan) => {
+              onCapacityPlanChange?.(plan);
+              onClearSelection?.();
+              setTab("planner");
+            }}
           />
         </div>
       ) : activeTab === "power" ? (
@@ -968,6 +1096,7 @@ export function Sidebar({
             plan={capacityPlan ?? EMPTY_PLAN}
             onChange={(next) => onCapacityPlanChange?.(next)}
             onSelect={onSelect}
+            excludedSlotCodes={excludedSlotCodes}
           />
         </>
       ) : activeTab === "alerts" ? (
@@ -1041,6 +1170,15 @@ export function Sidebar({
           key={activeBench.id}
           bench={activeBench}
           stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
+          rack={
+            selected.modelKind === "rack" && selected.capacity?.rack_units
+              ? {
+                  modelId: selected.visualModelId,
+                  units: selected.capacity.rack_units,
+                  shelf: shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems),
+                }
+              : null
+          }
           location={[selected.name, slot.label].join(" / ")}
           onClose={() => setBenchId(null)}
         />
@@ -1053,7 +1191,12 @@ export function Sidebar({
           roomId={roomId}
           canEdit={canEdit}
           initialEquipmentId={rackInspectItem.itemId}
+          simState={simulation?.stationsById[selected.id]}
           onClose={() => setRackInspectItem({ open: false, itemId: null })}
+          onInspectBench={(id) => {
+            setRackInspectItem({ open: false, itemId: null });
+            setBenchId(id);
+          }}
         />
       ) : null}
 

@@ -7,7 +7,7 @@ import type {
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
-import type { DcimSimulationResult } from "../../utils/dcimSimulation";
+import { isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 
 export function ThermalSimPanel({
   topology,
@@ -45,7 +45,7 @@ export function ThermalSimPanel({
   const nodes = topology?.nodes ?? [];
   const zones = topology?.containment_zones ?? [];
   const failCandidates = nodes.filter((n) =>
-    ["ups", "pdu", "busway", "crac", "crah"].includes(n.kind.value),
+    (["ups", "pdu", "busway"].includes(n.kind.value) || isCoolingKind(n.kind.value)),
   );
 
   const ashraeStats = stations.reduce(
@@ -150,7 +150,7 @@ export function ThermalSimPanel({
           <div className="dcim-sim-switches">
             {failCandidates.map((node) => {
               const failed = failedNodeIds.has(node.id);
-              const isCooling = node.kind.value === "crac" || node.kind.value === "crah";
+              const isCooling = isCoolingKind(node.kind.value);
               return (
                 <button
                   key={node.id}

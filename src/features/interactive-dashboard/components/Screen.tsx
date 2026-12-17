@@ -1,4 +1,5 @@
 import { ModelLibraryProvider } from "../models/ModelLibraryProvider";
+import { mergeModelSources } from "../models/resolve";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from "@react-three/drei";
 import {
@@ -53,11 +54,19 @@ import {
 } from "../utils/overlays";
 import {
   computeRoomRollup,
+  deriveStationAlerts,
   hasCapacityRequirement,
   matchCapacityPlan,
   type CapacityRequirement,
 } from "../utils/dcimMetrics";
-import { simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
+import { displayedPue, isCoolingKind, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
+import { feedNodeIds, fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
+import { parseTileLabel, tileColumnLabel, tileRowLabel } from "../utils/floorTiles";
+import { localDateIso, slotExclusion } from "../utils/slotGrid";
+import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
+import { TileGridLayer } from "./scene/TileGridLayer";
+import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
+import { FindingMarkers } from "./scene/FindingMarkers";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
 import {
   STATUS_COLORS,
@@ -73,6 +82,8 @@ import { resolveDcimFrameloop } from "../utils/dcimFrameloop";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
 import { useEditMode } from "../hooks/useEditMode";
+import { useRoomReplay } from "../hooks/useRoomReplay";
+import { ReplayBar } from "./panel/ReplayBar";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -133,6 +144,7 @@ export function Screen() {
     slotAnchors,
     floor,
     roomConditions,
+    roomPlan,
     sceneRoom,
     gateway,
     roomModels,
@@ -197,8 +209,20 @@ export function Screen() {
     [currentRoom?.id],
   );
 
+  // "Fail feed A/B" fails every topology node on that bus, on top of any single node failed by hand.
+  const [feedFailure, setFeedFailure] = useState<{ roomId: number | undefined; feed: FailedFeed }>({
+    roomId: undefined,
+    feed: null,
+  });
+  const failedFeed = feedFailure.roomId === currentRoom?.id ? feedFailure.feed : null;
+  const simulatedFailedIds = useMemo(
+    () => new Set([...failedNodeIds, ...(failedFeed ? feedNodeIds(topology, failedFeed) : [])]),
+    [failedNodeIds, failedFeed, topology],
+  );
+
   const resetFailures = useCallback(() => {
     setFailureState({ roomId: currentRoom?.id, ids: [] });
+    setFeedFailure({ roomId: currentRoom?.id, feed: null });
   }, [currentRoom?.id]);
 
   const [measureState, setMeasureState] = useState<{
@@ -229,6 +253,7 @@ export function Screen() {
   const [projection, setProjection] = useState<CameraProjection>("ortho");
   const [cameraReset, setCameraReset] = useState(0);
   const [showLabels, setShowLabels] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [colorMode, setColorMode] = useState<"status" | "type">("status");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("inventory");
@@ -242,7 +267,24 @@ export function Screen() {
   const [showAirflow, setShowAirflow] = useState(false);
   const [showPowerCables, setShowPowerCables] = useState(true);
   const [cableFilter, setCableFilter] = useState<"all" | "power" | "network" | "cooling">("all");
-  const [showContainment, setShowContainment] = useState(true);
+  const [layers, setLayers] = useState<RoomLayers>({
+    walls: true,
+    tiles: true,
+    containment: true,
+    doorsOpen: false,
+    cooling: true,
+    power: true,
+    trays: true,
+    findings: true,
+  });
+  const showContainment = layers.containment;
+  const hasRoomWalls = floor.measured && (roomPlan?.geometry?.walls.length ?? 0) > 0;
+  const hiddenKinds = useMemo(
+    () => hiddenNodeKinds({ cooling: layers.cooling, power: layers.power, trays: layers.trays }),
+    [layers.cooling, layers.power, layers.trays],
+  );
+  const [roomPanelOpen, setRoomPanelOpen] = useState(true);
+  const [search, setSearch] = useState("");
   const [showVolumetricThermal, setShowVolumetricThermal] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(true);
@@ -303,7 +345,7 @@ export function Screen() {
       const node = topology?.nodes.find((n) => n.id === nodeId);
       setSidebarTab((cur) => {
         if (cur === "power" || cur === "thermal") return cur;
-        return node?.kind.value === "crac" || node?.kind.value === "crah" ? "thermal" : "power";
+        return node && isCoolingKind(node.kind.value) ? "thermal" : "power";
       });
     },
     [currentRoom?.id, topology],
@@ -330,14 +372,20 @@ export function Screen() {
 
   const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
   const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
-  const domain = overlayDomain(visibleStations, overlay);
-  const overlayReadings = visibleStations.filter((station) => overlayValue(station, overlay) != null).length;
+  const roomReplay = useRoomReplay(currentRoom?.id, overlay, visibleStations);
+  const heatStations = roomReplay.stations;
+  const domain = overlayDomain(heatStations, overlay);
+  const overlayReadings = heatStations.filter((station) => overlayValue(station, overlay) != null).length;
   const floorSize = Math.max(floor.floorWidth, floor.floorDepth) + 2;
 
   const rollup = useMemo(() => computeRoomRollup(visibleStations), [visibleStations]);
   const simulation = useMemo(
-    () => simulateDcimState(topology, visibleStations, failedNodeIds, floor),
-    [topology, visibleStations, failedNodeIds, floor],
+    () => simulateDcimState(topology, visibleStations, simulatedFailedIds, floor),
+    [topology, visibleStations, simulatedFailedIds, floor],
+  );
+  const sceneModels = useMemo(
+    () => mergeModelSources(roomModels, topology?.visual_models),
+    [roomModels, topology?.visual_models],
   );
   const traceFocusKey =
     selectedNodeId != null
@@ -351,11 +399,51 @@ export function Screen() {
   );
 
   const planActive = sidebarTab === "planner" && hasCapacityRequirement(capacityPlan) && !isEditMode;
-  const matchedIds = useMemo(() => {
-    if (!planActive) return null;
-    const matches = matchCapacityPlan(visibleStations, capacityPlan);
-    return new Set(matches.filter((m) => m.fits).map((m) => m.station.id));
-  }, [planActive, visibleStations, capacityPlan]);
+  // Reserved, blocked and retired slots are never offered by find space; the reason names the holder.
+  const [today] = useState(() => localDateIso(new Date()));
+  const excludedSlotCodes = useMemo(
+    () =>
+      new Map(
+        slotAnchors.flatMap((slot) => {
+          const reason = slotExclusion(slot, today);
+          return reason ? [[slot.slotCode, reason] as const] : [];
+        }),
+      ),
+    [slotAnchors, today],
+  );
+  const planMatches = useMemo(
+    () => (planActive ? matchCapacityPlan(visibleStations, capacityPlan, excludedSlotCodes) : null),
+    [planActive, visibleStations, capacityPlan, excludedSlotCodes],
+  );
+  const matchedIds = useMemo(
+    () => (planMatches ? new Set(planMatches.filter((m) => m.fits).map((m) => m.station.id)) : null),
+    [planMatches],
+  );
+  const planRanks = useMemo(() => (planMatches ? fitRanks(planMatches) : null), [planMatches]);
+  const pue = displayedPue(topology?.power_summary, simulation);
+  const alerts = useMemo(() => deriveStationAlerts(visibleStations), [visibleStations]);
+  // The whole room's placement review, for the finding markers and the tile search.
+  const { currentData: roomReview } = useGetRoomPlacementReviewQuery(
+    currentRoom && draggingStationId === null && !isEditMode ? { roomId: currentRoom.id } : skipToken,
+  );
+
+  function runSearch(text: string) {
+    const query = text.trim().toLowerCase();
+    if (!query) return;
+    const byName = visibleStations.find(
+      (station) => station.name.toLowerCase().includes(query) || station.slotCode?.toLowerCase() === query,
+    );
+    const tile = parseTileLabel(query);
+    const tileName = tile ? `${tileColumnLabel(tile.column)}${tileRowLabel(tile.row)}` : null;
+    const byTile = tileName ? roomReview?.stations?.find((station) => station.grid_location === tileName) : undefined;
+    const id = byName?.id ?? byTile?.station_id;
+    if (id != null) {
+      setSidebarTab("inventory");
+      selectStation(id);
+    } else {
+      notify.info(tileName ? `No station stands on tile ${tileName}` : `No station matches "${text.trim()}"`);
+    }
+  }
 
   // Keyboard shortcuts for fast DCIM navigation (ignored while typing in form inputs).
   useEffect(() => {
@@ -405,7 +493,7 @@ export function Screen() {
       } else if (key === "c") {
         setShowPowerCables((v) => !v);
       } else if (key === "z") {
-        setShowContainment((v) => !v);
+        setLayers((cur) => ({ ...cur, containment: !cur.containment }));
       } else if (key === "v") {
         setShowVolumetricThermal((v) => !v);
       } else if (key === "r") {
@@ -594,6 +682,28 @@ export function Screen() {
           </div>
         )}
 
+        {roomPanelOpen && !touring && !isEditMode && (
+          <RoomPanel
+            roomName={currentRoom?.name}
+            roomPlan={roomPlan}
+            floorMeasured={floor.measured}
+            rollup={rollup}
+            topology={topology}
+            stations={visibleStations}
+            simulation={simulation}
+            pue={pue}
+            alerts={alerts}
+            layers={layers}
+            onLayersChange={setLayers}
+            failedFeed={failedFeed}
+            onFailFeed={(feed) => setFeedFailure({ roomId: currentRoom?.id, feed })}
+            onSelectStation={(id) => {
+              setSidebarTab("inventory");
+              selectStation(id);
+            }}
+          />
+        )}
+
         <div className={touring ? "dcim-map is-touring" : "dcim-map"} ref={canvasHostRef}>
           <div className="dcim-map-header">
             <div>
@@ -611,6 +721,81 @@ export function Screen() {
                   ? ` · ${rollup.freeRackUnits}U free of ${rollup.totalRackUnits}U`
                   : ""}
               </p>
+            </div>
+            <div className="dcim-view-bar">
+              <div className="dcim-view-tabs" role="group" aria-label="View">
+                <button
+                  type="button"
+                  aria-pressed={!touring && scenePreset !== "top"}
+                  onClick={() => {
+                    setTour(null);
+                    setPreset("isometric");
+                    setFocusSelected(false);
+                  }}
+                >
+                  3D
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!touring && scenePreset === "top"}
+                  onClick={() => {
+                    setTour(null);
+                    setPreset("top");
+                    setProjection("ortho");
+                    setFocusSelected(false);
+                  }}
+                >
+                  Plan
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={touring}
+                  disabled={isEditMode || loading || !currentRoom || !placedStations.length}
+                  title="Walk the room at eye height, station by station"
+                  onClick={() => {
+                    if (touring) exitTour();
+                    else if (currentRoom) setTour({ roomId: currentRoom.id, stationId: null });
+                  }}
+                >
+                  Aisle walk
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedStation?.capacity?.rack_units}
+                  title={selectedStation?.capacity?.rack_units ? "Rack elevation of the selected rack" : "Select a rack to see its elevation"}
+                  onClick={() => {
+                    setSidebarOpen(true);
+                    setFocusSelected(true);
+                  }}
+                >
+                  Elevations
+                </button>
+              </div>
+              <form
+                className="dcim-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  runSearch(search);
+                }}
+              >
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search stations, slots, tiles (AE04)…"
+                  aria-label="Search stations, slots and floor tiles"
+                />
+              </form>
+              <button
+                type="button"
+                className="dcim-panel-toggle"
+                aria-pressed={roomPanelOpen}
+                onClick={() => setRoomPanelOpen((open) => !open)}
+                title="Show or hide the layers and capacity panel"
+              >
+                <Layers size={14} /> Panel
+              </button>
             </div>
             <div className="dcim-header-badges">
               {planActive && matchedIds && (
@@ -719,7 +904,7 @@ export function Screen() {
                 Power/Cables
               </button>
               <button
-                onClick={() => setShowContainment((v) => !v)}
+                onClick={() => setLayers((cur) => ({ ...cur, containment: !cur.containment }))}
                 aria-pressed={showContainment}
                 title="3D hot/cold aisle containment enclosures & perforated tiles (Z)"
               >
@@ -873,6 +1058,7 @@ export function Screen() {
               showVolumetric: showVolumetricThermal && !isEditMode,
               touring,
               hasActiveFailures: simulation.hasActiveFailures,
+              covered: inspectorOpen,
             })}
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
@@ -934,7 +1120,7 @@ export function Screen() {
             />
             {overlay !== "none" && !isEditMode && (
               <HeatmapLayer
-                stations={visibleStations}
+                stations={heatStations}
                 overlay={overlay}
                 floor={floor}
                 simulatedStations={simulation.stationsById}
@@ -955,13 +1141,20 @@ export function Screen() {
                 floor={floor}
               />
             )}
-            <RoomFloor floor={floor} />
+            <RoomFloor floor={floor} shell={!hasRoomWalls} />
+            {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
-              {!isEditMode && <FloorZones slots={slotAnchors} />}
+              {!isEditMode && <FloorZones slots={slotAnchors} today={today} />}
+              {layers.tiles && !isEditMode && (
+                <FloorTileKindsLayer tiles={roomPlan?.floor_tiles} floor={floor} showLabels={showLabels} />
+              )}
+              {layers.tiles && !isEditMode && (
+                <TileGridLayer floor={floor} hover={!measureMode} onFloorClick={() => setNodeSelection(null)} />
+              )}
               {showLabels && <FloorRuler floor={floor} slots={slotAnchors} />}
               {showContainment && !isEditMode && topology && topology.containment_zones.length > 0 && (
-                <ContainmentLayer zones={topology.containment_zones} floor={floor} />
+                <ContainmentLayer zones={topology.containment_zones} floor={floor} doorsOpen={layers.doorsOpen} />
               )}
             </Suspense>
             {showPowerCables && !isEditMode && topology && (
@@ -974,6 +1167,7 @@ export function Screen() {
                   tracedNodeIds={circuitTrace.nodeIds}
                   showLabels={showLabels}
                   onSelectNode={(id) => selectNode(id)}
+                  hiddenKinds={hiddenKinds}
                 />
                 <CableTracingLayer
                   links={topology.links}
@@ -1030,6 +1224,7 @@ export function Screen() {
                       return value == null || isEditMode ? null : normalise(value, domain);
                     })()}
                     xrayMode={xrayMode}
+                    planRank={planRanks?.get(station.id) ?? null}
                     planMatch={
                       matchedIds
                         ? matchedIds.has(station.id)
@@ -1045,6 +1240,9 @@ export function Screen() {
                 );
               })}
             </Suspense>
+            {layers.findings && !isEditMode && !touring && (
+              <FindingMarkers review={roomReview} stations={placedStations} onSelect={selectStation} />
+            )}
             <CameraRig
               floor={floor}
               preset={scenePreset}
@@ -1079,6 +1277,29 @@ export function Screen() {
               matchedIds={matchedIds}
               onSelect={selectStation}
             />
+          )}
+
+          {!touring && (
+            <div className="dcim-camera-bar" role="group" aria-label="Camera">
+              {(["isometric", "top", "front"] as const).map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={scenePreset === view && !xrayMode}
+                  onClick={() => {
+                    setTour(null);
+                    setPreset(view);
+                    setXrayMode(false);
+                    setFocusSelected(false);
+                  }}
+                >
+                  {view === "isometric" ? "Isometric" : view === "top" ? "Top" : "Front"}
+                </button>
+              ))}
+              <button type="button" aria-pressed={xrayMode} onClick={() => setXrayMode((value) => !value)}>
+                X-ray
+              </button>
+            </div>
           )}
 
           {showShortcuts && (
@@ -1117,8 +1338,10 @@ export function Screen() {
 
           <div className="dcim-map-footer">
             {overlay !== "none" && (
-              <div className="dcim-heat-legend" aria-label={`${OVERLAY_LABELS[overlay]} scale`}>
+              <div className="dcim-heat-legend is-floating" aria-label={`${OVERLAY_LABELS[overlay]} scale`}>
                 <strong>{OVERLAY_LABELS[overlay]}</strong>
+                {overlay === "temperature" ? <small>ASHRAE recommended 18–27 °C</small> : null}
+                <ReplayBar replay={roomReplay} />
                 {overlayReadings ? (
                   <>
                     <span>{formatMetric(domain[0], overlay)}</span>
@@ -1191,6 +1414,7 @@ export function Screen() {
 
         <Activity mode={sidebarOpen && !touring ? "visible" : "hidden"}>
           <Sidebar
+            onInspectorOpenChange={setInspectorOpen}
             roomId={currentRoom?.id}
             floor={floor}
             stations={visibleStations}
@@ -1219,6 +1443,7 @@ export function Screen() {
             onStatusFilterChange={setStatusFilter}
             capacityPlan={capacityPlan}
             onCapacityPlanChange={setCapacityPlan}
+            excludedSlotCodes={excludedSlotCodes}
             topology={topology}
             simulation={simulation}
             failedNodeIds={failedNodeIds}
@@ -1249,5 +1474,5 @@ export function Screen() {
       </div>
     </div>
   );
-  return <ModelLibraryProvider roomModels={roomModels}>{dashboard}</ModelLibraryProvider>;
+  return <ModelLibraryProvider roomModels={sceneModels}>{dashboard}</ModelLibraryProvider>;
 }

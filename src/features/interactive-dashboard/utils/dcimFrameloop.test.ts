@@ -36,3 +36,10 @@ test('resolveDcimFrameloop uses demand mode when static and always mode when ani
     'always',
   );
 });
+
+test('the room stops rendering while an inspector covers it, even with animated layers', () => {
+  assert.equal(
+    resolveDcimFrameloop({ showAirflow: true, showCables: true, showVolumetric: false, touring: false, hasActiveFailures: true, covered: true }),
+    'never',
+  );
+});

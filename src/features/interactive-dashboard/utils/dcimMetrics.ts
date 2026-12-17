@@ -70,6 +70,8 @@ export function findContiguousFreeU(
   if (totalU <= 0) return [];
   const occupied = new Uint8Array(totalU + 1);
   for (const item of items) {
+    // 0U units sit in a side channel and use no rack units.
+    if (item.mount_type === "zero_u") continue;
     const itemFace = (item.rack_face || "front").toLowerCase();
     if (itemFace !== face && itemFace !== "both") continue;
     const start = Math.max(1, item.rack_unit);
@@ -176,10 +178,14 @@ export function hasCapacityRequirement(req: CapacityRequirement): boolean {
 export function matchCapacityPlan(
   stations: StationData[],
   req: CapacityRequirement,
+  /** Slot code → why it is excluded (reserved or blocked): stations there never fit. */
+  excludedSlotCodes?: ReadonlyMap<string, string>,
 ): CapacityMatch[] {
   return stations
     .map((station) => {
       const reasons: string[] = [];
+      const excluded = station.slotCode ? excludedSlotCodes?.get(station.slotCode) : undefined;
+      if (excluded) reasons.push(excluded);
       const totalU = station.capacity?.rack_units ?? 0;
       const freeRanges = findContiguousFreeU(totalU, station.rackItems ?? [], req.face);
       const maxContiguousU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);

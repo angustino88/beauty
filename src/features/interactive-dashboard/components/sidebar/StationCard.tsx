@@ -1,5 +1,6 @@
-import { Thermometer, Zap, LayoutGrid } from "lucide-react";
+import { AlertTriangle, Thermometer, Zap, LayoutGrid } from "lucide-react";
 import type { StationData } from "../../types";
+import { rackSizeMissing } from "../../utils/rackShelves";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 
 const STATUS_TEXT = { ok: "Healthy", warning: "Warning", critical: "Critical", unknown: "No data" } as const;
@@ -34,6 +35,12 @@ export function StationCard({
         <span className="dcim-sep">·</span>
         {station.slotCode ?? "Unplaced"}
       </span>
+      {rackSizeMissing(station) ? (
+        <span className="dcim-station-card-warning">
+          <AlertTriangle size={12} aria-hidden="true" />
+          Rack size not set
+        </span>
+      ) : null}
       <span className="dcim-station-metrics">
         <span title="Temperature">
           <Thermometer size={12} />

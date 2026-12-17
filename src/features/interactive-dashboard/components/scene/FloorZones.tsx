@@ -2,7 +2,7 @@ import { SceneText as Text } from "./SceneText";
 import { useEffect, useMemo } from "react";
 import { CanvasTexture, EdgesGeometry, PlaneGeometry, RepeatWrapping } from "three";
 import type { FloorSpec, SlotAnchor } from "../../types";
-import { FLOOR_Z_OFFSET, rowLabel } from "../../utils/slotGrid";
+import { activeReservation, FLOOR_Z_OFFSET, rowLabel } from "../../utils/slotGrid";
 
 const FLOOR_Y = -1.392;
 const FLAT: [number, number, number] = [-Math.PI / 2, 0, 0];
@@ -43,7 +43,7 @@ function useHatch(color: string | undefined) {
   return texture;
 }
 
-function Zone({ slot, kind }: { slot: SlotAnchor; kind: keyof typeof ZONES }) {
+function Zone({ slot, kind, detail }: { slot: SlotAnchor; kind: keyof typeof ZONES; detail?: string }) {
   const zone = ZONES[kind];
   const hatch = useHatch(zone.hatch);
   const [w, d] = slot.size;
@@ -72,6 +72,19 @@ function Zone({ slot, kind }: { slot: SlotAnchor; kind: keyof typeof ZONES }) {
       >
         {zone.label}
       </Text>
+      {detail ? (
+        <Text
+          position={[0, FLOOR_Y + 0.01, Math.min(w, d) * 0.2]}
+          rotation={FLAT}
+          // Shrunk to the slot width: about 0.6 em per character.
+          fontSize={Math.max(0.04, Math.min(Math.min(w, d) * 0.09, (w * 0.92) / (0.6 * detail.length)))}
+          color={zone.color}
+          anchorX="center"
+          anchorY="middle"
+        >
+          {detail}
+        </Text>
+      ) : null}
     </group>
   );
 }
@@ -101,12 +114,17 @@ function FreeSlot({ slot }: { slot: SlotAnchor }) {
  * The room's floor plan outside edit mode: aisles, safety, utility, reserved and storage areas, blocked or
  * retired cells, and free station slots, each at its real footprint.
  */
-export function FloorZones({ slots }: { slots: SlotAnchor[] }) {
+export function FloorZones({ slots, today }: { slots: SlotAnchor[]; today: string }) {
   return (
     <group>
       {slots.map((slot) => {
         if (slot.status === "blocked" || slot.status === "retired") {
           return <Zone key={slot.id} slot={slot} kind={slot.status} />;
+        }
+        const reservation = slot.occupiedStationId === null ? activeReservation(slot, today) : null;
+        if (reservation) {
+          const detail = reservation.until ? `${reservation.holder} · to ${reservation.until}` : reservation.holder;
+          return <Zone key={slot.id} slot={slot} kind="reserved" detail={detail} />;
         }
         if (slot.slotType !== "station" && slot.slotType in ZONES) {
           return <Zone key={slot.id} slot={slot} kind={slot.slotType as keyof typeof ZONES} />;

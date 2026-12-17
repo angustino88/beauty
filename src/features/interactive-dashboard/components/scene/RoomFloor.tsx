@@ -4,6 +4,8 @@ import type { FloorSpec } from '../../types';
 
 interface RoomFloorProps {
     floor: FloorSpec;
+    /** Draw the generic glass shell; off when the room's own walls come from its geometry. */
+    shell?: boolean;
 }
 
 const FLOOR_Y        = -1.4;
@@ -11,7 +13,7 @@ const THICKNESS      = 0.3;
 const WALL_H         = 0.62;
 const FLOOR_Z_OFFSET = 0.5;
 
-export function RoomFloor({ floor }: RoomFloorProps) {
+export function RoomFloor({ floor, shell = true }: RoomFloorProps) {
     const { floorWidth, floorDepth } = floor;
 
     const HALF_W       = floorWidth  / 2;
@@ -26,19 +28,20 @@ export function RoomFloor({ floor }: RoomFloorProps) {
         canvas.height = size;
         const ctx = canvas.getContext('2d')!;
 
-        ctx.fillStyle = '#182739';
+        // Light raised-floor tiles (as in the data hall mockup) so the overlays read clearly.
+        ctx.fillStyle = '#c3d8d2';
         ctx.fillRect(0, 0, size, size);
 
         // Subtle inner brushed tile bevel
-        ctx.fillStyle = 'rgba(255,255,255,0.018)';
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.fillRect(size * 0.05, size * 0.05, size * 0.90, size * 0.90);
 
         // Raised-floor tile seam & corner fasteners
-        ctx.strokeStyle = '#2d435b';
+        ctx.strokeStyle = '#91aea7';
         ctx.lineWidth = size * 0.018;
         ctx.strokeRect(size * 0.012, size * 0.012, size - size * 0.024, size - size * 0.024);
 
-        ctx.fillStyle = '#3b5573';
+        ctx.fillStyle = '#7d9a93';
         const dot = size * 0.055;
         for (const [dx, dy] of [[dot, dot], [size - dot, dot], [dot, size - dot], [size - dot, size - dot]]) {
             ctx.beginPath();
@@ -68,6 +71,7 @@ export function RoomFloor({ floor }: RoomFloorProps) {
                 <meshStandardMaterial color="#0d1827" roughness={0.85} metalness={0.35} />
             </mesh>
 
+            {shell && (<>
             {/* Baseboards */}
             <Baseboard position={[0,      FLOOR_Y + 0.06, -HALF_D]} size={[floorWidth, 0.18, 0.08]} />
             <Baseboard position={[0,      FLOOR_Y + 0.04,  HALF_D]} size={[floorWidth, 0.12, 0.08]} />
@@ -98,6 +102,7 @@ export function RoomFloor({ floor }: RoomFloorProps) {
             <WallRail position={[0,       FLOOR_Y + WALL_H + 0.02, -HALF_D]} size={[floorWidth + 0.08, 0.04, 0.09]} />
             <WallRail position={[-HALF_W, FLOOR_Y + WALL_H + 0.02, 0]}       size={[0.09, 0.04, floorDepth + 0.08]} />
             <WallRail position={[ HALF_W, FLOOR_Y + WALL_H + 0.02, 0]}       size={[0.09, 0.04, floorDepth + 0.08]} />
+            </>)}
         </group>
     );
 }

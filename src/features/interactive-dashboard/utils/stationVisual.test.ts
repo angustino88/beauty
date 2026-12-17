@@ -96,3 +96,28 @@ it("a dashboard reader uses the mapped station type, measured dimensions and inh
   });
   assert.equal(overridden.rotation, -Math.PI / 4);
 });
+
+describe("station kind from the API", () => {
+  it("uses the backend kind and falls back to the type name for older APIs", async () => {
+    const { apiStationKind, guessStationKind } = await import("./stationVisual.ts");
+    // "Test" alone matches no word; the backend knows the type is a 42U rack.
+    const named = { width_mm: null, height_mm: null, depth_mm: null };
+    assert.equal(stationVisual({ ...named, type: { name: "ST-TYPE-001 Test", kind: "rack" } }).modelKind, "rack");
+    assert.equal(stationVisual({ ...named, type: { name: "Server rack", kind: "table" } }).modelKind, "table");
+    assert.equal(stationVisual({ ...named, type: { name: "Lab workbench" } }).modelKind, "table");
+    assert.equal(stationVisual({ ...named, type: { name: "Odd", kind: "spaceship" } }).modelKind, "generic");
+    assert.equal(stationVisual({ ...named, type: { name: "Odd" } }, { kind: { value: "cabinet" } }).modelKind, "cabinet");
+    assert.equal(apiStationKind({ value: "shelf" }), "shelf");
+    assert.equal(apiStationKind(null), null);
+    assert.equal(guessStationKind("ST-TYPE-001 42U Test Rack"), "rack");
+  });
+
+  it("reads the station API's kind choice through the station mapper", () => {
+    const data = toStationData(
+      mapStationApiItem({ id: 7, name: "Test Station 001", type: { id: 1, name: "Bay" }, kind: { value: "rack", label: "Rack" } }),
+      [0, 0, 0],
+      "A1",
+    );
+    assert.equal(data.modelKind, "rack");
+  });
+});

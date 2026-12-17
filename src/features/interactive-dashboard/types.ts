@@ -28,6 +28,8 @@ export interface StationData {
   slots?: import('../spaces/room/stationContents').StationPosition[];
   modelKind: 'rack' | 'table' | 'cabinet' | 'shelf' | 'generic';
   dimensions: [number, number, number];
+  /** Measured size from the station layout, in millimetres (null when not recorded). */
+  sizeMm?: import('./utils/rackGeometry').StationSizeMm;
   rotation: number;
   benchCount: number | null;
   benchCapacity: number | null;
@@ -57,6 +59,10 @@ export interface SlotAnchor {
   slotType: string;
   /** usable, blocked or retired. */
   status: string;
+  /** Who holds the slot (team or project); empty when not reserved. */
+  reservedFor?: string;
+  /** Last day of the reservation (YYYY-MM-DD), or `null` when open-ended. */
+  reservedUntil?: string | null;
 }
 
 /** Floor size, and whether positions are measured (metres) or laid out on the row/column grid. */
@@ -98,6 +104,8 @@ export interface StationBoxProps {
   xrayMode?: boolean;
   /** What-If capacity planner highlight state. */
   planMatch?: 'match' | 'excluded' | null;
+  /** Rank among the find-space matches (1 = best), shown on the label. */
+  planRank?: number | null;
   /** Another station is focused: fade this one back. */
   dimmed?: boolean;
   /** What-If power failover state from the DCIM topology simulator. */
@@ -113,6 +121,10 @@ export type SidebarTab = 'inventory' | 'power' | 'thermal' | 'planner' | 'alerts
 /** Props for the Sidebar panel. */
 export interface SidebarProps {
   roomId?: number;
+  /** Slot code → why find space skips it (reserved, blocked or retired). */
+  excludedSlotCodes?: ReadonlyMap<string, string>;
+  /** Told when a bench, rack or storage inspector opens or closes, so the room behind it can stop rendering. */
+  onInspectorOpenChange?: (open: boolean) => void;
   floor: FloorSpec;
   stations: StationData[];
   selectedId: number | null;
@@ -189,6 +201,10 @@ export interface StationLabelProps {
   onTogglePin: () => void;
   failoverState?: StationFailoverState;
   simulatedDeltaC?: number;
+  /** Rack units used and total, shown in the pinned callout of a rack. */
+  rackUnits?: { used: number; total: number } | null;
+  /** Rank among the racks that fit the planner's find-space request (1 = best). */
+  planRank?: number | null;
 }
 
 /** Props for the floating action button group. */

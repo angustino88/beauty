@@ -10,7 +10,7 @@ import type {
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
-import { displayedPue, type DcimSimulationResult } from "../../utils/dcimSimulation";
+import { displayedPue, isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 import { feedRedundancy } from "../../utils/feedRedundancy";
 import { RoomEnergyCard } from "./RoomEnergyCard";
 
@@ -22,6 +22,10 @@ const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
   { value: "crah", label: "CRAH Cooling" },
   { value: "patch_panel", label: "Core Switch / Patch" },
   { value: "cable_tray", label: "Overhead Cable Tray" },
+  { value: "in_row_cooler", label: "In-row Cooler" },
+  { value: "rear_door_hx", label: "Rear-door Heat Exchanger" },
+  { value: "fire_panel", label: "Fire Alarm / Suppression Panel" },
+  { value: "leak_sensor", label: "Leak Detection Sensor" },
 ];
 
 export function PowerCablesPanel({
@@ -109,7 +113,7 @@ export function PowerCablesPanel({
     setBusy(true);
     try {
       const isOverhead = kind === "busway" || kind === "cable_tray";
-      const isCooling = kind === "crac" || kind === "crah";
+      const isCooling = isCoolingKind(kind);
       await onCreateNode({
         code: code.trim(),
         name: name.trim(),

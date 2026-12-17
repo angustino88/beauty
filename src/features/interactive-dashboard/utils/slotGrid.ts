@@ -99,8 +99,34 @@ export const toSlotAnchors = (slots: IRoomDashboardSlot[], floor: FloorSpec): Sl
             rotation: measured && slot.orientation_degrees ? -((slot.orientation_degrees * Math.PI) / 180) : 0,
             slotType: slot.slot_type ?? 'station',
             status: slot.service_status ?? 'usable',
+            reservedFor: slot.reserved_for ?? '',
+            reservedUntil: slot.reserved_until_date ?? null,
         };
     });
+
+/** Today's date in local time as YYYY-MM-DD, the form `reserved_until_date` uses. */
+export const localDateIso = (date: Date): string =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** The slot's reservation while it lasts (through its last day), else `null`. */
+export const activeReservation = (
+    slot: Pick<SlotAnchor, 'reservedFor' | 'reservedUntil'>,
+    today: string,
+): { holder: string; until: string | null } | null => {
+    const holder = slot.reservedFor?.trim();
+    if (!holder) return null;
+    const until = slot.reservedUntil ?? null;
+    return until != null && until < today ? null : { holder, until };
+};
+
+/** Why find space never offers a slot, or `null` when it may. */
+export const slotExclusion = (slot: SlotAnchor, today: string): string | null => {
+    if (slot.status !== 'usable') return `Slot is ${slot.status}`;
+    const reservation = activeReservation(slot, today);
+    if (reservation) return `Slot is reserved for ${reservation.holder}${reservation.until ? ` until ${reservation.until}` : ''}`;
+    if (slot.slotType === 'reserved') return 'Slot is reserved';
+    return null;
+};
 
 export const nearestAvailableSlot = (
     pos: [number, number, number],

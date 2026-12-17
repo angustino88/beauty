@@ -1,9 +1,11 @@
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { DcimContainmentZone } from '../../api/dcimTopologyApi';
 import type { FloorSpec } from '../../types';
 import { roomMmToScene } from '../../utils/dcimSimulation';
 import { SceneText } from './SceneText';
+import { easeToward } from '../../utils/easing';
 
 const ZONE_STYLE: Record<string, { tint: string; edge: string; label: string }> = {
   cold_aisle: { tint: '#0ea5e9', edge: '#38bdf8', label: 'COLD AISLE' },
@@ -38,7 +40,40 @@ function usePerforatedTileTexture(color: string) {
   return tex;
 }
 
-function ContainmentBox({ zone, floor }: { zone: DcimContainmentZone; floor: FloorSpec }) {
+/** One end door: a glass leaf that slides sideways when open. */
+function EndDoor({ end, w, d, h, tint, open }: { end: -1 | 1; w: number; d: number; h: number; tint: string; open: boolean }) {
+  const leaf = useRef<THREE.Group>(null);
+  // Starts closed; the frame loop eases the leaf to its state, so an open door slides open on first show.
+  const progress = useRef(0);
+  useFrame((state, delta) => {
+    const target = open ? 1 : 0;
+    if (progress.current === target || !leaf.current) return;
+    progress.current = easeToward(progress.current, target, delta);
+    leaf.current.position.x = progress.current * d * 0.48;
+    state.invalidate();
+  });
+  return (
+    <group position={[end * (w / 2), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+      <group ref={leaf}>
+        <mesh>
+          <planeGeometry args={[d * 0.5, h]} />
+          <meshPhysicalMaterial color={tint} transparent opacity={0.16} roughness={0.1} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[d * 0.25, 0, 0]}>
+          <boxGeometry args={[0.04, h, 0.04]} />
+          <meshStandardMaterial color="#64748b" metalness={0.75} roughness={0.3} />
+        </mesh>
+      </group>
+      {/* The fixed leaf stays in place; the door opening is the moving leaf's half. */}
+      <mesh position={[-d * 0.25, 0, 0]}>
+        <planeGeometry args={[d * 0.5, h]} />
+        <meshPhysicalMaterial color={tint} transparent opacity={0.14} roughness={0.1} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+function ContainmentBox({ zone, floor, doorsOpen }: { zone: DcimContainmentZone; floor: FloorSpec; doorsOpen: boolean }) {
   const style = ZONE_STYLE[zone.zone_type.value] ?? ZONE_STYLE.ambient;
   const isCold = zone.zone_type.value === 'cold_aisle';
   const w = Math.max(0.4, zone.width_mm / 1000);
@@ -82,25 +117,8 @@ function ContainmentBox({ zone, floor }: { zone: DcimContainmentZone; floor: Flo
             />
           </mesh>
           {/* End-of-aisle sliding containment doors (-X and +X ends) */}
-          {[-1, 1].map((end) => (
-            <group key={end} position={[end * (w / 2), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <mesh>
-                <planeGeometry args={[d, h]} />
-                <meshPhysicalMaterial
-                  color={style.tint}
-                  transparent
-                  opacity={0.14}
-                  roughness={0.1}
-                  depthWrite={false}
-                  side={THREE.DoubleSide}
-                />
-              </mesh>
-              {/* Door frame mullion */}
-              <mesh position={[0, 0, 0]}>
-                <boxGeometry args={[0.04, h, 0.04]} />
-                <meshStandardMaterial color="#64748b" metalness={0.75} roughness={0.3} />
-              </mesh>
-            </group>
+          {([-1, 1] as const).map((end) => (
+            <EndDoor key={end} end={end} w={w} d={d} h={h} tint={style.tint} open={doorsOpen} />
           ))}
           {/* Corner aluminum containment posts */}
           {[-1, 1].flatMap((sx) =>
@@ -117,6 +135,18 @@ function ContainmentBox({ zone, floor }: { zone: DcimContainmentZone; floor: Flo
           </lineSegments>
         </group>
       )}
+
+      {/* Aisle name on the floor (CA-1, HA-1), readable from above and in plan view */}
+      <SceneText
+        position={[0, 0.03, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        fontSize={Math.max(0.2, Math.min(0.42, Math.min(w, d) * 0.3))}
+        color={isCold ? '#075985' : style.edge}
+        anchorX="center"
+        anchorY="middle"
+      >
+        {`${zone.code}${zone.is_enclosed ? ' · contained' : ''}`}
+      </SceneText>
 
       {/* Aisle & ASHRAE class badge */}
       <SceneText
@@ -136,15 +166,18 @@ function ContainmentBox({ zone, floor }: { zone: DcimContainmentZone; floor: Flo
 export const ContainmentLayer = memo(function ContainmentLayer({
   zones,
   floor,
+  doorsOpen = false,
 }: {
   zones: DcimContainmentZone[];
   floor: FloorSpec;
+  /** End doors of enclosed aisles slide open. */
+  doorsOpen?: boolean;
 }) {
   if (!zones.length) return null;
   return (
     <group name="dcim-containment-layer">
       {zones.map((zone) => (
-        <ContainmentBox key={zone.id} zone={zone} floor={floor} />
+        <ContainmentBox key={zone.id} zone={zone} floor={floor} doorsOpen={doorsOpen} />
       ))}
     </group>
   );

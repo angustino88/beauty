@@ -2,7 +2,8 @@ import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Box3, Vector3 } from "three";
-import { markModelLoaded, modelLoadUrl, type VisualModel } from "./resolve";
+import { markModelLoaded, pickModelFile, type ModelFile, type VisualModel } from "./resolve";
+import { useDetailLifetime, useModelDetail } from "./modelDetail";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
 import { readRackZone, type RackZone } from "./rackZone";
 
@@ -12,6 +13,8 @@ export interface RackFit {
   scale: number;
   floor: number;
 }
+
+export type ModelAnchor = "center" | "front";
 
 type ModelChildren = (surfaceHeight: number, footprint: [number, number], rack: RackFit) => ReactNode;
 
@@ -33,19 +36,23 @@ class ModelBoundary extends Component<
 
 function LoadedModel({
   model,
-  url,
+  file,
   dimensions,
   fitFootprint = false,
+  anchor = "center",
   onLoaded,
   children,
 }: {
   model: VisualModel;
-  url: string;
+  file: ModelFile;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  /** `front`: the model's front face (+Z) sits at z = 0 and it reaches back into -Z, like a device on its rails. */
+  anchor?: ModelAnchor;
   onLoaded?: () => void;
   children?: ModelChildren;
 }) {
+  const { url } = file;
   const gl = useThree((state) => state.gl);
   // Draco (local decoder), Meshopt (bundled with three) and KTX2 textures; nothing is fetched from a CDN.
   const { scene, asset } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
@@ -57,9 +64,10 @@ function LoadedModel({
   useEffect(() => {
     onLoadedRef.current?.();
   }, [scene]);
-  useEffect(() => { markModelLoaded(model.cacheKey, url); }, [model.cacheKey, url]);
+  useEffect(() => { markModelLoaded(file.cacheKey, url); }, [file.cacheKey, url]);
+  useDetailLifetime(url, scene, file.level);
   const [w, h, d] = dimensions;
-  const { object, scale, center, bottom, height, footprint } = useMemo(() => {
+  const { object, scale, center, front, bottom, height, footprint } = useMemo(() => {
     const object = scene.clone(true);
     object.rotation.y += (model.rotation * Math.PI) / 180;
     object.updateMatrixWorld(true);
@@ -83,6 +91,7 @@ function LoadedModel({
       object,
       scale,
       center: box.getCenter(new Vector3()),
+      front: box.max.z,
       bottom: box.min.y,
       height: size.y * scale[1],
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
@@ -97,7 +106,7 @@ function LoadedModel({
       ]}
     >
       <group scale={scale}>
-        <group position={[-center.x, -bottom, -center.z]}>
+        <group position={[-center.x, -bottom, anchor === "front" ? -front : -center.z]}>
           <primitive object={object} />
         </group>
       </group>
@@ -113,20 +122,28 @@ export function ImportedModel({
   model: VisualModel;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  anchor?: ModelAnchor;
   onLoaded?: () => void;
   fallback: ReactNode;
   onError?: () => void;
   children?: ModelChildren;
 }) {
-  const url = modelLoadUrl(props.model);
-  return (
-    <ModelBoundary
-      key={`${props.model.cacheKey}:${url}`}
-      fallback={fallback}
-      onError={onError}
-    >
+  const detail = useModelDetail();
+  const room = pickModelFile(props.model, false);
+  const roomModel = (
+    <ModelBoundary key={`${room.cacheKey}:${room.url}`} fallback={fallback} onError={onError}>
       <Suspense fallback={fallback}>
-        <LoadedModel {...props} url={url} />
+        <LoadedModel {...props} file={room} />
+      </Suspense>
+    </ModelBoundary>
+  );
+  const file = pickModelFile(props.model, detail);
+  if (file.level === "room") return roomModel;
+  // The room file stands in while the close-up file loads, and stays if it fails.
+  return (
+    <ModelBoundary key={`${file.cacheKey}:${file.url}`} fallback={roomModel}>
+      <Suspense fallback={roomModel}>
+        <LoadedModel {...props} file={file} />
       </Suspense>
     </ModelBoundary>
   );

@@ -1,12 +1,20 @@
 import type {
   AshraeClass,
   DcimInfrastructureNode,
+  DcimNodeKind,
   DcimTopologyLink,
   RoomDcimTopology,
 } from '../api/dcimTopologyApi.ts';
 import type { FloorSpec, StationData } from '../types.ts';
 
 export const SCENE_FLOOR_Y = -1.4;
+
+/** Node kinds that remove heat: room units (CRAC, CRAH) and close-coupled coolers (in-row, rear-door). */
+export const COOLING_NODE_KINDS: readonly DcimNodeKind[] = ['crac', 'crah', 'in_row_cooler', 'rear_door_hx'];
+
+export function isCoolingKind(kind: DcimNodeKind): boolean {
+  return COOLING_NODE_KINDS.includes(kind);
+}
 export const SCENE_FLOOR_Z_OFFSET = 0.5;
 const OVERHEAD_DEFAULT_ELEVATION_M = 2.65;
 const UNDERFLOOR_PLENUM_Y = SCENE_FLOOR_Y - 0.24;
@@ -546,7 +554,7 @@ export function simulateDcimState(
   }
 
   // 4. Cooling failure What-If thermal impact.
-  const coolingNodes = nodes.filter((n) => n.kind.value === 'crac' || n.kind.value === 'crah');
+  const coolingNodes = nodes.filter((n) => isCoolingKind(n.kind.value));
   const totalCoolingCapacityW = coolingNodes.reduce((sum, n) => sum + (n.rated_cooling_w ?? 20000), 0);
   const failedCoolingNodes = coolingNodes.filter((n) => failedNodeIds.has(n.id));
   const activeCoolingCapacityW = coolingNodes
@@ -617,13 +625,13 @@ export function simulateDcimState(
   for (const node of nodes) {
     const isFailed = failedNodeIds.has(node.id);
     const isPowerKind = node.kind.value === 'ups' || node.kind.value === 'pdu' || node.kind.value === 'busway';
-    const isCoolingKind = node.kind.value === 'crac' || node.kind.value === 'crah';
+    const isCooling = isCoolingKind(node.kind.value);
     const loadW = isPowerKind
       ? Math.round(nodeLoadW.get(node.id) ?? 0)
-      : isCoolingKind && !isFailed && activeCoolingCapacityW > 0
+      : isCooling && !isFailed && activeCoolingCapacityW > 0
         ? Math.round((totalItLoadW * (node.rated_cooling_w ?? 20000)) / activeCoolingCapacityW)
         : 0;
-    const ratedW = isPowerKind ? node.rated_power_w : isCoolingKind ? node.rated_cooling_w : null;
+    const ratedW = isPowerKind ? node.rated_power_w : isCooling ? node.rated_cooling_w : null;
     const utilization = ratedW && ratedW > 0 ? loadW / ratedW : null;
 
     let state: NodeOperationalState = 'healthy';

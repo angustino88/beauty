@@ -36,10 +36,16 @@ export function MiniMap({
   const domain = overlayDomain(stations, overlay);
 
   return (
-    <div className="dcim-minimap" aria-label="2D floorplan mini-map">
+    <div className="dcim-minimap" aria-label="Plan view">
       <div className="dcim-minimap-head">
-        <span>FLOORPLAN</span>
-        <small>{floor.measured ? `${floor.floorWidth.toFixed(1)}×${floor.floorDepth.toFixed(1)} m` : `${floor.rows}×${floor.cols}`}</small>
+        <span>
+          Plan view ·{" "}
+          {floor.measured
+            ? `${Number(floor.floorWidth.toFixed(1))} × ${Number(floor.floorDepth.toFixed(1))} m`
+            : `${floor.rows} × ${floor.cols} slots`}
+        </span>
+        {/* North is the back wall (−Z in the scene, the top of this plan). */}
+        <small className="dcim-minimap-north" aria-label="North is up">N ↑</small>
       </div>
       <svg
         viewBox={`${minX} ${minZ} ${vbW} ${vbH}`}
@@ -59,8 +65,8 @@ export function MiniMap({
           width={floor.floorWidth}
           height={floor.floorDepth}
           rx={0.18}
-          fill="#0c1828"
-          stroke="#2d4460"
+          fill="#c3d8d2"
+          stroke="#7d9a93"
           strokeWidth={0.08}
         />
         {slots.map((slot) => {

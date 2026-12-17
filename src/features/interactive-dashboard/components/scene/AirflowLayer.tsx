@@ -8,6 +8,7 @@ import {
   roomMmToScene,
   type SimulatedNodeState,
   type SimulatedStationState,
+  isCoolingKind,
 } from "../../utils/dcimSimulation";
 
 const FLOOR_Y = -1.4;
@@ -92,7 +93,7 @@ export function AirflowLayer({
     if (simulatedNodes && floor) {
       for (const simNode of Object.values(simulatedNodes)) {
         const kind = simNode.node.kind.value;
-        if ((kind !== "crac" && kind !== "crah") || simNode.state === "failed" || simNode.state === "deenergized") {
+        if (!isCoolingKind(kind) || simNode.state === "failed" || simNode.state === "deenergized") {
           continue;
         }
         const pos = roomMmToScene(simNode.node.position_x_mm, simNode.node.position_y_mm, 0, floor);

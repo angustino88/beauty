@@ -1,4 +1,8 @@
+import { useRef } from "react";
+import type { Group } from "three";
 import { useVisualModel } from "../../models/useVisualModel";
+import { DetailLevel } from "../../models/DetailLevel";
+import { useNearCamera, usePreloadDetail } from "../../models/modelDetail";
 import { ImportedModel, type RackFit } from "../../models/ImportedModel";
 import { rackLayout } from "../../models/rackZone";
 import type { StationData } from "../../types";
@@ -217,43 +221,54 @@ function StationContents({
 export function StationModel({
   station,
   color,
+  selected = false,
+  hovered = false,
 }: {
   station: StationData;
   color: string;
+  /** The selected station shows its close-up file, if it has one. */
+  selected?: boolean;
+  /** Hovering starts loading the close-up file, so selecting or inspecting it is instant. */
+  hovered?: boolean;
 }) {
   const model = useVisualModel(station.visualModelId);
+  const ref = useRef<Group>(null);
+  const near = useNearCamera(ref, Boolean(model?.detailUrl));
+  usePreloadDetail(model, hovered);
   const fallback = <SchematicStationModel station={station} color={color} />;
   if (!model) return fallback;
   return (
-    <group position={[0, -1.4, 0]} rotation={[0, station.rotation, 0]}>
-      <ImportedModel
-        model={model}
-        dimensions={station.dimensions}
-        fallback={
-          <group position={[0, 1.4, 0]} rotation={[0, -station.rotation, 0]}>
-            {fallback}
-          </group>
-        }
-      >
-        {(height, footprint, rack) =>
-          // Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units.
-          station.modelKind === "table" || station.modelKind === "generic" ? (
-            <StationContents
-              station={station}
-              surfaceHeight={height + 0.01}
-              footprint={footprint}
-            />
-          ) : station.modelKind === "rack" && station.capacity?.rack_units ? (
-            <RackUnits
-              station={station}
-              width={footprint[0]}
-              height={height}
-              depth={footprint[1]}
-              rack={rack}
-            />
-          ) : null
-        }
-      </ImportedModel>
-    </group>
+    <DetailLevel detail={selected || near}>
+      <group ref={ref} position={[0, -1.4, 0]} rotation={[0, station.rotation, 0]}>
+        <ImportedModel
+          model={model}
+          dimensions={station.dimensions}
+          fallback={
+            <group position={[0, 1.4, 0]} rotation={[0, -station.rotation, 0]}>
+              {fallback}
+            </group>
+          }
+        >
+          {(height, footprint, rack) =>
+            // Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units.
+            station.modelKind === "table" || station.modelKind === "generic" ? (
+              <StationContents
+                station={station}
+                surfaceHeight={height + 0.01}
+                footprint={footprint}
+              />
+            ) : station.modelKind === "rack" && station.capacity?.rack_units ? (
+              <RackUnits
+                station={station}
+                width={footprint[0]}
+                height={height}
+                depth={footprint[1]}
+                rack={rack}
+              />
+            ) : null
+          }
+        </ImportedModel>
+      </group>
+    </DetailLevel>
   );
 }

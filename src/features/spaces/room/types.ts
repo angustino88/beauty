@@ -152,6 +152,10 @@ export interface IRoomDashboardSlot {
   orientation_degrees?: number | null;
   /** station, storage, aisle, safety, utility or reserved. */
   slot_type?: string;
+  /** Team, project or ticket holding the slot; empty when free. */
+  reserved_for?: string;
+  /** Last day of the reservation (YYYY-MM-DD), or `null` when open-ended. */
+  reserved_until_date?: string | null;
 }
 
 /** Current conditions from fresh telemetry placed in a room or station. */
@@ -172,7 +176,19 @@ export interface IDashboardRackItem {
   rack_unit: number;
   rack_unit_height: number;
   rack_face: string;
+  /** How the unit is held; older APIs send nothing, which means rails. */
+  mount_type?: RackMountType;
+  /** Side channel of a 0U unit. */
+  zero_u_side?: "left" | "right" | null;
+  /** Depth from the mounting face, when known. */
+  depth_mm?: number | null;
+  /** A unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm?: number | null;
+  /** The unit's 3D model (equipment, then product model, then category); its asset is in the room's visual_models. */
+  visual_model_id?: number | null;
 }
+
+export type RackMountType = "rails" | "shelf" | "ears" | "zero_u";
 
 export interface IDashboardStationCapacity {
   bench_capacity: number | null;
@@ -189,12 +205,37 @@ export interface IDashboardStationCapacity {
 
 /** What the room mapping adds per station for the DCIM view. */
 export interface IDashboardStationInfo {
-  type?: { id: number; name: string } | null;
+  /** `kind` and `default_rack_units` come from newer APIs; older ones send only `{ id, name }`. */
+  type?: { id: number; name: string; kind?: string | null; default_rack_units?: number | null } | null;
   capacity?: IDashboardStationCapacity;
   rack?: IDashboardRackItem[];
   storage_items_count?: number;
   conditions?: IDashboardConditions | null;
   layout?: { width_mm: number | null; depth_mm: number | null; height_mm: number | null; orientation_degrees: number | null };
+}
+
+/** A door or window cut into a room wall, measured along the wall from its `from` end. */
+export interface IRoomWallOpening {
+  kind: "door" | "double_door" | "window";
+  offset_mm: number;
+  width_mm: number;
+  /** Filled in by the API (window 900 mm, door 0 mm); data written outside the API may lack them. */
+  sill_mm?: number;
+  height_mm?: number;
+}
+
+/** Room outline and fixed obstacles, in millimetres from the room corner (same frame as slot `x_mm`/`y_mm`). */
+export interface IRoomGeometry {
+  schema_version: 1;
+  walls: { from: [number, number]; to: [number, number]; thickness_mm?: number; openings?: IRoomWallOpening[] }[];
+  columns?: { x_mm: number; y_mm: number; width_mm: number; depth_mm: number }[];
+}
+
+/** Raised-floor tiles that are not plain solid tiles. */
+export interface IRoomFloorTiles {
+  schema_version: 1;
+  tile_mm?: 500 | 600 | 610;
+  tiles: { col: number; row: number; kind: "perforated" | "grate" | "cutout"; open_percent?: number }[];
 }
 
 export interface IRoomDashboardLayout {
@@ -213,6 +254,13 @@ export interface IRoomDashboardLayout {
     setup_capacity: number | null;
     width_m?: number | null;
     length_m?: number | null;
+    /** Clear height under the ceiling or the lowest obstruction. */
+    usable_height_m?: number | null;
+    /** Rated floor load (kN/m²). */
+    floor_load_kn_m2?: number | null;
+    /** `null` when the room has no recorded geometry. */
+    geometry?: IRoomGeometry | null;
+    floor_tiles?: IRoomFloorTiles | null;
     conditions?: IDashboardConditions | null;
   };
   slots: IRoomDashboardSlot[];
