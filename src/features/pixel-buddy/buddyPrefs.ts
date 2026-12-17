@@ -1,10 +1,10 @@
 /**
- * Whether Pip is shown. Stored like the other UI preferences (theme, season, sidebar): a
+ * Whether the Lab Mango pixel buddy is shown. Stored like the other UI preferences (theme, season, sidebar): a
  * `labmango:*` localStorage key, read on load and kept in sync across tabs.
  */
 export const PIXEL_BUDDY_STORAGE_KEY = 'labmango:pixel-buddy';
 
-/** Pip is on unless the user turned it off. */
+/** The mango is on unless the user turned it off. */
 export function parsePixelBuddyPreference(raw: string | null | undefined): boolean {
   return raw !== 'off';
 }

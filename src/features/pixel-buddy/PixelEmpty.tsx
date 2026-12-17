@@ -9,7 +9,7 @@ interface PixelEmptyProps {
 }
 
 /**
- * An empty state with Pip peering into an empty box. Falls back to Ant Design's simple empty
+ * An empty state with the mango peering into an empty box. Falls back to Ant Design's simple empty
  * picture when the user has switched the pixel buddy off.
  */
 export function PixelEmpty({ description }: PixelEmptyProps) {

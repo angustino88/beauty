@@ -1,59 +1,112 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PALETTE, POSES, SPRITE_SIZE, compose, toRuns } from './sprite.ts';
-import { SCENES, SCENE_HEIGHT, SCENE_PALETTE, SCENE_WIDTH } from './scenes.ts';
+import data from './mangoData.ts';
+import {
+  SCENE_HEIGHT,
+  SCENE_WIDTH,
+  SPRITE_SIZE,
+  decodeGrid,
+  decodeRow,
+  gridRuns,
+  nextStep,
+  overlayRuns,
+  type MangoAnim,
+  type SceneName,
+} from './mangoTypes.ts';
 import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips.ts';
 import { parsePixelBuddyPreference } from './buddyPrefs.ts';
 
-test('every pose is a full 32 × 32 grid of known palette keys', () => {
-  for (const [name, grid] of Object.entries(POSES)) {
-    assert.equal(grid.length, SPRITE_SIZE, `${name} rows`);
+const ANIMS: Record<MangoAnim, true> = {
+  idle: true, wave: true, cheer: true, sleep: true, look: true, signature: true, working: true, oops: true,
+  walk: true, search: true, knock: true, shakeNo: true, wake: true, ping: true, carry: true, peek: true,
+  plug: true, love: true, walkPlug: true, keyGrab: true, toss: true, fix: true, tapFoot: true, point: true,
+  plugLook: true, reachPlug: true, tug: true, stumbleBack: true, noticePlug: true, pushIn: true, trip: true,
+  notice: true, pickUp: true, hop: true,
+};
+const SCENES: Record<SceneName, true> = {
+  notFound: true, forbidden: true, serverError: true, offline: true, backOnline: true, session: true,
+  booked: true, received: true, deviceOffline: true, alert: true, maintenance: true, keys: true,
+  empty: true, loading: true, sleep: true, import: true, notify: true, signIn: true, leaderboard: true,
+};
+
+test('the generated data has exactly the animations and scenes the types name', () => {
+  assert.deepEqual(Object.keys(data.anims).sort(), Object.keys(ANIMS).sort());
+  assert.deepEqual(Object.keys(data.scenes).sort(), Object.keys(SCENES).sort());
+});
+
+test('decodeRow expands runs and leaves single keys alone', () => {
+  assert.equal(decodeRow('3o.5k'), 'ooo.kkkkk');
+  assert.equal(decodeRow('12.!'), '............!');
+});
+
+test('every frame is a 32 × 32 grid of known colours', () => {
+  data.frames.forEach((encoded, index) => {
+    const grid = decodeGrid(encoded);
+    assert.equal(grid.length, SPRITE_SIZE, `frame ${index} rows`);
     for (const row of grid) {
-      assert.equal(row.length, SPRITE_SIZE, `${name} row "${row}"`);
-      for (const key of row) {
-        assert.ok(key === '.' || key in PALETTE, `${name} uses unknown key "${key}"`);
-      }
+      assert.equal(row.length, SPRITE_SIZE, `frame ${index} row "${row}"`);
+      for (const key of row) assert.ok(key === '.' || key in data.charPalette, `frame ${index} key "${key}"`);
+    }
+  });
+});
+
+test('every background is 80 × 44 and every overlay pixel is inside the scene', () => {
+  for (const [name, encoded] of Object.entries(data.backgrounds)) {
+    const grid = decodeGrid(encoded);
+    assert.equal(grid.length, SCENE_HEIGHT, `${name} rows`);
+    for (const row of grid) assert.equal(row.length, SCENE_WIDTH, `${name} row`);
+  }
+  data.overlays.forEach((encoded, index) => {
+    for (const [x, y] of overlayRuns(encoded, data.scenePalette)) {
+      assert.ok(x >= 0 && x < SCENE_WIDTH && y >= 0 && y < SCENE_HEIGHT, `overlay ${index} pixel ${x},${y}`);
+    }
+  });
+});
+
+test('animations and scene steps point at frames and overlays that exist', () => {
+  for (const [name, anim] of Object.entries(data.anims)) {
+    assert.ok(anim.frames.length > 0, `${name} has frames`);
+    for (const [frame, ms] of anim.frames) {
+      assert.ok(frame >= 0 && frame < data.frames.length, `${name} frame ${frame}`);
+      assert.ok(ms >= 50 && ms <= 2000, `${name} timing ${ms}`);
+    }
+  }
+  for (const [name, scene] of Object.entries(data.scenes)) {
+    assert.ok(scene.bg in data.backgrounds, `${name} background`);
+    assert.ok(scene.loopStart >= 0 && scene.loopStart < scene.steps.length, `${name} loop start`);
+    for (const [frame, , , , back, front] of scene.steps) {
+      assert.ok(frame < data.frames.length && back < data.overlays.length && front < data.overlays.length, name);
     }
   }
 });
 
-test('poses keep the same body: only eyes, mouth and arms change', () => {
-  const base = POSES.idle;
-  for (const [name, grid] of Object.entries(POSES)) {
-    // The sprout, goggles and feet are identical in every pose.
-    for (const row of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 29, 30, 31]) {
-      assert.equal(grid[row], base[row], `${name} row ${row}`);
-    }
+test('each scene ends with the mango standing fully inside the picture', () => {
+  // The last step is also the still picture shown with reduced motion.
+  for (const [name, scene] of Object.entries(data.scenes)) {
+    const [, x, y] = scene.steps[scene.steps.length - 1];
+    assert.ok(x >= 0 && x + SPRITE_SIZE <= SCENE_WIDTH, `${name} x ${x}`);
+    assert.ok(y >= -8 && y + SPRITE_SIZE <= SCENE_HEIGHT, `${name} y ${y}`);
   }
 });
 
-test('toRuns merges neighbouring pixels and covers every filled pixel once', () => {
-  const runs = toRuns(POSES.idle);
-  const filled = POSES.idle.join('').replace(/\./g, '').length;
-  assert.equal(runs.reduce((sum, run) => sum + run.width, 0), filled);
-  assert.ok(runs.length < filled / 2);
-  assert.deepEqual(toRuns(['.oo.']), [{ x: 1, y: 0, width: 2, color: 'outline' }]);
+test('the offline scene pulls the plug once, then loops holding it', () => {
+  const offline = data.scenes.offline;
+  assert.ok(offline.loopStart > 0, 'has an intro');
+  const introFrames = new Set(offline.steps.slice(0, offline.loopStart).map(([frame]) => frame));
+  for (const frame of data.anims.tug.frames) assert.ok(introFrames.has(frame[0]), 'tug is in the intro');
+  const loopFrames = new Set(offline.steps.slice(offline.loopStart).map(([frame]) => frame));
+  for (const frame of data.anims.tug.frames) assert.ok(!loopFrames.has(frame[0]), 'tug is not in the loop');
 });
 
-test('compose keeps pixels under spaces and ignores pixels off the grid', () => {
-  assert.deepEqual(compose(['....', '....'], [{ x: 1, y: 0, rows: ['k k', ' k '] }, { x: 3, y: 1, rows: ['kk'] }]), [
-    '.k.k',
-    '..kk',
-  ]);
+test('gridRuns merges neighbouring pixels and skips empty ones', () => {
+  const runs = gridRuns(['.oo.k', 'kk...'], { o: '#000', k: '#fff' }, 10, 20);
+  assert.deepEqual(runs, [[11, 20, 2, '#000'], [14, 20, 1, '#fff'], [10, 21, 2, '#fff']]);
 });
 
-test('every scene is 80 × 44, uses known colours and leaves room for Pip', () => {
-  for (const [name, scene] of Object.entries(SCENES)) {
-    assert.equal(scene.rows.length, SCENE_HEIGHT, `${name} rows`);
-    for (const row of scene.rows) {
-      assert.equal(row.length, SCENE_WIDTH, `${name} row width`);
-      for (const key of row) assert.ok(key === '.' || key in SCENE_PALETTE, `${name} uses unknown key "${key}"`);
-    }
-    assert.ok(scene.pip.x >= 0 && scene.pip.x + SPRITE_SIZE <= SCENE_WIDTH, `${name} Pip x`);
-    assert.ok(scene.pip.y >= 0 && scene.pip.y + SPRITE_SIZE <= SCENE_HEIGHT, `${name} Pip y`);
-    assert.ok(scene.pip.pose in POSES, `${name} pose`);
-  }
+test('nextStep loops back to the loop start, or holds the end of a one-shot', () => {
+  assert.equal(nextStep(2, 5, 3, false), 3);
+  assert.equal(nextStep(4, 5, 3, false), 3);
+  assert.equal(nextStep(4, 5, 3, true), 4);
 });
 
 test('pickQuip never repeats the previous line', () => {
@@ -65,7 +118,7 @@ test('pickQuip never repeats the previous line', () => {
   assert.ok(CHEER_QUIPS.includes(pickQuip(CHEER_QUIPS, null, 0.999)));
 });
 
-test('Pip cheers saves and bookings, not deletes or cancels', () => {
+test('the mango cheers saves and bookings, not deletes or cancels', () => {
   assert.equal(isCheerWorthy('Booking created'), true);
   assert.equal(isCheerWorthy('Goods received'), true);
   assert.equal(isCheerWorthy('Work entry deleted'), false);
@@ -73,29 +126,8 @@ test('Pip cheers saves and bookings, not deletes or cancels', () => {
   assert.equal(isCheerWorthy('Booking cancelled'), false);
 });
 
-test('Pip is on unless the stored preference says off', () => {
+test('the mango is on unless the stored preference says off', () => {
   assert.equal(parsePixelBuddyPreference(null), true);
   assert.equal(parsePixelBuddyPreference('on'), true);
   assert.equal(parsePixelBuddyPreference('off'), false);
-});
-
-test('every scene and sprite colour has a CSS variable', () => {
-  const sceneCss = readFileSync(new URL('./PixelScene.module.css', import.meta.url), 'utf8');
-  for (const name of new Set(Object.values(SCENE_PALETTE))) {
-    assert.match(sceneCss, new RegExp(`--ps-${name}:`), `missing --ps-${name}`);
-  }
-  const spriteCss = readFileSync(new URL('./PixelBuddy.module.css', import.meta.url), 'utf8');
-  for (const name of new Set(Object.values(PALETTE))) {
-    assert.match(spriteCss, new RegExp(`--pb-${name}:`), `missing --pb-${name}`);
-  }
-});
-
-test('raised arms never cover the face, and the two wave frames differ', () => {
-  for (const [name, grid] of Object.entries(POSES)) {
-    // Inside the head, around the eyes and mouth, only the head, face and goggle colours appear.
-    for (const row of grid.slice(11, 18)) {
-      assert.match(row.slice(8, 24), /^[12345kwemtfl]+$/, `${name} row "${row}"`);
-    }
-  }
-  assert.notDeepEqual(POSES.waveA, POSES.waveB);
 });

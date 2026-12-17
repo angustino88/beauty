@@ -1,0 +1,45 @@
+/* Bottom left, clear of the chat launcher and the mango's own corner on the right. */
+.card {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--lm-border);
+  border-radius: 12px;
+  background: var(--lm-surface-popover, var(--lm-surface));
+  box-shadow: var(--lm-shadow-md);
+  pointer-events: none;
+  animation: pc-in 0.2s steps(3, jump-none);
+}
+
+.card[data-status='offline'] {
+  border-color: var(--lm-danger-border);
+}
+
+.caption {
+  max-width: 160px;
+  color: var(--lm-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@keyframes pc-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px), print {
+  .card {
+    display: none;
+  }
+}

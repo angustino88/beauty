@@ -119,7 +119,7 @@ export default function SsoLoginPage() {
         ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
             {showBuddy ? (
-              <PixelAuthArt scene="accessDenied" />
+              <PixelAuthArt scene="forbidden" />
             ) : (
               <div className={styles.restrictedIcon} aria-hidden="true">
                 <img className={styles.lockImage} src={lockImage} alt="" />

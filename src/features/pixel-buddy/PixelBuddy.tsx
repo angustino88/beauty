@@ -1,47 +1,54 @@
 import { memo, useMemo } from 'react';
-import { POSES, SPRITE_SIZE, toRuns, type BuddyPose } from './sprite';
-import styles from './PixelBuddy.module.css';
+import { PixelCanvas } from './PixelCanvas';
+import { SPRITE_SIZE, type MangoAnim } from './mangoTypes';
+import { usePlayback } from './usePlayback';
+import { getFrameRuns, useMangoData } from './useMangoData';
+import { usePrefersReducedMotion } from './usePrefersReducedMotion';
+
+/** Room above the sprite for hops and the leaf, so a jump is never cut off. */
+const HEADROOM = 3;
 
 export interface PixelBuddyProps {
-  pose?: BuddyPose;
-  /** Rendered width and height in CSS pixels. Multiples of 32 keep every pixel the same size. */
+  anim?: MangoAnim;
+  /** Width in CSS pixels; rounded to a multiple of 32 so every art pixel is the same size. */
   size?: number;
+  /** Play once and stop on the last frame, then call onDone. Loops otherwise. */
+  once?: boolean;
+  onDone?: () => void;
+  /** Holds the first frame. Reduced motion always holds it. */
+  still?: boolean;
   className?: string;
 }
 
-/** Pip, drawn as crisp SVG pixels. Always decorative: callers label the control around it. */
-export const PixelBuddy = memo(function PixelBuddy({ pose = 'idle', size = 48, className }: PixelBuddyProps) {
-  return (
-    <svg
-      className={[styles.sprite, className].filter(Boolean).join(' ')}
-      width={size}
-      height={size}
-      viewBox={`0 0 ${SPRITE_SIZE} ${SPRITE_SIZE}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      focusable="false"
-      data-pose={pose}
-    >
-      <BuddyPixels pose={pose} />
-    </svg>
-  );
-});
+/** Lab Mango, the pixel mascot, playing one animation. Decorative: label the control around it. */
+export const PixelBuddy = memo(function PixelBuddy({
+  anim = 'idle',
+  size = 64,
+  once = false,
+  onDone,
+  still = false,
+  className,
+}: PixelBuddyProps) {
+  const data = useMangoData();
+  const reducedMotion = usePrefersReducedMotion();
+  const frames = data?.anims[anim]?.frames;
+  const durations = useMemo(() => frames?.map((frame) => frame[1]) ?? null, [frames]);
+  const index = usePlayback({ key: anim, durations, once, still: still || reducedMotion, onDone });
 
-/** Pip's pixels as SVG rects, for use inside another SVG (the scenes place Pip this way). */
-export const BuddyPixels = memo(function BuddyPixels({ pose }: { pose: BuddyPose }) {
-  const runs = useMemo(() => toRuns(POSES[pose]), [pose]);
+  const layers = useMemo(() => {
+    const frame = frames?.[index];
+    if (!data || !frame) return [];
+    return [{ runs: getFrameRuns(data, frame[0]), dy: HEADROOM + frame[2] }];
+  }, [data, frames, index]);
+
+  const scale = Math.max(1, Math.round(size / SPRITE_SIZE));
   return (
-    <>
-      {runs.map((run) => (
-        <rect
-          key={`${run.x}-${run.y}`}
-          x={run.x}
-          y={run.y}
-          width={run.width}
-          height={1}
-          style={{ fill: `var(--pb-${run.color})` }}
-        />
-      ))}
-    </>
+    <PixelCanvas
+      width={SPRITE_SIZE}
+      height={SPRITE_SIZE + HEADROOM}
+      scale={scale}
+      layers={layers}
+      className={className}
+    />
   );
 });

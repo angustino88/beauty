@@ -15,7 +15,7 @@ function getSnapshot(): boolean {
     : false;
 }
 
-/** True when the system asks for less motion. Pip then holds still poses: no bob, hop, wave or blink. */
+/** True when the system asks for less motion. The mango then holds still pictures. */
 export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

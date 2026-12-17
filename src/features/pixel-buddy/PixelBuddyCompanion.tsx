@@ -3,32 +3,32 @@ import { getToastsSnapshot, subscribeToasts } from '@/shared/notifications/toast
 import type { ToastRecord } from '@/shared/notifications/types';
 import { PixelBuddy } from './PixelBuddy';
 import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips';
-import type { BuddyPose } from './sprite';
+import type { MangoAnim } from './mangoTypes';
 import { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
-import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 import styles from './PixelBuddyCompanion.module.css';
 
-/** Pip naps after this long without a click, key press or pointer move. */
+/** The mango naps after this long without a click, key press or pointer move. */
 const SLEEP_AFTER_MS = 2 * 60 * 1000;
 /** At most one cheer in this window, so a burst of saves doesn't turn into a dance party. */
 const CHEER_COOLDOWN_MS = 15 * 1000;
-const WAVE_MS = 4500;
-const CHEER_MS = 2400;
+/** The speech bubble stays a little longer than the wave itself. */
+const BUBBLE_MS = 4500;
 
 interface Act {
-  /** Unique per act, so the bubble replays its pop-in even when the same line comes up twice. */
+  /** Unique per act, so the animation and bubble replay even when the same line comes up twice. */
   id: number;
-  mood: 'wave' | 'cheer';
-  text: string;
+  anim: Extract<MangoAnim, 'wave' | 'cheer' | 'wake'>;
+  text: string | null;
   /** Read aloud by screen readers. Cheers stay silent because the success toast already speaks. */
   announce: boolean;
 }
 
 /**
- * Pip, the corner companion. Sits just left of the chat launcher, never over page content:
+ * The Lab Mango corner companion. Sits just left of the chat launcher, never over page content:
  * - click: waves and says a short, friendly line
  * - a success toast (booking made, goods received, ticket updated): a quick cheer
- * - two quiet minutes: dozes off until the next click, key press or pointer move
+ * - two quiet minutes: dozes off, and wakes with a stretch on the next click, key press or pointer move
+ * Otherwise it idles: breathes, blinks and now and then flicks its leaf.
  * Hidden on narrow screens, where the bottom of the screen belongs to the mobile nav.
  */
 export function PixelBuddyCompanion() {
@@ -37,53 +37,45 @@ export function PixelBuddyCompanion() {
 }
 
 function Companion() {
-  const reducedMotion = usePrefersReducedMotion();
   const [act, setAct] = useState<Act | null>(null);
+  const [bubble, setBubble] = useState<Act | null>(null);
   const [sleeping, setSleeping] = useState(false);
-  const [blinking, setBlinking] = useState(false);
-  const [waveFrame, setWaveFrame] = useState(0);
+  const sleepingRef = useRef(false);
   const lastQuipRef = useRef<string | null>(null);
   const lastCheerRef = useRef(0);
   const lastActivityRef = useRef(0);
   const actIdRef = useRef(0);
 
-  // Each act ends on its own; a new act restarts the clock.
+  const start = useCallback((anim: Act['anim'], text: string | null, announce: boolean) => {
+    actIdRef.current += 1;
+    const next = { id: actIdRef.current, anim, text, announce };
+    setAct(next);
+    if (text) setBubble(next);
+  }, []);
+
   useEffect(() => {
-    if (!act) return;
-    const handle = window.setTimeout(() => setAct(null), act.mood === 'cheer' ? CHEER_MS : WAVE_MS);
+    if (!bubble) return;
+    const handle = window.setTimeout(() => setBubble(null), BUBBLE_MS);
     return () => window.clearTimeout(handle);
-  }, [act]);
+  }, [bubble]);
 
-  const waving = act?.mood === 'wave' && !reducedMotion;
-  useEffect(() => {
-    if (!waving) return;
-    const handle = window.setInterval(() => setWaveFrame((frame) => frame + 1), 400);
-    return () => window.clearInterval(handle);
-  }, [waving]);
-
-  const canBlink = !act && !sleeping && !reducedMotion;
-  useEffect(() => {
-    if (!canBlink) return;
-    let open: number | undefined;
-    const handle = window.setInterval(() => {
-      setBlinking(true);
-      open = window.setTimeout(() => setBlinking(false), 150);
-    }, 4200);
-    return () => {
-      window.clearInterval(handle);
-      window.clearTimeout(open);
-    };
-  }, [canBlink]);
-
-  // Nap after a quiet spell; any activity wakes Pip up.
+  // Nap after a quiet spell; any activity wakes the mango with a stretch.
   useEffect(() => {
     lastActivityRef.current = Date.now();
     const markActive = () => {
       lastActivityRef.current = Date.now();
-      setSleeping(false);
+      if (sleepingRef.current) {
+        sleepingRef.current = false;
+        setSleeping(false);
+        start('wake', null, false);
+      }
     };
     const check = window.setInterval(() => {
-      if (Date.now() - lastActivityRef.current >= SLEEP_AFTER_MS) setSleeping(true);
+      if (!sleepingRef.current && Date.now() - lastActivityRef.current >= SLEEP_AFTER_MS) {
+        sleepingRef.current = true;
+        setSleeping(true);
+        setAct(null);
+      }
     }, 15 * 1000);
     const events = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
     events.forEach((name) => window.addEventListener(name, markActive, { passive: true }));
@@ -91,7 +83,7 @@ function Companion() {
       window.clearInterval(check);
       events.forEach((name) => window.removeEventListener(name, markActive));
     };
-  }, []);
+  }, [start]);
 
   // Cheer on new success toasts, skipping ones about deleting or cancelling.
   useEffect(() => {
@@ -108,47 +100,48 @@ function Companion() {
         const now = Date.now();
         if (now - lastCheerRef.current < CHEER_COOLDOWN_MS) continue;
         lastCheerRef.current = now;
+        sleepingRef.current = false;
         setSleeping(false);
-        actIdRef.current += 1;
-        setAct({ id: actIdRef.current, mood: 'cheer', text: pickQuip(CHEER_QUIPS, null, Math.random()), announce: false });
+        start('cheer', pickQuip(CHEER_QUIPS, null, Math.random()), false);
       }
     });
-  }, []);
+  }, [start]);
 
   const handleClick = useCallback(() => {
     const text = pickQuip(CLICK_QUIPS, lastQuipRef.current, Math.random());
     lastQuipRef.current = text;
+    sleepingRef.current = false;
     setSleeping(false);
-    setWaveFrame(0);
-    actIdRef.current += 1;
-    setAct({ id: actIdRef.current, mood: 'wave', text, announce: true });
-  }, []);
+    start('wave', text, true);
+  }, [start]);
 
-  let pose: BuddyPose = 'idle';
-  if (act?.mood === 'wave') pose = waveFrame % 2 === 0 ? 'waveA' : 'waveB';
-  else if (act?.mood === 'cheer') pose = 'cheer';
-  else if (sleeping) pose = 'sleep';
-  else if (blinking && canBlink) pose = 'blink';
+  const finishAct = useCallback(() => setAct(null), []);
 
-  const mood = act?.mood ?? (sleeping ? 'sleep' : 'idle');
+  const anim: MangoAnim = act?.anim ?? (sleeping ? 'sleep' : 'idle');
 
   return (
-    <div className={styles.dock} data-mood={mood}>
-      {act ? (
-        <div key={act.id} className={styles.bubble} aria-hidden="true">
-          {act.text}
+    <div className={styles.dock} data-mood={anim}>
+      {bubble?.text ? (
+        <div key={bubble.id} className={styles.bubble} aria-hidden="true">
+          {bubble.text}
         </div>
       ) : null}
       <span className={styles.srOnly} role="status" aria-live="polite">
-        {act?.announce ? act.text : ''}
+        {bubble?.announce ? bubble.text : ''}
       </span>
       <button
         type="button"
         className={styles.button}
         onClick={handleClick}
-        aria-label="Pip, the Lab Mango mascot. Click to say hello."
+        aria-label="Lab Mango, the pixel mascot. Click to say hello."
       >
-        <PixelBuddy pose={pose} size={48} className={styles.sprite} />
+        <PixelBuddy
+          key={act?.id ?? anim}
+          anim={anim}
+          once={Boolean(act)}
+          onDone={finishAct}
+          size={64}
+        />
       </button>
     </div>
   );

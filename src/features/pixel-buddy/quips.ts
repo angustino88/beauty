@@ -1,13 +1,14 @@
-/** What Pip says when someone clicks it. Friendly and short, suited to a workplace. */
+/** What the mango says when someone clicks it. Friendly and short, suited to a workplace. */
 export const CLICK_QUIPS: readonly string[] = [
-  'Hi, I’m Pip, the Lab Mango mascot.',
-  'I give a small nod when something is saved.',
+  'Hi, I’m the Lab Mango mascot.',
+  'Goggles up, ready when you are.',
+  'I cheer when something is saved.',
   'You can hide me any time under Header theme.',
   'Have a productive day in the lab.',
   'Thanks for keeping the lab running smoothly.',
 ];
 
-/** What Pip says when something goes right (a booking made, goods received, a ticket updated). */
+/** What the mango says when something goes right (a booking made, goods received, a ticket updated). */
 export const CHEER_QUIPS: readonly string[] = ['Well done.', 'All set.', 'Nice work.'];
 
 /** Picks a line other than the last one, so two clicks never repeat. */

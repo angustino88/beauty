@@ -1,47 +1,69 @@
 import { memo, useMemo } from 'react';
-import { BuddyPixels } from './PixelBuddy';
-import { SCENES, SCENE_HEIGHT, SCENE_PALETTE, SCENE_WIDTH, type SceneName } from './scenes';
-import { toRuns, type BuddyPose } from './sprite';
-import buddyStyles from './PixelBuddy.module.css';
-import styles from './PixelScene.module.css';
+import { PixelCanvas, type PixelLayer } from './PixelCanvas';
+import { SCENE_HEIGHT, SCENE_WIDTH, type SceneName } from './mangoTypes';
+import { usePlayback } from './usePlayback';
+import { getBackgroundRuns, getFrameRuns, getOverlayRuns, useMangoData } from './useMangoData';
+import { useIsDarkTheme } from './useIsDarkTheme';
+import { usePrefersReducedMotion } from './usePrefersReducedMotion';
+
+/** The floor and glass follow the dark theme; everything else keeps its colour. */
+const DARK_SCENE: Readonly<Record<string, string>> = {
+  '#ebe7f4': '#2b2d3a',
+  '#d6cfe9': '#363847',
+  '#f8efd2': '#4a4436',
+  '#eeeaf9': '#d9d3ee',
+};
 
 export interface PixelSceneProps {
   scene: SceneName;
-  /** Size of one art pixel in CSS pixels. The scene is 80 × 44 art pixels. */
+  /** CSS pixels per art pixel. The scene is 80 × 44 art pixels. */
   scale?: number;
-  /** Overrides the pose the scene gives Pip. */
-  pose?: BuddyPose;
+  /** Play the script once and hold the last step, then call onDone. */
+  once?: boolean;
+  onDone?: () => void;
   className?: string;
 }
 
-/** A small pixel-art illustration (lab bench, server rack, locked door, empty box) with Pip in it. */
-export const PixelScene = memo(function PixelScene({ scene, scale = 2, pose, className }: PixelSceneProps) {
-  const definition = SCENES[scene];
-  const runs = useMemo(() => toRuns(definition.rows, SCENE_PALETTE), [definition]);
+/**
+ * A pixel scene with the mango acting it out: the intro plays once, then the loop repeats.
+ * With reduced motion it shows the scene's final picture and never animates.
+ */
+export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = false, onDone, className }: PixelSceneProps) {
+  const data = useMangoData();
+  const reducedMotion = usePrefersReducedMotion();
+  const dark = useIsDarkTheme();
+  const definition = data?.scenes[scene];
+  const durations = useMemo(() => definition?.steps.map((step) => step[3]) ?? null, [definition]);
+  const index = usePlayback({
+    key: scene,
+    durations,
+    loopStart: definition?.loopStart,
+    once,
+    still: reducedMotion,
+    onDone,
+  });
+
+  const layers = useMemo((): PixelLayer[] => {
+    if (!data || !definition) return [];
+    const step = reducedMotion ? definition.steps[definition.steps.length - 1] : definition.steps[index];
+    if (!step) return [];
+    const [frame, x, y, , back, front] = step;
+    const recolor = dark ? DARK_SCENE : undefined;
+    return [
+      { runs: getBackgroundRuns(data, definition.bg), recolor },
+      { runs: getOverlayRuns(data, back), recolor },
+      { runs: getFrameRuns(data, frame), dx: x, dy: y },
+      { runs: getOverlayRuns(data, front), recolor },
+    ];
+  }, [data, definition, index, reducedMotion, dark]);
+
   return (
-    <svg
-      className={[styles.scene, buddyStyles.palette, className].filter(Boolean).join(' ')}
-      width={SCENE_WIDTH * scale}
-      height={SCENE_HEIGHT * scale}
-      viewBox={`0 0 ${SCENE_WIDTH} ${SCENE_HEIGHT}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      focusable="false"
-      data-scene={scene}
-    >
-      {runs.map((run) => (
-        <rect
-          key={`${run.x}-${run.y}`}
-          x={run.x}
-          y={run.y}
-          width={run.width}
-          height={1}
-          style={{ fill: `var(--ps-${run.color})` }}
-        />
-      ))}
-      <g transform={`translate(${definition.pip.x} ${definition.pip.y})`}>
-        <BuddyPixels pose={pose ?? definition.pip.pose} />
-      </g>
-    </svg>
+    <PixelCanvas
+      width={SCENE_WIDTH}
+      height={SCENE_HEIGHT}
+      scale={scale}
+      layers={layers}
+      className={className}
+    />
   );
 });

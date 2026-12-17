@@ -20,7 +20,7 @@ export default function AccessDenied() {
     >
       <Result
         status={showBuddy ? undefined : '403'}
-        icon={showBuddy ? <BuddyResultArt scene="accessDenied" /> : undefined}
+        icon={showBuddy ? <BuddyResultArt scene="forbidden" /> : undefined}
         title="Access denied"
         subTitle="You do not have permission to view this page. Contact your lab administrator if you believe you should have access."
         extra={(

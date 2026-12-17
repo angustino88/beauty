@@ -1,5 +1,5 @@
 import { PixelScene } from './PixelScene';
-import type { SceneName } from './scenes';
+import type { SceneName } from './mangoTypes';
 import styles from './BuddyResultArt.module.css';
 
 interface BuddyResultArtProps {
@@ -8,7 +8,7 @@ interface BuddyResultArtProps {
   caption?: string;
 }
 
-/** A pixel scene with Pip in place of the stock illustration on error pages (404, 403, 500). */
+/** A pixel scene with the mango in place of the stock illustration on error pages (404, 403, 500). */
 export function BuddyResultArt({ scene, caption }: BuddyResultArtProps) {
   return (
     <div className={styles.art}>
