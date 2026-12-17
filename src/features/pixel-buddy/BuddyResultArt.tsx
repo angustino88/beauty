@@ -12,7 +12,7 @@ interface BuddyResultArtProps {
 export function BuddyResultArt({ scene, caption }: BuddyResultArtProps) {
   return (
     <div className={styles.art}>
-      <PixelScene scene={scene} scale={3} />
+      <PixelScene scene={scene} scale={4} />
       {caption ? <span className={styles.caption}>{caption}</span> : null}
     </div>
   );

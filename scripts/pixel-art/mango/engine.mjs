@@ -16,8 +16,10 @@ function toRows(g) { return g.map(r => r.join('')); }
 
 // --- Exact Concept B Palette ---
 const PAL = {
-  o:'#38180a', 1:'#c44510', 2:'#e87318', 3:'#ffa524', 4:'#ffd048', 5:'#fff3b0',
-  r:'#ff6d4d', R:'#e84a35', g:'#58cf76', G:'#2c914d', k:'#261206', w:'#ffffff',
+  // Softened for the app: a warm brown outline instead of near-black, and orange (not red) shade
+  // on the mango's right side, so at small sizes it reads as shading rather than a bruise.
+  o:'#4a2618', 1:'#cf5a1c', 2:'#ec7d22', 3:'#ffa62e', 4:'#ffd04e', 5:'#fff3b0',
+  r:'#f88a3a', R:'#e2702c', g:'#58cf76', G:'#2c914d', k:'#261206', w:'#ffffff',
   p:'#ff7aa2', v:'#6d3fd6', V:'#4a259e', l:'#b79cff', c:'#7be8ff', C:'#38b6d9',
   m:'#56f09e', s:'#363152', S:'#57507a', z:'#6d3fd6', Z:'#9d7cf0'
 };

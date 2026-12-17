@@ -1,9 +1,11 @@
-/* Ant Design sizes the empty picture box for its own art; let the pixel scene keep its height. */
+/* Ant Design sizes the empty picture box for its own art; let the mango keep its height. */
 .empty :global(.ant-empty-image) {
   height: auto;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
-.scene {
-  margin: 0 auto;
+.figure {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
 }

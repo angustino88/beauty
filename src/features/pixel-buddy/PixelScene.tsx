@@ -4,6 +4,7 @@ import { SCENE_HEIGHT, SCENE_WIDTH, type SceneName } from './mangoTypes';
 import { usePlayback } from './usePlayback';
 import { getBackgroundRuns, getFrameRuns, getOverlayRuns, useMangoData } from './useMangoData';
 import { useIsDarkTheme } from './useIsDarkTheme';
+import styles from './PixelBuddy.module.css';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 /** The floor and glass follow the dark theme; everything else keeps its colour. */
@@ -63,7 +64,7 @@ export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = fa
       height={SCENE_HEIGHT}
       scale={scale}
       layers={layers}
-      className={className}
+      className={[styles.scene, className].filter(Boolean).join(' ')}
     />
   );
 });
