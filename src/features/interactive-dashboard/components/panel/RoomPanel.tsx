@@ -111,10 +111,13 @@ export function RoomPanel({
   const counts = layerCounts(topology);
   const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
   const floorLoad = floorLoadCheck(stations, roomPlan?.floor_load_kn_m2);
+  const sized = Number(roomPlan?.width_m) > 0 && Number(roomPlan?.length_m) > 0;
   const wallsHint = !roomPlan?.geometry
     ? "The API sends room geometry, but this room has no walls recorded yet."
     : !floorMeasured
-      ? "Needs the room width and length to place the walls."
+      ? sized
+        ? "Every station slot needs a position on the plan before the walls are drawn to scale."
+        : "Needs the room width and length to place the walls."
       : `${plan.walls} walls · ${plan.doors} doors · ${plan.windows} windows · ${plan.columns} columns`;
   const tileSize = roomPlan?.floor_tiles?.tile_mm ?? 600;
   const bars = roomCapacityBars(rollup, topology, stations);
@@ -141,12 +144,12 @@ export function RoomPanel({
           count={plan.walls > 0 && floorMeasured ? plan.walls : undefined}
           onChange={set("walls")}
           disabled={plan.walls === 0 || !floorMeasured}
-          unavailable={plan.walls === 0 ? "none recorded" : "needs room size"}
+          unavailable={plan.walls === 0 ? "none recorded" : sized ? "slots not placed" : "needs room size"}
           hint={wallsHint}
         />
         {onEditWalls && (
           <button type="button" className="dcim-layer-edit" onClick={onEditWalls}>
-            {plan.walls > 0 ? "Edit walls & doors" : "Draw walls & doors"}
+            {plan.walls > 0 && sized && !floorMeasured ? "Place station slots" : plan.walls > 0 ? "Edit walls & doors" : "Draw walls & doors"}
           </button>
         )}
         <LayerSwitch

@@ -18,7 +18,7 @@ import {
   usePlaceStationMutation,
 } from "@/features/spaces/station/api";
 import type { IStation } from "@/features/spaces/station/types";
-import type { IRoom } from "@/features/spaces/room/types";
+import type { IRoom, IRoomDashboardSlot } from "@/features/spaces/room/types";
 import {
   useBootstrapRoomTopologyMutation,
   useCreateDcimContainmentZoneMutation,
@@ -45,6 +45,7 @@ import { dashboardInvalidations, type DashboardContext } from "../utils/dashboar
 import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
 const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
+const EMPTY_SLOTS: IRoomDashboardSlot[] = [];
 const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const dashboardSocketUrl = (token: string) =>
   `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
@@ -503,6 +504,8 @@ export function useDashboard() {
     roomConditions: layoutData?.room.conditions ?? null,
     /** Walls, columns, tile kinds and floor rating; `null` until the room layout loads. */
     roomPlan: layoutData?.room ?? null,
+    /** The room's slots with their plan coordinates, for the wall editor. */
+    roomSlots: layoutData?.slots ?? EMPTY_SLOTS,
     sceneRoom: sceneRoomConditions(scene?.room),
     gateway: scene?.gateway ?? null,
     roomModels: layoutData ? layoutData.visualModels : EMPTY_MODELS,

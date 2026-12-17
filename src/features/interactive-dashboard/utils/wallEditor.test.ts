@@ -10,6 +10,14 @@ import {
   normalizeGeometry,
   outlineWalls,
   snapPoint,
+  changedPlaces,
+  placeFromGrid,
+  pointInSlot,
+  sizeAroundSlots,
+  slotPlaces,
+  slotProblems,
+  slotsOverlap,
+  wallCrossesSlot,
   type Wall,
 } from "./wallEditor.ts";
 
@@ -70,3 +78,40 @@ test("stored geometry gets the API's defaults, and an empty plan clears the room
   assert.deepEqual(geometryPayload(emptyGeometry()), {});
   assert.equal(distanceToWall([2_000, 300], stored.walls[0]), 300);
 });
+
+
+const slots = [
+    { id: 1, row_index: 0, col_index: 0, x_mm: 1000, y_mm: 1000, width_mm: 600, depth_mm: 1200, orientation_degrees: 0 },
+    { id: 2, row_index: 1, col_index: 1, x_mm: null, y_mm: null, width_mm: null, depth_mm: null, orientation_degrees: 0 },
+  ];
+
+test("slot places: keeps recorded places and spreads unplaced slots over the room by row and column", () => {
+    const places = slotPlaces(slots);
+    assert.deepEqual(Object.keys(places), ["1"]);
+    const all = placeFromGrid(slots, places, 8000, 6000);
+    assert.deepEqual(all[1], places[1]);
+    assert.deepEqual(all[2], { x_mm: 6000, y_mm: 4500, width_mm: 1200, depth_mm: 800, orientation_degrees: 0 });
+    assert.deepEqual(sizeAroundSlots(places), [2700, 2700]);
+  });
+
+test("slot places: finds walls through slots, overlapping slots and slots outside the room", () => {
+    const place = { x_mm: 1000, y_mm: 1000, width_mm: 600, depth_mm: 1200, orientation_degrees: 0 };
+    const through: Wall = { from: [0, 1000], to: [3000, 1000], thickness_mm: 200 };
+    const touching: Wall = { from: [0, 300], to: [3000, 300], thickness_mm: 200 };
+    const nearEnd: Wall = { from: [0, 600], to: [3000, 600], thickness_mm: 200 };
+    assert.equal(wallCrossesSlot(through, place), true);
+    assert.equal(wallCrossesSlot(touching, place), false);
+    assert.equal(wallCrossesSlot(nearEnd, place), true);
+    assert.equal(wallCrossesSlot(nearEnd, { ...place, orientation_degrees: 90 }), false);
+    assert.equal(pointInSlot([1250, 1500], place), true);
+    assert.equal(pointInSlot([1500, 1000], place), false);
+    assert.equal(slotsOverlap(place, { ...place, x_mm: 1600 }), false);
+    assert.equal(slotsOverlap(place, { ...place, x_mm: 1500 }), true);
+
+    const problems = slotProblems({ 1: place, 2: { ...place, x_mm: 9000 } }, { 1: "A01", 2: "A02" }, [through], 8000, 6000);
+    assert.deepEqual(problems.map((p) => [p.message, p.blocking]), [
+      ["Wall 1 runs through slot A01.", false],
+      ["Slot A02 must stand inside the room.", true],
+    ]);
+    assert.deepEqual(changedPlaces({ 1: place }, { 1: place, 2: place }), [{ id: 2, ...place }]);
+  });

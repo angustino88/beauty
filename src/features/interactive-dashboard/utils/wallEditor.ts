@@ -1,4 +1,4 @@
-import type { IRoomGeometry, IRoomWallOpening } from "@/features/spaces/room/types";
+import type { IRoomDashboardSlot, IRoomGeometry, IRoomWallOpening } from "@/features/spaces/room/types";
 
 /**
  * Editing helpers for a room's walls, door and window openings and columns, in millimetres on the room floor
@@ -230,4 +230,182 @@ export function distanceToWall(point: Point, wall: Pick<Wall, "from" | "to">): n
   const lengthSq = dx * dx + dy * dy || 1;
   const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lengthSq));
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+}
+
+/** Where a room slot stands on the plan: centre, footprint and clockwise turn, in room millimetres. */
+export interface SlotPlace {
+  x_mm: number;
+  y_mm: number;
+  width_mm: number;
+  depth_mm: number;
+  orientation_degrees: number;
+}
+export type SlotPlaces = Record<number, SlotPlace>;
+
+/** The footprint a slot without a recorded size is drawn with, the same as the 3D room. */
+export const DEFAULT_SLOT_MM: readonly [number, number] = [1200, 800];
+export const SLOT_SNAP_MM = 50;
+
+type PlanSlot = Pick<IRoomDashboardSlot, "id" | "row_index" | "col_index" | "x_mm" | "y_mm" | "width_mm" | "depth_mm" | "orientation_degrees">;
+
+function footprint(slot: PlanSlot): [number, number] {
+  return slot.width_mm && slot.depth_mm ? [slot.width_mm, slot.depth_mm] : [DEFAULT_SLOT_MM[0], DEFAULT_SLOT_MM[1]];
+}
+
+/** Places of the slots that already have coordinates. */
+export function slotPlaces(slots: readonly PlanSlot[]): SlotPlaces {
+  const places: SlotPlaces = {};
+  for (const slot of slots) {
+    if (slot.x_mm == null || slot.y_mm == null) continue;
+    const [width_mm, depth_mm] = footprint(slot);
+    places[slot.id] = { x_mm: slot.x_mm, y_mm: slot.y_mm, width_mm, depth_mm, orientation_degrees: slot.orientation_degrees ?? 0 };
+  }
+  return places;
+}
+
+/** Places every slot not yet on the plan at the centre of its row/column cell, spread over the room. */
+export function placeFromGrid(
+  slots: readonly PlanSlot[],
+  places: SlotPlaces,
+  widthMm: number,
+  lengthMm: number,
+): SlotPlaces {
+  const rows = Math.max(1, ...slots.map((slot) => slot.row_index + 1));
+  const cols = Math.max(1, ...slots.map((slot) => slot.col_index + 1));
+  const next = { ...places };
+  for (const slot of slots) {
+    if (next[slot.id]) continue;
+    const [width_mm, depth_mm] = footprint(slot);
+    next[slot.id] = {
+      x_mm: Math.round(((slot.col_index + 0.5) * widthMm) / cols / 10) * 10,
+      y_mm: Math.round(((slot.row_index + 0.5) * lengthMm) / rows / 10) * 10,
+      width_mm,
+      depth_mm,
+      orientation_degrees: slot.orientation_degrees ?? 0,
+    };
+  }
+  return next;
+}
+
+/** A room size that holds every placed slot with a metre to spare, rounded up to 100 mm. */
+export function sizeAroundSlots(places: SlotPlaces): [number, number] | null {
+  const list = Object.values(places);
+  if (!list.length) return null;
+  const reach = (axis: "x" | "y") =>
+    Math.max(...list.map((place) => (axis === "x" ? place.x_mm : place.y_mm) + Math.hypot(place.width_mm, place.depth_mm) / 2));
+  const round = (value: number) => Math.ceil((value + 1000) / 100) * 100;
+  return [round(reach("x")), round(reach("y"))];
+}
+
+/** Corners of a placed slot, clockwise from its back-left. */
+export function slotCorners(place: SlotPlace): Point[] {
+  const turn = (place.orientation_degrees * Math.PI) / 180;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sy]) => {
+    const dx = (sx * place.width_mm) / 2;
+    const dy = (sy * place.depth_mm) / 2;
+    return [place.x_mm + dx * cos - dy * sin, place.y_mm + dx * sin + dy * cos];
+  });
+}
+
+/** The point in the slot's own frame: x along its width, y along its depth, from its centre. */
+function toSlotFrame(point: Point, place: SlotPlace): Point {
+  const turn = (-place.orientation_degrees * Math.PI) / 180;
+  const dx = point[0] - place.x_mm;
+  const dy = point[1] - place.y_mm;
+  return [dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn)];
+}
+
+export function pointInSlot(point: Point, place: SlotPlace): boolean {
+  const [x, y] = toSlotFrame(point, place);
+  return Math.abs(x) <= place.width_mm / 2 && Math.abs(y) <= place.depth_mm / 2;
+}
+
+/** Whether a wall's body runs into the slot; a wall that only touches its edge does not. */
+export function wallCrossesSlot(wall: Wall, place: SlotPlace): boolean {
+  const pad = (wall.thickness_mm ?? DEFAULT_THICKNESS_MM) / 2 - 1;
+  const halfW = place.width_mm / 2 + pad;
+  const halfD = place.depth_mm / 2 + pad;
+  if (halfW <= 0 || halfD <= 0) return false;
+  const a = toSlotFrame(wall.from, place);
+  const b = toSlotFrame(wall.to, place);
+  // Liang–Barsky clip of the wall's centre line against the slot grown by half the wall.
+  let low = 0;
+  let high = 1;
+  const d = [b[0] - a[0], b[1] - a[1]];
+  const edges: [number, number][] = [[-d[0], a[0] + halfW], [d[0], halfW - a[0]], [-d[1], a[1] + halfD], [d[1], halfD - a[1]]];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) low = Math.max(low, t);
+    else high = Math.min(high, t);
+    if (low > high) return false;
+  }
+  return high - low > 1e-6;
+}
+
+export interface SlotProblem {
+  slotId: number;
+  message: string;
+  /** Blocking problems are ones the server refuses. */
+  blocking: boolean;
+}
+
+/** Slots outside the room (refused by the server) and slots a wall runs through or that overlap (warnings). */
+export function slotProblems(
+  places: SlotPlaces,
+  codes: Record<number, string>,
+  walls: readonly Wall[],
+  widthMm: number,
+  lengthMm: number,
+): SlotProblem[] {
+  const problems: SlotProblem[] = [];
+  const entries = Object.entries(places).map(([id, place]) => [Number(id), place] as const);
+  for (const [id, place] of entries) {
+    const code = codes[id] ?? `#${id}`;
+    if (place.x_mm < 0 || place.y_mm < 0 || place.x_mm > widthMm || place.y_mm > lengthMm) {
+      problems.push({ slotId: id, blocking: true, message: `Slot ${code} must stand inside the room.` });
+    }
+    const crossed = walls.findIndex((wall) => wallCrossesSlot(wall, place));
+    if (crossed >= 0) problems.push({ slotId: id, blocking: false, message: `Wall ${crossed + 1} runs through slot ${code}.` });
+  }
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const [a, pa] = entries[i];
+      const [b, pb] = entries[j];
+      if (slotsOverlap(pa, pb)) {
+        problems.push({ slotId: b, blocking: false, message: `Slots ${codes[a] ?? a} and ${codes[b] ?? b} overlap.` });
+      }
+    }
+  }
+  return problems;
+}
+
+/** Separating-axis test of two turned rectangles; touching edges do not overlap. */
+export function slotsOverlap(a: SlotPlace, b: SlotPlace): boolean {
+  const ca = slotCorners(a);
+  const cb = slotCorners(b);
+  const axes = [ca[1], ca[3], cb[1], cb[3]].map((corner, index) => {
+    const origin = index < 2 ? ca[0] : cb[0];
+    const v = [corner[0] - origin[0], corner[1] - origin[1]];
+    const n = Math.hypot(v[0], v[1]) || 1;
+    return [v[0] / n, v[1] / n];
+  });
+  return axes.every(([ax, ay]) => {
+    const project = (corners: Point[]) => corners.map(([x, y]) => x * ax + y * ay);
+    const pa = project(ca);
+    const pb = project(cb);
+    return Math.min(Math.max(...pa), Math.max(...pb)) - Math.max(Math.min(...pa), Math.min(...pb)) > 1;
+  });
+}
+
+/** Slots whose place differs from what was loaded, as the place-slots request body. */
+export function changedPlaces(original: SlotPlaces, places: SlotPlaces): ({ id: number } & SlotPlace)[] {
+  return Object.entries(places)
+    .map(([id, place]) => ({ id: Number(id), ...place }))
+    .filter(({ id, ...place }) => JSON.stringify(original[id]) !== JSON.stringify(place));
 }

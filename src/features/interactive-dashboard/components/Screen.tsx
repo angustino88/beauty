@@ -147,6 +147,7 @@ export function Screen() {
     floor,
     roomConditions,
     roomPlan,
+    roomSlots,
     sceneRoom,
     gateway,
     roomModels,
@@ -691,6 +692,7 @@ export function Screen() {
             widthM={roomPlan?.width_m}
             lengthM={roomPlan?.length_m}
             geometry={roomPlan?.geometry}
+            slots={roomSlots}
             onClose={() => setWallEditorOpen(false)}
           />
         )}

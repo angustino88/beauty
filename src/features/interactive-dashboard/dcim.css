@@ -3569,3 +3569,7 @@
 .dcim-wall-remove { margin-top: 6px; border-color: #7f1d1d; color: #fecaca; }
 .dcim-wall-problems { color: #fecaca; font-size: 12px; }
 .dcim-wall-problems ul { margin: 4px 0 0; padding-left: 16px; }
+.dcim-wall-warnings { color: #fde68a; font-size: 12px; }
+.dcim-wall-warnings ul { margin: 4px 0 0; padding-left: 16px; }
+.dcim-wall-stage svg[data-tool="select"] .dcim-wall-slot { cursor: grab; }
+.dcim-wall-slot-label { fill: #cfe3f5; font-weight: 600; pointer-events: none; }

@@ -221,6 +221,25 @@ export const roomRtkApi = baseApi.injectEndpoints({
         { type: "ChangeLog", id },
       ],
     }),
+    placeRoomSlots: build.mutation<
+      void,
+      {
+        id: number;
+        slots: { id: number; x_mm: number; y_mm: number; width_mm: number; depth_mm: number; orientation_degrees: number }[];
+      }
+    >({
+      query: ({ id, slots }) => ({
+        url: `/api/labs/rooms/${id}/actions/place-slots`,
+        method: "POST",
+        body: { slots: slots.map(({ id: slot_id, ...place }) => ({ slot_id, ...place })) },
+      }),
+      invalidatesTags: (_r, error, { id }) => error ? [] : [
+        { type: "Room", id: `layout-${id}` },
+        { type: "Room", id: "SLOTS" },
+        { type: "Room", id: `slots-${id}` },
+        { type: "ChangeLog", id },
+      ],
+    }),
     deleteRoom: build.mutation<void, number>({
       query: (id) => ({ url: ENDPOINTS.DELETE(id), method: "DELETE" }),
       invalidatesTags: invalidateList(TAG),
@@ -371,6 +390,7 @@ export const {
   useCreateRoomMutation,
   useUpdateRoomMutation,
   useUpdateRoomGeometryMutation,
+  usePlaceRoomSlotsMutation,
   useDeleteRoomMutation,
   useForceDeleteRoomMutation,
   useChangeRoomLifecycleMutation,
