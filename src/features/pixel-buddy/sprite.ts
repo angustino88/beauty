@@ -2,7 +2,7 @@
 
 /**
  * Pip, the Lab Mango pixel buddy: a small lab scientist with a big round purple sprout head, safety
- * goggles pushed up on the forehead, a white lab coat and dark boots.
+ * goggles pushed up on the forehead, a white lab coat with a mango ID badge, and dark boots.
  *
  * Every pose is a 32 × 32 grid of palette keys (`.` is transparent). A pose is the body below plus
  * stamps for eyes, mouth and arms, so all poses share one silhouette. The body and arm pixels are
@@ -39,6 +39,8 @@ export const PALETTE = {
   Z: 'coat-line',
   S: 'boot',
   s: 'boot-light',
+  M: 'mango',
+  N: 'mango-dark',
 } as const;
 
 export type PixelKey = keyof typeof PALETTE;
@@ -63,33 +65,33 @@ export interface Stamp {
 }
 
 const BASE: readonly string[] = [
-  '.........ooo...obo....ooo.......',
-  '........obbboo.ovo..oobbbo......',
-  '........oabbbboovooobbbbao......',
-  '.........oaabbbbvvbbbbaao.......',
-  '..........ooaaaavvaaaaoo........',
-  '.........oo45444v4433oo.........',
-  '........offff544444ffffo........',
+  '.........oooo...................',
+  '........obbbboo....oo...........',
+  '.......obbbbbbaoo.obboo.........',
+  '.......oabbbbbbavobbbbao........',
+  '........oaaaaaaavbbaaao.........',
+  '.........oo3333333333oo.........',
+  '........offff444333ffffo........',
   '.......ofLLlnf4444fLLlnfo.......',
   '......oGfLllnffffffLllnfGo......',
   '.....oggfllnnfggggfllnnfggo.....',
-  '.....o444ffff444433ffff332o.....',
-  '....o4444444444433333333322o....',
-  '....o4444444443333333333222o....',
-  '....o4444444333333333332222o....',
-  '....o3444333333333333322222o....',
-  '....o3333333333333333222222o....',
-  '.....o33333333333332222222o.....',
-  '.....o33333333333322222222o.....',
-  '......o333333333222222222o......',
-  '.......o3333322222222222o.......',
-  '........o22222222222222o........',
-  '.........oo2222222222oo.........',
-  '.........oWWWZ22ZWWWYYo.........',
-  '.........oWWWWZZWWWWYYo.........',
-  '.........oWWWWWWZWWlYYo.........',
-  '........oWWWWWWZZWZlZYYo........',
-  '........oWWWWWWWZWWWWYYo........',
+  '.....o333ffff333333ffff211o.....',
+  '....o3454333344444432223221o....',
+  '....o3554444444444433333221o....',
+  '....o3544444444444433333221o....',
+  '....o3334444444444333333221o....',
+  '....o3333444444433333332221o....',
+  '.....o33333333333333332221o.....',
+  '.....o33333333333333322211o.....',
+  '......o333333333333322211o......',
+  '.......o2333333332222211o.......',
+  '........o12222222222111o........',
+  '.........oo1122221111oo.........',
+  '.........oWWZggggZWWYYo.........',
+  '.........oWWWZggZWWWYYo.........',
+  '.........oWWlWZZWWWvYYo.........',
+  '........oWWZlZWWZWMMNYYo........',
+  '........oWWWWWWWZWMNNYYo........',
   '........oWWWWWWWZWWWWYYo........',
   '........oYYYYYYYYYYYYYYo........',
   '.........oSsSSSooSsSSSo.........',
@@ -232,7 +234,7 @@ const ARMS = {
   },
 } satisfies Record<string, Stamp>;
 
-/** Eyes are 4 × 5, placed at x 9 and x 19, row 11. Both glints sit top left, toward the light. */
+/** Eyes are 4 × 5, placed at x 9 and x 19, row 12. Both glints sit top left, toward the light. */
 const EYES = {
   open: [' kk ', 'kwkk', 'kkkk', 'kkek', ' kk '],
   blink: ['    ', '    ', '    ', 'kkkk', '    '],
@@ -243,7 +245,7 @@ const EYES = {
   flat: ['    ', 'kkkk', 'kwkk', 'kkkk', ' kk '],
 } satisfies Record<string, readonly string[]>;
 
-/** Mouths are 6 wide, placed at x 13, row 17. */
+/** Mouths are 6 wide, placed at x 13, row 18. */
 const MOUTHS = {
   smile: ['m    m', ' mmmm '],
   open: [' mmmm ', ' mttm ', '  mm  '],
@@ -255,9 +257,9 @@ const MOUTHS = {
 
 function face(eyes: keyof typeof EYES, mouth: keyof typeof MOUTHS): Stamp[] {
   return [
-    { x: 9, y: 11, rows: EYES[eyes] },
-    { x: 19, y: 11, rows: EYES[eyes] },
-    { x: 13, y: 17, rows: MOUTHS[mouth] },
+    { x: 9, y: 12, rows: EYES[eyes] },
+    { x: 19, y: 12, rows: EYES[eyes] },
+    { x: 13, y: 18, rows: MOUTHS[mouth] },
   ];
 }
 

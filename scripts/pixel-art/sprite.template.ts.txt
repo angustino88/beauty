@@ -2,7 +2,7 @@
 
 /**
  * Pip, the Lab Mango pixel buddy: a small lab scientist with a big round purple sprout head, safety
- * goggles pushed up on the forehead, a white lab coat and dark boots.
+ * goggles pushed up on the forehead, a white lab coat with a mango ID badge, and dark boots.
  *
  * Every pose is a 32 × 32 grid of palette keys (`.` is transparent). A pose is the body below plus
  * stamps for eyes, mouth and arms, so all poses share one silhouette. The body and arm pixels are
@@ -39,6 +39,8 @@ export const PALETTE = {
   Z: 'coat-line',
   S: 'boot',
   s: 'boot-light',
+  M: 'mango',
+  N: 'mango-dark',
 } as const;
 
 export type PixelKey = keyof typeof PALETTE;
@@ -70,7 +72,7 @@ const ARMS = {
 /*ARMS*/,
 } satisfies Record<string, Stamp>;
 
-/** Eyes are 4 × 5, placed at x 9 and x 19, row 11. Both glints sit top left, toward the light. */
+/** Eyes are 4 × 5, placed at x 9 and x 19, row 12. Both glints sit top left, toward the light. */
 const EYES = {
   open: [' kk ', 'kwkk', 'kkkk', 'kkek', ' kk '],
   blink: ['    ', '    ', '    ', 'kkkk', '    '],
@@ -81,7 +83,7 @@ const EYES = {
   flat: ['    ', 'kkkk', 'kwkk', 'kkkk', ' kk '],
 } satisfies Record<string, readonly string[]>;
 
-/** Mouths are 6 wide, placed at x 13, row 17. */
+/** Mouths are 6 wide, placed at x 13, row 18. */
 const MOUTHS = {
   smile: ['m    m', ' mmmm '],
   open: [' mmmm ', ' mttm ', '  mm  '],
@@ -93,9 +95,9 @@ const MOUTHS = {
 
 function face(eyes: keyof typeof EYES, mouth: keyof typeof MOUTHS): Stamp[] {
   return [
-    { x: 9, y: 11, rows: EYES[eyes] },
-    { x: 19, y: 11, rows: EYES[eyes] },
-    { x: 13, y: 17, rows: MOUTHS[mouth] },
+    { x: 9, y: 12, rows: EYES[eyes] },
+    { x: 19, y: 12, rows: EYES[eyes] },
+    { x: 13, y: 18, rows: MOUTHS[mouth] },
   ];
 }
 

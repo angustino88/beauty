@@ -99,39 +99,52 @@ def draw_coat(cv):
         for x in range(x0, x1 + 1):
             # Shadow down the right side and along the hem.
             cv.set(x, y, 'Y' if x >= x1 - 1 or y == 28 else 'W')
-    # Collar: a purple shirt shows in the V between the lapels.
-    stamp(cv, 13, 22, [
-        'Z22Z',
-        ' ZZ ',
+    # Lapels open in a V over a dark shirt, which keeps the head apart from the coat, then the coat's front edge runs down to the hem.
+    stamp(cv, 12, 22, [
+        'ZggggZ',
+        ' ZggZ ',
+        '  ZZ  ',
     ])
-    # The coat's front edge, a button, and a cyan pen in the chest pocket.
-    for y in range(24, 28):
+    for y in range(25, 28):
         cv.set(16, y, 'Z')
-    cv.set(15, 25, 'Z')
-    stamp(cv, 18, 24, [
+    # A pen in the left pocket and a little mango ID badge on the right.
+    stamp(cv, 11, 24, [
         ' l',
         'ZlZ',
+    ])
+    stamp(cv, 18, 24, [
+        ' v ',
+        'MMN',
+        'MNN',
     ])
 
 
 def draw_head(cv):
+    """Crescent shading, as a pixel artist would paint it: a shadow along the lower right, a lit
+    patch toward the top left and one glossy highlight, instead of bands from a lighting formula."""
     cx, cy, rx, ry = HEAD
-    for x, y, dx, dy in ellipse(cx, cy, rx, ry):
-        d = lit(dx, dy)
-        if d > 0.93:
-            k = '5'
-        elif d > 0.62:
-            k = '4'
-        elif d > 0.0:
-            k = '3'
-        else:
+
+    def inside(x, y, ox=0.0, oy=0.0, sx=1.0, sy=1.0):
+        dx = (x + 0.5 - (cx + ox)) / (rx * sx)
+        dy = (y + 0.5 - (cy + oy)) / (ry * sy)
+        return dx * dx + dy * dy <= 1.0
+
+    for x, y, _, _ in ellipse(cx, cy, rx, ry):
+        if not inside(x, y, -0.9, -0.9):
+            k = '1'
+        elif not inside(x, y, -2.6, -2.4):
             k = '2'
+        elif inside(x, y, -3.2, -2.6, 0.62, 0.6):
+            k = '4'
+        else:
+            k = '3'
         cv.set(x, y, k)
-    # A soft rim of reflected light along the lower right edge reads as roundness.
-    for x, y, dx, dy in ellipse(cx, cy, rx, ry):
-        r = dx * dx + dy * dy
-        if r > 0.80 and dx > 0.25 and dy > 0.25:
-            cv.set(x, y, '2')
+    # The glossy highlight on the upper left, below where the goggles sit.
+    stamp(cv, 6, 11, [
+        ' 5',
+        '55',
+        '5 ',
+    ])
 
 
 def draw_goggles(cv):
@@ -151,19 +164,23 @@ def draw_goggles(cv):
             ' ffff ',
         ])
     stamp(cv, 14, 8, ['ffff'])
+    # The goggles cast a soft shadow on the forehead just below them.
+    darker = {'5': '4', '4': '3', '3': '2', '2': '1', '1': '1'}
+    for x in range(N):
+        for yy in range(y, y + 4):
+            if cv.get(x, yy) in 'fgG' and cv.get(x, yy + 1) in darker:
+                cv.set(x, yy + 1, darker[cv.get(x, yy + 1)])
+                break
 
 
 def draw_sprout(cv):
-    # Two leaves on a short stem, light on top and dark underneath.
-    stamp(cv, 9, 1, [
-        'bbb          bbb',
-        'abbbb      bbbba',
-        ' aabbbb vbbbbaa ',
-        '   aaaaavaaaa   ',
+    # A big leaf and a small one on a short stem, light on top and dark underneath.
+    stamp(cv, 8, 1, [
+        ' bbbb          ',
+        'bbbbbba    bb  ',
+        'abbbbbbav bbbba',
+        ' aaaaaaavbbaaa ',
     ])
-    for y in range(1, 6):
-        cv.set(16, y, 'v')
-    cv.set(16, 0, 'b')
 
 
 def base():
