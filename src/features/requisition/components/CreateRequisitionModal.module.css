@@ -82,7 +82,7 @@
 .needs :global(.anticon) { margin-top: 3px; color: var(--lm-warning-fg); }
 .needsNone :global(.anticon) { color: var(--lm-success-fg); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -98,6 +98,6 @@
 .footerNote { margin-right: auto; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); text-align: left; }
 .subtitle { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-regular); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .footerNote { display: none; }
 }

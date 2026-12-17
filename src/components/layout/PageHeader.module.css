@@ -80,7 +80,7 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .header { flex-wrap: wrap; }
   .controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
 }

@@ -185,7 +185,7 @@
   white-space: pre-wrap;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .modal :global(.ant-modal-header),
   .detailsModal :global(.ant-modal-header) {
     padding: 16px;

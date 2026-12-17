@@ -130,13 +130,13 @@
   font-weight: var(--lm-weight-strong);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 991px) {
   .chartGrid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 576px) {
+@media (max-width: 575px) {
   .analyticsPage {
     gap: 20px;
     padding-bottom: 24px;

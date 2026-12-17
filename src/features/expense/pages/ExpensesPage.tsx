@@ -34,6 +34,7 @@ import {
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { countLabel } from '@/shared/utils/countLabel';
@@ -324,7 +325,7 @@ export const ExpensesPage: React.FC = () => {
 
         <Table
           rowKey="id"
-          columns={columns}
+          columns={stackOnPhone(columns)}
           dataSource={filteredExpenses}
           onRow={(record) => ({
             className: tableStyles.clickableRow,
@@ -361,7 +362,7 @@ export const ExpensesPage: React.FC = () => {
             showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'expense')}`,
           }}
           onChange={handleTableChange}
-          className={`${tableStyles.table} ${styles.tableWrap}`}
+          className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
           scroll={{ x: 910 }}
           size="middle"
         />

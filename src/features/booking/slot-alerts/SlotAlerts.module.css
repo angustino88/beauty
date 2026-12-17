@@ -219,7 +219,7 @@ a.titleText:hover {
   gap: 8px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .card {
     padding: 14px;
   }

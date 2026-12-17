@@ -225,7 +225,7 @@
   font-size: var(--lm-text-sm);
 }
 
-@media (max-width: 576px) {
+@media (max-width: 575px) {
   .tableCard {
     border-right: 0;
     border-left: 0;
@@ -259,3 +259,59 @@
 /* Rows that open a detail view on click (requisitions, expenses). */
 .clickableRow > td { cursor: pointer; }
 .clickableRow:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: -2px; }
+
+/* Phones: a table with this class shows each row as a card, every value
+   under its column's label (set with stackOnPhone() on the columns). */
+@media (max-width: 575px) {
+  .stackOnPhone :global(.ant-table-thead),
+  .stackOnPhone :global(colgroup),
+  .stackOnPhone :global(.ant-table-sticky-holder),
+  .stackOnPhone :global(.ant-table-measure-row) { display: none !important; }
+  .stackOnPhone :global(.ant-table-content),
+  .stackOnPhone :global(.ant-table-body) { overflow: visible !important; }
+  .stackOnPhone :global(.ant-table-content > table),
+  .stackOnPhone :global(.ant-table-body > table) { display: block; width: 100% !important; min-width: 0 !important; }
+  .stackOnPhone :global(.ant-table-tbody) { display: flex; flex-direction: column; gap: var(--lm-space-2); padding: var(--lm-space-2); }
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lm-space-1);
+    padding: var(--lm-space-3);
+    border: 1px solid var(--lm-border);
+    border-radius: var(--lm-radius-md);
+    background: var(--lm-surface);
+  }
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td) {
+    position: static !important;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--lm-space-3);
+    width: auto !important;
+    padding: 2px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: right;
+    white-space: normal;
+  }
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td)::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    color: var(--lm-text-tertiary);
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
+    text-align: left;
+  }
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td[data-label=""])::before,
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td:not([data-label]))::before { display: none; }
+  /* The first column (the document number or name) leads the card. */
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td:first-child) { justify-content: flex-start; font-weight: var(--lm-weight-strong); }
+  .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td:first-child)::before { display: none; }
+  .stackOnPhone :global(.ant-table-cell-fix-left),
+  .stackOnPhone :global(.ant-table-cell-fix-right) { position: static !important; }
+  .stackOnPhone :global(.ant-table-cell-fix-left-last::after),
+  .stackOnPhone :global(.ant-table-cell-fix-right-first::after) { display: none; }
+  .stackOnPhone :global(.ant-table-placeholder > td) { display: block; border: 0; }
+}

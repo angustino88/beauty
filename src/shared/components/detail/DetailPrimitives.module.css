@@ -86,7 +86,7 @@
 .linkedEmpty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 14px; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); background: var(--lm-surface-subtle); border: 1px dashed var(--lm-border); border-radius: var(--lm-radius-md); text-align: center; }
 .code { flex: 0 0 auto; padding: 2px 6px; color: var(--lm-text-secondary); font-family: var(--lm-font-mono); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); background: var(--lm-surface-muted); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-sm); }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .heroMain { flex-wrap: wrap; }
   .heroAside { width: 100%; }
   .heroFacts > div + div { border-left: 0; border-top: 1px solid var(--lm-border-subtle); }

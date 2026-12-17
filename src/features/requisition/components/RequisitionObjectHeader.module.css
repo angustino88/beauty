@@ -65,7 +65,7 @@
 .bar { height: 4px; margin-top: 8px; border-radius: var(--lm-radius-xs); background: var(--lm-surface-muted); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: var(--lm-radius-xs); background: var(--lm-success-solid); }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .top { padding: 16px; }
   .stepper, .next, .nextReady { padding-inline: 16px; }
   .next, .nextReady { grid-template-columns: minmax(0, 1fr); }

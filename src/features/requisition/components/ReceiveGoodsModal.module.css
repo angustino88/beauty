@@ -251,7 +251,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .details {
     padding-left: var(--lm-space-2);
   }

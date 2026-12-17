@@ -1068,7 +1068,7 @@
   outline-offset: 1px;
 }
 
-@media only screen and (max-width: 640px) {
+@media only screen and (max-width: 767px) {
   .crumbJumpBtn {
     display: none;
   }
@@ -1906,7 +1906,7 @@
 
 /* ---------- Responsive ---------- */
 
-@media only screen and (max-width: 700px) {
+@media only screen and (max-width: 767px) {
   .layout,
   .layoutCollapsed {
     position: relative;

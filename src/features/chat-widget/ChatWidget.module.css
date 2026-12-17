@@ -625,7 +625,7 @@
 }
 
 /* Responsive */
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .floatingButton {
     bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     right: 14px;
@@ -634,7 +634,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .chatContainer {
     right: 12px;
     left: 12px;

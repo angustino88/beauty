@@ -115,12 +115,12 @@
 .danger { --tone-fg: var(--lm-danger-fg); --tone-solid: var(--lm-danger-solid); --tone-bg: var(--lm-danger-bg); --tone-border: var(--lm-danger-border); }
 .neutral { --tone-fg: var(--lm-neutral-fg); --tone-solid: var(--lm-neutral-solid); --tone-bg: var(--lm-neutral-bg); --tone-border: var(--lm-neutral-border); }
 
-@media (max-width: 900px) {
+@media (max-width: 991px) {
   .card { grid-template-columns: 1fr; }
   .summary { flex-direction: row; align-items: flex-end; padding-right: 0; padding-bottom: 14px; border-right: 0; border-bottom: 1px solid var(--lm-border-subtle); }
   .insights { align-items: flex-end; }
 }
-@media (max-width: 560px) {
+@media (max-width: 575px) {
   .card { padding: 14px; }
   .summary { flex-direction: column; align-items: flex-start; }
   .insights { align-items: flex-start; }

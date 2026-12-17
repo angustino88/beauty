@@ -128,7 +128,7 @@
   padding: 72px 32px 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .stage { gap: 8px; padding: 32px 12px 0; }
   .slotRunnerUp { margin-top: 24px; }
   .name { font-size: var(--lm-text-sm); }

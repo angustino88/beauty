@@ -111,7 +111,7 @@
 	overflow-wrap: anywhere;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
 	.heroStatus {
 		position: static;
 		margin-bottom: 8px;

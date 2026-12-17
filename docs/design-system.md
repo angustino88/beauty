@@ -139,6 +139,12 @@ for font sizes, weights and corners.
     `--lm-duration-slow` (320ms) for large panels, all with
     `--lm-ease-standard`. App.tsx gives antd the same values. Under reduced
     motion, transitions are instant and looping animations stop on their own.
+19. **Breakpoints** are antd's: 480 (small phones), 575 (phones), 767 (small
+    tablets; the sidebar becomes the mobile dock), 991 (tablets; the sidebar
+    collapses) and 1199, written as `max-width: <n>px`. JS reads them from
+    `@/shared/styles/breakpoints`. On phones a register table adds
+    `tableStyles.stackOnPhone` and `stackOnPhone(columns)`, so each row shows
+    as a card with every value under its column's label.
 
 ## Palette
 

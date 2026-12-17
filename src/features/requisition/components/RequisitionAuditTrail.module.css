@@ -81,6 +81,6 @@
 .diff label { display: block; margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: .04em; text-transform: uppercase; }
 .diff pre { margin: 0; color: var(--lm-text-secondary); font-size: var(--lm-text-overline); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .diff { grid-template-columns: minmax(0, 1fr); }
 }

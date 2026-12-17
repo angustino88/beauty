@@ -165,7 +165,7 @@
   white-space: nowrap;
 }
 
-@media screen and (max-width: 576px) {
+@media screen and (max-width: 575px) {
   .bookingForm :global(.ant-form-item) {
     margin-bottom: 16px;
   }

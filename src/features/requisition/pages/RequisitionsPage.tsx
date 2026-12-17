@@ -40,6 +40,7 @@ import { CreateRequisitionModal } from '../components/CreateRequisitionModal';
 import { EditRequisitionDraftModal } from '../components/EditRequisitionDraftModal';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -458,7 +459,7 @@ export const RequisitionsPage: React.FC = () => {
 
         <Table
           rowKey="id"
-          columns={columns}
+          columns={stackOnPhone(columns)}
           dataSource={requisitions}
           onRow={(record) => ({
             className: tableStyles.clickableRow,
@@ -499,7 +500,7 @@ export const RequisitionsPage: React.FC = () => {
               />
             ),
           }}
-          className={`${tableStyles.table} ${styles.tableWrap}`}
+          className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
           scroll={{ x: 960 }}
           tableLayout="fixed"
           size="middle"

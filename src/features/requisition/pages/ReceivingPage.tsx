@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -451,7 +452,7 @@ export const ReceivingPage: React.FC = () => {
           </div>
           <Table<IOutstandingLine>
             rowKey="id"
-            columns={outstandingColumns}
+            columns={stackOnPhone(outstandingColumns)}
             dataSource={outstandingRows}
             loading={outstanding.isFetching && outstandingRows.length > 0}
             rowSelection={{
@@ -485,7 +486,7 @@ export const ReceivingPage: React.FC = () => {
               setPage(pagination.current ?? 1);
               setPageSize(pagination.pageSize ?? 10);
             }}
-            className={`${tableStyles.table} ${styles.tableWrap}`}
+            className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
             scroll={{ x: 1000 }}
             size="middle"
           />
@@ -538,7 +539,7 @@ export const ReceivingPage: React.FC = () => {
 
           <Table<IGoodsReceiptRegisterRow>
             rowKey="id"
-            columns={columns}
+            columns={stackOnPhone(columns)}
             dataSource={rows}
             loading={(isFetching && rows.length > 0) || loadingId !== null}
             onRow={(row) => ({
@@ -576,7 +577,7 @@ export const ReceivingPage: React.FC = () => {
               setPage(pagination.current ?? 1);
               setPageSize(pagination.pageSize ?? 10);
             }}
-            className={`${tableStyles.table} ${styles.tableWrap}`}
+            className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
             scroll={{ x: 1000 }}
             size="middle"
           />

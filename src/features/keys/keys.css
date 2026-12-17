@@ -447,7 +447,7 @@
     display: none;
   }
 }
-@media (max-width: 660px) {
+@media (max-width: 767px) {
   .ks {
     padding: 8px 0;
   }
@@ -520,7 +520,7 @@
 .ks-work main .ant-alert {
   flex-shrink: 0;
 }
-@media (max-width: 660px) {
+@media (max-width: 767px) {
   .ks nav button {
     font-size: var(--lm-text-sm);
   }

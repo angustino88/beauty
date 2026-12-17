@@ -17,7 +17,7 @@
   background: var(--lm-surface-subtle);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .deviceHero {
     grid-template-columns: 1fr;
   }
@@ -349,7 +349,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .activityFlow {
     grid-template-columns: 1fr;
   }

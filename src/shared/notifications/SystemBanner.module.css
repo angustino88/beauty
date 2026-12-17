@@ -140,7 +140,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .banner {
     padding: 10px 12px;
     align-items: flex-start;

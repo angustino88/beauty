@@ -662,7 +662,7 @@
   }
 }
 
-@media (max-width: 576px) {
+@media (max-width: 575px) {
   .tableCard {
     border-right: 0;
     border-left: 0;

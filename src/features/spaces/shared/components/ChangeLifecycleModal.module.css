@@ -72,6 +72,6 @@
 .note strong { color: var(--lm-text); }
 .noteIcon { margin-top: 2px; color: var(--lm-info-fg); }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .optionsTwo { grid-template-columns: 1fr; }
 }

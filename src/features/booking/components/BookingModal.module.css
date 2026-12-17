@@ -47,7 +47,7 @@
   font-size: 26px;
 }
 
-@media screen and (max-width: 576px) {
+@media screen and (max-width: 575px) {
   .bookingModal :global(.ant-modal-header) {
     padding: 12px 14px 8px;
   }

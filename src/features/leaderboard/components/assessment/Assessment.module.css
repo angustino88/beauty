@@ -151,7 +151,7 @@
 .recommendation strong { font-weight: var(--lm-weight-strong); color: var(--lm-text); }
 .empty { font-size: var(--lm-text-sm); color: var(--lm-text-tertiary); }
 
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .overview, .findings { grid-template-columns: 1fr; }
   .scorePanel { border-right: 0; border-bottom: 1px solid var(--lm-border-subtle); }
   .scoreHead { display: none; }

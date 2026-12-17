@@ -309,7 +309,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .viewport {
     top: 12px;
     left: 12px;

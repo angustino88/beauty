@@ -76,6 +76,6 @@
 
 .empty { display: grid; min-height: 160px; place-items: center; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .donut { grid-template-columns: 1fr; }
 }

@@ -149,7 +149,7 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
 /* Inventory cell */
 .cellButton { padding: 0; background: none; border: 0; cursor: pointer; }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .strip { grid-template-columns: 1fr; }
   .strip > div + div { border-left: 0; border-top: 1px solid var(--lm-border-subtle); }
   .rows > div { grid-template-columns: 1fr; gap: 2px; }

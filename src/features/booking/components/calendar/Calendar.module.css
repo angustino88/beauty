@@ -320,7 +320,7 @@
     padding-block: 10px;
 }
 
-@media only screen and (max-width: 1170px) {
+@media only screen and (max-width: 1199px) {
     .calendarHeader {
         grid-template-columns: auto 1fr;
     }
@@ -341,7 +341,7 @@
     }
 }
 
-@media only screen and (max-width: 576px) {
+@media only screen and (max-width: 575px) {
     .calendarHeader {
         gap: 10px;
         padding: 12px;
@@ -562,7 +562,7 @@
 .resourceLabel .benchDot { background: var(--lm-bench); }
 .resourceLabel strong { color: var(--lm-text); }
 .resourceLabel span { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 850px) {
+@media (max-width: 991px) {
     .calendarHeader { display:flex; flex-direction:column; }
     .calendarTools { display:flex; flex-wrap: wrap; justify-content:center; }
     .calendarTitle { order:-1; width:100%; }

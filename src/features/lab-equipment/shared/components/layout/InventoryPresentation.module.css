@@ -146,7 +146,7 @@
 .searchContext :global(.ant-tag) { margin: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .page button:focus-visible, .columnMenu button:focus-visible { outline: 2px solid var(--register-accent); outline-offset: 2px; }
 
-@media (max-width: 900px) {
+@media (max-width: 991px) {
   .spaceSummary > :global(.ant-row) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .inventory :global(.ant-row) { padding: 12px; }
   .searchColumn { flex-basis: 100% !important; }
@@ -154,7 +154,7 @@
   .grid :global(.ant-pagination-total-text) { flex-basis: 100%; }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .spaceSummary > :global(.ant-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pageHeading { align-items: flex-start; flex-direction: column; }
   .inventoryHeading { align-items: stretch; flex-direction: column; }

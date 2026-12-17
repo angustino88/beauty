@@ -568,7 +568,7 @@ button.statCard[aria-pressed='true'] {
   white-space: nowrap;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1199px) {
   .queueFilterBar {
     flex-direction: column;
     align-items: stretch;
@@ -587,7 +587,7 @@ button.statCard[aria-pressed='true'] {
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .queueFilterGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1155,7 +1155,7 @@ button.statCard[aria-pressed='true'] {
 }
 
 /* --- Responsive Breakpoints --- */
-@media (max-width: 1024px) {
+@media (max-width: 1199px) {
   .queueStatsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1167,7 +1167,7 @@ button.statCard[aria-pressed='true'] {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .queueStatsGrid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1544,7 +1544,7 @@ button.statCard[aria-pressed='true'] {
   text-decoration: underline;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .reportFilterInputs,
   .reportFilterInputs > :global(.ant-select),
   .reportFilterInputs > :global(.ant-picker) {

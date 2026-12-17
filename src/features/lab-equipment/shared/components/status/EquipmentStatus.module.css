@@ -24,7 +24,7 @@
 .warningText { margin: 0 0 16px; color: var(--lm-warning-fg); font-size: var(--lm-text-sm); }
 .fieldGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
 
-@media (max-width: 600px) {
+@media (max-width: 575px) {
   .modal :global(.ant-modal-header) { padding: 17px 20px; }
   .modal :global(.ant-modal-body) { padding: 20px; }
   .modal :global(.ant-modal-footer) { padding: 14px 20px; }

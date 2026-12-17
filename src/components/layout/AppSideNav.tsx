@@ -1,4 +1,5 @@
 import { Layout, Popover, Tooltip } from 'antd';
+import { upTo } from '@/shared/styles/breakpoints';
 import {
   ChevronRight,
   PanelLeftClose,
@@ -64,7 +65,7 @@ const AppSideNav = ({
   const [openFlyoutKey, setOpenFlyoutKey] = useState<string | null>(null);
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
   const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches,
+    typeof window !== 'undefined' && window.matchMedia(upTo('tablet')).matches,
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -101,8 +102,8 @@ const AppSideNav = ({
   }, []);
 
   useEffect(() => {
-    const tabletBreakpoint = window.matchMedia('(max-width: 1000px)');
-    const mobileBreakpoint = window.matchMedia('(max-width: 700px)');
+    const tabletBreakpoint = window.matchMedia(upTo('laptop'));
+    const mobileBreakpoint = window.matchMedia(upTo('tablet'));
     const handleTabletChange = (event: MediaQueryListEvent) => setCollapsed(event.matches);
     const handleMobileChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
 
@@ -143,7 +144,7 @@ const AppSideNav = ({
       return;
     }
     setOpenFlyoutKey(null);
-    if (window.matchMedia('(max-width: 700px)').matches) {
+    if (window.matchMedia(upTo('tablet')).matches) {
       setCollapsed(true);
     }
   }, [setCollapsed]);

@@ -161,7 +161,7 @@
   height: 14px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .alert {
     flex-wrap: wrap;
   }
