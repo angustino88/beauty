@@ -65,6 +65,8 @@
 .detailGroup dt { color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); }
 .detailGroup dd { margin: 0; color: var(--lm-text); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-medium); overflow-wrap: anywhere; }
 .detailGroup dd.unset { color: var(--lm-text-tertiary); font-weight: var(--lm-weight-regular); }
+.detailGroup dd.approverValue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.approverValue .unset { color: var(--lm-text-tertiary); font-weight: var(--lm-weight-regular); }
 .detailNotes { padding: 16px 24px 20px; border-top: 1px solid var(--lm-border-subtle); }
 .detailNotes p { margin: 0; color: var(--lm-text-secondary); font-size: var(--lm-text-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 720px) {

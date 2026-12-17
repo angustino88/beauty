@@ -5,6 +5,7 @@ import type { MenuProps } from 'antd';
 import {
   AuditOutlined,
   CalculatorOutlined,
+  CheckCircleFilled,
   CheckOutlined,
   CloseCircleOutlined,
   CopyOutlined,
@@ -12,6 +13,7 @@ import {
   ExportOutlined,
   DownOutlined,
   EditOutlined,
+  ExclamationCircleOutlined,
   FileExcelOutlined,
   FilePdfOutlined,
   InboxOutlined,
@@ -29,6 +31,7 @@ import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionD
 import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
+import { countLabel } from '@/shared/utils/countLabel';
 
 export interface RequisitionHeaderActions {
   onCommit?: () => void;
@@ -106,7 +109,7 @@ export const RequisitionObjectHeader: React.FC<{
     requirements.push({
       key: 'lines',
       done: items.length > 0 && missingPurpose === 0,
-      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${missingPurpose} line(s)` : 'Purpose on every line',
+      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${countLabel(missingPurpose, 'line')}` : 'Purpose on every line',
     });
     const evidence = order.commit_evidence ?? [];
     if (evidence.length) {
@@ -316,7 +319,7 @@ export const RequisitionObjectHeader: React.FC<{
           <ul className={styles.reqs}>
             {requirements.map((r) => (
               <li key={r.key} className={r.done ? styles.reqDone : styles.reqTodo}>
-                <span className={styles.reqMark}>{r.done ? <CheckOutlined /> : null}</span>
+                <span className={styles.reqMark} aria-hidden>{r.done ? <CheckCircleFilled /> : <ExclamationCircleOutlined />}</span>
                 <span className={styles.reqLabel}>{r.label}</span>
                 {r.action}
               </li>

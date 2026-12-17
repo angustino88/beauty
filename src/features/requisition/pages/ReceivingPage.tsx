@@ -22,7 +22,8 @@ import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLaz
 import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery, useLazyGetOutstandingLinesQuery } from '../receivingApi';
 import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } from '../types';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
-import { RefId } from '../components/RefId';
+import { DocKey } from '@/shared/components/DocKey';
+import { countLabel, documentNumber } from '@/shared/utils/countLabel';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
 import { TableEmpty } from '@/shared/components/TableEmpty';
@@ -168,11 +169,13 @@ export const ReceivingPage: React.FC = () => {
       key: 'requisition',
       width: 190,
       render: (_, line) => (
-        <div>
-          <Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => openRequisitionById(line.requisition.id)}>
-            <RefId value={line.requisition.name} />
-          </Button>
-          <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{line.supplier || line.channel_label}</Typography.Text></div>
+        <div className={styles.keyCell}>
+          <DocKey
+            value={documentNumber(line.requisition.name)}
+            title="Open requisition"
+            onClick={() => openRequisitionById(line.requisition.id)}
+          />
+          {(line.supplier || line.channel_label) && <div className={styles.rowMeta}>{line.supplier || line.channel_label}</div>}
         </div>
       ),
     },
@@ -245,16 +248,23 @@ export const ReceivingPage: React.FC = () => {
       key: 'receipt_number',
       width: 190,
       render: (_, row) => (
-        <div>
-          <div className={styles.rowTitle}><RefId value={row.receipt_number} /></div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{fmtDateTime(row.received_at)}</Typography.Text>
+        <div className={styles.keyCell}>
+          <DocKey value={row.receipt_number} />
+          <div className={styles.rowMeta}>{fmtDateTime(row.received_at)}</div>
         </div>
       ),
     },
     {
       title: 'Requisition',
       key: 'requisition',
-      render: (_, row) => row.requisition.name,
+      width: 170,
+      render: (_, row) => (
+        <DocKey
+          value={documentNumber(row.requisition.name)}
+          title="Open requisition"
+          onClick={() => openRequisitionById(row.requisition.id)}
+        />
+      ),
     },
     {
       title: 'Received by',
@@ -418,7 +428,7 @@ export const ReceivingPage: React.FC = () => {
               <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
               <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
             </div>
-            <span className={styles.count}>{count.toLocaleString()} receipts</span>
+            <span className={styles.count}>{countLabel(count, 'receipt')}</span>
           </div>
           <div className={styles.toolbar}>
             <div className={styles.requisitionFilters}>
@@ -471,7 +481,7 @@ export const ReceivingPage: React.FC = () => {
               pageSize,
               total: count,
               showSizeChanger: true,
-              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} receipts`,
+              showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'receipt')}`,
             }}
             onChange={(pagination: TablePaginationConfig) => {
               setPage(pagination.current ?? 1);

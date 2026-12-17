@@ -260,6 +260,34 @@
 .requisitionFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); align-items: center; gap: 12px; width: 100%; }
 .statusFilter { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .statusFilter :global(.ant-segmented) { white-space: nowrap; }
+
+/* A status tab: its label and a small count beside it. */
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--lm-radius-full);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.statusFilter :global(.ant-segmented-item-selected) .tabCount {
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+}
 .toolbarMeta { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); white-space: nowrap; }
 .toolbar :global(.ant-input) { min-width: 0; }
 
@@ -333,6 +361,22 @@
 .rowTitle {
   color: var(--lm-text);
   font-weight: var(--lm-weight-strong);
+}
+
+.keyCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dateCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .rowMeta {

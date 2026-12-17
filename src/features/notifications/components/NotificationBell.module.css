@@ -94,33 +94,21 @@
 .itemIcon {
   display: grid;
   place-items: center;
+  flex: none;
   width: 32px;
   height: 32px;
+  border: 1px solid var(--lm-border-subtle);
   border-radius: var(--lm-radius-md);
-  font-size: var(--lm-text-md);
+  background: var(--lm-surface);
   color: var(--lm-info-fg);
-  background: var(--lm-info-bg);
+  font-size: var(--lm-text-md);
 }
 
-.itemIcon[data-kind='success'] {
-  color: var(--lm-success-fg);
-  background: var(--lm-success-bg);
-}
-
-.itemIcon[data-kind='warning'] {
-  color: var(--lm-warning-fg);
-  background: var(--lm-warning-bg);
-}
-
-.itemIcon[data-kind='error'] {
-  color: var(--lm-danger-fg);
-  background: var(--lm-danger-bg);
-}
-
-.itemIcon[data-kind='announcement'] {
-  color: var(--lm-primary-fg);
-  background: var(--lm-surface-muted);
-}
+/* One tile for every kind, on read and unread rows alike; only the icon's colour says the kind. */
+.itemIcon[data-kind='success'] { color: var(--lm-success-fg); }
+.itemIcon[data-kind='warning'] { color: var(--lm-warning-fg); }
+.itemIcon[data-kind='error'] { color: var(--lm-danger-fg); }
+.itemIcon[data-kind='announcement'] { color: var(--lm-primary-fg); }
 
 .itemBody {
   display: flex;

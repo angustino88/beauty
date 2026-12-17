@@ -40,7 +40,9 @@ import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { FIELD } from '../labels';
-import { RefId, RefLabeled } from '../components/RefId';
+import { RefLabeled } from '../components/RefId';
+import { DocKey } from '@/shared/components/DocKey';
+import { countLabel } from '@/shared/utils/countLabel';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
 const estimatedAmount = (requisition: IRequisition): number => {
@@ -57,7 +59,7 @@ const STATUS_TABS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All requisitions' },
   { value: 'draft', label: 'Drafts' },
   { value: 'submitted', label: 'Sent' },
-  { value: 'ordered', label: 'Ordered' },
+  { value: 'ordered', label: 'Ordered / approved' },
   { value: 'received', label: 'Received' },
   { value: 'returned', label: 'Returned' },
   { value: 'cancelled', label: 'Cancelled' },
@@ -148,44 +150,45 @@ export const RequisitionsPage: React.FC = () => {
       title: FIELD.requestNo,
       dataIndex: 'purchase_order_number',
       key: 'purchase_order_number',
-      render: (val: string, record: IRequisition) => (
-        <div>
-          <div className={styles.rowTitle}><RefId value={record.requisition_number} /></div>
-          <div className={styles.rowMeta}>
-            {val ? (
-              <RefLabeled label={(record.channel?.value ?? 'company_procurement') === 'company_procurement' ? 'Company PO' : 'Agreement'} value={val} />
-            ) : record.company_request_number ? (
-              <RefLabeled label="Company PR" value={record.company_request_number} />
-            ) : (
-              'No reference yet'
-            )}
+      width: 190,
+      render: (val: string, record: IRequisition) => {
+        const reference = val ? (
+          <RefLabeled label={(record.channel?.value ?? 'company_procurement') === 'company_procurement' ? 'Company PO' : 'Agreement'} value={val} />
+        ) : record.company_request_number ? (
+          <RefLabeled label="Company PR" value={record.company_request_number} />
+        ) : null;
+        return (
+          <div className={styles.keyCell}>
+            <DocKey value={record.requisition_number} />
+            {reference && <div className={styles.rowMeta}>{reference}</div>}
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       title: 'Vendor / counterparty',
       dataIndex: 'supplier',
       key: 'supplier',
+      ellipsis: true,
       render: (text: string) => text || <span className={styles.rowMeta}>Chosen by company</span>,
     },
     {
       title: FIELD.requestDate,
       dataIndex: 'request_date',
       key: 'request_date',
-      width: 130,
+      width: 128,
       render: (value: string) => (value ? dayjs(value).format('DD MMM YYYY') : '—'),
     },
     {
       title: FIELD.requiredDate,
       dataIndex: 'needed_by_date',
       key: 'needed_by_date',
-      width: 210,
+      width: 140,
       render: (value: string | null, record: IRequisition) => (
-        <Space size={6} style={{ whiteSpace: 'nowrap' }}>
+        <div className={styles.dateCell}>
           <span>{value ? dayjs(value).format('DD MMM YYYY') : '—'}</span>
           {record.is_overdue && <StatusBadge fit tone="danger" label="Overdue" />}
-        </Space>
+        </div>
       ),
     },
     {
@@ -193,6 +196,7 @@ export const RequisitionsPage: React.FC = () => {
       dataIndex: 'total_amount',
       key: 'total_amount',
       align: 'right',
+      width: 150,
       render: (_val: string, record: IRequisition) => {
         const amount = estimatedAmount(record);
         return amount > 0
@@ -204,7 +208,7 @@ export const RequisitionsPage: React.FC = () => {
       title: 'Items',
       dataIndex: 'item_count',
       key: 'item_count',
-      align: 'center',
+      align: 'right',
       width: 90,
       render: (count: number) => <span className={styles.mutedTag}>{count} {count === 1 ? 'item' : 'items'}</span>,
     },
@@ -212,7 +216,7 @@ export const RequisitionsPage: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      width: 130,
+      width: 160,
       render: (status: string, record: IRequisition) => {
         return <StatusBadge tone={requisitionStatusTone(status)} label={record.status_label || requisitionStatusLabel(status)} />;
       },
@@ -269,7 +273,7 @@ export const RequisitionsPage: React.FC = () => {
                 { label: 'Shared with me', value: 'shared' },
               ]}
             />
-            <span className={styles.count}>{totalCount.toLocaleString()} requisitions</span>
+            <span className={styles.count}>{countLabel(totalCount, 'requisition')}</span>
           </Space>
         </div>
         <div className={styles.toolbar}>
@@ -286,10 +290,10 @@ export const RequisitionsPage: React.FC = () => {
                   return {
                     value: tab.value,
                     label: (
-                      <Space size={6}>
+                      <span className={styles.tabLabel}>
                         <span>{tab.label}</span>
-                        {count !== undefined && <span className={styles.count}>{count.toLocaleString()}</span>}
-                      </Space>
+                        {count !== undefined && <span className={styles.tabCount}>{count.toLocaleString()}</span>}
+                      </span>
                     ),
                   };
                 })}
@@ -361,11 +365,12 @@ export const RequisitionsPage: React.FC = () => {
             pageSize,
             total: totalCount,
             showSizeChanger: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requisitions`,
+            showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'requisition')}`,
           }}
           onChange={handleTableChange}
           className={`${tableStyles.table} ${styles.tableWrap}`}
-          scroll={{ x: 900 }}
+          scroll={{ x: 960 }}
+          tableLayout="fixed"
           size="middle"
         />
       </section>

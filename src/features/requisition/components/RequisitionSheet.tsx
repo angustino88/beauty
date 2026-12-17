@@ -885,6 +885,11 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                       <span className={styles.headLabel}>
                         {label}
                         {column.required && !readOnly && <span className={styles.required} aria-label="required"> *</span>}
+                        {column.requiredToSend && !readOnly && (
+                          <Tooltip title="Required on every line before the request is sent">
+                            <span className={styles.required} aria-label="required before sending"> *</span>
+                          </Tooltip>
+                        )}
                       </span>
                       <SheetColumnMenu field={column.field} label={column.label} numeric={numeric} view={view} onChange={applyView} />
                     </span>

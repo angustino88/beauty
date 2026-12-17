@@ -11,6 +11,7 @@ import { formatMoney } from './formatMoney';
 import styles from './FinanceWorkspace.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { paymentStatusTone, requisitionStatusLabel } from '@/shared/status/statusTone';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface FinancialReportItemsTableProps {
   items: IFinancialReportItem[];
@@ -206,7 +207,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
     <section className={styles.surface} aria-label="Detailed expense ledger">
       <div className={styles.surfaceHeading}>
         <div><h2 className={styles.surfaceTitle}>Expense ledger</h2><p className={styles.surfaceDescription}>Item-level commitments and payment status for your selected period.</p></div>
-        <span className={styles.count}>{filteredItems.length.toLocaleString()} entries</span>
+        <span className={styles.count}>{countLabel(filteredItems.length, 'entry', 'entries')}</span>
       </div>
       <div className={styles.toolbar}>
         <div className={styles.filterSearch}>
@@ -236,7 +237,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
         pagination={{
           defaultPageSize: 10,
           showSizeChanger: true,
-          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} entries`,
+          showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'entry', 'entries')}`,
         }}
         className={`${tableStyles.table} ${styles.tableWrap}`}
         scroll={{ x: 1160 }}

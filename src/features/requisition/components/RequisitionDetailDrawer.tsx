@@ -59,6 +59,7 @@ import { ReasonModal } from './ReasonModal';
 import { RequisitionObjectHeader } from './RequisitionObjectHeader';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
+import { approvalTone, approverNames, pendingApprovalTitle } from '../approvalSummary';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import type { RequisitionDocumentType } from '../types';
@@ -737,8 +738,17 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           <Alert
             type={order.approval.can_decide ? 'warning' : 'info'}
             showIcon
-            message={`Approval requested by ${order.approval.requested_by?.display_name ?? 'the owner'}${order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}`}
-            description={order.approval.note || (order.approval.can_decide ? 'You can approve or reject it.' : 'Waiting for a lab administrator who does not edit this draft.')}
+            message={pendingApprovalTitle(order.approval)}
+            description={
+              <>
+                <div>
+                  Requested by {order.approval.requested_by?.display_name ?? 'the owner'}
+                  {order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}.
+                  {order.approval.can_decide ? ' You can approve or reject it.' : ''}
+                </div>
+                {order.approval.note && <div>“{order.approval.note}”</div>}
+              </>
+            }
           />
         )}
         {isDraft && order.approval?.status === 'rejected' && (
@@ -777,6 +787,17 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                 <dt>{referenceLabel(isCompanyChannel)}</dt>
                 <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number ? <RefId value={order.purchase_order_number} copyable /> : isCompanyChannel ? 'Not reported yet' : 'Not recorded'}</dd>
               </div>
+              {order.approval && (order.approval.is_required || order.approval.status !== 'not_requested') && (
+                <div>
+                  <dt>Approver</dt>
+                  <dd className={detailStyles.approverValue}>
+                    <span className={approverNames(order.approval.approvers) ? undefined : detailStyles.unset}>
+                      {approverNames(order.approval.approvers) || (order.approval.status === 'not_requested' ? 'Not chosen yet' : 'Not named')}
+                    </span>
+                    <StatusBadge fit tone={approvalTone(order.approval.status)} label={order.approval.status_label || 'Not requested yet'} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{order.counterparty_label ?? 'Vendor'}</dt>
                 <dd className={order.supplier ? undefined : detailStyles.unset}>

@@ -34,6 +34,7 @@ import {
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { countLabel } from '@/shared/utils/countLabel';
 
 const EMPTY_EXPENSES: IExpense[] = [];
 
@@ -216,7 +217,7 @@ export const ExpensesPage: React.FC = () => {
       <section className={styles.surface} aria-label="Facility expense register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Expense register</h2><p className={styles.surfaceDescription}>Filter by resource type, room, category or billing cycle to find an obligation.</p></div>
-          <span className={styles.count}>{totalCount.toLocaleString()} expenses</span>
+          <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.filters}>
@@ -340,7 +341,7 @@ export const ExpensesPage: React.FC = () => {
             pageSize,
             total: totalCount,
             showSizeChanger: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} expenses`,
+            showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'expense')}`,
           }}
           onChange={handleTableChange}
           className={`${tableStyles.table} ${styles.tableWrap}`}

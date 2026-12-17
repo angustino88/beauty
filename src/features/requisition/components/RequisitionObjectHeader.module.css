@@ -26,7 +26,7 @@
 .stepper li:not(:last-child)::after { content: ''; display: block; width: 36px; height: 1px; margin: 0 12px; background: var(--lm-border-strong); }
 .dot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--lm-border-strong); background: var(--lm-surface); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; }
 .step_done { color: var(--lm-text-secondary); }
-.step_done .dot { border-color: var(--lm-primary); background: var(--lm-primary); color: #fff; }
+.step_done .dot { border-color: var(--lm-primary); background: var(--lm-primary); color: var(--lm-on-primary); }
 .step_done:not(:last-child)::after { background: var(--lm-primary) !important; }
 .step_current { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
 .step_current .dot { border: 2px solid var(--lm-primary); color: var(--lm-primary-fg); box-shadow: 0 0 0 3px var(--lm-primary-bg); }
@@ -43,9 +43,10 @@
 .nextText span { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .reqs { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .reqs li { display: flex; align-items: center; gap: 10px; min-height: 24px; font-size: var(--lm-text-sm); }
-.reqMark { display: inline-grid; place-items: center; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 50%; font-size: 9px; }
-.reqDone .reqMark { background: var(--lm-success-solid); color: #fff; }
-.reqTodo .reqMark { border: 1.5px dashed var(--lm-warning-solid); }
+/* One icon per requirement, the same success and warning icons used across the app; no tile behind it. */
+.reqMark { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 16px; width: 16px; height: 16px; font-size: 16px; line-height: 1; }
+.reqDone .reqMark { color: var(--lm-success-fg); }
+.reqTodo .reqMark { color: var(--lm-warning-fg); }
 .reqLabel { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .reqDone .reqLabel { color: var(--lm-text-tertiary); }
 .reqTodo .reqLabel { color: var(--lm-text); font-weight: var(--lm-weight-medium); }

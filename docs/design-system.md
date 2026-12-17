@@ -116,6 +116,16 @@ for font sizes, weights and corners.
     `.ant-btn`. Use `type="primary"` for the one main action and the default
     button for the rest. Dark hero bands (Finance) are the one exception and
     only change colours.
+16. **Document numbers look the same everywhere.** Ticket keys, requisition
+    and receipt numbers use `DocKey` (`src/shared/components/DocKey`): the
+    small monospace pill from the Service Desk queue. Pass `to` when it opens
+    a page and `onClick` when it opens a drawer. Show the number only; a
+    person's name or the supplier goes on its own line under it. Counts use
+    `countLabel` so one item reads "1 requisition", not "1 requisitions".
+17. **Status icons have no tile.** A done item uses the check-circle icon in
+    `--lm-success-fg`, an open one the exclamation-circle in
+    `--lm-warning-fg`. Notification icons share one neutral tile, and only
+    the icon colour changes with the kind.
 
 ## Palette
 

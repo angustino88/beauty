@@ -627,28 +627,6 @@ button.statCard[aria-pressed='true'] {
   color: var(--lm-text-secondary);
 }
 
-.keyLink {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 7px;
-  border-radius: var(--lm-radius-sm);
-  font-family: var(--lm-font-mono);
-  font-size: var(--lm-text-xs);
-  font-weight: var(--lm-weight-strong);
-  color: var(--lm-primary-fg);
-  background: var(--lm-primary-bg);
-  border: 1px solid var(--lm-primary-border);
-  text-decoration: none;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
-}
-
-.keyLink:hover {
-  color: var(--lm-primary-hover);
-  border-color: var(--lm-primary);
-}
-
 .subjectCell {
   display: flex;
   flex-direction: column;
