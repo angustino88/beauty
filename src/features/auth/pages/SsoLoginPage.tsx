@@ -158,7 +158,7 @@ export default function SsoLoginPage() {
             <div className={styles.actionArea}>
               {isLoading ? (
                 showBuddy ? (
-                  <PixelLoader label="Signing in with Microsoft..." quip="Pip is holding the door for you." />
+                  <PixelLoader label="Signing in with Microsoft..." />
                 ) : (
                   <Spin size="large" description="Signing in with Microsoft..." />
                 )

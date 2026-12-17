@@ -11,7 +11,7 @@ export default function ServerError() {
   return (
     <Result
       status={showBuddy ? undefined : '500'}
-      icon={showBuddy ? <BuddyResultArt scene="serverError" caption="The server needs a minute. So does Pip." /> : undefined}
+      icon={showBuddy ? <BuddyResultArt scene="serverError" /> : undefined}
       title="Service temporarily unavailable"
       subTitle="The server could not complete your request. Please try again in a few moments."
       extra={(

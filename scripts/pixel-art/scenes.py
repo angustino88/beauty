@@ -42,7 +42,6 @@ def floor(c, y0=36):
     for x in range(0, W, 7):
         c.set(x + (3 if (x // 7) % 2 else 0), y0 + 4, 'D')
 
-QMARK = [' ppp ', 'p   p', '    p', '   p ', '  p  ', '     ', '  p  ']
 
 def flask(c, x0, y0, liquid):
     # 9 wide x 12 tall erlenmeyer
@@ -78,7 +77,6 @@ def not_found():
         c.set(7 + i // 2, 10 + i, 'M'); c.set(8 + i // 2, 10 + i, 'M'); c.set(9 + i // 2, 10 + i, 'N')
     c.rect(6, 8, 9, 9, 'N'); c.rect(11, 17, 13, 19, 'M')
     c.outline(key='o')
-    c.stamp(19, 3, QMARK); c.stamp(60, 2, QMARK)
     floor(c)
     return c, {'x': 22, 'y': 7, 'pose': 'confused'}
 
@@ -94,13 +92,8 @@ def server_error():
     # smoke above the rack, sparks
     for cx, cy, r in [(57, 5, 2.6), (62, 3.5, 3.2), (67, 5.5, 2.4), (60, 1.2, 1.6)]:
         c.ell(cx, cy, r, r*0.8, 'K')
-    for x, y in [(50, 10), (49, 9), (51, 9), (50, 8), (74, 14), (75, 13), (73, 13), (74, 12)]:
-        c.set(x, y, 'A')
-    # dizzy stars over Pip
-    for sx, sy in [(16, 4), (34, 1), (44, 5)]:
-        c.stamp(sx, sy, [' A ', 'AAA', ' A '])
     floor(c)
-    return c, {'x': 12, 'y': 7, 'pose': 'dizzy'}
+    return c, {'x': 12, 'y': 7, 'pose': 'confused'}
 
 def access_denied():
     c = C()
@@ -126,9 +119,6 @@ def empty():
         c.rect(68 - i + 3, 18 + i, 72 - i + 3, 18 + i, 'B')
     c.rect(55, 28, 61, 29, 'E')
     c.outline(key='o')
-    # a moth flying out
-    c.stamp(60, 9, ['k k', ' k '])
-    c.stamp(66, 5, ['k k', ' k '])
     floor(c)
     return c, {'x': 8, 'y': 7, 'pose': 'confused'}
 
@@ -147,9 +137,6 @@ def sign_in():
     # badge reader with a green light
     c.rect(44, 20, 48, 27, 'M'); c.rect(45, 21, 47, 21, 'Z'); c.rect(45, 23, 47, 25, 'N')
     c.outline(key='o')
-    # sparkles of welcome
-    for sx, sy in [(4, 6), (38, 2), (2, 27)]:
-        c.stamp(sx, sy, [' C ', 'CwC', ' C '])
     floor(c)
     # light spilling onto the floor from the doorway
     for y in range(36, H):

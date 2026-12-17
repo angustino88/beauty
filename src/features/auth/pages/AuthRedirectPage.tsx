@@ -26,7 +26,7 @@ export default function AuthRedirectPage() {
 
   return (
     <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center' }}>
-      {busy ? <PixelLoader label="Signing in with Microsoft..." quip="Pip is holding the door for you." /> : null}
+      {busy ? <PixelLoader label="Signing in with Microsoft..." /> : null}
     </div>
   );
 }

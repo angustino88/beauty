@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getToastsSnapshot, subscribeToasts } from '@/shared/notifications/toastStore';
 import { PixelBuddy } from './PixelBuddy';
-import { CHEER_QUIPS, CLICK_QUIPS, SLEEP_LINE, isCheerWorthy, pickQuip } from './quips';
+import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips';
 import type { BuddyPose } from './sprite';
 import { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
@@ -53,7 +53,7 @@ function Companion() {
   const waving = act?.mood === 'wave' && !reducedMotion;
   useEffect(() => {
     if (!waving) return;
-    const handle = window.setInterval(() => setWaveFrame((frame) => frame + 1), 200);
+    const handle = window.setInterval(() => setWaveFrame((frame) => frame + 1), 400);
     return () => window.clearInterval(handle);
   }, [waving]);
 
@@ -130,11 +130,6 @@ function Companion() {
           {act.text}
         </div>
       ) : null}
-      {sleeping && !act ? (
-        <span className={styles.zzz} aria-hidden="true">
-          {SLEEP_LINE}
-        </span>
-      ) : null}
       <span className={styles.srOnly} role="status" aria-live="polite">
         {act?.announce ? act.text : ''}
       </span>
@@ -142,7 +137,7 @@ function Companion() {
         type="button"
         className={styles.button}
         onClick={handleClick}
-        aria-label="Pip, your lab buddy. Click for a fun line."
+        aria-label="Pip, the Lab Mango mascot. Click to say hello."
       >
         <PixelBuddy pose={pose} size={48} className={styles.sprite} />
       </button>

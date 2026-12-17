@@ -22,7 +22,7 @@
 }
 
 .pip {
-  animation: pl-hop 0.9s steps(1, end) infinite;
+  animation: pl-hop 1.6s steps(1, end) infinite;
 }
 
 .shadow {
@@ -30,7 +30,7 @@
   height: 4px;
   margin-top: -4px;
   background: var(--lm-border);
-  animation: pl-shadow 0.9s steps(1, end) infinite;
+  animation: pl-shadow 1.6s steps(1, end) infinite;
 }
 
 .bar {
@@ -61,16 +61,12 @@
 
 @keyframes pl-hop {
   0% { transform: translateY(0); }
-  25% { transform: translateY(-4px); }
-  50% { transform: translateY(-8px); }
-  75% { transform: translateY(-4px); }
+  50% { transform: translateY(-2px); }
 }
 
 @keyframes pl-shadow {
   0% { transform: scaleX(1); }
-  25% { transform: scaleX(0.85); }
-  50% { transform: scaleX(0.7); }
-  75% { transform: scaleX(0.85); }
+  50% { transform: scaleX(0.9); }
 }
 
 @keyframes pl-fill {

@@ -13,7 +13,7 @@ export function PixelBuddySetting() {
       <div className={styles.label}>
         <span className={styles.title}>Pixel buddy</span>
         <span className={styles.hint}>
-          {enabled ? 'Pip waves from the corner and cheers your wins' : 'Pip is napping'}
+          {enabled ? 'Shows Pip in the corner, empty lists and error pages' : 'Pip is hidden'}
         </span>
       </div>
       <Switch
