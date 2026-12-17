@@ -1,0 +1,34 @@
+/*
+ * Pip's palette. Built around the Lab Mango purple (--lm-primary #6d3fd6) with a dark ink outline,
+ * cyan goggle lenses and a green sprout. Kept here, not in tokens.css, because only Pip uses it.
+ */
+.sprite {
+  --pb-outline: #2b1a5c;
+  --pb-body: #9b7bea;
+  --pb-highlight: #d9cbfb;
+  --pb-shade: #7a52d9;
+  --pb-goggle: #3d3a52;
+  --pb-lens: #7fdcf0;
+  --pb-shine: #e8fbff;
+  --pb-eye: #ffffff;
+  --pb-ink: #1b1233;
+  --pb-cheek: #f49ac1;
+  --pb-mouth: #2b1a5c;
+  --pb-tongue: #f06d93;
+  --pb-leaf: #3fbf6a;
+
+  display: block;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  overflow: visible;
+}
+
+/* On a dark surface the ink outline would disappear, so Pip gets a faint light rim. */
+:global(html[data-theme='dark']) .sprite {
+  --pb-outline: #120a2b;
+  --pb-body: #a98cf0;
+  --pb-highlight: #e3d8fd;
+  --pb-shade: #8460e0;
+  --pb-goggle: #2a2740;
+  filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.6));
+}

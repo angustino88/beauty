@@ -1,0 +1,35 @@
+.art {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.float {
+  animation: pip-float 2.6s steps(2, jump-none) infinite;
+}
+
+.shadow {
+  width: 64px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lm-border);
+}
+
+.caption {
+  margin-top: 6px;
+  color: var(--lm-text-secondary);
+  font-size: 13px;
+  font-style: italic;
+}
+
+@keyframes pip-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float {
+    animation: none;
+  }
+}

@@ -32,6 +32,7 @@ import { meActions, meFromUser } from "@/features/auth/meSlice";
 import { useAuthState } from "@/features/auth/hooks/useAuthState";
 import { resolveUserDisplayName } from "@/features/auth/utils/displayName";
 import { ChatWidget } from "@/features/chat-widget";
+import { PixelBuddyCompanion } from "@/features/pixel-buddy";
 import { useNotificationsWebSocket } from "@/features/notifications/hooks/useNotificationsWebSocket";
 import { useAppDispatch } from "@/app/store";
 import { NotificationBanner } from "@/features/notifications/components/NotificationBanner";
@@ -302,6 +303,7 @@ export function AppLayout() {
         onToggleCollapsed={handleToggleCollapsed}
       />
       <ChatWidget />
+      <PixelBuddyCompanion />
     </Layout>
   );
 }

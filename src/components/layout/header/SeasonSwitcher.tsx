@@ -7,6 +7,7 @@ import {
   type SeasonDefinition,
   type SeasonPreference,
 } from '@/shared/season';
+import { PixelBuddySetting } from '@/features/pixel-buddy';
 import { SEASON_OPTION_ICONS } from './seasonIcons';
 import styles from './AppHeader.module.css';
 
@@ -23,6 +24,7 @@ const CELEBRATIONS = SEASONS.filter((item) => item.category === 'celebration');
  *   - Seasons (4): Spring, Summer, Autumn, Winter
  *   - Celebrations (5): New Year, Tết Holiday, Mid-Autumn, Halloween, Christmas
  *   - Motion toggle: Pause/Play header animations
+ *   - Pixel buddy: show or hide Pip, the corner companion
  */
 export function SeasonSwitcher({ controller }: SeasonSwitcherProps) {
   const [open, setOpen] = useState(false);
@@ -150,6 +152,10 @@ export function SeasonSwitcher({ controller }: SeasonSwitcherProps) {
           onChange={(checked) => setAnimationsEnabled(checked)}
         />
       </div>
+
+      <div className={styles.switcherDivider} />
+
+      <PixelBuddySetting />
     </div>
   );
 

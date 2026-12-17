@@ -1,10 +1,12 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { BuddyResultArt, usePixelBuddyEnabled } from '@/features/pixel-buddy';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 export default function AccessDenied() {
   useDocumentTitle('Access denied');
   const navigate = useNavigate();
+  const showBuddy = usePixelBuddyEnabled();
 
   return (
     <div
@@ -17,7 +19,8 @@ export default function AccessDenied() {
       }}
     >
       <Result
-        status="403"
+        status={showBuddy ? undefined : '403'}
+        icon={showBuddy ? <BuddyResultArt pose="shrug" caption="Pip would let you in, but Pip has no key." /> : undefined}
         title="Access denied"
         subTitle="You do not have permission to view this page. Contact your lab administrator if you believe you should have access."
         extra={(
