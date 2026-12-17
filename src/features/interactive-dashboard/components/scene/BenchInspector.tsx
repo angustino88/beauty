@@ -1,9 +1,13 @@
-import { ImportedModel, type RackFit } from "../../models/ImportedModel";
+import { ImportedModel } from "../../models/ImportedModel";
 import { DetailLevel } from "../../models/DetailLevel";
-import { rackLayout } from "../../models/rackZone";
+import { rackLayout, type RackLayout } from "../../models/rackZone";
+import { RACK_DEVICE_WIDTH_M, railPlanes, rackSize, schematicRackZone, type StationSizeMm } from "../../utils/rackGeometry";
+import { SchematicRackShell, type RackFrame } from "./SchematicRack";
+import { RackInterior, type RackItems } from "./RackInspector";
+import type { StorageCompartment } from "../../models/api";
 import type { RackShelf } from "../../utils/rackShelves";
 import { useVisualModel } from "../../models/useVisualModel";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -23,7 +27,21 @@ import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positio
 const views = { iso: "3D", top: "Top", front: "Front" } as const;
 type BenchView = keyof typeof views;
 
-function BenchCamera({ view, targetY, shelfRise }: { view: BenchView; targetY: number; shelfRise: number }) {
+function BenchCamera({
+  view,
+  targetY,
+  shelfRise,
+  aim = "side",
+}: {
+  view: BenchView;
+  targetY: number;
+  shelfRise: number;
+  /**
+   * `rack`: look in through the rack's open front, inside its corner posts (the rack drawn 4 units tall);
+   * `cabinet`: face a storage-compartment rack drawn at its real size; `side`: across a table bench.
+   */
+  aim?: "side" | "rack" | "cabinet";
+}) {
   const controls = useRef<OrbitControlsImpl>(null);
   const goal = useRef<THREE.Vector3 | null>(null);
   const aspect = useThree(({ size }) => size.width / Math.max(1, size.height));
@@ -35,8 +53,12 @@ function BenchCamera({ view, targetY, shelfRise }: { view: BenchView; targetY: n
         ? new THREE.Vector3(0, targetY + 3.45 * distance, 0.01)
         : view === "front"
           ? new THREE.Vector3(0, targetY, 4.55 * distance)
-          : new THREE.Vector3(2.5 * distance, targetY + 1.9 * distance, 3.45 * distance);
-  }, [view, targetY, distance]);
+          : aim === "cabinet"
+            ? new THREE.Vector3(0.75 * distance, targetY + 0.75 * distance, 3.0 * distance)
+          : aim === "rack"
+            ? new THREE.Vector3(1.9 * distance, targetY + 1.6 * distance, 6.4 * distance)
+            : new THREE.Vector3(2.5 * distance, targetY + 1.9 * distance, 3.45 * distance);
+  }, [view, targetY, distance, aim]);
 
   useFrame((state, delta) => {
     if (!goal.current || !controls.current) return;
@@ -76,69 +98,142 @@ export interface BenchRack {
   units: number;
   /** Where the shelf sits; `null` when the rack has no free units for it. */
   shelf: RackShelf | null;
+  /** The station's recorded size; the schematic rack is drawn at it (600 x 1200 mm when not recorded). */
+  sizeMm?: StationSizeMm;
+  /** The rack's mounted devices, drawn at their units as in the rack inspector. */
+  items?: RackItems;
+  /** Every bench mounted as a shelf in the rack (this one included). */
+  shelves?: RackShelf[];
 }
 
-/** Size the rack is drawn at in the inspector (scene units): a 600 x 2000 x 1000 mm rack, scaled up. */
-const RACK_SCENE: [number, number, number] = [1.2, 4, 2];
+/** Doors open as the rack inspector first shows them, so the shelf is in view. */
+const OPEN_DOORS = ["door_front", "door_rear", "door_rear_left", "door_rear_right"];
+const NO_COMPARTMENTS: StorageCompartment[] = [];
+const NO_ITEMS: RackItems = [];
+const NO_SHELVES: RackShelf[] = [];
+const renderNoCompartment = () => null;
+const ignoreSelect = () => {};
 
-function RackShelfScene({
+/** Size the rack is drawn at in the inspector (scene units): its height is scaled up to 4. */
+const RACK_SCENE_HEIGHT = 4;
+
+/** Reports a value to the parent once it is known (from inside a render callback). */
+function Report({ value, onValue }: { value: number; onValue: (value: number) => void }) {
+  useEffect(() => onValue(value), [value, onValue]);
+  return null;
+}
+
+/**
+ * The rack as designed, the same as the rack inspector draws it: the station's own 3D shell at its real size (the
+ * schematic cabinet at the recorded size when it has none or it fails to load), its mounted devices and other
+ * shelves at their units, and this bench's shelf between the rails at its units, carrying the bench's devices.
+ */
+function DesignedRackScene({
   rack,
-  fit,
-  width,
-  height,
-  depth,
+  benchId,
   surfaceColor,
+  onShelfY,
   children,
 }: {
   rack: BenchRack;
-  fit?: RackFit;
-  width: number;
-  height: number;
-  depth: number;
+  benchId: number;
   surfaceColor: string;
+  /** The shelf's middle height in scene units, for the camera. */
+  onShelfY: (y: number) => void;
   children: (width: number, depth: number) => ReactNode;
 }) {
-  const { bottom, pitch } = rackLayout(rack.units, height, fit?.zone ?? null, fit?.scale, fit?.floor);
+  const model = useVisualModel(rack.modelId ?? undefined);
+  const size = useMemo(() => rackSize(rack.sizeMm, rack.units), [rack.sizeMm, rack.units]);
+  const schematicFrame = useMemo(() => ({ width: size.width, depth: size.depth, height: size.height }), [size]);
+  const actuators = model?.storageSpec?.actuators ?? [];
+  const [openParts, setOpenParts] = useState<ReadonlySet<string>>(() => new Set(OPEN_DOORS));
+  const [shellFrame, setShellFrame] = useState<RackFrame | null>(null);
+  const handleBounds = useCallback(
+    (bounds: ArticulatedModelBounds) => setShellFrame({ width: bounds.width, depth: bounds.depth, height: bounds.height }),
+    [],
+  );
+  const toggleSchematic = useCallback((id: string) => {
+    setOpenParts((open) => {
+      const next = new Set(open);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+  const items = rack.items ?? NO_ITEMS;
+  const others = useMemo(() => (rack.shelves ?? NO_SHELVES).filter((s) => s.bench.id !== benchId), [rack.shelves, benchId]);
+  const frame = model && shellFrame ? shellFrame : schematicFrame;
+  const scale = RACK_SCENE_HEIGHT / frame.height;
   const shelf = rack.shelf;
-  const plateWidth = width * 0.8;
-  const plateDepth = depth * 0.82;
-  const y = shelf ? bottom + pitch * (shelf.unit - 1) : bottom;
-  return (
-    <>
-      {/* Without a rack model, draw a plain open frame: corner posts, base and top. */}
-      {fit ? null : (
-        <>
-          {[-1, 1].flatMap((sx) =>
-            [-1, 1].map((sz) => (
-              <Part
-                key={`${sx},${sz}`}
-                position={[sx * width * 0.47, height / 2, sz * depth * 0.47]}
-                size={[width * 0.05, height, width * 0.05]}
-                color="#2b3f57"
-              />
-            )),
-          )}
-          <Part position={[0, 0.04, 0]} size={[width, 0.08, depth]} color="#1e2f44" />
-          <Part position={[0, height - 0.04, 0]} size={[width, 0.08, depth]} color="#1e2f44" />
-        </>
-      )}
-      {[-1, 1].map((side) => (
-        <Part
-          key={side}
-          position={[side * width * 0.42, bottom + (pitch * rack.units) / 2, depth * 0.43]}
-          size={[width * 0.035, pitch * rack.units, 0.02]}
-          color="#64748b"
+
+  const interior = (layout: RackLayout, drawn: RackFrame) => {
+    const { front, rear } = railPlanes(drawn.depth);
+    const plateWidth = RACK_DEVICE_WIDTH_M - 0.02;
+    const plateDepth = front - rear;
+    return (
+      <>
+        <RackInterior
+          units={size.units}
+          layout={layout}
+          frame={drawn}
+          items={items}
+          shelves={others}
+          selectedId={null}
+          onSelect={ignoreSelect}
+          openParts={openParts}
+          thermalTint={false}
+          showFreeBlocks={false}
+          editMode={false}
+          faceFilter="front"
         />
-      ))}
-      {shelf ? (
-        <group position={[0, y, 0]}>
-          {/* The shelf plate spans its units' bottom; its lip marks the front edge. */}
-          <Part position={[0, 0.012, 0]} size={[plateWidth, 0.024, plateDepth]} color={shelf.positionSet ? surfaceColor : "#b98a3a"} />
-          <Part position={[0, pitch * 0.25, plateDepth / 2]} size={[plateWidth, pitch * 0.5, 0.012]} color="#6b7c8d" />
-          <group position={[0, 0.026, 0]}>{children(plateWidth, plateDepth)}</group>
-        </group>
-      ) : null}
-    </>
+        {shelf ? (
+          <group position={[0, layout.bottom + layout.pitch * (shelf.unit - 1), (front + rear) / 2]} name="bench-rack-shelf">
+            <Report value={scale * (layout.bottom + layout.pitch * (shelf.unit - 1 + shelf.height / 2))} onValue={onShelfY} />
+            {/* The same plate and front lip as the rack inspector's shelf, in the bench's surface colour. */}
+            <Part position={[0, 0.008, 0]} size={[plateWidth, 0.016, plateDepth]} color={shelf.positionSet ? surfaceColor : "#b98a3a"} />
+            <Part
+              position={[0, Math.min(layout.pitch * 0.4, 0.03), plateDepth / 2]}
+              size={[RACK_DEVICE_WIDTH_M, Math.min(layout.pitch * 0.8, 0.06), 0.01]}
+              color="#6b7c8d"
+            />
+            <group position={[0, 0.017, 0]}>{children(plateWidth, plateDepth)}</group>
+          </group>
+        ) : null}
+      </>
+    );
+  };
+  const schematic = (
+    <group>
+      <SchematicRackShell frame={schematicFrame} openParts={openParts} xray={false} onTogglePart={toggleSchematic} sidePanelOpacity={0.3} />
+      {interior(rackLayout(size.units, schematicFrame.height, schematicRackZone(size.units)), schematicFrame)}
+    </group>
+  );
+  return (
+    <group scale={scale} name="bench-designed-rack" userData={{ modelled: Boolean(model && shellFrame) }}>
+      {model ? (
+        <ArticulatedModel
+          model={model}
+          compartments={NO_COMPARTMENTS}
+          actuators={actuators}
+          openNodes={openParts}
+          xray={false}
+          onToggleActuator={(id) => setOpenParts((open) => toggleActuatorSet(open, id, actuators, false))}
+          onBoundsReady={handleBounds}
+          renderCompartment={renderNoCompartment}
+          fallback={schematic}
+        >
+          {(fit, bounds) =>
+            interior(rackLayout(size.units, bounds.height, fit.zone, fit.scale, fit.floor), {
+              width: bounds.width,
+              depth: bounds.depth,
+              height: bounds.height,
+            })
+          }
+        </ArticulatedModel>
+      ) : (
+        schematic
+      )}
+    </group>
   );
 }
 
@@ -175,6 +270,7 @@ export function BenchInspector({
   const rackSpec = rack ? rackModel?.storageSpec : undefined;
   const [openNodes, setOpenNodes] = useState<Set<string> | null>(null);
   const [rackBounds, setRackBounds] = useState<ArticulatedModelBounds | null>(null);
+  const [rackShelfY, setRackShelfY] = useState<number | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const [moveError, setMoveError] = useState("");
   const arrange = !!editor.draft;
@@ -322,10 +418,10 @@ export function BenchInspector({
     />
   );
   // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
-  const rackFallback = rack ? (
-    <RackShelfScene rack={rack} width={RACK_SCENE[0]} height={RACK_SCENE[1]} depth={RACK_SCENE[2]} surfaceColor={surfacePick.color}>
+  const designedRack = rack ? (
+    <DesignedRackScene rack={rack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
       {assembly}
-    </RackShelfScene>
+    </DesignedRackScene>
   ) : null;
   const compartmentScene = compartmentMode && rackModel && rackSpec?.compartments && planLevel === undefined ? (
     <ArticulatedModel
@@ -347,17 +443,7 @@ export function BenchInspector({
       }}
     />
   ) : null;
-  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? (
-    rackModel ? (
-      <ImportedModel model={rackModel} dimensions={RACK_SCENE} fallback={rackFallback}>
-        {(height, footprint, fit) => (
-          <RackShelfScene rack={rack} fit={fit} width={footprint[0]} height={height} depth={footprint[1]} surfaceColor={surfacePick.color}>
-            {assembly}
-          </RackShelfScene>
-        )}
-      </ImportedModel>
-    ) : rackFallback
-  ) : null);
+  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? designedRack : null);
   const fallback = (
     <>
       <BenchAssembly
@@ -385,9 +471,7 @@ export function BenchInspector({
   );
   const shelfRise = (tiers.at(-1)?.height_mm ?? 0) * scale;
   // A rack shelf sits at its units; aim the camera there (the default rail span is 7 %–93 % of the height).
-  const rackTargetY = rack?.shelf
-    ? RACK_SCENE[1] * (0.07 + 0.86 * (rack.shelf.unit - 1 + rack.shelf.height / 2) / rack.units)
-    : RACK_SCENE[1] / 2;
+  const rackTargetY = rack?.shelf && rackShelfY !== null ? rackShelfY : RACK_SCENE_HEIGHT / 2;
   const targetY = planLevel === undefined
     ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
@@ -487,7 +571,7 @@ export function BenchInspector({
                   fallback
                 ))}
                 {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} />
+                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : rack ? "rack" : "side"} />
               </DetailLevel>
             </Canvas>
           </div>
