@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Card, Empty, Segmented, Tabs, Typography } from 'antd';
+import { Card, Empty, Segmented, Tabs } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import { DesktopOutlined, ExportOutlined, TeamOutlined, TrophyOutlined } from '@/shared/icons';
+import { DesktopOutlined, ExportOutlined, TeamOutlined } from '@/shared/icons';
 import { Button } from 'antd';
 import { useAppSelector } from '@/app/store';
 import { useLeaderboardState } from '../hooks/useLeaderboardState';
@@ -12,9 +12,9 @@ import { PersonaTable } from '../components/tables/PersonaTable';
 import { LabTable } from '../components/tables/LabTable';
 import { LeaderboardDetailModal } from '../components/modals/LeaderboardDetailModal';
 import type { RankedPersonaItem, RankedLabItem } from '../types';
+import { PageHeader } from '@/components/layout/PageHeader';
 import styles from './Leaderboard.module.css';
 
-const { Title } = Typography;
 
 function rankItems<T>(data: T[]): (T & { rank: number })[] {
   return data.map((item, i) => ({ ...item, rank: i + 1 }));
@@ -73,21 +73,21 @@ export default function Leaderboard() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <Title level={3} className={styles.title}>
-          <TrophyOutlined style={{ color: 'var(--lm-warning-solid)' }} />
-          Leaderboard
-        </Title>
-        <Segmented
-          value={rangePreset}
-          onChange={(v) => setRangePreset(v as typeof rangePreset)}
-          options={[
-            { label: 'Weekly',   value: 'weekly'   },
-            { label: 'Monthly',  value: 'monthly'  },
-            { label: 'All time', value: 'all-time' },
-          ]}
-        />
-      </div>
+      <PageHeader
+        title="Leaderboard"
+        description="Who uses the lab most, by person and by lab, for the period you pick."
+        controls={
+          <Segmented
+            value={rangePreset}
+            onChange={(v) => setRangePreset(v as typeof rangePreset)}
+            options={[
+              { label: 'Weekly',   value: 'weekly'   },
+              { label: 'Monthly',  value: 'monthly'  },
+              { label: 'All time', value: 'all-time' },
+            ]}
+          />
+        }
+      />
 
       <Tabs
         activeKey={activeTab}

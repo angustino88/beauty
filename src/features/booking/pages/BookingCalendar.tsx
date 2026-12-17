@@ -164,6 +164,7 @@ const BookingCalendar = () => {
     <Card className={styles.calendarCard}>
       <PageHeader
         title="Booking Calendar"
+        description="See who has each bench and when. Drag across free time to book."
         wrapControls
         controls={
           <div className={styles.headerControls}>

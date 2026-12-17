@@ -1,14 +1,5 @@
 /* Opt-in compact register variant for finance list pages only. */
 .register.workspace { gap: 16px; color: var(--lm-text); }
-.register .hero { min-height: auto; padding: 18px 20px; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); background: var(--lm-surface); color: var(--lm-text); box-shadow: none; }
-.register .hero::after { display: none; }
-.register .hero h1 { color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
-.register .hero p, .register .eyebrow { color: var(--lm-text-tertiary); }
-.register .heroActions :global(.ant-btn) { border-radius: var(--lm-radius-sm); }
-.register .heroActions :global(.ant-btn-default) { color: var(--lm-text); border-color: var(--lm-border); background: var(--lm-surface); }
-.register .heroActions :global(.ant-btn-default:hover) { color: var(--lm-primary-fg) !important; border-color: var(--lm-primary) !important; background: var(--lm-surface-muted) !important; }
-.register .heroActions :global(.ant-btn-primary) { color: #fff; border-color: var(--lm-primary); background: var(--lm-primary); }
-.register .heroActions :global(.ant-btn-primary:hover) { color: #fff !important; border-color: var(--lm-primary) !important; background: var(--lm-primary) !important; }
 .register .metricGrid { gap: 8px; }
 .register .metric { min-height: 96px; padding: 12px 14px; border-radius: var(--lm-radius-sm); box-shadow: none; }
 .register .metricValue { margin-top: 8px; font-size: var(--lm-text-2xl); }
@@ -25,101 +16,6 @@
   min-width: 0;
   padding-bottom: 28px;
   color: var(--lm-text);
-}
-
-.hero {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 24px;
-  overflow: hidden;
-  min-height: 174px;
-  padding: 28px 32px;
-  border: 1px solid var(--lm-primary);
-  border-radius: 18px;
-  background: radial-gradient(circle at 87% 12%, rgba(185, 166, 255, .22), transparent 34%), linear-gradient(116deg, #1d1638, #34217a 70%, #4a2ea8);
-  color: #fff;
-  box-shadow: 0 14px 34px rgba(26, 23, 35, .14);
-}
-
-.hero::after {
-  position: absolute;
-  right: -65px;
-  bottom: -145px;
-  width: 380px;
-  height: 380px;
-  content: '';
-  border: 1px solid rgba(255, 255, 255, .13);
-  border-radius: 50%;
-  box-shadow: 0 0 0 58px rgba(255, 255, 255, .035), 0 0 0 116px rgba(255, 255, 255, .025);
-  pointer-events: none;
-}
-
-.heroCopy, .heroActions {
-  position: relative;
-  z-index: 1;
-}
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  color: var(--lm-primary-fg);
-  font-size: var(--lm-text-overline);
-  font-weight: var(--lm-weight-strong);
-  letter-spacing: .13em;
-  text-transform: uppercase;
-}
-
-.hero h1 {
-  margin: 0;
-  color: #fff;
-  font-size: var(--lm-text-2xl);
-  font-weight: var(--lm-weight-strong);
-  letter-spacing: -0.01em;
-  line-height: var(--lm-leading-2xl);
-}
-
-.hero p {
-  max-width: 550px;
-  margin: 10px 0 0;
-  color: #d9d2f5;
-  font-size: var(--lm-text-sm);
-  line-height: 1.6;
-}
-
-.heroActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.heroActions :global(.ant-btn-default) {
-  color: #fff;
-  border-color: rgba(255, 255, 255, .32);
-  background: rgba(255, 255, 255, .09);
-}
-
-.heroActions :global(.ant-btn-default:hover) {
-  color: #fff !important;
-  border-color: var(--lm-border-subtle) !important;
-  background: rgba(255, 255, 255, .18) !important;
-}
-
-.heroActions :global(.ant-btn-primary) {
-  color: var(--lm-primary-fg);
-  border-color: var(--lm-border);
-  background: var(--lm-surface-muted);
-}
-
-.heroActions :global(.ant-btn-primary:hover) {
-  color: var(--lm-primary-fg) !important;
-  border-color: var(--lm-border-subtle) !important;
-  background: var(--lm-surface) !important;
 }
 
 .metricGrid {
@@ -458,10 +354,6 @@
 
 @media (max-width: 600px) {
   .workspace { gap: 16px; }
-  .hero { padding: 24px 20px; }
-  .heroActions { width: 100%; }
-  .heroActions > :global(.ant-space) { width: 100%; display: flex; flex-wrap: wrap; }
-  .heroActions :global(.ant-btn) { flex: 1 1 auto; }
   .metricGrid { gap: 10px; }
   .metric { padding: 15px; min-height: 130px; }
   .metricValue { font-size: var(--lm-text-xl); }

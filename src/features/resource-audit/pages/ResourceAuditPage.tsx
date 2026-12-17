@@ -1130,6 +1130,7 @@ export default function ResourceAuditPage() {
     <div className={styles.page}>
       <PageHeader
         title="Inventory Audit"
+        description="Scan what is on site and check it against the records."
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
         controls={(

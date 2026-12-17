@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Button,
   Card,
@@ -630,15 +631,10 @@ export default function VisualModelsPage() {
   const list = assets.data ?? [];
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <div>
-        <Typography.Title level={3} style={{ marginBottom: 4 }}>
-          3D models
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          Upload a GLB once and reuse it. Choose a station's, bench's or device's model in its own edit
-          form; set catalog defaults here. The 3D dashboard only displays them.
-        </Typography.Text>
-      </div>
+      <PageHeader
+        title="3D models"
+        description="Upload a GLB once and reuse it. Choose a station's, bench's or device's model in its own edit form; set catalog defaults here. The 3D dashboard only displays them."
+      />
       {assets.isError ? (
         <Card>
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Cannot load the 3D model library.">

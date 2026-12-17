@@ -1,25 +1,20 @@
 import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/layout/PageHeader';
 import styles from './FinanceWorkspace.module.css';
 
 interface WorkspaceHeroProps {
-  eyebrow: string;
+  /** Kept for older callers; the app shell already shows the page path. */
+  eyebrow?: string;
   title: string;
   description: string;
-  icon: ReactNode;
+  /** Kept for older callers; the header shows the page's sidebar icon. */
+  icon?: ReactNode;
   actions?: ReactNode;
 }
 
-export function WorkspaceHero({ eyebrow, title, description, icon, actions }: WorkspaceHeroProps) {
-  return (
-    <header className={styles.hero}>
-      <div className={styles.heroCopy}>
-        <div className={styles.eyebrow}>{icon}<span>{eyebrow}</span></div>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </div>
-      {actions && <div className={styles.heroActions}>{actions}</div>}
-    </header>
-  );
+/** The workspace pages' header: the shared PageHeader with the page's actions. */
+export function WorkspaceHero({ title, description, actions }: WorkspaceHeroProps) {
+  return <PageHeader title={title} description={description} controls={actions} wrapControls />;
 }
 
 interface MetricCardProps {

@@ -51,8 +51,12 @@ for font sizes, weights and corners.
 
 ## Component rules
 
-1. **Page titles** are `--lm-text-2xl` at weight strong, with one line of
-   `--lm-text-sm` description under them. A page shows one breadcrumb at most.
+1. **One page header.** Every top-level page starts with `PageHeader`: the
+   page's sidebar icon in a 40px tinted tile, the title in `--lm-text-2xl` at
+   weight strong, one line of `--lm-text-sm` description, and the page's
+   buttons on the right. No box around it and no breadcrumb inside it, since
+   the app shell already shows the page path. `WorkspaceHero` and the
+   inventory pages render the same component.
 2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
    24px high, `xs` text at weight strong, tone background and border.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in

@@ -12,7 +12,7 @@ import type { IChangeLog } from '../../types/equipment.types';
 import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../../utils/inventoryColumns';
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
-import { Boxes, Building2, ChevronDown, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { Button as UiButton } from '@/components/ui/button';
 import { Card as UiCard } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -229,25 +229,18 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
 
   return (
     <div className={professionalTable ? professional.page : undefined} style={{ display: 'flex', flexDirection: 'column', gap: professionalTable ? 18 : 8 }}>
-      {professionalTable ? (
-        <header className={`${professional.pageHeading} tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4`}>
-          <div className={professional.headingCopy}>
-            <div className="tw:flex tw:items-center tw:gap-3">
-              <span className="tw:flex tw:size-10 tw:items-center tw:justify-center tw:rounded-xl tw:bg-secondary tw:text-primary">
-                {spaceKind ? <Building2 aria-hidden="true" className="tw:size-5" /> : <Boxes aria-hidden="true" className="tw:size-5" />}
-              </span>
-              <h1>{title}</h1>
-            </div>
-            {description && <p>{description}</p>}
-          </div>
-          <div className="tw:flex tw:items-center tw:gap-2">
+      <PageHeader
+        title={title}
+        description={description}
+        controls={professionalTable ? (
+          <>
             <UiButton variant="outline" size="icon" title="Refresh inventory" aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch}>
               <RotateCcw />
             </UiButton>
             {showCreate && onCreate && <UiButton onClick={onCreate}><Plus />{createLabel ?? `New ${title}`}</UiButton>}
-          </div>
-        </header>
-      ) : <PageHeader title={title} />}
+          </>
+        ) : undefined}
+      />
 
       {customSummary && (
         <div className={professionalTable ? professional.summary : undefined}>

@@ -3,8 +3,9 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 2px 0 10px;
+  gap: var(--lm-space-4);
+  min-height: var(--lm-control-lg);
+  padding: 0 0 var(--lm-space-1);
 }
 
 .wrapControls {
@@ -23,17 +24,14 @@
   min-width: 0;
 }
 
-.breadcrumb {
-  margin-bottom: 4px;
-  font-size: var(--lm-text-xs);
-  font-weight: var(--lm-weight-medium);
-  color: var(--lm-text-tertiary);
-}
-
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--lm-space-3);
+  min-width: 0;
+}
+
+.titleText {
   min-width: 0;
 }
 
@@ -61,7 +59,8 @@
 }
 
 .description {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
+  max-width: 72ch;
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-sm);
   line-height: var(--lm-leading-sm);
@@ -79,4 +78,9 @@
 .controlsWrap {
   flex: 1 1 min(480px, 100%);
   flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .header { flex-wrap: wrap; }
+  .controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
 }

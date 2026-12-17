@@ -1,4 +1,5 @@
 import { StatusIcon } from "./StatusIcon";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useState } from "react";
 import {
   Alert,
@@ -304,37 +305,39 @@ export default function Keys() {
   }
   return (
     <section className="ks">
-      <header>
-        <div>
-          <h1>Key management</h1>
-          <small>
+      <PageHeader
+        title="Key management"
+        description={
+          <>
             Manual records ·{" "}
             {fulfilledTimeStamp
               ? "Refreshed " + dayjs(fulfilledTimeStamp).format("HH:mm:ss")
               : "Local time"}
-          </small>
-        </div>
+          </>
+        }
+        controls={
         <div className="ks-actions">
-          <Tooltip title="Refresh locker records">
-            <Button
-              icon={<ReloadOutlined spin={isFetching} />}
-              aria-label="Refresh"
-              onClick={refetch}
-            />
-          </Tooltip>
-          {manager && (
-            <Button
-              icon={<PlusOutlined />}
-              onClick={() => {
-                clear();
-                create(true);
-              }}
-            >
-              Add locker
-            </Button>
-          )}
-        </div>
-      </header>
+            <Tooltip title="Refresh locker records">
+              <Button
+                icon={<ReloadOutlined spin={isFetching} />}
+                aria-label="Refresh"
+                onClick={refetch}
+              />
+            </Tooltip>
+            {manager && (
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  clear();
+                  create(true);
+                }}
+              >
+                Add locker
+              </Button>
+            )}
+          </div>
+        }
+      />
       <nav aria-label="Key management">
         {[
           "Keys",

@@ -243,6 +243,7 @@ export default function ServiceDeskTickets() {
     <div className={tableStyles.registerPage}>
       <PageHeader
         title="Service Desk"
+        description="Report a problem, follow your requests and work the queue."
         controls={
           <div className={styles.headerControls}>
             <TooltipButton

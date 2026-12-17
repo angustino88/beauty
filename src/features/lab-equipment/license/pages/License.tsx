@@ -250,6 +250,7 @@ function LicenseInventory() {
       <EquipmentPageLayout<ILicense>
         professionalTable
         title="License"
+        description="Software licenses, who holds them and when they run out."
         equipmentType="license"
         itemNoun="license"
         defaultVisibleColumnKeys={LICENSE_DEFAULT_COLUMNS}
