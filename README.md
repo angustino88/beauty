@@ -58,7 +58,7 @@ It writes the settings below into this repository's `.env.local`, starts the stu
    `VITE_API_URL` stays empty so `/api` goes through the Vite proxy and each `<user>.localhost` tab keeps its cookies:
 
    ```bash
-   VITE_API_URL=                         # empty: /api goes through the Vite proxy
+   VITE_API_URL=
    VITE_ROUTER_URL=
    DEV_PROXY_TARGET=http://127.0.0.1:8000
    VITE_STUB_ENTRA_URL=http://127.0.0.1:8765
