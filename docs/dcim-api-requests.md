@@ -35,7 +35,7 @@ Done in lab-mango `claude/sleepy-planck-6eu46d` and drawn by the frontend:
 - Telemetry history: already served by `GET /api/labs/telemetry/targets/room/{id}/history` (1-hour rollups,
   `include_descendants=true`, one metric per read, at most 50 series). The heat, humidity and power overlays have a
   24 h replay on it. Rooms with more than 50 reporting stations get the API's 422 message instead.
-- Reservation holder and end date per slot (`RoomSlot.reserved_for`, `reserved_until`; set with
+- Reservation holder and end date per slot (`RoomSlot.reserved_for`, `reserved_until_date`; set with
   `POST /rooms/{id}/slots/{slot_id}/actions/reserve` and cleared with `.../actions/release`). Free reserved slots
   are labelled with the holder; find space gives the reason it skips a slot.
 

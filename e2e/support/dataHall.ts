@@ -112,7 +112,7 @@ function layout(withPlan = false) {
       rooms: [withPlan ? { ...ROOM, ...ROOM_PLAN } : ROOM],
       // With the plan, free slot A11 is held for a project until the end of January.
       room_slots: withPlan
-        ? slots.map((slot) => (slot.slot_code === 'A11' ? { ...slot, reserved_for: 'GPU phase 2', reserved_until: '2027-01-31' } : slot))
+        ? slots.map((slot) => (slot.slot_code === 'A11' ? { ...slot, reserved_for: 'GPU phase 2', reserved_until_date: '2027-01-31' } : slot))
         : slots,
       stations: STATIONS.map((s) => {
         const items = rackItems(s.id);

@@ -155,7 +155,7 @@ export interface IRoomDashboardSlot {
   /** Team, project or ticket holding the slot; empty when free. */
   reserved_for?: string;
   /** Last day of the reservation (YYYY-MM-DD), or `null` when open-ended. */
-  reserved_until?: string | null;
+  reserved_until_date?: string | null;
 }
 
 /** Current conditions from fresh telemetry placed in a room or station. */

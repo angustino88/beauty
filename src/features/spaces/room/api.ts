@@ -113,7 +113,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
         slot_type: (s.slot_type as string | undefined) ?? "station",
         service_status: (s.status as string | undefined) ?? "usable",
         reserved_for: (s.reserved_for as string | undefined) ?? "",
-        reserved_until: (s.reserved_until as string | null | undefined) ?? null,
+        reserved_until_date: (s.reserved_until_date as string | null | undefined) ?? null,
         rack: station
           ? {
               id: station.id as number,

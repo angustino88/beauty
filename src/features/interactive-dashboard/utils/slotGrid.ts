@@ -100,11 +100,11 @@ export const toSlotAnchors = (slots: IRoomDashboardSlot[], floor: FloorSpec): Sl
             slotType: slot.slot_type ?? 'station',
             status: slot.service_status ?? 'usable',
             reservedFor: slot.reserved_for ?? '',
-            reservedUntil: slot.reserved_until ?? null,
+            reservedUntil: slot.reserved_until_date ?? null,
         };
     });
 
-/** Today's date in local time as YYYY-MM-DD, the form `reserved_until` uses. */
+/** Today's date in local time as YYYY-MM-DD, the form `reserved_until_date` uses. */
 export const localDateIso = (date: Date): string =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
