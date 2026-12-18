@@ -9,6 +9,7 @@ import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { installClientTelemetry, reportClientError } from "@/shared/lib/telemetry";
 import { initErrorTracking } from "@/shared/lib/errorTracking";
 import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
+import { installInputModality } from "@/shared/lib/inputModality";
 import App from "./App.tsx";
 import "./index.css";
 
@@ -25,6 +26,7 @@ try {
 }
 
 installClientTelemetry();
+installInputModality();
 
 const CHUNK_RELOAD_KEY = "labmango:chunk-reload-attempted";
 

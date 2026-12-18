@@ -50,13 +50,13 @@
 .grid :global(.ant-table) { font-family: inherit; color: var(--register-text); line-height: 1.45; font-size: var(--lm-text-sm); }
 .grid :global(.ant-table-cell) { font-size: var(--lm-text-sm); }
 .grid :global(.ant-table-tbody > tr > td) { overflow: hidden; text-overflow: ellipsis; }
-.grid :global(.ant-table-tbody > tr > td.ant-table-cell-fix-right) { overflow: visible; }
+.grid :global(.ant-table-tbody > tr > td.ant-table-cell-fix-end) { overflow: visible; }
 .grid :global(.ant-table-header), .grid :global(.ant-table-body) { max-width: 100%; }
 .grid :global(.ant-table-thead > tr > th),
-.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-left),
-.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-right),
-.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-left),
-.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-right) {
+.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-start),
+.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-end),
+.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-start),
+.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-end) {
   padding: 11px 12px;
   color: var(--lm-text-tertiary);
   background: var(--lm-surface);
@@ -71,14 +71,12 @@
 .grid :global(.ant-table-tbody > tr:hover > td),
 .grid :global(.ant-table-tbody > .stripedRow:hover > td),
 .grid :global(.ant-table-tbody > tr > td.ant-table-cell-row-hover) { background: var(--lm-surface-subtle); }
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-left),
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-right) { background: var(--lm-surface); }
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-left),
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-right) { background: var(--lm-surface-subtle); }
-.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-left),
-.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-right) { background: var(--lm-surface) !important; }
-.grid :global(.ant-table-cell-fix-left-last) { border-inline-end: 1px solid var(--lm-border); }
-.grid :global(.ant-table-cell-fix-right-first) { border-inline-start: 1px solid var(--lm-border); }
+.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-start),
+.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-end) { background: var(--lm-surface); }
+.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-start),
+.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-end) { background: var(--lm-surface-subtle); }
+.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-start),
+.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-end) { background: var(--lm-surface) !important; }
 .grid :global(.ant-table-tbody > tr.ant-table-row-selected > td) { background: var(--lm-primary-bg); }
 .grid :global(.ant-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
 .grid :global(.ant-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-primary-bg); box-shadow: inset 0 0 0 1px var(--lm-primary-border); }

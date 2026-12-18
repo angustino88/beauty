@@ -23,8 +23,8 @@
 }
 .table :global(.ant-table-tbody > tr > td) { vertical-align: middle; }
 .table :global(.ant-table-pagination) { padding: 0 12px; }
-.table :global(.ant-table-cell-fix-right) { background: var(--lm-surface); }
-.table :global(.ant-table-thead .ant-table-cell-fix-right) { background: var(--lm-surface-subtle); }
+.table :global(.ant-table-cell-fix-end) { background: var(--lm-surface); }
+.table :global(.ant-table-thead .ant-table-cell-fix-end) { background: var(--lm-surface-subtle); }
 
 .cellStack { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 18px; }
 .cellMain { color: var(--lm-text); font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -119,15 +119,59 @@ html body .ant-table-wrapper .ant-table-thead > tr > td {
   background: var(--lm-surface-subtle);
 }
 
+/* ---------- Dialogs ---------- */
+
+/* antd moves focus to a dialog's close button when it opens. After a click
+   that focus ring reads as a stray purple box, so it shows only when the
+   person is using the keyboard (see shared/lib/inputModality.ts). */
+html[data-input="pointer"] .ant-modal .ant-modal-close:focus-visible,
+html[data-input="pointer"] .ant-drawer .ant-drawer-close:focus-visible {
+  outline: none;
+}
+
 /* ---------- Pinned columns ---------- */
 
-/* When a wide table scrolls under a pinned column (Actions on Computing, for
-   example), a clear edge shadow shows that more columns sit underneath. */
+/* A pinned column (Actions, for example) always has a 1px edge, and a soft
+   8px shade outside it while columns scroll underneath. antd's own shade is
+   a 30px inset shadow that washed over the header next to it and hid the
+   end of its title and its filter button. The shade is a gradient on an
+   8px strip, so it never covers more than the cell padding. */
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow::after,
+html body .ant-table-wrapper .ant-table-cell-fix-start-shadow::after {
+  width: 8px;
+  box-shadow: none;
+  background: transparent;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow {
+  border-inline-start: 1px solid var(--lm-border-subtle);
+}
+html body .ant-table-wrapper .ant-table-cell-fix-start-shadow {
+  border-inline-end: 1px solid var(--lm-border-subtle);
+}
 html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after {
-  box-shadow: inset -12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+  box-shadow: none;
+  background: linear-gradient(to left, color-mix(in srgb, var(--lm-text) 10%, transparent), transparent);
 }
 html body .ant-table-wrapper .ant-table-cell-fix-start-shadow-show::after {
-  box-shadow: inset 12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+  box-shadow: none;
+  background: linear-gradient(to right, color-mix(in srgb, var(--lm-text) 10%, transparent), transparent);
+}
+
+/* A header title that runs under a pinned column ends in an ellipsis
+   instead of being cut mid-word, and keeps its filter button in view. */
+html body .ant-table-wrapper .ant-table-thead .ant-table-column-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .ant-table-wrapper .ant-table-thead .ant-table-filter-column,
+html body .ant-table-wrapper .ant-table-thead .ant-table-column-sorters {
+  min-width: 0;
+}
+html body .ant-table-wrapper .ant-table-thead .ant-table-filter-trigger {
+  flex-shrink: 0;
 }
 
 /* ---------- Icons ---------- */

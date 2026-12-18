@@ -323,12 +323,12 @@
   z-index: 0;
 }
 
-.mappingTable :global(.ant-table-thead .ant-table-cell-fix-right) {
+.mappingTable :global(.ant-table-thead .ant-table-cell-fix-end) {
   z-index: 6;
   background: var(--lm-surface-subtle);
 }
 
-.mappingTable :global(.ant-table-tbody .ant-table-cell-fix-right) {
+.mappingTable :global(.ant-table-tbody .ant-table-cell-fix-end) {
   z-index: 1;
 }
 
