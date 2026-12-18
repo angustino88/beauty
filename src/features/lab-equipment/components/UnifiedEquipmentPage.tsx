@@ -76,6 +76,8 @@ import { AgentHealthCell, ComputingAgentDialog, liveAgentsByEquipment, useGetCom
 import MonitoredDevicesPopover from './MonitoredDevicesPopover';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
+import { FormDialog } from '@/components/ui/form-dialog';
+import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
 
 export interface UnifiedEquipmentPageProps {
   config: EquipmentCategoryConfig;
@@ -98,6 +100,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
   // Modals state
   const [formOpen, setFormOpen] = useState(false);
+  // "Calibration Required" changes the unit's calibration status (and can block lending), so turning it off
+  // is confirmed and turning it on opens the calibration form for the last calibration.
+  const [calibrationOffConfirm, setCalibrationOffConfirm] = useState<((confirmed: boolean) => void) | null>(null);
+  const [calibrationPrompt, setCalibrationPrompt] = useState<{ id: number; name: string } | null>(null);
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
@@ -394,8 +400,8 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         await returnEquipment({ equipmentId: statusItem.id, equipmentReturn: values.body }).unwrap();
         await refreshAfterStep();
       }
-      // The modal may call this handler multiple times for one multi-step action.
-      setStatusModalOpen(false);
+      // The modal may call this handler several times for one multi-step action, and closes itself
+      // (onCancel) once every step has succeeded. Closing here would unmount it after the first step.
     },
     [changeCondition, changeLifecycle, clearPlacement, config.key, handOverEquipment, refetchList, refreshStatusDetail, returnEquipment, statusItem, updatePlacement],
   );
@@ -458,6 +464,14 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           if (field.type === 'number' && payload[field.name] !== '' && payload[field.name] != null) payload[field.name] = Number(payload[field.name]);
         }
 
+        const calibrationWasRequired = Boolean(editingItem?.is_calibration_required);
+        const calibrationNowRequired = payload.is_calibration_required === true;
+        if (editingItem && calibrationWasRequired && payload.is_calibration_required === false) {
+          const confirmed = await new Promise<boolean>((resolve) => setCalibrationOffConfirm(() => resolve));
+          setCalibrationOffConfirm(null);
+          if (!confirmed) return;
+        }
+
         if (formMode === 'create') {
           const created = await createEquipment({
             category: config.key,
@@ -465,6 +479,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           }).unwrap();
           if (imageFile && created?.id) await updateEquipmentImage({ id: created.id, image: imageFile }).unwrap();
           notifyEquipmentCreated(config.singular, created ?? {}, payload);
+          if (calibrationNowRequired && created?.id) {
+            setCalibrationPrompt({ id: created.id, name: String(created.name || created.sku || payload.name || '') });
+          }
         } else if (editingItem) {
           const updated = await updateEquipment({
             category: config.key,
@@ -478,6 +495,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             ...editingItem,
             ...payload,
           });
+          if (calibrationNowRequired && !calibrationWasRequired) {
+            setCalibrationPrompt({ id: editingItem.id, name: editingItem.name || editingItem.sku || '' });
+          }
         }
 
         setFormOpen(false);
@@ -988,6 +1008,35 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
       {config.supportsAgent && (
         <ComputingAgentDialog key={agentComputer?.id ?? 'closed'} computer={agentComputer} onClose={() => setAgentComputer(null)} />
+      )}
+
+      <FormDialog
+        open={calibrationOffConfirm !== null}
+        title="Stop tracking calibration?"
+        description="This changes the unit's calibration status."
+        submitLabel="Stop tracking"
+        destructive
+        onCancel={() => calibrationOffConfirm?.(false)}
+        onSubmit={() => calibrationOffConfirm?.(true)}
+      >
+        <p className="tw:text-sm tw:leading-relaxed">
+          The unit leaves the Maintenance calibration list, and an overdue calibration no longer stops it from being
+          lent or set up on a bench. Its calibration history is kept.
+        </p>
+      </FormDialog>
+
+      {calibrationPrompt && (
+        <RecordServiceModal
+          open
+          resourceType="equipment"
+          resourceId={calibrationPrompt.id}
+          resourceName={calibrationPrompt.name}
+          defaultKind="calibration"
+          title={`Record the last calibration · ${calibrationPrompt.name}`}
+          description="Calibration is now required for this unit. Record its last calibration and when the next one is due. If you skip this, the unit shows “Calibration needed” until one is recorded."
+          cancelLabel="Skip for now"
+          onClose={() => setCalibrationPrompt(null)}
+        />
       )}
 
       {/* Equipment lifecycle change-status action */}

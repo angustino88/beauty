@@ -16,13 +16,15 @@ interface FormDialogProps {
   busy?: boolean;
   submitDisabled?: boolean;
   wide?: boolean;
+  /** 520px: a short form or a confirmation. */
+  narrow?: boolean;
   className?: string;
   destructive?: boolean;
 }
 
 /** Compatibility boundary: only the shell changes, not Ant Form validation.
  * Mount popups on an in-dialog host (outside overflow:hidden labels and the scroll body, but inside Radix's focus scope). */
-export function FormDialog({ open, title, description, children, onCancel, onSubmit, submitLabel, cancelLabel = 'Cancel', busy = false, submitDisabled, wide, className, destructive }: FormDialogProps) {
+export function FormDialog({ open, title, description, children, onCancel, onSubmit, submitLabel, cancelLabel = 'Cancel', busy = false, submitDisabled, wide, narrow, className, destructive }: FormDialogProps) {
   const overlayHost = useRef<HTMLDivElement>(null);
   const getPopupContainer = useCallback(
     (trigger?: HTMLElement) =>
@@ -33,7 +35,7 @@ export function FormDialog({ open, title, description, children, onCancel, onSub
   );
 
   return <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onCancel(); }}>
-    <DialogContent className={`${wide ? 'tw:max-w-[820px]' : 'tw:max-w-[640px]'} ${className ?? ''}`} closeDisabled={busy} onPointerDownOutside={(event) => event.preventDefault()} onEscapeKeyDown={(event) => {
+    <DialogContent className={`${wide ? 'tw:max-w-[820px]' : narrow ? 'tw:max-w-[520px]' : 'tw:max-w-[640px]'} ${className ?? ''}`} closeDisabled={busy} onPointerDownOutside={(event) => event.preventDefault()} onEscapeKeyDown={(event) => {
       // Radix captures Escape before Ant's popup handlers. Let an open
       // select/date picker consume it without discarding the enclosing form.
       const target = event.target as HTMLElement;

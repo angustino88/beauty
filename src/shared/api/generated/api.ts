@@ -14986,6 +14986,13 @@ export type ReasonEnum =
   | "other";
 export type KindEnum = "planned" | "unplanned";
 export type NullEnum = null;
+export type DowntimeReasonEnum =
+  | 'maintenance'
+  | 'fault'
+  | 'calibration'
+  | 'safety_hold'
+  | 'renovation'
+  | 'other';
 export type BookingAccessEnum = "closed" | "lab_operators";
 export type DowntimeCreate = {
   resource_type: DowntimeResourceTypeEnum;
@@ -15505,7 +15512,8 @@ export type EquipmentConditionEnum =
   "operational" | "in_maintenance" | "out_of_service";
 export type LoanItemIn = {
   condition_in?: string;
-  condition?: (EquipmentConditionEnum | NullEnum) | null;
+  condition: EquipmentConditionEnum;
+  cancel_conflicting_bookings?: boolean;
   bench_id?: number | null;
   station_id?: number | null;
   room_id?: number | null;
@@ -15743,7 +15751,14 @@ export type EquipmentDetailAfterConditionChangeCollectionEquipmentDetailDetailRe
   };
 export type EquipmentChangeCondition = {
   condition: EquipmentConditionEnum;
-  reason?: string;
+  /** What is wrong or being serviced; back to operational, what was done. Kept in the downtime record. */
+  reason: string;
+  /** Required for in_maintenance and out_of_service. */
+  downtime_reason?: (DowntimeReasonEnum | NullEnum) | null;
+  /** When the unit is expected back in use; empty while not known. */
+  ends_at?: string | null;
+  /** Cancel the reservations the downtime overlaps (409 downtime_booking_conflict lists them otherwise). */
+  cancel_conflicting_bookings?: boolean;
 };
 export type EquipmentDetailAfterLifecycleChangeCollectionEquipmentDetailDetailResponse =
   {
@@ -15755,7 +15770,8 @@ export type EquipmentDetailAfterLifecycleChangeCollectionEquipmentDetailDetailRe
   };
 export type EquipmentChangeLifecycle = {
   lifecycle_state: EquipmentLifecycleStateEnum;
-  reason?: string;
+  /** Why: last seen (lost), how it was found, why it is retired or transferred. Kept in the history. */
+  reason: string;
   /** Required when lifecycle_state is transferred_out. */
   receiving_organisation?: string;
   /** Defaults to today for transferred_out. */
@@ -15819,8 +15835,12 @@ export type EquipmentLoanClosedSerializersEquipmentLoanDetailResponseRead = {
   data: EquipmentLoanRead;
 };
 export type EquipmentReturn = {
+  /** What is wrong with it; required when condition is in_maintenance or out_of_service. */
   condition_in?: string;
-  condition?: (EquipmentConditionEnum | NullEnum) | null;
+  /** The condition it came back in. in_maintenance or out_of_service takes it out of use now. */
+  condition: EquipmentConditionEnum;
+  /** Returned not working: cancel the reservations the downtime overlaps (409 lists them otherwise). */
+  cancel_conflicting_bookings?: boolean;
   bench_id?: number | null;
   station_id?: number | null;
   room_id?: number | null;
