@@ -23,6 +23,10 @@ interface RecordServiceModalProps {
   resourceId: number;
   resourceName?: string;
   defaultKind?: ServiceKind;
+  /** Overrides for when the form is opened as a follow-up step (e.g. after turning on calibration). */
+  title?: string;
+  description?: string;
+  cancelLabel?: string;
   onClose: () => void;
 }
 
@@ -56,6 +60,9 @@ export function RecordServiceModal({
   resourceId,
   resourceName,
   defaultKind = 'calibration',
+  title,
+  description,
+  cancelLabel,
   onClose,
 }: RecordServiceModalProps) {
   const [form] = Form.useForm<FormValues>();
@@ -128,8 +135,12 @@ export function RecordServiceModal({
   return (
     <FormDialog
       open={open}
-      title={`Record service · ${resourceName || `${resourceType} #${resourceId}`}`}
-      description="Calibration, inspection, maintenance or safety test. Leave the next due date empty for equipment calibrated only when needed."
+      title={title ?? `Record service · ${resourceName || `${resourceType} #${resourceId}`}`}
+      description={
+        description ??
+        'Calibration, inspection, maintenance or safety test. Leave the next due date empty for equipment calibrated only when needed.'
+      }
+      cancelLabel={cancelLabel}
       submitLabel="Record service"
       busy={saving || uploading}
       onSubmit={() => form.submit()}
@@ -149,7 +160,7 @@ export function RecordServiceModal({
         <Form.Item name="performed_at" label="Done on" rules={[{ required: true, message: 'When was it done?' }]}>
           <DatePicker
             showTime={{ format: 'HH:mm' }}
-            format="YYYY-MM-DD HH:mm"
+            format="DD MMM YYYY, HH:mm"
             style={{ width: '100%' }}
             disabledDate={(day) => day.isAfter(dayjs(), 'day')}
           />
@@ -186,7 +197,7 @@ export function RecordServiceModal({
               ]}
             >
               <DatePicker
-                format="YYYY-MM-DD"
+                format="DD MMM YYYY"
                 style={{ width: '100%' }}
                 placeholder="No fixed date"
                 aria-label="Next due date"

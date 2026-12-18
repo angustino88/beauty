@@ -1,0 +1,183 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-4);
+}
+
+/* Summary tiles: what needs attention, each opens the matching list. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--lm-space-3);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface);
+  box-shadow: var(--lm-shadow-sm);
+  color: var(--lm-text);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color var(--lm-duration-fast) var(--lm-ease-standard),
+    background-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+
+.tile:hover {
+  border-color: var(--lm-primary-border);
+}
+
+.tile:focus-visible {
+  border-color: var(--lm-primary);
+  outline: none;
+  box-shadow: var(--lm-focus-ring);
+}
+
+.tile[data-active='true'] {
+  border-color: var(--lm-primary);
+  background: var(--lm-primary-bg);
+}
+
+.tileLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--lm-space-2);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
+  color: var(--lm-text-secondary);
+}
+
+.tileValue {
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.tile[data-tone='danger'] .tileValue {
+  color: var(--lm-danger-fg);
+}
+
+.tile[data-tone='warning'] .tileValue {
+  color: var(--lm-warning-fg);
+}
+
+.tileHint {
+  font-size: var(--lm-text-xs);
+  color: var(--lm-text-tertiary);
+}
+
+/* One panel per tab: what the list is, then its filters, then the table. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-3);
+}
+
+.panelIntro {
+  margin: 0;
+  font-size: var(--lm-text-sm);
+  color: var(--lm-text-secondary);
+  max-width: 820px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lm-space-2);
+}
+
+.search {
+  width: 280px;
+  max-width: 100%;
+}
+
+.filter {
+  min-width: 170px;
+}
+
+.toolbarEnd {
+  margin-left: auto;
+}
+
+/* Table cells */
+.resourceCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.resourceLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lm-primary-fg);
+  font: inherit;
+  font-weight: var(--lm-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.resourceLink:hover {
+  text-decoration: underline;
+}
+
+.resourceLink:focus-visible {
+  outline: none;
+  border-radius: var(--lm-radius-xs);
+  box-shadow: var(--lm-focus-ring);
+}
+
+.subLine {
+  font-size: var(--lm-text-xs);
+  color: var(--lm-text-tertiary);
+}
+
+.dateCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.late {
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  color: var(--lm-danger-fg);
+}
+
+.soon {
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  color: var(--lm-warning-fg);
+}
+
+.muted {
+  color: var(--lm-text-tertiary);
+}
+
+/* Drawer */
+.drawerFacts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--lm-space-2) var(--lm-space-4);
+  margin: 0 0 var(--lm-space-4);
+  font-size: var(--lm-text-sm);
+}
+
+.drawerFacts dt {
+  color: var(--lm-text-tertiary);
+}
+
+.drawerFacts dd {
+  margin: 0;
+}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, Empty, Table, Tag, Tooltip, Upload } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { FileProtectOutlined, PaperClipOutlined, PlusOutlined, ToolOutlined } from '@ant-design/icons';
-import dayjs from 'dayjs';
+import { formatDate } from '@/shared/utils/formatDate';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   CALIBRATION_STATUS_LABELS,
@@ -30,8 +30,6 @@ const CALIBRATION_STATUS_COLORS: Record<CalibrationStatus, string> = {
   due_soon: 'warning',
   ok: 'success',
 };
-
-const formatDate = (value: string | null) => (value ? dayjs(value).format('YYYY-MM-DD') : '—');
 
 interface ServiceHistoryProps {
   resourceType: ServiceResourceType;
@@ -77,7 +75,7 @@ export function ServiceHistory({ resourceType, resourceId, resourceName, canMana
     try {
       await download({
         url: record.certificateDownloadUrl,
-        filename: `${SERVICE_KIND_LABELS[record.kind]}-${formatDate(record.performedAt)}-${record.id}`,
+        filename: `${SERVICE_KIND_LABELS[record.kind]}-${record.performedAt.slice(0, 10)}-${record.id}`,
       }).unwrap();
     } catch (err: unknown) {
       notify.error('Unable to download the certificate', { description: getApiErrorMessage(err, 'Please try again.') });

@@ -4,9 +4,12 @@ import {
   attachmentName,
   calibrationStatusOf,
   isCalibrationWarning,
-  mapCalibrationNeededList,
+  daysUntil,
+  dueLabel,
+  mapCalibrationUnitList,
   mapServiceRecord,
   mapServiceRecordList,
+  resourcePagePath,
 } from './serviceRecords.ts';
 
 const RAW = {
@@ -49,12 +52,56 @@ test('lists read the total from the pagination meta', () => {
   assert.deepEqual(mapServiceRecordList(null), { data: [], total: 0 });
 });
 
-test('calibration-needed equipment shows never-calibrated units with a null date', () => {
-  const list = mapCalibrationNeededList({
-    data: [{ id: 1, name: 'DMM', sku: 'EQ-1', category: { id: 2, name: 'Meters' }, last_calibrated_at: null }],
-    meta: { pagination: { count: 1 } },
+test('calibration equipment carries its status, last calibration and next due date', () => {
+  const list = mapCalibrationUnitList({
+    data: [
+      {
+        id: 1,
+        name: 'DMM',
+        sku: 'EQ-1',
+        category: { id: 2, name: 'Instruments' },
+        calibration_status: { value: 'due_soon', label: 'Due soon' },
+        last_calibrated_at: '2025-12-20T08:00:00Z',
+        next_calibration_due_at: '2026-12-20T08:00:00Z',
+      },
+      { id: 2, name: 'Never', sku: 'EQ-2', category: null, calibration_status: { value: 'needed' }, last_calibrated_at: null },
+    ],
+    meta: { pagination: { count: 9 } },
   });
-  assert.deepEqual(list.data[0], { id: 1, name: 'DMM', sku: 'EQ-1', category: 'Meters', lastCalibratedAt: null });
+  assert.equal(list.total, 9);
+  assert.deepEqual(list.data[0], {
+    id: 1,
+    name: 'DMM',
+    sku: 'EQ-1',
+    category: { id: 2, name: 'Instruments' },
+    status: 'due_soon',
+    lastCalibratedAt: '2025-12-20T08:00:00Z',
+    nextDueAt: '2026-12-20T08:00:00Z',
+  });
+  assert.equal(list.data[1].status, 'needed');
+  assert.equal(list.data[1].category, null);
+  assert.equal(list.data[1].nextDueAt, null);
+});
+
+test('due dates read as whole days late or ahead', () => {
+  const now = new Date(2026, 11, 18, 15, 0);
+  assert.equal(daysUntil(new Date(2026, 11, 18, 1, 0).toISOString(), now), 0);
+  assert.equal(daysUntil(new Date(2026, 11, 28, 9, 0).toISOString(), now), 10);
+  assert.equal(daysUntil(new Date(2026, 10, 18, 9, 0).toISOString(), now), -30);
+  assert.equal(daysUntil(null, now), null);
+  assert.equal(dueLabel(-1), '1 day late');
+  assert.equal(dueLabel(-30), '30 days late');
+  assert.equal(dueLabel(0), 'Due today');
+  assert.equal(dueLabel(5), 'In 5 days');
+  assert.equal(dueLabel(null), null);
+});
+
+test('resources link to their register page, filtered to them', () => {
+  assert.equal(resourcePagePath('room', 'Lab Room 005'), '/spaces/room?q=Lab%20Room%20005');
+  assert.equal(resourcePagePath('bench', 'B-1'), '/spaces/bench?q=B-1');
+  assert.equal(resourcePagePath('equipment', 'LAB-EQ-INS-004', 'instrument'), '/lab-equipment/instrument?q=LAB-EQ-INS-004');
+  assert.equal(resourcePagePath('equipment', 'LAB-EQ-INS-004', null), null);
+  assert.equal(resourcePagePath('station', '  '), null);
 });
 
 test('calibration status reads the choice value; only needed and due soon are warnings', () => {

@@ -112,34 +112,81 @@ export function mapServiceRecordList(raw: unknown): ServiceRecordList {
   return { data: rows.map(mapServiceRecord), total: Number.isFinite(total) ? total : rows.length };
 }
 
-export interface CalibrationNeededUnit {
+/** One equipment unit as the calibration list shows it (from the equipment collection). */
+export interface CalibrationUnit {
   id: number;
   name: string;
   sku: string;
-  category: string;
+  category: { id: number; name: string } | null;
+  status: CalibrationStatus | null;
   lastCalibratedAt: string | null;
+  nextDueAt: string | null;
 }
 
-export interface CalibrationNeededList {
-  data: CalibrationNeededUnit[];
+export interface CalibrationUnitList {
+  data: CalibrationUnit[];
   total: number;
 }
 
-export function mapCalibrationNeededList(raw: unknown): CalibrationNeededList {
+export function mapCalibrationUnitList(raw: unknown): CalibrationUnitList {
   const envelope = isRecord(raw) ? raw : {};
   const rows = Array.isArray(envelope.data) ? envelope.data.filter(isRecord) : [];
   const meta = isRecord(envelope.meta) ? envelope.meta : {};
   const pagination = isRecord(meta.pagination) ? meta.pagination : {};
+  const total = Number(pagination.count ?? rows.length);
   return {
     data: rows.map((row) => ({
       id: Number(row.id) || 0,
       name: String(row.name ?? ''),
       sku: String(row.sku ?? ''),
-      category: isRecord(row.category) ? String(row.category.name ?? '') : '',
+      category: isRecord(row.category)
+        ? { id: Number(row.category.id) || 0, name: String(row.category.name ?? '') }
+        : null,
+      status: calibrationStatusOf(row),
       lastCalibratedAt: optionalString(row.last_calibrated_at),
+      nextDueAt: optionalString(row.next_calibration_due_at),
     })),
-    total: Number(pagination.count ?? rows.length),
+    total: Number.isFinite(total) ? total : rows.length,
   };
+}
+
+/** Whole days from today to `value` (negative when it has passed), or null without a date. */
+export function daysUntil(value: string | null, now: Date = new Date()): number | null {
+  if (!value) return null;
+  const due = new Date(value);
+  if (Number.isNaN(due.getTime())) return null;
+  const startOf = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((startOf(due) - startOf(now)) / 86_400_000);
+}
+
+/** "12 days late", "Due today", "In 1 day"; null without a date. */
+export function dueLabel(days: number | null): string | null {
+  if (days === null) return null;
+  const plural = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+  if (days < 0) return `${plural(-days)} late`;
+  if (days === 0) return 'Due today';
+  return `In ${plural(days)}`;
+}
+
+const RESOURCE_PAGES: Record<Exclude<ServiceResourceType, 'equipment'>, string> = {
+  room: '/spaces/room',
+  station: '/spaces/station',
+  bench: '/spaces/bench',
+};
+
+/**
+ * The register page that lists the resource, filtered to it (`?q=`), or null when unknown.
+ * Equipment pages are per category, so equipment needs its category key.
+ */
+export function resourcePagePath(
+  type: ServiceResourceType,
+  token: string,
+  equipmentCategoryKey?: string | null,
+): string | null {
+  const search = token.trim();
+  if (!search) return null;
+  const base = type === 'equipment' ? (equipmentCategoryKey ? `/lab-equipment/${equipmentCategoryKey}` : null) : RESOURCE_PAGES[type];
+  return base ? `${base}?q=${encodeURIComponent(search)}` : null;
 }
 
 /** The calibration status the equipment payload carries (`calibration_status.value`), or null when absent. */

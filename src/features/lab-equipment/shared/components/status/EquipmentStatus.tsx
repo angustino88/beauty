@@ -233,17 +233,17 @@ export function UpdateEquipmentStatusModal({
           return;
         }
         if (values.action !== 'lost' && onLoan) {
+          // Two steps: take the loan back, then change the lifecycle. Both must run, or the unit only
+          // comes back from loan while the person was told it was retired or transferred.
           await onSave({ action: 'return', body: {
             ...(values.condition_in?.trim() ? { condition_in: values.condition_in.trim() } : {}),
             ...(values.return_target ? values.return_target === 'note'
               ? { location_note: values.location_note?.trim() }
               : { [`${values.return_target}_id`]: values.return_target_id } : {}),
           } });
-          if (onBench) await onSave(payload);
-          else {
-            notify.success(getSuccessMessage(values.action, itemName));
-            onCancel();
-          }
+          await onSave(payload);
+          notify.success(getSuccessMessage(values.action, itemName));
+          onCancel();
           return;
         }
         if (onBench) {

@@ -47,6 +47,7 @@ export function buildEquipmentFormFields({
     fields.push({
       name: 'is_calibration_required', label: 'Calibration Required', type: 'select',
       options: [{ label: 'Yes', value: 'yes' }, { label: 'No', value: 'no' }],
+      help: 'Yes tracks the unit in Maintenance. You record its last calibration right after saving.',
     });
   }
   if (formMode === 'create') {
