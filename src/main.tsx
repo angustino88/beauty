@@ -7,10 +7,13 @@ import { store } from "./app/store";
 import { msalInstance } from "./features/auth/msalConfig";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { installClientTelemetry, reportClientError } from "@/shared/lib/telemetry";
+import { initErrorTracking } from "@/shared/lib/errorTracking";
 import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
 import App from "./App.tsx";
 import "./index.css";
 
+// First, so errors during start-up are reported too. Off unless VITE_SENTRY_DSN is set.
+initErrorTracking();
 installWebVitalsTelemetry();
 
 try {

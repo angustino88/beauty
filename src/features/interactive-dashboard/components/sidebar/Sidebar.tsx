@@ -1176,6 +1176,9 @@ export function Sidebar({
                   modelId: selected.visualModelId,
                   units: selected.capacity.rack_units,
                   shelf: shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems),
+                  sizeMm: selected.sizeMm,
+                  items: selected.rackItems ?? [],
+                  shelves: rackShelves(selected.capacity.rack_units, selected.slots, selected.rackItems),
                 }
               : null
           }

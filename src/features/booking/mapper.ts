@@ -149,6 +149,7 @@ export function mapBookingItem(raw: unknown): BenchBookingItem {
     starts_at: startsAt,
     ends_at: endsAt,
     completed_at: (item.completed_at as string | null | undefined) || null,
+    series_id: typeof item.series === 'number' ? item.series : null,
     status: statusStr,
     approval_status: approvalStr,
     creator: normalizedCreator,

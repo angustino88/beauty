@@ -1,3 +1,4 @@
+import type { StorageActuator } from "../models/api";
 import type { RackLayout, RackZone } from "../models/rackZone.ts";
 
 /** One EIA-310 rack unit, in metres. */
@@ -85,3 +86,9 @@ export function railPlanes(depth: number): { front: number; rear: number; railDe
   const railDepth = Math.min(0.8, Math.max(0.3, depth - 0.3));
   return { front, rear: front - railDepth, railDepth };
 }
+
+/** Schematic shell doors, the same hinges the backend shells carry: front opens left, rear opens right. */
+export const SCHEMATIC_DOORS: StorageActuator[] = [
+  { node: "door_front", kind: "hinge", axis: "y", open_angle_deg: -110 },
+  { node: "door_rear", kind: "hinge", axis: "y", open_angle_deg: 110 },
+];

@@ -67,7 +67,10 @@ export interface SlotAnchor {
 
 /** Floor size, and whether positions are measured (metres) or laid out on the row/column grid. */
 export interface FloorSpec {
+  /** Every slot has plan coordinates and the room has a size: the scene is a true-scale plan. */
   measured: boolean;
+  /** The room has a recorded width and length, so the floor is its real size even on a slot grid. */
+  sized?: boolean;
   floorWidth: number;
   floorDepth: number;
   rows: number;

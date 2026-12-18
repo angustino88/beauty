@@ -20,6 +20,8 @@ import { EquipmentCompactSummary } from './EquipmentCompactSummary';
 import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/EquipmentHardwareIds';
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
+import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
+import { calibrationStatusOf } from '@/features/maintenance/serviceRecords';
 import { ChangeLifecycleModal } from '@/features/spaces/shared/components/ChangeLifecycleModal';
 import type {
   LifecycleStatus,
@@ -642,6 +644,18 @@ export default function EquipmentDetailsModal({
                   />
                 ),
               },
+              {
+                key: 'service',
+                label: 'Service history',
+                children: (
+                  <ServiceHistory
+                    resourceType={normalizedSpaceType}
+                    resourceId={recordId}
+                    resourceName={name}
+                    canManage={canManageLabOperations}
+                  />
+                ),
+              },
               ...(canManageLabOperations && Number.isFinite(recordId)
                 ? [{
                     key: 'telemetry',
@@ -678,6 +692,15 @@ export default function EquipmentDetailsModal({
             />
             {equipmentType !== 'computing' && Number.isFinite(recordId) && (
               <EquipmentHardwareIds equipmentId={recordId} canEdit={canManageLabOperations} />
+            )}
+            {Number.isFinite(recordId) && (
+              <ServiceHistory
+                resourceType="equipment"
+                resourceId={recordId}
+                resourceName={name}
+                canManage={canManageLabOperations}
+                calibrationStatus={calibrationStatusOf(record)}
+              />
             )}
           </>
         ) : (

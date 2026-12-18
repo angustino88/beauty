@@ -253,10 +253,29 @@ function LoadedArticulatedModel({
       });
     }
 
+    // How far a part is from closed, 0 to 1, as it stands now.
+    const openness = (act: StorageActuator) => {
+      const node = prepared.nodesByName.get(act.node);
+      if (act.kind === "hinge") {
+        const rest = prepared.restRotations.get(act.node);
+        const angle = THREE.MathUtils.degToRad(act.open_angle_deg ?? 0);
+        return node && rest && angle ? (node.rotation[act.axis] - rest[act.axis]) / angle : 0;
+      }
+      const rest = prepared.restPositions.get(act.node);
+      return node && rest && act.travel_m ? (node.position[act.axis] - rest[act.axis]) / act.travel_m : 0;
+    };
     for (const act of actuators) {
       const node = prepared.nodesByName.get(act.node);
       if (!node) continue;
-      const isOpen = openNodes.has(act.node);
+      let isOpen = openNodes.has(act.node);
+      // Moves run in order: a part waits until what it needs is fully open (a monitor stands up once its carriage
+      // is out), and a part stays open until what needs it has fully closed (the carriage slides in once the
+      // monitor lies flat), so neither swings through the cabinet.
+      if (isOpen && act.requires?.some((needed) => {
+        const other = actuatorMap.get(needed);
+        return other !== undefined && openness(other) < 0.98;
+      })) isOpen = false;
+      if (!isOpen && actuators.some((other) => other.requires?.includes(act.node) && openness(other) > 0.02)) isOpen = true;
       if (act.kind === "slide" || act.kind === "detach") {
         const rest = prepared.restPositions.get(act.node);
         if (!rest) continue;

@@ -1678,6 +1678,8 @@
 .dcim-map-selection small,.dcim-map-key { color: #b9c8d3; font-size: 12px; }
 .dcim-map-key { display: flex; gap: 6px; align-items: center; margin: 2px 0 4px; }
 .dcim-map-key i { width: 12px; height: 10px; background: repeating-linear-gradient(135deg,#324051 0 3px,#8a9aaa 3px 4px); }
+/* The browser's own focus ring is drawn in map units and swamps a small room; the stroke below replaces it. */
+.dcim-minimap g { outline: none; }
 .dcim-minimap g:focus-visible rect { stroke: white; stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
 .dcim-layout-row {
@@ -3523,3 +3525,57 @@
   color: #e6f1fb;
   font-variant-numeric: tabular-nums;
 }
+
+/* Surface colour swatches shared by the storage and bench inspectors. */
+.dcim-surface-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #8fa8c2;
+  font-size: 11px;
+}
+.dcim-surface-colors > span { margin-right: 2px; }
+.dcim-surface-colors > button {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #3a5670;
+  border-radius: 50%;
+}
+.dcim-surface-colors > button[aria-checked="true"] {
+  outline: 2px solid #fbbf24;
+  outline-offset: 1px;
+}
+.dcim-bench-viewbar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.dcim-bench-panel .dcim-storage-item-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.dcim-bench-tier-select { display: grid; gap: 4px; font-size: 12px; color: #8fa8c2; }
+.dcim-size-estimated { color: #fbbf24; font-size: 11px; margin: 4px 0 0; }
+
+/* Room wall editor */
+.dcim-layer-edit { margin: 2px 0 6px 40px; padding: 3px 9px; font-size: 11px; }
+.dcim-wall-editor { width: min(1240px, 96vw); }
+.dcim-wall-stage svg { display: block; width: 100%; height: clamp(320px, 60dvh, 620px); background: #0b1523; touch-action: none; }
+.dcim-wall-stage svg[data-tool="wall"], .dcim-wall-stage svg[data-tool="column"] { cursor: crosshair; }
+.dcim-wall-handle { fill: #fbbf24; stroke: #0b1523; cursor: grab; }
+.dcim-wall-axis { fill: #6f8aa6; }
+.dcim-wall-measure { fill: #66ffe3; text-anchor: middle; }
+.dcim-wall-empty { display: grid; place-items: center; height: 320px; margin: 0; color: #8fa8c2; }
+.dcim-wall-panel { height: calc(clamp(320px, 60dvh, 620px) + 38px); overflow: auto; }
+.dcim-wall-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin: 6px 0; }
+.dcim-wall-fields label { display: grid; gap: 3px; font-size: 11px; color: #8fa8c2; }
+.dcim-wall-fields input, .dcim-wall-fields select { min-width: 0; padding: 4px 6px; border: 1px solid #2e475d; border-radius: 5px; background: #0f1c2c; color: #e2edf9; }
+.dcim-wall-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.dcim-wall-openings { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.dcim-wall-openings li { padding: 6px 8px; border: 1px solid; border-radius: 6px; background: #13243a; }
+.dcim-wall-remove { margin-top: 6px; border-color: #7f1d1d; color: #fecaca; }
+.dcim-wall-problems { color: #fecaca; font-size: 12px; }
+.dcim-wall-problems ul { margin: 4px 0 0; padding-left: 16px; }
+.dcim-wall-warnings { color: #fde68a; font-size: 12px; }
+.dcim-wall-warnings ul { margin: 4px 0 0; padding-left: 16px; }
+.dcim-wall-stage svg[data-tool="select"] .dcim-wall-slot { cursor: grab; }
+.dcim-wall-slot-label { fill: #cfe3f5; font-weight: 600; pointer-events: none; }
+.dcim-floor-finish { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px 34px; font-size: 11px; color: #8fa6bd; }
+.dcim-floor-finish span { margin-right: 2px; }
+.dcim-floor-finish button { width: 18px; height: 18px; padding: 0; border-radius: 4px; border: 2px solid; cursor: pointer; }
+.dcim-floor-finish button[aria-checked="true"] { outline: 2px solid #66ffe3; outline-offset: 1px; }

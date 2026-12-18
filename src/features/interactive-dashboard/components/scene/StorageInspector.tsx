@@ -24,7 +24,10 @@ import { resolveAsset } from "../../models/resolve";
 import { LibraryContext, useVisualModel } from "../../models/useVisualModel";
 import type { StationData } from "../../types";
 import { categoryColor } from "../../utils/categoryColor";
+import { useSurfaceColor } from "../../hooks/useSurfaceColor";
+import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import {
+  estimatedSizeNote,
   autoPlaceInCompartment,
   clampPositionToCompartment,
   computeLocalStorageWarnings,
@@ -405,11 +408,14 @@ function CompartmentSurfaceLayer({
   showLabels,
   allowSelectedLabel,
   canClickToPlace,
+  surfaceColor,
   onSelectEquipment,
   onMoveItem,
   onClickSurface,
 }: {
   compartment: StorageCompartment;
+  /** The chosen floor colour, laid over the model's shelf so it stands apart from the cabinet body. */
+  surfaceColor: string;
   items: readonly StorageLayoutItem[];
   isActive: boolean;
   isAccessible: boolean;
@@ -429,6 +435,10 @@ function CompartmentSurfaceLayer({
 
   return (
     <group position={compartment.surface_origin_m}>
+      <mesh name="storage-surface-mat" position={[0, 0.0006, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[w * 0.995, d * 0.995]} />
+        <meshStandardMaterial color={surfaceColor} roughness={0.85} metalness={0.05} polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
       {showPad && (
         <mesh
           position={[0, 0.0012, 0]}
@@ -530,6 +540,7 @@ export function StorageInspector({
   const [focusSeq, setFocusSeq] = useState(0);
   const [xray, setXray] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
+  const surface = useSurfaceColor();
   const [arrange, setArrange] = useState(false);
   const [hoveredActuator, setHoveredActuator] = useState<string | null>(null);
   const [bounds, setBounds] = useState<ArticulatedModelBounds>({
@@ -961,6 +972,7 @@ export function StorageInspector({
           <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels((l) => !l)}>
             Labels
           </button>
+          <SurfaceColorPicker value={surface.key} onChange={surface.choose} />
           {canEdit && (
             <button
               type="button"
@@ -1059,6 +1071,7 @@ export function StorageInspector({
                             canEdit &&
                             Boolean(selectedItem && !selectedItem.compartment_id)
                           }
+                          surfaceColor={surface.color}
                           onSelectEquipment={handleSelectEquipment}
                           onMoveItem={updateItemPlacement}
                           onClickSurface={handleClickSurface}
@@ -1281,7 +1294,13 @@ export function StorageInspector({
                   {selectedItem.sku} · {selectedItem.category ?? "Uncategorized"} ·{" "}
                   {Math.round(selectedItem.footprint_mm.width)}×{Math.round(selectedItem.footprint_mm.depth)}
                   {selectedItem.height_mm != null ? `×${Math.round(selectedItem.height_mm)}` : ""} mm
+                  {selectedItem.dimensions_source?.value === "product_model" ? " · manufacturer size" : ""}
                 </small>
+                {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category) && (
+                  <small className="dcim-size-estimated" title="Record width, length and height on the equipment, or the published size on its product model, to use its real size.">
+                    {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category)}
+                  </small>
+                )}
                 {selectedItem.position && (
                   <small>
                     Pos: ({selectedItem.position.x_mm}, {selectedItem.position.y_mm}) mm ·{" "}

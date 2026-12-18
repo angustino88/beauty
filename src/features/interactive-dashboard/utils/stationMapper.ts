@@ -23,15 +23,16 @@ export function toStationData(
     station: IStation,
     position: [number, number, number] | null,
     slotCode: string | null,
-    { trueScale = false, info, slotRotation }: {
+    { trueScale = false, info, slotRotation, cell }: {
         trueScale?: boolean;
+        cell?: [number, number];
         info?: IDashboardStationInfo;
         slotRotation?: number;
     } = {},
 ): StationData {
     const type = info?.type === undefined ? station.type : info.type;
     const geometry = { ...(info?.layout ?? station), type };
-    const visual = stationVisual(geometry, { trueScale, kind: station.kind });
+    const visual = stationVisual(geometry, { trueScale, kind: station.kind, cell });
     const temperature = station.temperature ?? null;
     const humidity = station.humidity ?? null;
     const powerUsage = station.power_usage ?? null;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Modal, Progress, Radio, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
+import { PixelScene } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useApplyWorkbookMutation,
@@ -286,6 +287,12 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     </Space>
   );
 
+  // Saving a whole workbook is a long, one-off wait: the mango feeds files into the machine while it
+  // runs. The quicker check step keeps the plain progress bar.
+  const importScene = busy && activeAction === 'apply' && progress?.phase !== 'waiting_lock' && (
+    <PixelScene scene="import" scale={2} repeat className={styles.scene} />
+  );
+
   const progressPanel = busy && (
     <InlineAlert
       variant="info"
@@ -359,6 +366,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
             </Button>
           </Space>
           {modePicker}
+          {importScene}
           {progressPanel}
           <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
             disabled={checking}>
@@ -372,6 +380,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
       {step === 1 && report && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {modePicker}
+          {importScene}
           {progressPanel}
           {applyProblems.length > 0 ? (
             <InlineAlert
@@ -432,6 +441,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
       {step === 2 && applied && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <PixelScene scene="imported" scale={2} once className={styles.scene} />
           <InlineAlert
             variant="success"
             title={`Saved: ${changeSummary(applied)}`}

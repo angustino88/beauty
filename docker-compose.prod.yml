@@ -22,6 +22,9 @@ services:
         VITE_APP_URL: ${VITE_APP_URL:-}
         VITE_WS_URL_CHATBOT: ${VITE_WS_URL_CHATBOT:-}
         VITE_AGENT_URL: ${VITE_AGENT_URL:-}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_ENVIRONMENT: ${VITE_SENTRY_ENVIRONMENT:-}
+        VITE_SENTRY_RELEASE: ${VITE_SENTRY_RELEASE:-}
     image: labmango-frontend:${FRONTEND_VERSION:-latest}
     container_name: labmango_client_nginx
     ports:
@@ -33,6 +36,8 @@ services:
       ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-https://host.docker.internal:443}
       SERVER_NAME: ${SERVER_NAME:?set SERVER_NAME in .env (e.g. labmango.com)}
       SSL_CERT_NAME: ${SSL_CERT_NAME:-labmango}
+      # GlitchTip origin for the CSP, e.g. https://glitchtip.example.com; empty = error tracking off.
+      ERROR_TRACKING_ORIGIN: ${ERROR_TRACKING_ORIGIN:-}
     volumes:
       - ${SSL_DIR:-./ssl_certificates}:/etc/nginx/ssl:ro
     extra_hosts:

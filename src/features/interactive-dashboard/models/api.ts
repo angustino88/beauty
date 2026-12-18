@@ -20,6 +20,10 @@ export interface StorageCompartment {
   attach_to_node: string | null;
   surface_origin_m: [number, number, number];
   door_nodes: string[];
+  /** The one equipment category it takes (a monitor carriage holds "Display"); listed once such a device is here. */
+  holds?: string;
+  /** The built-in model key a device here is drawn as (a monitor hung on a carriage, with no stand). */
+  mount_model?: string;
 }
 
 export interface StorageActuator {
@@ -35,6 +39,13 @@ export interface StorageActuator {
   snap_deg?: number[];
   /** v2: actuators that must be open first. */
   requires?: string[];
+  /** v2: also opens once everything it requires is open, and closes with it (a monitor that stands up as its
+   * carriage slides out and folds flat as it slides in). */
+  linked?: boolean;
+  /** v2: parts with the same group open and close together (both monitor carriages). */
+  group?: string;
+  /** v2: false on a slide that may stay out while other drawers open (a keyboard tray, a monitor carriage). */
+  exclusive?: boolean;
 }
 
 export interface StorageSpec {

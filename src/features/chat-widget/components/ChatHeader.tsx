@@ -30,7 +30,9 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
 }) => (
   <div className={styles.header}>
     <div className={styles.headerLeft}>
-      <img src="/mango-bot.png" alt="" className={styles.botAvatar} />
+      <span className={styles.botAvatar}>
+        <img src="/mango-avatar.svg" alt="" width={24} height={24} />
+      </span>
       <span className={styles.title}>LabMango Assistant</span>
     </div>
     <div className={styles.headerRight}>

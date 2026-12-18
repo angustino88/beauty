@@ -97,6 +97,8 @@ export interface EquipmentItem {
   loan?: EquipmentLoanRead | null;
   is_calibration_required?: boolean;
   is_calibration_overdue?: boolean;
+  /** not_required, needed, overdue, due_soon or ok; only overdue limits use (maintenance phase A). */
+  calibration_status?: EquipmentChoiceRef | null;
   details?: string | null;
   remark?: string | null;
   image?: string | null;

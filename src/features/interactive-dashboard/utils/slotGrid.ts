@@ -1,11 +1,9 @@
 import type { IRoomDashboardSlot } from '@/features/spaces/room/types';
 import type { FloorSpec, SlotAnchor } from '../types';
 
-// Minimum cell size in 3D units — ensures slots are always visible
+// Cell of a room without a recorded size, in metres: a station footprint plus its share of the aisle.
 const MIN_CELL_W = 2.8;
 const MIN_CELL_D = 2.0;
-const DEFAULT_FLOOR_W = 20;
-const DEFAULT_FLOOR_D = 10;
 export const FLOOR_Z_OFFSET = 0.5;
 // Grid slot footprint: a fraction of the cell, capped so small grids stay readable.
 const GRID_GAP = 0.76;
@@ -13,17 +11,19 @@ const MAX_GRID_SLOT: [number, number] = [1.8, 1.2];
 // Measured slot without a recorded size.
 const DEFAULT_SLOT_M: [number, number] = [1.2, 0.8];
 
-// Bug 2: exported so RoomFloor uses the SAME dimensions as the slot grid
+/**
+ * Floor of a slot-grid room, in metres: the room's recorded width and length when it has them, otherwise just enough
+ * cells for its rows and columns. Never padded to a larger floor, which would shrink the stations on screen.
+ */
 export const computeFloorDimensions = (
     rows: number | null | undefined,
     cols: number | null | undefined,
+    size?: { width: number; length: number } | null,
 ): { floorWidth: number; floorDepth: number } => {
+    if (size && size.width > 0 && size.length > 0) return { floorWidth: size.width, floorDepth: size.length };
     const safeRows = Math.max(rows ?? 1, 1);
     const safeCols = Math.max(cols ?? 1, 1);
-    return {
-        floorWidth: Math.max(DEFAULT_FLOOR_W, safeCols * MIN_CELL_W),
-        floorDepth: Math.max(DEFAULT_FLOOR_D, safeRows * MIN_CELL_D),
-    };
+    return { floorWidth: safeCols * MIN_CELL_W, floorDepth: safeRows * MIN_CELL_D };
 };
 
 /**
@@ -38,10 +38,11 @@ export const floorSpec = (
     const cols = Math.max(room?.cols ?? 1, 1);
     const width = Number(room?.width_m);
     const length = Number(room?.length_m);
-    const measured =
-        width > 0 && length > 0 && slots.length > 0 && slots.every((slot) => slot.x_mm != null && slot.y_mm != null);
-    if (measured) return { measured, floorWidth: width, floorDepth: length, rows, cols };
-    return { measured: false, ...computeFloorDimensions(rows, cols), rows, cols };
+    const sized = width > 0 && length > 0;
+    const measured = sized && slots.length > 0 && slots.every((slot) => slot.x_mm != null && slot.y_mm != null);
+    if (measured) return { measured, sized, floorWidth: width, floorDepth: length, rows, cols };
+    // Slots without coordinates sit in row/column cells, spread over the room's real floor when its size is known.
+    return { measured: false, sized, ...computeFloorDimensions(rows, cols, sized ? { width, length } : null), rows, cols };
 };
 
 const distanceSquared = (a: [number, number, number], b: [number, number, number]) => {
@@ -55,10 +56,11 @@ export const getSlotAnchorPosition = (
     colIndex: number,
     rows: number,
     cols: number,
+    floor?: { floorWidth: number; floorDepth: number },
 ): [number, number, number] => {
     const safeRows = Math.max(rows, 1);
     const safeCols = Math.max(cols, 1);
-    const { floorWidth, floorDepth } = computeFloorDimensions(safeRows, safeCols);
+    const { floorWidth, floorDepth } = floor ?? computeFloorDimensions(safeRows, safeCols);
     const cellW = floorWidth / safeCols;
     const cellD = floorDepth / safeRows;
     // RoomSlot row_index and col_index are 0-based (0..rows-1, 0..cols-1).
@@ -66,6 +68,9 @@ export const getSlotAnchorPosition = (
     const z = FLOOR_Z_OFFSET + (-floorDepth / 2 + cellD * (rowIndex + 0.5));
     return [x, 0, z];
 };
+
+/** A grid cell's floor size in metres. */
+export const gridCellSize = (floor: FloorSpec): [number, number] => [floor.floorWidth / floor.cols, floor.floorDepth / floor.rows];
 
 export const gridSlotSize = (floor: FloorSpec): [number, number] => [
     Math.min((floor.floorWidth / floor.cols) * GRID_GAP, MAX_GRID_SLOT[0]),
@@ -81,7 +86,7 @@ export const toSlotAnchors = (slots: IRoomDashboardSlot[], floor: FloorSpec): Sl
                   0,
                   FLOOR_Z_OFFSET - floor.floorDepth / 2 + slot.y_mm! / 1000,
               ]
-            : getSlotAnchorPosition(slot.row_index, slot.col_index, floor.rows, floor.cols);
+            : getSlotAnchorPosition(slot.row_index, slot.col_index, floor.rows, floor.cols, floor);
         const size: [number, number] = measured
             ? [
                   slot.width_mm ? slot.width_mm / 1000 : DEFAULT_SLOT_M[0],

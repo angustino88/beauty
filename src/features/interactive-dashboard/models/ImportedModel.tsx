@@ -39,6 +39,7 @@ function LoadedModel({
   file,
   dimensions,
   fitFootprint = false,
+  fitHeight = false,
   anchor = "center",
   onLoaded,
   children,
@@ -47,6 +48,8 @@ function LoadedModel({
   file: ModelFile;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  /** With `fitFootprint`: stretch to the given height too, when the device's real height is known. */
+  fitHeight?: boolean;
   /** `front`: the model's front face (+Z) sits at z = 0 and it reaches back into -Z, like a device on its rails. */
   anchor?: ModelAnchor;
   onLoaded?: () => void;
@@ -81,7 +84,7 @@ function LoadedModel({
       throw new Error("Model has invalid bounds");
     const factor = Math.min(w / size.x, h / size.y, d / size.z) * model.scale;
     const scale: [number, number, number] = fitFootprint
-      ? [w / size.x, Math.min(w / size.x, d / size.z), d / size.z]
+      ? [w / size.x, fitHeight ? h / size.y : Math.min(w / size.x, d / size.z), d / size.z]
       : [factor, factor, factor];
     object.traverse((node) => {
       node.castShadow = true;
@@ -96,7 +99,7 @@ function LoadedModel({
       height: size.y * scale[1],
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
     };
-  }, [scene, model.rotation, model.scale, w, h, d, fitFootprint]);
+  }, [scene, model.rotation, model.scale, w, h, d, fitFootprint, fitHeight]);
   return (
     <group
       position={fitFootprint ? [0, 0, 0] : [
@@ -122,6 +125,7 @@ export function ImportedModel({
   model: VisualModel;
   dimensions: [number, number, number];
   fitFootprint?: boolean;
+  fitHeight?: boolean;
   anchor?: ModelAnchor;
   onLoaded?: () => void;
   fallback: ReactNode;

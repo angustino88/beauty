@@ -26,8 +26,19 @@ export interface StorageLayoutItem {
   compartment_id: string | null;
   footprint_mm: StorageFootprint;
   height_mm: number | null;
+  /** Where the drawn size comes from: the device's own record, a typical size for its category, or the generic default. */
+  dimensions_source?: { value: string; label: string };
   position: StoragePosition | null;
   is_out_of_bounds: boolean;
+}
+
+/** A note to show next to a size that was not recorded for the device, or null when it was. */
+export function estimatedSizeNote(source: { value: string; label: string } | undefined, category: string | null): string | null {
+  // Recorded on the asset, or the manufacturer's published size for its product model: not an estimate.
+  if (!source || source.value === "recorded" || source.value === "product_model") return null;
+  return source.value === "category_typical"
+    ? `Estimated · typical ${category ?? "device"} size; no dimensions recorded`
+    : "Estimated · no dimensions recorded";
 }
 
 export interface StorageLayoutWarning {
@@ -261,10 +272,36 @@ export function resolveItemPosition(
   return clampPositionToCompartment({ x_mm: x, y_mm: y, rotation_deg: 0 }, item.footprint_mm, compartment, 1);
 }
 
+/** A slide under the one-drawer-at-a-time interlock (all slides unless the spec frees one). */
+const interlocked = (act: StorageActuator | undefined) => act?.kind === "slide" && act.exclusive !== false;
+
+/** The part and every part grouped with it (both monitor carriages), which open and close together. */
+function groupOf(node: string, actuators: readonly StorageActuator[]): string[] {
+  const group = actuators.find((a) => a.node === node)?.group;
+  return group ? actuators.filter((a) => a.group === group).map((a) => a.node) : [node];
+}
+
+/** Open `nodes` and what they require, closing other interlocked drawers first when one of them is. */
+function openParts(
+  next: Set<string>, nodes: readonly string[], actuators: readonly StorageActuator[], exclusiveDrawers: boolean,
+) {
+  const opening = [...new Set(nodes.flatMap((node) => groupOf(node, actuators)).flatMap((node) => requirementsOf(node, actuators)))];
+  if (exclusiveDrawers && opening.some((node) => interlocked(actuators.find((a) => a.node === node)))) {
+    for (const act of actuators) {
+      if (interlocked(act) && !opening.includes(act.node) && next.has(act.node)) {
+        closeWithDependants(next, act.node, actuators);
+      }
+    }
+  }
+  for (const node of opening) next.add(node);
+  openLinked(next, actuators);
+}
+
 /**
  * Toggle a drawer or door actuator.
  * When `exclusiveDrawers` is true (anti-tip default), opening a slide drawer closes any other slide drawers
- * while leaving hinged doors untouched.
+ * while leaving hinged doors untouched. A slide the spec marks `exclusive: false` (a keyboard tray, a monitor
+ * carriage) neither closes others nor is closed by them. Grouped parts open and close together.
  */
 export function toggleActuatorSet(
   currentOpen: ReadonlySet<string>,
@@ -273,23 +310,30 @@ export function toggleActuatorSet(
   exclusiveDrawers: boolean = true,
 ): Set<string> {
   const next = new Set(currentOpen);
-  const target = actuators.find((a) => a.node === nodeName);
-  if (!target) return next;
+  const clicked = actuators.find((a) => a.node === nodeName);
+  if (!clicked) return next;
+  // A linked part never moves on its own: clicking it (a monitor's tilt plate) works its carriage.
+  if (clicked.linked && clicked.requires?.length) return toggleActuatorSet(currentOpen, clicked.requires[0], actuators, exclusiveDrawers);
   if (next.has(nodeName)) {
-    closeWithDependants(next, nodeName, actuators);
+    for (const node of groupOf(nodeName, actuators)) closeWithDependants(next, node, actuators);
     return next;
   }
   // Opening a part opens what it requires first (a KVM screen pulls its drawer out).
-  const opening = requirementsOf(nodeName, actuators);
-  if (exclusiveDrawers && opening.some((node) => actuators.find((a) => a.node === node)?.kind === "slide")) {
+  openParts(next, [nodeName], actuators, exclusiveDrawers);
+  return next;
+}
+
+/** Open each linked part whose requirements are all open (a monitor stands up once its carriage is out). */
+function openLinked(open: Set<string>, actuators: readonly StorageActuator[]) {
+  for (let changed = true; changed;) {
+    changed = false;
     for (const act of actuators) {
-      if (act.kind === "slide" && !opening.includes(act.node) && next.has(act.node)) {
-        closeWithDependants(next, act.node, actuators);
+      if (act.linked && !open.has(act.node) && act.requires?.length && act.requires.every((node) => open.has(node))) {
+        open.add(act.node);
+        changed = true;
       }
     }
   }
-  for (const node of opening) next.add(node);
-  return next;
 }
 
 /** `node` and everything it requires, requirements first (storage_spec v2 `requires`; cycles are ignored). */
@@ -321,14 +365,8 @@ export function openActuatorsForCompartment(
   exclusiveDrawers: boolean = true,
 ): Set<string> {
   const next = new Set(currentOpen);
-  if (compartment.attach_to_node) {
-    if (exclusiveDrawers) {
-      for (const act of actuators) {
-        if (act.kind === "slide") next.delete(act.node);
-      }
-    }
-    next.add(compartment.attach_to_node);
-  }
+  // A compartment on a part that needs another open first (a monitor on its carriage's tilt plate) opens both.
+  if (compartment.attach_to_node) openParts(next, [compartment.attach_to_node], actuators, exclusiveDrawers);
   for (const door of compartment.door_nodes) {
     next.add(door);
   }

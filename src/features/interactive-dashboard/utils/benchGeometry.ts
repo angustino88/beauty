@@ -8,6 +8,12 @@ export interface Surface {
   origin_x_mm: number;
   origin_y_mm: number;
   source: string;
+  /** Set when the tier is one of the rack's storage compartments. */
+  compartment_id?: string | null;
+  /** The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything. */
+  holds?: string | null;
+  /** The 3D model a device on this tier is drawn as (a monitor hung on a carriage, with no stand). */
+  mount_visual_model_id?: number | null;
 }
 
 export interface Footprint {
@@ -30,7 +36,7 @@ export interface PlacedDevice {
 
 export const DEFAULT_SURFACE: Surface = {
   level: 0, name: "Work surface", width_mm: 1600, depth_mm: 800,
-  height_mm: 0, origin_x_mm: 0, origin_y_mm: 0, source: "default",
+  height_mm: 0, origin_x_mm: 0, origin_y_mm: 0, source: "default", compartment_id: null,
 };
 export const DEFAULT_FOOTPRINT: Footprint = { width: 160, depth: 100 };
 

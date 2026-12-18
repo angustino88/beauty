@@ -40,3 +40,14 @@ test('overdue calibration surfaces as a warning fact', () => {
   assert.equal(result.tone, 'warning');
   assert.equal(result.facts.find((fact) => fact.label === 'Calibration')?.tone, 'warning');
 });
+
+test('a unit with no passing calibration warns that calibration is needed, not overdue', () => {
+  const result = explainEquipmentStatus({
+    display_status: { value: 'available', label: 'Available' },
+    is_calibration_overdue: false,
+    calibration_status: { value: 'needed', label: 'Calibration needed' },
+  }, now);
+  const fact = result.facts.find((item) => item.label === 'Calibration');
+  assert.equal(fact?.tone, 'warning');
+  assert.match(fact?.value ?? '', /^Needed/);
+});
