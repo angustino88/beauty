@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from 'antd';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
+import { PixelScene } from '@/features/pixel-buddy';
 import { reportClientError } from '@/shared/lib/telemetry';
 import styles from './ErrorBoundary.module.css';
 
@@ -74,9 +75,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div className={shellClass} role="alert" aria-live="assertive">
         <div className={styles.card}>
-          <div className={styles.iconBadge} aria-hidden="true">
-            <AlertTriangle size={22} />
-          </div>
+          {variant === 'page' ? (
+            // A whole-page crash is one of the rare moments the mascot is for: see pixel-buddy/README.md.
+            <PixelScene scene="serverError" scale={3} className={styles.scene} />
+          ) : (
+            <div className={styles.iconBadge} aria-hidden="true">
+              <AlertTriangle size={22} />
+            </div>
+          )}
           <h2 className={styles.title}>{title}</h2>
           <p className={styles.description}>{description}</p>
           <div className={styles.actions}>

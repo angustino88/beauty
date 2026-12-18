@@ -15,7 +15,7 @@ import { useLogin } from "../hooks/useLogin";
 import { resolveUserDisplayName } from "../utils/displayName";
 import { sanitizeReturnPath } from "../utils/returnPath";
 import WorkspaceSelect from "./WorkspaceSelect";
-import lockImage from "@/assets/lock.svg";
+import { PixelAuthArt } from "@/features/pixel-buddy";
 import styles from "./SsoLoginPage.module.css";
 import { resolveStubEntraUrl } from "../dev/stubPersonaLogin";
 
@@ -116,9 +116,7 @@ export default function SsoLoginPage() {
           />
         ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
-            <div className={styles.restrictedIcon} aria-hidden="true">
-              <img className={styles.lockImage} src={lockImage} alt="" />
-            </div>
+            <PixelAuthArt scene="forbidden" />
             <h1 className={styles.restrictedTitle}>Sign-in failed</h1>
             <p className={styles.restrictedDescription} role="alert">{authError}</p>
             <div className={styles.contentDivider} />
@@ -145,6 +143,7 @@ export default function SsoLoginPage() {
           </div>
         ) : (
           <>
+            <PixelAuthArt scene={isLoading ? "signingIn" : "signIn"} />
             <h1 className={styles.subtitle}>
               Sign in with your Bosch account to continue
             </h1>

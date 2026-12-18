@@ -21,22 +21,48 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-.floatingBotImg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 50%;
+/* The pixel portrait is 24 art pixels; 48px is an exact 2x, so every pixel stays square and sharp. */
+.floatingBotImg,
+.floatingBotImgHi {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
-/* Clips the avatar image to the button's circle; the button itself is overflow:visible
+.floatingBotImgHi {
+  visibility: hidden;
+}
+
+.floatingButton:hover .floatingBotImg,
+.floatingButton:focus-visible .floatingBotImg {
+  visibility: hidden;
+}
+
+.floatingButton:hover .floatingBotImgHi,
+.floatingButton:focus-visible .floatingBotImgHi {
+  visibility: visible;
+}
+
+.floatingButton:focus-visible {
+  outline: 2px solid var(--lm-primary);
+  outline-offset: 3px;
+}
+
+/* Clips the portrait to the button's brand-coloured circle; the button itself is overflow:visible
    so the activeDot badge can peek outside the circle. */
 .floatingImgClip {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;
   overflow: hidden;
+  background: var(--lm-primary);
 }
 
 /* Shows when the panel is minimized — WS is still alive */
@@ -341,12 +367,20 @@
 }
 
 .botAvatar {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  background: #fff;
   flex-shrink: 0;
+}
+
+.botAvatar img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
 }
 
 /* ── Thinking / agent status indicator ────────────────────── */

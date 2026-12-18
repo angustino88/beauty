@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams } from 'react-router-dom';
 import { Result } from 'antd';
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
+import { BuddyResultArt } from '@/features/pixel-buddy';
 import { EQUIPMENT_CATEGORIES } from '../categories/registry';
 import type { EquipmentCategoryKey } from '../types/equipment';
 import UnifiedEquipmentPage from '../components/UnifiedEquipmentPage';
@@ -19,7 +20,7 @@ export const EquipmentCategoryPage: React.FC<EquipmentCategoryPageProps> = ({ ca
   if (!config) {
     return (
       <Result
-        status="404"
+        icon={<BuddyResultArt scene="notFound" />}
         title="Category Not Found"
         subTitle={`The equipment category "${activeKey || ''}" does not exist.`}
       />

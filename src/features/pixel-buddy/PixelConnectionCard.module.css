@@ -1,0 +1,31 @@
+/*
+ * Sits in the banner's action slot: 80 x 44 art pixels at 1x. The negative margins let it overhang
+ * the banner's padding so the banner keeps its usual height.
+ */
+.art {
+  width: 80px;
+  height: 44px;
+  margin: -8px 0 -8px;
+  pointer-events: none;
+}
+
+.scene {
+  animation: pc-in 0.2s steps(3, jump-none);
+}
+
+@keyframes pc-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    animation: none;
+  }
+}
+
+@media (max-width: 700px), print {
+  .art {
+    display: none;
+  }
+}

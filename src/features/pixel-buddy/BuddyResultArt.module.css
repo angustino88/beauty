@@ -1,0 +1,13 @@
+.art {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+
+.caption {
+  color: var(--lm-text-secondary);
+  font-size: 13px;
+  font-style: italic;
+}

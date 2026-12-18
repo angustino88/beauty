@@ -1,5 +1,6 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { BuddyResultArt } from '@/features/pixel-buddy';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 export default function NotFound() {
@@ -8,7 +9,7 @@ export default function NotFound() {
 
   return (
     <Result
-      status="404"
+      icon={<BuddyResultArt scene="notFound" />}
       title="Page not found"
       subTitle="The page you are looking for does not exist or may have been moved."
       extra={(

@@ -18,12 +18,10 @@ export const ChatLauncherButton: React.FC<ChatLauncherButtonProps> = ({
     aria-label="Open LabMango Assistant"
     type="button"
   >
+    {/* The pixel mango; on hover or keyboard focus it smiles and waves. The button's label names it. */}
     <span className={styles.floatingImgClip}>
-      <img
-        src="/mango-bot.png"
-        alt="Mango Bot"
-        className={styles.floatingBotImg}
-      />
+      <img src="/mango-avatar.svg" alt="" width={24} height={24} className={styles.floatingBotImg} />
+      <img src="/mango-avatar-hi.svg" alt="" width={24} height={24} className={styles.floatingBotImgHi} />
     </span>
     {isMinimized && <span className={styles.activeDot} />}
   </button>

@@ -16,3 +16,4 @@ src/fonts/
 public/fonts/
 openapi/
 ssl_certificates/
+__pycache__/
