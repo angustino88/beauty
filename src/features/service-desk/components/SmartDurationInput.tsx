@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ClockCircleOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined } from '@/shared/icons';
 import { Form, Input, type InputRef } from 'antd';
 import {
   QUICK_DURATION_PRESETS,

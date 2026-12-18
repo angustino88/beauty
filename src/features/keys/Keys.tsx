@@ -1,4 +1,5 @@
 import { StatusIcon } from "./StatusIcon";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useState } from "react";
 import {
   Alert,
@@ -11,7 +12,6 @@ import {
   Modal,
   Popconfirm,
   Select,
-  Spin,
   TimePicker,
   Tooltip,
 } from "antd";
@@ -30,7 +30,7 @@ import {
   ArrowLeftOutlined,
   CheckOutlined,
   MinusOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { nextQuarter, nextAvailable } from "./availability";
 import { LockerLayout } from "./LockerLayout";
 import { KeyArt } from "./KeyArt";
@@ -39,6 +39,7 @@ import dayjs from "dayjs";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { failureMessage, keysApi, type Slot } from "./api";
 import { attemptKeys } from "./idempotency";
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const fmt = (v: string) => dayjs(v).format("DD MMM YYYY, HH:mm");
 const current = (b: { starts_at: string; ends_at: string }) =>
@@ -51,7 +52,7 @@ function status({ key: k }: Slot) {
     return dayjs(k.loan.due_at).isAfter(dayjs())
       ? ["Checked out", "blue"]
       : ["Overdue", "red"];
-  if (k.bookings.some(current)) return ["Reserved", "orange"];
+  if (k.bookings.some(current)) return ["Reserved", "cyan"];
   return ["Available", "green"];
 }
 const hours = (minutes: number) =>
@@ -126,7 +127,7 @@ export default function Keys() {
         action={<Button onClick={refetch}>Retry</Button>}
       />
     );
-  if (!lockerList.data || (locker && !board.data)) return <Spin />;
+  if (!lockerList.data || (locker && !board.data)) return <ContentLoader rows={6} label="Loading key lockers" />;
   const slots = board.data?.slots ?? [];
 
   const physical = tab === "Locker";
@@ -304,37 +305,39 @@ export default function Keys() {
   }
   return (
     <section className="ks">
-      <header>
-        <div>
-          <h1>Key management</h1>
-          <small>
+      <PageHeader
+        title="Key management"
+        description={
+          <>
             Manual records ·{" "}
             {fulfilledTimeStamp
               ? "Refreshed " + dayjs(fulfilledTimeStamp).format("HH:mm:ss")
               : "Local time"}
-          </small>
-        </div>
+          </>
+        }
+        controls={
         <div className="ks-actions">
-          <Tooltip title="Refresh locker records">
-            <Button
-              icon={<ReloadOutlined spin={isFetching} />}
-              aria-label="Refresh"
-              onClick={refetch}
-            />
-          </Tooltip>
-          {manager && (
-            <Button
-              icon={<PlusOutlined />}
-              onClick={() => {
-                clear();
-                create(true);
-              }}
-            >
-              Add locker
-            </Button>
-          )}
-        </div>
-      </header>
+            <Tooltip title="Refresh locker records">
+              <Button
+                icon={<ReloadOutlined spin={isFetching} />}
+                aria-label="Refresh"
+                onClick={refetch}
+              />
+            </Tooltip>
+            {manager && (
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  clear();
+                  create(true);
+                }}
+              >
+                Add locker
+              </Button>
+            )}
+          </div>
+        }
+      />
       <nav aria-label="Key management">
         {[
           "Keys",
@@ -366,7 +369,7 @@ export default function Keys() {
       </nav>
       {tab === "Keys" || physical ? (
         !locker ? (
-          <Empty description="No lockers configured" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No lockers configured" />
         ) : (
           <div
             className={
@@ -491,7 +494,7 @@ export default function Keys() {
                 {physical ? "Back to locker" : "All keys"}
               </Button>
               {!slot ? (
-                <Empty description="No matching slots" />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching slots" />
               ) : (
                 <>
                   <div className="ks-hero">
@@ -638,7 +641,7 @@ export default function Keys() {
                         <>
                           <div className="ks-between">
                             <h3>Reserve key</h3>
-                            <small>{start.format("ddd, D MMM YYYY")}</small>
+                            <small>{start.format("ddd, DD MMM YYYY")}</small>
                           </div>
                           <div
                             className={"ks-track" + (conflict ? " clash" : "")}
@@ -716,7 +719,7 @@ export default function Keys() {
                                 allowClear={false}
                                 value={start}
                                 disabledDate={(d) => d.isBefore(dayjs(), "day")}
-                                format="D MMM YYYY"
+                                format="DD MMM YYYY"
                                 onChange={(d) =>
                                   d &&
                                   setStart(
@@ -769,7 +772,7 @@ export default function Keys() {
                               End date and time{" "}
                               <DatePicker
                                 showTime={{ format: "HH:mm" }}
-                                format="D MMM YYYY HH:mm"
+                                format="DD MMM YYYY, HH:mm"
                                 allowClear={false}
                                 value={end}
                                 disabledDate={(d) => d.isBefore(start, "day")}
@@ -795,7 +798,7 @@ export default function Keys() {
                                       }}
                                     >
                                       Use next opening ·{" "}
-                                      {dayjs(suggested).format("D MMM, HH:mm")}
+                                      {dayjs(suggested).format("DD MMM, HH:mm")}
                                     </button>
                                   )}
                                 </span>
@@ -849,7 +852,7 @@ export default function Keys() {
                             <ClockCircleOutlined />
                             <div>
                               <strong>
-                                {dayjs(b.starts_at).format("D MMM, HH:mm")} –{" "}
+                                {dayjs(b.starts_at).format("DD MMM, HH:mm")} –{" "}
                                 {dayjs(b.ends_at).format(
                                   dayjs(b.ends_at).isSame(
                                     dayjs(b.starts_at),
@@ -963,7 +966,7 @@ export default function Keys() {
                                     >
                                       <DatePicker
                                         showTime={{ format: "HH:mm" }}
-                                        format="D MMM YYYY HH:mm"
+                                        format="DD MMM YYYY, HH:mm"
                                         disabledDate={(d) =>
                                           d.isBefore(dayjs(), "day")
                                         }
@@ -1053,7 +1056,7 @@ export default function Keys() {
                 </div>
               ))
             ) : (
-              <Empty description="No recorded activity" />
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No recorded activity" />
             )
           ) : mine.length ? (
             mine.map((b) => (
@@ -1098,7 +1101,7 @@ export default function Keys() {
               </button>
             ))
           ) : (
-            <Empty description="No upcoming bookings" />
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No upcoming bookings" />
           )}
         </div>
       )}

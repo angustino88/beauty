@@ -15,8 +15,8 @@
 
 .primary {
   font-family: var(--lm-font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   white-space: nowrap;
 }
 
@@ -29,10 +29,10 @@
 
 .secondary {
   color: var(--lm-text-secondary);
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
 }
 
 .detail {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }

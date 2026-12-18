@@ -3,18 +3,18 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
-  font-size: 13.5px;
+  font-size: var(--lm-text-md);
   line-height: 1.45;
 }
 
 .compact {
   padding: 8px 11px;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
 }
 
 .variant_success {
@@ -76,25 +76,25 @@
 }
 
 .title {
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
   color: var(--lm-text);
   word-break: break-word;
 }
 
 .hasDescription .title {
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .description {
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-regular);
   color: var(--lm-text-secondary);
   line-height: 1.45;
   word-break: break-word;
 }
 
 .compact .description {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .actions {
@@ -111,14 +111,14 @@
   background: var(--lm-surface);
   color: var(--lm-text);
   font-family: var(--lm-font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.25;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .retryBtn:hover {
@@ -138,12 +138,12 @@
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: transparent;
   color: var(--lm-text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .closeBtn:hover {
@@ -161,7 +161,7 @@
   height: 14px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .alert {
     flex-wrap: wrap;
   }

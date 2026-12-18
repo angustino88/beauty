@@ -36,7 +36,7 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
         <div>
           <p className={styles.eyebrow}>Last audit</p>
           <p className={styles.when}>
-            {at.format('MMM D, YYYY · HH:mm')} <span className={styles.ago}>({at.fromNow()})</span>
+            {at.format('DD MMM YYYY, HH:mm')} <span className={styles.ago}>({at.fromNow()})</span>
           </p>
         </div>
         <StatusBadge fit tone={lastAuditTone(resultValue)} label={resultLabel} />
@@ -75,7 +75,7 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
                         {audit.result?.label}
                         <span className={styles.muted}> · {audit.auditor.display_name || audit.auditor.username}</span>
                       </span>
-                      <span className={styles.historyDate}>{dayjs(audit.audited_at).format('MMM D, YYYY')}</span>
+                      <span className={styles.historyDate}>{dayjs(audit.audited_at).format('DD MMM YYYY')}</span>
                     </li>
                   );
                 })}
@@ -96,10 +96,10 @@ export function LastAuditCell({ value, uid }: { value: LastAudit | null | undefi
     <span
       className={styles.cell}
       tabIndex={uid ? 0 : undefined}
-      aria-label={`Last audit: ${value.label} on ${at.format('MMMM D, YYYY')}`}
+      aria-label={`Last audit: ${value.label} on ${at.format('DD MMMM YYYY')}`}
     >
       <StatusBadge tone={lastAuditTone(value.result)} label={value.label} title="" />
-      <span className={styles.date}>{at.format('MMM D, YYYY')}</span>
+      <span className={styles.date}>{at.format('DD MMM YYYY')}</span>
     </span>
   );
   if (!uid) return cell;

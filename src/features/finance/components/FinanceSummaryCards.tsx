@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDownOutlined, ClockCircleOutlined, FileDoneOutlined, SwapOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, ClockCircleOutlined, FileDoneOutlined, SwapOutlined } from '@/shared/icons';
 import type { IFinanceSummary, IFinancialReportSummary } from '../types';
 import { MetricCard } from './FinanceWorkspace';
 import { formatMoney } from './formatMoney';

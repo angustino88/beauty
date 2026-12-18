@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Form, Select, Tag } from 'antd';
-import { ApartmentOutlined, GlobalOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@ant-design/icons';
+import { ApartmentOutlined, GlobalOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@/shared/icons';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetRequisitionSourcePeopleQuery, useGetRequisitionSourceUnitsQuery } from '../api';
 import type { IRequisition } from '../types';

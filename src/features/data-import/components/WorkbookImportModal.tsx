@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Modal, Progress, Radio, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
 import type { TableColumnsType, UploadFile } from 'antd';
-import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {

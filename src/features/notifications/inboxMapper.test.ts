@@ -106,7 +106,7 @@ test('formatExpiry formats same-day, tomorrow, and future dates cleanly', () => 
   const now = new Date(2026, 10, 26, 10, 0);
   assert.equal(formatExpiry(new Date(2026, 10, 26, 17, 30).toISOString(), now), 'Until 17:30');
   assert.equal(formatExpiry(new Date(2026, 10, 27, 9, 0).toISOString(), now), 'Until tomorrow, 09:00');
-  assert.equal(formatExpiry(new Date(2026, 10, 30, 14, 15).toISOString(), now), 'Until Nov 30, 14:15');
+  assert.equal(formatExpiry(new Date(2026, 10, 30, 14, 15).toISOString(), now), 'Until 30 Nov, 14:15');
   assert.equal(formatExpiry(null, now), null);
 });
 
@@ -127,7 +127,7 @@ test('formatRelative uses short human labels', () => {
   assert.equal(formatRelative(new Date(2026, 10, 26, 11, 55).toISOString(), now), '5 min ago');
   assert.equal(formatRelative(new Date(2026, 10, 26, 9, 0).toISOString(), now), '3 h ago');
   assert.equal(formatRelative(new Date(2026, 10, 25, 18, 0).toISOString(), now), 'Yesterday');
-  assert.equal(formatRelative(new Date(2026, 10, 20, 18, 0).toISOString(), now), 'Nov 20');
+  assert.equal(formatRelative(new Date(2026, 10, 20, 18, 0).toISOString(), now), '20 Nov');
 });
 
 test('badgeLabel hides zero and caps at 99+', () => {

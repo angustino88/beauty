@@ -4,7 +4,7 @@ import {
   LaptopOutlined,
   StarFilled,
   StarOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import type { NavigateFunction } from 'react-router-dom';
 import type { MouseEvent } from 'react';
@@ -82,7 +82,7 @@ export function buildColumns({
       title: 'Status',
       key: 'status',
       align: 'left' as const,
-      minWidth: 170,
+      minWidth: 140,
       filters: STATUS_FILTER_OPTIONS,
       filterSearch: true,
       filterMultiple: true,
@@ -107,9 +107,9 @@ export function buildColumns({
       dataIndex: 'name',
       key: 'name',
       align: 'left' as const,
-      minWidth: 126,
+      minWidth: 170,
       render: (_: unknown, record: DashboardBench) => (
-        <button type="button" className="benchName" onClick={() => openModal(record.id)}>
+        <button type="button" className="benchName" title={benchLabel(record)} onClick={() => openModal(record.id)}>
           {benchLabel(record)}
         </button>
       ),

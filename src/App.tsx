@@ -77,15 +77,25 @@ export default function App() {
         Badge: { statusSize: 10 },
         Message: { contentPadding: "10px 16px" },
         Modal: {
-          borderRadiusLG: 10,
-          titleFontSize: 16,
+          borderRadiusLG: 12,
+          titleFontSize: 20,
+        },
+        Table: {
+          headerBorderRadius: 0,
+          cellPaddingBlock: 12,
+          cellPaddingInline: 16,
+          headerSplitColor: "transparent",
         },
         Alert: {
           borderRadiusLG: 8,
           defaultPadding: "10px 14px",
         },
+        // One button look everywhere: 14px text at medium weight, 32px high.
+        // Pages don't override button size or weight.
+        Button: { fontWeight: 500 },
         ...(isDark && {
           Button: {
+            fontWeight: 500,
             defaultHoverColor: "#c4b7fa",
             defaultActiveColor: "#d8ceff",
             dangerColor: "#15161b",
@@ -97,6 +107,10 @@ export default function App() {
             itemActiveColorHover: "#d8ceff",
           },
           Table: {
+            headerBorderRadius: 0,
+            cellPaddingBlock: 12,
+            cellPaddingInline: 16,
+            headerSplitColor: "transparent",
             headerColor: "#b9bdcc",
             rowHoverBg: "#23252d",
           },
@@ -105,11 +119,16 @@ export default function App() {
       // Ant Design's palette algorithm takes literal colors. Shared values
       // mirror the semantic tokens in shared/styles/tokens.css.
       token: {
+        // Motion follows --lm-duration-* and --lm-ease-standard in tokens.css.
+        motionDurationFast: "0.14s",
+        motionDurationMid: "0.2s",
+        motionDurationSlow: "0.32s",
+        motionEaseOut: "cubic-bezier(0.2, 0, 0, 1)",
         colorPrimary: isDark ? "#7053d2" : "#6d3fd6",
         colorInfo: isDark ? "#4a84de" : "#3b82f6",
         colorSuccess: isDark ? "#2f9e63" : "#1f9d57",
         colorWarning: isDark ? "#d39a37" : "#c27803",
-        colorError: isDark ? "#e37d87" : "#e0454b",
+        colorError: isDark ? "#e37d87" : "#d63a41",
         fontFamily: FONT_STACK,
         colorLink: isDark ? "#c4b7fa" : "#5a2fc0",
         colorBgLayout: isDark ? "#15161b" : "#f6f5f9",
@@ -117,14 +136,30 @@ export default function App() {
         colorBgElevated: isDark ? "#252730" : "#ffffff",
         colorFillAlter: isDark ? "#23252d" : "#faf9fc",
         colorText: isDark ? "#e3e4eb" : "#1a1723",
-        colorTextSecondary: isDark ? "#b9bdcc" : "#6b6679",
+        colorTextSecondary: isDark ? "#b9bdcc" : "#4d485c",
+        colorTextTertiary: isDark ? "#a4a8ba" : "#6b6679",
         colorTextPlaceholder: isDark ? "#a4a8ba" : "#6b6679",
         colorBorder: isDark ? "#74798c" : "#cdc8d9",
         colorBorderSecondary: isDark ? "#373a46" : "#e4e1ec",
+        // Size scale, mirrored from tokens.css (--lm-text-*, --lm-radius-*, --lm-control-*).
+        fontSize: 14,
+        fontSizeSM: 12,
+        fontSizeLG: 16,
+        fontSizeHeading1: 24,
+        fontSizeHeading2: 20,
+        fontSizeHeading3: 16,
+        fontSizeHeading4: 14,
+        fontSizeHeading5: 13,
+        fontWeightStrong: 600,
         borderRadius: 8,
+        borderRadiusXS: 4,
+        borderRadiusSM: 6,
+        borderRadiusLG: 12,
+        controlHeight: 32,
+        controlHeightSM: 24,
+        controlHeightLG: 40,
         colorTextLightSolid: "#ffffff",
         ...(isDark && {
-          colorTextTertiary: "#a4a8ba",
           colorTextQuaternary: "#898da0",
           colorTextDisabled: "#777b8d",
           colorPrimaryHover: "#7859d8",

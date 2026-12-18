@@ -1,4 +1,4 @@
-import { EnvironmentOutlined } from '@ant-design/icons';
+import { EnvironmentOutlined } from '@/shared/icons';
 import { toPercent } from '../../formatters';
 import styles from './AccessBreakdown.module.css';
 

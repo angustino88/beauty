@@ -7,7 +7,7 @@ import { WorkbookImportButton } from '@/features/data-import';
 import { Tooltip, Popover, Progress } from 'antd';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
-import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@ant-design/icons';
+import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { EquipmentPlacementModal } from './EquipmentPlacementModal';
 import type { EquipmentCategoryConfig } from '../categories/registry';

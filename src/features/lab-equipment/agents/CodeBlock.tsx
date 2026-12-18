@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Tooltip } from 'antd';
-import { CheckOutlined, CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import { CheckOutlined, CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@/shared/icons';
 import { notify } from '@/shared/notifications';
 import { sectionCommands, type ScriptSection } from './agentModel';
 import styles from './ComputingAgent.module.css';

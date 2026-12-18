@@ -9,12 +9,12 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   border: 2px solid var(--lm-surface);
   background: var(--lm-danger-solid);
   color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -37,8 +37,8 @@
 .panelTitle {
   margin: 0;
   color: var(--lm-text);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--lm-text-lg);
+  font-weight: var(--lm-weight-strong);
 }
 
 .tabs {
@@ -71,7 +71,7 @@
   cursor: pointer;
   font: inherit;
   color: inherit;
-  transition: background-color 120ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .item:hover {
@@ -94,33 +94,21 @@
 .itemIcon {
   display: grid;
   place-items: center;
+  flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  font-size: 15px;
+  border: 1px solid var(--lm-border-subtle);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface);
   color: var(--lm-info-fg);
-  background: var(--lm-info-bg);
+  font-size: var(--lm-text-md);
 }
 
-.itemIcon[data-kind='success'] {
-  color: var(--lm-success-fg);
-  background: var(--lm-success-bg);
-}
-
-.itemIcon[data-kind='warning'] {
-  color: var(--lm-warning-fg);
-  background: var(--lm-warning-bg);
-}
-
-.itemIcon[data-kind='error'] {
-  color: var(--lm-danger-fg);
-  background: var(--lm-danger-bg);
-}
-
-.itemIcon[data-kind='announcement'] {
-  color: var(--lm-primary-fg);
-  background: var(--lm-surface-muted);
-}
+/* One tile for every kind, on read and unread rows alike; only the icon's colour says the kind. */
+.itemIcon[data-kind='success'] { color: var(--lm-success-fg); }
+.itemIcon[data-kind='warning'] { color: var(--lm-warning-fg); }
+.itemIcon[data-kind='error'] { color: var(--lm-danger-fg); }
+.itemIcon[data-kind='announcement'] { color: var(--lm-primary-fg); }
 
 .itemBody {
   display: flex;
@@ -131,13 +119,13 @@
 
 .itemTitle {
   color: var(--lm-text);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.35;
 }
 
 .item[data-unread='true'] .itemTitle {
-  font-weight: 650;
+  font-weight: var(--lm-weight-strong);
 }
 
 .itemTitleRow {
@@ -150,9 +138,9 @@
 .bannerTag {
   flex-shrink: 0;
   padding: 0 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.5;
   color: var(--lm-text-secondary);
   background: var(--lm-surface-subtle);
@@ -163,7 +151,7 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   line-height: 1.4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -175,12 +163,12 @@
   gap: 10px;
   margin-top: 2px;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .itemAction {
   color: var(--lm-primary-fg);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .unreadDot {
@@ -202,13 +190,13 @@
   gap: 4px;
   padding: 36px 24px;
   color: var(--lm-text-secondary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   text-align: center;
 }
 
 .empty strong {
   color: var(--lm-text);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
 }
 
 .emptyIcon {
@@ -240,13 +228,13 @@
 
 .footerTitle {
   color: var(--lm-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
 }
 
 .footerHint {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   line-height: 1.4;
 }
 

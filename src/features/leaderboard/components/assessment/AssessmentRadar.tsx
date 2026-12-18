@@ -41,7 +41,7 @@ export function AssessmentRadar({ kpis }: { kpis: AssessmentKpiResult[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart data={data.rows} outerRadius="70%" margin={{ top: 8, right: 36, bottom: 8, left: 36 }}>
             <PolarGrid stroke={theme.grid} />
-            <PolarAngleAxis dataKey="axis" tick={{ fill: theme.textMuted, fontSize: 11 }} />
+            <PolarAngleAxis dataKey="axis" tick={{ fill: theme.textMuted, fontSize: 12 }} />
             <PolarRadiusAxis domain={[0, 100]} tickCount={5} tick={false} axisLine={false} />
             <Radar name="Target" dataKey="target" stroke={theme.axis} strokeDasharray="4 4" strokeWidth={1.5} fill="none" isAnimationActive={false} />
             {data.hasPrevious && (

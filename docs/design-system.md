@@ -1,4 +1,4 @@
-# LabMango colour system
+# LabMango design system
 
 All colours live in `src/shared/styles/tokens.css` as `--lm-*` variables with a
 light and a dark value. Components never hard-code colours and never check the
@@ -33,6 +33,120 @@ theme; antd's theme in `src/App.tsx` mirrors the same values.
 
 The mapping lives in `src/shared/status/statusTone.ts`; render statuses with
 `<StatusBadge>` (`src/shared/components/StatusBadge.tsx`).
+
+## Type, spacing and size
+
+Sizes live next to the colours in `tokens.css`, and antd's theme in
+`src/App.tsx` uses the same numbers. Use the tokens, not pixel values: every
+feature stylesheet except the interactive dashboard and the games uses them
+for font sizes, weights and corners.
+
+| Group     | Tokens                                                                 |
+|-----------|------------------------------------------------------------------------|
+| Text      | `--lm-text-2xl` 24, `xl` 20, `lg` 16, `md` 14 (body), `sm` 13, `xs` 12, `overline` 11 |
+| Weight    | `--lm-weight-regular` 400, `medium` 500, `strong` 600 (never 700)      |
+| Spacing   | `--lm-space-1` 4 up to `--lm-space-12` 48, on a 4px grid               |
+| Radius    | `--lm-radius-xs` 4, `sm` 6, `md` 8 (controls, cards), `lg` 12 (modals), `full` |
+| Controls  | `--lm-control-sm` 24, `md` 32, `lg` 40; table rows 40 or 48            |
+
+## Component rules
+
+1. **One page header.** Every top-level page starts with `PageHeader`: the
+   page's sidebar icon in a 40px tinted tile, the title in `--lm-text-2xl` at
+   weight strong, one line of `--lm-text-sm` description, and the page's
+   buttons on the right. No box around it and no breadcrumb inside it, since
+   the app shell already shows the page path. `WorkspaceHero` and the
+   inventory pages render the same component.
+2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
+   24px high, `xs` text at weight strong, tone background and border.
+3. **Table headers** look the same everywhere: `sm` text at weight strong in
+   `--lm-text-secondary` on `--lm-surface-subtle`, written as the column title
+   is written (no uppercase). The rule lives in `antd-overrides.css`.
+4. **Pinned columns** show an edge shadow while the table scrolls under them,
+   so people can tell more columns sit underneath.
+5. **Search** uses a default button. The filled primary button stays for the
+   page's main create or confirm action.
+6. **Dates and times** are shown as `DD MMM YYYY, HH:mm` (24-hour), or the
+   parts of it a view needs (`DD MMM YYYY`, `DD MMM, HH:mm`, `HH:mm`); the
+   helpers are in `src/shared/utils/formatDate.ts`. Machine formats
+   (`YYYY-MM-DD`, file names, API values) stay as they are. The calendar uses
+   the same 24-hour times on its axis and its events. Date pickers take
+   input in the same format they show (`DD MMM YYYY`, or `DD MMM YYYY, HH:mm`
+   with time), so the field reads like the rest of the app.
+   Never `toLocaleString()` or `toLocaleDateString()` for a date: they follow
+   the browser's language, so the same date reads differently per person.
+7. **Empty states** use `TableEmpty` from `@/shared/components/TableEmpty`,
+   never a bare string: a picture (antd's small one by default; pass `image`
+   for another), a short headline, one line of guidance and the next step as a
+   button. Empty because of filters: "No matching …" and a Clear filters
+   button. Empty because nothing exists yet: "No … yet" and the create button
+   the page already has, when the person may create.
+8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
+   controls and decoration. Text people need to read, such as "Not set",
+   uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
+9. **Focus**: anything that removes the outline replaces it with
+   `box-shadow: var(--lm-focus-ring)`.
+10. **Icons** come from one set: import them from `@/shared/icons`, which
+    draws Lucide glyphs under the Ant icon names (`PlusOutlined`,
+    `DeleteOutlined` and so on) at 1em with a 1.75 stroke, so they size and
+    colour like text. Don't import `@ant-design/icons` in features; the only
+    Ant glyphs left are the three operating-system logos, which Lucide lacks,
+    and antd's own built-in control icons. Lucide components used directly
+    (navigation, page icons) keep their explicit size.
+11. **Loading** keeps the shape of what is coming. A table's first load shows
+    `TableSkeleton` (grey rows in the table's shape) as its `emptyText`, with
+    the antd spinner off until rows exist; a refresh with rows on screen keeps
+    them and shows the table's own `loading` overlay. Other content uses
+    `ContentLoader`. A page waiting on a permission check or a lazy chunk shows
+    `PageLoadingFallback` (header and table placeholder); waiting for the
+    session shows `FullscreenLoading`. A small `Spin` is only for inline waits
+    inside a select, a button or a line of status text.
+12. **Controls are one size.** Buttons, inputs, selects and date pickers use
+    the theme: 32px high, 14px text, buttons at medium weight. Pages don't set
+    their own height, font size or weight on `.ant-btn`, `.ant-input`,
+    `.ant-select` or `.ant-picker`, so a header button and a toolbar button
+    match. Use antd's `size="small"` or `size="large"` when a place needs a
+    different size.
+13. **Stat tiles** use the brand tile (`--lm-primary-bg` and
+    `--lm-primary-fg`). A tile changes to a status tone only when its number
+    needs attention, such as warning for unassigned tickets or danger for
+    overdue ones.
+14. **Text on colour.** A selected or active state takes one of two forms,
+    and nothing in between:
+    - tint: `--lm-primary-bg` fill, `--lm-primary` border, `--lm-primary-fg`
+      text (chips, nav items, segmented and toggle buttons, quick picks);
+    - filled: `--lm-primary` fill with `--lm-on-primary` text (a chosen
+      suggestion, the primary button).
+    The same holds for every tone: `--lm-<tone>-fg` on `--lm-<tone>-bg`.
+    `--lm-primary` and `--lm-<tone>-solid` are for fills, borders, stripes
+    and dots, never for text or icons; text and icons in a hue use the
+    `-fg` token. Every text pair is at least 4.5:1 in both themes, and icons
+    at least 3:1. On a booking, the person's name stays in `--lm-text`.
+15. **Buttons follow the theme.** Pages don't recolour, resize or reshape
+    `.ant-btn`. Use `type="primary"` for the one main action and the default
+    button for the rest. Dark hero bands (Finance) are the one exception and
+    only change colours.
+16. **Document numbers look the same everywhere.** Ticket keys, requisition
+    and receipt numbers use `DocKey` (`src/shared/components/DocKey`): the
+    small monospace pill from the Service Desk queue. Pass `to` when it opens
+    a page and `onClick` when it opens a drawer. Show the number only; a
+    person's name or the supplier goes on its own line under it. Counts use
+    `countLabel` so one item reads "1 requisition", not "1 requisitions".
+17. **Status icons have no tile.** A done item uses the check-circle icon in
+    `--lm-success-fg`, an open one the exclamation-circle in
+    `--lm-warning-fg`. Notification icons share one neutral tile, and only
+    the icon colour changes with the kind.
+18. **Motion** uses the tokens: `--lm-duration-fast` (140ms) for hover and
+    colour, `--lm-duration-base` (200ms) for things that open or move,
+    `--lm-duration-slow` (320ms) for large panels, all with
+    `--lm-ease-standard`. App.tsx gives antd the same values. Under reduced
+    motion, transitions are instant and looping animations stop on their own.
+19. **Breakpoints** are antd's: 480 (small phones), 575 (phones), 767 (small
+    tablets; the sidebar becomes the mobile dock), 991 (tablets; the sidebar
+    collapses) and 1199, written as `max-width: <n>px`. JS reads them from
+    `@/shared/styles/breakpoints`. On phones a register table adds
+    `tableStyles.stackOnPhone` and `stackOnPhone(columns)`, so each row shows
+    as a card with every value under its column's label.
 
 ## Palette
 

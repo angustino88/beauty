@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from 'antd';
-import { DeleteOutlined, DownloadOutlined, FileOutlined, FileImageOutlined, PaperClipOutlined } from '@ant-design/icons';
+import { DeleteOutlined, DownloadOutlined, FileOutlined, FileImageOutlined, PaperClipOutlined } from '@/shared/icons';
 import { useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation } from '@/shared/api/generated/api';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { userLabel } from '@/shared/utils/userRef';

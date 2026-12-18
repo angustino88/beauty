@@ -6,6 +6,7 @@ import { getRequisitionEtag } from '../mapper';
 import { useCloseRemainingQuantityMutation } from '../receivingApi';
 import { CLOSE_REASON_OPTIONS } from '../receivingMapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface FormValues {
   reason_code: LineCloseReason;
@@ -51,7 +52,7 @@ export const CloseLinesModal: React.FC<{
         itemIds: selected,
         documentIds,
       }).unwrap();
-      notify.success(`${units} unit(s) closed as not coming`);
+      notify.success(`${countLabel(units, 'unit')} closed as not coming`);
       onClose();
     } catch (err) {
       notify.error('Unable to close the lines', { description: getApiErrorMessage(err, 'Reload the requisition and try again.') });
@@ -63,7 +64,7 @@ export const CloseLinesModal: React.FC<{
       title="Close lines as not coming"
       open={open}
       width="min(820px, 100vw)"
-      okText={`Close ${units} unit(s)`}
+      okText={`Close ${countLabel(units, 'unit')}`}
       okButtonProps={{ loading: isLoading, danger: true, disabled: selected.length === 0 }}
       onCancel={onClose}
       onOk={() => form.submit()}

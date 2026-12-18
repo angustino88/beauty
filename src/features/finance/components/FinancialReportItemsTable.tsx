@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Button, Space, Table, Typography } from 'antd';
 import { notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
-import { DownloadOutlined } from '@ant-design/icons';
+import { DownloadOutlined } from '@/shared/icons';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import type { IFinancialReportItem } from '../types';
@@ -11,6 +11,7 @@ import { formatMoney } from './formatMoney';
 import styles from './FinanceWorkspace.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { paymentStatusTone, requisitionStatusLabel } from '@/shared/status/statusTone';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface FinancialReportItemsTableProps {
   items: IFinancialReportItem[];
@@ -124,7 +125,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
         <Space orientation="vertical" size={2}>
           <span className={styles.rowTitle}>{name}</span>
           {record.reference && (
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
               Ref: {record.reference}
             </Typography.Text>
           )}
@@ -206,7 +207,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
     <section className={styles.surface} aria-label="Detailed expense ledger">
       <div className={styles.surfaceHeading}>
         <div><h2 className={styles.surfaceTitle}>Expense ledger</h2><p className={styles.surfaceDescription}>Item-level commitments and payment status for your selected period.</p></div>
-        <span className={styles.count}>{filteredItems.length.toLocaleString()} entries</span>
+        <span className={styles.count}>{countLabel(filteredItems.length, 'entry', 'entries')}</span>
       </div>
       <div className={styles.toolbar}>
         <div className={styles.filterSearch}>
@@ -236,7 +237,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
         pagination={{
           defaultPageSize: 10,
           showSizeChanger: true,
-          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} entries`,
+          showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'entry', 'entries')}`,
         }}
         className={`${tableStyles.table} ${styles.tableWrap}`}
         scroll={{ x: 1160 }}

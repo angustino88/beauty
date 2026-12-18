@@ -1,12 +1,12 @@
 // src/features/dashboard/components/BenchTable.tsx
 import React, { memo, useCallback, useMemo } from "react";
-import { Card, Grid, Table } from "antd";
+import { Button, Card, Grid, Table } from "antd";
 import {
   ClearOutlined,
   UndoOutlined,
   StarFilled,
   StarOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { useNavigate } from "react-router-dom";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";
@@ -18,6 +18,8 @@ import { useGetBenchFilterOptionsQuery } from "../api";
 import type { DashboardState } from "../hooks/useDashboardState";
 import type { DashboardBench } from "../types";
 import type { MouseEvent } from "react";
+import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 export interface BenchTableProps {
   data: DashboardBench[];
@@ -169,7 +171,15 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={{ offsetHeader: 0 }}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: isLoading ? <span style={{ display: "none" }} /> : hasFilters ? "No benches match the search or filters. Clear them to see all benches." : "No benches yet." }}
+        locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : hasFilters ? (
+          <TableEmpty
+            title="No matching benches"
+            description="No benches match the search or filters."
+            action={<Button onClick={state.clearAllFilters}>Clear filters</Button>}
+          />
+        ) : (
+          <TableEmpty title="No benches yet" description="Benches appear here once they are added under Spaces." />
+        ) }}
         onChange={state.handleTableChange}
         pagination={{
           total: totalCount,

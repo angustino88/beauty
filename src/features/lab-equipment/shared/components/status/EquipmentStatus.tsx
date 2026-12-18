@@ -293,7 +293,7 @@ export function UpdateEquipmentStatusModal({
         <EquipmentStatus status={record.display_status ?? record.status} />
       </div>
       {(record.loan || record.placement || record.is_calibration_overdue) && <div className={styles.summaryDetails}>
-        {record.loan && <span>With {borrower} · Due {dayjs(record.loan.due_at).format('D MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' · Overdue' : ''}</span>}
+        {record.loan && <span>With {borrower} · Due {dayjs(record.loan.due_at).format('DD MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' · Overdue' : ''}</span>}
         {record.placement && <span>{location}</span>}
         {record.is_calibration_overdue && <span className={styles.overdue}>Calibration overdue</span>}
       </div>}
@@ -320,7 +320,7 @@ export function UpdateEquipmentStatusModal({
             <Form.Item name="borrower_id" label="Account borrower" extra="Choose an account or enter a borrower name."><Select allowClear {...borrowers.selectProps} placeholder="Choose an account, or type a username (optional)" options={borrowers.options} /></Form.Item>
             <Form.Item name="borrower_name" label="Borrower name" rules={[{ required: borrowerId == null, whitespace: true, message: 'Enter a borrower name' }]}><Input placeholder="Full name" /></Form.Item>
             <Form.Item name="borrower_contact" label="Contact"><Input placeholder="Email or phone (optional)" /></Form.Item>
-            <Form.Item name="due_at" label="Due date and time" rules={[{ required: true, validator: (_, value: Dayjs | undefined) => value?.isAfter(dayjs()) ? Promise.resolve() : Promise.reject(new Error('Choose a future due date')) }]}><DatePicker showTime={{ format: 'HH:mm' }} format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} /></Form.Item>
+            <Form.Item name="due_at" label="Due date and time" rules={[{ required: true, validator: (_, value: Dayjs | undefined) => value?.isAfter(dayjs()) ? Promise.resolve() : Promise.reject(new Error('Choose a future due date')) }]}><DatePicker showTime={{ format: 'HH:mm' }} format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} /></Form.Item>
           </div>
           <Form.Item name="purpose" label="Purpose"><Input.TextArea rows={2} placeholder="Reason for borrowing (optional)" /></Form.Item>
           <Form.Item name="condition_out" label="Condition at hand-over"><Input placeholder="Notes about its condition (optional)" /></Form.Item>

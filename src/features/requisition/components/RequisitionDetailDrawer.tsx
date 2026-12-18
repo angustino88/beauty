@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -30,7 +30,7 @@ import {
   HistoryOutlined,
   StopOutlined,
   SwapOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import detailStyles from './RequisitionDetail.module.css';
@@ -59,6 +59,7 @@ import { ReasonModal } from './ReasonModal';
 import { RequisitionObjectHeader } from './RequisitionObjectHeader';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
+import { approvalTone, approverNames, pendingApprovalTitle } from '../approvalSummary';
 import { ReceiveGoodsModal } from './ReceiveGoodsModal';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
 import type { RequisitionDocumentType } from '../types';
@@ -130,7 +131,7 @@ const AllocatedResourceCell: React.FC<{
   const resources = data?.data ?? [];
 
   if (isFetching) {
-    return <Typography.Text type="secondary" style={{ fontSize: 11 }}>Checking...</Typography.Text>;
+    return <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>Checking...</Typography.Text>;
   }
 
   if (resources.length === 0) {
@@ -171,7 +172,7 @@ const AllocatedResourceCell: React.FC<{
         type="link"
         icon={<LinkOutlined />}
         onClick={onAllocate}
-        style={{ padding: 0, fontSize: 11, height: 'auto' }}
+        style={{ padding: 0, fontSize: 'var(--lm-text-xs)', height: 'auto' }}
       >
         + Add Allocation
       </Button>}
@@ -267,6 +268,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [decideApproval, { isLoading: decidingApproval }] = useDecideRequisitionApprovalMutation();
   const [releaseAllocation, { isLoading: releasingAllocation }] = useReleaseResourceAllocationMutation();
   const [exporting, setExporting] = useState(false);
+  // The open tab, kept per requisition: another requisition starts on `initialTab` again.
+  const [tabFor, setTabFor] = useState<{ id: number; key: string } | null>(null);
+  const tabsRef = useRef<HTMLElement>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
@@ -731,14 +735,27 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
             approving: decidingApproval,
+            onShowReceipts: () => {
+              setTabFor({ id: order.id, key: 'receipts' });
+              tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
           }}
         />
         {isDraft && order.approval?.status === 'pending' && (
           <Alert
             type={order.approval.can_decide ? 'warning' : 'info'}
             showIcon
-            message={`Approval requested by ${order.approval.requested_by?.display_name ?? 'the owner'}${order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}`}
-            description={order.approval.note || (order.approval.can_decide ? 'You can approve or reject it.' : 'Waiting for a lab administrator who does not edit this draft.')}
+            message={pendingApprovalTitle(order.approval)}
+            description={
+              <>
+                <div>
+                  Requested by {order.approval.requested_by?.display_name ?? 'the owner'}
+                  {order.approval.requested_at ? ` on ${dayjs(order.approval.requested_at).format('DD MMM YYYY, HH:mm')}` : ''}.
+                  {order.approval.can_decide ? ' You can approve or reject it.' : ''}
+                </div>
+                {order.approval.note && <div>“{order.approval.note}”</div>}
+              </>
+            }
           />
         )}
         {isDraft && order.approval?.status === 'rejected' && (
@@ -777,6 +794,17 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                 <dt>{referenceLabel(isCompanyChannel)}</dt>
                 <dd className={order.purchase_order_number ? undefined : detailStyles.unset}>{order.purchase_order_number ? <RefId value={order.purchase_order_number} copyable /> : isCompanyChannel ? 'Not reported yet' : 'Not recorded'}</dd>
               </div>
+              {order.approval && (order.approval.is_required || order.approval.status !== 'not_requested') && (
+                <div>
+                  <dt>Approver</dt>
+                  <dd className={detailStyles.approverValue}>
+                    <span className={approverNames(order.approval.approvers) ? undefined : detailStyles.unset}>
+                      {approverNames(order.approval.approvers) || (order.approval.status === 'not_requested' ? 'Not chosen yet' : 'Not named')}
+                    </span>
+                    <StatusBadge fit tone={approvalTone(order.approval.status)} label={order.approval.status_label || 'Not requested yet'} />
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>{order.counterparty_label ?? 'Vendor'}</dt>
                 <dd className={order.supplier ? undefined : detailStyles.unset}>
@@ -806,11 +834,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             </div>
           )}
         </section>
-        <section className={detailStyles.panel} aria-label="Order line items and payments">
+        <section ref={tabsRef} className={detailStyles.panel} aria-label="Order line items and payments">
         <Tabs
           key={order.id}
           className={detailStyles.tabs}
-          defaultActiveKey={initialTab}
+          activeKey={tabFor?.id === order.id ? tabFor.key : initialTab}
+          onChange={(key) => setTabFor({ id: order.id, key })}
           items={[
             {
               key: 'items',

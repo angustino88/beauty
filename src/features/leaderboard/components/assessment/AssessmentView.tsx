@@ -1,6 +1,6 @@
 import { Progress, Skeleton } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
-import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@ant-design/icons';
+import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import type { StatusTone } from '@/shared/status/statusTone';
@@ -30,8 +30,8 @@ function period(range: { starts_at: string; ends_at: string }) {
   const start = dayjs(range.starts_at);
   const end = dayjs(range.ends_at);
   return start.isSame(end, 'year')
-    ? `${start.format('D MMM')} – ${end.format('D MMM YYYY')}`
-    : `${start.format('D MMM YYYY')} – ${end.format('D MMM YYYY')}`;
+    ? `${start.format('DD MMM')} – ${end.format('DD MMM YYYY')}`
+    : `${start.format('DD MMM YYYY')} – ${end.format('DD MMM YYYY')}`;
 }
 
 function ScorePanel({ assessment }: { assessment: LeaderboardAssessment }) {

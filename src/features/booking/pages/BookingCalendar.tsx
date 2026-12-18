@@ -1,4 +1,4 @@
-import { PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@/shared/icons';
 import { Button, Card, Form, Spin } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useRef, useState } from 'react';
@@ -164,6 +164,7 @@ const BookingCalendar = () => {
     <Card className={styles.calendarCard}>
       <PageHeader
         title="Booking Calendar"
+        description="See who has each bench and when. Drag across free time to book."
         wrapControls
         controls={
           <div className={styles.headerControls}>

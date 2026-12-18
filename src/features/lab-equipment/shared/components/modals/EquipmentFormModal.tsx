@@ -10,7 +10,7 @@ import {
 } from 'antd';
 import { ChevronRight } from 'lucide-react';
 import { confirmAction, getApiErrorDetails, getApiErrorMessage, notify } from '@/shared/notifications';
-import { InboxOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '@/shared/icons';
 import { FormDialog } from '@/components/ui/form-dialog';
 import type { RcFile } from 'antd/es/upload/interface';
 import dayjs from 'dayjs';

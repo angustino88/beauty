@@ -68,8 +68,8 @@
   gap: 9px;
   color: var(--lm-text);
   text-decoration: none;
-  border-radius: 8px;
-  transition: opacity 150ms ease;
+  border-radius: var(--lm-radius-md);
+  transition: opacity var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .brand:hover {
@@ -89,13 +89,13 @@
   width: 29px;
   height: 29px;
   flex-shrink: 0;
-  transition: transform 180ms ease;
+  transition: transform var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .appTitle {
   color: var(--lm-text);
   font-size: 15.5px;
-  font-weight: 650;
+  font-weight: var(--lm-weight-strong);
   letter-spacing: -0.025em;
   line-height: 1;
   white-space: nowrap;
@@ -127,7 +127,7 @@
   color: var(--lm-season-fg);
   background: var(--lm-season-bg);
   border: 1px solid var(--lm-season-border);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.65),
     0 1px 2px rgba(26, 23, 35, 0.04);
@@ -136,9 +136,7 @@
   white-space: nowrap;
   overflow: hidden;
   transition:
-    border-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 :global(html[data-theme='dark']) .seasonChip {
@@ -159,7 +157,7 @@
     transparent 80%
   );
   transform: translateX(-125%);
-  transition: transform 540ms ease;
+  transition: transform var(--lm-duration-slow) var(--lm-ease-standard);
   pointer-events: none;
 }
 
@@ -183,7 +181,7 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   color: var(--lm-season-fg);
   background: var(--lm-season-glow);
   flex-shrink: 0;
@@ -194,8 +192,8 @@
 }
 
 .seasonChipLabel {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.015em;
   line-height: 1;
 }
@@ -247,7 +245,7 @@
   padding: 3px;
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
@@ -276,13 +274,11 @@
   color: var(--lm-text-secondary);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--lm-radius-md);
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--lm-text-md);
   transition:
-    color 150ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease;
+    color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .headerIconButton:hover {
@@ -326,7 +322,7 @@
   padding: 13px;
   background: var(--lm-surface-raised);
   color: var(--lm-text);
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
 }
 
 .switcherHeader {
@@ -345,14 +341,14 @@
 }
 
 .switcherTitle {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   letter-spacing: -0.01em;
 }
 
 .switcherSubtitle {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -360,12 +356,12 @@
 }
 
 .switcherMeta {
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text-secondary);
   background: var(--lm-surface-muted);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   flex-shrink: 0;
 }
 
@@ -384,19 +380,17 @@
   height: 30px;
   padding: 0 8px;
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-subtle);
   color: var(--lm-text-secondary);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+    background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .switcherQuickBtn:hover {
@@ -411,7 +405,7 @@
 }
 
 .switcherQuickSub {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   opacity: 0.75;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -419,8 +413,8 @@
 
 .switcherSectionLabel {
   margin: 9px 2px 5px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lm-text-tertiary);
@@ -439,16 +433,14 @@
   width: 100%;
   padding: 7px 9px;
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 9px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
   text-align: left;
   cursor: pointer;
   font: inherit;
   transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    transform 140ms ease;
+    background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .switcherCard:hover {
@@ -473,7 +465,7 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: var(--lm-surface);
   border: 1px solid var(--lm-border-subtle);
   flex-shrink: 0;
@@ -482,8 +474,8 @@
 .switcherCardName {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.2;
   color: var(--lm-text);
   overflow: hidden;
@@ -494,7 +486,7 @@
 .switcherDot {
   width: 6px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   opacity: 0.72;
   flex-shrink: 0;
 }
@@ -525,13 +517,13 @@
 }
 
 .switcherMotionTitle {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
   color: var(--lm-text);
 }
 
 .switcherMotionHint {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
 }
 
@@ -541,13 +533,13 @@
   border-bottom-color: var(--lm-border);
 }
 
-@media only screen and (max-width: 860px) {
+@media only screen and (max-width: 991px) {
   .partnerLogo {
     display: none;
   }
 }
 
-@media only screen and (max-width: 640px) {
+@media only screen and (max-width: 767px) {
   .header {
     padding: 0 12px;
     gap: 8px;

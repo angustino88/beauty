@@ -9,7 +9,7 @@
 
 .card {
   width: min(440px, calc(100vw - 32px));
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   box-shadow: var(--lm-shadow-md);
   background: var(--lm-surface);
   border-color: var(--lm-border);
@@ -30,7 +30,7 @@
 }
 
 .subtitle {
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   color: var(--lm-text-secondary);
   text-align: center;
   margin-bottom: 24px;
@@ -53,8 +53,8 @@
 .restrictedTitle {
   margin: 0 0 12px;
   color: var(--lm-text);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.25;
 }
 
@@ -62,7 +62,7 @@
   max-width: 350px;
   margin: 0;
   color: var(--lm-text-secondary);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
   line-height: 1.6;
 }
 
@@ -77,10 +77,10 @@
   width: 100%;
   height: 44px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   color: var(--lm-on-primary);
   background: var(--lm-primary);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .tryAgainButton:hover,
@@ -96,12 +96,12 @@
   gap: 7px;
   margin-top: 24px;
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .helpFooter :global(.anticon) {
   color: var(--lm-text-tertiary);
-  font-size: 15px;
+  font-size: var(--lm-text-md);
 }
 
 .helpFooter a {

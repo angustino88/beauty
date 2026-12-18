@@ -1,4 +1,4 @@
-import { CalendarOutlined, PlusOutlined } from '@ant-design/icons';
+import { CalendarOutlined, PlusOutlined } from '@/shared/icons';
 import { Button, Drawer, Empty, Grid, Segmented, Skeleton } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -98,7 +98,7 @@ export function UpNextDrawer({ open, onClose, initialTab = 'bookings' }: Props) 
             ))}
           </div>
         ) : (
-          <Empty description="No bookings in the next 7 days">
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No bookings in the next 7 days">
             <Link to="/booking-calendar">
               <Button type="primary">Book a bench</Button>
             </Link>

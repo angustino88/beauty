@@ -11,11 +11,11 @@
   gap: 12px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1199px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 575px) {
   .kpis { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -27,7 +27,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
   text-align: left;
 }
@@ -36,27 +36,27 @@
 .kpiCard strong {
   color: var(--lm-text);
   font-size: 26px;
-  font-weight: 650;
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .kpiLabel {
   color: var(--lm-text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
 }
 
 .kpiHint {
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .kpiBar {
   height: 4px;
   margin-top: 4px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   background: var(--lm-surface-muted);
 }
 
@@ -65,13 +65,13 @@
   height: 100%;
   border-radius: inherit;
   background: var(--lm-success-solid);
-  transition: width 200ms ease;
+  transition: width var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .kpiCard {
   cursor: pointer;
   font: inherit;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .kpiCard:hover {
@@ -100,11 +100,11 @@
   width: fit-content;
   padding: 1px 8px;
   border: 1px solid var(--state-border);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   color: var(--state-fg);
   background: var(--state-bg);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   white-space: nowrap;
 }
 
@@ -172,7 +172,7 @@
 }
 
 .asset:focus-visible {
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
   outline: 2px solid var(--lm-primary);
   outline-offset: 2px;
 }
@@ -184,10 +184,10 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   color: var(--lm-text-secondary);
   background: var(--lm-surface-muted);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
 }
 
 .assetText {
@@ -206,23 +206,23 @@
 .assetSku {
   color: var(--lm-text);
   font-family: var(--lm-font-mono);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
 }
 
 .assetText > span {
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .assetText > .assetMeta {
   color: var(--lm-text-tertiary);
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
 }
 
 .emptyMapping {
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .missingAssignment {
@@ -230,7 +230,7 @@
   align-items: center;
   gap: 6px;
   color: var(--lm-warning-fg);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .assetSummary {
@@ -239,12 +239,12 @@
   gap: 6px;
   padding: 3px 8px;
   border: 1px solid var(--lm-border-strong);
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
@@ -262,12 +262,12 @@
 
 .summaryIcon {
   display: inline-flex;
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .summaryChevron {
   margin-inline-start: 2px;
-  font-size: 10px;
+  font-size: var(--lm-text-overline);
 }
 
 .assetDetailList {
@@ -295,7 +295,7 @@
 /* ─── Table ─── */
 .mappingTable :global(.ant-table-container) {
   border: 1px solid var(--lm-border);
-  border-radius: 6px;
+  border-radius: var(--lm-radius-sm);
   background: var(--lm-surface);
 }
 
@@ -312,8 +312,8 @@
   height: 46px;
   padding: 8px 12px;
   color: var(--lm-text);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   background: var(--lm-surface-subtle);
   border-bottom: 2px solid var(--lm-border-strong);
 }
@@ -350,16 +350,16 @@
 .mappingTable :global(.ant-table-tbody > tr > td:first-child) {
   color: var(--lm-text-secondary);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
 
 .mappingTable :global(.ant-table-filter-trigger) {
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
 }
 
 .mappingTable :global(.ant-select-selector) {
   border-color: var(--lm-border-strong) !important;
-  border-radius: 5px !important;
+  border-radius: var(--lm-radius-sm) !important;
   box-shadow: none !important;
 }
 
@@ -375,7 +375,7 @@
 }
 
 .mappingTable :global(.ant-btn) {
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
   box-shadow: none;
 }
 

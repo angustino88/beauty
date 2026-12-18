@@ -5,8 +5,8 @@
   padding: 10px 14px;
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 10px;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  border-radius: var(--lm-radius-md);
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .container:hover {
@@ -15,8 +15,8 @@
 }
 
 .icon {
-  font-size: 18px;
-  color: var(--lm-primary);
+  font-size: var(--lm-text-lg);
+  color: var(--lm-primary-fg);
   flex-shrink: 0;
   width: 22px;
   text-align: center;
@@ -29,7 +29,7 @@
 }
 
 .label {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -46,12 +46,12 @@
 .tag {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--lm-radius-xs);
   border: 1px solid var(--lm-border);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   cursor: default;
-  transition: box-shadow 0.15s;
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .tag:hover {

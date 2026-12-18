@@ -11,17 +11,17 @@
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  min-height: 24px;
+  min-height: var(--lm-badge-height);
   padding: 2px 9px 2px 8px;
   overflow: hidden;
   color: var(--indicator-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   line-height: 18px;
   white-space: nowrap;
   background: var(--indicator-background);
   border: 1px solid var(--indicator-border);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
 }
 
 .fit { min-width: 0; }
@@ -36,7 +36,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   color: var(--indicator-accent);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .statusDot {

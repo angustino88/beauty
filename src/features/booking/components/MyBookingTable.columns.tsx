@@ -5,7 +5,7 @@ import {
   CheckCircleFilled,
   ClockCircleFilled,
   CloseCircleFilled,
-  QuestionCircleOutlined } from '@ant-design/icons';
+  QuestionCircleOutlined } from '@/shared/icons';
 import { Space, Switch, Tag, Tooltip, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
@@ -68,13 +68,13 @@ const DateRenderer = React.memo(({ value }: { value: string | undefined }) => {
 
   const date = dayjs(value);
   return (
-    <Tooltip title={date.format('YYYY-MM-DD hh:mm A')} placement="topLeft">
+    <Tooltip title={date.format('DD MMM YYYY, HH:mm')} placement="topLeft">
       <div style={{ minWidth: 0, lineHeight: 1.35, textAlign: 'left' }}>
         <Typography.Text style={{ display: 'block', color: 'var(--lm-text)', fontWeight: 500, fontSize: 12 }}>
-          {date.format('MMM D, YYYY')}
+          {date.format('DD MMM YYYY')}
         </Typography.Text>
-        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
-          {date.format('h:mm A')}
+        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 'var(--lm-text-xs)' }}>
+          {date.format('HH:mm')}
         </Typography.Text>
       </div>
     </Tooltip>
@@ -240,7 +240,7 @@ export function buildMyBookingColumns({
             <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 12, fontWeight: 600 }}>
               {benchName}
             </Typography.Text>
-            <Typography.Text type="secondary" ellipsis style={{ display: 'block', marginTop: 2, fontSize: 11 }}>
+            <Typography.Text type="secondary" ellipsis style={{ display: 'block', marginTop: 2, fontSize: 'var(--lm-text-xs)' }}>
               {subText}
             </Typography.Text>
           </div>
@@ -301,8 +301,8 @@ export function buildMyBookingColumns({
         endedEarly(record) ? (
           <div>
             <DateRenderer value={actualEnd(record)} />
-            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11 }}>
-              Booked until {dayjs(record.ends_at).format('h:mm A')}
+            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 'var(--lm-text-xs)' }}>
+              Booked until {dayjs(record.ends_at).format('HH:mm')}
             </Typography.Text>
           </div>
         ) : (

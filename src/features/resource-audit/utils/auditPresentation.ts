@@ -126,7 +126,7 @@ export function getLicenseExpiryMeta(
   if (!parsed.isValid()) return null;
   const refNow = nowMs != null ? dayjs(nowMs) : dayjs();
   const daysLeft = parsed.startOf('day').diff(refNow.startOf('day'), 'day');
-  const formatted = parsed.format('MMM D, YYYY');
+  const formatted = parsed.format('DD MMM YYYY');
   if (daysLeft < 0) {
     return {
       label: `Expired ${formatted}`,

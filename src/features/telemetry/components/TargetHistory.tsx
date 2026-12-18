@@ -4,6 +4,8 @@ import { InlineAlert } from '@/shared/notifications';
 import { useGetTargetHistoryQuery } from '../api';
 import { HISTORY_RANGES, historyWindow, nearestPoint, plotSeries, type HistoryRange, type PlotPoint } from '../historyChart';
 import type { HistorySeries, TargetType } from '../types';
+import dayjs from 'dayjs';
+import { formatDateTime } from '@/shared/utils/formatDate';
 
 const WIDTH = 560;
 const HEIGHT = 120;
@@ -12,8 +14,7 @@ const BOTTOM = 18;
 const BUCKET_MS = { raw: 60_000, '1m': 60_000, '1h': 3_600_000 } as const;
 
 const formatValue = (value: number) => (Math.abs(value) >= 100 ? value.toFixed(0) : value.toFixed(1));
-const formatTime = (t: number, long: boolean) =>
-  new Date(t).toLocaleString([], long ? { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+const formatTime = (t: number, long: boolean) => dayjs(t).format(long ? 'DD MMM, HH:mm' : 'HH:mm');
 
 /** History of what is measured about a target: one small chart per metric (each on its own scale). */
 export function TargetHistory({ type, id }: { type: TargetType; id: number }) {
@@ -136,7 +137,7 @@ function SeriesTable({ series }: { series: HistorySeries }) {
         dataSource={[...series.points].reverse()}
         pagination={{ pageSize: 10, size: 'small', showSizeChanger: false }}
         columns={[
-          { title: 'Time', dataIndex: 'observed_at', render: (value: string) => new Date(value).toLocaleString() },
+          { title: 'Time', dataIndex: 'observed_at', render: (value: string) => formatDateTime(value) },
           { title: 'Value', dataIndex: 'value', align: 'right' },
           { title: 'Min', dataIndex: 'min', align: 'right' },
           { title: 'Max', dataIndex: 'max', align: 'right' },

@@ -1,4 +1,4 @@
-import { BellOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { BellOutlined, InfoCircleOutlined } from '@/shared/icons';
 import { DatePicker, Form, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
@@ -105,7 +105,7 @@ export function SlotAlertModal({ open, onClose, initial }: SlotAlertModalProps) 
         >
           <DatePicker.RangePicker
             showTime={{ format: 'HH:mm', minuteStep: 15 }}
-            format="MMM D, HH:mm"
+            format="DD MMM, HH:mm"
             presets={presets()}
             style={{ width: '100%' }}
             disabledDate={(date) => date.isBefore(dayjs().startOf('day'))}

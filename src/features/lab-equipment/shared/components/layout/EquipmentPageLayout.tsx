@@ -1,8 +1,10 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Empty, Row, Table, Tag, Tooltip } from 'antd';
-import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@ant-design/icons';
+import { Button, Card, Checkbox, Col, Dropdown, Row, Table, Tag, Tooltip } from 'antd';
+import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { TooltipButton } from '@/components/layout/TooltipButton';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import ChangeLogModal from '../modals/ChangeLogModal';
@@ -12,7 +14,7 @@ import type { IChangeLog } from '../../types/equipment.types';
 import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../../utils/inventoryColumns';
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
-import { Boxes, Building2, ChevronDown, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { Button as UiButton } from '@/components/ui/button';
 import { Card as UiCard } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -229,26 +231,18 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
 
   return (
     <div className={professionalTable ? professional.page : undefined} style={{ display: 'flex', flexDirection: 'column', gap: professionalTable ? 18 : 8 }}>
-      {professionalTable ? (
-        <header className={`${professional.pageHeading} tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-4`}>
-          <div className={professional.headingCopy}>
-            <div className={professional.breadcrumb}>{spaceKind ? 'Spaces' : 'Lab equipment'} <span aria-hidden="true">/</span> {title}</div>
-            <div className="tw:flex tw:items-center tw:gap-3">
-              <span className="tw:flex tw:size-10 tw:items-center tw:justify-center tw:rounded-xl tw:bg-secondary tw:text-primary">
-                {spaceKind ? <Building2 aria-hidden="true" className="tw:size-5" /> : <Boxes aria-hidden="true" className="tw:size-5" />}
-              </span>
-              <h1>{title}</h1>
-            </div>
-            {description && <p>{description}</p>}
-          </div>
-          <div className="tw:flex tw:items-center tw:gap-2">
+      <PageHeader
+        title={title}
+        description={description}
+        controls={professionalTable ? (
+          <>
             <UiButton variant="outline" size="icon" title="Refresh inventory" aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch}>
               <RotateCcw />
             </UiButton>
             {showCreate && onCreate && <UiButton onClick={onCreate}><Plus />{createLabel ?? `New ${title}`}</UiButton>}
-          </div>
-        </header>
-      ) : <PageHeader title={title} />}
+          </>
+        ) : undefined}
+      />
 
       {customSummary && (
         <div className={professionalTable ? professional.summary : undefined}>
@@ -382,15 +376,21 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           tableLayout="fixed"
           sticky={professionalTable ? false : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
-          locale={{ emptyText: loading ? <span style={{ display: 'none' }} /> : professionalTable ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={
-              <div className={professional.emptyState}>
-                <strong>{search || activeFilterCount ? `No matching ${itemPlural}` : `No ${itemPlural} registered`}</strong>
-                <span>{search || activeFilterCount ? 'Try a different search or clear the active filters.' : `${title} will appear here once added.`}</span>
-                {(search || activeFilterCount > 0) && <Button onClick={handleClearAll}>Clear search and filters</Button>}
-              </div>
-            } />
-          ) : 'No records found' }}
+          locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
+            search || activeFilterCount ? (
+              <TableEmpty
+                title={`No matching ${itemPlural}`}
+                description="Try a different search or clear the active filters."
+                action={<Button onClick={handleClearAll}>Clear search and filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title={`No ${itemPlural} registered`}
+                description={`${title} will appear here once added.`}
+                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title}`}</Button> : undefined}
+              />
+            )
+          ) }}
           rowClassName={(_, index) => (index % 2 === 1 ? 'stripedRow' : '')}
           onRow={(record) => ({
             onClick: (event) => {

@@ -4,7 +4,7 @@ import {
   ExclamationCircleFilled,
   MinusCircleOutlined,
   StopOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 
 const icons: Record<string, typeof CalendarOutlined> = {
   Reserved: CalendarOutlined,

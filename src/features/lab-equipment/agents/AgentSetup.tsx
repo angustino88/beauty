@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Radio, Select } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
-import { AppleOutlined, LinuxOutlined, WindowsOutlined } from '@ant-design/icons';
+import { AppleOutlined, LinuxOutlined, WindowsOutlined } from '@/shared/icons';
 import type { AgentIdentityRead } from '@/shared/api/generated/api';
 import { CodeBlock } from './CodeBlock';
 import {

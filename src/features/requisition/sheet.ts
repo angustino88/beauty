@@ -10,6 +10,8 @@ export interface SheetColumn {
   label: string;
   kind: CellKind;
   required: boolean;
+  /** The line may be saved without it, but the request can't leave draft until every line has one. */
+  requiredToSend?: boolean;
   maxLength?: number;
   width: number;
 }
@@ -24,7 +26,7 @@ export const SHEET_COLUMNS: readonly SheetColumn[] = [
   { field: 'quantity', label: 'Qty', kind: 'int', required: true, width: 72 },
   { field: 'unit', label: 'Unit', kind: 'text', required: false, maxLength: 32, width: 76 },
   { field: 'unit_price', label: 'Unit price', kind: 'money', required: true, width: 112 },
-  { field: 'purpose', label: 'Purpose', kind: 'text', required: false, maxLength: 2000, width: 220 },
+  { field: 'purpose', label: 'Purpose', kind: 'text', required: false, requiredToSend: true, maxLength: 2000, width: 220 },
   { field: 'priority_id', label: 'Priority', kind: 'priority', required: false, width: 108 },
   { field: 'notes', label: 'Notes', kind: 'text', required: false, maxLength: 2000, width: 200 },
 ];

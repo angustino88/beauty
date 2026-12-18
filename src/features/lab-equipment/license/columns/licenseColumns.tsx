@@ -410,12 +410,12 @@ export const buildLicenseColumns = ({
         ? (
           <DatePicker
             value={editingDraft?.expiry_date ?? null}
-            format="YYYY-MM-DD"
+            format="DD MMM YYYY"
             style={{ width: '100%' }}
             onChange={(value) => updateDraftField('expiry_date', value)}
           />
         )
-        : (record.expiry_date ? dayjs(record.expiry_date).format('YYYY-MM-DD') : '')
+        : (record.expiry_date ? dayjs(record.expiry_date).format('DD MMM YYYY') : '')
     ),
   },
   {

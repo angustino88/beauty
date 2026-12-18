@@ -1,5 +1,5 @@
 .customTableStyles:global(.ant-card) {
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   border: 1px solid var(--lm-border);
   background: var(--lm-surface);
   box-shadow: none;
@@ -26,7 +26,7 @@
 
 .customTableStyles :global(.ant-table-container) {
   border: 1px solid var(--lm-border);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   overflow: hidden;
 }
 
@@ -34,8 +34,8 @@
   background: var(--lm-surface-subtle) !important;
   border-bottom: 1px solid var(--lm-border) !important;
   color: var(--lm-text-secondary) !important;
-  font-weight: 600 !important;
-  font-size: 13px;
+  font-weight: var(--lm-weight-strong) !important;
+  font-size: var(--lm-text-sm);
   padding: 10px 12px !important;
   line-height: 1.3;
   vertical-align: middle;
@@ -80,7 +80,7 @@
 
 .customTableStyles :global(.ant-table-tbody > tr:hover > td) {
   background: var(--lm-surface-subtle) !important;
-  transition: background 120ms ease;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .customTableStyles :global(.ant-table-tbody > tr.ant-table-row-selected > td) {
@@ -94,16 +94,22 @@
   gap: 6px;
 }
 
+/* One line per bench so rows keep the default 48px height; the full name is
+   in the title tooltip. */
 .customTableStyles :global(.benchName) {
+  display: block;
+  max-inline-size: 28ch;
   padding: 0;
+  overflow: hidden;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--lm-radius-xs);
   color: var(--lm-primary-fg);
   background: transparent;
   font: inherit;
   text-align: start;
   text-decoration: none;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -143,5 +149,5 @@
 }
 
 .favoriteActiveBtn:hover :global(.anticon) {
-  color: var(--lm-primary) !important;
+  color: var(--lm-primary-fg) !important;
 }

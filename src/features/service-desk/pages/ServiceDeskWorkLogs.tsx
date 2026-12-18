@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, DatePicker, Empty, Segmented, Select, Table, type TableProps } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -86,7 +86,7 @@ export default function ServiceDeskWorkLogs() {
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <Link className={styles.backLink} to="/service-desk"><ArrowLeftOutlined /> Service Desk</Link>
       </nav>
-      <PageHeader title="Work logs" />
+      <PageHeader title="Work logs" description="Time logged on service desk tickets." />
       <section className={styles.panelCard} aria-label="Work log filters">
         <div className={styles.reportFilters}>
           {canSeeTeam && (

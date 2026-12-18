@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
 import { getRequisitionEtag } from '../mapper';

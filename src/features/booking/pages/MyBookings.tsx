@@ -1,4 +1,4 @@
-import { BellOutlined, CalendarOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@ant-design/icons";
+import { BellOutlined, CalendarOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@/shared/icons";
 import { Card, Col, Row } from "antd";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -38,7 +38,7 @@ export const MyBookings = () => {
 
   return (
     <div className={tableStyles.registerPage}>
-      <PageHeader title="My Bookings" />
+      <PageHeader title="My Bookings" description="Your bench bookings, coming up and past." />
       <Card className={`${tableStyles.tableCard} ${tableStyles.registerCard}`}>
         <Row className={tableStyles.toolbar}>
           <Col flex="auto">

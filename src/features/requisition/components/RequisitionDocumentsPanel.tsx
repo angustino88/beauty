@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Space, Table, Tooltip, Typography } from 'antd';
-import { DownloadOutlined, PaperClipOutlined, StopOutlined } from '@ant-design/icons';
+import { DownloadOutlined, PaperClipOutlined, StopOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IRequisitionDocument } from '../types';
@@ -13,6 +13,7 @@ import { RECEIPT_EVIDENCE_TYPES, formatBytes, shortHash } from '../receivingMapp
 import { ReasonModal } from './ReasonModal';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { UploadRequisitionDocumentModal } from './UploadRequisitionDocumentModal';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 
 export const RequisitionDocumentsPanel: React.FC<{
@@ -62,7 +63,7 @@ export const RequisitionDocumentsPanel: React.FC<{
         pagination={false}
         scroll={{ x: 820 }}
         rowClassName={(doc) => (doc.is_voided ? 'lm-row-voided' : '')}
-        locale={{ emptyText: 'No documents attached yet' }}
+        locale={{ emptyText: <TableEmpty description="No documents attached yet" /> }}
         columns={[
           {
             title: 'Type',
@@ -81,7 +82,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
                 <Typography.Text delete={doc.is_voided}>{doc.original_filename}</Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                   {formatBytes(doc.size)} · SHA-256 <Tooltip title={doc.sha256}><code>{shortHash(doc.sha256)}</code></Tooltip>
                   {doc.reference_number ? ` · No. ${doc.reference_number}` : ''}
                 </Typography.Text>
@@ -100,8 +101,8 @@ export const RequisitionDocumentsPanel: React.FC<{
             width: 150,
             render: (_, doc) => (
               <Space direction="vertical" size={0}>
-                <span>{doc.uploaded_at ? dayjs(doc.uploaded_at).format('DD MMM YYYY HH:mm') : '—'}</span>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>{doc.uploaded_by?.display_name ?? 'Unknown'}</Typography.Text>
+                <span>{doc.uploaded_at ? dayjs(doc.uploaded_at).format('DD MMM YYYY, HH:mm') : '—'}</span>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>{doc.uploaded_by?.display_name ?? 'Unknown'}</Typography.Text>
               </Space>
             ),
           },
@@ -111,7 +112,7 @@ export const RequisitionDocumentsPanel: React.FC<{
             width: 100,
             render: (_, doc) =>
               doc.is_voided ? (
-                <Tooltip title={`${doc.void_reason} — ${doc.voided_by?.display_name ?? 'unknown'}, ${doc.voided_at ? dayjs(doc.voided_at).format('DD MMM YYYY HH:mm') : ''}`}>
+                <Tooltip title={`${doc.void_reason} — ${doc.voided_by?.display_name ?? 'unknown'}, ${doc.voided_at ? dayjs(doc.voided_at).format('DD MMM YYYY, HH:mm') : ''}`}>
                   <span><StatusBadge tone="neutral" label="Voided" /></span>
                 </Tooltip>
               ) : (

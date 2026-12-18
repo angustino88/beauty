@@ -1,5 +1,5 @@
 import type { ColumnsType } from 'antd/es/table';
-import { DesktopOutlined } from '@ant-design/icons';
+import { DesktopOutlined } from '@/shared/icons';
 import { toHours, toPercent } from '../../../formatters';
 import type { RankedLabItem } from '../../../types';
 import { HeaderHint } from './HeaderHint';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogoutOutlined, MenuOutlined } from '@ant-design/icons';
+import { LogoutOutlined, MenuOutlined } from '@/shared/icons';
 
 export interface SlashCommand {
   command: string;

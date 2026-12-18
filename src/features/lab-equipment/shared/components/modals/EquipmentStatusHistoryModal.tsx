@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
-import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import type { EquipmentStatusChangeRead } from '@/shared/api/generated/api';
 import EquipmentStatus from '../status/EquipmentStatus';
@@ -78,7 +78,7 @@ export default function EquipmentStatusHistoryModal({
       >
         <Spin spinning={loading}>
           <div className={styles.list} aria-busy={loading}>
-            {data.length === 0 && !loading && <Empty description="No status changes yet" />}
+            {data.length === 0 && !loading && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No status changes yet" />}
             {data.map((item, index) => (
               <article className={styles.event} key={`${item.occurred_at}-${page}-${index}`}>
                 <div className={styles.eventHeader}>

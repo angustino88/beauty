@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Tooltip } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@/shared/icons';
 import type { StatusTone } from '@/shared/status/statusTone';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import {

@@ -6,7 +6,7 @@ import { UserChip } from '@/shared/components/UserChip';
 /* eslint-disable react-refresh/only-export-components */
 import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from 'antd';
 import type { MenuProps } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@/shared/icons';
 import { useState, type ReactNode } from 'react';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery } from '@/shared/api/generated/api';
 import dayjs from 'dayjs';
@@ -48,11 +48,11 @@ export function LastAuditCell({ resourceUid }: {
 export function renderAuditCell(audit: ILabAudit | null | undefined) {
   if (!audit?.audited_at) return '—';
   const isApproved = ['ok', 'pass'].includes(audit.audit_status?.toLowerCase() ?? '');
-  const label = dayjs(audit.audited_at).format('MMM D, YYYY');
+  const label = dayjs(audit.audited_at).format('DD MMM YYYY');
   const details = [
     { label: 'Audit ID', value: audit.audit_id || '—' },
     { label: 'Auditor', value: audit.auditor || '—' },
-    { label: 'Audited at', value: dayjs(audit.audited_at).format('MMM D, YYYY, h:mm A') },
+    { label: 'Audited at', value: dayjs(audit.audited_at).format('DD MMM YYYY, HH:mm') },
     { label: 'Remarks', value: audit.remarks || 'No remarks' },
   ];
 

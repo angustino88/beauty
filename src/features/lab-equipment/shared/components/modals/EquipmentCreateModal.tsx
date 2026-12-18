@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { InboxOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '@/shared/icons';
 import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Upload, type UploadFile } from 'antd';
 import { confirmAction, notify } from '@/shared/notifications';
 import type { RcFile } from 'antd/es/upload/interface';

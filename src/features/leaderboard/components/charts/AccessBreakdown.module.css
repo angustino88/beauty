@@ -5,8 +5,8 @@
   padding: 10px 14px;
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 10px;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  border-radius: var(--lm-radius-md);
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .container:hover {
@@ -15,8 +15,8 @@
 }
 
 .icon {
-  font-size: 18px;
-  color: var(--lm-primary);
+  font-size: var(--lm-text-lg);
+  color: var(--lm-primary-fg);
   flex-shrink: 0;
   width: 22px;
   text-align: center;
@@ -29,7 +29,7 @@
 }
 
 .label {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -41,7 +41,7 @@
   display: flex;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--lm-radius-xs);
   background: var(--lm-border-subtle);
 }
 
@@ -51,7 +51,7 @@
   gap: 4px 12px;
   margin-top: 6px;
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .item {
@@ -63,14 +63,14 @@
 
 .item strong {
   color: var(--lm-text);
-  font-weight: 700;
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .swatch {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--lm-radius-xs);
 }
 
 .office { background: var(--lm-primary); }
@@ -78,7 +78,7 @@
 .unknown { background: var(--lm-border-strong); }
 
 .empty {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }

@@ -15,7 +15,7 @@ import {
 import {
   DollarOutlined,
   WalletOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import type { IExpense, IExpensePayment } from '../types';
 import { EXPENSE_TYPE_COLORS } from '../mapper';

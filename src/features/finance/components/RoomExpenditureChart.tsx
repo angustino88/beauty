@@ -17,7 +17,7 @@ export const RoomExpenditureChart: React.FC<RoomExpenditureChartProps> = ({ curr
   if (!data || data.length === 0) {
     return (
       <Card className={styles.chartCard} title="Spend by room">
-        <Empty description="No breakdown data available" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No breakdown data available" />
       </Card>
     );
   }

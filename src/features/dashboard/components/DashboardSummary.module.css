@@ -8,7 +8,7 @@
   padding: 16px 20px;
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
 }
 
 .lead {
@@ -21,7 +21,7 @@
 .leadNumber {
   color: var(--lm-text);
   font-size: 34px;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -33,12 +33,12 @@
 
 .leadText {
   color: var(--lm-text-secondary);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
 }
 
 .leadText strong {
   color: var(--lm-text);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -56,14 +56,14 @@
   height: 6px;
   overflow: hidden;
   background: var(--lm-surface-muted);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
 }
 
 .segment {
   min-width: 4px;
   height: 100%;
   background: var(--tone-solid);
-  transition: flex-grow 240ms ease;
+  transition: flex-grow var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .chips {
@@ -80,14 +80,14 @@
   color: var(--lm-text-secondary);
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   cursor: pointer;
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
   line-height: 20px;
   white-space: nowrap;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .chip:hover {
@@ -110,7 +110,7 @@
 
 .chipCount {
   color: var(--lm-text);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 

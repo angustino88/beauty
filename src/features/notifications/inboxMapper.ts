@@ -1,4 +1,5 @@
 /** Pure inbox & banner types and formatting (no API client import, so it is unit-testable). */
+import dayjs from 'dayjs';
 
 export type InboxKind = 'success' | 'info' | 'warning' | 'error';
 export type DisplayMode = 'alert' | 'banner';
@@ -108,19 +109,19 @@ export function sortBanners<T extends { is_dismissible: boolean; message_type?: 
   });
 }
 
-/** Human-readable expiry label for banners: "Until 17:00", "Until tomorrow, 17:00", or "Until Nov 28, 17:00". */
+/** Human-readable expiry label for banners: "Until 17:00", "Until tomorrow, 17:00", or "Until 28 Nov, 17:00". */
 export function formatExpiry(value: string | null | undefined, now: Date = new Date()): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
-  const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const time = dayjs(date).format('HH:mm');
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(date) - startOfDay(now)) / 86_400_000);
 
   if (days === 0) return `Until ${time}`;
   if (days === 1) return `Until tomorrow, ${time}`;
-  const dayLabel = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const dayLabel = dayjs(date).format('DD MMM');
   return `Until ${dayLabel}, ${time}`;
 }
 
@@ -136,7 +137,7 @@ const ACTION_LABELS: [prefix: string, label: string][] = [
 export const actionLabel = (path: string): string =>
   ACTION_LABELS.find(([prefix]) => path.startsWith(prefix))?.[1] ?? 'Open';
 
-/** "Just now", "5 min ago", "3 h ago", "Yesterday", "Nov 24". */
+/** "Just now", "5 min ago", "3 h ago", "Yesterday", "24 Nov". */
 export function formatRelative(value: string, now: Date = new Date()): string {
   const date = new Date(value);
   const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
@@ -146,7 +147,7 @@ export function formatRelative(value: string, now: Date = new Date()): string {
   const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
   if (days === 0) return `${Math.floor(seconds / 3600)} h ago`;
   if (days === 1) return 'Yesterday';
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return dayjs(date).format('DD MMM');
 }
 
 /** Badge text: hidden at 0, "99+" above 99. */

@@ -1,4 +1,4 @@
-import { LockOutlined } from "@ant-design/icons";
+import { LockOutlined } from "@/shared/icons";
 import { Tooltip } from "antd";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import type { AccessPolicy, Choice } from "../resourceStatus";

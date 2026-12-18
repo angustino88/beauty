@@ -1,5 +1,5 @@
 import { Button, Empty, List, Skeleton, Space, Table, Typography } from 'antd';
-import { ApiOutlined, ArrowRightOutlined, PlusOutlined } from '@ant-design/icons';
+import { ApiOutlined, ArrowRightOutlined, PlusOutlined } from '@/shared/icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/shared/components/StatusBadge';

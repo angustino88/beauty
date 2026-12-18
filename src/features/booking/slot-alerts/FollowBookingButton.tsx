@@ -1,4 +1,4 @@
-import { BellFilled, BellOutlined } from '@ant-design/icons';
+import { BellFilled, BellOutlined } from '@/shared/icons';
 import { Button, type ButtonProps, Tooltip } from 'antd';
 import { useState } from 'react';
 import { useSlotAlert } from './useSlotAlert';

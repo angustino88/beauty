@@ -1,7 +1,7 @@
 import {
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DesktopOutlined, FieldTimeOutlined,
   PieChartOutlined, RadarChartOutlined, SafetyCertificateOutlined, TeamOutlined, UnlockOutlined, UserOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { Modal, Segmented, Skeleton, Typography } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';

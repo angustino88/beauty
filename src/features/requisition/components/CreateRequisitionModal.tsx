@@ -10,7 +10,7 @@ import {
   ShoppingCartOutlined,
   SwapOutlined,
   ClockCircleOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';

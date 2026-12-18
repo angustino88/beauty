@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Button, Input, Popover } from 'antd';
-import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@ant-design/icons';
+import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@/shared/icons';
 import styles from './RequisitionSheet.module.css';
 import type { SheetField } from '../types';
 import type { SheetView } from '../sheet';
@@ -61,7 +61,7 @@ export const SheetColumnMenu: React.FC<SheetColumnMenuProps> = ({ field, label, 
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onSearch={applyFilter}
-            enterButton="Filter"
+            enterButton={<Button size="small">Filter</Button>}
           />
           <p className={styles.columnMenuNote}>Only you see this sort and filter.</p>
         </div>

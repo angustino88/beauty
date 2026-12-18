@@ -14,7 +14,7 @@ import {
   PieChartOutlined,
   TableOutlined,
   BarChartOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { WorkspaceHero } from '../components/FinanceWorkspace';
 import styles from '../components/FinanceWorkspace.module.css';

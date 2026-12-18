@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button as AntButton } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '@/shared/icons';
 import { FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePermission } from '@/features/auth/hooks/useCan';

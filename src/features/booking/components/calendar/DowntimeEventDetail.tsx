@@ -1,4 +1,4 @@
-import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@/shared/icons';
 import { Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';
@@ -24,11 +24,11 @@ const lineStyle = { color: 'var(--lm-text-secondary)', fontSize: '12px' } as con
 function formatWindow(start?: Date | null, end?: Date | null, openEnded?: boolean): string {
   if (!start) return '—';
   const from = dayjs(start);
-  if (openEnded || !end) return `${from.format('dddd, MMM D, YYYY h:mm A')} - until resolved`;
+  if (openEnded || !end) return `${from.format('dddd, DD MMM YYYY, HH:mm')} - until resolved`;
   const to = dayjs(end);
   return from.isSame(to, 'day')
-    ? `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('h:mm A')}`
-    : `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('dddd, MMM D, YYYY h:mm A')}`;
+    ? `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('HH:mm')}`
+    : `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('dddd, DD MMM YYYY, HH:mm')}`;
 }
 
 /** Hover card for a downtime window on the booking calendar; laid out like the booking detail card. */
@@ -64,7 +64,7 @@ export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
           </span>
           {info.condition || 'Unavailable'}
         </Typography.Text>
-        <span style={{ color: 'var(--lm-downtime-fg)', fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+        <span style={{ color: 'var(--lm-downtime-fg)', fontSize: 'var(--lm-text-xs)', fontWeight: 600, whiteSpace: 'nowrap' }}>
           {info.state === 'current' ? 'Active now' : 'Scheduled'}
         </span>
       </div>

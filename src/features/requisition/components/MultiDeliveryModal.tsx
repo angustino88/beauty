@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Table, Typography, Upload } from 'antd';
-import { UploadOutlined } from '@ant-design/icons';
+import { UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IOutstandingLine, RequisitionDocumentType } from '../types';
 import { useRecordDeliveryMutation } from '../receivingApi';
 import { DOCUMENT_TYPE_OPTIONS, RECEIPT_EVIDENCE_TYPES } from '../receivingMapper';
-import { RefId } from './RefId';
+import { DocKey } from '@/shared/components/DocKey';
+import { documentNumber } from '@/shared/utils/countLabel';
 
 interface HeaderValues {
   received_at: dayjs.Dayjs;
@@ -145,12 +146,8 @@ export const MultiDeliveryModal: React.FC<{
             {
               title: 'Requisition',
               key: 'requisition',
-              width: 220,
-              render: (_, line) => (
-                <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={line.requisition.name}>
-                  <RefId value={line.requisition.name} />
-                </div>
-              ),
+              width: 150,
+              render: (_, line) => <DocKey value={documentNumber(line.requisition.name)} />,
             },
             { title: 'Line', dataIndex: 'description', key: 'description' },
             { title: 'Outstanding', key: 'outstanding', width: 120, render: (_, line) => `${line.quantity_outstanding} ${line.unit || 'pcs'}` },

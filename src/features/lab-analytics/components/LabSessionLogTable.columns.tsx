@@ -56,7 +56,7 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
           {login ? <span style={{ ...muted, fontSize: 12 }}>{login}</span> : null}
           {!row.user && row.remote_user ? (
             <Tooltip title="No Lab Mango account matches this login name.">
-              <span style={{ ...muted, fontSize: 11 }}>No matching account</span>
+              <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>No matching account</span>
             </Tooltip>
           ) : null}
         </div>

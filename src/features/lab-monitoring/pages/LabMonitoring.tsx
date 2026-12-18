@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Select, Tabs } from "antd";
 import { useSearchParams } from "react-router-dom";
-import { Activity } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
 import { DevicesPanel } from "@/features/lab-equipment/devices";
 import { MonitoringEventsPanel } from "../components/MonitoringEventsPanel";
@@ -56,18 +56,10 @@ export default function LabMonitoring() {
 
   return (
     <div className={`${tableStyles.registerPage} ${heading.page}`}>
-      <header className={heading.pageHeading}>
-        <div className={heading.headingCopy}>
-          <div className={heading.breadcrumb}>Insights <span aria-hidden="true">/</span> Monitoring</div>
-          <div className="tw:flex tw:items-center tw:gap-3">
-            <span className="tw:flex tw:size-10 tw:items-center tw:justify-center tw:rounded-xl tw:bg-secondary tw:text-primary">
-              <Activity aria-hidden="true" className="tw:size-5" />
-            </span>
-            <h1>Lab Monitoring</h1>
-          </div>
-          <p>Watch what the agent on each computing unit reports: devices plugged in, missing, or not yet matched to inventory.</p>
-        </div>
-      </header>
+      <PageHeader
+        title="Lab Monitoring"
+        description="Watch what the agent on each computing unit reports: devices plugged in, missing, or not yet matched to inventory."
+      />
       <Tabs
           className={styles.tabs}
           destroyOnHidden

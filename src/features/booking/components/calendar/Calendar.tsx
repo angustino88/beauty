@@ -1,4 +1,4 @@
-import { LeftOutlined, RightOutlined, SettingOutlined } from '@ant-design/icons';
+import { LeftOutlined, RightOutlined, SettingOutlined } from '@/shared/icons';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventInput } from '@fullcalendar/core';
 import { Button, Checkbox, Grid, Popover, Radio } from 'antd';
@@ -170,7 +170,7 @@ export function Calendar({
     <>
       <div className={styles.calendarHeader}>
         <div className={styles.calendarTools}>
-          <Button className={styles.todayButton} onClick={() => navigate(0)}>
+          <Button onClick={() => navigate(0)}>
             Today
           </Button>
           <div className={styles.bookingKey} role="group" aria-label="Booking owner">

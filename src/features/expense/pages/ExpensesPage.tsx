@@ -15,7 +15,7 @@ import {
   CalendarOutlined,
   BuildOutlined,
   ApartmentOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import { DisplayCurrencySwitch, useMoneyDisplay } from '@/shared/currency';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
@@ -34,6 +34,10 @@ import {
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
+import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { countLabel } from '@/shared/utils/countLabel';
 
 const EMPTY_EXPENSES: IExpense[] = [];
 
@@ -119,7 +123,7 @@ export const ExpensesPage: React.FC = () => {
         <Space orientation="vertical" size={2}>
           <span className={styles.rowTitle}>{name}</span>
           {record.reference && (
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
               Ref: {record.reference}
             </Typography.Text>
           )}
@@ -216,7 +220,7 @@ export const ExpensesPage: React.FC = () => {
       <section className={styles.surface} aria-label="Facility expense register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Expense register</h2><p className={styles.surfaceDescription}>Filter by resource type, room, category or billing cycle to find an obligation.</p></div>
-          <span className={styles.count}>{totalCount.toLocaleString()} expenses</span>
+          <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.filters}>
@@ -321,7 +325,7 @@ export const ExpensesPage: React.FC = () => {
 
         <Table
           rowKey="id"
-          columns={columns}
+          columns={stackOnPhone(columns)}
           dataSource={filteredExpenses}
           onRow={(record) => ({
             className: tableStyles.clickableRow,
@@ -334,16 +338,31 @@ export const ExpensesPage: React.FC = () => {
               }
             },
           })}
-          loading={expensesLoading}
+          loading={expensesLoading && filteredExpenses.length > 0}
+          locale={{
+            emptyText: expensesLoading ? <TableSkeleton columns={6} label="Loading expenses" /> : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
+              <TableEmpty
+                title="No matching expenses"
+                description="Try another search, or clear the filters to see every expense."
+                action={<Button onClick={() => { setSearch(''); setTypeFilter(undefined); setPeriodFilter(undefined); setSelectedResourceKind(undefined); setSelectedRoomId(undefined); setPage(1); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title="No expenses yet"
+                description="Record a lab cost, such as a licence, a service contract or a repair."
+                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New Expense</Button>}
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize,
             total: totalCount,
             showSizeChanger: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} expenses`,
+            showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'expense')}`,
           }}
           onChange={handleTableChange}
-          className={`${tableStyles.table} ${styles.tableWrap}`}
+          className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
           scroll={{ x: 910 }}
           size="middle"
         />

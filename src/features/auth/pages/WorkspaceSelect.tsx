@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Button, Tooltip } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { ReloadOutlined } from "@/shared/icons";
 import {
   getPreferredBackendPrefix,
   orderChoices,

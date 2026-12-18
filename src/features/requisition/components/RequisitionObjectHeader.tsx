@@ -5,6 +5,7 @@ import type { MenuProps } from 'antd';
 import {
   AuditOutlined,
   CalculatorOutlined,
+  CheckCircleFilled,
   CheckOutlined,
   CloseCircleOutlined,
   CopyOutlined,
@@ -12,6 +13,7 @@ import {
   ExportOutlined,
   DownOutlined,
   EditOutlined,
+  ExclamationCircleOutlined,
   FileExcelOutlined,
   FilePdfOutlined,
   InboxOutlined,
@@ -20,7 +22,7 @@ import {
   StopOutlined,
   TagsOutlined,
   TeamOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { requisitionStatusLabel, requisitionStatusTone } from '@/shared/status/statusTone';
@@ -29,6 +31,7 @@ import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionD
 import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
+import { countLabel } from '@/shared/utils/countLabel';
 
 export interface RequisitionHeaderActions {
   onCommit?: () => void;
@@ -60,6 +63,8 @@ export interface RequisitionHeaderActions {
   onApprove?: () => void;
   onReject?: () => void;
   approving?: boolean;
+  /** Shows the goods receipts (the tab below the summary). */
+  onShowReceipts?: () => void;
 }
 
 interface Requirement {
@@ -106,7 +111,7 @@ export const RequisitionObjectHeader: React.FC<{
     requirements.push({
       key: 'lines',
       done: items.length > 0 && missingPurpose === 0,
-      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${missingPurpose} line(s)` : 'Purpose on every line',
+      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${countLabel(missingPurpose, 'line')}` : 'Purpose on every line',
     });
     const evidence = order.commit_evidence ?? [];
     if (evidence.length) {
@@ -190,7 +195,11 @@ export const RequisitionObjectHeader: React.FC<{
     {
       label: FIELD.documents,
       value: String(receiving?.active_document_count ?? documents.filter((d) => !d.is_voided).length),
-      note: receiving?.active_receipt_count ? `${receiving.active_receipt_count} goods receipt(s)` : undefined,
+      note: receiving?.active_receipt_count
+        ? actions.onShowReceipts
+          ? <button type="button" className={styles.factLink} onClick={actions.onShowReceipts}>{countLabel(receiving.active_receipt_count, 'goods receipt')}</button>
+          : countLabel(receiving.active_receipt_count, 'goods receipt')
+        : undefined,
     },
     order.channel?.value === 'loan'
       ? { label: FIELD.returnDueDate, value: fmtDate(order.loan_return_date) }
@@ -316,7 +325,7 @@ export const RequisitionObjectHeader: React.FC<{
           <ul className={styles.reqs}>
             {requirements.map((r) => (
               <li key={r.key} className={r.done ? styles.reqDone : styles.reqTodo}>
-                <span className={styles.reqMark}>{r.done ? <CheckOutlined /> : null}</span>
+                <span className={styles.reqMark} aria-hidden>{r.done ? <CheckCircleFilled /> : <ExclamationCircleOutlined />}</span>
                 <span className={styles.reqLabel}>{r.label}</span>
                 {r.action}
               </li>

@@ -16,7 +16,7 @@
 .headerIcon {
   width: 72px;
   height: 72px;
-  border-radius: 14px;
+  border-radius: var(--lm-radius-lg);
   background: var(--lm-primary);
   display: flex;
   align-items: center;
@@ -33,8 +33,8 @@
 }
 
 .headerTitle {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--lm-text-xl);
+  font-weight: var(--lm-weight-strong);
   margin: 0 0 3px;
   line-height: 1.25;
   word-break: break-word;
@@ -43,7 +43,7 @@
 
 .headerSub {
   color: var(--lm-text-tertiary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   margin-top: 2px;
 }
 
@@ -59,8 +59,8 @@
   align-items: center;
   background: var(--lm-primary);
   color: #fff;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   padding: 3px 10px;
   border-radius: 20px;
   letter-spacing: 0.4px;
@@ -71,8 +71,8 @@
   align-items: center;
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
   padding: 3px 10px;
   border-radius: 20px;
   border: 1px solid var(--lm-primary-border);
@@ -96,8 +96,8 @@
   padding: 10px 14px;
   background: var(--lm-surface-subtle);
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 10px;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  border-radius: var(--lm-radius-md);
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .metricCard:hover {
@@ -106,8 +106,8 @@
 }
 
 .metricCardIcon {
-  font-size: 18px;
-  color: var(--lm-primary);
+  font-size: var(--lm-text-lg);
+  color: var(--lm-primary-fg);
   flex-shrink: 0;
   width: 22px;
   text-align: center;
@@ -118,7 +118,7 @@
 }
 
 .metricCardLabel {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -126,8 +126,8 @@
 }
 
 .metricCardValue {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   margin-top: 3px;
   line-height: 1.2;
@@ -143,18 +143,18 @@
   padding: 3px;
   background: var(--lm-surface-muted, var(--lm-surface-subtle)) !important;
   border: 1px solid var(--lm-border-subtle);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
 }
 .viewSwitch :global(.ant-segmented-thumb),
 .viewSwitch :global(.ant-segmented-item-selected) {
   background: var(--lm-surface) !important;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 0 0 1px var(--lm-border-subtle) !important;
 }
 .viewSwitch :global(.ant-segmented-item) { min-width: 112px; }
-.viewSwitch :global(.ant-segmented-item-label) { padding: 0 16px; font-size: 13px; line-height: 30px; min-height: 30px; }
+.viewSwitch :global(.ant-segmented-item-label) { padding: 0 16px; font-size: var(--lm-text-sm); line-height: 30px; min-height: 30px; }
 .viewSwitch :global(.ant-segmented-item-selected) {
   color: var(--lm-primary-fg) !important;
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
 }
-.viewSwitch :global(.ant-segmented-item:not(.ant-segmented-item-selected):hover) { color: var(--lm-primary) !important; }
+.viewSwitch :global(.ant-segmented-item:not(.ant-segmented-item-selected):hover) { color: var(--lm-primary-fg) !important; }

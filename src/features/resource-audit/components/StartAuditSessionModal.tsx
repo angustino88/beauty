@@ -895,7 +895,7 @@ function StartAuditSessionModalInner({
                     <div className={styles.overlapRowInfo}>
                       <span className={styles.overlapRowTitle}>{ov.title}</span>
                       <span className={styles.overlapRowMeta}>
-                        Started {dayjs(ov.started_at).format('MMM D, HH:mm')} by{' '}
+                        Started {dayjs(ov.started_at).format('DD MMM, HH:mm')} by{' '}
                         {ov.started_by?.display_name || ov.started_by?.username || 'Auditor'}
                       </span>
                     </div>

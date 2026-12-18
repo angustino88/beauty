@@ -1,4 +1,4 @@
-import { BellOutlined, PlusOutlined } from '@ant-design/icons';
+import { BellOutlined, PlusOutlined } from '@/shared/icons';
 import { Button } from 'antd';
 import styles from './SlotAlerts.module.css';
 

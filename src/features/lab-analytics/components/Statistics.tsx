@@ -1,7 +1,7 @@
-import { Button, Col, Modal, Row, Spin } from 'antd';
+import { Button, Col, Modal, Row } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import { useMemo, useState } from 'react';
-import { ExportOutlined } from '@ant-design/icons';
+import { ExportOutlined } from '@/shared/icons';
 import { MiniBars, StatTriplet, TrendChip, useChartTheme } from '@/shared/charts';
 import { Skeleton } from '@/components/ui/skeleton';
 import styles from './Statistics.module.css';
@@ -20,6 +20,7 @@ import { analyticsColumnIndex, processDateLabels } from '../utils/charts';
 import { exportRowsToExcel } from '../utils/export';
 import { StatisticsChart } from './charts';
 import { DateUnitFilter } from './filters';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 type StatKey = 'labVisitChart' | 'bookingCountChart' | 'userCountChart' | 'labCountChart';
 
@@ -178,7 +179,7 @@ export function Statistics() {
               />
               <div style={{ height: 12 }} />
               {entry.modalLoading ? (
-                <div style={{ display: 'grid', minHeight: 340, placeItems: 'center' }}><Spin /></div>
+                <ContentLoader rows={8} minHeight={340} label="Loading chart" />
               ) : (
                 <StatisticsChart dataSource={entry.modalData} unit={entry.unit} bucketUnit={unitByKey[entry.key]} color={chartTheme.series[entry.colorIndex]} />
               )}

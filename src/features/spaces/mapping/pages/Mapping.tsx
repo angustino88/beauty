@@ -11,7 +11,7 @@ import {
   ReloadOutlined,
   TableOutlined,
   WarningFilled,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
 import { TooltipButton } from "@/components/layout/TooltipButton";
@@ -163,7 +163,7 @@ export default function MappingPage() {
             />
             <TooltipButton responsive tooltip="Clear search and filters" icon={<ClearOutlined />}
               onClick={resetFilters} disabled={!hasFilters}>
-              Reset
+              Clear filters
             </TooltipButton>
             <TooltipButton responsive tooltip="Reload mapping" icon={<ReloadOutlined />}
               onClick={() => void table.refetch()}>

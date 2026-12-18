@@ -9,7 +9,7 @@ import {
   ExperimentOutlined,
   FileProtectOutlined,
   ThunderboltOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 
 // New standard category icons
 export const ComputingIcon = ClusterOutlined;

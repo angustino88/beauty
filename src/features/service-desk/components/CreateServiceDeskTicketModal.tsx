@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DatePicker, Form, Input, Modal, Select, Upload } from 'antd';
 import type { UploadFile } from 'antd';
 import { InlineAlert, notify } from '@/shared/notifications';
-import { InboxOutlined } from '@ant-design/icons';
+import { InboxOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import {
   useCreateServiceDeskTicketMutation,

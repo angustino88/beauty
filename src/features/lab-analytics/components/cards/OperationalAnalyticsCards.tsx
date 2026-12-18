@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DatePicker, Spin, Table, Typography } from 'antd';
+import { DatePicker, Table, Typography } from 'antd';
 import { InlineAlert } from '@/shared/notifications';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
@@ -13,6 +13,7 @@ import { equipmentStatusLabel, equipmentStatusTone } from '@/features/lab-equipm
 import { DEFAULT_DURATION, DEFAULT_TIMEZONE } from '../../utils/charts';
 import styles from './OperationalAnalyticsCards.module.css';
 import type { EquipmentAvailabilityItemRead } from '@/shared/api/generated/api';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const { RangePicker } = DatePicker;
 const hours = (value: unknown) => `${formatNumber(Number(value ?? 0))} h`;
@@ -43,7 +44,7 @@ export function OperationalAnalyticsCards() {
         <RangePicker
           value={range}
           allowClear={false}
-          format="D MMM YYYY"
+          format="DD MMM YYYY"
           disabledDate={(day) => day.isAfter(dayjs().tz(DEFAULT_TIMEZONE), 'day')}
           onChange={(dates) => {
             if (dates?.[0] && dates[1] && !dates[0].isAfter(dates[1])) setRange([dates[0], dates[1]]);
@@ -53,7 +54,7 @@ export function OperationalAnalyticsCards() {
       <div className={styles.grid}>
         <section className={styles.card}>
           <header><h3>Booked vs used hours</h3><span>How much booked bench time was actually used</span></header>
-          {bookings.isFetching ? <div className={styles.center}><Spin /></div>
+          {bookings.isFetching ? <ContentLoader rows={5} minHeight={180} label="Loading booking utilization" />
             : bookings.isError ? <InlineAlert variant="error" title="Unable to load booking utilization" onRetry={() => void bookings.refetch()} />
               : bookingData ? (
                 <>
@@ -86,7 +87,7 @@ export function OperationalAnalyticsCards() {
 
         <section className={styles.card}>
           <header><h3>Equipment availability</h3><span>Uptime and outages per tracked device</span></header>
-          {availability.isFetching ? <div className={styles.center}><Spin /></div>
+          {availability.isFetching ? <ContentLoader rows={5} minHeight={180} label="Loading equipment availability" />
             : availability.isError ? <InlineAlert variant="error" title="Unable to load equipment availability" onRetry={() => void availability.refetch()} />
               : equipmentData ? (
                 <>

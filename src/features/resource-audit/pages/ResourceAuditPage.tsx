@@ -1130,6 +1130,7 @@ export default function ResourceAuditPage() {
     <div className={styles.page}>
       <PageHeader
         title="Inventory Audit"
+        description="Scan what is on site and check it against the records."
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
         controls={(
@@ -1138,7 +1139,7 @@ export default function ResourceAuditPage() {
               title={
                 isOnline
                   ? catalogStats.lastSyncAt
-                    ? `Catalog synced ${dayjs(catalogStats.lastSyncAt).format('MMM D, HH:mm')} — click to refresh`
+                    ? `Catalog synced ${dayjs(catalogStats.lastSyncAt).format('DD MMM, HH:mm')} — click to refresh`
                     : 'Download catalog for offline scanning'
                   : 'Offline mode'
               }

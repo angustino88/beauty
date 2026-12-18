@@ -53,7 +53,7 @@ function PeriodPicker({ from, to, onChange }: { from?: string; to?: string; onCh
       className={styles.period}
       value={value}
       allowClear={false}
-      format="D MMM YYYY"
+      format="DD MMM YYYY"
       presets={PERIOD_PRESETS()}
       disabledDate={(day) => day.isAfter(today(), 'day')}
       onChange={(range) => {
@@ -149,7 +149,7 @@ export function DateFilter({ filterParams, onChange }: DateFilterProps) {
         size="small"
         value={filterParams?.log_date ? dayjs(filterParams.log_date) : null}
         allowClear={false}
-        format="D MMM YYYY"
+        format="DD MMM YYYY"
         disabledDate={(day) => day.isAfter(today(), 'day')}
         onChange={(day) => day && onChange({ ...filterParams, log_date: day.format('YYYY-MM-DD') } as ChartDateParams)}
         aria-label="Snapshot date"

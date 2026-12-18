@@ -18,7 +18,7 @@ import {
   Typography,
 } from 'antd';
 import { InlineAlert, notify } from '@/shared/notifications';
-import { DisconnectOutlined, EditOutlined, LinkOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons';
+import { DisconnectOutlined, EditOutlined, LinkOutlined, PlusOutlined, StopOutlined } from '@/shared/icons';
 import { useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { StatusBadge } from '@/shared/components/StatusBadge';

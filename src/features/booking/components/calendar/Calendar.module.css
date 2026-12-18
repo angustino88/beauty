@@ -1,7 +1,7 @@
 .eventlist {
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(24, 55, 43, 0.14);
-    transition: box-shadow 160ms ease, transform 160ms ease;
+    transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .eventlist:hover,
@@ -35,38 +35,38 @@
 
 .compactEventTime {
     flex: 0 0 auto;
-    color: var(--lm-text-secondary);
-    font-size: 11px;
-    font-weight: 600;
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
     white-space: nowrap;
 }
 
 .compactEventTime::after {
     content: "·";
     margin-left: 5px;
-    color: var(--lm-text-secondary);
+    color: inherit;
 }
 
 .compactEventTitle {
     overflow: hidden;
     min-width: 0;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .timeGridEventTime {
-    color: var(--lm-text-secondary);
-    font-size: 11px;
-    font-weight: 600;
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
     white-space: nowrap;
 }
 
 .timeGridEventTitle {
     overflow: hidden;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--lm-text-sm);
+    font-weight: var(--lm-weight-strong);
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -78,8 +78,10 @@
     gap: 5px;
     overflow: hidden;
     margin-top: auto;
-    color: var(--lm-text-secondary);
-    font-size: 11px;
+    /* The person stays in plain text colour: in the booking hue it blended into the fill */
+    color: var(--lm-text);
+    font-weight: var(--lm-weight-medium);
+    font-size: var(--lm-text-overline);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -102,15 +104,15 @@
 
 .monthEventTime {
     flex: 0 0 auto;
-    color: var(--lm-text-secondary);
-    font-size: 11px;
-    font-weight: 600;
+    color: var(--lm-booking-meta, var(--lm-text-secondary));
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
 }
 
 .monthEventTitle {
     overflow: hidden;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -127,7 +129,7 @@
 
 .listEventTitle {
     overflow: hidden;
-    font-weight: 700;
+    font-weight: var(--lm-weight-strong);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -140,10 +142,10 @@
     flex: 0 0 auto;
     padding: 3px 8px 3px 4px;
     border: 1px solid var(--lm-border);
-    border-radius: 999px;
+    border-radius: var(--lm-radius-full);
     background: var(--lm-surface-subtle);
     color: var(--lm-text-secondary);
-    font-size: 11px;
+    font-size: var(--lm-text-overline);
 }
 
 
@@ -161,7 +163,7 @@
     padding: 6px 12px;
     margin-bottom: 8px;
     border: 1px solid var(--lm-border);
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
     background: var(--lm-surface-subtle);
 }
 
@@ -179,8 +181,8 @@
 .bookingKey {
     gap: 12px;
     color: var(--lm-text-secondary);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
 }
 
 .bookingKey button {
@@ -189,18 +191,11 @@
 
 .bookingKey button::before {
     content: "";
-    width: 13px;
-    height: 12px;
-    border-left: 3px solid var(--lm-booking-solid);
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
     border-radius: 3px;
-    background: var(--lm-booking-bg);
-}
-
-.todayButton {
-    font-weight: 600;
-    height: 28px;
-    padding: 0 10px;
-    font-size: 12px;
+    background: var(--lm-booking-solid);
 }
 
 .calendarTitle {
@@ -215,18 +210,11 @@
     min-width: 150px;
     margin: 0;
     color: var(--lm-text);
-    font-size: 15px;
-    font-weight: 700;
+    font-size: var(--lm-text-md);
+    font-weight: var(--lm-weight-strong);
     line-height: 28px;
     text-align: center;
     white-space: nowrap;
-}
-
-.calendarTitle :global(.ant-btn) {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    font-size: 12px;
 }
 
 .calendarViewbar {
@@ -236,7 +224,7 @@
 .calendarViewbar :global(.ant-radio-button-wrapper) {
     height: 28px;
     line-height: 26px;
-    font-size: 12px;
+    font-size: var(--lm-text-xs);
     padding-inline: 10px;
 }
 
@@ -248,7 +236,7 @@
 .calendarSurface {
     overflow: hidden;
     border: 1px solid var(--lm-border);
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
     background: var(--lm-surface);
 }
 
@@ -278,8 +266,8 @@
 .calendarSurface :global(.fc-col-header-cell-cushion) {
     padding: 10px 6px;
     color: var(--lm-text-secondary) !important;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-strong);
     letter-spacing: 0;
     text-transform: uppercase;
 }
@@ -287,7 +275,7 @@
 .calendarSurface :global(.fc-timegrid-slot-label-cushion),
 .calendarSurface :global(.fc-daygrid-day-number) {
     color: var(--lm-text-secondary);
-    font-size: 12px;
+    font-size: var(--lm-text-xs);
 }
 
 .calendarSurface :global(.fc-daygrid-day-number) {
@@ -296,7 +284,7 @@
 
 .calendarSurface :global(.fc-day-today .fc-daygrid-day-number) {
     color: var(--lm-primary-fg);
-    font-weight: 700;
+    font-weight: var(--lm-weight-strong);
 }
 
 .calendarSurface :global(.fc-highlight) {
@@ -332,7 +320,7 @@
     padding-block: 10px;
 }
 
-@media only screen and (max-width: 1170px) {
+@media only screen and (max-width: 1199px) {
     .calendarHeader {
         grid-template-columns: auto 1fr;
     }
@@ -353,7 +341,7 @@
     }
 }
 
-@media only screen and (max-width: 576px) {
+@media only screen and (max-width: 575px) {
     .calendarHeader {
         gap: 10px;
         padding: 12px;
@@ -376,7 +364,7 @@
     .calendarTitle h2 {
         min-width: 0;
         flex: 1;
-        font-size: 16px;
+        font-size: var(--lm-text-lg);
         white-space: normal;
     }
 
@@ -407,7 +395,7 @@
 
     .calendarSurface :global(.fc-list-event .fc-list-event-time) {
         padding-bottom: 0;
-        font-size: 12px;
+        font-size: var(--lm-text-xs);
     }
 
     .calendarSurface :global(.fc-list-event .fc-list-event-graphic) {
@@ -441,10 +429,10 @@
     overflow: hidden;
 }
 .downtimeTitleRow { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.downtimeIcon { flex: 0 0 auto; color: var(--lm-downtime-fg, var(--lm-text-secondary)); font-size: 11px; }
-.downtimeTitle { min-width: 0; overflow: hidden; color: var(--lm-text); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.downtimeReason { overflow: hidden; color: var(--lm-text-secondary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.downtimeTime { color: var(--lm-text-tertiary); font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.downtimeIcon { flex: 0 0 auto; color: var(--lm-downtime-fg, var(--lm-text-secondary)); font-size: var(--lm-text-overline); }
+.downtimeTitle { min-width: 0; overflow: hidden; color: var(--lm-text); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); text-overflow: ellipsis; white-space: nowrap; }
+.downtimeReason { overflow: hidden; color: var(--lm-text-secondary); font-size: var(--lm-text-overline); text-overflow: ellipsis; white-space: nowrap; }
+.downtimeTime { color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .downtimeEventCompact {
     display: flex;
     align-items: center;
@@ -474,13 +462,13 @@
     gap: 5px;
     min-width: 0;
     overflow: hidden;
-    font-size: 10.5px;
-    font-weight: 700;
+    font-size: var(--lm-text-overline);
+    font-weight: var(--lm-weight-strong);
     letter-spacing: 0.02em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.listBench { color: var(--lm-text-secondary); font-weight: 600; }
+.listBench { color: var(--lm-text-secondary); font-weight: var(--lm-weight-strong); }
 
 .calendarViewbar, .resourceLabel {
     display: flex;
@@ -493,7 +481,7 @@
     border: 1px solid transparent;
     background: transparent;
     padding: 4px 6px;
-    border-radius: 5px;
+    border-radius: var(--lm-radius-sm);
     color: inherit;
     font: inherit;
     cursor: pointer;
@@ -508,11 +496,12 @@
     --lm-booking-bg: var(--lm-success-bg);
 }
 .options { display: grid; gap: 10px; }
-.hint { color: var(--lm-success-fg); margin: 4px 0 8px; font-size: 12px; }
+.hint { color: var(--lm-success-fg); margin: 4px 0 8px; font-size: var(--lm-text-xs); }
+/* Free time: a light green wash with a dashed edge, so it never looks like a booking */
 .calendarSurface :global(.lm-opening) {
-    background: var(--lm-success-solid);
-    opacity: .12;
-    border-inline-start: 3px solid var(--lm-success-fg);
+    background: color-mix(in srgb, var(--lm-success-solid) 9%, transparent);
+    opacity: 1;
+    border-inline-start: 3px dashed color-mix(in srgb, var(--lm-success-solid) 70%, transparent);
 }
 .calendarSurface :global(.fc-timegrid-slot) {
     height: 28px;
@@ -527,7 +516,7 @@
     background: var(--lm-primary-bg);
     padding: 4px 9px;
     margin: 6px 0;
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
 }
 .calendarSurface :global(.fc-timegrid-col:is(.fc-day-sat,.fc-day-sun):not(.fc-day-today)),
 .calendarSurface :global(.fc-daygrid-day:is(.fc-day-sat,.fc-day-sun):not(.fc-day-today)) {
@@ -561,7 +550,7 @@
     min-width: 0;
     height: 40px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: var(--lm-text-xs);
     color: var(--lm-text-secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -573,18 +562,18 @@
 .resourceLabel .benchDot { background: var(--lm-bench); }
 .resourceLabel strong { color: var(--lm-text); }
 .resourceLabel span { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 850px) {
+@media (max-width: 991px) {
     .calendarHeader { display:flex; flex-direction:column; }
     .calendarTools { display:flex; flex-wrap: wrap; justify-content:center; }
     .calendarTitle { order:-1; width:100%; }
     .calendarViewbar { gap: 4px; }
-    .calendarViewbar :global(.ant-radio-button-wrapper) { padding-inline: 5px; font-size: 11px; }
+    .calendarViewbar :global(.ant-radio-button-wrapper) { padding-inline: 5px; font-size: var(--lm-text-overline); }
 }
 
 .calendarSurface :global(a.fc-col-header-cell-cushion[data-navlink]),
 .calendarSurface :global(a.fc-daygrid-day-number[data-navlink]) {
     cursor: pointer;
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
 }
 .calendarSurface :global(a.fc-col-header-cell-cushion[data-navlink]:hover),
 .calendarSurface :global(a.fc-daygrid-day-number[data-navlink]:hover) {

@@ -4,8 +4,8 @@ import {
   EditOutlined,
   UserOutlined,
   LockOutlined,
-} from '@ant-design/icons';
-import { Space, Spin, Typography, Button, Tooltip } from 'antd';
+} from '@/shared/icons';
+import { Space, Typography, Button, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';
@@ -16,6 +16,7 @@ import { BenchBookingEdit } from '../BenchBookingEdit';
 import { FollowBookingButton } from '../../slot-alerts/FollowBookingButton';
 import type { BenchBookingItem } from '../../types';
 import { actualEnd } from '../../utils/bookingTimes';
+import { ContentLoader } from '@/shared/components/ContentLoader';
 
 interface EventDetailModalProps {
   eventId?: string | number;
@@ -56,8 +57,8 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
     const from = dayjs(booking?.starts_at);
     const to = dayjs(booking ? actualEnd(booking) : undefined);
     return from.isSame(to, 'day')
-      ? `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('h:mm A')}`
-      : `${from.format('dddd, MMM D, YYYY h:mm A')} - ${to.format('dddd, MMM D, YYYY h:mm A')}`;
+      ? `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('HH:mm')}`
+      : `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('dddd, DD MMM YYYY, HH:mm')}`;
   };
 
   const projectName = booking?.project?.name || 'Unknown project';
@@ -88,7 +89,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 borderBottom: '1px solid var(--lm-border)',
                 borderRadius: '8px 8px 0 0',
                 backgroundColor: 'var(--lm-booking-bg)',
-                borderLeft: '3px solid var(--lm-booking-solid)',
+                borderLeft: '4px solid var(--lm-booking-solid)',
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -131,9 +132,11 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
                 )}
             </Space>
           </>
+        ) : isFetching ? (
+          <ContentLoader rows={3} label="Loading booking" />
         ) : (
           <Space style={{ display: 'flex', justifyContent: 'center', padding: 20, width: 200 }}>
-            {isFetching ? <Spin /> : <Typography.Text>No data found.</Typography.Text>}
+            <Typography.Text>No data found.</Typography.Text>
           </Space>
         )}
       </Space>

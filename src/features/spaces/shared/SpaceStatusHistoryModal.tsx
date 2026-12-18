@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
 import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
 import dayjs from 'dayjs';
 import type { LabsChoiceReferenceRead } from '@/shared/api/generated/api';
@@ -88,7 +88,7 @@ export default function SpaceStatusHistoryModal({
       >
         <Spin spinning={loading}>
           <div className={styles.list} aria-busy={loading}>
-            {data.length === 0 && !loading && <Empty description="No status changes yet" />}
+            {data.length === 0 && !loading && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No status changes yet" />}
             {data.map((item) => (
               <article className={styles.event} key={item.id}>
                 <div className={styles.eventHeader}>

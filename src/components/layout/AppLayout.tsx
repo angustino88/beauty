@@ -1,4 +1,5 @@
 import { useMsal } from "@azure/msal-react";
+import { upTo } from "@/shared/styles/breakpoints";
 import { Layout } from "antd";
 import { type CSSProperties, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
@@ -55,7 +56,7 @@ const isEditableElement = (target: EventTarget | null): boolean => {
 
 export function AppLayout() {
   const [collapsed, setCollapsedState] = useState(() => {
-    if (window.matchMedia("(max-width: 1000px)").matches) return true;
+    if (window.matchMedia(upTo("laptop")).matches) return true;
     return readStoredCollapsed() ?? false;
   });
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStoredSidebarWidth());
@@ -112,7 +113,7 @@ export function AppLayout() {
 
   const setCollapsed = useCallback((value: boolean) => {
     setCollapsedState(value);
-    if (!window.matchMedia("(max-width: 1000px)").matches) {
+    if (!window.matchMedia(upTo("laptop")).matches) {
       writeStoredCollapsed(value);
     }
   }, []);
@@ -120,7 +121,7 @@ export function AppLayout() {
   const handleToggleCollapsed = useCallback(() => {
     setCollapsedState((current) => {
       const next = !current;
-      if (!window.matchMedia("(max-width: 1000px)").matches) {
+      if (!window.matchMedia(upTo("laptop")).matches) {
         writeStoredCollapsed(next);
       }
       return next;

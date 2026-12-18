@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Dropdown, Form, Input, Modal, Select } from 'antd';
-import { ArrowRightOutlined, DownOutlined, SwapOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, DownOutlined, SwapOutlined } from '@/shared/icons';
 import { InlineAlert, notify } from '@/shared/notifications';
 import {
   useServiceDeskTicketsActionsTransitionCreateByKeyMutation,

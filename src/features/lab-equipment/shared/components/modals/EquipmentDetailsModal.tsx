@@ -4,7 +4,7 @@ import { InlineAlert } from '@/shared/notifications';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button as UiButton } from '@/components/ui/button';
 import { Pencil, Settings2 } from 'lucide-react';
-import { AppstoreOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {

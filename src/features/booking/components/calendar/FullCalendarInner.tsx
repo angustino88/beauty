@@ -1,5 +1,5 @@
 import FullCalendar from '@fullcalendar/react';
-import type { EventContentArg, EventInput } from '@fullcalendar/core';
+import type { EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -11,9 +11,12 @@ import { Popover } from 'antd';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EventDetailModal } from './EventDetailModal';
 import { DowntimeEventDetail, type DowntimeEventInfo } from './DowntimeEventDetail';
-import { ExclamationCircleOutlined, ToolOutlined } from '@ant-design/icons';
+import { ExclamationCircleOutlined, ToolOutlined } from '@/shared/icons';
 import { DATE_FORMAT } from '@/shared/utils/booking';
 import type { BenchBookingItem } from '../../types';
+
+// One 24-hour time format for the time axis and its events ("13:00"), as in the rest of the app.
+const CALENDAR_TIME_FORMAT: FormatterInput = { hour: '2-digit', minute: '2-digit', hour12: false };
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -34,7 +37,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     ? dayjs(event.end).diff(dayjs(event.start), 'minute')
     : 0;
   const isCompactEvent = !event.allDay && durationMinutes <= 45;
-  const compactTimeText = event.start ? dayjs(event.start).format('h:mm A') : timeText;
+  const compactTimeText = event.start ? dayjs(event.start).format('HH:mm') : timeText;
   const showCreator = durationMinutes >= 90;
   const benchColor = event.extendedProps?.benchColor as string | undefined;
   const benchSku = event.extendedProps?.benchSku as string | undefined;
@@ -197,8 +200,8 @@ const CustomizedFullCalendar = ({
       eventMaxStack={3}
       headerToolbar={false}
       eventClick={onClickEvent}
-      slotLabelFormat={{ hour: 'numeric', hour12: true, minute: '2-digit' }}
-      eventTimeFormat={{ hour: '2-digit', minute: '2-digit', meridiem: true }}
+      slotLabelFormat={CALENDAR_TIME_FORMAT}
+      eventTimeFormat={CALENDAR_TIME_FORMAT}
       timeZone="local"
       datesSet={(info) => {
         setTitle(info.view.title);

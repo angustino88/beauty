@@ -1,4 +1,5 @@
 import { refLabel } from '../../../../shared/utils/refLabel.ts';
+import { formatDate as formatDay, formatDateTime } from '../../../../shared/utils/formatDate.ts';
 import type { StatusTone } from '../../../../shared/status/statusTone.ts';
 import { equipmentStatusLabel, equipmentStatusTone, equipmentStatusValue } from './equipmentStatus.ts';
 import { calibrationStatusOf } from '../../../maintenance/serviceRecords.ts';
@@ -15,9 +16,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const formatDate = (iso: string, withTime = false) => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, withTime
-    ? { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }
-    : { day: 'numeric', month: 'short', year: 'numeric' });
+  return withTime ? formatDateTime(date) : formatDay(date);
 };
 const daysBetween = (from: Date, to: Date) => Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

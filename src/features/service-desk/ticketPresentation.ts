@@ -1,4 +1,5 @@
 import type { AvailableTicketTransitionRead, ResolutionCodeEnum } from '../../shared/api/generated/api.ts';
+import { formatDateTime } from '../../shared/utils/formatDate.ts';
 import {
   normalizeStatusKey,
   serviceDeskTicketPriorityTone,
@@ -305,7 +306,7 @@ interface SlaClock {
 
 const fmtDue = (value: string | null | undefined) => {
   const time = value ? Date.parse(value) : Number.NaN;
-  return Number.isFinite(time) ? new Date(time).toLocaleString() : '';
+  return Number.isFinite(time) ? formatDateTime(time) : '';
 };
 
 /**

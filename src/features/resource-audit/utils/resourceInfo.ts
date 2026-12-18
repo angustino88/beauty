@@ -113,7 +113,7 @@ function joinParts(parts: Array<string | null | undefined>, sep = ' · '): strin
 function formatDateShort(raw?: string | null): string | null {
   if (!raw) return null;
   const parsed = dayjs(raw);
-  return parsed.isValid() ? parsed.format('MMM D, YYYY') : null;
+  return parsed.isValid() ? parsed.format('DD MMM YYYY') : null;
 }
 
 function normalizeToken(value: string): string {

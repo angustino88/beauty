@@ -17,8 +17,8 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--lm-text-tertiary);
@@ -50,7 +50,7 @@
   grid-column: 1 / -1;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .fieldGrid {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 12px;
@@ -70,15 +70,15 @@
 
 .form :global(.ant-form-item-label > label) {
   height: auto;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
   color: var(--lm-text);
   line-height: 1.35;
 }
 
 .form :global(.ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before) {
-  color: var(--lm-danger-solid);
-  font-size: 12.5px;
+  color: var(--lm-danger-fg);
+  font-size: var(--lm-text-sm);
   margin-inline-end: 4px;
 }
 
@@ -97,17 +97,7 @@
 .form :global(.ant-select),
 .form :global(.ant-picker) {
   width: 100%;
-  font-size: 13px;
-  border-radius: 7px;
-}
-
-.form :global(input.ant-input),
-.form :global(.ant-input-affix-wrapper),
-.form :global(.ant-input-number),
-.form :global(.ant-select-single),
-.form :global(.ant-select-multiple),
-.form :global(.ant-picker) {
-  min-height: 36px;
+  border-radius: var(--lm-radius-md);
 }
 
 .form :global(.ant-input-number) {
@@ -117,29 +107,22 @@
 
 .form :global(.ant-input-number-input),
 .form :global(.ant-picker-input > input) {
-  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.form :global(.ant-select-selection-placeholder),
-.form :global(.ant-select-selection-item) {
-  font-size: 13px;
-}
-
 .form :global(textarea.ant-input) {
-  font-size: 13px;
   line-height: 1.5;
   padding: 8px 11px;
 }
 
 .jsonField {
   font-family: var(--lm-font-mono);
-  font-size: 12px !important;
+  font-size: var(--lm-text-xs) !important;
   line-height: 1.55 !important;
 }
 
 .form :global(.ant-form-item-extra) {
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
   line-height: 1.4;
   color: var(--lm-text-tertiary);
   min-height: 0;
@@ -147,7 +130,7 @@
 }
 
 .form :global(.ant-form-item-explain-error) {
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
   line-height: 1.4;
   margin-top: 4px;
 }
@@ -166,12 +149,12 @@
   width: 100%;
   padding: 10px 14px;
   border: 1px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface-subtle);
   color: var(--lm-text);
   cursor: pointer;
   text-align: left;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .detailsToggle:hover {
@@ -196,7 +179,7 @@
   height: 15px;
   flex-shrink: 0;
   color: var(--lm-text-tertiary);
-  transition: transform 160ms ease;
+  transition: transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .detailsChevronOpen {
@@ -205,13 +188,13 @@
 }
 
 .detailsTitle {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
 
 .detailsMeta {
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
   text-align: right;
   overflow: hidden;
@@ -242,15 +225,15 @@
 }
 
 .form :global(.ant-upload-drag-icon .anticon) {
-  font-size: 24px !important;
+  font-size: var(--lm-text-2xl) !important;
 }
 
 .form :global(.ant-upload-text) {
-  font-size: 12px !important;
+  font-size: var(--lm-text-xs) !important;
 }
 
 .form :global(.ant-upload-hint) {
-  font-size: 11px !important;
+  font-size: var(--lm-text-overline) !important;
 }
 
 .popupHint {
@@ -258,10 +241,10 @@
   margin-top: 4px;
   border-top: 1px solid var(--lm-border-subtle);
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .detailsToggle {
     flex-direction: column;
     align-items: flex-start;

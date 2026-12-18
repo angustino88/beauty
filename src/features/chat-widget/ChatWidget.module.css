@@ -13,7 +13,7 @@
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
   /* overflow must be visible so the activeDot badge peeks out of the circle */
   overflow: visible;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--lm-duration-base) var(--lm-ease-standard), box-shadow var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .floatingButton:hover {
@@ -103,7 +103,7 @@
       var(--lm-surface) 100%
   );
   border: 1px solid var(--lm-border); /* brass edge */
-  border-radius: 14px;
+  border-radius: var(--lm-radius-lg);
   box-shadow:
     0 18px 44px rgba(0, 0, 0, 0.20),
     0 0 0 1px var(--lm-border);
@@ -124,8 +124,8 @@
 }
 
 .title {
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: var(--lm-weight-strong);
+  font-size: var(--lm-text-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -140,7 +140,7 @@
 
 .headerRight :global(.ant-badge-status-text) {
   color: #ffffff !important; /* keep text white */
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .headerIconButton {
@@ -150,7 +150,7 @@
 
 .headerIconButton:hover {
   color: #ffffff;
-  background: var(--lm-surface-muted) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Message area: subtle paper fibers + vignette */
@@ -177,7 +177,7 @@
 .message {
   max-width: 80%;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   border: 1px solid rgba(0, 0, 0, 0.06);
   box-shadow:
     0 10px 18px rgba(0, 0, 0, 0.07),
@@ -201,13 +201,13 @@
 }
 
 .messageContent {
-  font-size: 14px;
+  font-size: var(--lm-text-md);
   line-height: 1.4;
   white-space: pre-wrap;
 }
 
 .messageTime {
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   opacity: 0.7;
   margin-top: 4px;
   text-align: right;
@@ -216,7 +216,7 @@
 
 .completeDivider {
   margin: 8px 0;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-success-fg);
 }
 
@@ -242,7 +242,7 @@
   text-align: center;
   line-height: 1.35;
   padding: 6px 12px !important;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   border: 1px solid var(--lm-border) !important;
   background: var(--lm-surface) !important;
   color: var(--lm-text) !important;
@@ -273,7 +273,7 @@
 
   background: var(--lm-surface) !important;
   border: 1px solid var(--lm-border) !important;
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
 
   color: var(--lm-text) !important;
   caret-color: var(--lm-text) !important;
@@ -281,7 +281,7 @@
 
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
   line-height: 1.5;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .input :global(textarea.ant-input::placeholder),
@@ -318,7 +318,7 @@
   background: none;
   cursor: pointer;
   text-align: left;
-  transition: background 0.15s;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .commandItem:hover {
@@ -327,7 +327,7 @@
 
 .commandIcon {
   flex-shrink: 0;
-  font-size: 16px;
+  font-size: var(--lm-text-lg);
   color: var(--lm-primary-fg);
   width: 24px;
   display: flex;
@@ -343,14 +343,14 @@
 }
 
 .commandLabel {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
   font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
 }
 
 .commandDesc {
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -389,7 +389,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--lm-radius-lg);
   border-bottom-left-radius: 4px;
   background: var(--lm-surface);
   border: 1px solid var(--lm-border);
@@ -447,7 +447,7 @@
 }
 .messageList::-webkit-scrollbar-thumb {
   background: var(--lm-border-strong);
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   border: 3px solid transparent;
   background-clip: content-box;
 }
@@ -489,7 +489,7 @@
 .chatContainer {
   width: 400px;
   height: 560px;
-  border-radius: 16px;
+  border-radius: var(--lm-radius-lg);
   background: var(--lm-surface) !important;
   border: 1px solid var(--v-border) !important;
   box-shadow: 0 22px 60px var(--v-shadow) !important;
@@ -505,15 +505,15 @@
 
 /* Title */
 .title {
-  font-size: 13px !important;
-  font-weight: 700 !important;
+  font-size: var(--lm-text-sm) !important;
+  font-weight: var(--lm-weight-strong) !important;
   letter-spacing: 0.01em !important;
 }
 
 /* Status badge text white (leave dot as-is) */
 .headerRight :global(.ant-badge-status-text) {
   color: #ffffff !important;
-  font-size: 12px !important;
+  font-size: var(--lm-text-xs) !important;
 }
 
 /* Header icons: brass hover */
@@ -523,10 +523,10 @@
   justify-content: center;
   color: rgba(255,255,255,0.96) !important;
   padding: 6px !important;
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
 }
 .headerIconButton:hover {
-  background: var(--lm-surface-muted) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Messages area: flat parchment */
@@ -538,7 +538,7 @@
 
 /* Message cards: stamped paper feel without gradients */
 .message {
-  border-radius: 14px !important;
+  border-radius: var(--lm-radius-lg) !important;
   padding: 10px 12px !important;
   border: 1px solid var(--lm-border) !important;
   box-shadow: 0 10px 20px rgba(0,0,0,0.06), inset 0 -2px 0 rgba(0,0,0,0.03) !important;
@@ -565,12 +565,12 @@
 
 /* Text/time */
 .messageContent {
-  font-size: 14px !important;
+  font-size: var(--lm-text-md) !important;
   line-height: 1.45 !important;
 }
 .messageTime {
   color: var(--v-muted) !important;
-  font-size: 11px !important;
+  font-size: var(--lm-text-overline) !important;
   margin-top: 4px;
   text-align: right;
 }
@@ -580,7 +580,7 @@
   background: var(--v-paper) !important;
   border: 1px solid var(--lm-border) !important;
   color: var(--v-muted) !important;
-  border-radius: 14px !important;
+  border-radius: var(--lm-radius-lg) !important;
   box-shadow: 0 8px 18px rgba(0,0,0,0.04) !important;
 }
 .dots span {
@@ -594,7 +594,7 @@
   border-top: 1px solid var(--lm-border) !important;
 }
 .choiceButton {
-  border-radius: 999px !important;
+  border-radius: var(--lm-radius-full) !important;
   border: 1px solid var(--lm-border) !important;
   background: var(--lm-surface) !important;
   color: var(--v-ink) !important;
@@ -619,7 +619,7 @@
   resize: none;
   min-height: 64px !important;
   padding: 10px 12px !important;
-  border-radius: 12px !important;
+  border-radius: var(--lm-radius-lg) !important;
 
   background: var(--lm-surface) !important;
   border: 1px solid var(--lm-border) !important;
@@ -648,7 +648,7 @@
 }
 .commandIcon :global(.anticon),
 .commandIcon :global(svg) {
-  font-size: 16px !important;
+  font-size: var(--lm-text-lg) !important;
   width: 16px !important;
   height: 16px !important;
 }
@@ -659,7 +659,7 @@
 }
 
 /* Responsive */
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .floatingButton {
     bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     right: 14px;
@@ -668,14 +668,14 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 575px) {
   .chatContainer {
     right: 12px;
     left: 12px;
     width: auto;
     height: 70vh;
     bottom: 12px;
-    border-radius: 16px;
+    border-radius: var(--lm-radius-lg);
   }
 }
 

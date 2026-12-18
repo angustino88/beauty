@@ -12,12 +12,12 @@
 
 .search {
   max-width: 280px;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
 }
 
 .count {
   color: var(--lm-text-tertiary);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -31,11 +31,9 @@
   z-index: 2;
   padding: 10px 14px;
   color: var(--lm-text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.35;
-  text-transform: uppercase;
   vertical-align: bottom;
   background: var(--lm-surface-subtle);
   border-bottom: 1px solid var(--lm-border-subtle);
@@ -56,7 +54,7 @@
 .table :global(.ant-table-tbody > tr > td) {
   padding: 12px 14px;
   border-bottom: 1px solid var(--lm-border-subtle);
-  transition: background 0.15s;
+  transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
 .table :global(.ant-table-tbody > tr:hover > td) {

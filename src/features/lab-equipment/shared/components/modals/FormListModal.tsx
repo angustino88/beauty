@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Input, Modal, Space } from 'antd';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@/shared/icons';
 
 interface FormListItem {
   key: string;

@@ -1,0 +1,37 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+}
+
+.row {
+  display: grid;
+  align-items: center;
+  gap: var(--lm-space-6);
+  height: var(--lm-row-default);
+  padding-inline: var(--lm-space-4);
+  border-bottom: 1px solid var(--lm-border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  border-radius: var(--lm-radius-full);
+  background: linear-gradient(90deg, var(--lm-surface-muted) 25%, var(--lm-surface-subtle) 50%, var(--lm-surface-muted) 75%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: none; }
+}

@@ -1,4 +1,5 @@
 import { ImportedModel } from "../../models/ImportedModel";
+import { formatDateTime } from '@/shared/utils/formatDate';
 import { DetailLevel } from "../../models/DetailLevel";
 import { rackLayout, type RackLayout } from "../../models/rackZone";
 import { RACK_DEVICE_WIDTH_M, railPlanes, rackSize, schematicRackZone, type StationSizeMm } from "../../utils/rackGeometry";
@@ -507,7 +508,7 @@ export function BenchInspector({
           ) : null}
           {editor.current?.updated_at && (
             <small>Last saved {editor.current.updated_by && `by ${editor.current.updated_by.name} `}
-              · {new Date(editor.current.updated_at).toLocaleString()}</small>
+              · {formatDateTime(editor.current.updated_at)}</small>
           )}
         </div>
         <button autoFocus onClick={close} disabled={editor.saving}>Back to room</button>

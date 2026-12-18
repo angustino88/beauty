@@ -16,7 +16,7 @@ import {
   Typography,
 } from 'antd';
 import { InlineAlert, notify } from '@/shared/notifications';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import {
   useClaimSourceMutation,

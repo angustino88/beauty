@@ -235,7 +235,6 @@ export const ScanOmnibar = memo(function ScanOmnibar({
       </div>
 
       <Button
-        type="primary"
         size="large"
         htmlType="submit"
         className={styles.scanActionBtn}

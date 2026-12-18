@@ -11,7 +11,7 @@ import {
   ExclamationCircleOutlined,
   LockOutlined,
   UnlockOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -43,7 +43,7 @@ dayjs.extend(relativeTime);
 function formatWhen(value: string, sameDayAs?: string): string {
   const d = dayjs(value);
   if (sameDayAs && d.isSame(dayjs(sameDayAs), 'day')) return d.format('HH:mm');
-  return d.format(d.isSame(dayjs(), 'year') ? 'MMM D, HH:mm' : 'MMM D, YYYY HH:mm');
+  return d.format(d.isSame(dayjs(), 'year') ? 'DD MMM, HH:mm' : 'DD MMM YYYY, HH:mm');
 }
 
 interface DowntimeTabProps {
@@ -453,7 +453,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
               </div>
               <div className={styles.activeMeta}>
                 <span>
-                  Started: <strong>{dayjs(activeDowntime.starts_at).format('MMM D, YYYY HH:mm')}</strong>{' '}
+                  Started: <strong>{dayjs(activeDowntime.starts_at).format('DD MMM YYYY, HH:mm')}</strong>{' '}
                   ({dayjs(activeDowntime.starts_at).fromNow()})
                 </span>
                 <span>•</span>
@@ -461,7 +461,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
                   Expected End:{' '}
                   <strong>
                     {activeDowntime.ends_at
-                      ? dayjs(activeDowntime.ends_at).format('MMM D, YYYY HH:mm')
+                      ? dayjs(activeDowntime.ends_at).format('DD MMM YYYY, HH:mm')
                       : 'Until resolved (Open-ended)'}
                   </strong>
                 </span>

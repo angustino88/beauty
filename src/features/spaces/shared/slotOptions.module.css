@@ -1,24 +1,24 @@
 .tag {
   margin-left: auto;
   padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 500;
+  border-radius: var(--lm-radius-full);
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-medium);
   line-height: 1.4;
   white-space: nowrap;
 }
 
 .current {
-  background: var(--lm-accent-soft, #f3e8ff);
-  color: var(--lm-accent-text, #6d28d9);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
 }
 
 .occupied {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--lm-neutral-bg);
+  color: var(--lm-neutral-fg);
 }
 
 .unavailable {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--lm-danger-bg);
+  color: var(--lm-danger-fg);
 }

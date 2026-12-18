@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import { Button, DatePicker, Input, Select, Table } from "antd";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
-import { ExportOutlined, ReloadOutlined } from "@ant-design/icons";
+import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TableProps } from "antd/es/table";
 import { useMemo, useState } from "react";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
@@ -13,6 +13,7 @@ import { exportSessionLogExcel } from "../utils/export";
 import { labSessionLogColumns } from "./LabSessionLogTable.columns";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 const { RangePicker } = DatePicker;
 const EXPORT_PAGE_SIZE = 100;
@@ -159,7 +160,7 @@ export function LabSessionLogTable() {
       <p className={styles.summary} aria-live="polite">
         {isError
           ? "Sessions could not be loaded. Lab coordinators and admins can see this list."
-          : `${total.toLocaleString()} ${total === 1 ? "session" : "sessions"} · logins ${range[0].format("D MMM YYYY")} – ${range[1].format("D MMM YYYY")}`}
+          : `${total.toLocaleString()} ${total === 1 ? "session" : "sessions"} · logins ${range[0].format("DD MMM YYYY")} – ${range[1].format("DD MMM YYYY")}`}
       </p>
       <Table<LabSessionLogEntry>
         className={`${tableStyles.table} ${tableStyles.nowrapHeader}`}
@@ -170,7 +171,7 @@ export function LabSessionLogTable() {
         columns={labSessionLogColumns}
         dataSource={data?.results ?? []}
         onChange={handleTableChange}
-        locale={{ emptyText: "No sessions in this period. Widen the date range or clear the filters." }}
+        locale={{ emptyText: <TableEmpty title="No sessions in this period" description="Widen the date range or clear the filters." /> }}
         pagination={{
           total,
           current: page,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Button,
   Card,
@@ -17,7 +18,7 @@ import {
   Typography,
   theme,
 } from "antd";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import {
   classifyModelGroup,
   countModelGroups,
@@ -42,6 +43,7 @@ import {
 import { ModelPreview } from "@/features/interactive-dashboard/models/ModelPreview";
 import { validateGlb } from "@/features/interactive-dashboard/models/validateGlb";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
+import { TableEmpty } from '@/shared/components/TableEmpty';
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
@@ -482,7 +484,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                   }}
                 >
                   <span>{label}</span>
-                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 11 }}>
+                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 'var(--lm-text-xs)' }}>
                     {counts[value]}
                   </span>
                 </button>
@@ -494,7 +496,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
           aria-label="Library models"
           style={{ maxHeight: 520, overflowY: "auto" }}
           dataSource={filtered}
-          locale={{ emptyText: assets.length ? "No matching models" : "No models yet" }}
+          locale={{ emptyText: <TableEmpty description={assets.length ? "No matching models" : "No models yet"} /> }}
           renderItem={(item) => (
             <List.Item
               onClick={() => setSelected(item.id)}
@@ -517,7 +519,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
         <AssetDetail key={asset.id} asset={asset} onDeleted={() => setSelected(undefined)} />
       ) : (
         <Card>
-          <Empty description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={assets.length ? "No models match this filter." : "Upload a GLB to start the library."}>
             {!assets.length && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setUploadOpen(true)}>
                 Upload a model
@@ -629,18 +631,13 @@ export default function VisualModelsPage() {
   const list = assets.data ?? [];
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <div>
-        <Typography.Title level={3} style={{ marginBottom: 4 }}>
-          3D models
-        </Typography.Title>
-        <Typography.Text type="secondary">
-          Upload a GLB once and reuse it. Choose a station's, bench's or device's model in its own edit
-          form; set catalog defaults here. The 3D dashboard only displays them.
-        </Typography.Text>
-      </div>
+      <PageHeader
+        title="3D models"
+        description="Upload a GLB once and reuse it. Choose a station's, bench's or device's model in its own edit form; set catalog defaults here. The 3D dashboard only displays them."
+      />
       {assets.isError ? (
         <Card>
-          <Empty description="Cannot load the 3D model library.">
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Cannot load the 3D model library.">
             <Button onClick={() => assets.refetch()}>Retry</Button>
           </Empty>
         </Card>

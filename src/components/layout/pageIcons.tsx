@@ -6,7 +6,7 @@ import {
   HistoryOutlined, HomeOutlined, InboxOutlined, LaptopOutlined, LayoutOutlined,
   PieChartOutlined, SafetyOutlined, SettingOutlined, ShoppingCartOutlined, SkinOutlined,
   ThunderboltOutlined, ToolOutlined, TrophyOutlined, WalletOutlined, WifiOutlined, ProfileOutlined, AlertOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import { navigationSections } from './navigation';
 
 /** The symbol of each section and page: the sidebar and any default image shown for a resource use these. */

@@ -17,7 +17,7 @@ export const ExpenseBreakdownChart: React.FC<ExpenseBreakdownChartProps> = ({ cu
   if (!data || data.length === 0) {
     return (
       <Card className={styles.chartCard} title="Spend by category">
-        <Empty description="No breakdown data available" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No breakdown data available" />
       </Card>
     );
   }

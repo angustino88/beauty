@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { InteractionStatus } from "@azure/msal-browser";
-import { CustomerServiceOutlined, ReloadOutlined } from "@ant-design/icons";
+import { CustomerServiceOutlined, ReloadOutlined } from "@/shared/icons";
 import { Button, Card, Spin } from "antd";
 import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";

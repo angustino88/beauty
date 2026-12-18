@@ -27,6 +27,65 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --lm-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Type scale (Inter, 14px base). Weights: 400 regular, 500 medium, 600 strong.
+     Nothing below 12px except the sidebar overline. App.tsx feeds the same
+     sizes to antd, so antd components and CSS modules share one scale. */
+  --lm-text-2xl: 24px;   /* page title */
+  --lm-text-xl: 20px;    /* modal and drawer titles, hero numbers */
+  --lm-text-lg: 16px;    /* card and section titles */
+  --lm-text-md: 14px;    /* body, table cells, inputs, buttons */
+  --lm-text-sm: 13px;    /* table headers, meta, descriptions */
+  --lm-text-xs: 12px;    /* badges, captions, helper text */
+  --lm-text-overline: 11px; /* uppercase group labels only */
+  --lm-leading-2xl: 32px;
+  --lm-leading-xl: 28px;
+  --lm-leading-lg: 24px;
+  --lm-leading-md: 20px;
+  --lm-leading-sm: 18px;
+  --lm-leading-xs: 16px;
+  --lm-weight-regular: 400;
+  --lm-weight-medium: 500;
+  --lm-weight-strong: 600;
+
+  /* Spacing on a 4px grid. */
+  --lm-space-0-5: 2px;
+  --lm-space-1: 4px;
+  --lm-space-2: 8px;
+  --lm-space-3: 12px;
+  --lm-space-4: 16px;
+  --lm-space-5: 20px;
+  --lm-space-6: 24px;
+  --lm-space-8: 32px;
+  --lm-space-10: 40px;
+  --lm-space-12: 48px;
+
+  /* Motion. Fast for hover and colour changes, base for things that move or
+     open (drawers, tabs, popovers), slow for larger panels. One easing curve
+     that starts quickly and settles; reduced motion turns it all off. */
+  --lm-duration-fast: 140ms;
+  --lm-duration-base: 200ms;
+  --lm-duration-slow: 320ms;
+  --lm-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --lm-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Corner radius: checkbox · tags · controls · cards and dialogs · pills. */
+  --lm-radius-xs: 4px;
+  --lm-radius-sm: 6px;
+  --lm-radius-md: 8px;
+  --lm-radius-lg: 12px;
+  --lm-radius-full: 999px;
+
+  /* Sizes of controls, table rows and icons. */
+  --lm-control-sm: 24px;
+  --lm-control-md: 32px;
+  --lm-control-lg: 40px;
+  --lm-row-compact: 40px;
+  --lm-row-default: 48px;
+  --lm-icon-sm: 14px;
+  --lm-icon-md: 16px;
+  --lm-icon-lg: 20px;
+  --lm-badge-height: 24px;
+
   --lm-bg: #f6f5f9;
   --lm-surface: #ffffff;
   --lm-surface-subtle: #faf9fc;
@@ -68,7 +127,7 @@
   --lm-warning-border: #f2daa8;
 
   --lm-danger-fg: #b3232d;
-  --lm-danger-solid: #e0454b;
+  --lm-danger-solid: #d63a41;
   --lm-danger-bg: #fdecec;
   --lm-danger-border: #f5c6c8;
 
@@ -92,10 +151,12 @@
   --lm-badge-license-border: #e7c5d4;
 
   /* Calendar ownership, shared by events, the key and the detail header. */
-  --lm-booking-mine-bg: #eaf3ff;
-  --lm-booking-mine-solid: #3976be;
-  --lm-booking-other-bg: #fcf0f6;
-  --lm-booking-other-solid: #a35577;
+  --lm-booking-mine-bg: #d5e5fa;
+  --lm-booking-mine-solid: #2f6fc0;
+  --lm-booking-mine-fg: #1d4f8c;
+  --lm-booking-other-bg: #f5dde9;
+  --lm-booking-other-solid: #b0487a;
+  --lm-booking-other-fg: #84305a;
 
   --lm-shadow-sm: 0 1px 2px rgba(26, 23, 35, 0.05);
   --lm-shadow-md: 0 4px 14px rgba(26, 23, 35, 0.08);
@@ -200,7 +261,7 @@ html[data-theme='dark'] {
   --lm-warning-border: #6a512a;
 
   --lm-danger-fg: #ea8f94;
-  --lm-danger-solid: #d9575f;
+  --lm-danger-solid: #c8434b;
   --lm-danger-bg: #31191d;
   --lm-danger-border: #57282e;
 
@@ -222,10 +283,12 @@ html[data-theme='dark'] {
   --lm-badge-license-border: #75445a;
 
   /* Calendar ownership, shared by events, the key and the detail header. */
-  --lm-booking-mine-bg: #263950;
+  --lm-booking-mine-bg: #26466c;
   --lm-booking-mine-solid: #80b8f0;
-  --lm-booking-other-bg: #40303c;
-  --lm-booking-other-solid: #d69dbd;
+  --lm-booking-mine-fg: #b9d8f8;
+  --lm-booking-other-bg: #52304a;
+  --lm-booking-other-solid: #e09cc2;
+  --lm-booking-other-fg: #f1c8de;
 
   --lm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --lm-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);

@@ -1,5 +1,5 @@
 import { Avatar, Skeleton } from 'antd';
-import { DesktopOutlined } from '@ant-design/icons';
+import { DesktopOutlined } from '@/shared/icons';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import type { RankedPersonaItem, RankedLabItem } from '../../types';
 import styles from './LeaderboardPodium.module.css';

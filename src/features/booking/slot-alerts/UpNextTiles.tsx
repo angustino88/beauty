@@ -1,4 +1,4 @@
-import { BellOutlined, CalendarOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons';
+import { BellOutlined, CalendarOutlined, PlusOutlined, UpOutlined } from '@/shared/icons';
 import { Button, Grid, Popover, Skeleton } from 'antd';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';

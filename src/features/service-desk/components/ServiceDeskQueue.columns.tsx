@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { ColumnsType } from 'antd/es/table';
 import type { SortOrder } from 'antd/es/table/interface';
 import { Tooltip } from 'antd';
+import { DocKey } from '@/shared/components/DocKey';
 import type { ServiceDeskTicket, ServiceDeskUserRef } from '../types';
 import { getTicketStatusMeta } from '../ticketPresentation';
 import {
@@ -16,7 +17,7 @@ import {
 import styles from './ServiceDeskTickets.module.css';
 
 const DATETIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
-const SHORT_DATE_FORMAT = 'MMM D, YYYY';
+const SHORT_DATE_FORMAT = 'DD MMM YYYY';
 dayjs.extend(relativeTime);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -91,13 +92,11 @@ export function buildServiceDeskQueueColumns(
         const ticketKey = value || record.key;
         if (!ticketKey) return '–';
         return (
-          <Link
-            className={styles.keyLink}
+          <DocKey
+            value={ticketKey}
             state={{ queueSearch }}
             to={`/service-desk/${encodeURIComponent(ticketKey)}`}
-          >
-            {ticketKey}
-          </Link>
+          />
         );
       },
     },

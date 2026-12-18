@@ -1,0 +1,41 @@
+/* A document key (SD-0042, RQN-000002, GRN-000003-01), the same pill in every table and drawer. */
+.key {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid var(--lm-primary-border);
+  border-radius: var(--lm-radius-sm);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  font-family: var(--lm-font-mono);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+  line-height: 20px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+
+button.key {
+  cursor: pointer;
+}
+
+a.key:hover,
+button.key:hover {
+  border-color: var(--lm-primary);
+  color: var(--lm-primary-fg);
+}
+
+a.key:focus-visible,
+button.key:focus-visible {
+  outline: 2px solid var(--lm-primary);
+  outline-offset: 2px;
+}
+
+.voided {
+  border-color: var(--lm-border);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-tertiary);
+  text-decoration: line-through;
+}

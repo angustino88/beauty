@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from 'antd';
 import { confirmAction, notify } from '@/shared/notifications';
-import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type { EnrollmentGrantRead } from '@/shared/api/generated/api';
@@ -36,7 +36,7 @@ export interface AgentComputer {
   sku?: string | null;
 }
 
-const formatTime = (value: string | null | undefined) => (value ? dayjs(value).format('MMM D, YYYY HH:mm') : '—');
+const formatTime = (value: string | null | undefined) => (value ? dayjs(value).format('DD MMM YYYY, HH:mm') : '—');
 const Ago = ({ value, never = 'Never' }: { value: string | null | undefined; never?: string }) =>
   value ? <Tooltip title={formatTime(value)}><span>{dayjs(value).fromNow()}</span></Tooltip> : <span>{never}</span>;
 const Mono = ({ value }: { value: string }) => (

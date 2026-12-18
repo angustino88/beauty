@@ -3,8 +3,9 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 2px 0 10px;
+  gap: var(--lm-space-4);
+  min-height: var(--lm-control-lg);
+  padding: 0 0 var(--lm-space-1);
 }
 
 .wrapControls {
@@ -23,17 +24,14 @@
   min-width: 0;
 }
 
-.breadcrumb {
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--lm-text-tertiary);
-}
-
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--lm-space-3);
+  min-width: 0;
+}
+
+.titleText {
   min-width: 0;
 }
 
@@ -41,28 +39,31 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: var(--lm-control-lg);
+  height: var(--lm-control-lg);
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--lm-radius-lg);
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
 }
 
+/* The one page title size. Pages that draw their own heading use the same
+   tokens (see lab-equipment InventoryPresentation, keys, finance). */
 .title {
   margin: 0;
   color: var(--lm-text);
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: -0.02em;
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
+  line-height: var(--lm-leading-2xl);
+  letter-spacing: -0.01em;
 }
 
 .description {
   margin: 2px 0 0;
+  max-width: 72ch;
   color: var(--lm-text-tertiary);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: var(--lm-text-sm);
+  line-height: var(--lm-leading-sm);
 }
 
 .controls {
@@ -77,4 +78,9 @@
 .controlsWrap {
   flex: 1 1 min(480px, 100%);
   flex-wrap: wrap;
+}
+
+@media (max-width: 767px) {
+  .header { flex-wrap: wrap; }
+  .controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
 }

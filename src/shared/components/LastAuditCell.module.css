@@ -6,7 +6,7 @@
   gap: 4px;
   max-width: 100%;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   outline: none;
   cursor: default;
 }
@@ -18,7 +18,7 @@
 .date {
   padding-left: 2px;
   color: var(--lm-text-tertiary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   line-height: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -26,7 +26,7 @@
 
 .never {
   color: var(--lm-text-quaternary, var(--lm-text-tertiary));
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 /* Hover card */
@@ -47,8 +47,8 @@
 .eyebrow {
   margin: 0 0 2px;
   color: var(--lm-text-tertiary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -56,14 +56,14 @@
 .when {
   margin: 0;
   color: var(--lm-text);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .ago {
   color: var(--lm-text-tertiary);
-  font-weight: 400;
+  font-weight: var(--lm-weight-regular);
 }
 
 .facts {
@@ -73,7 +73,7 @@
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--lm-border);
-  font-size: 13px;
+  font-size: var(--lm-text-sm);
 }
 
 .facts dt {
@@ -113,7 +113,7 @@
   align-items: center;
   gap: 8px;
   color: var(--lm-text-secondary);
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
 }
 
 .historyText {

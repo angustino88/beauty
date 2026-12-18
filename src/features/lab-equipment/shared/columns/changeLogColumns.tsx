@@ -1,5 +1,5 @@
 import { Button, Tooltip } from 'antd';
-import { InfoOutlined } from '@ant-design/icons';
+import { InfoOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import type { ColumnsType } from 'antd/es/table';
 import type { IChangeLog } from '../types/equipment.types';

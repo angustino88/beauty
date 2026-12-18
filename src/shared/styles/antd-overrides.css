@@ -44,6 +44,13 @@
   border-radius: 3px;
 }
 
+/* The tab panel takes focus when its tab is chosen; the tab itself already shows the focus ring, so the panel
+   needs no box of its own (it framed the whole panel in lavender). */
+.ant-tabs .ant-tabs-tabpane:focus,
+.ant-tabs .ant-tabs-tabpane:focus-visible {
+  outline: none;
+}
+
 /* Tab label: icon + text (+ optional count), as on the service desk ticket page. */
 .lm-tab-label {
   display: inline-flex;
@@ -95,4 +102,56 @@ html body .ant-tag:is(.ant-tag-purple, .ant-tag-magenta, .ant-tag-pink):not(.ant
   color: var(--lm-primary-fg);
   background: var(--lm-primary-bg);
   border-color: var(--lm-primary-border);
+}
+
+/* ---------- Table headers ---------- */
+
+/* One header style for every table: 13px strong secondary text on the subtle
+   surface, written as the column title is written (no forced uppercase).
+   Features may change header padding, never these colours, sizes or case. */
+html body .ant-table-wrapper .ant-table-thead > tr > th,
+html body .ant-table-wrapper .ant-table-thead > tr > td {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--lm-surface-subtle);
+}
+
+/* ---------- Pinned columns ---------- */
+
+/* When a wide table scrolls under a pinned column (Actions on Computing, for
+   example), a clear edge shadow shows that more columns sit underneath. */
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after {
+  box-shadow: inset -12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+}
+html body .ant-table-wrapper .ant-table-cell-fix-start-shadow-show::after {
+  box-shadow: inset 12px 0 10px -10px color-mix(in srgb, var(--lm-text) 22%, transparent);
+}
+
+/* ---------- Icons ---------- */
+
+/* Lucide glyphs from src/shared/icons render inside span.anticon, sized at
+   1em and coloured by the text, like antd's own icons. */
+.lm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  line-height: 0;
+  text-align: center;
+  text-transform: none;
+  vertical-align: -0.125em;
+}
+.lm-icon > svg {
+  flex: none;
+}
+.lm-icon-spin > svg {
+  animation: lm-icon-spin 1s linear infinite;
+}
+@keyframes lm-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

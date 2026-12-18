@@ -198,7 +198,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
         const dt = dayjs(value);
         return (
           <div className={styles.dateCell} title={dt.format('YYYY-MM-DD HH:mm:ss')}>
-            <span className={styles.dateCellPrimary}>{dt.format('MMM D, YYYY')}</span>
+            <span className={styles.dateCellPrimary}>{dt.format('DD MMM YYYY')}</span>
             <span className={styles.dateCellSub}>{dt.format('HH:mm')}</span>
           </div>
         );
@@ -448,7 +448,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                 </span>
               </div>
               <span style={{ fontSize: 12, color: 'var(--lm-text-tertiary)', whiteSpace: 'nowrap' }}>
-                {dayjs(editing.audited_at).format('MMM D, YYYY HH:mm')}
+                {dayjs(editing.audited_at).format('DD MMM YYYY, HH:mm')}
               </span>
             </div>
 

@@ -3,7 +3,7 @@
   max-width: min(390px, 88vw);
   background: var(--lm-surface-raised);
   color: var(--lm-text);
-  border-radius: 10px;
+  border-radius: var(--lm-radius-md);
   overflow: hidden;
 }
 
@@ -34,7 +34,7 @@
   width: 30px;
   height: 30px;
   flex: 0 0 auto;
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-primary);
   color: var(--lm-on-primary);
   box-shadow: var(--lm-shadow-sm);
@@ -52,8 +52,8 @@
 
 .headerTitle {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
   line-height: 1.25;
   letter-spacing: -0.01em;
   color: var(--lm-primary-fg);
@@ -61,7 +61,7 @@
 
 .headerSubtitle {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -86,7 +86,7 @@
   padding: 24px 16px;
   text-align: center;
   color: var(--lm-text-tertiary);
-  font-size: 12.5px;
+  font-size: var(--lm-text-sm);
 }
 
 .emptyState svg {
@@ -98,7 +98,7 @@
 .section {
   flex: 0 0 auto;
   border: 1px solid var(--lm-border);
-  border-radius: 8px;
+  border-radius: var(--lm-radius-md);
   background: var(--lm-surface);
   overflow: hidden;
 }
@@ -111,8 +111,8 @@
   background: var(--sec-bg);
   border-bottom: 1px solid var(--sec-border);
   color: var(--sec-fg);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--lm-text-overline);
+  font-weight: var(--lm-weight-strong);
   letter-spacing: 0.03em;
   text-transform: uppercase;
 }
@@ -136,35 +136,35 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 5px;
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
 }
 
 .meterLabel {
   color: var(--lm-text-tertiary);
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
 }
 
 .meterDetail {
   color: var(--lm-text);
-  font-weight: 600;
+  font-weight: var(--lm-weight-strong);
   font-family: var(--lm-font-mono);
-  font-size: 11px;
+  font-size: var(--lm-text-overline);
   font-variant-numeric: tabular-nums;
 }
 
 .meterTrack {
   height: 6px;
   width: 100%;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   background: var(--lm-surface-muted);
   overflow: hidden;
 }
 
 .meterFill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--lm-radius-full);
   background: var(--meter-color, var(--sec-solid));
-  transition: width 0.2s ease;
+  transition: width var(--lm-duration-base) var(--lm-ease-standard);
 }
 
 .rows {
@@ -180,7 +180,7 @@
   align-items: baseline;
   gap: 8px;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--lm-text-xs);
   line-height: 1.4;
 }
 
@@ -191,13 +191,13 @@
 .rowLabel {
   margin: 0;
   color: var(--lm-text-tertiary);
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
 }
 
 .rowValue {
   margin: 0;
   color: var(--lm-text);
-  font-weight: 500;
+  font-weight: var(--lm-weight-medium);
   text-align: right;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
@@ -205,7 +205,7 @@
 
 .mono {
   font-family: var(--lm-font-mono);
-  font-size: 11.5px;
+  font-size: var(--lm-text-xs);
 }
 
 /* Section tone bindings */

@@ -14,7 +14,7 @@ export function FinanceCashFlowBreakdown({ breakdown }: { breakdown?: IFinanceEx
         dataSource={breakdown?.items ?? []}
         pagination={false}
         scroll={{ x: 720 }}
-        locale={{ emptyText: <Empty description="No cash-flow transactions for this period" /> }}
+        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No cash-flow transactions for this period" /> }}
         columns={[
           { title: 'Source', dataIndex: 'source', render: (value: string) => value === 'procurement' ? 'Procurement' : 'Expense' },
           { title: 'Category', dataIndex: 'expense_type_label' },

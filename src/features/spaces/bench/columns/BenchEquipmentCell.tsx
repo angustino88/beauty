@@ -6,7 +6,7 @@ import {
   LinkOutlined,
   PlusOutlined,
   SettingOutlined,
-} from "@ant-design/icons";
+} from "@/shared/icons";
 import { ResourceBadge } from "@/components/display/ResourceBadge";
 import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
 import {
@@ -98,7 +98,7 @@ export function BenchEquipmentCell({
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       {item.sku && (
-                        <Typography.Text code style={{ fontSize: 11 }}>
+                        <Typography.Text code style={{ fontSize: 'var(--lm-text-xs)' }}>
                           {item.sku}
                         </Typography.Text>
                       )}
@@ -116,7 +116,7 @@ export function BenchEquipmentCell({
                       </Link>
                     </div>
                     {meta && (
-                      <Typography.Text type="secondary" style={{ fontSize: 11, display: "block" }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)', display: "block" }}>
                         {meta}
                       </Typography.Text>
                     )}

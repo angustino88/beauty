@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
@@ -8,23 +9,36 @@ import {
   FileDoneOutlined,
   FileSyncOutlined,
   ReloadOutlined,
-} from '@ant-design/icons';
+} from '@/shared/icons';
 import dayjs from 'dayjs';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLazyGetRequisitionByIdQuery } from '../api';
-import { useGetGoodsReceiptRegisterQuery, useGetOutstandingLinesQuery, useLazyGetOutstandingLinesQuery } from '../receivingApi';
+import {
+  useGetEveryGoodsReceiptQuery,
+  useGetEveryOutstandingLineQuery,
+  useGetGoodsReceiptRegisterQuery,
+  useGetOutstandingLinesQuery,
+  useLazyGetOutstandingLinesQuery,
+} from '../receivingApi';
 import type { GoodsReceiptState, IGoodsReceiptRegisterRow, IOutstandingLine } from '../types';
 import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
-import { RefId } from '../components/RefId';
+import { DocKey } from '@/shared/components/DocKey';
+import { countLabel, documentNumber } from '@/shared/utils/countLabel';
+import { goodsReceiptLink, requisitionLink } from '../links';
+import { inDayRange, isRangeActive, pageOf, type DayRange } from '@/shared/utils/dateRange';
+import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
+import { TableEmpty } from '@/shared/components/TableEmpty';
+import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
 type StateFilter = 'all' | GoodsReceiptState;
 type View = 'receipts' | 'awaiting';
@@ -42,6 +56,7 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
 /** Receiving Management: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
   const [view, setView] = useState<View>('awaiting');
+  const navigate = useNavigate();
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [selected, setSelected] = useState<IOutstandingLine[]>([]);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
@@ -50,6 +65,8 @@ export const ReceivingPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(10);
   const [state, setState] = useState<StateFilter>('all');
   const [search, setSearch] = useState('');
+  const [receivedRange, setReceivedRange] = useState<DayRange>({});
+  const [neededRange, setNeededRange] = useState<DayRange>({});
   const [openRequisitionId, setOpenRequisitionId] = useState<number | null>(null);
   // Administrators read every requisition but receive only where shared: start them on what they can receive.
   const auditsAll = usePermission('procurement.view_all');
@@ -59,17 +76,54 @@ export const ReceivingPage: React.FC = () => {
   const [loadRequisition] = useLazyGetRequisitionByIdQuery();
   const [loadItems] = useLazyGetEveryRequisitionItemQuery();
   const [loadingId, setLoadingId] = useState<number | null>(null);
+  // A goods receipt link (`/receiving?view=receipts&grn=GRN-…`) shows that receipt, also when the page is open.
+  const [params] = useSearchParams();
+  const grnParam = params.get('grn') ?? '';
+  const viewParam = params.get('view') === 'receipts' || grnParam ? 'receipts' : null;
+  const linkKey = `${viewParam ?? ''}|${grnParam}`;
+  const [appliedLink, setAppliedLink] = useState('|');
+  if (linkKey !== appliedLink) {
+    setAppliedLink(linkKey);
+    if (viewParam) {
+      setView(viewParam);
+      setPage(1);
+    }
+    if (grnParam) {
+      setSearch(grnParam);
+      setState('all');
+      setOpenRequisitionId(null);
+    }
+  }
   const q = useDebouncedValue(search, 300).trim();
   const receivable = receivableOnly || undefined;
 
-  const { data, isFetching, refetch } = useGetGoodsReceiptRegisterQuery(
-    { page, page_size: pageSize, state: state === 'all' ? undefined : state, q: q || undefined, receivable },
-    { skip: view !== 'receipts' },
+  // The list APIs take no date range: with a date filter on, every matching row is read and filtered and paged
+  // here, so the count still covers the whole result.
+  const receiptFilters = { state: state === 'all' ? undefined : state, q: q || undefined, receivable };
+  const receiptsByDate = view === 'receipts' && isRangeActive(receivedRange);
+  const pagedReceipts = useGetGoodsReceiptRegisterQuery(
+    { page, page_size: pageSize, ...receiptFilters },
+    { skip: view !== 'receipts' || receiptsByDate },
   );
-  const outstanding = useGetOutstandingLinesQuery(
-    { page, page_size: pageSize, q: q || undefined, overdue: overdueOnly || undefined, receivable },
-    { skip: view !== 'awaiting' },
+  const everyReceipt = useGetEveryGoodsReceiptQuery(receiptFilters, { skip: !receiptsByDate });
+  const lineFilters = { q: q || undefined, overdue: overdueOnly || undefined, receivable };
+  const linesByDate = view === 'awaiting' && isRangeActive(neededRange);
+  const pagedLines = useGetOutstandingLinesQuery(
+    { page, page_size: pageSize, ...lineFilters },
+    { skip: view !== 'awaiting' || linesByDate },
   );
+  const everyLine = useGetEveryOutstandingLineQuery(lineFilters, { skip: !linesByDate });
+  const isFetching = receiptsByDate ? everyReceipt.isFetching : pagedReceipts.isFetching;
+  const refetch = receiptsByDate ? everyReceipt.refetch : pagedReceipts.refetch;
+  const matchingReceipts = receiptsByDate ? (everyReceipt.data ?? []).filter((row) => inDayRange(row.received_at, receivedRange)) : null;
+  const matchingLines = linesByDate ? (everyLine.data ?? []).filter((line) => inDayRange(line.needed_by_date, neededRange)) : null;
+  const outstanding = {
+    data: matchingLines
+      ? { data: pageOf(matchingLines, page, pageSize), count: matchingLines.length }
+      : pagedLines.data,
+    isFetching: linesByDate ? everyLine.isFetching : pagedLines.isFetching,
+    refetch: linesByDate ? everyLine.refetch : pagedLines.refetch,
+  };
   const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true, receivable });
   const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, receivable });
   // Totals for the metric cards: one row per query, the count comes from the pagination.
@@ -78,8 +132,8 @@ export const ReceivingPage: React.FC = () => {
   const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
-  const rows = data?.data ?? [];
-  const count = data?.count ?? 0;
+  const rows = matchingReceipts ? pageOf(matchingReceipts, page, pageSize) : pagedReceipts.data?.data ?? [];
+  const count = matchingReceipts ? matchingReceipts.length : pagedReceipts.data?.count ?? 0;
 
   /**
    * Load what a requisition action needs before showing it, so a requisition that is gone or no longer shared
@@ -167,11 +221,14 @@ export const ReceivingPage: React.FC = () => {
       key: 'requisition',
       width: 190,
       render: (_, line) => (
-        <div>
-          <Button type="link" style={{ padding: 0, height: 'auto' }} onClick={() => openRequisitionById(line.requisition.id)}>
-            <RefId value={line.requisition.name} />
-          </Button>
-          <div><Typography.Text type="secondary" style={{ fontSize: 12 }}>{line.supplier || line.channel_label}</Typography.Text></div>
+        <div className={styles.keyCell}>
+          <DocKey
+            value={documentNumber(line.requisition.name)}
+            title="Open requisition"
+            to={requisitionLink(line.requisition.id)}
+            onClick={() => openRequisitionById(line.requisition.id)}
+          />
+          {(line.supplier || line.channel_label) && <div className={styles.rowMeta}>{line.supplier || line.channel_label}</div>}
         </div>
       ),
     },
@@ -244,16 +301,24 @@ export const ReceivingPage: React.FC = () => {
       key: 'receipt_number',
       width: 190,
       render: (_, row) => (
-        <div>
-          <div className={styles.rowTitle}><RefId value={row.receipt_number} /></div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{fmtDateTime(row.received_at)}</Typography.Text>
+        <div className={styles.keyCell}>
+          <DocKey value={row.receipt_number} voided={row.is_voided} to={goodsReceiptLink(row.receipt_number)} onClick={() => open(row)} />
+          <div className={styles.rowMeta}>{fmtDateTime(row.received_at)}</div>
         </div>
       ),
     },
     {
       title: 'Requisition',
       key: 'requisition',
-      render: (_, row) => row.requisition.name,
+      width: 170,
+      render: (_, row) => (
+        <DocKey
+          value={documentNumber(row.requisition.name)}
+          title="Open requisition"
+          to={requisitionLink(row.requisition.id)}
+          onClick={() => openRequisitionById(row.requisition.id)}
+        />
+      ),
     },
     {
       title: 'Received by',
@@ -374,14 +439,22 @@ export const ReceivingPage: React.FC = () => {
               >
                 Overdue only
               </Checkbox>
+              <DateRangeFilter
+                label="Required by"
+                value={neededRange}
+                onChange={(range) => {
+                  setNeededRange(range);
+                  setPage(1);
+                }}
+              />
               {receivableToggle}
             </div>
           </div>
           <Table<IOutstandingLine>
             rowKey="id"
-            columns={outstandingColumns}
+            columns={stackOnPhone(outstandingColumns)}
             dataSource={outstandingRows}
-            loading={outstanding.isFetching}
+            loading={outstanding.isFetching && outstandingRows.length > 0}
             rowSelection={{
               preserveSelectedRowKeys: true,
               selectedRowKeys: current.map((line) => line.id),
@@ -393,19 +466,27 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: q || overdueOnly ? 'No outstanding lines match these filters.' : 'Nothing is awaiting delivery.' }}
+            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : q || overdueOnly || linesByDate ? (
+              <TableEmpty
+                title="No matching lines"
+                description="No outstanding lines match these filters."
+                action={<Button onClick={() => { setSearch(''); setOverdueOnly(false); setNeededRange({}); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty title="Nothing awaiting delivery" description="Every ordered line has been received or closed." />
+            ) }}
             pagination={{
               current: page,
               pageSize,
               total: outstandingCount,
               showSizeChanger: true,
-              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} lines`,
+              showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'line')}`,
             }}
             onChange={(pagination: TablePaginationConfig) => {
               setPage(pagination.current ?? 1);
               setPageSize(pagination.pageSize ?? 10);
             }}
-            className={`${tableStyles.table} ${styles.tableWrap}`}
+            className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
             scroll={{ x: 1000 }}
             size="middle"
           />
@@ -417,7 +498,7 @@ export const ReceivingPage: React.FC = () => {
               <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
               <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
             </div>
-            <span className={styles.count}>{count.toLocaleString()} receipts</span>
+            <span className={styles.count}>{countLabel(count, 'receipt')}</span>
           </div>
           <div className={styles.toolbar}>
             <div className={styles.requisitionFilters}>
@@ -444,17 +525,25 @@ export const ReceivingPage: React.FC = () => {
                   setPage(1);
                 }}
               />
+              <DateRangeFilter
+                label="Received"
+                value={receivedRange}
+                onChange={(range) => {
+                  setReceivedRange(range);
+                  setPage(1);
+                }}
+              />
               {receivableToggle}
             </div>
           </div>
 
           <Table<IGoodsReceiptRegisterRow>
             rowKey="id"
-            columns={columns}
+            columns={stackOnPhone(columns)}
             dataSource={rows}
-            loading={isFetching || loadingId !== null}
+            loading={(isFetching && rows.length > 0) || loadingId !== null}
             onRow={(row) => ({
-              className: tableStyles.clickableRow,
+              className: row.receipt_number === grnParam ? `${tableStyles.clickableRow} ${styles.linkedRow}` : tableStyles.clickableRow,
               tabIndex: 0,
               onClick: () => open(row),
               onKeyDown: (event) => {
@@ -464,19 +553,31 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: q || state !== 'all' ? 'No goods receipts match these filters.' : 'No goods receipts yet. Receive goods from a requisition to record one.' }}
+            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : q || state !== 'all' || receiptsByDate ? (
+              <TableEmpty
+                title="No matching receipts"
+                description="No goods receipts match these filters."
+                action={<Button onClick={() => { setSearch(''); setState('all'); setReceivedRange({}); }}>Clear filters</Button>}
+              />
+            ) : (
+              <TableEmpty
+                title="No goods receipts yet"
+                description="Receive goods from a requisition to record one."
+                action={<Button onClick={() => navigate('/requisitions')}>Open requisitions</Button>}
+              />
+            ) }}
             pagination={{
               current: page,
               pageSize,
               total: count,
               showSizeChanger: true,
-              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} receipts`,
+              showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'receipt')}`,
             }}
             onChange={(pagination: TablePaginationConfig) => {
               setPage(pagination.current ?? 1);
               setPageSize(pagination.pageSize ?? 10);
             }}
-            className={`${tableStyles.table} ${styles.tableWrap}`}
+            className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
             scroll={{ x: 1000 }}
             size="middle"
           />
