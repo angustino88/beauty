@@ -15,10 +15,8 @@ export const STATION_KIND_OPTIONS: { value: StationKindValue; label: string }[] 
   { value: "generic", label: "Other / unspecified" },
 ];
 
-const KIND_HELP =
-  "Belongs to the station type, so it applies to every station of that type. Rack: rack units, U mounting and "
-  + "rack shelves, and benches use the 3D model's compartments as tiers. Table: a work surface. Cabinet, "
-  + "Shelving, Other: the 3D Storage inspector.";
+// One line, so the field lines up with Station Type beside it (a taller help text leaves a gap in the grid).
+const KIND_HELP = "Set on the station type: applies to all its stations.";
 
 /**
  * Kind and rack height of the station type chosen in the station form. They are saved on the type
@@ -40,7 +38,7 @@ export function useStationTypeKindFields(typeId: number | null) {
     {
       name: "type_rack_units", section: "Classification", label: "Rack units (U)", type: "number", essential: true,
       dependsOn: ["type_id"],
-      help: "Rack kind only. Stations of this type with no rack height take it, e.g. 42.",
+      help: "Rack kind only, e.g. 42.",
     },
   ];
 
