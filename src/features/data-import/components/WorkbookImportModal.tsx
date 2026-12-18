@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Modal, Progress, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
-import { PixelScene } from '@/features/pixel-buddy';
+import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useApplyWorkbookMutation,
@@ -122,12 +122,15 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const pollTimerRef = useRef<number | null>(null);
   const activeKeyRef = useRef<string | null>(null);
 
-  const [checkWorkbook, { isLoading: checking }] = useCheckWorkbookMutation();
-  const [applyWorkbook, { isLoading: applying }] = useApplyWorkbookMutation();
+  const [checkWorkbook, { isLoading: checkLoading }] = useCheckWorkbookMutation();
+  const [applyWorkbook, { isLoading: applyLoading }] = useApplyWorkbookMutation();
   const [fetchProgress] = useLazyGetWorkbookImportProgressQuery();
   const [downloadTemplate, { isLoading: downloadingTemplate }] = useDownloadWorkbookTemplateMutation();
   const [downloadExport, { isLoading: exporting }] = useDownloadWorkbookExportMutation();
 
+  // A step stays busy until its result is shown, which can be a moment after the request ends (holdScene).
+  const checking = checkLoading || activeAction === 'check';
+  const applying = applyLoading || activeAction === 'apply';
   const busy = checking || applying;
   const step = applied ? 2 : report ? 1 : 0;
   const changes = report ? report.summary.created + report.summary.updated : 0;
@@ -189,6 +192,11 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
   useEffect(() => () => stopPolling(), [stopPolling]);
 
+  // Load the mango art while the user picks a file, so the scene is ready when the check starts.
+  useEffect(() => {
+    if (open) preloadMangoData();
+  }, [open]);
+
   const reset = () => {
     stopPolling();
     setFile(null);
@@ -209,9 +217,14 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     const progressKey = createProgressKey();
     setFile(selected);
     setApplyProblems([]);
+    const startedAt = Date.now();
     startPolling(progressKey, 'check');
     try {
-      setReport(await checkWorkbook({ file: selected, mode: selectedMode, progressKey }).unwrap());
+      const result = await checkWorkbook({ file: selected, mode: selectedMode, progressKey }).unwrap();
+      await holdScene(startedAt);
+      // The dialog was closed or another file chosen while the scene finished.
+      if (activeKeyRef.current !== progressKey) return;
+      setReport(result);
     } catch (error) {
       setFile(null);
       setReport(null);
@@ -232,9 +245,13 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const handleApply = async () => {
     if (!file) return;
     const progressKey = createProgressKey();
+    const startedAt = Date.now();
     startPolling(progressKey, 'apply');
     try {
-      setApplied(await applyWorkbook({ file, mode, progressKey }).unwrap());
+      const result = await applyWorkbook({ file, mode, progressKey }).unwrap();
+      await holdScene(startedAt);
+      if (activeKeyRef.current !== progressKey) return;
+      setApplied(result);
     } catch (error) {
       const details = apiErrorDetails(error);
       if (details.length) {
@@ -317,9 +334,10 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     </section>
   );
 
-  // Saving a whole workbook is a long, one-off wait: the mango feeds files into the machine while it
-  // runs. The quicker check step keeps the plain progress bar.
-  const importScene = busy && activeAction === 'apply' && progress?.phase !== 'waiting_lock' && (
+  // While a workbook is checked or saved, the mango feeds files into the machine beside the progress bar.
+  // It stays up at least one toss (holdScene), so a quick check never flashes it past. Not while
+  // waiting for another import: nothing is moving then.
+  const importScene = busy && progress?.phase !== 'waiting_lock' && (
     <PixelScene scene="import" scale={2} repeat className={styles.scene} />
   );
 

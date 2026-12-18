@@ -17,7 +17,7 @@ and small containers.
 | Offline and back-online banners (`PixelConnectionCard` in the banner action slot, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
 | Sign-in card: the closed door, then the badge opens it after Log In; sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
 | Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
-| Workbook import, while saving and once saved (`import`, `imported`) | |
+| Workbook import, while checking and saving, and once saved (`import`, `imported`) | |
 | | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
@@ -28,6 +28,10 @@ At most one mango on screen at a time.
   twice (`maxLoops`) first.
 - `repeat` keeps a scene looping while a long state lasts and is already moving on screen (the
   import, beside its progress bar). The scene's own machine shows activity, never a percentage.
+- A scene that stands in for a wait stays up at least `SCENE_MIN_SHOW_MS` (`holdScene`), so a quick
+  wait never flashes it past. With reduced motion there is no hold, because the still picture has
+  nothing to finish.
+- The import dialog preloads the art when it opens, so the scene is drawn as soon as the check starts.
 - No card around a scene: it stands on the page background, and the floor fades out at both ends.
 - Everything pauses in a background tab. With reduced motion, scenes show their final picture.
 - The offline art waits 2 seconds, so short network blips pass without it. It lives inside the banner, never floating over the page.

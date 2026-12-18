@@ -6,4 +6,5 @@ export { PixelAuthArt } from './PixelAuthArt';
 export { PixelConnectionCard, OFFLINE_CARD_DELAY_MS } from './PixelConnectionCard';
 export { BuddyResultArt } from './BuddyResultArt';
 export { preloadMangoData } from './useMangoData';
+export { SCENE_MIN_SHOW_MS, holdScene } from './sceneHold';
 export type { MangoAnim, SceneName } from './mangoTypes';
