@@ -1,47 +1,31 @@
 /*
- * Bottom left, clear of the chat launcher. No card: the scene stands straight on the page
- * background, like the error pages, and its floor fades out at both ends.
+ * Sits in the banner's action slot: 80 x 44 art pixels at 1x. The negative margins let it overhang
+ * the banner's padding so the banner keeps its usual height.
  */
-.card {
-  position: fixed;
-  left: 24px;
-  bottom: 20px;
-  z-index: 2100;
-  /* The scene's width (80 art pixels at 2x). Without it the canvas's max-width: 100% has nothing
-     to measure against in this shrink-to-fit box and collapses. */
-  width: 160px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+.art {
+  width: 80px;
+  height: 44px;
+  margin: -8px 0 -8px;
   pointer-events: none;
+}
+
+.scene {
   animation: pc-in 0.2s steps(3, jump-none);
 }
 
-.caption {
-  color: var(--lm-text-secondary);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.card[data-status='offline'] .caption {
-  color: var(--lm-danger-fg);
-}
-
 @keyframes pc-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .scene {
     animation: none;
   }
 }
 
 @media (max-width: 700px), print {
-  .card {
+  .art {
     display: none;
   }
 }

@@ -2,21 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { PixelScene } from './PixelScene';
 import styles from './PixelConnectionCard.module.css';
 
-/** Short network blips pass without the card; it appears once the outage has lasted this long. */
+/** Short network blips pass without the art; it appears once the outage has lasted this long. */
 export const OFFLINE_CARD_DELAY_MS = 2000;
-/** How long the back-online card stays after the plug goes back in. */
+/** How long the back-online banner stays after the plug goes back in. */
 const RESTORED_HOLD_MS = 1600;
 
 interface PixelConnectionCardProps {
   /** offline: the mango pulls the plug and waits holding it. restored: it plugs back in and cheers. */
   status: 'offline' | 'restored';
-  /** Called once the back-online scene has played, so the caller can remove the card. */
+  /** Called once the back-online scene has played, so the caller can remove the banner. */
   onRestoredDone?: () => void;
 }
 
 /**
- * A small card in the bottom-left corner that acts out the connection state. Decorative: the
- * offline banner and the "Connection restored" toast carry the message for screen readers.
+ * The connection scene, sized to sit in the action slot of the offline / back-online banner, so it
+ * never covers the page. Decorative: the banner text carries the message for screen readers.
+ * The box keeps its size before the art appears, so the banner does not jump.
  */
 export function PixelConnectionCard({ status, onRestoredDone }: PixelConnectionCardProps) {
   const [ready, setReady] = useState(status === 'restored');
@@ -35,18 +36,19 @@ export function PixelConnectionCard({ status, onRestoredDone }: PixelConnectionC
     return () => window.clearTimeout(handle);
   }, [status, played, onRestoredDone]);
 
-  if (!ready) return null;
   const restored = status === 'restored';
   return (
-    <div className={styles.card} data-status={status} aria-hidden="true">
-      <PixelScene
-        key={status}
-        scene={restored ? 'backOnline' : 'offline'}
-        once={restored}
-        onDone={restored ? handleDone : undefined}
-        scale={2}
-      />
-      <span className={styles.caption}>{restored ? 'Back online.' : 'Offline. Waiting for the network…'}</span>
+    <div className={styles.art} data-status={status} aria-hidden="true">
+      {ready && (
+        <PixelScene
+          key={status}
+          scene={restored ? 'backOnline' : 'offline'}
+          once={restored}
+          onDone={restored ? handleDone : undefined}
+          scale={1}
+          className={styles.scene}
+        />
+      )}
     </div>
   );
 }
