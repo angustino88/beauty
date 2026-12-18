@@ -41,8 +41,8 @@ compiled out of production builds and is shown only under `npm run dev` with `VI
 
 ### Fast: one command from the backend
 
-With this repository checked out next to the backend (`lab-mango/` and `beauty/` in the same folder), PostgreSQL
-and Redis running, and `npm install` done here, run from the **backend** folder:
+With this repository checked out next to the backend (both in the same parent folder, under any folder names),
+PostgreSQL and Redis running, and `npm install` done here, run from the **backend** folder:
 
 ```bash
 uv run python -m tools.stubs dev up
@@ -50,7 +50,8 @@ uv run python -m tools.stubs dev up
 
 It writes the settings below into this repository's `.env.local`, starts the stub sign-in server, the backend and
 `npm run dev`, and prints one URL per user. Ctrl+C stops everything. Options and details: the backend's
-`tools/stubs/README.md`. If this repository is elsewhere, add `--frontend PATH`.
+`tools/stubs/README.md`. The backend finds this repository by its `package.json` name (`labmango-frontend`). If it
+is elsewhere, set `LABMANGO_FRONTEND_DIR` or add `--frontend PATH`.
 
 ### Running the frontend yourself
 
