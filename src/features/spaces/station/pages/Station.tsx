@@ -22,6 +22,7 @@ import SpaceOverview from "../../shared/SpaceOverview";
 import { useGetStationHistoryQuery, useGetStationDropdownQuery, useGetStationFiltersQuery } from "../api";
 import { useStationTable } from "../hooks/useStationTable";
 import { useStationForm } from "../hooks/useStationForm";
+import { useStationTypeKindFields } from "../hooks/useStationTypeKindFields";
 import { buildStationColumns } from "../columns/stationColumns";
 import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -81,9 +82,13 @@ export default function StationPage() {
     [roomSlots, currentSlotId, currentSlotLabel],
   );
   const roomSlotsHint = getRoomSlotsHint(formRoomId != null, roomSlotsPage1.isSuccess, roomSlots, classifiedSlots);
+  // The kind belongs to the station type chosen in the edit form; it follows that choice.
+  const [formTypeId, setFormTypeId] = useState<number | null>(null);
+  const typeKind = useStationTypeKindFields(editingStation ? formTypeId : null);
   const handleFormValues = (values: Record<string, unknown>) => {
     ownership.setDepartmentId(values.department_id);
     setFormRoomId(values.room_id == null || values.room_id === '' ? null : Number(values.room_id));
+    setFormTypeId(values.type_id == null || values.type_id === '' ? null : Number(values.type_id));
   };
 
   const roomFallback = useMemo(() => (dropdownData?.rooms ?? []).map((room) => ({
@@ -137,6 +142,7 @@ export default function StationPage() {
       { name: "remark", section: "Notes", label: "Remark", type: "textarea" },
       { name: "image", label: "Image", type: "image" },
   ];
+  const typeFieldIndex = formFields.findIndex((field) => field.name === "type_id");
 
   const actionsRenderer = createActionsRenderer<IStation>({
     canManageLabOperations,
@@ -239,12 +245,14 @@ export default function StationPage() {
         open={editingStation !== null}
         mode="edit"
         title="Edit Station"
-        fields={visualModel.field ? [...formFields, visualModel.field] : formFields}
+        fields={[...formFields.slice(0, typeFieldIndex + 1), ...typeKind.fields, ...formFields.slice(typeFieldIndex + 1),
+          ...(visualModel.field ? [visualModel.field] : [])]}
         onValuesChange={handleFormValues}
         initialValues={editingStation ? {
           ...editingStation,
           ...ownershipFormValues(editingStation),
           type_id: editingStation.station_type?.id,
+          ...typeKind.initialValues,
           room_id: editingStation.room?.id ?? editingStation.room_id,
           visual_model_id: visualModel.value,
         } : undefined}
@@ -267,6 +275,8 @@ export default function StationPage() {
             label: String(values.label ?? ''),
             remark: values.remark == null ? (editingStation.remark ?? "") : String(values.remark),
           };
+          // The type first, so a rack height it gains reaches this station when the station is saved.
+          await typeKind.save(values);
           await form.updateInline(editingStation.id, payload);
           await form.syncSlots(editingStation.id, values.bench_capacity);
           await visualModel.save(editingStation.id, values.visual_model_id);
@@ -274,11 +284,13 @@ export default function StationPage() {
           else if (imageFile === null) await form.removeImage(editingStation.id);
           setEditingStation(null);
           setFormRoomId(null);
+          setFormTypeId(null);
           void table.refetch();
         }}
         onCancel={() => {
           setEditingStation(null);
           setFormRoomId(null);
+          setFormTypeId(null);
         }}
         loading={form.updating}
       />
