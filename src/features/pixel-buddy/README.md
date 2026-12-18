@@ -44,3 +44,7 @@ All 19 scenes stay in `mangoData.ts`, ready for a feature that has a real moment
 `booked`, `received`, `deviceOffline`, `alert`, `maintenance`, `keys`, `notify`,
 `leaderboard`, `session`, `sleep`, `empty`, `loading`. `PixelEmpty` and `PixelLoader` also stay,
 for full-page states with room (for example, a first-run screen), not for tables.
+
+## Chat assistant avatar
+
+`public/mango-avatar.svg` (and `-hi`, shown on hover) is the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`. Show it at whole multiples of 24 px (24, 48) so the pixels stay square.
