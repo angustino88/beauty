@@ -131,31 +131,39 @@ html[data-input="pointer"] .ant-drawer .ant-drawer-close:focus-visible {
 
 /* ---------- Pinned columns ---------- */
 
-/* A pinned column (Actions, for example) always has a 1px edge, and a soft
-   8px shade outside it while columns scroll underneath. antd's own shade is
-   a 30px inset shadow that washed over the header next to it and hid the
-   end of its title and its filter button. The shade is a gradient on an
-   8px strip, so it never covers more than the cell padding. */
+/* A pinned column (Actions, for example) stays put while the other columns
+   scroll under it. Its edge is a light shade that fades in over the slow
+   motion duration once something is underneath, and fades out at either
+   end of the scroll. The shade is 14px wide and at most 7% of the text
+   colour, so the header beside it stays readable. antd's own 30px inset
+   shadow washed over that header and hid the end of its title. */
 html body .ant-table-wrapper .ant-table-cell-fix-end-shadow::after,
 html body .ant-table-wrapper .ant-table-cell-fix-start-shadow::after {
-  width: 8px;
+  width: 14px;
   box-shadow: none;
-  background: transparent;
-  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  opacity: 0;
+  transition: opacity var(--lm-duration-slow) var(--lm-ease-standard);
 }
-html body .ant-table-wrapper .ant-table-cell-fix-end-shadow {
-  border-inline-start: 1px solid var(--lm-border-subtle);
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow::after {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--lm-text) 7%, transparent) 0,
+    color-mix(in srgb, var(--lm-text) 3%, transparent) 40%,
+    transparent 100%
+  );
 }
-html body .ant-table-wrapper .ant-table-cell-fix-start-shadow {
-  border-inline-end: 1px solid var(--lm-border-subtle);
+html body .ant-table-wrapper .ant-table-cell-fix-start-shadow::after {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--lm-text) 7%, transparent) 0,
+    color-mix(in srgb, var(--lm-text) 3%, transparent) 40%,
+    transparent 100%
+  );
 }
-html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after {
-  box-shadow: none;
-  background: linear-gradient(to left, color-mix(in srgb, var(--lm-text) 10%, transparent), transparent);
-}
+html body .ant-table-wrapper .ant-table-cell-fix-end-shadow-show::after,
 html body .ant-table-wrapper .ant-table-cell-fix-start-shadow-show::after {
   box-shadow: none;
-  background: linear-gradient(to right, color-mix(in srgb, var(--lm-text) 10%, transparent), transparent);
+  opacity: 1;
 }
 
 /* A header title that runs under a pinned column ends in an ellipsis
