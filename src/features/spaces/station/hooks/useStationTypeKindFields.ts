@@ -15,9 +15,6 @@ export const STATION_KIND_OPTIONS: { value: StationKindValue; label: string }[] 
   { value: "generic", label: "Other / unspecified" },
 ];
 
-// One line, so the field lines up with Station Type beside it (a taller help text leaves a gap in the grid).
-const KIND_HELP = "Set on the station type: applies to all its stations.";
-
 /**
  * Kind and rack height of the station type chosen in the station form. They are saved on the type
  * (`PATCH /station-types/{id}`) before the station, so a new rack height reaches the station at once.
@@ -32,13 +29,14 @@ export function useStationTypeKindFields(typeId: number | null) {
   const fields: FieldConfig[] = [
     {
       name: "type_kind", section: "Classification", label: "Kind", type: "select", essential: true, dependsOn: ["type_id"],
-      options: STATION_KIND_OPTIONS, loading: isFetching, help: KIND_HELP,
+      options: STATION_KIND_OPTIONS, loading: isFetching,
       placeholder: typeId == null ? "Select a station type first" : undefined,
     },
     {
       name: "type_rack_units", section: "Classification", label: "Rack units (U)", type: "number", essential: true,
       dependsOn: ["type_id"],
-      help: "Rack kind only, e.g. 42.",
+      // The only hint in the section, under its last field: a hint beside Station Type would add a gap between rows.
+      help: "Kind and rack units belong to the station type and apply to all its stations. Rack units: Rack kind only.",
     },
   ];
 
