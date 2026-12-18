@@ -49,7 +49,7 @@ import { RefLabeled } from '../components/RefId';
 import { DocKey } from '@/shared/components/DocKey';
 import { requisitionLink } from '../links';
 import { countLabel } from '@/shared/utils/countLabel';
-import { inDayRange, isRangeActive, pageOf, sortRows, type DayRange, type SortDirection } from '@/shared/utils/dateRange';
+import { isRangeActive, pageOf, sortRows, type DayRange, type SortDirection } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
@@ -112,17 +112,21 @@ export const RequisitionsPage: React.FC = () => {
 
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  // Filters run on the server so the page count, the tabs and the totals describe the whole register. The list API
-  // takes no date range and sorts by dates only, so a date filter or an amount or item sort reads every matching
-  // requisition and filters, sorts and pages them here; the count still covers the whole result.
+  // Filters, the date ranges included, run on the server so the page count, the tabs and the totals describe the
+  // whole register. The list API sorts by dates only, so an amount or item sort reads every matching requisition and
+  // sorts and pages them here; the count still covers the whole result.
   const serverFilters = {
     shared_with_me: scope === 'shared',
     status: statusFilter === 'all' ? undefined : statusFilter,
     q: debouncedSearch || undefined,
     overdue: overdueOnly || undefined,
     ...sourceFilter,
+    request_date_from: requestRange.from,
+    request_date_to: requestRange.to,
+    needed_by_from: neededRange.from,
+    needed_by_to: neededRange.to,
   };
-  const clientSide = isRangeActive(requestRange) || isRangeActive(neededRange) || sort.field === 'amount' || sort.field === 'items';
+  const clientSide = sort.field === 'amount' || sort.field === 'items';
   const serverOrdering = sort.order && (sort.field === 'request_date' || sort.field === 'needed_by_date')
     ? (`${sort.order === 'descend' ? '-' : ''}${sort.field}` as IRequisitionQueryParams['ordering'])
     : undefined;
@@ -142,9 +146,7 @@ export const RequisitionsPage: React.FC = () => {
   const money = useMoneyDisplay();
   const matching = useMemo(() => {
     if (!clientSide) return null;
-    const rows = (every.data ?? EMPTY_REQUISITIONS).filter(
-      (row) => inDayRange(row.request_date, requestRange) && inDayRange(row.needed_by_date, neededRange),
-    );
+    const rows = every.data ?? EMPTY_REQUISITIONS;
     if (!sort.field || !sort.order) return rows;
     const key = (row: IRequisition): string | number | null => {
       if (sort.field === 'request_date') return row.request_date || null;
@@ -156,7 +158,7 @@ export const RequisitionsPage: React.FC = () => {
       return money.total([{ amount, currency: row.currency }])?.total ?? amount;
     };
     return sortRows(rows, key, sort.order);
-  }, [clientSide, every.data, requestRange, neededRange, sort, money]);
+  }, [clientSide, every.data, sort, money]);
   const requisitions = matching ? pageOf(matching, page, pageSize) : paged.data?.data ?? EMPTY_REQUISITIONS;
   const totalCount = matching ? matching.length : paged.data?.pagination?.count ?? requisitions.length;
   const statusCount = (value: StatusFilter) =>

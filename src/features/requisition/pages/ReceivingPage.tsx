@@ -22,8 +22,6 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLazyGetRequisitionByIdQuery } from '../api';
 import {
-  useGetEveryGoodsReceiptQuery,
-  useGetEveryOutstandingLineQuery,
   useGetGoodsReceiptRegisterQuery,
   useGetOutstandingLinesQuery,
   useLazyGetOutstandingLinesQuery,
@@ -33,7 +31,7 @@ import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { DocKey } from '@/shared/components/DocKey';
 import { countLabel, documentNumber } from '@/shared/utils/countLabel';
 import { goodsReceiptLink, requisitionLink } from '../links';
-import { inDayRange, isRangeActive, pageOf, type DayRange } from '@/shared/utils/dateRange';
+import { isRangeActive, type DayRange } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
@@ -97,33 +95,33 @@ export const ReceivingPage: React.FC = () => {
   const q = useDebouncedValue(search, 300).trim();
   const receivable = receivableOnly || undefined;
 
-  // The list APIs take no date range: with a date filter on, every matching row is read and filtered and paged
-  // here, so the count still covers the whole result.
-  const receiptFilters = { state: state === 'all' ? undefined : state, q: q || undefined, receivable };
-  const receiptsByDate = view === 'receipts' && isRangeActive(receivedRange);
-  const pagedReceipts = useGetGoodsReceiptRegisterQuery(
-    { page, page_size: pageSize, ...receiptFilters },
-    { skip: view !== 'receipts' || receiptsByDate },
+  // Every filter, the date ranges included, runs on the server, so the page count covers the whole result.
+  const receiptsByDate = isRangeActive(receivedRange);
+  const { isFetching, refetch, data: receiptPage } = useGetGoodsReceiptRegisterQuery(
+    {
+      page,
+      page_size: pageSize,
+      state: state === 'all' ? undefined : state,
+      q: q || undefined,
+      receivable,
+      received_from: receivedRange.from,
+      received_to: receivedRange.to,
+    },
+    { skip: view !== 'receipts' },
   );
-  const everyReceipt = useGetEveryGoodsReceiptQuery(receiptFilters, { skip: !receiptsByDate });
-  const lineFilters = { q: q || undefined, overdue: overdueOnly || undefined, receivable };
-  const linesByDate = view === 'awaiting' && isRangeActive(neededRange);
-  const pagedLines = useGetOutstandingLinesQuery(
-    { page, page_size: pageSize, ...lineFilters },
-    { skip: view !== 'awaiting' || linesByDate },
+  const linesByDate = isRangeActive(neededRange);
+  const outstanding = useGetOutstandingLinesQuery(
+    {
+      page,
+      page_size: pageSize,
+      q: q || undefined,
+      overdue: overdueOnly || undefined,
+      receivable,
+      needed_by_from: neededRange.from,
+      needed_by_to: neededRange.to,
+    },
+    { skip: view !== 'awaiting' },
   );
-  const everyLine = useGetEveryOutstandingLineQuery(lineFilters, { skip: !linesByDate });
-  const isFetching = receiptsByDate ? everyReceipt.isFetching : pagedReceipts.isFetching;
-  const refetch = receiptsByDate ? everyReceipt.refetch : pagedReceipts.refetch;
-  const matchingReceipts = receiptsByDate ? (everyReceipt.data ?? []).filter((row) => inDayRange(row.received_at, receivedRange)) : null;
-  const matchingLines = linesByDate ? (everyLine.data ?? []).filter((line) => inDayRange(line.needed_by_date, neededRange)) : null;
-  const outstanding = {
-    data: matchingLines
-      ? { data: pageOf(matchingLines, page, pageSize), count: matchingLines.length }
-      : pagedLines.data,
-    isFetching: linesByDate ? everyLine.isFetching : pagedLines.isFetching,
-    refetch: linesByDate ? everyLine.refetch : pagedLines.refetch,
-  };
   const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true, receivable });
   const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, receivable });
   // Totals for the metric cards: one row per query, the count comes from the pagination.
@@ -132,8 +130,8 @@ export const ReceivingPage: React.FC = () => {
   const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
-  const rows = matchingReceipts ? pageOf(matchingReceipts, page, pageSize) : pagedReceipts.data?.data ?? [];
-  const count = matchingReceipts ? matchingReceipts.length : pagedReceipts.data?.count ?? 0;
+  const rows = receiptPage?.data ?? [];
+  const count = receiptPage?.count ?? 0;
 
   /**
    * Load what a requisition action needs before showing it, so a requisition that is gone or no longer shared

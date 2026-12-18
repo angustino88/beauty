@@ -47,6 +47,12 @@ import {
   mapRequisitionTransactionListResponse,
 } from './mapper';
 
+const DATE_RANGE_KEYS = ['request_date_from', 'request_date_to', 'needed_by_from', 'needed_by_to'] as const;
+
+/** The register's day ranges, only the ends that are set. */
+const dateRangeParams = (params: Pick<IRequisitionQueryParams, (typeof DATE_RANGE_KEYS)[number]>) =>
+  Object.fromEntries(DATE_RANGE_KEYS.flatMap((key) => (params[key] ? [[key, params[key]]] : [])));
+
 export const requisitionApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /** Every requisition matching the filters (no paging): the register filters and sorts these by date and amount. */
@@ -63,6 +69,7 @@ export const requisitionApi = baseApi.injectEndpoints({
             ...(params.source_department ? { source_department: params.source_department } : {}),
             ...(params.source_group ? { source_group: params.source_group } : {}),
             ...(params.source_user ? { source_user: params.source_user } : {}),
+            ...dateRangeParams(params),
           },
           (raw) => {
             const mapped = mapRequisitionListResponse(raw);
@@ -90,6 +97,7 @@ export const requisitionApi = baseApi.injectEndpoints({
           ...(params?.source_department ? { source_department: params.source_department } : {}),
           ...(params?.source_group ? { source_group: params.source_group } : {}),
           ...(params?.source_user ? { source_user: params.source_user } : {}),
+          ...dateRangeParams(params ?? {}),
         },
       }),
       transformResponse: (res: unknown) => mapRequisitionListResponse(res),

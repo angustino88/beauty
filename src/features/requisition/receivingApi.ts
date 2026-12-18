@@ -4,7 +4,6 @@
  */
 import { baseApi } from '@/shared/lib/api';
 import { wireMoney } from './wire.ts';
-import { readEveryPage } from './everyPage.ts';
 import type {
   IRequisition,
   IRequisitionAuditEvent,
@@ -13,8 +12,6 @@ import type {
   IGoodsReceipt,
   IGoodsReceiptRegisterQuery,
   IGoodsReceiptRegisterResponse,
-  IGoodsReceiptRegisterRow,
-  IOutstandingLine,
   IRecordGoodsReceiptPayload,
   IRevisePricesPayload,
   LineCloseReason,
@@ -183,26 +180,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
     }),
 
     /** Every goods receipt matching the filters, for the received-date filter. */
-    getEveryGoodsReceipt: build.query<IGoodsReceiptRegisterRow[], Omit<IGoodsReceiptRegisterQuery, 'page' | 'page_size'>>({
-      async queryFn({ state, q, receivable }, _api, _extra, fetchWithBQ) {
-        return readEveryPage<IGoodsReceiptRegisterRow>(
-          fetchWithBQ,
-          '/api/labs/goods-receipts',
-          { ...(state ? { state } : {}), ...(q ? { q } : {}), ...(receivable ? { receivable: 'true' } : {}) },
-          (raw, page, pageSize) => {
-            const mapped = mapGoodsReceiptRegisterResponse(raw);
-            return { rows: mapped.data, count: mapped.count, hasNext: page * pageSize < mapped.count };
-          },
-        );
-      },
-      providesTags: (result) => [
-        { type: 'Requisition' as const, id: 'RECEIPTS' },
-        ...(result ?? []).map((row) => ({ type: 'Requisition' as const, id: `receipts-${row.requisition.id}` })),
-      ],
-    }),
-
     getGoodsReceiptRegister: build.query<IGoodsReceiptRegisterResponse, IGoodsReceiptRegisterQuery>({
-      query: ({ page, page_size, state, q, receivable }) => ({
+      query: ({ page, page_size, state, q, receivable, received_from, received_to }) => ({
         url: '/api/labs/goods-receipts',
         params: {
           page,
@@ -210,6 +189,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           ...(state ? { state } : {}),
           ...(q ? { q } : {}),
           ...(receivable ? { receivable: 'true' } : {}),
+          ...(received_from ? { received_from } : {}),
+          ...(received_to ? { received_to } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapGoodsReceiptRegisterResponse(res),
@@ -290,31 +271,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
     }),
 
     /** Every outstanding line matching the filters, for the required-date filter. */
-    getEveryOutstandingLine: build.query<IOutstandingLine[], Omit<IOutstandingLineQuery, 'page' | 'page_size'>>({
-      async queryFn({ q, overdue, requisition_id, receivable }, _api, _extra, fetchWithBQ) {
-        return readEveryPage<IOutstandingLine>(
-          fetchWithBQ,
-          '/api/labs/requisition-lines/outstanding',
-          {
-            ...(q?.trim() ? { q: q.trim() } : {}),
-            ...(overdue ? { overdue: 'true' } : {}),
-            ...(requisition_id ? { requisition_id } : {}),
-            ...(receivable ? { receivable: 'true' } : {}),
-          },
-          (raw, page, pageSize) => {
-            const mapped = mapOutstandingLineResponse(raw);
-            return { rows: mapped.data, count: mapped.count, hasNext: page * pageSize < mapped.count };
-          },
-        );
-      },
-      providesTags: (result) => [
-        { type: 'Requisition' as const, id: 'OUTSTANDING' },
-        ...(result ?? []).map((row) => ({ type: 'Requisition' as const, id: row.requisition.id })),
-      ],
-    }),
-
     getOutstandingLines: build.query<IOutstandingLineResponse, IOutstandingLineQuery>({
-      query: ({ page, page_size, q, overdue, requisition_id, receivable }) => ({
+      query: ({ page, page_size, q, overdue, requisition_id, receivable, needed_by_from, needed_by_to }) => ({
         url: '/api/labs/requisition-lines/outstanding',
         params: {
           page,
@@ -323,6 +281,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           ...(overdue ? { overdue: 'true' } : {}),
           ...(requisition_id ? { requisition_id } : {}),
           ...(receivable ? { receivable: 'true' } : {}),
+          ...(needed_by_from ? { needed_by_from } : {}),
+          ...(needed_by_to ? { needed_by_to } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapOutstandingLineResponse(res),
@@ -493,8 +453,6 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
 
 export const {
   useGetGoodsReceiptRegisterQuery,
-  useGetEveryGoodsReceiptQuery,
-  useGetEveryOutstandingLineQuery,
   useChangeRequisitionStatusMutation,
   useUpdateRequisitionReferencesMutation,
   useGetRequisitionDocumentsQuery,

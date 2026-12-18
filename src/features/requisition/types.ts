@@ -202,6 +202,9 @@ export interface IOutstandingLineQuery {
   requisition_id?: number;
   /** Only lines the caller may receive. */
   receivable?: boolean;
+  /** Only lines whose requisition is needed by a day in this range (YYYY-MM-DD, ends included). */
+  needed_by_from?: string;
+  needed_by_to?: string;
 }
 
 export interface IOutstandingLineResponse {
@@ -457,6 +460,9 @@ export interface IGoodsReceiptRegisterQuery {
   q?: string;
   /** Only receipts the caller may receive on. */
   receivable?: boolean;
+  /** Only receipts delivered on a day in this range (YYYY-MM-DD, server time zone, ends included). */
+  received_from?: string;
+  received_to?: string;
 }
 
 export interface IGoodsReceiptRegisterResponse {
@@ -551,6 +557,11 @@ export interface IRequisitionQueryParams {
   source_department?: number;
   source_group?: number;
   source_user?: number;
+  /** Only requisitions requested / needed by on a day in these ranges (YYYY-MM-DD, ends included). */
+  request_date_from?: string;
+  request_date_to?: string;
+  needed_by_from?: string;
+  needed_by_to?: string;
   ordering?: '-request_date' | 'request_date' | 'needed_by_date' | '-needed_by_date' | '-updated';
 }
 
