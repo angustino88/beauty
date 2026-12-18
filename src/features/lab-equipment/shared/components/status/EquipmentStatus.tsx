@@ -368,9 +368,9 @@ export function UpdateEquipmentStatusModal({
 
   return <>
   <FormDialog
-    className={styles.modal}
-    title="Change equipment status"
-    description="Update availability, condition or lifecycle. Review the required steps before saving."
+    narrow
+    title="Change status"
+    description="Each change is kept in the equipment history."
     open={open}
     onCancel={onCancel}
     onSubmit={submit}
@@ -378,29 +378,31 @@ export function UpdateEquipmentStatusModal({
     submitDisabled={submitDisabled}
     busy={saving}
   >
-    <div className={styles.summary}>
+    <section className={styles.summary} aria-label="Current status">
       <div className={styles.summaryMain}>
-        <strong>{record.name || record.sku || `Equipment #${record.id}`}</strong>
-        {record.name && record.sku && record.name !== record.sku && <span className={styles.sku}>{record.sku}</span>}
-        <span className={styles.statusConnector}>is currently</span>
+        <div className={styles.identity}>
+          <strong>{record.name || record.sku || `Equipment #${record.id}`}</strong>
+          {record.name && record.sku && record.name !== record.sku && <span className={styles.sku}>{record.sku}</span>}
+        </div>
         <EquipmentStatus status={record.display_status ?? record.status} />
       </div>
-      {(record.loan || record.placement || record.is_calibration_overdue) && <div className={styles.summaryDetails}>
-        {record.loan && <span>With {borrower} · Due {dayjs(record.loan.due_at).format('DD MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' · Overdue' : ''}</span>}
-        {record.placement && <span>{location}</span>}
-        {record.is_calibration_overdue && <span className={styles.overdue}>Calibration overdue</span>}
-      </div>}
-    </div>
+      {(record.loan || record.placement || record.is_calibration_overdue) && <dl className={styles.summaryDetails}>
+        {record.loan && <><dt>Borrower</dt><dd>{borrower}</dd>
+          <dt>Due</dt><dd className={record.loan.is_overdue ? styles.overdue : undefined}>{dayjs(record.loan.due_at).format('DD MMM YYYY, HH:mm')}{record.loan.is_overdue ? ' (overdue)' : ''}</dd></>}
+        {record.placement && <><dt>Location</dt><dd>{location}</dd></>}
+        {record.is_calibration_overdue && <><dt>Calibration</dt><dd className={styles.overdue}>Overdue</dd></>}
+      </dl>}
+    </section>
     <Form form={form} layout="vertical" className={styles.form}>
       <Form.Item name="action" label="Change status to" rules={[{ required: true, message: 'Choose a status' }]}>
         <Select placeholder="Choose a status" options={actionOptions} onChange={(value: DisplayAction) => form.setFieldsValue({ return_target: undefined, return_target_id: undefined, location_note: undefined, downtime_reason: value === 'broken' ? 'fault' : 'maintenance', expected_back: undefined, return_condition: 'operational' })} optionRender={(option) => <span title={option.value === 'borrowed' ? borrowBlocker : undefined}>{option.label}</span>} />
       </Form.Item>
       {action && <div className={styles.actionFields}>
-        {action === 'available' && availableReason && (availableActionable || record.is_calibration_overdue) && <p className={styles.helpText} role="status">{availableActionable ? `${availableReason}. ${currentAvailableStep === 'return' ? 'The loan will be closed; check the refreshed status afterward.' : 'Check the refreshed status afterward for any remaining steps.'}` : 'Record a calibration to clear the overdue status.'}</p>}
-        {action === 'available' && life === 'lost' && <InlineAlert variant="info" compact title="Found equipment returns in Maintenance" description="Say where it is now. It is checked in Maintenance first; set it to Available once it has been inspected." />}
-        {(action === 'lost' || action === 'transferred' || action === 'retired') && onBench && <InlineAlert variant="warning" compact title="This action moves the unit off its bench to the selected room, station, or location note first." />}
-        {needsPreparation && onLoan && <InlineAlert variant="warning" compact title="The open loan is returned first, with the condition it came back in." />}
-        {action === 'retired' && <p className={styles.warningText}>Retirement is final. You will be asked to confirm.</p>}
+        {action === 'available' && availableReason && (availableActionable || record.is_calibration_overdue) && <InlineAlert className={styles.notice} variant="info" compact title={availableActionable ? availableReason : 'Calibration is overdue'} description={availableActionable ? (currentAvailableStep === 'return' ? 'The loan is closed. If another step remains, the status shows it afterwards.' : 'If another step remains, the status shows it afterwards.') : 'Record a calibration to clear the overdue status.'} />}
+        {action === 'available' && life === 'lost' && <InlineAlert className={styles.notice} variant="info" compact title="Found equipment returns in Maintenance" description="Say where it is now. It is checked in Maintenance first; set it to Available once it has been inspected." />}
+        {(action === 'lost' || action === 'transferred' || action === 'retired') && onBench && <InlineAlert className={styles.notice} variant="warning" compact title="This action moves the unit off its bench to the selected room, station, or location note first." />}
+        {needsPreparation && onLoan && <InlineAlert className={styles.notice} variant="warning" compact title="The open loan is returned first, with the condition it came back in." />}
+        {action === 'retired' && <InlineAlert className={styles.notice} variant="warning" compact title="Retirement is final" description="You are asked to confirm before it is saved." />}
         {(action === 'maintenance' || action === 'broken') && <div className={styles.fieldGrid}>
           <Form.Item name="downtime_reason" label="Reason" rules={[{ required: true, message: 'Choose a reason' }]}><Select options={(Object.keys(DOWNTIME_REASON_LABELS) as DowntimeReason[]).map((value) => ({ value, label: DOWNTIME_REASON_LABELS[value] }))} /></Form.Item>
           <Form.Item name="expected_back" label="Expected back" extra="Leave empty when not known." rules={[{ validator: (_, value: Dayjs | null | undefined) => !value || value.isAfter(dayjs()) ? Promise.resolve() : Promise.reject(new Error('Choose a time in the future')) }]}><DatePicker showTime={{ format: 'HH:mm' }} format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} placeholder="Not known" /></Form.Item>
@@ -418,7 +420,7 @@ export function UpdateEquipmentStatusModal({
         </div>}
         {action === 'in_use' && <Form.Item name="bench_id" label="Assign to bench" rules={[{ required: true, message: 'Select a bench' }]}><Select showSearch optionFilterProp="label" placeholder="Search for a bench" options={benchOptions.map(({ id, name, sku }) => ({ value: id, label: sku ? `${sku} — ${name}` : name }))} loading={loadingOptions} /></Form.Item>}
         {action === 'borrowed' && <>
-          {borrowBlocker && <InlineAlert variant="warning" compact title={borrowBlocker} />}
+          {borrowBlocker && <InlineAlert className={styles.notice} variant="warning" compact title={borrowBlocker} />}
           <div className={styles.fieldGrid}>
             <Form.Item name="borrower_id" label="Account borrower" extra="Choose an account or enter a borrower name."><Select allowClear {...borrowers.selectProps} placeholder="Choose an account, or type a username (optional)" options={borrowers.options} /></Form.Item>
             <Form.Item name="borrower_name" label="Borrower name" rules={[{ required: borrowerId == null, whitespace: true, message: 'Enter a borrower name' }]}><Input placeholder="Full name" /></Form.Item>
@@ -428,7 +430,7 @@ export function UpdateEquipmentStatusModal({
           <Form.Item name="purpose" label="Purpose"><Input.TextArea rows={2} placeholder="Reason for borrowing (optional)" /></Form.Item>
           <Form.Item name="condition_out" label="Condition at hand-over"><Input placeholder="Notes about its condition (optional)" /></Form.Item>
         </>}
-        {action === 'in_use' && onLoan && <InlineAlert variant="info" compact title="The loan is closed and the unit goes onto the bench in one step." description="It goes back in use, so it must work. If it came back damaged, choose Available and record its condition instead." />}
+        {action === 'in_use' && onLoan && <InlineAlert className={styles.notice} variant="info" compact title="The loan is closed and the unit goes onto the bench in one step." description="It goes back in use, so it must work. If it came back damaged, choose Available and record its condition instead." />}
         {(action === 'available' || action === 'transferred' || action === 'retired') && onLoan && life === 'in_service' && condition === 'operational'
           && <Form.Item name="return_condition" label="Condition at return" initialValue="operational" extra="Needs maintenance or Broken takes it out of use right away."><Select options={RETURN_CONDITION_OPTIONS} /></Form.Item>}
         {(action === 'available' || action === 'in_use' || action === 'transferred' || action === 'retired') && onLoan
@@ -456,7 +458,7 @@ export function UpdateEquipmentStatusModal({
       </div>}
     </Form>
   </FormDialog>
-  <FormDialog open={confirmation !== null} title="Confirm status change" description="Review the consequences of this change." submitLabel="Confirm change" destructive
+  <FormDialog narrow open={confirmation !== null} title="Confirm status change" description="Review what else this changes." submitLabel="Confirm change" destructive
     onCancel={() => { confirmation?.resolve(false); setConfirmation(null); }}
     onSubmit={() => { confirmation?.resolve(true); setConfirmation(null); }}>
     <p className="tw:text-sm tw:leading-relaxed">{confirmation?.text}</p>
