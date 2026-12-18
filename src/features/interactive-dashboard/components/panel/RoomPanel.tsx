@@ -1,3 +1,4 @@
+import { FLOOR_FINISHES, type FloorFinishKey } from "../../hooks/useFloorFinish";
 import { AlertTriangle, CheckCircle2, Zap } from "lucide-react";
 import type { RoomDcimTopology } from "../../api/dcimTopologyApi";
 import type { StationData } from "../../types";
@@ -26,6 +27,7 @@ function LayerSwitch({
   count,
   onChange,
   disabled,
+  unavailable = "not in API",
   hint,
   swatch,
 }: {
@@ -34,6 +36,8 @@ function LayerSwitch({
   count?: number;
   onChange?: (value: boolean) => void;
   disabled?: boolean;
+  /** Why a disabled layer cannot be shown; says "not in API" only when the API has no such data at all. */
+  unavailable?: string;
   hint?: string;
   swatch?: string;
 }) {
@@ -49,7 +53,7 @@ function LayerSwitch({
       <span className="dcim-layer-track" aria-hidden="true" />
       {swatch ? <i className="dcim-layer-swatch" style={{ background: swatch }} aria-hidden="true" /> : null}
       <span className="dcim-layer-name">{label}</span>
-      {count != null ? <small>{count}</small> : disabled ? <small>not in API</small> : null}
+      {count != null ? <small>{count}</small> : disabled ? <small>{unavailable}</small> : null}
     </label>
   );
 }
@@ -84,6 +88,9 @@ export function RoomPanel({
   failedFeed,
   onFailFeed,
   onSelectStation,
+  onEditWalls,
+  floorFinish,
+  onFloorFinish,
 }: {
   roomName: string | undefined;
   /** Walls, tile kinds and floor rating from the room layout. */
@@ -101,14 +108,22 @@ export function RoomPanel({
   failedFeed: FailedFeed;
   onFailFeed: (feed: FailedFeed) => void;
   onSelectStation: (stationId: number) => void;
+  /** Opens the wall editor; absent for people who cannot edit the room. */
+  onEditWalls?: () => void;
+  /** The room's floor finish and its picker; the picker is hidden without a handler. */
+  floorFinish?: FloorFinishKey;
+  onFloorFinish?: (key: FloorFinishKey) => void;
 }) {
   const counts = layerCounts(topology);
   const plan = geometryCounts(roomPlan?.geometry, roomPlan?.floor_tiles);
   const floorLoad = floorLoadCheck(stations, roomPlan?.floor_load_kn_m2);
+  const sized = Number(roomPlan?.width_m) > 0 && Number(roomPlan?.length_m) > 0;
   const wallsHint = !roomPlan?.geometry
-    ? "No walls recorded for this room yet (Room geometry in the API)."
+    ? "The API sends room geometry, but this room has no walls recorded yet."
     : !floorMeasured
-      ? "Needs the room width and length to place the walls."
+      ? sized
+        ? "Every station slot needs a position on the plan before the walls are drawn to scale."
+        : "Needs the room width and length to place the walls."
       : `${plan.walls} walls · ${plan.doors} doors · ${plan.windows} windows · ${plan.columns} columns`;
   const tileSize = roomPlan?.floor_tiles?.tile_mm ?? 600;
   const bars = roomCapacityBars(rollup, topology, stations);
@@ -135,8 +150,14 @@ export function RoomPanel({
           count={plan.walls > 0 && floorMeasured ? plan.walls : undefined}
           onChange={set("walls")}
           disabled={plan.walls === 0 || !floorMeasured}
+          unavailable={plan.walls === 0 ? "none recorded" : sized ? "slots not placed" : "needs room size"}
           hint={wallsHint}
         />
+        {onEditWalls && (
+          <button type="button" className="dcim-layer-edit" onClick={onEditWalls}>
+            {plan.walls > 0 && sized && !floorMeasured ? "Place station slots" : plan.walls > 0 ? "Edit walls & doors" : "Draw walls & doors"}
+          </button>
+        )}
         <LayerSwitch
           label={`Raised floor · ${tileSize} mm tiles`}
           checked={layers.tiles}
@@ -144,12 +165,30 @@ export function RoomPanel({
           onChange={set("tiles")}
           hint={plan.perforated + plan.cutouts > 0 ? `${plan.perforated} perforated or grate · ${plan.cutouts} cut-outs` : undefined}
         />
+        {onFloorFinish && (
+          <div className="dcim-floor-finish" role="radiogroup" aria-label="Floor finish">
+            <span>Floor</span>
+            {FLOOR_FINISHES.map((finish) => (
+              <button
+                key={finish.key}
+                type="button"
+                role="radio"
+                aria-checked={(floorFinish ?? FLOOR_FINISHES[0].key) === finish.key}
+                aria-label={finish.label}
+                title={finish.label}
+                style={{ background: finish.base, borderColor: finish.seam }}
+                onClick={() => onFloorFinish(finish.key)}
+              />
+            ))}
+          </div>
+        )}
         <LayerSwitch label="Aisle containment" checked={layers.containment} count={counts.containment} onChange={set("containment")} />
         <LayerSwitch
           label="Containment doors open"
           checked={layers.doorsOpen}
           onChange={set("doorsOpen")}
           disabled={!layers.containment || counts.containment === 0}
+          unavailable={counts.containment === 0 ? "no containment" : "containment off"}
           hint="Slide the end doors of enclosed aisles."
         />
         <LayerSwitch label="Cooling units" swatch="#2dd4bf" checked={layer("cooling")} count={counts.cooling} onChange={set("cooling")} />

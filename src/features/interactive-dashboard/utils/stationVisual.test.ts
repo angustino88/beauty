@@ -45,7 +45,7 @@ describe("station type rendering pipeline", () => {
     const {
       dimensions: [w, h, d],
     } = stationVisual({ width_mm: 6000, height_mm: 3000, depth_mm: 2000 });
-    assert.ok(Math.hypot(w, d) <= 1.850001);
+    assert.ok(Math.hypot(w, d) <= 1.900001);
     assert.equal(w / h, 2);
     assert.equal(w / d, 3);
     const invalid = stationVisual({
@@ -54,6 +54,14 @@ describe("station type rendering pipeline", () => {
       height_mm: Infinity,
     });
     assert.ok(invalid.dimensions.every((n) => Number.isFinite(n) && n > 0));
+  });
+  it("keeps a station's real size in its grid cell and shrinks it only when it cannot turn there", () => {
+    const rack = { width_mm: 600, height_mm: 2000, depth_mm: 1200 };
+    assert.deepEqual(stationVisual(rack).dimensions, [0.6, 2, 1.2]);
+    assert.deepEqual(stationVisual(rack, { cell: [4, 3] }).dimensions, [0.6, 2, 1.2]);
+    const [w, , d] = stationVisual(rack, { cell: [1, 1] }).dimensions;
+    assert.ok(Math.abs(Math.hypot(w, d) - 0.95) < 1e-9);
+    assert.deepEqual(stationVisual(rack, { trueScale: true, cell: [1, 1] }).dimensions, [0.6, 2, 1.2]);
   });
   it("keeps zero measurements and flags known alarms even with partial telemetry", () => {
     const empty = toStationData(mapStationApiItem({ id: 1 }), null, null);
