@@ -24,7 +24,7 @@ const ANIMS: Record<MangoAnim, true> = {
 const SCENES: Record<SceneName, true> = {
   notFound: true, forbidden: true, serverError: true, offline: true, backOnline: true, session: true,
   booked: true, received: true, deviceOffline: true, alert: true, maintenance: true, keys: true,
-  empty: true, loading: true, sleep: true, import: true, notify: true, signIn: true, leaderboard: true,
+  empty: true, loading: true, sleep: true, import: true, imported: true, notify: true, signIn: true, leaderboard: true,
 };
 
 test('the generated data has exactly the animations and scenes the types name', () => {

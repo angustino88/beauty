@@ -1175,8 +1175,14 @@ Object.assign(OVER, {
   },
   importer({ tick, flags, k, n }) {
     const px = [];
-    const pct = flags.done ? 1 : (k / Math.max(1, n));
-    box(59, 27, 59 + Math.round(13 * pct), 29, flags.done ? 'g' : 'k', px);
+    if (flags.busy) {
+      // A segment runs along the slot: working, with no claim about how far along.
+      const at = 59 + ((k * 2) % 11);
+      box(at, 27, at + 3, 29, 'k', px);
+    } else {
+      const pct = flags.done ? 1 : (k / Math.max(1, n));
+      box(59, 27, 59 + Math.round(13 * pct), 29, flags.done ? 'g' : 'k', px);
+    }
     if (flags.done) [[63, 14], [64, 15], [65, 16], [66, 15], [67, 14], [68, 13]].forEach(([x, y]) => px.push([x, y, 'm']));
     else if (tick % 2) px.push([65, 12, 'w'], [66, 12, 'w']);
     return px;
@@ -1272,8 +1278,12 @@ SCENES2.push(
     script: [{ anim: 'walk', x: [-26, 22] }, { anim: 'fix', loops: 3, x: [22, 22], flags: { fixing: true } }, { anim: 'cheer', x: [22, 22], flags: { fixed: true } }, { anim: 'idle', x: [22, 22], flags: { fixed: true } }] },
   { id: 'keys', cat: 'ops', title: 'Key handed out', where: 'Key locker: a key is checked out to you.', bg: 'keys', y: 7,
     script: [{ anim: 'walk', x: [-26, 20] }, { anim: 'keyGrab', x: [20, 20], flags: { taken: true } }, { anim: 'idle', x: [20, 20], flags: { taken: true } }] },
-  { id: 'import', cat: 'waiting', title: 'Importing a workbook', where: 'Data import: files go in, the bar fills, a tick when it is done.', bg: 'importer', y: 7,
-    script: [{ anim: 'toss', loops: 3, x: [22, 22] }, { anim: 'cheer', x: [22, 22], flags: { done: true } }] },
+  // Shown while a real import runs, next to the real progress bar, so the machine's own bar only
+  // shows activity (a moving segment), never a made-up percentage.
+  { id: 'import', cat: 'waiting', title: 'Importing a workbook', where: 'Data import, while the import runs: files go into the machine.', bg: 'importer', y: 7,
+    script: [{ anim: 'toss', loops: 2, x: [22, 22], flags: { busy: true } }] },
+  { id: 'imported', cat: 'waiting', title: 'Workbook imported', where: 'Data import, once the rows are saved: a tick on the machine and a cheer.', bg: 'importer', y: 7,
+    script: [{ anim: 'cheer', x: [22, 22], flags: { done: true } }] },
   { id: 'leaderboard', cat: 'moments', title: 'Top of the leaderboard', where: 'Leaderboard and games: you reached first place.', bg: 'podium', y: 7,
     script: [{ anim: 'walk', x: [-26, 10] }, { anim: 'hop', path: hopPath(10, 41, -8, 6) }, { anim: 'cheer', loops: 2, x: [41, 41], yo: -8, flags: { won: true } }, { anim: 'idle', x: [41, 41], yo: -8, flags: { won: true } }] },
 );

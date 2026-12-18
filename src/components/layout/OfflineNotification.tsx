@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
-import { OFFLINE_CARD_DELAY_MS, PixelConnectionCard } from '@/features/pixel-buddy';
+import { OFFLINE_CARD_DELAY_MS, PixelConnectionCard, preloadMangoData } from '@/features/pixel-buddy';
 import { SystemBanner, notify } from '@/shared/notifications';
 
 type ConnectionStatus = 'online' | 'offline' | 'restored';
@@ -10,6 +10,13 @@ export function OfflineNotification() {
   const wasOfflineRef = useRef(!navigator.onLine);
   // Starting offline counts as a long outage (0 is long ago).
   const offlineSinceRef = useRef(0);
+
+  // The offline card's art loads on demand, which is impossible once the network is down: fetch
+  // it (about 19 KB) shortly after start-up, while the app is still online.
+  useEffect(() => {
+    const handle = window.setTimeout(preloadMangoData, 5000);
+    return () => window.clearTimeout(handle);
+  }, []);
 
   useEffect(() => {
     const goOnline = () => {

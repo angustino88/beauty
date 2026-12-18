@@ -20,7 +20,7 @@ export type SceneName =
   // Lab operations
   | 'booked' | 'received' | 'deviceOffline' | 'alert' | 'maintenance' | 'keys'
   // Waiting and empty
-  | 'empty' | 'loading' | 'sleep' | 'import'
+  | 'empty' | 'loading' | 'sleep' | 'import' | 'imported'
   // Moments
   | 'notify' | 'signIn' | 'leaderboard';
 

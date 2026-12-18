@@ -22,6 +22,14 @@ function load(): void {
     });
 }
 
+/**
+ * Fetches the art ahead of time. The offline card needs it at the one moment the network is gone,
+ * so the app warms it up while still online.
+ */
+export function preloadMangoData(): void {
+  load();
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   load();

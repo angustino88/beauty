@@ -24,6 +24,11 @@ export interface PixelSceneProps {
   once?: boolean;
   /** How many times the loop part repeats before the scene settles on its last step. */
   maxLoops?: number;
+  /**
+   * Keep looping for as long as the scene is shown. Only for a state that lasts and is already
+   * moving on screen, such as an import with its progress bar; everything else settles.
+   */
+  repeat?: boolean;
   onDone?: () => void;
   className?: string;
 }
@@ -33,7 +38,7 @@ export interface PixelSceneProps {
  * times, then the picture settles and holds still. It pauses in a background tab, and with
  * reduced motion it shows the final picture and never animates.
  */
-export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = false, maxLoops = 2, onDone, className }: PixelSceneProps) {
+export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = false, maxLoops = 2, repeat = false, onDone, className }: PixelSceneProps) {
   const data = useMangoData();
   const reducedMotion = usePrefersReducedMotion();
   const dark = useIsDarkTheme();
@@ -46,7 +51,7 @@ export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = fa
     loopStart: definition?.loopStart,
     // A scene without its own intro loops the whole script, entrance included; replaying the
     // walk-in looks odd, so those play once and hold.
-    maxLoops: once || !definition?.loopStart ? 0 : maxLoops,
+    maxLoops: once ? 0 : repeat ? Infinity : !definition?.loopStart ? 0 : maxLoops,
     paused: reducedMotion || !visible,
     onDone,
   });

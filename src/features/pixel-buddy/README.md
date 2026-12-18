@@ -13,10 +13,11 @@ and small containers.
 
 | Use it | Do not use it |
 | --- | --- |
-| 404, 403 and 500 pages (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
+| 404, 403 and 500 pages, and "category not found" (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
 | Offline card (`PixelConnectionCard`, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
 | Sign-in card and sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
-| | Fixed on screen (a corner companion): it competes with the work on every page |
+| Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
+| Workbook import, while saving and once saved (`import`, `imported`) | |
 | | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
@@ -25,6 +26,9 @@ At most one mango on screen at a time.
 
 - Scenes act out the moment once and hold still. A scene with an intro (offline) repeats its loop
   twice (`maxLoops`) first.
+- `repeat` keeps a scene looping while a long state lasts and is already moving on screen (the
+  import, beside its progress bar). The scene's own machine shows activity, never a percentage.
+- No card around a scene: it stands on the page background, and the floor fades out at both ends.
 - Everything pauses in a background tab. With reduced motion, scenes show their final picture.
 - The offline card waits 2 seconds, so short network blips pass without it.
 
@@ -37,6 +41,6 @@ turns the scenes into still pictures.
 ## Kept for later
 
 All 19 scenes stay in `mangoData.ts`, ready for a feature that has a real moment for them:
-`booked`, `received`, `deviceOffline`, `alert`, `maintenance`, `keys`, `import`, `notify`,
+`booked`, `received`, `deviceOffline`, `alert`, `maintenance`, `keys`, `notify`,
 `leaderboard`, `session`, `sleep`, `empty`, `loading`. `PixelEmpty` and `PixelLoader` also stay,
 for full-page states with room (for example, a first-run screen), not for tables.
