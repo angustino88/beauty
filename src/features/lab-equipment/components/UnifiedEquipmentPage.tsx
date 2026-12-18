@@ -77,7 +77,6 @@ import MonitoredDevicesPopover from './MonitoredDevicesPopover';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 import { FormDialog } from '@/components/ui/form-dialog';
-import { useCreateDowntimeMutation } from '@/features/spaces/shared/downtimeApi';
 import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
 
 export interface UnifiedEquipmentPageProps {
@@ -248,7 +247,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [forceDeleteEquipment, { isLoading: isForceDeleting }] = useForceDeleteEquipmentMutation();
   const [changeCondition] = useChangeEquipmentConditionMutation();
   const [changeLifecycle] = useChangeEquipmentLifecycleMutation();
-  const [createDowntime] = useCreateDowntimeMutation();
 
   // Handlers
   const handleOpenCreate = useCallback(() => {
@@ -401,14 +399,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       } else if (values.action === 'return') {
         await returnEquipment({ equipmentId: statusItem.id, equipmentReturn: values.body }).unwrap();
         await refreshAfterStep();
-      } else if (values.action === 'downtime') {
-        await createDowntime(values.body).unwrap();
-        await refreshAfterStep();
       }
       // The modal may call this handler several times for one multi-step action, and closes itself
       // (onCancel) once every step has succeeded. Closing here would unmount it after the first step.
     },
-    [changeCondition, changeLifecycle, clearPlacement, config.key, createDowntime, handOverEquipment, refetchList, refreshStatusDetail, returnEquipment, statusItem, updatePlacement],
+    [changeCondition, changeLifecycle, clearPlacement, config.key, handOverEquipment, refetchList, refreshStatusDetail, returnEquipment, statusItem, updatePlacement],
   );
 
   const handleFormSubmit = useCallback(
