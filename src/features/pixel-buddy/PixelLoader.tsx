@@ -1,7 +1,5 @@
-import { Spin } from 'antd';
 import type { ReactNode } from 'react';
 import { PixelBuddy } from './PixelBuddy';
-import { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
 import buddyStyles from './PixelBuddy.module.css';
 import styles from './PixelLoader.module.css';
 
@@ -17,14 +15,10 @@ export interface PixelLoaderProps {
 }
 
 /**
- * A waiting screen with the mango hard at work over a filling pixel bar. Falls back to Ant
- * Design's Spin when the user has switched the pixel buddy off. Holds still with reduced motion.
+ * A waiting screen with the mango hard at work over a filling pixel bar. Holds still with
+ * reduced motion. For long one-off waits only (an import), never route loading: see README.md.
  */
 export function PixelLoader({ label, quip, fullscreen = false }: PixelLoaderProps) {
-  const showBuddy = usePixelBuddyEnabled();
-  if (!showBuddy) {
-    return <Spin size="large" description={label} fullscreen={fullscreen} />;
-  }
   return (
     <div className={fullscreen ? styles.fullscreen : styles.inline} role="status" aria-live="polite">
       <div className={styles.loader}>

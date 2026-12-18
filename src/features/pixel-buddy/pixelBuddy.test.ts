@@ -13,8 +13,6 @@ import {
   type MangoAnim,
   type SceneName,
 } from './mangoTypes.ts';
-import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips.ts';
-import { parseCornerBuddyPreference, parsePixelBuddyPreference } from './buddyPrefs.ts';
 
 const ANIMS: Record<MangoAnim, true> = {
   idle: true, wave: true, cheer: true, sleep: true, look: true, signature: true, working: true, oops: true,
@@ -122,33 +120,4 @@ test('a one-shot (maxLoops 0) plays through once and settles', () => {
   assert.deepEqual(position, { index: 1, loops: 0, done: false });
   position = advance(position, 2, 0, 0);
   assert.deepEqual(position, { index: 1, loops: 0, done: true });
-});
-
-test('pickQuip never repeats the previous line', () => {
-  for (const random of [0, 0.25, 0.5, 0.99]) {
-    const previous = CLICK_QUIPS[0];
-    assert.notEqual(pickQuip(CLICK_QUIPS, previous, random), previous);
-  }
-  assert.equal(pickQuip(['Only'], 'Only', 0.7), 'Only');
-  assert.ok(CHEER_QUIPS.includes(pickQuip(CHEER_QUIPS, null, 0.999)));
-});
-
-test('the mango cheers saves and bookings, not deletes or cancels', () => {
-  assert.equal(isCheerWorthy('Booking created'), true);
-  assert.equal(isCheerWorthy('Goods received'), true);
-  assert.equal(isCheerWorthy('Work entry deleted'), false);
-  assert.equal(isCheerWorthy('Attachment removed'), false);
-  assert.equal(isCheerWorthy('Booking cancelled'), false);
-});
-
-test('the mango is on unless the stored preference says off', () => {
-  assert.equal(parsePixelBuddyPreference(null), true);
-  assert.equal(parsePixelBuddyPreference('on'), true);
-  assert.equal(parsePixelBuddyPreference('off'), false);
-});
-
-test('the corner buddy is off unless the user turned it on', () => {
-  assert.equal(parseCornerBuddyPreference(null), false);
-  assert.equal(parseCornerBuddyPreference('off'), false);
-  assert.equal(parseCornerBuddyPreference('on'), true);
 });

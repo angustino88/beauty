@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PixelScene } from './PixelScene';
-import { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
 import styles from './PixelConnectionCard.module.css';
 
 /** Short network blips pass without the card; it appears once the outage has lasted this long. */
@@ -20,7 +19,6 @@ interface PixelConnectionCardProps {
  * offline banner and the "Connection restored" toast carry the message for screen readers.
  */
 export function PixelConnectionCard({ status, onRestoredDone }: PixelConnectionCardProps) {
-  const showBuddy = usePixelBuddyEnabled();
   const [ready, setReady] = useState(status === 'restored');
   const [played, setPlayed] = useState(false);
   const handleDone = useCallback(() => setPlayed(true), []);
@@ -37,7 +35,7 @@ export function PixelConnectionCard({ status, onRestoredDone }: PixelConnectionC
     return () => window.clearTimeout(handle);
   }, [status, played, onRestoredDone]);
 
-  if (!showBuddy || !ready) return null;
+  if (!ready) return null;
   const restored = status === 'restored';
   return (
     <div className={styles.card} data-status={status} aria-hidden="true">

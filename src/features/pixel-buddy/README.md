@@ -16,7 +16,8 @@ and small containers.
 | 404, 403 and 500 pages (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
 | Offline card (`PixelConnectionCard`, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
 | Sign-in card and sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
-| Corner buddy, only for people who switch it on | Next to serious content: incidents, finance, approvals |
+| | Fixed on screen (a corner companion): it competes with the work on every page |
+| | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
 
@@ -24,14 +25,14 @@ At most one mango on screen at a time.
 
 - Scenes act out the moment once and hold still. A scene with an intro (offline) repeats its loop
   twice (`maxLoops`) first.
-- The corner buddy holds still and only moves when something happens (click, save, wake-up).
 - Everything pauses in a background tab. With reduced motion, scenes show their final picture.
 - The offline card waits 2 seconds, so short network blips pass without it.
 
-## Switches
+## No setting
 
-The Header theme panel has two: **Pixel mascot** (on by default) turns all of it off, and
-**Corner buddy** (off by default) adds the mango beside the chat button.
+There is no switch. The mascot appears in so few places, each a moment that already interrupts the
+work, that turning it off would not be worth a setting. Reduced motion is the only control: it
+turns the scenes into still pictures.
 
 ## Kept for later
 

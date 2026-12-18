@@ -8,7 +8,6 @@ import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
 import { resolveHelpUrl } from "@/shared/config/env";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { PixelAuthArt, usePixelBuddyEnabled } from "@/features/pixel-buddy";
 import { authActions } from "../authSlice";
 import { meActions, meFromUser } from "../meSlice";
 import { useGetMeQuery } from "../api";
@@ -16,7 +15,7 @@ import { useLogin } from "../hooks/useLogin";
 import { resolveUserDisplayName } from "../utils/displayName";
 import { sanitizeReturnPath } from "../utils/returnPath";
 import WorkspaceSelect from "./WorkspaceSelect";
-import lockImage from "@/assets/lock.svg";
+import { PixelAuthArt } from "@/features/pixel-buddy";
 import styles from "./SsoLoginPage.module.css";
 import { resolveStubEntraUrl } from "../dev/stubPersonaLogin";
 
@@ -42,7 +41,6 @@ export default function SsoLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const helpUrl = resolveHelpUrl();
-  const showBuddy = usePixelBuddyEnabled();
 
   const { autoLogin, handleManualLogin, chooseBackend, cancelBackendChoice, loginToBackend } = useLogin();
   const { data: meData, isLoading: isMeLoading } = useGetMeQuery(undefined, {
@@ -118,13 +116,7 @@ export default function SsoLoginPage() {
           />
         ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
-            {showBuddy ? (
-              <PixelAuthArt scene="forbidden" />
-            ) : (
-              <div className={styles.restrictedIcon} aria-hidden="true">
-                <img className={styles.lockImage} src={lockImage} alt="" />
-              </div>
-            )}
+            <PixelAuthArt scene="forbidden" />
             <h1 className={styles.restrictedTitle}>Sign-in failed</h1>
             <p className={styles.restrictedDescription} role="alert">{authError}</p>
             <div className={styles.contentDivider} />

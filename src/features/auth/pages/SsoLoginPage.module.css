@@ -50,24 +50,6 @@
   text-align: center;
 }
 
-.restrictedIcon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  margin: 8px 0 20px;
-  border-radius: 50%;
-  font-size: 34px;
-  overflow: hidden;
-}
-
-.lockImage {
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-}
-
 .restrictedTitle {
   margin: 0 0 12px;
   color: var(--lm-text);
