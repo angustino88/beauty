@@ -12,18 +12,6 @@
   overflow: hidden;
 }
 
-/* Soft slate segmented control (Weekly / Monthly / All time) */
-.page :global(.ant-segmented .ant-segmented-item-selected) {
-  background: var(--lm-surface-muted) !important;
-  color: var(--lm-primary-fg) !important;
-  font-weight: var(--lm-weight-strong);
-  box-shadow: none !important;
-}
-
-.page :global(.ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected):hover) {
-  color: var(--lm-primary-fg) !important;
-}
-
 .tableWrap {
   padding: 0 16px;
 }

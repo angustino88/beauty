@@ -8,7 +8,7 @@
 .registerHeading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 12px; background: var(--lm-surface-subtle); border-bottom: 1px solid var(--lm-border); }
 .registerHeading :global(h4.ant-typography) { font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); color: var(--lm-text); }
 .registerHeading :global(.ant-typography) { font-size: var(--lm-text-xs); }
-.registerPage :global(.ant-segmented) { padding: 3px; font-size: var(--lm-text-xs); color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
+.registerPage :global(.ant-segmented) { font-size: var(--lm-text-xs); }
 .registerPage .table :global(.ant-table-container) { border: 0; border-radius: 0; }
 .registerPage .table :global(.ant-table), .registerPage .table :global(.ant-table-cell) { font-family: inherit; font-size: var(--lm-text-xs); color: var(--lm-text); line-height: 1.4; }
 .registerPage .table :global(.ant-table-thead > tr > th) { padding: 10px 12px; color: var(--lm-text-secondary); background: var(--lm-surface-subtle); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: .045em; border-bottom: 1px solid var(--lm-border-strong); }
