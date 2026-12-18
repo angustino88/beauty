@@ -145,16 +145,5 @@
   border: 1px solid var(--lm-border-subtle);
   border-radius: var(--lm-radius-md);
 }
-.viewSwitch :global(.ant-segmented-thumb),
-.viewSwitch :global(.ant-segmented-item-selected) {
-  background: var(--lm-surface) !important;
-  border-radius: var(--lm-radius-md);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), 0 0 0 1px var(--lm-border-subtle) !important;
-}
 .viewSwitch :global(.ant-segmented-item) { min-width: 112px; }
 .viewSwitch :global(.ant-segmented-item-label) { padding: 0 16px; font-size: var(--lm-text-sm); line-height: 30px; min-height: 30px; }
-.viewSwitch :global(.ant-segmented-item-selected) {
-  color: var(--lm-primary-fg) !important;
-  font-weight: var(--lm-weight-strong);
-}
-.viewSwitch :global(.ant-segmented-item:not(.ant-segmented-item-selected):hover) { color: var(--lm-primary-fg) !important; }

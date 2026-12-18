@@ -119,6 +119,40 @@ html body .ant-table-wrapper .ant-table-thead > tr > td {
   background: var(--lm-surface-subtle);
 }
 
+/* ---------- Segmented switches ---------- */
+
+/* One look for every switch (Create / Update, Weekly / Monthly, view
+   modes). An option you can pick reads as dark secondary text on the grey
+   track and lifts on hover; the chosen option is a white raised chip with
+   primary text and a primary edge. antd's defaults left unpicked options
+   in light grey on grey, so they read as disabled. */
+html body .ant-segmented {
+  padding: 2px;
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+}
+html body .ant-segmented .ant-segmented-item:not(.ant-segmented-item-disabled) {
+  color: var(--lm-text-secondary);
+  font-weight: var(--lm-weight-medium);
+  transition:
+    color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+html body .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled):hover {
+  color: var(--lm-text);
+}
+html body .ant-segmented .ant-segmented-item:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled):hover::after {
+  background: color-mix(in srgb, var(--lm-surface) 70%, transparent);
+}
+html body .ant-segmented .ant-segmented-thumb,
+html body .ant-segmented .ant-segmented-item-selected {
+  background: var(--lm-surface);
+  box-shadow: var(--lm-shadow-sm), inset 0 0 0 1px var(--lm-primary-border);
+}
+html body .ant-segmented .ant-segmented-item-selected:not(.ant-segmented-item-disabled) {
+  color: var(--lm-primary-fg);
+  font-weight: var(--lm-weight-strong);
+}
+
 /* ---------- Dialogs ---------- */
 
 /* antd moves focus to a dialog's close button when it opens. After a click

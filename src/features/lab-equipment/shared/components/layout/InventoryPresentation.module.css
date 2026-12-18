@@ -33,9 +33,8 @@
 .inventory :global(.full-text-search-input) { min-width: 0; }
 .inventory :global(.ant-btn), .inventory :global(.ant-input) { font-family: inherit; }
 .inventory :global(.ant-input-affix-wrapper:focus-within) { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }
-.inventory :global(.ant-segmented) { padding: 3px; font-size: var(--lm-text-xs); color: var(--lm-text-secondary); background: var(--lm-surface-subtle); }
+.inventory :global(.ant-segmented) { font-size: var(--lm-text-xs); }
 .inventory :global(.ant-segmented-item-label) { min-height: 24px; line-height: 24px; }
-.inventory :global(.ant-segmented-item-selected) { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
 .spaceSummary { min-width: 0; padding: 16px; background: var(--lm-surface); border: 1px solid var(--register-border); border-radius: var(--lm-radius-lg); box-shadow: 0 3px 16px rgba(29, 41, 59, .04); }
 .spaceSummary > :global(.ant-row) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 !important; margin: 0 !important; }
 .spaceSummary :global(.ant-col) { min-width: 0; max-width: none; }
