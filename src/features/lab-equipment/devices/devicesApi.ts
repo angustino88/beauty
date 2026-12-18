@@ -95,11 +95,14 @@ export const devicesApi = baseApi.injectEndpoints({
       invalidatesTags: ['Monitoring'],
     }),
     getEquipmentHardwareIds: build.query<
-      LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse['data']['items'],
+      LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse['data'],
       number
     >({
-      query: (equipmentId) => ({ url: `/api/labs/equipment/${equipmentId}/hardware-ids` }),
-      transformResponse: (response: LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse) => response.data.items,
+      query: (equipmentId) => ({
+        url: `/api/labs/equipment/${equipmentId}/hardware-ids`,
+        params: { page_size: 100 },
+      }),
+      transformResponse: (response: LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse) => response.data,
       providesTags: ['Monitoring'],
     }),
     registerEquipmentHardwareId: build.mutation<

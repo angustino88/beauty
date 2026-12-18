@@ -10,7 +10,7 @@ const descendants: Record<string, string[]> = {
 };
 
 const dimensionKeys: Partial<Record<EquipmentFacetParams['dimension'], string>> = {
-  kind: 'kind', type: 'type', manufacturer: 'manufacturer',
+  kind_id: 'kind', type_id: 'type', manufacturer_id: 'manufacturer',
   product_model_id: 'product_model', department_id: 'department', group_id: 'group_id',
 };
 
@@ -43,10 +43,10 @@ export function buildEquipmentFacetParams(
   const query = search.trim();
   return {
     dimension,
-    ...(category != null && category !== '' ? { category: String(category) } : {}),
-    kind: selected('kind'),
-    type: selected('type'),
-    manufacturer: selected('manufacturer'),
+    ...(category != null && category !== '' ? { category_id: String(category) } : {}),
+    kind_id: selected('kind'),
+    type_id: selected('type'),
+    manufacturer_id: selected('manufacturer'),
     product_model_id: selected('product_model'),
     department_id: selected('department'),
     group_id: selected('group_id'),

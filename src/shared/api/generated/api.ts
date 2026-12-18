@@ -1823,7 +1823,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment`,
         params: {
           assigned: queryArg.assigned,
+          calibration_status: queryArg.calibrationStatus,
           category: queryArg.category,
+          category_id: queryArg.categoryId,
           condition: queryArg.condition,
           created_at_after: queryArg.createdAtAfter,
           created_at_before: queryArg.createdAtBefore,
@@ -1832,9 +1834,11 @@ const injectedRtkApi = api.injectEndpoints({
           group_id: queryArg.groupId,
           id: queryArg.id,
           kind: queryArg.kind,
+          kind_id: queryArg.kindId,
           lifecycle_state: queryArg.lifecycleState,
           loan_overdue: queryArg.loanOverdue,
           manufacturer: queryArg.manufacturer,
+          manufacturer_id: queryArg.manufacturerId,
           material_id: queryArg.materialId,
           on_loan: queryArg.onLoan,
           ordering: queryArg.ordering,
@@ -1849,6 +1853,7 @@ const injectedRtkApi = api.injectEndpoints({
           status: queryArg.status,
           technical_user_id: queryArg.technicalUserId,
           type: queryArg["type"],
+          type_id: queryArg.typeId,
         },
       }),
     }),
@@ -1982,6 +1987,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment-loans`,
         method: "POST",
         body: queryArg.equipmentLendBatch,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsEquipmentLoansActionsExtendCreate: build.mutation<
@@ -2122,6 +2130,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment-reservations`,
         method: "POST",
         body: queryArg.equipmentReserve,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsEquipmentReservationsRetrieveByBatchId: build.query<
@@ -2274,6 +2285,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/equipment/${queryArg.equipmentId}/hardware-ids`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsEquipmentHardwareIdsCreateByEquipmentId: build.mutation<
@@ -2375,16 +2390,6 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({ url: `/api/labs/equipment/${queryArg.id}` }),
     }),
-    labsEquipmentUpdateById: build.mutation<
-      LabsEquipmentUpdateByIdApiResponse,
-      LabsEquipmentUpdateByIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/equipment/${queryArg.id}`,
-        method: "PUT",
-        body: queryArg.equipmentUpdate,
-      }),
-    }),
     labsEquipmentPartialUpdateById: build.mutation<
       LabsEquipmentPartialUpdateByIdApiResponse,
       LabsEquipmentPartialUpdateByIdApiArg
@@ -2465,7 +2470,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment/facets`,
         params: {
           assigned: queryArg.assigned,
+          calibration_status: queryArg.calibrationStatus,
           category: queryArg.category,
+          category_id: queryArg.categoryId,
           condition: queryArg.condition,
           created_at_after: queryArg.createdAtAfter,
           created_at_before: queryArg.createdAtBefore,
@@ -2475,9 +2482,11 @@ const injectedRtkApi = api.injectEndpoints({
           group_id: queryArg.groupId,
           id: queryArg.id,
           kind: queryArg.kind,
+          kind_id: queryArg.kindId,
           lifecycle_state: queryArg.lifecycleState,
           loan_overdue: queryArg.loanOverdue,
           manufacturer: queryArg.manufacturer,
+          manufacturer_id: queryArg.manufacturerId,
           material_id: queryArg.materialId,
           on_loan: queryArg.onLoan,
           owner_id: queryArg.ownerId,
@@ -2491,6 +2500,7 @@ const injectedRtkApi = api.injectEndpoints({
           status: queryArg.status,
           technical_user_id: queryArg.technicalUserId,
           type: queryArg["type"],
+          type_id: queryArg.typeId,
         },
       }),
     }),
@@ -2534,6 +2544,7 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment/reference-data`,
         params: {
           category: queryArg.category,
+          category_id: queryArg.categoryId,
         },
       }),
     }),
@@ -3123,22 +3134,6 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment/reference-data/types/${queryArg.referenceId}`,
       }),
     }),
-    labsEquipmentSkuRetrieveBySku: build.query<
-      LabsEquipmentSkuRetrieveBySkuApiResponse,
-      LabsEquipmentSkuRetrieveBySkuApiArg
-    >({
-      query: (queryArg) => ({ url: `/api/labs/equipment/sku/${queryArg.sku}` }),
-    }),
-    labsEquipmentSkuPartialUpdateBySku: build.mutation<
-      LabsEquipmentSkuPartialUpdateBySkuApiResponse,
-      LabsEquipmentSkuPartialUpdateBySkuApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/equipment/sku/${queryArg.sku}`,
-        method: "PATCH",
-        body: queryArg.patchedEquipmentUpdate,
-      }),
-    }),
     labsEquipmentStatusSummaryRetrieve: build.query<
       LabsEquipmentStatusSummaryRetrieveApiResponse,
       LabsEquipmentStatusSummaryRetrieveApiArg
@@ -3147,23 +3142,8 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/equipment/status-summary`,
         params: {
           category: queryArg.category,
+          category_id: queryArg.categoryId,
         },
-      }),
-    }),
-    labsEquipmentUidRetrieveByUid: build.query<
-      LabsEquipmentUidRetrieveByUidApiResponse,
-      LabsEquipmentUidRetrieveByUidApiArg
-    >({
-      query: (queryArg) => ({ url: `/api/labs/equipment/uid/${queryArg.uid}` }),
-    }),
-    labsEquipmentUidPartialUpdateByUid: build.mutation<
-      LabsEquipmentUidPartialUpdateByUidApiResponse,
-      LabsEquipmentUidPartialUpdateByUidApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/equipment/uid/${queryArg.uid}`,
-        method: "PATCH",
-        body: queryArg.patchedEquipmentUpdate,
       }),
     }),
     labsExpectedDevicesRetrieve: build.query<
@@ -5644,6 +5624,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/visual-model-assets/${queryArg.assetId}`,
         method: "PUT",
         body: queryArg.assetDetails,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsVisualModelAssetsDestroyByAssetId: build.mutation<
@@ -5653,6 +5636,9 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/visual-model-assets/${queryArg.assetId}`,
         method: "DELETE",
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsVisualModelSelectionsBenchesRetrieve: build.query<
@@ -7912,7 +7898,11 @@ export type LabsEquipmentRetrieveApiResponse =
 export type LabsEquipmentRetrieveApiArg = {
   assigned?: boolean;
   /** Comma-separated values; OR within this filter. */
+  calibrationStatus?: string;
+  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   category?: string;
+  /** Comma-separated values; OR within this filter. */
+  categoryId?: string;
   /** Comma-separated values; OR within this filter. */
   condition?: string;
   createdAtAfter?: string;
@@ -7924,13 +7914,17 @@ export type LabsEquipmentRetrieveApiArg = {
   groupId?: string;
   /** Comma-separated values; OR within this filter. */
   id?: string;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   kind?: string;
+  /** Comma-separated values; OR within this filter. */
+  kindId?: string;
   /** Comma-separated values; OR within this filter. */
   lifecycleState?: string;
   loanOverdue?: boolean;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   manufacturer?: string;
+  /** Comma-separated values; OR within this filter. */
+  manufacturerId?: string;
   materialId?: number;
   onLoan?: boolean;
   ordering?: string;
@@ -7947,8 +7941,10 @@ export type LabsEquipmentRetrieveApiArg = {
   /** Comma-separated values; OR within this filter. */
   status?: string;
   technicalUserId?: number;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   type?: string;
+  /** Comma-separated values; OR within this filter. */
+  typeId?: string;
 };
 export type LabsEquipmentCreateApiResponse =
   /** status 201  */ EquipmentCollectionApiViewCollectionEquipmentDetailDetailResponseRead;
@@ -8030,6 +8026,8 @@ export type LabsEquipmentLoansRetrieveApiArg = {
 export type LabsEquipmentLoansCreateApiResponse =
   /** status 201  */ EquipmentLoanBatchCreatedSerializersEquipmentLoanBatchDetailResponseRead;
 export type LabsEquipmentLoansCreateApiArg = {
+  /** Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse. */
+  "Idempotency-Key": string;
   equipmentLendBatch: EquipmentLendBatch;
 };
 export type LabsEquipmentLoansActionsExtendCreateApiResponse =
@@ -8106,7 +8104,7 @@ export type LabsEquipmentProductModelsOptionsRetrieveApiArg = {
   typeId?: number;
 };
 export type LabsEquipmentReservationsRetrieveApiResponse =
-  /** status 200  */ EquipmentReservationListSerializersEquipmentReservationPaginatedResponseRead;
+  /** status 200  */ EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponseRead;
 export type LabsEquipmentReservationsRetrieveApiArg = {
   batchId?: number;
   borrowerName?: string;
@@ -8127,6 +8125,8 @@ export type LabsEquipmentReservationsRetrieveApiArg = {
 export type LabsEquipmentReservationsCreateApiResponse =
   /** status 201  */ EquipmentReservationCreatedSerializersEquipmentLoanBatchDetailResponseRead;
 export type LabsEquipmentReservationsCreateApiArg = {
+  /** Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse. */
+  "Idempotency-Key": string;
   equipmentReserve: EquipmentReserve;
 };
 export type LabsEquipmentReservationsRetrieveByBatchIdApiResponse =
@@ -8221,9 +8221,11 @@ export type LabsEquipmentActivityRetrieveByEquipmentIdApiArg = {
   equipmentId: number;
 };
 export type LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse =
-  /** status 200  */ EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponseRead;
+  /** status 200  */ EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponseRead;
 export type LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiArg = {
   equipmentId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsEquipmentHardwareIdsCreateByEquipmentIdApiResponse =
   /** status 201  */ EquipmentHardwareIdCreatedHardwareIdsEquipmentHardwareIdDetailResponseRead;
@@ -8284,12 +8286,6 @@ export type LabsEquipmentRetrieveByIdApiResponse =
 export type LabsEquipmentRetrieveByIdApiArg = {
   id: number;
 };
-export type LabsEquipmentUpdateByIdApiResponse =
-  /** status 200  */ EquipmentDetailApiViewResponseCollectionEquipmentDetailDetailResponseRead;
-export type LabsEquipmentUpdateByIdApiArg = {
-  id: number;
-  equipmentUpdate: EquipmentUpdate;
-};
 export type LabsEquipmentPartialUpdateByIdApiResponse =
   /** status 200  */ EquipmentDetailApiViewResponseCollectionEquipmentDetailDetailResponseRead;
 export type LabsEquipmentPartialUpdateByIdApiArg = {
@@ -8338,7 +8334,11 @@ export type LabsEquipmentFacetsRetrieveApiResponse =
 export type LabsEquipmentFacetsRetrieveApiArg = {
   assigned?: boolean;
   /** Comma-separated values; OR within this filter. */
+  calibrationStatus?: string;
+  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   category?: string;
+  /** Comma-separated values; OR within this filter. */
+  categoryId?: string;
   /** Comma-separated values; OR within this filter. */
   condition?: string;
   createdAtAfter?: string;
@@ -8346,18 +8346,18 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   customerId?: number;
   /** Comma-separated values; OR within this filter. */
   departmentId?: string;
-  /** * `category` - category
-   * `kind` - kind
-   * `type` - type
-   * `manufacturer` - manufacturer
+  /** * `category_id` - category_id
+   * `kind_id` - kind_id
+   * `type_id` - type_id
+   * `manufacturer_id` - manufacturer_id
    * `product_model_id` - product_model_id
    * `department_id` - department_id
    * `group_id` - group_id */
   dimension:
-    | "category"
-    | "kind"
-    | "type"
-    | "manufacturer"
+    | "category_id"
+    | "kind_id"
+    | "type_id"
+    | "manufacturer_id"
     | "product_model_id"
     | "department_id"
     | "group_id";
@@ -8365,13 +8365,17 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   groupId?: string;
   /** Comma-separated values; OR within this filter. */
   id?: string;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   kind?: string;
+  /** Comma-separated values; OR within this filter. */
+  kindId?: string;
   /** Comma-separated values; OR within this filter. */
   lifecycleState?: string;
   loanOverdue?: boolean;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   manufacturer?: string;
+  /** Comma-separated values; OR within this filter. */
+  manufacturerId?: string;
   materialId?: number;
   onLoan?: boolean;
   /** Comma-separated values; OR within this filter. */
@@ -8387,8 +8391,10 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   /** Comma-separated values; OR within this filter. */
   status?: string;
   technicalUserId?: number;
-  /** Comma-separated values; OR within this filter. */
+  /** Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   type?: string;
+  /** Comma-separated values; OR within this filter. */
+  typeId?: string;
 };
 export type LabsEquipmentFiltersRetrieveApiResponse =
   /** status 200  */ EquipmentFiltersFilteringFilterMetadataDetailResponse;
@@ -8447,8 +8453,10 @@ export type LabsEquipmentOptionsRetrieveApiArg = {
 export type LabsEquipmentReferenceDataRetrieveApiResponse =
   /** status 200  */ EquipmentReferenceDataCollectionEquipmentReferenceDataDetailResponseRead;
 export type LabsEquipmentReferenceDataRetrieveApiArg = {
-  /** Narrow kinds, types and makers. */
+  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   category?: number;
+  /** Narrow kinds, types and makers. */
+  categoryId?: number;
 };
 export type LabsEquipmentReferenceDataCategoriesRetrieveApiResponse =
   /** status 200  */ EquipmentCategoryReferenceListSerializersEquipmentCategoryCatalogRecordPaginatedResponseRead;
@@ -8810,33 +8818,13 @@ export type LabsEquipmentReferenceDataTypesRetrieveByReferenceIdApiResponse =
 export type LabsEquipmentReferenceDataTypesRetrieveByReferenceIdApiArg = {
   referenceId: number;
 };
-export type LabsEquipmentSkuRetrieveBySkuApiResponse =
-  /** status 200  */ EquipmentBySkuCollectionEquipmentDetailDetailResponseRead;
-export type LabsEquipmentSkuRetrieveBySkuApiArg = {
-  sku: string;
-};
-export type LabsEquipmentSkuPartialUpdateBySkuApiResponse =
-  /** status 200  */ EquipmentBySkuCollectionEquipmentDetailDetailResponseRead;
-export type LabsEquipmentSkuPartialUpdateBySkuApiArg = {
-  sku: string;
-  patchedEquipmentUpdate: PatchedEquipmentUpdate;
-};
 export type LabsEquipmentStatusSummaryRetrieveApiResponse =
   /** status 200  */ EquipmentStatusSummaryDataSerializersEquipmentStatusSummaryDetailResponse;
 export type LabsEquipmentStatusSummaryRetrieveApiArg = {
-  /** Count one category only. */
+  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
   category?: number;
-};
-export type LabsEquipmentUidRetrieveByUidApiResponse =
-  /** status 200  */ EquipmentByUidCollectionEquipmentDetailDetailResponseRead;
-export type LabsEquipmentUidRetrieveByUidApiArg = {
-  uid: string;
-};
-export type LabsEquipmentUidPartialUpdateByUidApiResponse =
-  /** status 200  */ EquipmentByUidCollectionEquipmentDetailDetailResponseRead;
-export type LabsEquipmentUidPartialUpdateByUidApiArg = {
-  uid: string;
-  patchedEquipmentUpdate: PatchedEquipmentUpdate;
+  /** Count one category only. */
+  categoryId?: number;
 };
 export type LabsExpectedDevicesRetrieveApiResponse =
   /** status 200  */ ExpectedDeviceListConnectionsExpectedDevicePaginatedResponseRead;
@@ -10507,11 +10495,15 @@ export type LabsVisualModelAssetsCreateApiArg = {
 export type LabsVisualModelAssetsUpdateByAssetIdApiResponse =
   /** status 200  */ VisualModelAssetSerializersAssetDetailResponseRead;
 export type LabsVisualModelAssetsUpdateByAssetIdApiArg = {
+  /** Current quoted version, for example "1". */
+  "If-Match"?: string;
   assetId: number;
   assetDetails: AssetDetails;
 };
 export type LabsVisualModelAssetsDestroyByAssetIdApiResponse = unknown;
 export type LabsVisualModelAssetsDestroyByAssetIdApiArg = {
+  /** Current quoted version, for example "1". */
+  "If-Match"?: string;
   assetId: number;
 };
 export type LabsVisualModelSelectionsBenchesRetrieveApiResponse =
@@ -15073,7 +15065,13 @@ export type EquipmentPlacementRead = {
   /** Lowest rack unit (1 = bottom). */
   rack_unit: number | null;
   rack_unit_height: number | null;
-  rack_face: string;
+  rack_face: ChoiceRead | null;
+  mount_type: ChoiceRead | null;
+  zero_u_side: ChoiceRead | null;
+  /** Depth from the mounting face. */
+  depth_mm: number | null;
+  /** For a unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm: number | null;
   placed_at: string;
 };
 export type EquipmentLoan = {};
@@ -15092,7 +15090,7 @@ export type EquipmentLoanRead = {
   condition_out: string;
   returned_at: string | null;
   condition_in: string;
-  close_reason: string | null;
+  close_reason: ChoiceRead | null;
 };
 export type EquipmentReservation = {};
 export type EquipmentReservationRead = {
@@ -15103,7 +15101,7 @@ export type EquipmentReservationRead = {
   borrower_name: string;
   starts_at: string;
   ends_at: string;
-  status: string;
+  status: ChoiceRead;
   cancellation_reason: string;
 };
 export type LabsMoney = {};
@@ -15424,7 +15422,7 @@ export type EquipmentLoanBatch = {};
 export type EquipmentLoanReminder = {};
 export type EquipmentLoanReminderRead = {
   slot: number;
-  state: string;
+  state: ChoiceRead;
   recipient_email: string;
   created_at: string;
   finished_at: string | null;
@@ -15617,27 +15615,26 @@ export type EquipmentProductModelCatalogDetailSerializersEquipmentProductModelDe
   {
     data: EquipmentProductModelRead;
   };
-export type EquipmentReservationListSerializersEquipmentReservationPagination =
+export type EquipmentReservationListSerializersEquipmentLoanBatchPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta =
   {
-    count: number;
-    page: number;
-    page_size: number;
-    next: string | null;
-    previous: string | null;
+    pagination: EquipmentReservationListSerializersEquipmentLoanBatchPagination;
   };
-export type EquipmentReservationListSerializersEquipmentReservationPaginationMeta =
+export type EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse =
   {
-    pagination: EquipmentReservationListSerializersEquipmentReservationPagination;
+    meta: EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta;
+    data: EquipmentLoanBatch[];
   };
-export type EquipmentReservationListSerializersEquipmentReservationPaginatedResponse =
+export type EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponseRead =
   {
-    meta: EquipmentReservationListSerializersEquipmentReservationPaginationMeta;
-    data: EquipmentReservation[];
-  };
-export type EquipmentReservationListSerializersEquipmentReservationPaginatedResponseRead =
-  {
-    meta: EquipmentReservationListSerializersEquipmentReservationPaginationMeta;
-    data: EquipmentReservationRead[];
+    meta: EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta;
+    data: EquipmentLoanBatchRead[];
   };
 export type EquipmentReservationCreatedSerializersEquipmentLoanBatchDetailResponse =
   {
@@ -15674,10 +15671,10 @@ export type EquipmentReservationUpdatedSerializersEquipmentLoanBatchDetailRespon
     data: EquipmentLoanBatchRead;
   };
 export type PatchedEquipmentReservationUpdate = {
-  starts_at?: string | null;
-  ends_at?: string | null;
-  add_equipment_ids?: number[];
-  remove_equipment_ids?: number[];
+  starts_at?: string;
+  ends_at?: string;
+  /** Every item the slip keeps reserved after the change; to drop all, cancel the slip. */
+  equipment_ids?: number[];
 };
 export type EquipmentReservationCancelledSerializersEquipmentLoanBatchDetailResponse =
   {
@@ -15852,6 +15849,17 @@ export type ComputingActivityDetailApiComputingActivityDetailResponse = {
 export type ComputingActivityDetailApiComputingActivityDetailResponseRead = {
   data: ComputingActivityRead;
 };
+export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta =
+  {
+    pagination: EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination;
+  };
 export type EquipmentHardwareId = {
   id: number;
   value: string;
@@ -15869,19 +15877,15 @@ export type EquipmentHardwareIdRead = {
   is_port_bound: boolean;
   created_at: string;
 };
-export type EquipmentHardwareIdList = {
-  items: EquipmentHardwareId[];
-};
-export type EquipmentHardwareIdListRead = {
-  items: EquipmentHardwareIdRead[];
-};
-export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse =
+export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse =
   {
-    data: EquipmentHardwareIdList;
+    meta: EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta;
+    data: EquipmentHardwareId[];
   };
-export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponseRead =
+export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponseRead =
   {
-    data: EquipmentHardwareIdListRead;
+    meta: EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta;
+    data: EquipmentHardwareIdRead[];
   };
 export type EquipmentHardwareIdCreatedHardwareIdsEquipmentHardwareIdDetailResponse =
   {
@@ -15980,50 +15984,8 @@ export type EquipmentDetailApiViewResponseCollectionEquipmentDetailDetailRespons
 export type EquipmentComputingProfileUpdate = {
   technical_user_id?: number | null;
 };
-export type EquipmentUpdate = {
-  sku: string;
-  name?: string;
-  serial_number?: string;
-  /** Label that already existed on the asset before it was registered. */
-  log_label?: string;
-  details?: string;
-  metadata?: any;
-  /** Planned date when the equipment should be replaced. */
-  replacement_date?: string | null;
-  /** Firmware currently installed on this unit. */
-  firmware_version?: string;
-  /** Nameplate power consumption in watts. */
-  power_draw_w?: number | null;
-  weight_kg?: string | null;
-  mac_address?: string;
-  /** Output channels (power). */
-  channels?: number | null;
-  /** Output capacity in watts (power). */
-  power_rating?: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
-  dimensions?: any;
-  computing?: EquipmentComputingProfileUpdate;
-  kind_id: number;
-  type_id?: number | null;
-  manufacturer_id?: number | null;
-  product_model_id?: number | null;
-  owner_id?: number | null;
-  /** Owning department. */
-  department_id?: number | null;
-  /** Owning team; must belong to the selected department. */
-  group_id?: number | null;
-  warranty_end_date?: string | null;
-  /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
-  is_calibration_required?: boolean;
-  material_id?: number | null;
-  size_id?: number | null;
-  resolution_id?: number | null;
-  protocol_id?: number | null;
-  customer_id?: number | null;
-  interfaces_ids?: number[];
-  characteristics_ids?: number[];
-};
 export type PatchedEquipmentUpdate = {
+  /** Immutable after creation. Leave it out or send the current value; another value returns 409 resource_field_immutable. */
   sku?: string;
   name?: string;
   serial_number?: string;
@@ -17092,12 +17054,6 @@ export type EquipmentTypeReferenceDetailSerializersEquipmentTypeCatalogRecordDet
   {
     data: EquipmentTypeCatalogRecordRead;
   };
-export type EquipmentBySkuCollectionEquipmentDetailDetailResponse = {
-  data: EquipmentDetail;
-};
-export type EquipmentBySkuCollectionEquipmentDetailDetailResponseRead = {
-  data: EquipmentDetailRead;
-};
 export type EquipmentInventoryStatusSummary = {
   total_count: number;
   /** Resources without a recorded status or with an unrecognized status. */
@@ -17109,12 +17065,6 @@ export type EquipmentStatusSummaryDataSerializersEquipmentStatusSummaryDetailRes
   {
     data: EquipmentInventoryStatusSummary;
   };
-export type EquipmentByUidCollectionEquipmentDetailDetailResponse = {
-  data: EquipmentDetail;
-};
-export type EquipmentByUidCollectionEquipmentDetailDetailResponseRead = {
-  data: EquipmentDetailRead;
-};
 export type ExpectedDeviceListConnectionsExpectedDevicePagination = {
   count: number;
   page: number;
@@ -23820,7 +23770,6 @@ export const {
   useLabsEquipmentPlacementDestroyByEquipmentIdMutation,
   useLabsEquipmentStatusChangesRetrieveByEquipmentIdQuery,
   useLabsEquipmentRetrieveByIdQuery,
-  useLabsEquipmentUpdateByIdMutation,
   useLabsEquipmentPartialUpdateByIdMutation,
   useLabsEquipmentDestroyByIdMutation,
   useLabsEquipmentVisualModelRetrieveByIdQuery,
@@ -23882,11 +23831,7 @@ export const {
   useLabsEquipmentReferenceDataTypesRetrieveQuery,
   useLabsEquipmentReferenceDataTypesCreateMutation,
   useLabsEquipmentReferenceDataTypesRetrieveByReferenceIdQuery,
-  useLabsEquipmentSkuRetrieveBySkuQuery,
-  useLabsEquipmentSkuPartialUpdateBySkuMutation,
   useLabsEquipmentStatusSummaryRetrieveQuery,
-  useLabsEquipmentUidRetrieveByUidQuery,
-  useLabsEquipmentUidPartialUpdateByUidMutation,
   useLabsExpectedDevicesRetrieveQuery,
   useLabsExpectedDevicesCreateMutation,
   useLabsExpectedDevicesPartialUpdateByExpectedDeviceIdMutation,

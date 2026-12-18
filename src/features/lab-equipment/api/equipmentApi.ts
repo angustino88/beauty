@@ -34,12 +34,12 @@ export const equipmentApi = baseApi.injectEndpoints({
     getEquipmentList: build.query<EquipmentListResponse, EquipmentListParams>({
       query: ({ category, ...params }) => {
         const searchParams = new URLSearchParams();
-        searchParams.set('category', String(category));
+        searchParams.set('category_id', String(category));
         if (params.search) searchParams.set('q', params.search);
         if (params.ordering) searchParams.set('ordering', params.ordering);
-        if (params.kind != null) searchParams.set('kind', String(params.kind));
-        if (params.type != null) searchParams.set('type', String(params.type));
-        if (params.manufacturer != null) searchParams.set('manufacturer', String(params.manufacturer));
+        if (params.kind != null) searchParams.set('kind_id', String(params.kind));
+        if (params.type != null) searchParams.set('type_id', String(params.type));
+        if (params.manufacturer != null) searchParams.set('manufacturer_id', String(params.manufacturer));
         if (params.product_model != null) searchParams.set('product_model_id', String(params.product_model));
         if (params.status) searchParams.set('status', params.status);
         if (params.owner != null) searchParams.set('owner_id', String(params.owner));
@@ -91,7 +91,7 @@ export const equipmentApi = baseApi.injectEndpoints({
     getEquipmentSummary: build.query<EquipmentStatusSummary, number>({
       query: (category) => ({
         url: '/api/labs/equipment/status-summary',
-        params: { category },
+        params: { category_id: category },
       }),
       transformResponse: (res: EquipmentStatusSummaryDataSerializersEquipmentStatusSummaryDetailResponse): EquipmentStatusSummary => {
         const envelope = res.data;

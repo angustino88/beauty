@@ -16,19 +16,19 @@ export type EquipmentCategoryKey =
   | 'other';
 
 export type EquipmentFacetDimension =
-  | 'category'
-  | 'kind'
-  | 'type'
-  | 'manufacturer'
+  | 'category_id'
+  | 'kind_id'
+  | 'type_id'
+  | 'manufacturer_id'
   | 'product_model_id'
   | 'department_id'
   | 'group_id';
 
 export interface EquipmentFacetParams {
-  category?: string;
-  kind?: string;
-  type?: string;
-  manufacturer?: string;
+  category_id?: string;
+  kind_id?: string;
+  type_id?: string;
+  manufacturer_id?: string;
   product_model_id?: string;
   department_id?: string;
   group_id?: string;
