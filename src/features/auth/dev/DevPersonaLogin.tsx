@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Space, Tag, Typography } from "antd";
+import { Alert, Spin, Tag, Typography, theme } from "antd";
 import {
   fetchStubPersonas,
   mintStubIdToken,
@@ -60,6 +60,8 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
     }
   };
 
+  const { token } = theme.useToken();
+
   return (
     <section aria-label="Developer sign-in" style={{ marginTop: 24, textAlign: "left" }}>
       <Typography.Text type="secondary" strong>
@@ -69,40 +71,69 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
       {hostPersona && personas && !personas.some((p) => p.key === hostPersona) && (
         <Alert style={{ marginTop: 8 }} type="info" showIcon message={`No persona named "${hostPersona}".`} />
       )}
-      <Space direction="vertical" style={{ width: "100%", marginTop: 8 }} size={4}>
+      <div role="list" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
         {personas?.map((p) => {
           const role = ROLE_LABEL[p.labs_role] ?? { label: p.labs_role, color: "default" };
           const note = !p.active ? "inactive" : !p.bound ? "binds on first login" : null;
+          const isHost = p.key === hostPersona;
+          const isBusy = busy === p.key;
+          const isDisabled = disabled || (busy !== null && !isBusy);
           return (
-            <Button
+            <button
               key={p.key}
-              block
-              type={p.key === hostPersona ? "primary" : "default"}
-              loading={busy === p.key}
-              disabled={disabled || (busy !== null && busy !== p.key)}
+              type="button"
+              role="listitem"
+              className="dev-persona-row"
+              data-host={isHost || undefined}
+              disabled={isDisabled}
               onClick={() => void signIn(p.key)}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1fr) auto",
+                alignItems: "center",
+                columnGap: 12,
+                width: "100%",
+                padding: "8px 12px",
+                textAlign: "left",
+                font: "inherit",
+                color: token.colorText,
+                background: isHost ? token.colorPrimaryBg : token.colorBgContainer,
+                border: `1px solid ${isHost ? token.colorPrimary : token.colorBorder}`,
+                borderRadius: token.borderRadius,
+                cursor: isDisabled ? "not-allowed" : "pointer",
+                opacity: isDisabled && !isBusy ? 0.55 : 1,
+              }}
             >
-              <span>
-                {p.name} <Typography.Text type="secondary">({p.username})</Typography.Text>
+              <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.3 }}>
+                <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {p.name}
+                </span>
+                <span style={{ fontSize: 12, color: token.colorTextSecondary }}>{p.username}</span>
               </span>
-              <span>
-                {note && <Tag>{note}</Tag>}
-                {p.backend !== "dept_a" && <Tag>{p.backend}</Tag>}
-                <Tag color={role.color}>{role.label}</Tag>
+              <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
+                {isBusy && <Spin size="small" />}
+                {note && <Tag style={{ margin: 0 }}>{note}</Tag>}
+                {p.backend !== "dept_a" && <Tag style={{ margin: 0 }}>{p.backend}</Tag>}
+                <Tag color={role.color} style={{ margin: 0 }}>
+                  {role.label}
+                </Tag>
                 {(p.extra_labs_roles ?? []).map((extra) => {
                   const tag = ROLE_LABEL[extra] ?? { label: `+ ${extra}`, color: "default" };
                   return (
-                    <Tag key={extra} color={tag.color}>
+                    <Tag key={extra} color={tag.color} style={{ margin: 0 }}>
                       {tag.label}
                     </Tag>
                   );
                 })}
               </span>
-            </Button>
+            </button>
           );
         })}
-      </Space>
+      </div>
+      <style>{`
+        .dev-persona-row:not(:disabled):hover { border-color: ${token.colorPrimary} !important; background: ${token.colorPrimaryBgHover} !important; }
+        .dev-persona-row:focus-visible { outline: 2px solid ${token.colorPrimary}; outline-offset: 2px; }
+      `}</style>
     </section>
   );
 }
