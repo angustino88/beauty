@@ -272,10 +272,36 @@ export function resolveItemPosition(
   return clampPositionToCompartment({ x_mm: x, y_mm: y, rotation_deg: 0 }, item.footprint_mm, compartment, 1);
 }
 
+/** A slide under the one-drawer-at-a-time interlock (all slides unless the spec frees one). */
+const interlocked = (act: StorageActuator | undefined) => act?.kind === "slide" && act.exclusive !== false;
+
+/** The part and every part grouped with it (both monitor carriages), which open and close together. */
+function groupOf(node: string, actuators: readonly StorageActuator[]): string[] {
+  const group = actuators.find((a) => a.node === node)?.group;
+  return group ? actuators.filter((a) => a.group === group).map((a) => a.node) : [node];
+}
+
+/** Open `nodes` and what they require, closing other interlocked drawers first when one of them is. */
+function openParts(
+  next: Set<string>, nodes: readonly string[], actuators: readonly StorageActuator[], exclusiveDrawers: boolean,
+) {
+  const opening = [...new Set(nodes.flatMap((node) => groupOf(node, actuators)).flatMap((node) => requirementsOf(node, actuators)))];
+  if (exclusiveDrawers && opening.some((node) => interlocked(actuators.find((a) => a.node === node)))) {
+    for (const act of actuators) {
+      if (interlocked(act) && !opening.includes(act.node) && next.has(act.node)) {
+        closeWithDependants(next, act.node, actuators);
+      }
+    }
+  }
+  for (const node of opening) next.add(node);
+  openLinked(next, actuators);
+}
+
 /**
  * Toggle a drawer or door actuator.
  * When `exclusiveDrawers` is true (anti-tip default), opening a slide drawer closes any other slide drawers
- * while leaving hinged doors untouched.
+ * while leaving hinged doors untouched. A slide the spec marks `exclusive: false` (a keyboard tray, a monitor
+ * carriage) neither closes others nor is closed by them. Grouped parts open and close together.
  */
 export function toggleActuatorSet(
   currentOpen: ReadonlySet<string>,
@@ -284,23 +310,16 @@ export function toggleActuatorSet(
   exclusiveDrawers: boolean = true,
 ): Set<string> {
   const next = new Set(currentOpen);
-  const target = actuators.find((a) => a.node === nodeName);
-  if (!target) return next;
+  const clicked = actuators.find((a) => a.node === nodeName);
+  if (!clicked) return next;
+  // A linked part never moves on its own: clicking it (a monitor's tilt plate) works its carriage.
+  if (clicked.linked && clicked.requires?.length) return toggleActuatorSet(currentOpen, clicked.requires[0], actuators, exclusiveDrawers);
   if (next.has(nodeName)) {
-    closeWithDependants(next, nodeName, actuators);
+    for (const node of groupOf(nodeName, actuators)) closeWithDependants(next, node, actuators);
     return next;
   }
   // Opening a part opens what it requires first (a KVM screen pulls its drawer out).
-  const opening = requirementsOf(nodeName, actuators);
-  if (exclusiveDrawers && opening.some((node) => actuators.find((a) => a.node === node)?.kind === "slide")) {
-    for (const act of actuators) {
-      if (act.kind === "slide" && !opening.includes(act.node) && next.has(act.node)) {
-        closeWithDependants(next, act.node, actuators);
-      }
-    }
-  }
-  for (const node of opening) next.add(node);
-  openLinked(next, actuators);
+  openParts(next, [nodeName], actuators, exclusiveDrawers);
   return next;
 }
 
@@ -346,16 +365,8 @@ export function openActuatorsForCompartment(
   exclusiveDrawers: boolean = true,
 ): Set<string> {
   const next = new Set(currentOpen);
-  if (compartment.attach_to_node) {
-    if (exclusiveDrawers) {
-      for (const act of actuators) {
-        if (act.kind === "slide") closeWithDependants(next, act.node, actuators);
-      }
-    }
-    // A compartment on a part that needs another open first (a monitor on its carriage's tilt plate) opens both.
-    for (const node of requirementsOf(compartment.attach_to_node, actuators)) next.add(node);
-    openLinked(next, actuators);
-  }
+  // A compartment on a part that needs another open first (a monitor on its carriage's tilt plate) opens both.
+  if (compartment.attach_to_node) openParts(next, [compartment.attach_to_node], actuators, exclusiveDrawers);
   for (const door of compartment.door_nodes) {
     next.add(door);
   }

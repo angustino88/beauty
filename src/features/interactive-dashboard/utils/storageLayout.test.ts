@@ -193,3 +193,27 @@ test("a linked monitor stands up as its carriage slides out and folds as it slid
   };
   assert.deepEqual([...openActuatorsForCompartment(new Set(), monitor, actuators, true)].sort(), ["carriage", "carriage_screen"]);
 });
+
+test("both monitor carriages slide out together and stay out with the keyboard tray", () => {
+  const actuators: StorageActuator[] = [
+    { node: "tray", kind: "slide", axis: "z", travel_m: 0.45, compartment_id: null },
+    { node: "keyboard", kind: "slide", axis: "z", travel_m: 0.27, compartment_id: null, exclusive: false },
+    { node: "left", kind: "slide", axis: "z", travel_m: 0.25, compartment_id: null, group: "monitors", exclusive: false },
+    { node: "right", kind: "slide", axis: "z", travel_m: 0.25, compartment_id: null, group: "monitors", exclusive: false },
+    { node: "left_screen", kind: "hinge", axis: "x", open_angle_deg: 90, requires: ["left"], linked: true },
+    { node: "right_screen", kind: "hinge", axis: "x", open_angle_deg: 90, requires: ["right"], linked: true },
+  ];
+  const sorted = (set: Set<string>) => [...set].sort();
+  const monitors = toggleActuatorSet(new Set(["keyboard", "tray"]), "right", actuators, true);
+  assert.deepEqual(sorted(monitors), ["keyboard", "left", "left_screen", "right", "right_screen", "tray"]);
+  // An interlocked tray still closes other interlocked trays, but not the keyboard or the monitors.
+  const withoutTray = new Set([...monitors].filter((node) => node !== "tray"));
+  assert.deepEqual(sorted(toggleActuatorSet(withoutTray, "tray", actuators, true)),
+    ["keyboard", "left", "left_screen", "right", "right_screen", "tray"]);
+  assert.deepEqual(sorted(toggleActuatorSet(new Set(["left", "left_screen", "right", "right_screen"]), "keyboard", actuators, true)),
+    ["keyboard", "left", "left_screen", "right", "right_screen"]);
+  // Pushing either carriage in, or clicking either monitor's tilt plate, folds and slides in both.
+  assert.deepEqual(sorted(toggleActuatorSet(monitors, "left", actuators, true)), ["keyboard", "tray"]);
+  assert.deepEqual(sorted(toggleActuatorSet(monitors, "right_screen", actuators, true)), ["keyboard", "tray"]);
+  assert.deepEqual(sorted(toggleActuatorSet(new Set(), "left_screen", actuators, true)), ["left", "left_screen", "right", "right_screen"]);
+});

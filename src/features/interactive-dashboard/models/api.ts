@@ -40,6 +40,10 @@ export interface StorageActuator {
   /** v2: also opens once everything it requires is open, and closes with it (a monitor that stands up as its
    * carriage slides out and folds flat as it slides in). */
   linked?: boolean;
+  /** v2: parts with the same group open and close together (both monitor carriages). */
+  group?: string;
+  /** v2: false on a slide that may stay out while other drawers open (a keyboard tray, a monitor carriage). */
+  exclusive?: boolean;
 }
 
 export interface StorageSpec {
