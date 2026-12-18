@@ -12,6 +12,8 @@ export interface Surface {
   compartment_id?: string | null;
   /** The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything. */
   holds?: string | null;
+  /** The 3D model a device on this tier is drawn as (a monitor hung on a carriage, with no stand). */
+  mount_visual_model_id?: number | null;
 }
 
 export interface Footprint {

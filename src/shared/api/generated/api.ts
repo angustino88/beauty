@@ -13529,6 +13529,7 @@ export type BenchLayoutSurface = {
   source: string;
   compartment_id: string | null;
   holds: string | null;
+  mount_visual_model_id: number | null;
 };
 export type BenchLayoutPosition = {
   x_mm: number;
@@ -13853,6 +13854,7 @@ export type Surface = {
   source: string;
   compartment_id: string | null;
   holds: string | null;
+  mount_visual_model_id: number | null;
 };
 export type MappingBench = {
   id: number;
@@ -20750,6 +20752,7 @@ export type StorageCompartment = {
   surface_origin_m: number[];
   door_nodes: string[];
   holds?: string;
+  mount_model?: string;
   label: string;
 };
 export type StorageActuator = {

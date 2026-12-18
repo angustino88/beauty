@@ -214,6 +214,23 @@ function HungPanel({ width, height, selected }: { width: number; height: number;
   </>;
 }
 
+/**
+ * A monitor hung on a carriage, drawn as the stand-less VESA model the carriage names (fitted to the device's width
+ * and height and the panel's depth), or as the schematic panel without one or while it loads.
+ */
+function HungDevice({ modelId, width, height, selected }: {
+  modelId: number | null | undefined;
+  width: number;
+  height: number;
+  selected: boolean;
+}) {
+  const model = useVisualModel(modelId);
+  const panel = <HungPanel width={width} height={height} selected={selected} />;
+  return model ? (
+    <ImportedModel model={model} dimensions={[width, height, HUNG_PANEL_DEPTH_MM]} fitFootprint fitHeight fallback={panel} />
+  ) : panel;
+}
+
 function Instrument({ device, selected, footprint, height }: {
   device: Device;
   selected: boolean;
@@ -308,8 +325,8 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
             </Html>
           )}
           {hung
-            ? <HungPanel width={footprint.width} height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)}
-                selected={isSelected} />
+            ? <HungDevice modelId={surface.mount_visual_model_id} width={footprint.width}
+                height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)} selected={isSelected} />
             : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />}
         </BenchDeviceSlot>;
       })}

@@ -22,6 +22,8 @@ export interface StorageCompartment {
   door_nodes: string[];
   /** The one equipment category it takes (a monitor carriage holds "Display"); listed once such a device is here. */
   holds?: string;
+  /** The built-in model key a device here is drawn as (a monitor hung on a carriage, with no stand). */
+  mount_model?: string;
 }
 
 export interface StorageActuator {
