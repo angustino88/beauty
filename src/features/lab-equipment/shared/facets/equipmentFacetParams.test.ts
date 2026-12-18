@@ -7,11 +7,11 @@ const filters = {
 };
 
 test('Kind menu retains alternatives after Kind and descendants are selected', () => {
-  const params = buildEquipmentFacetParams('kind', 12, filters, '  laptop  ');
-  assert.equal(params.category, '12');
-  assert.equal(params.kind, undefined);
-  assert.equal(params.type, undefined);
-  assert.equal(params.manufacturer, undefined);
+  const params = buildEquipmentFacetParams('kind_id', 12, filters, '  laptop  ');
+  assert.equal(params.category_id, '12');
+  assert.equal(params.kind_id, undefined);
+  assert.equal(params.type_id, undefined);
+  assert.equal(params.manufacturer_id, undefined);
   assert.equal(params.product_model_id, undefined);
   assert.equal(params.owner_id, '5');
   assert.equal(params.status, 'AVAILABLE');
@@ -19,20 +19,20 @@ test('Kind menu retains alternatives after Kind and descendants are selected', (
 });
 
 test('Type menu is scoped to Kind but not locked to its own selection or model', () => {
-  const params = buildEquipmentFacetParams('type', 12, filters, '');
-  assert.equal(params.kind, '1');
-  assert.equal(params.type, undefined);
+  const params = buildEquipmentFacetParams('type_id', 12, filters, '');
+  assert.equal(params.kind_id, '1');
+  assert.equal(params.type_id, undefined);
   assert.equal(params.product_model_id, undefined);
-  assert.equal(params.manufacturer, '3');
+  assert.equal(params.manufacturer_id, '3');
 });
 
 test('Manufacturer and Model menus exclude their own selection', () => {
-  const manufacturer = buildEquipmentFacetParams('manufacturer', 12, filters, '');
-  assert.equal(manufacturer.manufacturer, undefined);
+  const manufacturer = buildEquipmentFacetParams('manufacturer_id', 12, filters, '');
+  assert.equal(manufacturer.manufacturer_id, undefined);
   assert.equal(manufacturer.product_model_id, undefined);
   const model = buildEquipmentFacetParams('product_model_id', 12, filters, '');
-  assert.equal(model.type, '2');
-  assert.equal(model.manufacturer, '3');
+  assert.equal(model.type_id, '2');
+  assert.equal(model.manufacturer_id, '3');
   assert.equal(model.product_model_id, undefined);
 });
 
@@ -59,9 +59,9 @@ test('reordered selections do not reset descendants', () => {
 });
 
 test('clearing all selections leaves no stale facet criteria', () => {
-  const params = buildEquipmentFacetParams('kind', undefined, {}, '  ');
-  assert.equal(params.category, undefined);
-  assert.equal(params.kind, undefined);
+  const params = buildEquipmentFacetParams('kind_id', undefined, {}, '  ');
+  assert.equal(params.category_id, undefined);
+  assert.equal(params.kind_id, undefined);
   assert.equal(params.search, undefined);
 });
 
@@ -77,4 +77,4 @@ test('Department and Group menus serialize ownership filters without constrainin
 test('changing department clears the selected group', () => {
   const result = resetDependentFilters(filters, { ...filters, department: [8] });
   assert.equal(result.group_id, null);
-});
+});

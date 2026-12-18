@@ -129,7 +129,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const calibratable = category?.capabilities.some(({ value }) => value === 'calibratable') ?? false;
   const monitored = category?.capabilities.some(({ value }) => value === 'monitored') ?? false;
   const { data: categoryDetail } = useLabsEquipmentCategoriesRetrieveByCategoryIdQuery(categoryId ? { categoryId } : skipToken, { skip: !statusModalOpen });
-  const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { category: categoryId } : skipToken, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { categoryId } : skipToken, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const refData = categoryReferenceData?.data ?? allReferenceData?.data;
   const { data: categorySummary, isLoading: summaryLoading } = useGetEquipmentSummaryQuery(categoryId ?? 0, { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const { data: departmentOptions } = useLabsDepartmentsOptionsRetrieveQuery({ q: departmentSearch || undefined, includeIds: typeof editingItem?.department?.id === 'number' ? [editingItem.department.id] : undefined }, { skip: !formOpen });
@@ -145,13 +145,13 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const normalizedFilters = useMemo(() => Object.fromEntries(
     Object.entries(filters).map(([key, values]) => [key, values?.map((value) => String(value)) ?? null]),
   ), [filters]);
-  const tableFacetArgs = (dimension: 'kind' | 'type' | 'manufacturer' | 'product_model_id' | 'department_id' | 'group_id') => ({
+  const tableFacetArgs = (dimension: 'kind_id' | 'type_id' | 'manufacturer_id' | 'product_model_id' | 'department_id' | 'group_id') => ({
     categoryPath: config.key,
     ...buildEquipmentFacetParams(dimension, categoryId, normalizedFilters, search),
   });
-  const kindFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('kind'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
-  const typeFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('type'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
-  const manufacturerFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('manufacturer'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const kindFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('kind_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const typeFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('type_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
+  const manufacturerFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('manufacturer_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const modelFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('product_model_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const departmentFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('department_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
   const groupFacetQuery = useGetEquipmentFacetQuery(tableFacetArgs('group_id'), { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
