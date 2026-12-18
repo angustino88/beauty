@@ -33,6 +33,84 @@ Default development URL:
 
 - `http://localhost:3000`
 
+## Local Testing with Several Users (Stub Personas)
+
+Sign in as ready-made test users without Microsoft, and as several of them at once in one browser, to test
+booking, request approval, shared editing and other multi-user flows. Development only: the stub sign-in is
+compiled out of production builds and is shown only under `npm run dev` with `VITE_STUB_ENTRA_URL` set.
+
+### Fast: one command from the backend
+
+With this repository checked out next to the backend (`lab-mango/` and `beauty/` in the same folder), PostgreSQL
+and Redis running, and `npm install` done here, run from the **backend** folder:
+
+```bash
+uv run python -m tools.stubs dev up
+```
+
+It writes the settings below into this repository's `.env.local`, starts the stub sign-in server, the backend and
+`npm run dev`, and prints one URL per user. Ctrl+C stops everything. Options and details: the backend's
+`tools/stubs/README.md`. If this repository is elsewhere, add `--frontend PATH`.
+
+### Running the frontend yourself
+
+To keep `npm run dev` in your own terminal (or IDE), let the backend command start only its side:
+
+```bash
+# backend folder: writes the settings into both repositories, then starts the backend side only
+uv run python -m tools.stubs dev init
+uv run python -m tools.stubs dev up --no-frontend
+```
+
+```bash
+# this folder
+npm run dev
+```
+
+`dev init` writes these into `.env.local` (in a marked block; you can also add them by hand). Vite reads them
+at startup only, so restart `npm run dev` after a change. `VITE_API_URL` stays empty so `/api` goes through the
+Vite proxy and each `<user>.localhost` tab keeps its own cookies:
+
+```bash
+VITE_API_URL=
+VITE_ROUTER_URL=
+DEV_PROXY_TARGET=http://127.0.0.1:8000
+VITE_STUB_ENTRA_URL=http://127.0.0.1:8765
+```
+
+### Signing in as several users
+
+Two tabs on `localhost:3000` are always the same user, because the sign-in cookie belongs to the host name. Open
+each user on their own host name instead (`*.localhost` always points to your own computer), then click the
+highlighted button under **Developer sign-in**:
+
+| URL | User | Use for |
+|---|---|---|
+| `http://alice.localhost:3000` | Alice (member) | books benches |
+| `http://carol.localhost:3000` | Carol (coordinator) | manages bookings, approvals |
+| `http://olivia.localhost:3000` | Olivia (owner) | drafts a requisition, shares it, requests approval |
+| `http://eddie.localhost:3000` | Eddie (editor) | edits the shared sheet |
+| `http://ella.localhost:3000` | Ella (editor) | third person editing at once |
+| `http://paul.localhost:3000` | Paul (admin) | approves |
+| `http://priya.localhost:3000` | Priya (admin) | second approver, sees Paul's decision |
+| `http://sam.localhost:3000` | Sam (storekeeper) | receives goods |
+| `http://fiona.localhost:3000` | Fiona (finance) | expenses and finance reports |
+| `http://nora.localhost:3000` | Nora (no role) | should be refused (403) |
+
+Typical flows: **booking** alice + carol; **approval** olivia → paul (+ priya); **shared edit** olivia + eddie +
+ella. An approver may not be the owner, an editor or the requester, so approve as paul or priya. To make
+requisitions require approval, add `--approval-required` to `dev up`. Separate browser profiles or a private window work too.
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| No **Developer sign-in** on the sign-in page | Not running `npm run dev`, `VITE_STUB_ENTRA_URL` empty, or `dev up` not running in the backend. Restart `npm run dev` after editing `.env.local`. |
+| **Sign-in failed: You do not have permission to perform this action** | The backend refused the CSRF check (403), not the user: usually `VITE_API_URL` points at the backend directly. Run `dev init` again (or empty it) and restart `npm run dev`. |
+| "The Microsoft token is invalid or has expired" | The test users were not created: run `dev up` without `--no-seed` once. |
+| Signing in as one user signs out another | Both tabs use the same host name; use `<user>.localhost:3000`. |
+| Port 3000 is taken and Vite picks another port | Stop the other process: the backend trusts port 3000 only. |
+
 ## Environment Configuration
 
 This project uses Vite runtime variables (`VITE_*`), not `REACT_APP_*`.

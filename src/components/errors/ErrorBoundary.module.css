@@ -37,6 +37,17 @@
   text-align: center;
 }
 
+/* On a whole page the picture and text stand straight on the background, like the 404 page. */
+.pageShell .card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.scene {
+  margin: 0 auto 16px;
+}
+
 .canvasShell .card {
   border-color: var(--dcim-border, var(--lm-border));
   background: var(--dcim-surface, var(--lm-surface));

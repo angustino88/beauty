@@ -40,7 +40,7 @@ export function MiniMap({
       <div className="dcim-minimap-head">
         <span>
           Plan view ·{" "}
-          {floor.measured
+          {floor.measured || floor.sized
             ? `${Number(floor.floorWidth.toFixed(1))} × ${Number(floor.floorDepth.toFixed(1))} m`
             : `${floor.rows} × ${floor.cols} slots`}
         </span>
@@ -65,7 +65,7 @@ export function MiniMap({
           width={floor.floorWidth}
           height={floor.floorDepth}
           rx={0.18}
-          fill="#c3d8d2"
+          fill="#aab1b8"
           stroke="#7d9a93"
           strokeWidth={0.08}
         />

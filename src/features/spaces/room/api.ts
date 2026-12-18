@@ -200,6 +200,46 @@ export const roomRtkApi = baseApi.injectEndpoints({
         { type: "ChangeLog", id },
       ],
     }),
+    /** Walls, openings and columns (and the room size they are drawn in), saved together from the wall editor. */
+    updateRoomGeometry: build.mutation<
+      void,
+      { id: number; geometry: IRoomGeometry | Record<string, never>; widthM?: number; lengthM?: number }
+    >({
+      query: ({ id, geometry, widthM, lengthM }) => ({
+        url: ENDPOINTS.UPDATE(id),
+        method: "PATCH",
+        body: {
+          geometry,
+          ...(widthM !== undefined ? { width_m: String(widthM) } : {}),
+          ...(lengthM !== undefined ? { length_m: String(lengthM) } : {}),
+        },
+      }),
+      invalidatesTags: (_r, error, { id }) => error ? [] : [
+        ...generateItemTag(TAG, id),
+        ...invalidateList(TAG),
+        { type: "Room", id: `layout-${id}` },
+        { type: "ChangeLog", id },
+      ],
+    }),
+    placeRoomSlots: build.mutation<
+      void,
+      {
+        id: number;
+        slots: { id: number; x_mm: number; y_mm: number; width_mm: number; depth_mm: number; orientation_degrees: number }[];
+      }
+    >({
+      query: ({ id, slots }) => ({
+        url: `/api/labs/rooms/${id}/actions/place-slots`,
+        method: "POST",
+        body: { slots: slots.map(({ id: slot_id, ...place }) => ({ slot_id, ...place })) },
+      }),
+      invalidatesTags: (_r, error, { id }) => error ? [] : [
+        { type: "Room", id: `layout-${id}` },
+        { type: "Room", id: "SLOTS" },
+        { type: "Room", id: `slots-${id}` },
+        { type: "ChangeLog", id },
+      ],
+    }),
     deleteRoom: build.mutation<void, number>({
       query: (id) => ({ url: ENDPOINTS.DELETE(id), method: "DELETE" }),
       invalidatesTags: invalidateList(TAG),
@@ -349,6 +389,8 @@ export const {
   useGetRoomsQuery,
   useCreateRoomMutation,
   useUpdateRoomMutation,
+  useUpdateRoomGeometryMutation,
+  usePlaceRoomSlotsMutation,
   useDeleteRoomMutation,
   useForceDeleteRoomMutation,
   useChangeRoomLifecycleMutation,

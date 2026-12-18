@@ -73,12 +73,25 @@ export function guessStationKind(name: string | null | undefined): StationKind {
           : "generic";
 }
 
+/** Footprint diagonal that turns freely in the default 2.8 × 2.0 m grid cell. */
+const GRID_REACH_M = 1.9;
+const MAX_GRID_HEIGHT_M = 2.8;
+
 export function stationVisual(
   station: Pick<IStation, "width_mm" | "height_mm" | "depth_mm"> & {
     type?: StationTypeRef | null;
     orientation_degrees?: number | null;
   },
-  { trueScale = false, kind }: { trueScale?: boolean; kind?: StationTypeRef["kind"] } = {},
+  {
+    trueScale = false,
+    kind,
+    cell,
+  }: {
+    trueScale?: boolean;
+    kind?: StationTypeRef["kind"];
+    /** Grid cell the station stands in, in metres; it is shrunk only when it would not fit there in any turn. */
+    cell?: [number, number];
+  } = {},
 ) {
   const name = station.type?.name?.trim() || null;
   const modelKind: StationKind =
@@ -97,10 +110,10 @@ export function stationVisual(
     dimension(station.height_mm, defaults[1]),
     dimension(station.depth_mm, defaults[2]),
   ];
-  // Grid view: preserve proportions while fitting any orientation in a cell. A measured plan is true to scale.
-  const scale = trueScale
-    ? 1
-    : Math.min(1, 1.85 / Math.hypot(dimensions[0], dimensions[2]), 2.8 / dimensions[1]);
+  // Grid view: real size unless the footprint cannot turn inside its cell; then proportions are kept while it shrinks
+  // to fit. A measured plan is always true to scale.
+  const reach = cell ? Math.min(cell[0], cell[1]) * 0.95 : GRID_REACH_M;
+  const scale = trueScale ? 1 : Math.min(1, reach / Math.hypot(dimensions[0], dimensions[2]), MAX_GRID_HEIGHT_M / dimensions[1]);
   return {
     stationType: name,
     modelKind,

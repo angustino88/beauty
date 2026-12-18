@@ -43,3 +43,8 @@
   color: var(--lm-text-tertiary);
   font-variant-numeric: tabular-nums;
 }
+
+/* The mango scene above the import progress and the saved summary. */
+.scene {
+  margin: 0 auto;
+}

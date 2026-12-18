@@ -1,0 +1,11 @@
+/* Ant Design sizes the empty picture box for its own art; let the mango keep its height. */
+.empty :global(.ant-empty-image) {
+  height: auto;
+  margin-bottom: 6px;
+}
+
+.figure {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { activeReservation, computeFloorDimensions, getSlotAnchorPosition, localDateIso, slotExclusion } from "./slotGrid.ts";
+import { activeReservation, computeFloorDimensions, floorSpec, getSlotAnchorPosition, gridCellSize, localDateIso, slotExclusion, toSlotAnchors } from "./slotGrid.ts";
 import type { SlotAnchor } from "../types.ts";
 
 describe("getSlotAnchorPosition", () => {
@@ -18,6 +18,34 @@ describe("getSlotAnchorPosition", () => {
 
     assert.ok(first[2] > 0.5 - floorDepth / 2, `first z=${first[2]} should be inside back edge`);
     assert.ok(last[2] < 0.5 + floorDepth / 2, `last z=${last[2]} should be inside front edge`);
+  });
+});
+
+describe("room scale", () => {
+  const slot = (row: number, col: number, extra = {}) => ({ id: row * 10 + col, row_index: row, col_index: col, slot_code: `S${row}${col}`, rack: null, ...extra });
+  const grid = [slot(0, 0), slot(0, 1), slot(1, 0), slot(1, 1)];
+
+  it("draws a slot-grid room at its recorded size, with its cells spread over it", () => {
+    const floor = floorSpec({ rows: 2, cols: 2, width_m: 8, length_m: 6 }, grid);
+    assert.deepEqual(floor, { measured: false, sized: true, floorWidth: 8, floorDepth: 6, rows: 2, cols: 2 });
+    assert.deepEqual(gridCellSize(floor), [4, 3]);
+    const [first, , , last] = toSlotAnchors(grid, floor).map((anchor) => anchor.position);
+    assert.deepEqual([first[0], first[2]], [-2, 0.5 - 1.5]);
+    assert.deepEqual([last[0], last[2]], [2, 0.5 + 1.5]);
+  });
+
+  it("does not pad a room without a size to a larger floor", () => {
+    assert.deepEqual(computeFloorDimensions(2, 2), { floorWidth: 5.6, floorDepth: 4 });
+    const floor = floorSpec({ rows: 2, cols: 2 }, grid);
+    assert.equal(floor.sized, false);
+    assert.equal(floor.floorWidth, 5.6);
+  });
+
+  it("is a true-scale plan once every slot has coordinates", () => {
+    const placed = grid.map((item, i) => ({ ...item, x_mm: 1000 + i * 1500, y_mm: 2000 }));
+    assert.deepEqual(floorSpec({ rows: 2, cols: 2, width_m: 8, length_m: 6 }, placed), {
+      measured: true, sized: true, floorWidth: 8, floorDepth: 6, rows: 2, cols: 2,
+    });
   });
 });
 

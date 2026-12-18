@@ -1,5 +1,6 @@
 import { Button, Result } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { BuddyResultArt } from '@/features/pixel-buddy';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 
 export default function AccessDenied() {
@@ -17,7 +18,7 @@ export default function AccessDenied() {
       }}
     >
       <Result
-        status="403"
+        icon={<BuddyResultArt scene="forbidden" />}
         title="Access denied"
         subTitle="You do not have permission to view this page. Contact your lab administrator if you believe you should have access."
         extra={(

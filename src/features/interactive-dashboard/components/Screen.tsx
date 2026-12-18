@@ -66,6 +66,7 @@ import { localDateIso, slotExclusion } from "../utils/slotGrid";
 import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
 import { TileGridLayer } from "./scene/TileGridLayer";
 import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
+import { RoomWallEditor } from "./panel/RoomWallEditor";
 import { FindingMarkers } from "./scene/FindingMarkers";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
 import {
@@ -81,6 +82,7 @@ import { confirmAction, notify } from "@/shared/notifications";
 import { resolveDcimFrameloop } from "../utils/dcimFrameloop";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
+import { useFloorFinish } from "../hooks/useFloorFinish";
 import { useEditMode } from "../hooks/useEditMode";
 import { useRoomReplay } from "../hooks/useRoomReplay";
 import { ReplayBar } from "./panel/ReplayBar";
@@ -112,6 +114,7 @@ export function Screen() {
   ensureAnimations();
   const navigate = useNavigate();
   const canEditLayout = usePermission("lab_operations.manage");
+  const [wallEditorOpen, setWallEditorOpen] = useState(false);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const threeSnapshotRef = useRef<{
     gl: THREE.WebGLRenderer;
@@ -145,12 +148,14 @@ export function Screen() {
     floor,
     roomConditions,
     roomPlan,
+    roomSlots,
     sceneRoom,
     gateway,
     roomModels,
     pinnedIds,
     togglePin,
   } = useDashboard();
+  const floorFinish = useFloorFinish(currentRoom?.id);
 
   const {
     isEditMode,
@@ -682,8 +687,22 @@ export function Screen() {
           </div>
         )}
 
+        {wallEditorOpen && currentRoom && (
+          <RoomWallEditor
+            roomId={currentRoom.id}
+            roomName={roomPlan?.name ?? currentRoom.name}
+            widthM={roomPlan?.width_m}
+            lengthM={roomPlan?.length_m}
+            geometry={roomPlan?.geometry}
+            slots={roomSlots}
+            onClose={() => setWallEditorOpen(false)}
+          />
+        )}
         {roomPanelOpen && !touring && !isEditMode && (
           <RoomPanel
+            onEditWalls={canEditLayout && roomPlan ? () => setWallEditorOpen(true) : undefined}
+            floorFinish={floorFinish.key}
+            onFloorFinish={floorFinish.choose}
             roomName={currentRoom?.name}
             roomPlan={roomPlan}
             floorMeasured={floor.measured}
@@ -714,9 +733,9 @@ export function Screen() {
               <p>
                 {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
                 {slotAnchors.filter(slot => slot.slotType === "station" && slot.status === "usable" && slot.occupiedStationId === null).length} open slots
-                {floor.measured
+                {floor.measured || floor.sized
                   ? ` · ${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m`
-                  : ""}
+                  : " · size not recorded"}
                 {rollup.totalRackUnits > 0
                   ? ` · ${rollup.freeRackUnits}U free of ${rollup.totalRackUnits}U`
                   : ""}
@@ -1141,7 +1160,7 @@ export function Screen() {
                 floor={floor}
               />
             )}
-            <RoomFloor floor={floor} shell={!hasRoomWalls} />
+            <RoomFloor floor={floor} shell={!hasRoomWalls} finish={floorFinish.finish} tileMm={roomPlan?.floor_tiles?.tile_mm} />
             {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
