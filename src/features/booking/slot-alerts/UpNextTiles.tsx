@@ -80,7 +80,9 @@ export function UpNextTiles() {
         <h2 id="up-next-label" className={styles.label}>
           Up next
         </h2>
-        {newAlert}
+        {/* The empty line below already offers an alert, so the header button
+            shows only once there is something listed. */}
+        {!alertsLoading && !bookingsLoading && items.length > 0 && newAlert}
       </div>
       {alertsLoading || bookingsLoading ? (
         <div className={styles.grid} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
