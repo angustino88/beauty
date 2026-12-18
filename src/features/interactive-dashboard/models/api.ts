@@ -37,6 +37,9 @@ export interface StorageActuator {
   snap_deg?: number[];
   /** v2: actuators that must be open first. */
   requires?: string[];
+  /** v2: also opens once everything it requires is open, and closes with it (a monitor that stands up as its
+   * carriage slides out and folds flat as it slides in). */
+  linked?: boolean;
 }
 
 export interface StorageSpec {

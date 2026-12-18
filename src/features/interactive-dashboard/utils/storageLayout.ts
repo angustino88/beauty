@@ -300,7 +300,21 @@ export function toggleActuatorSet(
     }
   }
   for (const node of opening) next.add(node);
+  openLinked(next, actuators);
   return next;
+}
+
+/** Open each linked part whose requirements are all open (a monitor stands up once its carriage is out). */
+function openLinked(open: Set<string>, actuators: readonly StorageActuator[]) {
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const act of actuators) {
+      if (act.linked && !open.has(act.node) && act.requires?.length && act.requires.every((node) => open.has(node))) {
+        open.add(act.node);
+        changed = true;
+      }
+    }
+  }
 }
 
 /** `node` and everything it requires, requirements first (storage_spec v2 `requires`; cycles are ignored). */
@@ -335,10 +349,12 @@ export function openActuatorsForCompartment(
   if (compartment.attach_to_node) {
     if (exclusiveDrawers) {
       for (const act of actuators) {
-        if (act.kind === "slide") next.delete(act.node);
+        if (act.kind === "slide") closeWithDependants(next, act.node, actuators);
       }
     }
-    next.add(compartment.attach_to_node);
+    // A compartment on a part that needs another open first (a monitor on its carriage's tilt plate) opens both.
+    for (const node of requirementsOf(compartment.attach_to_node, actuators)) next.add(node);
+    openLinked(next, actuators);
   }
   for (const door of compartment.door_nodes) {
     next.add(door);

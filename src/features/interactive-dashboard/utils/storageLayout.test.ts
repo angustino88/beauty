@@ -177,3 +177,19 @@ test("storage_spec v2: opening a part opens what it requires, closing it closes 
   ];
   assert.deepEqual(requirementsOf("a", cyclic), ["b", "a"]);
 });
+
+test("a linked monitor stands up as its carriage slides out and folds as it slides in", () => {
+  const actuators: StorageActuator[] = [
+    { node: "carriage", kind: "slide", axis: "z", travel_m: 0.25, compartment_id: "monitor" },
+    { node: "keyboard", kind: "slide", axis: "z", travel_m: 0.27, compartment_id: null },
+    { node: "carriage_screen", kind: "hinge", axis: "x", open_angle_deg: 90, requires: ["carriage"], linked: true },
+  ];
+  const out = toggleActuatorSet(new Set(["keyboard"]), "carriage", actuators, false);
+  assert.deepEqual([...out].sort(), ["carriage", "carriage_screen", "keyboard"]);
+  assert.deepEqual([...toggleActuatorSet(out, "carriage", actuators, false)], ["keyboard"]);
+  const monitor: StorageCompartment = {
+    id: "monitor", label: "Monitor", kind: "tray", width_mm: 600, depth_mm: 250, height_mm: 400,
+    attach_to_node: "carriage_screen", surface_origin_m: [0, -0.2, 0.125], door_nodes: [],
+  };
+  assert.deepEqual([...openActuatorsForCompartment(new Set(), monitor, actuators, true)].sort(), ["carriage", "carriage_screen"]);
+});
