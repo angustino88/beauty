@@ -4,7 +4,7 @@ import type { ToastRecord } from '@/shared/notifications/types';
 import { PixelBuddy } from './PixelBuddy';
 import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips';
 import type { MangoAnim } from './mangoTypes';
-import { usePixelBuddyEnabled } from './usePixelBuddyEnabled';
+import { useCornerBuddyEnabled } from './usePixelBuddyEnabled';
 import styles from './PixelBuddyCompanion.module.css';
 
 /** The mango naps after this long without a click, key press or pointer move. */
@@ -28,11 +28,11 @@ interface Act {
  * - click: waves and says a short, friendly line
  * - a success toast (booking made, goods received, ticket updated): a quick cheer
  * - two quiet minutes: dozes off, and wakes with a stretch on the next click, key press or pointer move
- * Otherwise it idles: breathes, blinks and now and then flicks its leaf.
- * Hidden on narrow screens, where the bottom of the screen belongs to the mobile nav.
+ * Between those moments it holds still, so it never pulls the eye away from the page.
+ * Opt-in (Header theme panel), and hidden on narrow screens, where the bottom belongs to the mobile nav.
  */
 export function PixelBuddyCompanion() {
-  const enabled = usePixelBuddyEnabled();
+  const enabled = useCornerBuddyEnabled();
   return enabled ? <Companion /> : null;
 }
 
@@ -139,6 +139,7 @@ function Companion() {
           key={act?.id ?? anim}
           anim={anim}
           once={Boolean(act)}
+          still={!act}
           onDone={finishAct}
           size={64}
         />

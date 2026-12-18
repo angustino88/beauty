@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { nextStep } from './mangoTypes';
+import { advance, type PlaybackPosition } from './mangoTypes';
 
 interface PlaybackOptions {
   /** Changing the key starts again from the first step. */
@@ -8,42 +8,41 @@ interface PlaybackOptions {
   durations: readonly number[] | null;
   /** Where playback continues after the last step. */
   loopStart?: number;
-  /** Stop on the last step instead of looping, then call onDone. */
-  once?: boolean;
-  /** Hold one step and never schedule a timer (reduced motion). */
-  still?: boolean;
+  /**
+   * How many times the loop part plays before the picture settles on its last step. Endless
+   * motion pulls the eye away from the page, so scenes act out the moment and then hold still.
+   * Infinity loops for good; 0 plays once (and then calls onDone).
+   */
+  maxLoops?: number;
+  /** Hold the current step without timers (background tab, reduced motion). */
+  paused?: boolean;
   onDone?: () => void;
 }
 
-/** Steps through timed frames with one timer at a time. Returns the index to show. */
-export function usePlayback({ key, durations, loopStart = 0, once = false, still = false, onDone }: PlaybackOptions): number {
-  const [state, setState] = useState({ key, index: 0 });
-  const index = state.key === key ? state.index : 0;
+/** Steps through timed frames with one timer at a time. Returns the step to show. */
+export function usePlayback({ key, durations, loopStart = 0, maxLoops = Infinity, paused = false, onDone }: PlaybackOptions): PlaybackPosition {
+  const [state, setState] = useState<{ key: string; position: PlaybackPosition }>({
+    key,
+    position: { index: 0, loops: 0, done: false },
+  });
+  const position = state.key === key ? state.position : { index: 0, loops: 0, done: false };
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
   });
 
   const length = durations?.length ?? 0;
-  const atEnd = once && index >= length - 1;
+  const { index, loops, done } = position;
 
   useEffect(() => {
-    if (!durations || !length) return;
-    if (still) {
-      // A held picture still ends a one-shot, a moment later, so callers can move on.
-      if (!once) return;
-      const handle = window.setTimeout(() => onDoneRef.current?.(), 2500);
-      return () => window.clearTimeout(handle);
-    }
-    if (atEnd) {
-      const handle = window.setTimeout(() => onDoneRef.current?.(), durations[index] ?? 0);
-      return () => window.clearTimeout(handle);
-    }
+    if (!durations || !length || paused || done) return;
     const handle = window.setTimeout(() => {
-      setState({ key, index: nextStep(index, length, Math.min(loopStart, length - 1), once) });
+      const next = advance({ index, loops, done }, length, Math.min(loopStart, length - 1), maxLoops);
+      setState({ key, position: next });
+      if (next.done) onDoneRef.current?.();
     }, durations[index] ?? 200);
     return () => window.clearTimeout(handle);
-  }, [durations, length, still, atEnd, index, key, loopStart, once]);
+  }, [durations, length, paused, done, index, loops, key, loopStart, maxLoops]);
 
-  return index;
+  return position;
 }

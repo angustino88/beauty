@@ -8,7 +8,7 @@ import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
 import { resolveHelpUrl } from "@/shared/config/env";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { PixelAuthArt, PixelLoader, usePixelBuddyEnabled } from "@/features/pixel-buddy";
+import { PixelAuthArt, usePixelBuddyEnabled } from "@/features/pixel-buddy";
 import { authActions } from "../authSlice";
 import { meActions, meFromUser } from "../meSlice";
 import { useGetMeQuery } from "../api";
@@ -157,11 +157,7 @@ export default function SsoLoginPage() {
             </h1>
             <div className={styles.actionArea}>
               {isLoading ? (
-                showBuddy ? (
-                  <PixelLoader label="Signing in with Microsoft..." />
-                ) : (
-                  <Spin size="large" description="Signing in with Microsoft..." />
-                )
+                <Spin size="large" description="Signing in with Microsoft..." />
               ) : (
                 <Button
                   type="primary"

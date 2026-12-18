@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WifiOff } from 'lucide-react';
-import { PixelConnectionCard } from '@/features/pixel-buddy';
+import { OFFLINE_CARD_DELAY_MS, PixelConnectionCard } from '@/features/pixel-buddy';
 import { SystemBanner, notify } from '@/shared/notifications';
 
 type ConnectionStatus = 'online' | 'offline' | 'restored';
@@ -8,13 +8,17 @@ type ConnectionStatus = 'online' | 'offline' | 'restored';
 export function OfflineNotification() {
   const [status, setStatus] = useState<ConnectionStatus>(() => (navigator.onLine ? 'online' : 'offline'));
   const wasOfflineRef = useRef(!navigator.onLine);
+  // Starting offline counts as a long outage (0 is long ago).
+  const offlineSinceRef = useRef(0);
 
   useEffect(() => {
     const goOnline = () => {
       if (!wasOfflineRef.current) return;
       wasOfflineRef.current = false;
-      // The mango plugs the cable back in, then the card leaves on its own.
-      setStatus('restored');
+      // After a real outage the mango plugs the cable back in, then the card leaves on its own.
+      // A blip too short to have shown the offline card ends quietly.
+      const longOutage = Date.now() - offlineSinceRef.current >= OFFLINE_CARD_DELAY_MS;
+      setStatus(longOutage ? 'restored' : 'online');
       notify.success('Connection restored', {
         key: 'network-status',
         description: 'You are back online.',
@@ -22,6 +26,7 @@ export function OfflineNotification() {
     };
     const goOffline = () => {
       wasOfflineRef.current = true;
+      offlineSinceRef.current = Date.now();
       setStatus('offline');
     };
     window.addEventListener('online', goOnline);

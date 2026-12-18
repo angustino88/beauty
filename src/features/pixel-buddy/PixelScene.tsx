@@ -1,10 +1,11 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { PixelCanvas, type PixelLayer } from './PixelCanvas';
 import { SCENE_HEIGHT, SCENE_WIDTH, type SceneName } from './mangoTypes';
 import { usePlayback } from './usePlayback';
 import { getBackgroundRuns, getFrameRuns, getOverlayRuns, useMangoData } from './useMangoData';
 import { useIsDarkTheme } from './useIsDarkTheme';
 import styles from './PixelBuddy.module.css';
+import { usePageVisible } from './usePageVisible';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 /** The floor and glass follow the dark theme; everything else keeps its colour. */
@@ -21,28 +22,41 @@ export interface PixelSceneProps {
   scale?: number;
   /** Play the script once and hold the last step, then call onDone. */
   once?: boolean;
+  /** How many times the loop part repeats before the scene settles on its last step. */
+  maxLoops?: number;
   onDone?: () => void;
   className?: string;
 }
 
 /**
- * A pixel scene with the mango acting it out: the intro plays once, then the loop repeats.
- * With reduced motion it shows the scene's final picture and never animates.
+ * A pixel scene with the mango acting it out: the intro plays once, the loop repeats a couple of
+ * times, then the picture settles and holds still. It pauses in a background tab, and with
+ * reduced motion it shows the final picture and never animates.
  */
-export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = false, onDone, className }: PixelSceneProps) {
+export const PixelScene = memo(function PixelScene({ scene, scale = 2, once = false, maxLoops = 2, onDone, className }: PixelSceneProps) {
   const data = useMangoData();
   const reducedMotion = usePrefersReducedMotion();
   const dark = useIsDarkTheme();
   const definition = data?.scenes[scene];
   const durations = useMemo(() => definition?.steps.map((step) => step[3]) ?? null, [definition]);
-  const index = usePlayback({
+  const visible = usePageVisible();
+  const { index } = usePlayback({
     key: scene,
     durations,
     loopStart: definition?.loopStart,
-    once,
-    still: reducedMotion,
+    // A scene without its own intro loops the whole script, entrance included; replaying the
+    // walk-in looks odd, so those play once and hold.
+    maxLoops: once || !definition?.loopStart ? 0 : maxLoops,
+    paused: reducedMotion || !visible,
     onDone,
   });
+
+  // With reduced motion a one-shot shows its last picture, then ends a moment later.
+  useEffect(() => {
+    if (!reducedMotion || !once || !onDone) return;
+    const handle = window.setTimeout(onDone, 2500);
+    return () => window.clearTimeout(handle);
+  }, [reducedMotion, once, onDone]);
 
   const layers = useMemo((): PixelLayer[] => {
     if (!data || !definition) return [];

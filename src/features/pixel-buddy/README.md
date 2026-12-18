@@ -1,0 +1,41 @@
+# Lab Mango pixel mascot
+
+Lab Mango is the app's pixel mascot. The art is drawn by `scripts/pixel-art/mango/engine.mjs`;
+`node scripts/pixel-art/mango/build.mjs` writes it to `mangoData.ts`, which loads in its own chunk the
+first time a mango is shown.
+
+## Where it belongs
+
+LabMango is a work tool. The mascot is for the rare moments when the normal page cannot do its job,
+not for everyday screens. Enterprise design systems (SAP Fiori, Carbon, Genesys Spark) keep
+illustrations to places with room and a pause in the work, and use text-only empty states in tables
+and small containers.
+
+| Use it | Do not use it |
+| --- | --- |
+| 404, 403 and 500 pages (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
+| Offline card (`PixelConnectionCard`, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
+| Sign-in card and sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
+| Corner buddy, only for people who switch it on | Next to serious content: incidents, finance, approvals |
+
+At most one mango on screen at a time.
+
+## How it moves
+
+- Scenes act out the moment once and hold still. A scene with an intro (offline) repeats its loop
+  twice (`maxLoops`) first.
+- The corner buddy holds still and only moves when something happens (click, save, wake-up).
+- Everything pauses in a background tab. With reduced motion, scenes show their final picture.
+- The offline card waits 2 seconds, so short network blips pass without it.
+
+## Switches
+
+The Header theme panel has two: **Pixel mascot** (on by default) turns all of it off, and
+**Corner buddy** (off by default) adds the mango beside the chat button.
+
+## Kept for later
+
+All 19 scenes stay in `mangoData.ts`, ready for a feature that has a real moment for them:
+`booked`, `received`, `deviceOffline`, `alert`, `maintenance`, `keys`, `import`, `notify`,
+`leaderboard`, `session`, `sleep`, `empty`, `loading`. `PixelEmpty` and `PixelLoader` also stay,
+for full-page states with room (for example, a first-run screen), not for tables.

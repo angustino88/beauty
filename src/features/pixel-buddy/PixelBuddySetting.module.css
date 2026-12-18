@@ -22,3 +22,9 @@
   color: var(--lm-text-secondary);
   font-size: 12px;
 }
+
+/* Lines the second switch up under the first, past the mascot picture. */
+.spacer {
+  width: 32px;
+  flex: none;
+}

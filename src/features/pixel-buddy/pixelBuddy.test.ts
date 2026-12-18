@@ -8,13 +8,13 @@ import {
   decodeGrid,
   decodeRow,
   gridRuns,
-  nextStep,
+  advance,
   overlayRuns,
   type MangoAnim,
   type SceneName,
 } from './mangoTypes.ts';
 import { CHEER_QUIPS, CLICK_QUIPS, isCheerWorthy, pickQuip } from './quips.ts';
-import { parsePixelBuddyPreference } from './buddyPrefs.ts';
+import { parseCornerBuddyPreference, parsePixelBuddyPreference } from './buddyPrefs.ts';
 
 const ANIMS: Record<MangoAnim, true> = {
   idle: true, wave: true, cheer: true, sleep: true, look: true, signature: true, working: true, oops: true,
@@ -103,10 +103,25 @@ test('gridRuns merges neighbouring pixels and skips empty ones', () => {
   assert.deepEqual(runs, [[11, 20, 2, '#000'], [14, 20, 1, '#fff'], [10, 21, 2, '#fff']]);
 });
 
-test('nextStep loops back to the loop start, or holds the end of a one-shot', () => {
-  assert.equal(nextStep(2, 5, 3, false), 3);
-  assert.equal(nextStep(4, 5, 3, false), 3);
-  assert.equal(nextStep(4, 5, 3, true), 4);
+test('advance wraps to the loop start, then settles on the last step after maxLoops', () => {
+  let position = { index: 0, loops: 0, done: false };
+  const seen: number[] = [];
+  for (let i = 0; i < 20 && !position.done; i += 1) {
+    position = advance(position, 4, 2, 2);
+    seen.push(position.index);
+  }
+  // Intro 0-1 once, loop 2-3 three times in all (first pass plus two repeats), then hold 3.
+  assert.deepEqual(seen, [1, 2, 3, 2, 3, 2, 3, 3]);
+  assert.equal(position.done, true);
+  assert.deepEqual(advance(position, 4, 2, 2), position);
+});
+
+test('a one-shot (maxLoops 0) plays through once and settles', () => {
+  let position = { index: 0, loops: 0, done: false };
+  position = advance(position, 2, 0, 0);
+  assert.deepEqual(position, { index: 1, loops: 0, done: false });
+  position = advance(position, 2, 0, 0);
+  assert.deepEqual(position, { index: 1, loops: 0, done: true });
 });
 
 test('pickQuip never repeats the previous line', () => {
@@ -130,4 +145,10 @@ test('the mango is on unless the stored preference says off', () => {
   assert.equal(parsePixelBuddyPreference(null), true);
   assert.equal(parsePixelBuddyPreference('on'), true);
   assert.equal(parsePixelBuddyPreference('off'), false);
+});
+
+test('the corner buddy is off unless the user turned it on', () => {
+  assert.equal(parseCornerBuddyPreference(null), false);
+  assert.equal(parseCornerBuddyPreference('off'), false);
+  assert.equal(parseCornerBuddyPreference('on'), true);
 });

@@ -81,8 +81,21 @@ export function overlayRuns(encoded: string, palette: Record<string, string>): P
   });
 }
 
-/** The step to show after `index`: the next one, or back to the loop start (or stay, for one-shot scenes). */
-export function nextStep(index: number, length: number, loopStart: number, once: boolean): number {
-  if (index + 1 < length) return index + 1;
-  return once ? index : loopStart;
+export interface PlaybackPosition {
+  index: number;
+  /** How many times playback has wrapped back to the loop start. */
+  loops: number;
+  /** Settled on the last step for good. */
+  done: boolean;
+}
+
+/**
+ * The position after the current step: the next step, or back to the loop start, or, once the
+ * loop has played `maxLoops` times, settled on the last step.
+ */
+export function advance(position: PlaybackPosition, length: number, loopStart: number, maxLoops: number): PlaybackPosition {
+  if (position.done) return position;
+  if (position.index + 1 < length) return { ...position, index: position.index + 1 };
+  if (position.loops >= maxLoops) return { index: length - 1, loops: position.loops, done: true };
+  return { index: loopStart, loops: position.loops + 1, done: false };
 }

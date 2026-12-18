@@ -1,5 +1,4 @@
-import { Segmented, Skeleton, Space, Table, Typography } from 'antd';
-import { PixelEmpty } from '@/features/pixel-buddy';
+import { Empty, Segmented, Skeleton, Space, Table, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { InlineAlert } from '@/shared/notifications';
 import { useGetTargetHistoryQuery } from '../api';
@@ -43,7 +42,7 @@ export function TargetHistory({ type, id }: { type: TargetType; id: number }) {
       ) : !data && isFetching ? (
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : !data?.series.length ? (
-        <PixelEmpty description="No readings in this period." />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No readings in this period." />
       ) : (
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
           {data.series.map((series) => {
