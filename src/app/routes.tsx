@@ -85,6 +85,11 @@ const TelemetryThresholdsPage = lazy(
   () => import("@/features/telemetry/pages/TelemetryThresholdsPage"),
 );
 
+// Maintenance: service records due, overdue and calibration needed
+const MaintenancePage = lazy(
+  () => import("@/features/maintenance/pages/MaintenancePage"),
+);
+
 // Resource Auditing (QR / USB barcode scanner & audit log)
 const ResourceAuditPage = lazy(
   () => import("@/features/resource-audit/pages/ResourceAuditPage"),
@@ -225,6 +230,16 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <ResourceAuditPage />
+            </PermissionRoute>
+          }
+        />
+
+        {/* Maintenance (calibration, inspection and maintenance due lists) */}
+        <Route
+          path="/maintenance"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <MaintenancePage />
             </PermissionRoute>
           }
         />

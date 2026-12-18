@@ -4,6 +4,11 @@ map "" $hsts_header {
     default "";
 }
 
+# GlitchTip origin the browser may send error events to (CSP connect-src); empty when error tracking is off.
+map "" $error_tracking_origin {
+    default "${ERROR_TRACKING_ORIGIN}";
+}
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;

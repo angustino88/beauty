@@ -70,3 +70,23 @@ export function resolveTelemetryEndpoint(env: EnvRecord = readViteEnv()): string
   if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
   return isValidUrl(raw, ['https:', 'http:']) ? raw : null;
 }
+
+export interface ErrorTrackingEnvConfig {
+  dsn: string;
+  environment: string;
+  release: string | undefined;
+}
+
+/**
+ * Self-hosted GlitchTip (Sentry-compatible) error tracking; `null` when `VITE_SENTRY_DSN` is unset or not an
+ * http(s) URL. The DSN is public by design: it only lets a browser submit events to that one project.
+ */
+export function resolveErrorTrackingConfig(env: EnvRecord = readViteEnv()): ErrorTrackingEnvConfig | null {
+  const dsn = readString(env, 'VITE_SENTRY_DSN');
+  if (!isValidUrl(dsn, ['https:', 'http:'])) return null;
+  return {
+    dsn,
+    environment: readString(env, 'VITE_SENTRY_ENVIRONMENT') || 'production',
+    release: readString(env, 'VITE_SENTRY_RELEASE') || undefined,
+  };
+}

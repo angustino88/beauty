@@ -171,6 +171,8 @@ export const baseApi = createApi({
     'Notification',
     // Downtime & Resource Status
     'Downtime',
+    // Maintenance (service records)
+    'ServiceRecord',
     // Monitoring
     'Monitoring', 'LicenseCheck',
     // Leaderboard

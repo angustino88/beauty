@@ -1,5 +1,5 @@
 import { CalendarOutlined } from '@ant-design/icons';
-import { Form, Modal, type ModalProps } from 'antd';
+import { Form, Modal, Typography, type ModalProps } from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -14,6 +14,23 @@ import type { BenchBookingCreateRequest } from '../mapper';
 import { BookingForm } from './BookingForm';
 import { useSlotAlert } from '../slot-alerts/useSlotAlert';
 import { useCreateBenchBookingMutation, useGetBookingBenchChoicesQuery } from '../api';
+import { RepeatFields } from '../scheduling/RepeatFields';
+import {
+  DEFAULT_REPEAT,
+  buildSeriesRule,
+  describeLimits,
+  describeRepeat,
+  isBookingLimitError,
+  isoWeekday,
+  localDate,
+  repeatProblem,
+  type RepeatValues,
+} from '../scheduling/scheduling';
+import {
+  useCheckBookingSeriesMutation,
+  useCreateBookingSeriesMutation,
+  useGetBookingLimitsQuery,
+} from '../scheduling/schedulingApi';
 import styles from './BookingModal.module.css';
 
 export type CustomModalProps = {
@@ -41,6 +58,15 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
   // Same query (and cache entry) as the form's bench select.
   const { data: benchChoices } = useGetBookingBenchChoicesQuery({ includeId: null, hasComputing: true });
   const [createBooking] = useCreateBenchBookingMutation();
+  const [checkSeries] = useCheckBookingSeriesMutation();
+  const [createSeries] = useCreateBookingSeriesMutation();
+  const [repeat, setRepeat] = useState<RepeatValues>(DEFAULT_REPEAT);
+  const { data: limits } = useGetBookingLimitsQuery();
+  const limitsText = describeLimits(limits);
+  const watchedStart = Form.useWatch('starts_at', formInstance);
+  const watchedEnd = Form.useWatch('ends_at', formInstance);
+  const firstStart = watchedStart ? dayjs(watchedStart as string | Dayjs).toDate() : new Date();
+  const firstEnd = watchedEnd ? dayjs(watchedEnd as string | Dayjs).toDate() : firstStart;
 
   useEffect(() => {
     const now = dayjs();
@@ -70,6 +96,11 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
       const endsAt = dayjs(values.ends_at as string | Dayjs);
       const durationInHours = endsAt.startOf('minute').diff(startsAt.startOf('minute'), 'hours', true);
       const requiresApproval = durationInHours > 4;
+
+      if (repeat.enabled) {
+        await submitSeries(values, startsAt.toDate(), endsAt.toDate(), requiresApproval);
+        return;
+      }
 
       const doCreate = async () => {
         try {
@@ -104,7 +135,7 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
           refetchBooking?.();
         } catch (error: unknown) {
           const description = extractBookingErrorMessage(error, 'Please review your booking details and try again.');
-          if ((error as { status?: number })?.status === 409 && values.bench_id) {
+          if ((error as { status?: number })?.status === 409 && values.bench_id && !isBookingLimitError(error)) {
             // The bench is taken for that time: offer an alert for when it frees up.
             confirmAction({
               title: 'This time is already booked',
@@ -144,6 +175,73 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
     }
   };
 
+  /** P2.1: check every date first, then book all of them, or only the free ones after asking. */
+  const submitSeries = async (values: IBenchBookingFormValues, startsAt: Date, endsAt: Date, needsApproval: boolean) => {
+    const problem = repeatProblem(startsAt, endsAt, repeat);
+    if (problem) {
+      notify.error('Check the repeat settings', { description: problem });
+      return;
+    }
+    const rule = buildSeriesRule({
+      benchId: Number(values.bench_id),
+      projectId: Number(values.project_id),
+      reason: (values.reason || '').trim(),
+      startsAt,
+      endsAt,
+      repeat,
+    });
+    try {
+      const check = await checkSeries(rule).unwrap();
+      const free = check.occurrences.filter((o) => o.isBookable);
+      const busy = check.occurrences.filter((o) => !o.isBookable);
+      if (!free.length) {
+        notify.error('None of these dates can be booked', { description: busy[0]?.problem ?? undefined });
+        return;
+      }
+      const idempotencyKey = crypto.randomUUID();
+      const create = async () => {
+        try {
+          const series = await createSeries({
+            body: { ...rule, skip_unavailable: !check.canBookAll },
+            idempotencyKey,
+          }).unwrap();
+          const count = series.occurrenceIds.length;
+          notify.success(`${count} booking${count === 1 ? '' : 's'} created`, {
+            description: series.skipped.length
+              ? `${series.skipped.length} date${series.skipped.length === 1 ? ' was' : 's were'} not free and left out.`
+              : 'Each date has its own booking code in My Bookings.',
+          });
+          closeModal?.(Number(values.bench_id));
+          refetchBooking?.();
+        } catch (error: unknown) {
+          notify.error('Unable to create the repeating booking', {
+            description: extractBookingErrorMessage(error, 'Check the dates again and retry.'),
+          });
+        }
+      };
+      const summary = describeRepeat(repeat, isoWeekday(startsAt));
+      const approval = needsApproval ? ' Each booking is longer than 4 hours and waits for coordinator approval.' : '';
+      const busyList = busy
+        .slice(0, 5)
+        .map((o) => `${localDate(new Date(o.startsAt))}: ${o.problem ?? 'not free'}`)
+        .join('; ');
+      confirmAction({
+        title: check.canBookAll ? `Create ${free.length} bookings?` : `${free.length} of ${check.occurrences.length} dates are free`,
+        description: check.canBookAll
+          ? `${summary}.${approval}`
+          : `Not free: ${busyList}${busy.length > 5 ? ` and ${busy.length - 5} more` : ''}. Book the free dates only?${approval}`,
+        confirmText: check.canBookAll ? 'Create bookings' : 'Book free dates',
+        cancelText: 'Cancel',
+        variant: check.canBookAll && !needsApproval ? 'default' : 'warning',
+        onConfirm: create,
+      });
+    } catch (error: unknown) {
+      notify.error('Unable to check the dates', {
+        description: extractBookingErrorMessage(error, 'Please review the booking details and try again.'),
+      });
+    }
+  };
+
   const handleOk = async () => {
     try {
       setLoading(true);
@@ -168,12 +266,24 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
       mask={{ closable: true }}
       onOk={handleOk}
       confirmLoading={loading}
-      okText="Create Booking"
+      okText={repeat.enabled ? 'Check dates' : 'Create Booking'}
       cancelText="Cancel"
       width={640}
       style={{ top: 24 }}
     >
       <BookingForm form={formInstance} formProps={{ onFinish: handleOnFinish }} />
+      <RepeatFields
+        value={repeat}
+        onChange={setRepeat}
+        firstDay={isoWeekday(firstStart)}
+        firstDate={localDate(firstStart)}
+        problem={repeatProblem(firstStart, firstEnd, repeat)}
+      />
+      {limitsText && (
+        <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+          {limitsText}
+        </Typography.Paragraph>
+      )}
     </Modal>
   );
 };

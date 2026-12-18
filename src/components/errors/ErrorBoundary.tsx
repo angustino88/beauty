@@ -3,6 +3,7 @@ import { Button } from 'antd';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { PixelScene } from '@/features/pixel-buddy';
 import { reportClientError } from '@/shared/lib/telemetry';
+import { captureBoundaryError } from '@/shared/lib/errorTracking';
 import styles from './ErrorBoundary.module.css';
 
 export interface ErrorBoundaryProps {
@@ -43,6 +44,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error): void {
     reportClientError('react_error_boundary', error, this.props.source);
+    captureBoundaryError(error, this.props.source);
   }
 
   private handleReset = () => {

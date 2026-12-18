@@ -21,7 +21,7 @@ Router's `docs/deployment.md` for the Router side.
 A user who belongs to several workspaces gets `409 ambiguous_route`. If the Router allows it
 (`ROUTING_USER_BACKEND_CHOICE=true`), the app then calls `POST /routing/resolve/user/choices`, shows a
 "Select a workspace" screen on the sign-in page, and the account menu offers "Switch workspace". The screen
-lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/healthz` through
+lists each workspace with its status (online with latency, or offline) from `GET /t/<prefix>/health/ready` through
 the Router, sent without credentials; the workspace chosen last is listed first and preselected. Offline
 workspaces stay selectable, since the check can be wrong. Otherwise the user sees "Your account is assigned to
 more than one workspace".
@@ -51,8 +51,12 @@ more than one workspace".
 | `SERVER_NAME` | nginx | public host name, e.g. `labmango.com` |
 | `SSL_DIR`, `SSL_CERT_NAME` | nginx | certificate `$SSL_DIR/$SSL_CERT_NAME.crt` and `.key` (default `./ssl_certificates/labmango.*`) |
 | `DEV_PROXY_TARGET` | `npm run dev` | where the Vite dev server proxies the API paths |
+| `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE` | build | error tracking with the company GlitchTip: DSN of its *frontend* project (empty = off), environment (default `production`), release |
+| `ERROR_TRACKING_ORIGIN` | nginx | GlitchTip origin, e.g. `https://glitchtip.example.com`, added to the CSP `connect-src`; set it with `VITE_SENTRY_DSN`, or the browser blocks the reports |
 
 `VITE_*` values are compiled into the bundle: rebuild after changing them. The nginx values apply on restart.
+Error tracking sends no user identity, cookies, headers, bodies, console output or session replay
+(`src/shared/lib/errorTracking.ts`); GlitchTip itself is set up from lab-mango `scripts/deploy/glitchtip/`.
 
 ## 4. Development
 

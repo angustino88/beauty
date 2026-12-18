@@ -216,7 +216,7 @@ test('the last choice is preselected only while it is still offered, and survive
   assert.equal(getPreferredBackendPrefix(), LAB_B.prefix);
 });
 
-test('a workspace ping keeps the faster of two answers and hits /t/<prefix>/healthz without credentials', async () => {
+test('a workspace ping keeps the faster of two answers and hits /t/<prefix>/health/ready without credentials', async () => {
   const seen: { url: string; init?: RequestInit }[] = [];
   let clock = 0;
   const durations = [120, 35];
@@ -231,7 +231,7 @@ test('a workspace ping keeps the faster of two answers and hits /t/<prefix>/heal
   });
   assert.deepEqual(status, { state: 'online', latencyMs: 35 });
   assert.equal(seen.length, 2);
-  assert.equal(seen[0].url, 'https://router/t/aaa/healthz');
+  assert.equal(seen[0].url, 'https://router/t/aaa/health/ready');
   assert.equal(seen[0].init?.credentials, 'omit');
   assert.equal(seen[0].init?.cache, 'no-store');
 });

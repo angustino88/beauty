@@ -18,6 +18,8 @@ services:
       ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-http://host.docker.internal:8080}
       SERVER_NAME: ${SERVER_NAME:-localhost}
       SSL_CERT_NAME: ${SSL_CERT_NAME:-labmango}
+      # GlitchTip origin for the CSP, e.g. https://glitchtip.example.com; empty = error tracking off.
+      ERROR_TRACKING_ORIGIN: ${ERROR_TRACKING_ORIGIN:-}
     volumes:
       - ./deploy/nginx/dev.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./deploy/nginx/api-direct.inc.template:/etc/nginx/templates/api-direct.inc.template:ro
