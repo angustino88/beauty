@@ -31,7 +31,7 @@ import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { DocKey } from '@/shared/components/DocKey';
 import { countLabel, documentNumber } from '@/shared/utils/countLabel';
 import { goodsReceiptLink, requisitionLink } from '../links';
-import { isRangeActive, type DayRange } from '@/shared/utils/dateRange';
+import { isRangeActive, toDayWindow, type DayRange } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
@@ -97,6 +97,7 @@ export const ReceivingPage: React.FC = () => {
 
   // Every filter, the date ranges included, runs on the server, so the page count covers the whole result.
   const receiptsByDate = isRangeActive(receivedRange);
+  const receivedWindow = toDayWindow(receivedRange);
   const { isFetching, refetch, data: receiptPage } = useGetGoodsReceiptRegisterQuery(
     {
       page,
@@ -104,12 +105,13 @@ export const ReceivingPage: React.FC = () => {
       state: state === 'all' ? undefined : state,
       q: q || undefined,
       receivable,
-      received_from: receivedRange.from,
-      received_to: receivedRange.to,
+      received_at_after: receivedWindow.after,
+      received_at_before: receivedWindow.before,
     },
     { skip: view !== 'receipts' },
   );
   const linesByDate = isRangeActive(neededRange);
+  const neededWindow = toDayWindow(neededRange);
   const outstanding = useGetOutstandingLinesQuery(
     {
       page,
@@ -117,8 +119,8 @@ export const ReceivingPage: React.FC = () => {
       q: q || undefined,
       overdue: overdueOnly || undefined,
       receivable,
-      needed_by_from: neededRange.from,
-      needed_by_to: neededRange.to,
+      needed_by_date_after: neededWindow.after,
+      needed_by_date_before: neededWindow.before,
     },
     { skip: view !== 'awaiting' },
   );

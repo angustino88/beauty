@@ -44,3 +44,20 @@ export function sortRows<T>(
 /** One page of rows, 1-based. */
 export const pageOf = <T>(rows: readonly T[], page: number, pageSize: number): T[] =>
   rows.slice((page - 1) * pageSize, page * pageSize);
+
+/**
+ * A picked day range as the API's half-open window (request standard QRY-5): `after` is the first day kept,
+ * `before` the first day left out, so the picked end day is still included. Either end may stay open.
+ */
+export function toDayWindow(range: DayRange): { after?: string; before?: string } {
+  return {
+    after: range.from || undefined,
+    before: range.to ? nextDay(range.to) : undefined,
+  };
+}
+
+/** The calendar day after a YYYY-MM-DD day, computed in UTC so no time zone or DST shift can skip or repeat it. */
+function nextDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+}

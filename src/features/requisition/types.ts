@@ -202,9 +202,9 @@ export interface IOutstandingLineQuery {
   requisition_id?: number;
   /** Only lines the caller may receive. */
   receivable?: boolean;
-  /** Only lines whose requisition is needed by a day in this range (YYYY-MM-DD, ends included). */
-  needed_by_from?: string;
-  needed_by_to?: string;
+  /** Half-open window on the requisition's needed-by day (YYYY-MM-DD): after is kept, before is left out. */
+  needed_by_date_after?: string;
+  needed_by_date_before?: string;
 }
 
 export interface IOutstandingLineResponse {
@@ -460,9 +460,9 @@ export interface IGoodsReceiptRegisterQuery {
   q?: string;
   /** Only receipts the caller may receive on. */
   receivable?: boolean;
-  /** Only receipts delivered on a day in this range (YYYY-MM-DD, server time zone, ends included). */
-  received_from?: string;
-  received_to?: string;
+  /** Half-open window on the delivery time (YYYY-MM-DD is midnight in the server time zone): before is left out. */
+  received_at_after?: string;
+  received_at_before?: string;
 }
 
 export interface IGoodsReceiptRegisterResponse {
@@ -557,11 +557,11 @@ export interface IRequisitionQueryParams {
   source_department?: number;
   source_group?: number;
   source_user?: number;
-  /** Only requisitions requested / needed by on a day in these ranges (YYYY-MM-DD, ends included). */
-  request_date_from?: string;
-  request_date_to?: string;
-  needed_by_from?: string;
-  needed_by_to?: string;
+  /** Half-open windows on the request and needed-by days (YYYY-MM-DD): after is kept, before is left out. */
+  request_date_after?: string;
+  request_date_before?: string;
+  needed_by_date_after?: string;
+  needed_by_date_before?: string;
   ordering?: '-request_date' | 'request_date' | 'needed_by_date' | '-needed_by_date' | '-updated';
 }
 

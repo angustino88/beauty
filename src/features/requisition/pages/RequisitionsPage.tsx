@@ -49,7 +49,7 @@ import { RefLabeled } from '../components/RefId';
 import { DocKey } from '@/shared/components/DocKey';
 import { requisitionLink } from '../links';
 import { countLabel } from '@/shared/utils/countLabel';
-import { isRangeActive, pageOf, sortRows, type DayRange, type SortDirection } from '@/shared/utils/dateRange';
+import { isRangeActive, pageOf, toDayWindow, sortRows, type DayRange, type SortDirection } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 
 /** Agreed total when recorded, otherwise the sum of the priced lines (the company often quotes later). */
@@ -121,10 +121,10 @@ export const RequisitionsPage: React.FC = () => {
     q: debouncedSearch || undefined,
     overdue: overdueOnly || undefined,
     ...sourceFilter,
-    request_date_from: requestRange.from,
-    request_date_to: requestRange.to,
-    needed_by_from: neededRange.from,
-    needed_by_to: neededRange.to,
+    request_date_after: toDayWindow(requestRange).after,
+    request_date_before: toDayWindow(requestRange).before,
+    needed_by_date_after: toDayWindow(neededRange).after,
+    needed_by_date_before: toDayWindow(neededRange).before,
   };
   const clientSide = sort.field === 'amount' || sort.field === 'items';
   const serverOrdering = sort.order && (sort.field === 'request_date' || sort.field === 'needed_by_date')

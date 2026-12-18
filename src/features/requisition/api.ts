@@ -47,9 +47,9 @@ import {
   mapRequisitionTransactionListResponse,
 } from './mapper';
 
-const DATE_RANGE_KEYS = ['request_date_from', 'request_date_to', 'needed_by_from', 'needed_by_to'] as const;
+const DATE_RANGE_KEYS = ['request_date_after', 'request_date_before', 'needed_by_date_after', 'needed_by_date_before'] as const;
 
-/** The register's day ranges, only the ends that are set. */
+/** The register's day windows, only the bounds that are set. */
 const dateRangeParams = (params: Pick<IRequisitionQueryParams, (typeof DATE_RANGE_KEYS)[number]>) =>
   Object.fromEntries(DATE_RANGE_KEYS.flatMap((key) => (params[key] ? [[key, params[key]]] : [])));
 

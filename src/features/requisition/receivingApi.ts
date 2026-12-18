@@ -181,7 +181,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
 
     /** Every goods receipt matching the filters, for the received-date filter. */
     getGoodsReceiptRegister: build.query<IGoodsReceiptRegisterResponse, IGoodsReceiptRegisterQuery>({
-      query: ({ page, page_size, state, q, receivable, received_from, received_to }) => ({
+      query: ({ page, page_size, state, q, receivable, received_at_after, received_at_before }) => ({
         url: '/api/labs/goods-receipts',
         params: {
           page,
@@ -189,8 +189,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           ...(state ? { state } : {}),
           ...(q ? { q } : {}),
           ...(receivable ? { receivable: 'true' } : {}),
-          ...(received_from ? { received_from } : {}),
-          ...(received_to ? { received_to } : {}),
+          ...(received_at_after ? { received_at_after } : {}),
+          ...(received_at_before ? { received_at_before } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapGoodsReceiptRegisterResponse(res),
@@ -272,7 +272,7 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
 
     /** Every outstanding line matching the filters, for the required-date filter. */
     getOutstandingLines: build.query<IOutstandingLineResponse, IOutstandingLineQuery>({
-      query: ({ page, page_size, q, overdue, requisition_id, receivable, needed_by_from, needed_by_to }) => ({
+      query: ({ page, page_size, q, overdue, requisition_id, receivable, needed_by_date_after, needed_by_date_before }) => ({
         url: '/api/labs/requisition-lines/outstanding',
         params: {
           page,
@@ -281,8 +281,8 @@ export const requisitionReceivingApi = baseApi.injectEndpoints({
           ...(overdue ? { overdue: 'true' } : {}),
           ...(requisition_id ? { requisition_id } : {}),
           ...(receivable ? { receivable: 'true' } : {}),
-          ...(needed_by_from ? { needed_by_from } : {}),
-          ...(needed_by_to ? { needed_by_to } : {}),
+          ...(needed_by_date_after ? { needed_by_date_after } : {}),
+          ...(needed_by_date_before ? { needed_by_date_before } : {}),
         },
       }),
       transformResponse: (res: unknown) => mapOutstandingLineResponse(res),

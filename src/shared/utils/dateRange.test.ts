@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inDayRange, isRangeActive, pageOf, sortRows } from './dateRange.ts';
+import { inDayRange, isRangeActive, pageOf, sortRows, toDayWindow } from './dateRange.ts';
 
 test('inDayRange keeps days inside the range, ends included', () => {
   const range = { from: '2026-12-01', to: '2026-12-17' };
@@ -28,4 +28,12 @@ test('sortRows sorts both ways and keeps empty values last', () => {
 test('pageOf returns one page', () => {
   assert.deepEqual(pageOf([1, 2, 3, 4, 5], 2, 2), [3, 4]);
   assert.deepEqual(pageOf([1, 2, 3], 3, 2), []);
+});
+
+test('toDayWindow keeps the picked end day by sending the next day as the exclusive bound', () => {
+  assert.deepEqual(toDayWindow({ from: '2026-12-02', to: '2026-12-08' }), { after: '2026-12-02', before: '2026-12-09' });
+  assert.deepEqual(toDayWindow({ to: '2026-12-31' }), { after: undefined, before: '2027-01-01' });
+  assert.deepEqual(toDayWindow({ to: '2028-02-28' }), { after: undefined, before: '2028-02-29' });
+  assert.deepEqual(toDayWindow({ from: '2026-12-02' }), { after: '2026-12-02', before: undefined });
+  assert.deepEqual(toDayWindow({}), { after: undefined, before: undefined });
 });
