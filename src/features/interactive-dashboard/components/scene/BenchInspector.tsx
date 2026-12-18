@@ -282,7 +282,9 @@ export function BenchInspector({
     && tiers.length > 0 && tiers.every(tier => rackSpec.compartments?.some(c => c.id === tier.compartment_id));
   const actuators = rackSpec?.actuators ?? [];
   // Open every door and drawer at first so the bench's devices are in view, as Open all does in storage.
-  const open = openNodes ?? new Set(actuators.map(a => a.node));
+  // A monitor carriage stays home: pulled out, its monitor would hang over the open keyboard tray and hide it.
+  const carriages = new Set(rackSpec?.compartments?.filter(c => c.holds).map(c => c.id));
+  const open = openNodes ?? new Set(actuators.filter(a => !a.compartment_id || !carriages.has(a.compartment_id)).map(a => a.node));
   const activeTier = tiers.find(tier => tier.level === activeLevel) ?? baseSurface;
   const items = new Map(snapshot?.items.map(item => [item.equipment_id, item]));
   const devices = snapshot
