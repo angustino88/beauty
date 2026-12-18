@@ -1,5 +1,5 @@
-import { BellOutlined, CalendarOutlined, PlusOutlined, UpOutlined } from '@/shared/icons';
-import { Button, Grid, Popover, Skeleton } from 'antd';
+import { BellOutlined, CalendarOutlined, UpOutlined } from '@/shared/icons';
+import { Grid, Popover, Skeleton } from 'antd';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGetSlotWatchesQuery } from '../slotWatchApi';
@@ -68,10 +68,11 @@ export function UpNextTiles() {
   const shown = visibleCount(items.length, slots, expanded);
   const hidden = items.length - shown;
 
-  const newAlert = (
-    <Button type="link" size="small" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-      New alert
-    </Button>
+  const alertPill = (label: string) => (
+    <button type="button" className={styles.alertPill} onClick={() => setCreating(true)}>
+      <BellOutlined aria-hidden />
+      {label}
+    </button>
   );
 
   return (
@@ -80,7 +81,9 @@ export function UpNextTiles() {
         <h2 id="up-next-label" className={styles.label}>
           Up next
         </h2>
-        {newAlert}
+        {/* Next to the heading, not across the page. The empty line below
+            already offers an alert, so this shows once something is listed. */}
+        {!alertsLoading && !bookingsLoading && items.length > 0 && alertPill('New alert')}
       </div>
       {alertsLoading || bookingsLoading ? (
         <div className={styles.grid} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -89,9 +92,10 @@ export function UpNextTiles() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className={styles.empty}>
-          No bookings or alerts coming up. Bench busy? <button type="button" onClick={() => setCreating(true)}>Get an alert when it frees up</button>.
-        </p>
+        <div className={styles.empty}>
+          <span>No bookings or alerts coming up. Bench busy?</span>
+          {alertPill('Get an alert when it frees up')}
+        </div>
       ) : (
         <div
           className={styles.grid}

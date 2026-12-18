@@ -309,9 +309,9 @@
   /* The first column (the document number or name) leads the card. */
   .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td:first-child) { justify-content: flex-start; font-weight: var(--lm-weight-strong); }
   .stackOnPhone :global(.ant-table-tbody > tr.ant-table-row > td:first-child)::before { display: none; }
-  .stackOnPhone :global(.ant-table-cell-fix-left),
-  .stackOnPhone :global(.ant-table-cell-fix-right) { position: static !important; }
-  .stackOnPhone :global(.ant-table-cell-fix-left-last::after),
-  .stackOnPhone :global(.ant-table-cell-fix-right-first::after) { display: none; }
+  .stackOnPhone :global(.ant-table-cell-fix-start),
+  .stackOnPhone :global(.ant-table-cell-fix-end) { position: static !important; }
+  .stackOnPhone :global(.ant-table-cell-fix-start-shadow::after),
+  .stackOnPhone :global(.ant-table-cell-fix-end-shadow::after) { display: none; }
   .stackOnPhone :global(.ant-table-placeholder > td) { display: block; border: 0; }
 }

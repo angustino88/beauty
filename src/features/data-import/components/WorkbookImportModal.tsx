@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Radio, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
+import { Button, Modal, Progress, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene } from '@/features/pixel-buddy';
@@ -275,16 +275,46 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
     return Upload.LIST_IGNORE;
   };
 
-  const modePicker = (
-    <Space direction="vertical" size={4} style={{ width: '100%' }}>
-      <Radio.Group value={mode} onChange={(event) => changeMode(event.target.value as ImportMode)}
-        disabled={busy} optionType="button" buttonStyle="solid"
+  const modeSwitch = (
+    <div className={styles.group}>
+      <span className={styles.groupLabel} id="workbook-mode-label">What the upload does</span>
+      <Segmented<ImportMode>
+        aria-labelledby="workbook-mode-label"
+        value={mode}
+        onChange={(value) => changeMode(value)}
+        disabled={busy}
         options={[
           { label: 'Create new records', value: 'create' },
           { label: 'Update existing records', value: 'upsert' },
-        ]} />
-      <Typography.Text type="secondary">{MODE_HELP[mode]}</Typography.Text>
-    </Space>
+        ]}
+      />
+    </div>
+  );
+
+  const downloads = (
+    <div className={styles.group}>
+      <span className={styles.groupLabel}>Get a workbook</span>
+      <div className={styles.buttons}>
+        <Button icon={<DownloadOutlined />} loading={downloadingTemplate} onClick={() => download(downloadTemplate)}>
+          Blank template
+        </Button>
+        <Button icon={<CloudDownloadOutlined />} loading={exporting} onClick={() => download(downloadExport)}>
+          Current data
+        </Button>
+      </div>
+    </div>
+  );
+
+  // One panel: before a file is chosen, the downloads and the mode switch on
+  // one row of equal-height controls; the mode's rule sits under them.
+  const setupPanel = (withDownloads: boolean) => (
+    <section className={styles.setup} aria-label="Workbook and import mode">
+      <div className={styles.setupRow}>
+        {withDownloads && downloads}
+        {modeSwitch}
+      </div>
+      <p className={styles.modeHelp}>{MODE_HELP[mode]}</p>
+    </section>
   );
 
   // Saving a whole workbook is a long, one-off wait: the mango feeds files into the machine while it
@@ -350,22 +380,13 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
             title="One workbook for reference data, spaces and equipment"
             description={(
               <>
-                To add records, download the <b>template</b>, fill the sheets from left to right and upload it. To change
-                records, download the <b>current data</b>, edit it and upload it with <b>Update existing records</b>.
-                The check lists every problem and saves nothing; the import then saves every row, or nothing if any row
-                has an error.
+                To add records, fill the <b>blank template</b> from left to right. To change records, edit the
+                <b> current data</b> and upload it with <b>Update existing records</b>. The check lists every problem
+                and saves nothing; the import then saves every row, or nothing if any row has an error.
               </>
             )}
           />
-          <Space wrap>
-            <Button icon={<DownloadOutlined />} loading={downloadingTemplate} onClick={() => download(downloadTemplate)}>
-              Download template
-            </Button>
-            <Button icon={<CloudDownloadOutlined />} loading={exporting} onClick={() => download(downloadExport)}>
-              Export current data
-            </Button>
-          </Space>
-          {modePicker}
+          {setupPanel(true)}
           {importScene}
           {progressPanel}
           <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
@@ -379,7 +400,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
       {step === 1 && report && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-          {modePicker}
+          {setupPanel(false)}
           {importScene}
           {progressPanel}
           {applyProblems.length > 0 ? (
