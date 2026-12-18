@@ -23,6 +23,12 @@ import type {
 } from '@/shared/api/generated/api';
 import type { EquipmentItem } from '../../../types/equipment';
 import { userLabel } from '@/shared/utils/userRef';
+import {
+  DOWNTIME_REASON_LABELS,
+  parseDowntimeBookingConflicts,
+  type DowntimeReason,
+  type ScheduleDowntimeRequest,
+} from '@/features/spaces/shared/resourceStatus';
 
 export default function EquipmentStatus({ status }: { status: unknown }) {
   return <StatusBadge tone={equipmentStatusTone(status)} label={equipmentStatusLabel(status)} className={styles.badge} />;
@@ -34,6 +40,7 @@ export type EquipmentStatusAction =
   | { action: 'placement'; body: EquipmentPlacementWrite }
   | { action: 'clear-placement' }
   | { action: 'hand-over'; body: EquipmentHandOver }
+  | { action: 'downtime'; body: ScheduleDowntimeRequest }
   | { action: 'return'; body: EquipmentReturn };
 
 interface UpdateEquipmentStatusModalProps {
@@ -66,7 +73,33 @@ interface FormValues {
   return_target?: 'room' | 'station' | 'bench' | 'note';
   return_target_id?: number;
   location_note?: string;
+  downtime_reason?: DowntimeReason;
+  expected_back?: Dayjs | null;
+  return_condition?: 'operational' | 'in_maintenance' | 'out_of_service';
 }
+
+/** The bookings a downtime window would cancel, when the server refused it for them; otherwise null. */
+function downtimeConflicts(error: unknown): string[] | null {
+  const body = (error as { data?: { error?: { code?: string; details?: { field?: string | null; code?: string; message?: string }[] } } })
+    ?.data?.error;
+  if (body?.code !== 'downtime_booking_conflict') return null;
+  return parseDowntimeBookingConflicts(body.details).map((booking) => booking.message || `Booking #${booking.id}`);
+}
+
+/** What each status asks for in its text field, and whether it is required (the record is useless without it). */
+const REASON_FIELD: Partial<Record<DisplayAction, { label: string; placeholder: string; required: boolean }>> = {
+  maintenance: { label: 'Work to be done', placeholder: 'What is being serviced, ticket or vendor reference', required: false },
+  broken: { label: 'What is wrong?', placeholder: 'Symptoms, error codes, what happened', required: true },
+  lost: { label: 'When and where was it last seen?', placeholder: 'Last known location, date, who had it', required: true },
+  transferred: { label: 'Reason (optional)', placeholder: 'Transfer order, agreement or contact', required: false },
+  retired: { label: 'Why is it retired?', placeholder: 'End of life, beyond repair, disposal or asset write-off reference', required: true },
+};
+
+const RETURN_CONDITION_OPTIONS = [
+  { value: 'operational', label: 'Works as expected' },
+  { value: 'in_maintenance', label: 'Needs maintenance' },
+  { value: 'out_of_service', label: 'Broken' },
+];
 
 const actionLabels: Record<DisplayAction, string> = {
   available: 'Continue', in_use: 'Assign to bench', borrowed: 'Hand over equipment',
@@ -172,8 +205,21 @@ export function UpdateEquipmentStatusModal({
         ...(target === 'bench' ? { role: 'default', position: 0 } : {}),
       });
       switch (values.action) {
-        case 'maintenance': payload = { action: 'condition', body: { condition: 'in_maintenance', reason: values.reason } }; break;
-        case 'broken': payload = { action: 'condition', body: { condition: 'out_of_service', reason: values.reason } }; break;
+        case 'maintenance':
+        case 'broken': {
+          const target = values.action === 'maintenance' ? 'in_maintenance' : 'out_of_service';
+          // From working, open a downtime window: it records the reason, the expected end and handles the
+          // bookings it overlaps. Between maintenance and broken, the window in place is switched.
+          payload = condition === 'operational'
+            ? { action: 'downtime', body: {
+              resource_type: 'equipment', resource_id: record.id, condition: target,
+              reason: values.downtime_reason ?? (target === 'in_maintenance' ? 'maintenance' : 'fault'),
+              kind: 'unplanned', starts_at: dayjs().toISOString(), ends_at: values.expected_back?.toISOString() ?? null,
+              notes: values.reason?.trim() ?? '', cancel_conflicting_bookings: false, booking_access: 'closed',
+            } }
+            : { action: 'condition', body: { condition: target, reason: values.reason } };
+          break;
+        }
         case 'in_use': payload = { action: 'placement', body: makePlacement('bench', values.bench_id) }; break;
         case 'borrowed': payload = { action: 'hand-over', body: {
           borrower_id: values.borrower_id, borrower_name: values.borrower_name?.trim(),
@@ -192,6 +238,7 @@ export function UpdateEquipmentStatusModal({
           else if (condition !== 'operational') payload = { action: 'condition', body: { condition: 'operational', reason: values.reason } };
           else if (onLoan) payload = { action: 'return', body: {
             condition_in: values.condition_in?.trim(),
+            ...(values.return_condition && values.return_condition !== 'operational' ? { condition: values.return_condition } : {}),
             ...(values.return_target ? values.return_target === 'note'
               ? { location_note: values.location_note?.trim() }
               : { [`${values.return_target}_id`]: values.return_target_id } : {}),
@@ -210,9 +257,31 @@ export function UpdateEquipmentStatusModal({
         }
         return;
       }
+      if (payload.action === 'downtime') {
+        setSaving(true);
+        try {
+          await onSave(payload);
+        } catch (error) {
+          const conflicts = downtimeConflicts(error);
+          if (!conflicts) throw error;
+          setSaving(false);
+          const text = `These bookings overlap the downtime and will be cancelled: ${conflicts.join('; ')}. Continue?`;
+          const confirmed = await new Promise<boolean>((resolve) => setConfirmation({ text, resolve }));
+          if (!confirmed) return;
+          setSaving(true);
+          await onSave({ action: 'downtime', body: { ...payload.body, cancel_conflicting_bookings: true } });
+        }
+        notify.success(getSuccessMessage(values.action, itemName));
+        onCancel();
+        return;
+      }
       if (values.action === 'available' && currentAvailableStep !== 'none') {
         setSaving(true);
         await onSave(payload);
+        // A found unit is placed where it was found, so its location is not left at "unknown".
+        if (life === 'lost' && values.return_target) {
+          await onSave({ action: 'placement', body: makePlacement(values.return_target, values.return_target_id, values.location_note) });
+        }
         notify.success(getSuccessMessage(values.action, itemName));
         onCancel();
         return;
@@ -300,15 +369,25 @@ export function UpdateEquipmentStatusModal({
     </div>
     <Form form={form} layout="vertical" className={styles.form}>
       <Form.Item name="action" label="Change status to" rules={[{ required: true, message: 'Choose a status' }]}>
-        <Select placeholder="Choose a status" options={actionOptions} onChange={() => form.setFieldsValue({ return_target: undefined, return_target_id: undefined, location_note: undefined })} optionRender={(option) => <span title={option.value === 'borrowed' ? borrowBlocker : undefined}>{option.label}</span>} />
+        <Select placeholder="Choose a status" options={actionOptions} onChange={(value: DisplayAction) => form.setFieldsValue({ return_target: undefined, return_target_id: undefined, location_note: undefined, downtime_reason: value === 'broken' ? 'fault' : 'maintenance', expected_back: undefined, return_condition: 'operational' })} optionRender={(option) => <span title={option.value === 'borrowed' ? borrowBlocker : undefined}>{option.label}</span>} />
       </Form.Item>
       {action && <div className={styles.actionFields}>
         {action === 'available' && availableReason && (availableActionable || record.is_calibration_overdue) && <p className={styles.helpText} role="status">{availableActionable ? `${availableReason}. ${currentAvailableStep === 'return' ? 'The loan will be closed; check the refreshed status afterward.' : 'Check the refreshed status afterward for any remaining steps.'}` : 'Record a calibration to clear the overdue status.'}</p>}
-        {action === 'available' && life === 'lost' && <InlineAlert variant="info" compact title="Found equipment returns in Maintenance" description="Record where it was found, then restore its condition to operational separately." />}
+        {action === 'available' && life === 'lost' && <InlineAlert variant="info" compact title="Found equipment returns in Maintenance" description="Say where it is now. It is checked in Maintenance first; set it to Available once it has been inspected." />}
         {(action === 'lost' || action === 'transferred' || action === 'retired') && onBench && <InlineAlert variant="warning" compact title="This action moves the unit off its bench to the selected room, station, or location note first." />}
         {(action === 'transferred' || action === 'retired') && onLoan && <InlineAlert variant="warning" compact title="The open loan will be returned before this status change." />}
         {action === 'retired' && !lifecycleTargetBlocked && <p className={styles.warningText}>Retirement is final. You will be asked to confirm.</p>}
-        {(action === 'maintenance' || action === 'broken' || action === 'lost' || action === 'retired' || action === 'transferred' || action === 'available' && (life !== 'in_service' || condition !== 'operational')) && <Form.Item name="reason" label={life === 'lost' && action === 'available' ? 'Where was it found? (optional)' : 'Reason (optional)'} rules={[{ max: 500 }]}><Input.TextArea rows={3} maxLength={500} showCount placeholder="Add context for this change" /></Form.Item>}
+        {(action === 'maintenance' || action === 'broken') && condition === 'operational' && <div className={styles.fieldGrid}>
+          <Form.Item name="downtime_reason" label="Reason" rules={[{ required: true, message: 'Choose a reason' }]}><Select options={(Object.keys(DOWNTIME_REASON_LABELS) as DowntimeReason[]).map((value) => ({ value, label: DOWNTIME_REASON_LABELS[value] }))} /></Form.Item>
+          <Form.Item name="expected_back" label="Expected back" extra="Leave empty when not known." rules={[{ validator: (_, value: Dayjs | null | undefined) => !value || value.isAfter(dayjs()) ? Promise.resolve() : Promise.reject(new Error('Choose a time in the future')) }]}><DatePicker showTime={{ format: 'HH:mm' }} format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} placeholder="Not known" /></Form.Item>
+        </div>}
+        {action && REASON_FIELD[action] && <Form.Item name="reason" label={REASON_FIELD[action].label} rules={[{ required: REASON_FIELD[action].required, whitespace: true, message: 'This is needed for the record' }, { max: 500 }]}><Input.TextArea rows={3} maxLength={500} showCount placeholder={REASON_FIELD[action].placeholder} /></Form.Item>}
+        {action === 'available' && (life !== 'in_service' || condition !== 'operational') && <Form.Item name="reason" label={life === 'lost' ? 'How was it found?' : 'What was done? (optional)'} rules={[{ required: life === 'lost', whitespace: true, message: 'This is needed for the record' }, { max: 500 }]}><Input.TextArea rows={3} maxLength={500} showCount placeholder={life === 'lost' ? 'Who found it, when, any damage' : 'Repair or service done, parts replaced'} /></Form.Item>}
+        {action === 'available' && life === 'lost' && <div className={styles.fieldGrid}>
+          <Form.Item name="return_target" label="Where is it now?" rules={[{ required: true, message: 'Choose where it is kept' }]}><Select placeholder="Choose a location type" options={[{ value: 'room', label: 'Room' }, { value: 'station', label: 'Station' }, { value: 'note', label: 'Location note' }]} /></Form.Item>
+          {returnTarget === 'note' && <Form.Item name="location_note" label="Location note" rules={[{ required: true, whitespace: true }]}><Input placeholder="Describe where it is kept" /></Form.Item>}
+          {returnTarget && returnTarget !== 'note' && <Form.Item name="return_target_id" label={`Select ${returnTarget}`} rules={[{ required: true }]}><Select showSearch filterOption={false} onSearch={onSearchLocations} options={(returnTarget === 'room' ? roomOptions : stationOptions).map(({ id, name, sku }) => ({ value: id, label: sku ? `${sku} — ${name}` : name }))} loading={loadingOptions} placeholder="Search for a location" /></Form.Item>}
+        </div>}
         {action === 'transferred' && <div className={styles.fieldGrid}>
           <Form.Item name="receiving_organisation" label="Receiving organisation" rules={[{ required: true, whitespace: true, message: 'Enter a receiving organisation' }]}><Input maxLength={255} placeholder="Organisation name" /></Form.Item>
           <Form.Item name="transfer_date" label="Transfer date" rules={[{ required: true }]}><DatePicker style={{ width: '100%' }} /></Form.Item>
@@ -326,6 +405,12 @@ export function UpdateEquipmentStatusModal({
           <Form.Item name="condition_out" label="Condition at hand-over"><Input placeholder="Notes about its condition (optional)" /></Form.Item>
         </>}
         {(action === 'available' && onLoan || (action === 'lost' || action === 'transferred' || action === 'retired') && onLoan) && <Form.Item name="condition_in" label="Condition at return"><Input placeholder="Notes about its condition (optional)" /></Form.Item>}
+        {action === 'available' && onLoan && life === 'in_service' && condition === 'operational' && <div className={styles.fieldGrid}>
+          <Form.Item name="return_condition" label="Condition at return" initialValue="operational" extra="Needs maintenance or Broken takes it out of use right away."><Select options={RETURN_CONDITION_OPTIONS} /></Form.Item>
+          <Form.Item name="return_target" label="Where is it kept now?" extra="Leave empty to keep its current location."><Select allowClear placeholder="Unchanged" options={[{ value: 'room', label: 'Room' }, { value: 'station', label: 'Station' }, { value: 'note', label: 'Location note' }]} /></Form.Item>
+          {returnTarget === 'note' && <Form.Item name="location_note" label="Location note" rules={[{ required: true, whitespace: true }]}><Input placeholder="Describe where it is kept" /></Form.Item>}
+          {returnTarget && returnTarget !== 'note' && <Form.Item name="return_target_id" label={`Select ${returnTarget}`} rules={[{ required: true }]}><Select showSearch filterOption={false} onSearch={onSearchLocations} options={(returnTarget === 'room' ? roomOptions : stationOptions).map(({ id, name, sku }) => ({ value: id, label: sku ? `${sku} — ${name}` : name }))} loading={loadingOptions} placeholder="Search for a location" /></Form.Item>}
+        </div>}
         {(action === 'transferred' || action === 'retired') && onLoan && !onBench && <div className={styles.fieldGrid}>
           <Form.Item name="return_target" label="Return to" rules={[{ required: true, message: 'Choose where the returned equipment will be kept' }]}><Select showSearch filterOption={false} onSearch={onSearchLocations} placeholder="Choose a location" options={[{ value: 'room', label: 'Room' }, { value: 'station', label: 'Station' }, { value: 'note', label: 'Location note' }]} /></Form.Item>
           {returnTarget === 'note' && <Form.Item name="location_note" label="Location note" rules={[{ required: true, whitespace: true }]}><Input placeholder="Describe where it will be kept" /></Form.Item>}
