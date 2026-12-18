@@ -1295,4 +1295,90 @@ const CATS = [
   ['moments', 'Moments'],
 ];
 
+
+// ===================================================================================
+// Sign-in: the door starts closed. Pressing Log In plays signingIn: the mango taps its badge on
+// the reader, the light turns green, the door swings open and the mango waves you in.
+// ===================================================================================
+Object.assign(PROPS, {
+  // An ID badge held up in the forward hand (arm 'knockA').
+  badge(g) {
+    for (let y = 13; y <= 19; y++) for (let x = 27; x <= 31; x++) {
+      const edge = x === 27 || x === 31 || y === 13 || y === 19;
+      put(g, x, y, edge ? 'o' : y === 14 ? 'v' : 'w');
+    }
+    put(g, 29, 16, 'S'); put(g, 29, 17, 'S'); put(g, 28, 18, 'l'); put(g, 30, 18, 'l');
+  },
+});
+Object.assign(ANIMS, {
+  badgeTap: { label: 'Taps a badge on the reader', btn: 'Sign in → Badge', frames: [
+    fr({ face: 'determined', arm: 'knockB', leaf: 'rest' }, 200),
+    fr({ face: 'determined', arm: 'knockA', prop: 'badge', leaf: 'flutter' }, 420),
+  ] },
+  badgeOk: { label: 'badge accepted', hidden: true, frames: [
+    fr({ face: 'happy', arm: 'knockA', prop: 'badge', leaf: 'up' }, 420, -1),
+  ] },
+  standHappy: { label: 'stands, pleased', hidden: true, frames: [
+    fr({ face: 'happy', arm: 'rest', leaf: 'rest' }, 200),
+  ] },
+});
+
+// The closed door: the open sign-in picture with the leaf shut, no light on the floor, reader off.
+const DOOR = { x0: 54, x1: 75, y0: 5, y1: 35 };
+function drawLeaf(px, from) {
+  for (let y = DOOR.y0; y <= DOOR.y1; y++) for (let x = from; x <= DOOR.x1; x++) {
+    const w = DOOR.x1 - from;
+    const inset = w > 8 && x > from + 2 && x < DOOR.x1 - 2 && ((y >= 8 && y <= 18) || (y >= 22 && y <= 32));
+    const insetEdge = inset && (x === from + 3 || x === DOOR.x1 - 3 || y === 8 || y === 18 || y === 22 || y === 32);
+    px.push([x, y, x === from ? 'H' : insetEdge ? 'H' : inset ? 'T' : 'I']);
+  }
+  if (DOOR.x1 - from > 4) px.push([from + 2, 20, 'A'], [from + 2, 21, 'A']);
+}
+BASE.gate = (() => {
+  const g = BASE.signIn.map((r) => [...r]);
+  const px = []; drawLeaf(px, DOOR.x0);
+  px.forEach(([x, y, c]) => { g[y][x] = c; });
+  for (let y = 37; y < SH; y++) for (let x = 0; x < SW; x++) if (g[y][x] === 'O') g[y][x] = 'F';
+  for (let x = 45; x <= 47; x++) g[21][x] = 'M';
+  return g.map((r) => r.join(''));
+})();
+OVER.gate = ({ tick, flags }) => {
+  const px = [];
+  const open = flags.open || 0;
+  if (open) {
+    // Reveal the lit doorway from the latch side; the leaf narrows towards its hinge.
+    const reveal = [0, 6, 12, 22][open];
+    const orig = BASE.signIn;
+    for (let y = DOOR.y0; y <= DOOR.y1; y++) for (let x = DOOR.x0; x < DOOR.x0 + reveal; x++) px.push([x, y, orig[y][x]]);
+    if (open < 3) drawLeaf(px, DOOR.x0 + reveal);
+    else for (let y = DOOR.y0; y <= DOOR.y1; y++) for (let x = DOOR.x0; x <= DOOR.x1; x++) px.push([x, y, orig[y][x]]);
+    // Light spills onto the floor as the door opens.
+    for (let y = 37; y < SH; y++) for (let x = 0; x < SW; x++) if (orig[y][x] === 'O' && (open === 3 || x < DOOR.x0 + reveal)) px.push([x, y, 'O']);
+  }
+  // Reader light: a slow amber blink while waiting, green once the badge is read.
+  const led = flags.granted ? 'Z' : tick % 4 < 2 ? 'A' : 'M';
+  for (let x = 45; x <= 47; x++) px.push([x, 21, led]);
+  // Beep: short green rays above the reader.
+  if (flags.beep) px.push([46, 16, 'Z'], [46, 17, 'Z'], [42, 17, 'Z'], [43, 18, 'Z'], [50, 17, 'Z'], [49, 18, 'Z']);
+  return px;
+};
+{
+  const signIn = SCENES2.find((sc) => sc.id === 'signIn');
+  signIn.bg = 'gate';
+  signIn.where = 'Login page, before Log In';
+  const open = (n) => ({ granted: true, open: n });
+  SCENES2.push({ id: 'signingIn', title: 'Signing in', where: 'Login page, after Log In', bg: 'gate', y: 7,
+    script: [
+      { anim: 'walk', x: [8, 15] },
+      { anim: 'badgeTap', x: [15, 15] },
+      { anim: 'badgeOk', x: [15, 15], flags: { granted: true, beep: true } },
+      { anim: 'standHappy', x: [15, 15], flags: open(1) },
+      { anim: 'standHappy', x: [15, 15], flags: open(2) },
+      { anim: 'standHappy', x: [15, 15], flags: open(3) },
+      { anim: 'cheer', x: [15, 15], flags: open(3) },
+      { anim: 'wave', x: [15, 15], flags: open(3) },
+      { anim: 'idle', x: [15, 15], flags: open(3) },
+    ] });
+}
+
 export { PAL, SPAL, ANIMS, SCENES2, BASE, OVER, OVER_FRONT, expandScript };

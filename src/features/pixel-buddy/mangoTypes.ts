@@ -12,7 +12,8 @@ export type MangoAnim =
   | 'idle' | 'wave' | 'cheer' | 'sleep' | 'look' | 'signature' | 'working' | 'oops'
   | 'walk' | 'search' | 'knock' | 'shakeNo' | 'wake' | 'ping' | 'carry' | 'peek' | 'plug' | 'love'
   | 'walkPlug' | 'keyGrab' | 'toss' | 'fix' | 'tapFoot' | 'point' | 'plugLook' | 'reachPlug' | 'tug'
-  | 'stumbleBack' | 'noticePlug' | 'pushIn' | 'trip' | 'notice' | 'pickUp' | 'hop';
+  | 'stumbleBack' | 'noticePlug' | 'pushIn' | 'trip' | 'notice' | 'pickUp' | 'hop'
+  | 'badgeTap' | 'badgeOk' | 'standHappy';
 
 export type SceneName =
   // Errors and connection
@@ -22,7 +23,7 @@ export type SceneName =
   // Waiting and empty
   | 'empty' | 'loading' | 'sleep' | 'import' | 'imported'
   // Moments
-  | 'notify' | 'signIn' | 'leaderboard';
+  | 'notify' | 'signIn' | 'signingIn' | 'leaderboard';
 
 /** [frame index, duration in ms, vertical offset] */
 export type AnimFrame = readonly [frame: number, ms: number, dy: number];

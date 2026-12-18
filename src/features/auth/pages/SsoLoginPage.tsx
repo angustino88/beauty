@@ -143,7 +143,7 @@ export default function SsoLoginPage() {
           </div>
         ) : (
           <>
-            <PixelAuthArt />
+            <PixelAuthArt scene={isLoading ? "signingIn" : "signIn"} />
             <h1 className={styles.subtitle}>
               Sign in with your Bosch account to continue
             </h1>

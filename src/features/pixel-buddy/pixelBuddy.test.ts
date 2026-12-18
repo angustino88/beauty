@@ -19,12 +19,12 @@ const ANIMS: Record<MangoAnim, true> = {
   walk: true, search: true, knock: true, shakeNo: true, wake: true, ping: true, carry: true, peek: true,
   plug: true, love: true, walkPlug: true, keyGrab: true, toss: true, fix: true, tapFoot: true, point: true,
   plugLook: true, reachPlug: true, tug: true, stumbleBack: true, noticePlug: true, pushIn: true, trip: true,
-  notice: true, pickUp: true, hop: true,
+  notice: true, pickUp: true, hop: true, badgeTap: true, badgeOk: true, standHappy: true,
 };
 const SCENES: Record<SceneName, true> = {
   notFound: true, forbidden: true, serverError: true, offline: true, backOnline: true, session: true,
   booked: true, received: true, deviceOffline: true, alert: true, maintenance: true, keys: true,
-  empty: true, loading: true, sleep: true, import: true, imported: true, notify: true, signIn: true, leaderboard: true,
+  empty: true, loading: true, sleep: true, import: true, imported: true, notify: true, signIn: true, signingIn: true, leaderboard: true,
 };
 
 test('the generated data has exactly the animations and scenes the types name', () => {

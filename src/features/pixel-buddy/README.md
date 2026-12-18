@@ -15,7 +15,7 @@ and small containers.
 | --- | --- |
 | 404, 403 and 500 pages, and "category not found" (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
 | Offline and back-online banners (`PixelConnectionCard` in the banner action slot, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
-| Sign-in card and sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
+| Sign-in card: the closed door, then the badge opens it after Log In; sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
 | Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
 | Workbook import, while saving and once saved (`import`, `imported`) | |
 | | Next to serious content: incidents, finance, approvals |
