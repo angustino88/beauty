@@ -2,7 +2,7 @@
 
 ## User journey
 
-Use Key Management under Booking; it needs the `key_booking.manage_own` permission (Lab Member and above). Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
+Use Key Management under Booking; it needs the `key_booking.manage_own` permission (Lab Coordinator and above; Lab Members do not see the page). Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
 
 Users select a locker, search by slot, name or code, and select a key to review its availability timeline. Display the current loan deadline and busy intervals before the time picker. Show local dates and times and send offset-aware timestamps. Confirm immediately on successful save. My bookings spans lockers and opens the corresponding slot. Display the operator-only activity tab with time, action, slot, holder and recorder.
 
