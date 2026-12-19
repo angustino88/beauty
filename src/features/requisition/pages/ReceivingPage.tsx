@@ -22,8 +22,6 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useGetRequisitionByIdQuery, useLazyGetEveryRequisitionItemQuery, useLazyGetRequisitionByIdQuery } from '../api';
 import {
-  useGetEveryGoodsReceiptQuery,
-  useGetEveryOutstandingLineQuery,
   useGetGoodsReceiptRegisterQuery,
   useGetOutstandingLinesQuery,
   useLazyGetOutstandingLinesQuery,
@@ -33,7 +31,7 @@ import { RequisitionDetailDrawer } from '../components/RequisitionDetailDrawer';
 import { DocKey } from '@/shared/components/DocKey';
 import { countLabel, documentNumber } from '@/shared/utils/countLabel';
 import { goodsReceiptLink, requisitionLink } from '../links';
-import { inDayRange, isRangeActive, pageOf, type DayRange } from '@/shared/utils/dateRange';
+import { isRangeActive, type DayRange } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
@@ -97,33 +95,31 @@ export const ReceivingPage: React.FC = () => {
   const q = useDebouncedValue(search, 300).trim();
   const receivable = receivableOnly || undefined;
 
-  // The list APIs take no date range: with a date filter on, every matching row is read and filtered and paged
-  // here, so the count still covers the whole result.
-  const receiptFilters = { state: state === 'all' ? undefined : state, q: q || undefined, receivable };
-  const receiptsByDate = view === 'receipts' && isRangeActive(receivedRange);
+  // The date filters go to the API as half-open windows (ADR 003), so the server pages and counts them.
   const pagedReceipts = useGetGoodsReceiptRegisterQuery(
-    { page, page_size: pageSize, ...receiptFilters },
-    { skip: view !== 'receipts' || receiptsByDate },
+    {
+      page,
+      page_size: pageSize,
+      state: state === 'all' ? undefined : state,
+      q: q || undefined,
+      receivable,
+      received: isRangeActive(receivedRange) ? receivedRange : undefined,
+    },
+    { skip: view !== 'receipts' },
   );
-  const everyReceipt = useGetEveryGoodsReceiptQuery(receiptFilters, { skip: !receiptsByDate });
-  const lineFilters = { q: q || undefined, overdue: overdueOnly || undefined, receivable };
-  const linesByDate = view === 'awaiting' && isRangeActive(neededRange);
   const pagedLines = useGetOutstandingLinesQuery(
-    { page, page_size: pageSize, ...lineFilters },
-    { skip: view !== 'awaiting' || linesByDate },
+    {
+      page,
+      page_size: pageSize,
+      q: q || undefined,
+      overdue: overdueOnly || undefined,
+      receivable,
+      neededBy: isRangeActive(neededRange) ? neededRange : undefined,
+    },
+    { skip: view !== 'awaiting' },
   );
-  const everyLine = useGetEveryOutstandingLineQuery(lineFilters, { skip: !linesByDate });
-  const isFetching = receiptsByDate ? everyReceipt.isFetching : pagedReceipts.isFetching;
-  const refetch = receiptsByDate ? everyReceipt.refetch : pagedReceipts.refetch;
-  const matchingReceipts = receiptsByDate ? (everyReceipt.data ?? []).filter((row) => inDayRange(row.received_at, receivedRange)) : null;
-  const matchingLines = linesByDate ? (everyLine.data ?? []).filter((line) => inDayRange(line.needed_by_date, neededRange)) : null;
-  const outstanding = {
-    data: matchingLines
-      ? { data: pageOf(matchingLines, page, pageSize), count: matchingLines.length }
-      : pagedLines.data,
-    isFetching: linesByDate ? everyLine.isFetching : pagedLines.isFetching,
-    refetch: linesByDate ? everyLine.refetch : pagedLines.refetch,
-  };
+  const { isFetching, refetch } = pagedReceipts;
+  const outstanding = { data: pagedLines.data, isFetching: pagedLines.isFetching, refetch: pagedLines.refetch };
   const overdueLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, overdue: true, receivable });
   const awaitingLines = useGetOutstandingLinesQuery({ page: 1, page_size: 1, receivable });
   // Totals for the metric cards: one row per query, the count comes from the pagination.
@@ -132,8 +128,8 @@ export const ReceivingPage: React.FC = () => {
   const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
-  const rows = matchingReceipts ? pageOf(matchingReceipts, page, pageSize) : pagedReceipts.data?.data ?? [];
-  const count = matchingReceipts ? matchingReceipts.length : pagedReceipts.data?.count ?? 0;
+  const rows = pagedReceipts.data?.data ?? [];
+  const count = pagedReceipts.data?.count ?? 0;
 
   /**
    * Load what a requisition action needs before showing it, so a requisition that is gone or no longer shared
@@ -466,7 +462,7 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : q || overdueOnly || linesByDate ? (
+            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : q || overdueOnly || isRangeActive(neededRange) ? (
               <TableEmpty
                 title="No matching lines"
                 description="No outstanding lines match these filters."
@@ -553,7 +549,7 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : q || state !== 'all' || receiptsByDate ? (
+            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : q || state !== 'all' || isRangeActive(receivedRange) ? (
               <TableEmpty
                 title="No matching receipts"
                 description="No goods receipts match these filters."

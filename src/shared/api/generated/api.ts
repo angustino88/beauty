@@ -3204,6 +3204,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/expenses`,
         method: "POST",
         body: queryArg.expenseCreate,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsExpensesPaymentsRetrieveByExpenseId: build.query<
@@ -3226,6 +3229,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/expenses/${queryArg.expenseId}/payments`,
         method: "POST",
         body: queryArg.expensePaymentWrite,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsExpensesReportRetrieve: build.query<
@@ -3242,6 +3248,8 @@ const injectedRtkApi = api.injectEndpoints({
           resource_id: queryArg.resourceId,
           resource_kind: queryArg.resourceKind,
           room_id: queryArg.roomId,
+          start_date_after: queryArg.startDateAfter,
+          start_date_before: queryArg.startDateBefore,
           status: queryArg.status,
           to_date: queryArg.toDate,
         },
@@ -3257,6 +3265,9 @@ const injectedRtkApi = api.injectEndpoints({
           page: queryArg.page,
           page_size: queryArg.pageSize,
           q: queryArg.q,
+          receivable: queryArg.receivable,
+          received_at_after: queryArg.receivedAtAfter,
+          received_at_before: queryArg.receivedAtBefore,
           state: queryArg.state,
         },
       }),
@@ -4211,8 +4222,22 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisition-items/${queryArg.requisitionItemId}/resources`,
         method: "POST",
         body: queryArg.requisitionItemResourceCreate,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
+    labsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationId:
+      build.mutation<
+        LabsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationIdApiResponse,
+        LabsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labs/requisition-items/${queryArg.requisitionItemId}/resources/${queryArg.allocationId}/actions/release`,
+          method: "POST",
+          body: queryArg.requisitionCorrectionInput,
+        }),
+      }),
     labsRequisitionPrioritiesRetrieve: build.query<
       LabsRequisitionPrioritiesRetrieveApiResponse,
       LabsRequisitionPrioritiesRetrieveApiArg
@@ -4231,8 +4256,20 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/requisitions`,
         params: {
+          needed_by_date_after: queryArg.neededByDateAfter,
+          needed_by_date_before: queryArg.neededByDateBefore,
+          ordering: queryArg.ordering,
+          overdue: queryArg.overdue,
           page: queryArg.page,
           page_size: queryArg.pageSize,
+          q: queryArg.q,
+          request_date_after: queryArg.requestDateAfter,
+          request_date_before: queryArg.requestDateBefore,
+          shared_with_me: queryArg.sharedWithMe,
+          source_department: queryArg.sourceDepartment,
+          source_group: queryArg.sourceGroup,
+          source_user: queryArg.sourceUser,
+          status: queryArg.status,
         },
       }),
     }),
@@ -4244,6 +4281,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions`,
         method: "POST",
         body: queryArg.requisition,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsRequisitionsRetrieveByRequisitionId: build.query<
@@ -4262,6 +4302,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/change-status`,
         method: "POST",
         body: queryArg.requisitionStatusTransitionInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsActionsRevisePricesCreateByRequisitionId: build.mutation<
@@ -4272,6 +4315,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/revise-prices`,
         method: "POST",
         body: queryArg.requisitionPriceRevisionInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsActionsUpdateReferencesCreateByRequisitionId:
@@ -4283,6 +4329,9 @@ const injectedRtkApi = api.injectEndpoints({
           url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/update-references`,
           method: "POST",
           body: queryArg.requisitionReferencesInput,
+          headers: {
+            "If-Match": queryArg["If-Match"],
+          },
         }),
       }),
     labsRequisitionsAuditEventsRetrieveByRequisitionId: build.query<
@@ -4291,6 +4340,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/audit-events`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsAuditIntegrityRetrieveByRequisitionId: build.query<
@@ -4307,6 +4360,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/documents`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsDocumentsCreateByRequisitionId: build.mutation<
@@ -4347,6 +4404,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/draft`,
         method: "PATCH",
         body: queryArg.patchedRequisitionDraftHeaderInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsItemsRetrieveByRequisitionId: build.query<
@@ -4369,6 +4429,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/items`,
         method: "POST",
         body: queryArg.requisitionItem,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsRequisitionsItemsRetrieveByRequisitionIdItemId: build.query<
@@ -4387,6 +4450,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/items/${queryArg.itemId}`,
         method: "PATCH",
         body: queryArg.patchedDraftLinePatchInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsItemsDestroyByRequisitionIdItemId: build.mutation<
@@ -4396,8 +4462,25 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/items/${queryArg.itemId}`,
         method: "DELETE",
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
+    labsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemId:
+      build.mutation<
+        LabsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemIdApiResponse,
+        LabsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labs/requisitions/${queryArg.requisitionId}/items/${queryArg.requisitionItemId}/actions/replace`,
+          method: "POST",
+          body: queryArg.replaceLineInput,
+          headers: {
+            "If-Match": queryArg["If-Match"],
+          },
+        }),
+      }),
     labsRequisitionsItemsDraftRetrieveByRequisitionId: build.query<
       LabsRequisitionsItemsDraftRetrieveByRequisitionIdApiResponse,
       LabsRequisitionsItemsDraftRetrieveByRequisitionIdApiArg
@@ -4414,6 +4497,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/items/draft`,
         method: "POST",
         body: queryArg.draftLineInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsReceiptsRetrieveByRequisitionId: build.query<
@@ -4422,6 +4508,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/receipts`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsReceiptsCreateByRequisitionId: build.mutation<
@@ -4432,6 +4522,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/receipts`,
         method: "POST",
         body: queryArg.goodsReceiptInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
       }),
     }),
     labsRequisitionsReceiptsRetrieveByRequisitionIdReceiptId: build.query<
@@ -4451,6 +4544,9 @@ const injectedRtkApi = api.injectEndpoints({
           url: `/api/labs/requisitions/${queryArg.requisitionId}/receipts/${queryArg.receiptId}/actions/void`,
           method: "POST",
           body: queryArg.requisitionVoidInput,
+          headers: {
+            "If-Match": queryArg["If-Match"],
+          },
         }),
       }),
     labsRequisitionsReceiptsRecordRetrieveByRequisitionIdReceiptId: build.query<
@@ -4489,6 +4585,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/transactions`,
         method: "POST",
         body: queryArg.requisitionTransactionWrite,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsResourceMappingsRetrieve: build.query<
@@ -4736,6 +4835,9 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/rooms/${queryArg.roomId}/expenses`,
         method: "POST",
         body: queryArg.expenseWrite,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
       }),
     }),
     labsRoomsExpensesReportRetrieveByRoomId: build.query<
@@ -4752,6 +4854,8 @@ const injectedRtkApi = api.injectEndpoints({
           resource_id: queryArg.resourceId,
           resource_kind: queryArg.resourceKind,
           room_id: queryArg.queryRoomId,
+          start_date_after: queryArg.startDateAfter,
+          start_date_before: queryArg.startDateBefore,
           status: queryArg.status,
           to_date: queryArg.toDate,
         },
@@ -6644,6 +6748,296 @@ const injectedRtkApi = api.injectEndpoints({
         params: {
           after: queryArg.after,
           limit: queryArg.limit,
+        },
+      }),
+    }),
+    labsCurrenciesRetrieve: build.query<
+      LabsCurrenciesRetrieveApiResponse,
+      LabsCurrenciesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/currencies`,
+        params: {
+          include_inactive: queryArg.includeInactive,
+        },
+      }),
+    }),
+    labsExpensesReportItemsRetrieve: build.query<
+      LabsExpensesReportItemsRetrieveApiResponse,
+      LabsExpensesReportItemsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          from_date: queryArg.fromDate,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.roomId,
+          start_date_after: queryArg.startDateAfter,
+          start_date_before: queryArg.startDateBefore,
+          status: queryArg.status,
+          to_date: queryArg.toDate,
+        },
+      }),
+    }),
+    labsGoodsReceiptsActionsRecordDeliveryCreate: build.mutation<
+      LabsGoodsReceiptsActionsRecordDeliveryCreateApiResponse,
+      LabsGoodsReceiptsActionsRecordDeliveryCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/goods-receipts/actions/record-delivery`,
+        method: "POST",
+        body: queryArg.deliveryUpload,
+      }),
+    }),
+    labsRequisitionLinesOutstandingRetrieve: build.query<
+      LabsRequisitionLinesOutstandingRetrieveApiResponse,
+      LabsRequisitionLinesOutstandingRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisition-lines/outstanding`,
+        params: {
+          needed_by_date_after: queryArg.neededByDateAfter,
+          needed_by_date_before: queryArg.neededByDateBefore,
+          overdue: queryArg.overdue,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          receivable: queryArg.receivable,
+          requisition_id: queryArg.requisitionId,
+        },
+      }),
+    }),
+    labsRequisitionsActionsAmendOrderCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsAmendOrderCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsAmendOrderCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/amend-order`,
+        method: "POST",
+        body: queryArg.amendOrderInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsApplyLineChangesCreateByRequisitionId:
+      build.mutation<
+        LabsRequisitionsActionsApplyLineChangesCreateByRequisitionIdApiResponse,
+        LabsRequisitionsActionsApplyLineChangesCreateByRequisitionIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/apply-line-changes`,
+          method: "POST",
+          body: queryArg.draftLineChangesInput,
+        }),
+      }),
+    labsRequisitionsActionsApproveCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsApproveCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsApproveCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/approve`,
+        method: "POST",
+        body: queryArg.approvalDecisionInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsCloseRemainingCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsCloseRemainingCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsCloseRemainingCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/close-remaining`,
+        method: "POST",
+        body: queryArg.closeRemainingInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsDuplicateCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsDuplicateCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsDuplicateCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/duplicate`,
+        method: "POST",
+        body: queryArg.duplicateRequisitionInput,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsRecordReturnCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsRecordReturnCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsRecordReturnCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/record-return`,
+        method: "POST",
+        body: queryArg.loanReturnInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsRejectCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsRejectCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsRejectCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/reject`,
+        method: "POST",
+        body: queryArg.approvalDecisionInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsActionsReportPresenceCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsReportPresenceCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsReportPresenceCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/report-presence`,
+        method: "POST",
+        body: queryArg.requisitionPresenceInput,
+      }),
+    }),
+    labsRequisitionsActionsRequestApprovalCreateByRequisitionId: build.mutation<
+      LabsRequisitionsActionsRequestApprovalCreateByRequisitionIdApiResponse,
+      LabsRequisitionsActionsRequestApprovalCreateByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/actions/request-approval`,
+        method: "POST",
+        body: queryArg.requestApprovalInput,
+        headers: {
+          "If-Match": queryArg["If-Match"],
+        },
+      }),
+    }),
+    labsRequisitionsApproverCandidatesRetrieveByRequisitionId: build.query<
+      LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiResponse,
+      LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/approver-candidates`,
+        params: {
+          q: queryArg.q,
+        },
+      }),
+    }),
+    labsRequisitionsCollaboratorCandidatesRetrieveByRequisitionId: build.query<
+      LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiResponse,
+      LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/collaborator-candidates`,
+        params: {
+          q: queryArg.q,
+        },
+      }),
+    }),
+    labsRequisitionsCollaboratorsRetrieveByRequisitionId: build.query<
+      LabsRequisitionsCollaboratorsRetrieveByRequisitionIdApiResponse,
+      LabsRequisitionsCollaboratorsRetrieveByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/collaborators`,
+      }),
+    }),
+    labsRequisitionsCollaboratorsUpdateByRequisitionIdUserId: build.mutation<
+      LabsRequisitionsCollaboratorsUpdateByRequisitionIdUserIdApiResponse,
+      LabsRequisitionsCollaboratorsUpdateByRequisitionIdUserIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/collaborators/${queryArg.userId}`,
+        method: "PUT",
+        body: queryArg.requisitionCollaboratorInput,
+      }),
+    }),
+    labsRequisitionsCollaboratorsDestroyByRequisitionIdUserId: build.mutation<
+      LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiResponse,
+      LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/collaborators/${queryArg.userId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsRequisitionsLineCellChangesRetrieveByRequisitionId: build.query<
+      LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiResponse,
+      LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/${queryArg.requisitionId}/line-cell-changes`,
+      }),
+    }),
+    labsRequisitionsSourcePeopleRetrieve: build.query<
+      LabsRequisitionsSourcePeopleRetrieveApiResponse,
+      LabsRequisitionsSourcePeopleRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/source-people`,
+        params: {
+          q: queryArg.q,
+        },
+      }),
+    }),
+    labsRequisitionsSourceUnitsRetrieve: build.query<
+      LabsRequisitionsSourceUnitsRetrieveApiResponse,
+      LabsRequisitionsSourceUnitsRetrieveApiArg
+    >({
+      query: () => ({ url: `/api/labs/requisitions/source-units` }),
+    }),
+    labsRequisitionsSummaryRetrieve: build.query<
+      LabsRequisitionsSummaryRetrieveApiResponse,
+      LabsRequisitionsSummaryRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/requisitions/summary`,
+        params: {
+          needed_by_date_after: queryArg.neededByDateAfter,
+          needed_by_date_before: queryArg.neededByDateBefore,
+          q: queryArg.q,
+          request_date_after: queryArg.requestDateAfter,
+          request_date_before: queryArg.requestDateBefore,
+          shared_with_me: queryArg.sharedWithMe,
+          source_department: queryArg.sourceDepartment,
+          source_group: queryArg.sourceGroup,
+          source_user: queryArg.sourceUser,
+        },
+      }),
+    }),
+    labsRoomsExpensesReportItemsRetrieveByRoomId: build.query<
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse,
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.pathRoomId}/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          from_date: queryArg.fromDate,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.queryRoomId,
+          start_date_after: queryArg.startDateAfter,
+          start_date_before: queryArg.startDateBefore,
+          status: queryArg.status,
+          to_date: queryArg.toDate,
         },
       }),
     }),
@@ -8863,6 +9257,8 @@ export type LabsExpensesRetrieveApiArg = {
 export type LabsExpensesCreateApiResponse =
   /** status 201  */ ExpenseSerializersExpenseDetailResponseRead;
 export type LabsExpensesCreateApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   expenseCreate: ExpenseCreate;
 };
 export type LabsExpensesPaymentsRetrieveByExpenseIdApiResponse =
@@ -8875,15 +9271,41 @@ export type LabsExpensesPaymentsRetrieveByExpenseIdApiArg = {
 export type LabsExpensesPaymentsCreateByExpenseIdApiResponse =
   /** status 201  */ ExpensePaymentSerializersExpensePaymentDetailResponseRead;
 export type LabsExpensesPaymentsCreateByExpenseIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   expenseId: number;
   expensePaymentWrite: ExpensePaymentWrite;
 };
 export type LabsExpensesReportRetrieveApiResponse =
   /** status 200  */ FinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsExpensesReportRetrieveApiArg = {
-  billingPeriod?: string;
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  /** Deprecated, use start_date_after. Still read for one release. */
   fromDate?: string;
   resourceId?: number;
   /** * `room` - Room
@@ -8893,7 +9315,18 @@ export type LabsExpensesReportRetrieveApiArg = {
    * `license` - License */
   resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
   roomId?: number;
-  status?: string;
+  /** First start date kept (YYYY-MM-DD). */
+  startDateAfter?: string;
+  /** First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01. */
+  startDateBefore?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+  /** Deprecated, use start_date_before with the next day. Inclusive; still read for one release. */
   toDate?: string;
 };
 export type LabsGoodsReceiptsRetrieveApiResponse =
@@ -8902,6 +9335,15 @@ export type LabsGoodsReceiptsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
   q?: string;
+  /** `true`: only receipts the caller may receive on.
+    
+    * `true` - true
+    * `false` - false */
+  receivable?: "true" | "false";
+  /** Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. */
+  receivedAtAfter?: string;
+  /** Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09. */
+  receivedAtBefore?: string;
   /** * `active` - active
    * `voided` - voided
    * `awaiting_signature` - awaiting_signature */
@@ -9516,6 +9958,8 @@ export type LabsRequisitionItemsResourcesRetrieveByRequisitionItemIdApiArg = {
 export type LabsRequisitionItemsResourcesCreateByRequisitionItemIdApiResponse =
   /** status 201  */ RequisitionItemResourceSerializersRequisitionItemResourceDetailResponseRead;
 export type LabsRequisitionItemsResourcesCreateByRequisitionItemIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   requisitionItemId: number;
   requisitionItemResourceCreate: RequisitionItemResourceCreateWrite;
 };
@@ -9529,12 +9973,59 @@ export type LabsRequisitionPrioritiesRetrieveApiArg = {
 export type LabsRequisitionsRetrieveApiResponse =
   /** status 200  */ RequisitionListSerializersRequisitionPaginatedResponseRead;
 export type LabsRequisitionsRetrieveApiArg = {
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day. */
+  neededByDateAfter?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set. */
+  neededByDateBefore?: string;
+  /** * `-request_date` - -request_date
+   * `request_date` - request_date
+   * `needed_by_date` - needed_by_date
+   * `-needed_by_date` - -needed_by_date
+   * `-updated` - -updated */
+  ordering?:
+    | "-request_date"
+    | "request_date"
+    | "needed_by_date"
+    | "-needed_by_date"
+    | "-updated";
+  /** true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).
+    
+    * `true` - true
+    * `false` - false */
+  overdue?: "true" | "false";
   page?: number;
   pageSize?: number;
+  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  q?: string;
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
+  requestDateAfter?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09. */
+  requestDateBefore?: string;
+  /** true: only requisitions the caller was invited to collaborate on.
+    
+    * `true` - true
+    * `false` - false */
+  sharedWithMe?: "true" | "false";
+  /** Only internal transfers from this department. */
+  sourceDepartment?: number;
+  /** Only internal transfers from this group. */
+  sourceGroup?: number;
+  /** Only internal transfers from this Lab Mango user. */
+  sourceUser?: number;
+  /** * `draft` - Draft
+   * `submitted` - Sent to company
+   * `ordered` - Ordered by company
+   * `received` - Received
+   * `cancelled` - Cancelled
+   * `returned` - Returned to lender */
+  status?:
+    "draft" | "submitted" | "ordered" | "received" | "cancelled" | "returned";
 };
 export type LabsRequisitionsCreateApiResponse =
   /** status 201  */ RequisitionSerializersRequisitionDetailResponseRead;
 export type LabsRequisitionsCreateApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   requisition: RequisitionWrite;
 };
 export type LabsRequisitionsRetrieveByRequisitionIdApiResponse =
@@ -9545,12 +10036,16 @@ export type LabsRequisitionsRetrieveByRequisitionIdApiArg = {
 export type LabsRequisitionsActionsChangeStatusCreateByRequisitionIdApiResponse =
   /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
 export type LabsRequisitionsActionsChangeStatusCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   requisitionId: number;
   requisitionStatusTransitionInput: RequisitionStatusTransitionInput;
 };
 export type LabsRequisitionsActionsRevisePricesCreateByRequisitionIdApiResponse =
   /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
 export type LabsRequisitionsActionsRevisePricesCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   requisitionId: number;
   requisitionPriceRevisionInput: RequisitionPriceRevisionInput;
 };
@@ -9558,12 +10053,16 @@ export type LabsRequisitionsActionsUpdateReferencesCreateByRequisitionIdApiRespo
   /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
 export type LabsRequisitionsActionsUpdateReferencesCreateByRequisitionIdApiArg =
   {
+    /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+    "If-Match": string;
     requisitionId: number;
     requisitionReferencesInput: RequisitionReferencesInput;
   };
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventListResponseRead;
+  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead;
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsAuditIntegrityRetrieveByRequisitionIdApiResponse =
@@ -9572,8 +10071,10 @@ export type LabsRequisitionsAuditIntegrityRetrieveByRequisitionIdApiArg = {
   requisitionId: number;
 };
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentListResponseRead;
+  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead;
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsDocumentsCreateByRequisitionIdApiResponse =
@@ -9600,6 +10101,8 @@ export type LabsRequisitionsDocumentsDownloadRetrieveByRequisitionIdDocumentIdAp
 export type LabsRequisitionsDraftPartialUpdateByRequisitionIdApiResponse =
   /** status 200  */ RequisitionDraftHeaderSerializersRequisitionDraftHeaderOutputDetailResponseRead;
 export type LabsRequisitionsDraftPartialUpdateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   requisitionId: number;
   patchedRequisitionDraftHeaderInput: PatchedRequisitionDraftHeaderInput;
 };
@@ -9613,6 +10116,8 @@ export type LabsRequisitionsItemsRetrieveByRequisitionIdApiArg = {
 export type LabsRequisitionsItemsCreateByRequisitionIdApiResponse =
   /** status 201  */ RequisitionItemSerializersRequisitionItemReadDetailResponseRead;
 export type LabsRequisitionsItemsCreateByRequisitionIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   requisitionId: number;
   requisitionItem: RequisitionItemWrite;
 };
@@ -9625,6 +10130,8 @@ export type LabsRequisitionsItemsRetrieveByRequisitionIdItemIdApiArg = {
 export type LabsRequisitionsItemsPartialUpdateByRequisitionIdItemIdApiResponse =
   /** status 200  */ RequisitionDraftLineSerializersRequisitionItemDetailDetailResponseRead;
 export type LabsRequisitionsItemsPartialUpdateByRequisitionIdItemIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   itemId: number;
   requisitionId: number;
   patchedDraftLinePatchInput: PatchedDraftLinePatchInput;
@@ -9632,6 +10139,8 @@ export type LabsRequisitionsItemsPartialUpdateByRequisitionIdItemIdApiArg = {
 export type LabsRequisitionsItemsDestroyByRequisitionIdItemIdApiResponse =
   /** status 204  */ RequisitionDraftLineDeletedEmptyResponseRead;
 export type LabsRequisitionsItemsDestroyByRequisitionIdItemIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   itemId: number;
   requisitionId: number;
 };
@@ -9643,17 +10152,23 @@ export type LabsRequisitionsItemsDraftRetrieveByRequisitionIdApiArg = {
 export type LabsRequisitionsItemsDraftCreateByRequisitionIdApiResponse =
   /** status 201  */ RequisitionDraftLineSerializersRequisitionItemDetailDetailResponseRead;
 export type LabsRequisitionsItemsDraftCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   requisitionId: number;
   draftLineInput: DraftLineInput;
 };
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptListResponseRead;
+  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead;
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsReceiptsCreateByRequisitionIdApiResponse =
   /** status 201  */ GoodsReceiptSerializersGoodsReceiptDetailResponseRead;
 export type LabsRequisitionsReceiptsCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
   requisitionId: number;
   goodsReceiptInput: GoodsReceiptInput;
 };
@@ -9667,6 +10182,8 @@ export type LabsRequisitionsReceiptsActionsVoidCreateByRequisitionIdReceiptIdApi
   /** status 200  */ GoodsReceiptSerializersGoodsReceiptDetailResponseRead;
 export type LabsRequisitionsReceiptsActionsVoidCreateByRequisitionIdReceiptIdApiArg =
   {
+    /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+    "If-Match": string;
     receiptId: number;
     requisitionId: number;
     requisitionVoidInput: RequisitionVoidInput;
@@ -9693,6 +10210,8 @@ export type LabsRequisitionsTransactionsRetrieveByRequisitionIdApiArg = {
 export type LabsRequisitionsTransactionsCreateByRequisitionIdApiResponse =
   /** status 201  */ RequisitionTransactionSerializersRequisitionTransactionDetailResponseRead;
 export type LabsRequisitionsTransactionsCreateByRequisitionIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   requisitionId: number;
   requisitionTransactionWrite: RequisitionTransactionWrite;
 };
@@ -9889,15 +10408,41 @@ export type LabsRoomsExpensesRetrieveByRoomIdApiArg = {
 export type LabsRoomsExpensesCreateByRoomIdApiResponse =
   /** status 201  */ RoomExpenseSerializersExpenseDetailResponseRead;
 export type LabsRoomsExpensesCreateByRoomIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
   roomId: number;
   expenseWrite: ExpenseWrite;
 };
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomFinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
-  billingPeriod?: string;
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  /** Deprecated, use start_date_after. Still read for one release. */
   fromDate?: string;
   resourceId?: number;
   /** * `room` - Room
@@ -9908,7 +10453,18 @@ export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
   resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
   pathRoomId: number;
   queryRoomId?: number;
-  status?: string;
+  /** First start date kept (YYYY-MM-DD). */
+  startDateAfter?: string;
+  /** First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01. */
+  startDateBefore?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+  /** Deprecated, use start_date_before with the next day. Inclusive; still read for one release. */
   toDate?: string;
 };
 export type LabsRoomsHistoryRetrieveByRoomIdApiResponse =
@@ -17108,18 +17664,17 @@ export type Money = {
 };
 export type ExpenseRead = {
   id: number;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
   name: string;
   expense_type: ChoiceRead;
-  supplier: string;
-  reference: string;
+  supplier: string | null;
+  reference: string | null;
   cost: Money;
   billing_period: ChoiceRead;
   start_date: string;
   end_date: string | null;
-  notes: string;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -17186,8 +17741,8 @@ export type ExpensePaymentRead = {
   transaction_type: ChoiceRead;
   total: Money;
   paid_date: string;
-  reference: string;
-  notes: string;
+  reference: string | null;
+  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -17266,8 +17821,6 @@ export type FinancialReportPeriodBreakdownRead = {
 export type FinancialReportItem = {
   id: number;
   name: string;
-  supplier: string;
-  reference: string;
   start_date: string;
   end_date: string | null;
 };
@@ -17280,12 +17833,11 @@ export type FinancialReportItemRead = {
   pending: Money;
   payment_status: ChoiceRead;
   billing_period: ChoiceRead;
-  supplier: string;
-  reference: string;
+  supplier: string | null;
+  reference: string | null;
   start_date: string;
   end_date: string | null;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
 };
 export type FinancialReportResponse = {
@@ -17295,7 +17847,6 @@ export type FinancialReportResponse = {
   by_room: FinancialReportRoomBreakdown[];
   by_status: FinancialReportStatusBreakdown[];
   by_billing_period: FinancialReportPeriodBreakdown[];
-  items: FinancialReportItem[];
 };
 export type FinancialReportResponseRead = {
   currency: string;
@@ -17304,7 +17855,6 @@ export type FinancialReportResponseRead = {
   by_room: FinancialReportRoomBreakdownRead[];
   by_status: FinancialReportStatusBreakdownRead[];
   by_billing_period: FinancialReportPeriodBreakdownRead[];
-  items: FinancialReportItemRead[];
 };
 export type FinancialReportSerializersFinancialReportResponseDetailResponse = {
   data: FinancialReportResponse;
@@ -17335,10 +17885,10 @@ export type GoodsReceiptLineRead = {
   quantity_accepted: number;
   quantity_rejected: number;
   serial_numbers: any;
-  condition_notes: string;
+  condition_notes: string | null;
   discrepancy: ChoiceRead;
   /** What actually arrived (brand, model, specification) when it differs from the ordered line. */
-  received_description: string;
+  received_description: string | null;
 };
 export type RequisitionRelation = {};
 export type RequisitionRelationRead = {
@@ -17353,22 +17903,16 @@ export type GoodsReceiptRegisterRead = {
   /** When the goods physically arrived. */
   received_at: string;
   /** Person who physically took delivery, if not the recording user. */
-  received_by_name: string;
-  carrier: string;
-  delivery_note_number: string;
-  notes: string;
-  recorded_by: {
-    id: number;
-    name: string;
-  } | null;
+  received_by_name: string | null;
+  carrier: string | null;
+  delivery_note_number: string | null;
+  notes: string | null;
+  recorded_by: UserReferenceRead | null;
   recorded_at: string;
   is_voided: boolean;
   voided_at: string | null;
-  voided_by: {
-    id: number;
-    name: string;
-  } | null;
-  void_reason: string;
+  voided_by: UserReferenceRead | null;
+  void_reason: string | null;
   lines: GoodsReceiptLineRead[];
   document_ids: number[];
   /** SHA-256 of the printed receipt record; printed on every page of the PDF. */
@@ -17376,6 +17920,8 @@ export type GoodsReceiptRegisterRead = {
   signed_record_count: number;
   record_url: string;
   requisition: RequisitionRelationRead;
+  /** Whether the caller may receive on this requisition (upload the signed record, void the receipt). */
+  can_receive: boolean;
 };
 export type GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponse =
   {
@@ -18860,10 +19406,7 @@ export type RequisitionItemResourceRead = {
   requisition_item: {
     [key: string]: number | string;
   };
-  resource: {
-    [key: string]: number | string;
-  } | null;
-  resource_kind: ChoiceRead;
+  resource: PolymorphicReference | null;
   acquisition_price: {
     amount: string;
     /** Requisition currency code. */
@@ -18901,7 +19444,7 @@ export type RequisitionItemResourceCreateWrite = {
     * `equipment` - equipment
     * `license` - license
     * `station` - station */
-  resource_kind: RequisitionItemResourceCreateResourceKindEnum;
+  resource_kind: ResourceKind97AEnum;
   resource_id: number;
   acquisition_price: Money;
 };
@@ -18937,6 +19480,8 @@ export type Requisition = {
   needed_by_date?: string | null;
   /** Loan channel: date the equipment must be returned to the lender. */
   loan_return_date?: string | null;
+  /** Internal transfer only: a team or person outside Lab Mango the goods come from. */
+  source_name?: string;
   /** Agreed total. Omit (or send 0.00) when the price is not yet known; revise it later. */
   total?: Money;
   notes?: string;
@@ -18956,6 +19501,11 @@ export type RequisitionRead = {
   channel: ChoiceRead;
   /** Loan channel: date the equipment must be returned to the lender. */
   loan_return_date?: string | null;
+  source_department: OrganisationUnitRefRead | null;
+  source_group: OrganisationUnitRefRead | null;
+  source_user: UserReferenceRead | null;
+  /** Internal transfer only: a team or person outside Lab Mango the goods come from. */
+  source_name?: string;
   status: {
     [key: string]: string;
   };
@@ -18967,6 +19517,8 @@ export type RequisitionRead = {
     /** Requisition currency code. */
     currency: string;
   };
+  /** Still awaiting goods after the needed-by date, or a loan kept past its return date. */
+  is_overdue: boolean;
   notes?: string;
   created_at: string;
   updated_at: string;
@@ -19018,6 +19570,14 @@ export type RequisitionWrite = {
   sourcing_channel?: SourcingChannelEnum;
   /** Loan channel: date the equipment must be returned to the lender. */
   loan_return_date?: string | null;
+  /** Internal transfer only: the department the goods come from (an active one from requisitions/source-units). */
+  source_department_id?: number | null;
+  /** Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units). */
+  source_group_id?: number | null;
+  /** Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units). */
+  source_user_id?: number | null;
+  /** Internal transfer only: a team or person outside Lab Mango the goods come from. */
+  source_name?: string;
   /** Agreed total. Omit (or send 0.00) when the price is not yet known; revise it later. */
   total?: Money;
   notes?: string;
@@ -19050,6 +19610,8 @@ export type ReceivingSummaryRead = {
   ordered_quantity: number;
   accepted_quantity: number;
   rejected_quantity: number;
+  /** Units closed as never coming. */
+  closed_quantity: number;
   outstanding_quantity: number;
   allocated_quantity: number;
   active_receipt_count: number;
@@ -19091,6 +19653,29 @@ export type RequisitionDetailRead = {
   commit_evidence: ChoiceRead[];
   /** Loan channel: date the equipment must be returned to the lender. */
   loan_return_date: string | null;
+  source_department: OrganisationUnitRefRead | null;
+  source_group: OrganisationUnitRefRead | null;
+  source_user: UserReferenceRead | null;
+  /** A team or person outside Lab Mango, typed in (empty otherwise). */
+  source_name: string;
+  owner: UserReferenceRead | null;
+  access: RequisitionAccessRead;
+  collaborator_count: number;
+  /** Still awaiting goods after the needed-by date, or a loan kept past its return date. */
+  is_overdue: boolean;
+  /** How many times the order was amended after it was committed (0: never). */
+  amendment_number: number;
+  /** Loan channel: when the equipment was handed back to the lender. */
+  returned_at: string | null;
+  approval: RequisitionApprovalSummaryRead;
+  /** Units are still expected: some or all lines can be closed as never coming (with the supplier's notice).
+    
+    Closing every line of a requisition that received nothing is refused (cancel it instead). */
+  can_close_remaining: boolean;
+  /** A line still expecting units can be replaced (out of stock, no vendor, discontinued). */
+  can_replace_lines: boolean;
+  can_record_return: boolean;
+  can_amend_order: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -19105,6 +19690,8 @@ export type RequisitionStatusTransitionInput = {
   to_status: ToStatusEnum;
   /** Required to return a request to draft or to cancel it. */
   reason?: string;
+  /** Documents uploaded to this requisition beforehand. Required when the company ordered (its purchase order, order confirmation or contract) and to return or cancel a sent request (a correction / cancellation record or the supplier's or company's notice). */
+  document_ids?: number[];
   /** Request / ticket number in the company system. */
   company_request_number?: string;
   /** PO number the company issued to the vendor. */
@@ -19120,6 +19707,8 @@ export type RequisitionPriceRevisionInput = {
   reason: string;
   total?: Money;
   lines?: RequisitionLinePriceInput[];
+  /** The invoice, quotation or confirmation behind the new prices: documents uploaded to this requisition beforehand (supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record); at least one. */
+  document_ids: number[];
 };
 export type RequisitionReferencesInput = {
   company_request_number?: string;
@@ -19135,10 +19724,7 @@ export type RequisitionAuditEventRead = {
   entity_type: string;
   entity_id: number | null;
   item_id: number | null;
-  actor: {
-    id: number;
-    name: string;
-  } | null;
+  actor: UserReferenceRead | null;
   /** Immutable actor label captured at the time of the event (survives account removal). */
   actor_ref: string;
   request_id: string;
@@ -19177,29 +19763,23 @@ export type RequisitionDocumentRead = {
   id: number;
   document_type: ChoiceRead;
   /** Number printed on the document (invoice no., delivery note no., ...). */
-  reference_number: string;
+  reference_number: string | null;
   document_date: string | null;
-  description: string;
-  original_filename: string;
+  description: string | null;
+  name: string;
   content_type: string;
-  size: number;
-  sha256: string;
+  size_bytes: number;
+  checksum: Checksum;
+  status: ChoiceRead;
   receipt: {
     id: number;
     name: string;
   } | null;
-  uploaded_by: {
-    id: number;
-    name: string;
-  } | null;
+  uploaded_by: UserReferenceRead | null;
   uploaded_at: string;
-  is_voided: boolean;
   voided_at: string | null;
-  voided_by: {
-    id: number;
-    name: string;
-  } | null;
-  void_reason: string;
+  voided_by: UserReferenceRead | null;
+  void_reason: string | null;
   download_url: string;
 };
 export type RequisitionDocumentListSerializersRequisitionDocumentListResponse =
@@ -19240,7 +19820,7 @@ export type DocumentTypeEnum =
 export type RequisitionDocumentUpload = {
   /** PDF, image, Office or text document; at most 25 MB. */
   file: string;
-  document_type: DocumentTypeEnum;
+  document_type: RequisitionDocumentUploadDocumentTypeEnum;
   reference_number?: string;
   document_date?: string | null;
   description?: string;
@@ -19249,6 +19829,8 @@ export type RequisitionDocumentUpload = {
 };
 export type RequisitionVoidInput = {
   reason: string;
+  /** The correction / cancellation record, or the supplier's or company's notice, uploaded to this requisition beforehand (not linked to a receipt); at least one. */
+  document_ids: number[];
 };
 export type RequisitionDraftHeaderOutput = {};
 export type RequisitionDraftHeaderOutputRead = {
@@ -19268,6 +19850,11 @@ export type RequisitionDraftHeaderOutputRead = {
   channel: ChoiceRead;
   /** Loan channel: date the equipment must be returned to the lender. */
   loan_return_date: string | null;
+  source_department: OrganisationUnitRefRead | null;
+  source_group: OrganisationUnitRefRead | null;
+  source_user: UserReferenceRead | null;
+  /** A team or person outside Lab Mango, typed in (empty otherwise). */
+  source_name: string;
   notes: string;
   version: number;
 };
@@ -19281,6 +19868,14 @@ export type RequisitionDraftHeaderSerializersRequisitionDraftHeaderOutputDetailR
   };
 export type PatchedRequisitionDraftHeaderInput = {
   supplier?: string;
+  /** Internal transfer only: the department the goods come from (an active one from requisitions/source-units). */
+  source_department_id?: number | null;
+  /** Internal transfer only: the group (of that department) the goods come from (an active one from requisitions/source-units). */
+  source_group_id?: number | null;
+  /** Internal transfer only: the Lab Mango user the goods come from (an active one from requisitions/source-units). */
+  source_user_id?: number | null;
+  /** Internal transfer only: a team or person outside Lab Mango the goods come from. */
+  source_name?: string;
   needed_by_date?: string | null;
   sourcing_channel?: SourcingChannelEnum;
   loan_return_date?: string | null;
@@ -19314,14 +19909,22 @@ export type RequisitionItemReadRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
-  notes: string;
+  notes: string | null;
   quantity_accepted: number;
   quantity_rejected: number;
+  /** Units closed as never coming. */
+  quantity_closed: number;
+  close_reason: ChoiceRead | null;
+  /** The line of this requisition that this line replaces. */
+  replaces_id: number | null;
+  /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
+  replaced_by: number[];
+  /** Units still expected: ordered, less accepted, less closed. */
+  quantity_outstanding: number;
   allocated_count: number;
+  version: number;
   created_at: string;
 };
 export type RequisitionItemListSerializersRequisitionItemReadPaginatedResponse =
@@ -19355,16 +19958,23 @@ export type RequisitionItemDetailRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
-  notes: string;
+  notes: string | null;
   quantity_accepted: number;
   quantity_rejected: number;
+  /** Units closed as never coming. */
+  quantity_closed: number;
+  close_reason: ChoiceRead | null;
+  /** The line of this requisition that this line replaces. */
+  replaces_id: number | null;
+  /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
+  replaced_by: number[];
+  /** Units still expected: ordered, less accepted, less closed. */
+  quantity_outstanding: number;
   allocated_count: number;
-  created_at: string;
   version: number;
+  created_at: string;
 };
 export type RequisitionDraftLineSerializersRequisitionItemDetailDetailResponse =
   {
@@ -19415,22 +20025,16 @@ export type GoodsReceiptRead = {
   /** When the goods physically arrived. */
   received_at: string;
   /** Person who physically took delivery, if not the recording user. */
-  received_by_name: string;
-  carrier: string;
-  delivery_note_number: string;
-  notes: string;
-  recorded_by: {
-    id: number;
-    name: string;
-  } | null;
+  received_by_name: string | null;
+  carrier: string | null;
+  delivery_note_number: string | null;
+  notes: string | null;
+  recorded_by: UserReferenceRead | null;
   recorded_at: string;
   is_voided: boolean;
   voided_at: string | null;
-  voided_by: {
-    id: number;
-    name: string;
-  } | null;
-  void_reason: string;
+  voided_by: UserReferenceRead | null;
+  void_reason: string | null;
   lines: GoodsReceiptLineRead[];
   document_ids: number[];
   /** SHA-256 of the printed receipt record; printed on every page of the PDF. */
@@ -19478,6 +20082,7 @@ export type GoodsReceiptLineInput = {
   received_description?: string;
 };
 export type GoodsReceiptInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
   received_at: string;
   received_by_name?: string;
   carrier?: string;
@@ -19509,8 +20114,8 @@ export type RequisitionTransactionRead = {
   total: Money;
   settled_at: string;
   /** Invoice, receipt, bank transaction, or refund reference. */
-  reference: string;
-  notes: string;
+  reference: string | null;
+  notes: string | null;
   created_at: string;
 };
 export type RequisitionTransactionListSerializersRequisitionTransactionPaginatedResponse =
@@ -19535,6 +20140,7 @@ export type RequisitionTransactionWrite = {
   transaction_type: TransactionTypeEnum;
   /** In the requisition's currency. */
   total: Money;
+  /** RFC 3339 with a UTC offset; a naive time is refused (audit E-20). */
   settled_at: string;
   /** Invoice, receipt, bank transaction, or refund reference. */
   reference?: string;
@@ -23523,6 +24129,932 @@ export type SnapshotResponseData = {
 export type SnapshotResponse = {
   data: SnapshotResponseData;
 };
+export type LabsCurrenciesRetrieveApiResponse =
+  /** status 200  */ CurrencyOptionsSerializersCurrencyOptionListResponseRead;
+export type LabsCurrenciesRetrieveApiArg = {
+  /** * `true` - true
+   * `false` - false */
+  includeInactive?: "true" | "false";
+};
+export type LabsExpensesReportItemsRetrieveApiResponse =
+  /** status 200  */ FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsExpensesReportItemsRetrieveApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  /** Deprecated, use start_date_after. Still read for one release. */
+  fromDate?: string;
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  roomId?: number;
+  /** First start date kept (YYYY-MM-DD). */
+  startDateAfter?: string;
+  /** First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01. */
+  startDateBefore?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+  /** Deprecated, use start_date_before with the next day. Inclusive; still read for one release. */
+  toDate?: string;
+};
+export type LabsGoodsReceiptsActionsRecordDeliveryCreateApiResponse =
+  /** status 201  */ GoodsDeliveryReceiptsSerializersGoodsReceiptRegisterListResponseRead;
+export type LabsGoodsReceiptsActionsRecordDeliveryCreateApiArg = {
+  deliveryUpload: DeliveryUpload;
+};
+export type LabsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationIdApiResponse =
+  /** status 204  */ RequisitionItemResourceReleasedEmptyResponseRead;
+export type LabsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationIdApiArg =
+  {
+    allocationId: number;
+    requisitionItemId: number;
+    requisitionCorrectionInput: RequisitionCorrectionInput;
+  };
+export type LabsRequisitionLinesOutstandingRetrieveApiResponse =
+  /** status 200  */ OutstandingLineListSerializersOutstandingLinePaginatedResponseRead;
+export type LabsRequisitionLinesOutstandingRetrieveApiArg = {
+  /** Inclusive lower bound, YYYY-MM-DD: only lines whose requisition is needed on or after this day. */
+  neededByDateAfter?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only lines whose requisition is needed before this day. Lines of requisitions without a needed-by date are left out when either bound is set. */
+  neededByDateBefore?: string;
+  /** * `true` - true
+   * `false` - false */
+  overdue?: "true" | "false";
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  /** `true`: only lines the caller may receive.
+    
+    * `true` - true
+    * `false` - false */
+  receivable?: "true" | "false";
+  requisitionId?: number;
+};
+export type LabsRequisitionsActionsAmendOrderCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsAmendOrderCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
+  requisitionId: number;
+  amendOrderInput: AmendOrderInput;
+};
+export type LabsRequisitionsActionsApplyLineChangesCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDraftLineChangesSerializersDraftLineChangesResultDetailResponseRead;
+export type LabsRequisitionsActionsApplyLineChangesCreateByRequisitionIdApiArg =
+  {
+    requisitionId: number;
+    draftLineChangesInput: DraftLineChangesInput;
+  };
+export type LabsRequisitionsActionsApproveCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsApproveCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
+  requisitionId: number;
+  approvalDecisionInput: ApprovalDecisionInput;
+};
+export type LabsRequisitionsActionsCloseRemainingCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsCloseRemainingCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
+  requisitionId: number;
+  closeRemainingInput: CloseRemainingInput;
+};
+export type LabsRequisitionsActionsDuplicateCreateByRequisitionIdApiResponse =
+  /** status 201  */ RequisitionDuplicateSerializersRequisitionDetailResponseRead;
+export type LabsRequisitionsActionsDuplicateCreateByRequisitionIdApiArg = {
+  /** Optional UUID (request standard WRT-8), kept for 24 hours. A repeat with the same key and body returns the first response with Idempotency-Replayed: true and creates nothing; the same key with another body or path returns 422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress. */
+  "Idempotency-Key"?: string;
+  requisitionId: number;
+  duplicateRequisitionInput: DuplicateRequisitionInput;
+};
+export type LabsRequisitionsActionsRecordReturnCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsRecordReturnCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
+  requisitionId: number;
+  loanReturnInput: LoanReturnInput;
+};
+export type LabsRequisitionsActionsRejectCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsRejectCreateByRequisitionIdApiArg = {
+  /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+  "If-Match": string;
+  requisitionId: number;
+  approvalDecisionInput: ApprovalDecisionInput;
+};
+export type LabsRequisitionsActionsReportPresenceCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionPresenceSerializersRequisitionPresenceDetailResponseRead;
+export type LabsRequisitionsActionsReportPresenceCreateByRequisitionIdApiArg = {
+  requisitionId: number;
+  requisitionPresenceInput: RequisitionPresenceInput;
+};
+export type LabsRequisitionsActionsRequestApprovalCreateByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsActionsRequestApprovalCreateByRequisitionIdApiArg =
+  {
+    /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+    "If-Match": string;
+    requisitionId: number;
+    requestApprovalInput: RequestApprovalInput;
+  };
+export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponseRead;
+export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiArg = {
+  /** Matches username or name. */
+  q?: string;
+  requisitionId: number;
+};
+export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponseRead;
+export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiArg =
+  {
+    /** Matches username or name. */
+    q?: string;
+    requisitionId: number;
+  };
+export type LabsRequisitionsCollaboratorsRetrieveByRequisitionIdApiResponse =
+  /** status 200  */ RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponseRead;
+export type LabsRequisitionsCollaboratorsRetrieveByRequisitionIdApiArg = {
+  requisitionId: number;
+};
+export type LabsRequisitionsCollaboratorsUpdateByRequisitionIdUserIdApiResponse =
+  /** status 200  */ RequisitionCollaboratorSerializersRequisitionCollaboratorDetailResponseRead;
+export type LabsRequisitionsCollaboratorsUpdateByRequisitionIdUserIdApiArg = {
+  requisitionId: number;
+  userId: number;
+  requisitionCollaboratorInput: RequisitionCollaboratorInput;
+};
+export type LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiResponse =
+  /** status 204  */ RequisitionCollaboratorRemovedEmptyResponseRead;
+export type LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiArg = {
+  requisitionId: number;
+  userId: number;
+};
+export type LabsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemIdApiResponse =
+  /** status 200  */ RequisitionDetailSerializersRequisitionDetailDetailResponseRead;
+export type LabsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemIdApiArg =
+  {
+    /** The strong ETag of the resource as last read (request standard WRT-9). Missing returns 428 precondition_required; a stale value returns 412 precondition_failed. */
+    "If-Match": string;
+    requisitionId: number;
+    requisitionItemId: number;
+    replaceLineInput: ReplaceLineInput;
+  };
+export type LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiResponse =
+  /** status 200  */ LineCellChangeListSerializersLineCellChangeListResponseRead;
+export type LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiArg = {
+  requisitionId: number;
+};
+export type LabsRequisitionsSourcePeopleRetrieveApiResponse =
+  /** status 200  */ RequisitionSourcePeopleSummarySerializersUserReferenceListResponseRead;
+export type LabsRequisitionsSourcePeopleRetrieveApiArg = {
+  /** Name or username, at least 2 characters (email is not searched). */
+  q: string;
+};
+export type LabsRequisitionsSourceUnitsRetrieveApiResponse =
+  /** status 200  */ RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponseRead;
+export type LabsRequisitionsSourceUnitsRetrieveApiArg = void;
+export type LabsRequisitionsSummaryRetrieveApiResponse =
+  /** status 200  */ RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponseRead;
+export type LabsRequisitionsSummaryRetrieveApiArg = {
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day. */
+  neededByDateAfter?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set. */
+  neededByDateBefore?: string;
+  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  q?: string;
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
+  requestDateAfter?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09. */
+  requestDateBefore?: string;
+  /** true: only requisitions the caller was invited to collaborate on.
+    
+    * `true` - true
+    * `false` - false */
+  sharedWithMe?: "true" | "false";
+  /** Only internal transfers from this department. */
+  sourceDepartment?: number;
+  /** Only internal transfers from this group. */
+  sourceGroup?: number;
+  /** Only internal transfers from this Lab Mango user. */
+  sourceUser?: number;
+};
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse =
+  /** status 200  */ RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  /** Deprecated, use start_date_after. Still read for one release. */
+  fromDate?: string;
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  pathRoomId: number;
+  queryRoomId?: number;
+  /** First start date kept (YYYY-MM-DD). */
+  startDateAfter?: string;
+  /** First start date left out (YYYY-MM-DD). To include December 2026, send start_date_after=2026-12-01 and start_date_before=2027-01-01. */
+  startDateBefore?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+  /** Deprecated, use start_date_before with the next day. Inclusive; still read for one release. */
+  toDate?: string;
+};
+export type CurrencyOption = {};
+export type CurrencyOptionRead = {
+  /** ISO 4217 code, uppercase. */
+  code: string;
+  name: string;
+  /** Display symbol; may be empty. */
+  symbol: string;
+  /** Decimal places to show for amounts in this currency (0 for JPY and VND). */
+  minor_units: number;
+  /** Units of this currency per 1 unit of the default currency, entered by an administrator. For showing amounts in another currency only (approximate); null when no rate is set. */
+  exchange_rate: string | null;
+  rate_source: ChoiceRead;
+  rate_updated_at: string | null;
+  is_active: boolean;
+  /** Used when a record is created without a currency. */
+  is_default: boolean;
+};
+export type CurrencyOptionsSerializersCurrencyOptionListResponse = {
+  data: CurrencyOption[];
+};
+export type CurrencyOptionsSerializersCurrencyOptionListResponseRead = {
+  data: CurrencyOptionRead[];
+};
+export type ExpenseResourceReferenceTypeEnum =
+  "room" | "station" | "bench" | "equipment" | "license";
+export type ExpenseResourceReference = {
+  id: number;
+  name: string;
+  type: ExpenseResourceReferenceTypeEnum;
+};
+export type FinancialReportItemListSerializersFinancialReportItemPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: FinancialReportItemListSerializersFinancialReportItemPagination;
+  };
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
+  {
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
+  };
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
+  };
+export type GoodsDeliveryReceiptsSerializersGoodsReceiptRegisterListResponse = {
+  data: GoodsReceiptRegister[];
+};
+export type GoodsDeliveryReceiptsSerializersGoodsReceiptRegisterListResponseRead =
+  {
+    data: GoodsReceiptRegisterRead[];
+  };
+export type DeliveryUploadDocumentTypeEnum =
+  | "delivery_note"
+  | "goods_receipt"
+  | "handover_record"
+  | "inspection_report"
+  | "photo";
+export type DeliveryUpload = {
+  /** The delivery as JSON text: `received_at`, `parts` (`requisition_id`, `if_match`, `lines`, optional `document_ids`) and optional `received_by_name`, `carrier`, `delivery_note_number`, `notes`; the fields of `DeliveryInput`. */
+  delivery: string;
+  /** Proof of delivery (PDF, image, Office or text document; at most 25 MB). */
+  file: string;
+  document_type?: DeliveryUploadDocumentTypeEnum;
+};
+export type Type97AEnum = "bench" | "equipment" | "license" | "station";
+export type PolymorphicReference = {
+  id: number;
+  name: string;
+  type: Type97AEnum;
+};
+export type ResourceKind97AEnum = "bench" | "equipment" | "license" | "station";
+export type RequisitionItemResourceReleasedEmptyResponse = {};
+export type RequisitionItemResourceReleasedEmptyResponseRead = {
+  data: {
+    [key: string]: any;
+  };
+};
+export type RequisitionCorrectionInput = {
+  reason: string;
+  /** The correction / cancellation record, or the supplier's or company's notice, uploaded to this requisition beforehand (not linked to a receipt); at least one. */
+  document_ids: number[];
+};
+export type OutstandingLineListSerializersOutstandingLinePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type OutstandingLineListSerializersOutstandingLinePaginationMeta = {
+  pagination: OutstandingLineListSerializersOutstandingLinePagination;
+};
+export type OutstandingLine = {};
+export type OutstandingLineRead = {
+  id: number;
+  requisition: RequisitionRelationRead;
+  requisition_etag: string;
+  status: ChoiceRead;
+  channel: ChoiceRead;
+  supplier: string;
+  needed_by_date: string | null;
+  description: string;
+  unit: string | null;
+  quantity: number;
+  quantity_accepted: number;
+  /** Units that will not be delivered (closed short with a reason); they no longer count as outstanding. */
+  quantity_closed: number;
+  quantity_outstanding: number;
+  /** Days past the requisition's needed-by date; null when not late or no date. */
+  days_late: number | null;
+  /** Whether the caller may receive this line: the owner and editors, and storekeepers. Viewers, approvers and administrators who only audit see the line but cannot receive it. */
+  can_receive: boolean;
+};
+export type OutstandingLineListSerializersOutstandingLinePaginatedResponse = {
+  meta: OutstandingLineListSerializersOutstandingLinePaginationMeta;
+  data: OutstandingLine[];
+};
+export type OutstandingLineListSerializersOutstandingLinePaginatedResponseRead =
+  {
+    meta: OutstandingLineListSerializersOutstandingLinePaginationMeta;
+    data: OutstandingLineRead[];
+  };
+export type OrganisationUnitRef = {};
+export type OrganisationUnitRefRead = {
+  id: number;
+  name: string;
+};
+export type RequisitionAccess = {};
+export type RequisitionAccessRead = {
+  /** owner: created it; editor/viewer: shared with them; receiver: a storekeeper (sent requisitions); approver: asked to approve it; auditor: reads every requisition; none: no access. */
+  role: ChoiceRead;
+  /** May change the header and lines and send or cancel it while it is a draft. */
+  can_edit_draft: boolean;
+  can_manage_collaborators: boolean;
+  can_read: boolean;
+  /** May send it, record references, prices, amendments, closures, allocations and payments. */
+  can_act: boolean;
+  /** May record goods receipts, delivery evidence and loan returns. */
+  can_receive: boolean;
+};
+export type RequisitionApprovalSummary = {};
+export type RequisitionApprovalSummaryRead = {
+  status: ChoiceRead;
+  /** Committing needs an approved current version. */
+  is_required: boolean;
+  can_request: boolean;
+  can_decide: boolean;
+  requested_by: UserReferenceRead | null;
+  requested_at: string | null;
+  /** People asked to approve; only they may decide. */
+  approvers: UserReferenceRead[];
+  note: string;
+  decided_by: UserReferenceRead | null;
+  decided_at: string | null;
+  reason: string;
+};
+export type AmendLineInput = {
+  item_id: number;
+  quantity: number;
+};
+export type AmendOrderInput = {
+  reason: string;
+  lines?: AmendLineInput[];
+  new_lines?: DraftLineInput[];
+  /** The change order or supplier notice: documents uploaded to this requisition beforehand (supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record); at least one. */
+  document_ids: number[];
+};
+export type DraftLineChangesResult = {};
+export type RequisitionSheetLine = {};
+export type RequisitionSheetLineRead = {
+  id: number;
+  requisition: {
+    [key: string]: any;
+  };
+  description: string;
+  quantity: number;
+  unit: string | null;
+  unit_price: Money;
+  line_value: {
+    amount: string;
+    /** Requisition currency code. */
+    currency: string;
+  };
+  priority: LabsNamedReferenceRead | null;
+  purpose: string | null;
+  notes: string | null;
+  quantity_accepted: number;
+  quantity_rejected: number;
+  /** Units closed as never coming. */
+  quantity_closed: number;
+  close_reason: ChoiceRead | null;
+  /** The line of this requisition that this line replaces. */
+  replaces_id: number | null;
+  /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
+  replaced_by: number[];
+  /** Units still expected: ordered, less accepted, less closed. */
+  quantity_outstanding: number;
+  allocated_count: number;
+  version: number;
+  created_at: string;
+};
+export type DraftLineConflict = {};
+export type DraftLineConflictRead = {
+  item_id: number;
+  reason: ChoiceRead;
+  /** The line as saved now. */
+  current: RequisitionSheetLineRead | null;
+};
+export type DraftLineChangesResultRead = {
+  updated: RequisitionSheetLineRead[];
+  created: RequisitionSheetLineRead[];
+  deleted: number[];
+  /** Lines not written because they moved on; the others were applied. */
+  conflicts: DraftLineConflictRead[];
+};
+export type RequisitionDraftLineChangesSerializersDraftLineChangesResultDetailResponse =
+  {
+    data: DraftLineChangesResult;
+  };
+export type RequisitionDraftLineChangesSerializersDraftLineChangesResultDetailResponseRead =
+  {
+    data: DraftLineChangesResultRead;
+  };
+export type DraftLineChangeInput = {
+  description?: string;
+  quantity?: number;
+  unit_price?: Money;
+  notes?: string;
+  purpose?: string | null;
+  priority_id?: number | null;
+  unit?: string | null;
+  item_id: number;
+  /** Line version the change was made from. */
+  version: number;
+};
+export type DraftLineRemovalInput = {
+  item_id: number;
+  /** Line version the removal was decided on. */
+  version: number;
+};
+export type DraftLineChangesInput = {
+  updates?: DraftLineChangeInput[];
+  creates?: DraftLineInput[];
+  deletes?: DraftLineRemovalInput[];
+};
+export type ApprovalDecisionInput = {
+  /** Required to reject. */
+  reason?: string;
+};
+export type CloseRemainingInputReasonCodeEnum =
+  | "out_of_stock"
+  | "no_vendor"
+  | "discontinued"
+  | "short_delivery"
+  | "supplier_cancelled"
+  | "not_needed"
+  | "other";
+export type CloseRemainingInput = {
+  reason: string;
+  /** Why the units will not come; recorded on every closed line.
+    
+    * `out_of_stock` - Out of stock
+    * `no_vendor` - No vendor can supply it
+    * `discontinued` - Discontinued
+    * `short_delivery` - Short delivery accepted
+    * `supplier_cancelled` - Cancelled by the supplier or company
+    * `not_needed` - No longer needed
+    * `other` - Other */
+  reason_code: CloseRemainingInputReasonCodeEnum;
+  /** Lines to close; empty closes every line that still expects units. */
+  item_ids?: number[];
+  /** The supplier's or company's notice: documents uploaded to this requisition beforehand (supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record); at least one. */
+  document_ids: number[];
+};
+export type RequisitionDuplicateSerializersRequisitionDetailResponse = {
+  data: Requisition;
+};
+export type RequisitionDuplicateSerializersRequisitionDetailResponseRead = {
+  data: RequisitionRead;
+};
+export type RequisitionDuplicateSerializersRequisitionDetailResponseWrite = {
+  data: RequisitionWrite;
+};
+export type DuplicateRequisitionInput = {
+  /** The new draft's request date; today when omitted. */
+  request_date?: string;
+};
+export type LoanReturnInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
+  returned_at: string;
+  /** Documents uploaded beforehand; one must be the signed return record. */
+  document_ids: number[];
+  notes?: string;
+};
+export type RequisitionPresence = {};
+export type RequisitionEditing = {};
+export type RequisitionEditingRead = {
+  user: UserReferenceRead;
+  item_id: number;
+  field: ChoiceRead;
+  /** Typing in the cell, not only selecting it. */
+  is_typing: boolean;
+};
+export type RequisitionPresenceRead = {
+  /** Current requisition version; refetch when it moves. */
+  version: number;
+  /** Seen in the last 30 seconds. */
+  online: UserReferenceRead[];
+  /** Line cells that people online have selected or are typing in. */
+  editing: RequisitionEditingRead[];
+};
+export type RequisitionPresenceSerializersRequisitionPresenceDetailResponse = {
+  data: RequisitionPresence;
+};
+export type RequisitionPresenceSerializersRequisitionPresenceDetailResponseRead =
+  {
+    data: RequisitionPresenceRead;
+  };
+export type EditingFieldEnum =
+  | "description"
+  | "quantity"
+  | "unit"
+  | "unit_price"
+  | "purpose"
+  | "priority_id"
+  | "notes";
+export type RequisitionPresenceInput = {
+  /** Line whose cell the caller is editing, if any. */
+  editing_item_id?: number | null;
+  /** Field of that line being edited.
+    
+    * `description` - Description
+    * `quantity` - Quantity
+    * `unit` - Unit
+    * `unit_price` - Unit price
+    * `purpose` - Purpose
+    * `priority_id` - Priority
+    * `notes` - Notes */
+  editing_field?: (EditingFieldEnum | NullEnum) | null;
+  /** The caller is typing in that cell (otherwise it is only selected). */
+  is_typing?: boolean;
+  /** The caller closed the requisition; drop them at once. */
+  leaving?: boolean;
+};
+export type RequestApprovalInput = {
+  /** Who should approve (1-5): holders of requisition approval who neither own nor edit the draft. */
+  approver_ids: number[];
+  note?: string;
+};
+export type RequisitionApproverCandidate = {};
+export type RequisitionApproverCandidateRead = {
+  id: number;
+  name: string;
+  username: string;
+};
+export type RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponse =
+  {
+    data: RequisitionApproverCandidate[];
+  };
+export type RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponseRead =
+  {
+    data: RequisitionApproverCandidateRead[];
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta =
+  {
+    pagination: RequisitionAuditEventListSerializersRequisitionAuditEventPagination;
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse =
+  {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
+    data: RequisitionAuditEvent[];
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead =
+  {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
+    data: RequisitionAuditEventRead[];
+  };
+export type RequisitionCollaboratorCandidate = {};
+export type RequisitionCollaboratorCandidateRead = {
+  id: number;
+  name: string;
+  username: string;
+};
+export type RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponse =
+  {
+    data: RequisitionCollaboratorCandidate[];
+  };
+export type RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponseRead =
+  {
+    data: RequisitionCollaboratorCandidateRead[];
+  };
+export type RequisitionCollaboratorList = {};
+export type RequisitionCollaborator = {};
+export type RequisitionCollaboratorRead = {
+  user: UserReferenceRead;
+  role: ChoiceRead;
+  invited_by: UserReferenceRead | null;
+  created_at: string;
+  updated_at: string;
+};
+export type RequisitionCollaboratorListRead = {
+  owner: UserReferenceRead | null;
+  access: RequisitionAccessRead;
+  collaborators: RequisitionCollaboratorRead[];
+};
+export type RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponse =
+  {
+    data: RequisitionCollaboratorList;
+  };
+export type RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponseRead =
+  {
+    data: RequisitionCollaboratorListRead;
+  };
+export type RequisitionCollaboratorSerializersRequisitionCollaboratorDetailResponse =
+  {
+    data: RequisitionCollaborator;
+  };
+export type RequisitionCollaboratorSerializersRequisitionCollaboratorDetailResponseRead =
+  {
+    data: RequisitionCollaboratorRead;
+  };
+export type RequisitionCollaboratorRoleEnum = "editor" | "viewer";
+export type RequisitionCollaboratorInput = {
+  role: RequisitionCollaboratorRoleEnum;
+};
+export type RequisitionCollaboratorRemovedEmptyResponse = {};
+export type RequisitionCollaboratorRemovedEmptyResponseRead = {
+  data: {
+    [key: string]: any;
+  };
+};
+export type RequisitionDocumentListSerializersRequisitionDocumentPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta =
+  {
+    pagination: RequisitionDocumentListSerializersRequisitionDocumentPagination;
+  };
+export type AlgorithmEnum = "sha256";
+export type Checksum = {
+  algorithm: AlgorithmEnum;
+  value: string;
+};
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse =
+  {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
+    data: RequisitionDocument[];
+  };
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead =
+  {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
+    data: RequisitionDocumentRead[];
+  };
+export type RequisitionDocumentUploadDocumentTypeEnum =
+  | "quotation"
+  | "purchase_order"
+  | "order_confirmation"
+  | "contract"
+  | "packing_list"
+  | "delivery_note"
+  | "goods_receipt"
+  | "handover_record"
+  | "inspection_report"
+  | "photo"
+  | "invoice"
+  | "payment_proof"
+  | "warranty"
+  | "certificate"
+  | "donation_agreement"
+  | "transfer_record"
+  | "loan_agreement"
+  | "correction"
+  | "order_amendment"
+  | "supplier_notice"
+  | "return_record"
+  | "other";
+export type ReplaceLineInputReasonCodeEnum =
+  | "out_of_stock"
+  | "no_vendor"
+  | "discontinued"
+  | "supplier_cancelled"
+  | "other";
+export type ReplaceLineInput = {
+  reason: string;
+  /** Why the original line cannot be supplied.
+    
+    * `out_of_stock` - Out of stock
+    * `no_vendor` - No vendor can supply it
+    * `discontinued` - Discontinued
+    * `supplier_cancelled` - Cancelled by the supplier or company
+    * `other` - Other */
+  reason_code: ReplaceLineInputReasonCodeEnum;
+  /** The replacement line (a purpose is required). */
+  replacement: DraftLineInput;
+  /** The supplier's or company's notice and/or the replacement's quotation: documents uploaded to this requisition beforehand (supplier or company notice, change order, confirmation, quotation, invoice, contract or correction record); at least one. */
+  document_ids: number[];
+};
+export type LineCellChange = {};
+export type LineCellChangeRead = {
+  item_id: number;
+  field: ChoiceRead;
+  /** Who saved it; null for an API key or a removed account. */
+  actor: UserReferenceRead | null;
+  changed_at: string;
+  /** Set when the line was added, not edited. */
+  is_creation: boolean;
+};
+export type LineCellChangeListSerializersLineCellChangeListResponse = {
+  data: LineCellChange[];
+};
+export type LineCellChangeListSerializersLineCellChangeListResponseRead = {
+  data: LineCellChangeRead[];
+};
+export type GoodsReceiptListSerializersGoodsReceiptPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type GoodsReceiptListSerializersGoodsReceiptPaginationMeta = {
+  pagination: GoodsReceiptListSerializersGoodsReceiptPagination;
+};
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponse = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
+  data: GoodsReceipt[];
+};
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
+  data: GoodsReceiptRead[];
+};
+export type RequisitionSourcePeopleSummarySerializersUserReferenceListResponse =
+  {
+    data: UserReference[];
+  };
+export type RequisitionSourcePeopleSummarySerializersUserReferenceListResponseRead =
+  {
+    data: UserReferenceRead[];
+  };
+export type SourceUnitOption = {};
+export type SourceUnitOptionRead = {
+  id: number;
+  name: string;
+  groups: OrganisationUnitRefRead[];
+};
+export type RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponse =
+  {
+    data: SourceUnitOption[];
+  };
+export type RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponseRead =
+  {
+    data: SourceUnitOptionRead[];
+  };
+export type RequisitionRegisterSummary = {};
+export type RequisitionStatusCount = {};
+export type RequisitionStatusCountRead = {
+  status: ChoiceRead;
+  count: number;
+};
+export type CurrencyAmount = {};
+export type CurrencyAmountRead = {
+  amount: string;
+  currency: string;
+};
+export type RequisitionRegisterSummaryRead = {
+  total_count: number;
+  status_counts: RequisitionStatusCountRead[];
+  overdue_count: number;
+  awaiting_delivery_count: number;
+  supplier_count: number;
+  line_count: number;
+  /** Agreed total, else the sum of the lines; cancelled excluded. */
+  estimated_totals: CurrencyAmountRead[];
+};
+export type RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponse =
+  {
+    data: RequisitionRegisterSummary;
+  };
+export type RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponseRead =
+  {
+    data: RequisitionRegisterSummaryRead;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: RoomFinancialReportItemListSerializersFinancialReportItemPagination;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
+  };
 export const {
   useAgentCheckInBookingMutation,
   useAgentCompleteBookingMutation,
@@ -24133,4 +25665,29 @@ export const {
   useGetInternalDigestQuery,
   useGetInternalInfoQuery,
   useGetInternalSnapshotQuery,
+  useLabsCurrenciesRetrieveQuery,
+  useLabsExpensesReportItemsRetrieveQuery,
+  useLabsGoodsReceiptsActionsRecordDeliveryCreateMutation,
+  useLabsRequisitionItemsResourcesActionsReleaseCreateByRequisitionItemIdAllocationIdMutation,
+  useLabsRequisitionLinesOutstandingRetrieveQuery,
+  useLabsRequisitionsActionsAmendOrderCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsApplyLineChangesCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsApproveCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsCloseRemainingCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsDuplicateCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsRecordReturnCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsRejectCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsReportPresenceCreateByRequisitionIdMutation,
+  useLabsRequisitionsActionsRequestApprovalCreateByRequisitionIdMutation,
+  useLabsRequisitionsApproverCandidatesRetrieveByRequisitionIdQuery,
+  useLabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdQuery,
+  useLabsRequisitionsCollaboratorsRetrieveByRequisitionIdQuery,
+  useLabsRequisitionsCollaboratorsUpdateByRequisitionIdUserIdMutation,
+  useLabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdMutation,
+  useLabsRequisitionsItemsActionsReplaceCreateByRequisitionIdRequisitionItemIdMutation,
+  useLabsRequisitionsLineCellChangesRetrieveByRequisitionIdQuery,
+  useLabsRequisitionsSourcePeopleRetrieveQuery,
+  useLabsRequisitionsSourceUnitsRetrieveQuery,
+  useLabsRequisitionsSummaryRetrieveQuery,
+  useLabsRoomsExpensesReportItemsRetrieveByRoomIdQuery,
 } = injectedRtkApi;

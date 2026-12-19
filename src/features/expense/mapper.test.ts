@@ -44,8 +44,7 @@ test('mapExpense maps complete expense payload', () => {
 test('mapExpense maps license expense with resource_kind and null room', () => {
   const expense = mapExpense({
     id: 22,
-    resource_kind: { value: 'license', label: 'License' },
-    resource: { id: 77, name: 'CANoe Pro' },
+    resource: { id: 77, name: 'CANoe Pro', type: 'license' },
     room: null,
     name: 'Annual CANoe Renewal',
     expense_type: { value: 'license_fee', label: 'License fee' },
