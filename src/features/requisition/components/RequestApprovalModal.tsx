@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Form, Input, Modal, Select, Spin, Typography } from 'antd';
+import { Form, Input, Modal, Select, Spin, Typography } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetApproverCandidatesQuery } from '../receivingApi';
 import type { IUserRef } from '../types';
@@ -61,20 +62,18 @@ export const RequestApprovalModal: React.FC<{
       onOk={() => form.submit()}
       destroyOnClose
     >
-      <Alert
-        type="info"
-        showIcon
+      <InlineAlert
+        variant="info"
         style={{ marginBottom: 16 }}
-        message="Only the people you choose are notified and may decide. The approval covers the draft as it is now; any later edit needs a new approval."
+        title="Only the people you choose are notified and may decide. The approval covers the draft as it is now; any later edit needs a new approval."
         description={isRequired ? 'This lab requires an approval before a requisition is committed.' : undefined}
       />
       {isLoading ? (
         <ContentLoader rows={3} label="Loading approvers" />
       ) : (initial?.length ?? 0) === 0 ? (
-        <Alert
-          type="warning"
-          showIcon
-          message="Nobody can approve this requisition"
+        <InlineAlert
+          variant="warning"
+          title="Nobody can approve this requisition"
           description="Approvers hold requisition approval and may not own or edit this draft. Ask an administrator, or remove an editor who should approve it."
         />
       ) : (

@@ -209,7 +209,7 @@
 .detailSteps { padding: 16px; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-lg); background: var(--lm-surface-subtle); margin-bottom: 18px; }
 .detailSection { margin: 20px 0 12px; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); }
 .detailTable { overflow-x: auto; }
-.detailTable :global(.ant-table-thead > tr > th) { background: var(--lm-surface-subtle); color: var(--lm-text-secondary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); }
+.detailTable :global(.ant-table-thead > tr > th) { background: var(--lm-surface-muted); color: var(--lm-text-secondary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); }
 .detailTable :global(.ant-table-tbody > tr > td) { border-bottom-color: var(--lm-border); }
 .detailStat { border-color: var(--lm-border); border-radius: var(--lm-radius-lg); height: 100%; }
 
@@ -238,7 +238,7 @@
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   border-bottom: 1px solid var(--lm-border);
 }
 

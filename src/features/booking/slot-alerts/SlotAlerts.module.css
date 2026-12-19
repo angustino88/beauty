@@ -330,8 +330,6 @@ a.titleText:hover {
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .bookingRow {

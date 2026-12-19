@@ -650,7 +650,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         render: (_: unknown, record: EquipmentItem) => record.group?.name ?? '—',
       },
       {
-        title: 'Serial Number',
+        title: 'Serial number',
         dataIndex: 'serial_number',
         key: 'serial_number',
         width: 150,
@@ -684,7 +684,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
     cols.push(
       {
-        title: 'LOG Label',
+        title: 'LOG label',
         dataIndex: 'log_label',
         key: 'log_label',
         width: 130,
@@ -693,13 +693,13 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     );
 
     cols.push(...specificationColumns<EquipmentItem>([
-      { name: 'firmware_version', label: 'Firmware Version' },
-      { name: 'power_draw_w', label: 'Power Draw (W)', type: 'number' },
+      { name: 'firmware_version', label: 'Firmware version' },
+      { name: 'power_draw_w', label: 'Power draw (W)', type: 'number' },
       { name: 'weight_kg', label: 'Weight (kg)', type: 'number' },
       { name: 'metadata', label: 'Metadata', type: 'json' },
     ]));
     if (calibratable) {
-      cols.push(...specificationColumns<EquipmentItem>([{ name: 'is_calibration_required', label: 'Calibration Required' }]));
+      cols.push(...specificationColumns<EquipmentItem>([{ name: 'is_calibration_required', label: 'Calibration required' }]));
     }
     cols.push({
       title: 'Lifecycle',
@@ -712,14 +712,14 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     if (config.supportsTelemetry) {
       cols.push(
       {
-        title: 'Technical User',
+        title: 'Technical user',
         key: 'technical_user',
         width: 150,
         render: (_, record) => record.technical_user?.username ?? '—',
       },
-      ...specificationColumns<EquipmentItem>([{ name: 'mac_address', label: 'MAC Address' }]),
+      ...specificationColumns<EquipmentItem>([{ name: 'mac_address', label: 'MAC address' }]),
       {
-        title: 'Disk Usage',
+        title: 'Disk usage',
         dataIndex: 'disk_usage',
         key: 'disk_usage',
         width: 260,
@@ -750,7 +750,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'System Information',
+        title: 'System information',
         dataIndex: 'sys_info',
         key: 'sys_info',
         width: 154,
@@ -772,7 +772,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Monitored Devices',
+        title: 'Monitored devices',
         key: 'monitoring',
         width: 150,
         align: 'center' as const,
@@ -783,7 +783,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
     cols.push(
       {
-        title: 'Acquisition Price',
+        title: 'Acquisition price',
         dataIndex: 'acquisition_price',
         key: 'acquisition_price',
         width: 150,
@@ -804,7 +804,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Warranty Expiry',
+        title: 'Warranty expiry',
         dataIndex: 'warranty_end_date',
         key: 'warranty_end_date',
         width: 140,
@@ -829,7 +829,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Replacement Date',
+        title: 'Replacement date',
         dataIndex: 'replacement_date',
         key: 'replacement_date',
         width: 150,
@@ -959,7 +959,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           setPage(1);
         }}
         showCreate={canManageLabOperations}
-        createLabel={`New ${config.singular}`}
+        createLabel={`New ${config.singular.toLowerCase()}`}
         onCreate={handleOpenCreate}
         scrollX={columns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)}
         onEditRecord={canManageLabOperations ? handleOpenEdit : undefined}

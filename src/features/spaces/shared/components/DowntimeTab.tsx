@@ -352,10 +352,10 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
           return (
             <Space size={4}>
             <Popconfirm
-              title="End Downtime"
+              title="End downtime"
               description="End this downtime window right now and restore normal operations?"
               onConfirm={() => handleEnd(r.id)}
-              okText="End Now"
+              okText="End now"
               cancelText="Cancel"
             >
               <Button
@@ -376,10 +376,10 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
           return (
             <Space size={4}>
             <Popconfirm
-              title="Cancel Scheduled Downtime"
+              title="Cancel scheduled downtime"
               description="Cancel this planned downtime window?"
               onConfirm={() => handleCancel(r.id)}
-              okText="Cancel Downtime"
+              okText="Cancel downtime"
               cancelText="Keep"
             >
               <Button
@@ -476,10 +476,10 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
 
           {canManageLabOperations && (
             <Popconfirm
-              title="End Downtime"
+              title="End downtime"
               description="End this downtime window right now and restore normal operations?"
               onConfirm={() => handleEnd(activeDowntime.id)}
-              okText="End Now"
+              okText="End now"
               cancelText="Cancel"
             >
               <Button
@@ -488,7 +488,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
                 icon={<CheckCircleOutlined />}
                 loading={ending}
               >
-                End Downtime Now
+                End downtime now
               </Button>
             </Popconfirm>
           )}

@@ -62,7 +62,7 @@ export const labMonitoringColumns: ColumnsType<ILabMonitoring> = [
     render: renderText,
   },
   {
-    title: 'Computer Name',
+    title: 'Computer name',
     key: 'computer',
     align: 'left',
     width: 150,
@@ -72,7 +72,7 @@ export const labMonitoringColumns: ColumnsType<ILabMonitoring> = [
     ),
   },
   {
-    title: 'Technical User',
+    title: 'Technical user',
     dataIndex: 'technical_user',
     key: 'technical_user',
     align: 'left',
@@ -80,7 +80,7 @@ export const labMonitoringColumns: ColumnsType<ILabMonitoring> = [
     render: renderText,
   },
   {
-    title: 'Remote User',
+    title: 'Remote user',
     dataIndex: 'remote_user',
     key: 'remote_user',
     align: 'left',
@@ -90,7 +90,7 @@ export const labMonitoringColumns: ColumnsType<ILabMonitoring> = [
     ),
   },
   {
-    title: 'Event Type',
+    title: 'Event type',
     key: 'action',
     align: 'left',
     width: 130,
@@ -106,7 +106,7 @@ export const labMonitoringColumns: ColumnsType<ILabMonitoring> = [
       record.subject?.type ? <Tag>{record.subject.type}</Tag> : '—',
   },
   {
-    title: 'Object Name',
+    title: 'Object name',
     key: 'subject_name',
     align: 'left',
     width: 150,

@@ -88,7 +88,7 @@ export const RecordExpensePaymentModal: React.FC<RecordExpensePaymentModalProps>
       >
         <Form.Item
           name="transaction_type"
-          label="Payment Type"
+          label="Payment type"
           rules={[{ required: true }]}
         >
           <Radio.Group buttonStyle="solid">
@@ -108,14 +108,14 @@ export const RecordExpensePaymentModal: React.FC<RecordExpensePaymentModalProps>
 
           <Form.Item
             name="paid_at"
-            label="Payment Date"
+            label="Payment date"
             rules={[{ required: true, message: 'Please select payment date' }]}
           >
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
         </div>
 
-        <Form.Item name="reference" label="Reference / Bank Transaction ID">
+        <Form.Item name="reference" label="Reference / bank transaction ID">
           <Input placeholder="e.g. SEPA-2026-991, REF-0012" />
         </Form.Item>
 

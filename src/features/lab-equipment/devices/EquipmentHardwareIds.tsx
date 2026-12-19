@@ -93,7 +93,7 @@ export function EquipmentHardwareIds({ equipmentId, canEdit }: { equipmentId: nu
         />
       )}
       {data && data.length === 0 && (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No hardware ID registered. Link a reported device in Lab Monitoring, or add its ID here." />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No hardware ID registered. Link a reported device in Lab monitoring, or add its ID here." />
       )}
       {data && data.length > 0 && (
         <ul className={styles.hardwareIdList} aria-label="Registered hardware IDs">

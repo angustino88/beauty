@@ -106,7 +106,7 @@ html body .ant-tag:is(.ant-tag-purple, .ant-tag-magenta, .ant-tag-pink):not(.ant
 
 /* ---------- Table headers ---------- */
 
-/* One header style for every table: 13px strong secondary text on the subtle
+/* One header style for every table: 13px strong secondary text on the muted
    surface, written as the column title is written (no forced uppercase).
    Features may change header padding, never these colours, sizes or case. */
 html body .ant-table-wrapper .ant-table-thead > tr > th,
@@ -116,7 +116,7 @@ html body .ant-table-wrapper .ant-table-thead > tr > td {
   font-weight: var(--lm-weight-strong);
   letter-spacing: 0;
   text-transform: none;
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
 }
 
 /* ---------- Segmented switches ---------- */

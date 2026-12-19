@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Segmented, Select, Table, Tooltip, Typography } from 'antd';
+import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Segmented, Select, Table, Tooltip, Typography } from 'antd';
 import { CheckSquareOutlined, ClearOutlined, DownOutlined, PaperClipOutlined, RightOutlined, SearchOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisitionItem, ReceiptDiscrepancy } from '../types';
 import { useGetRequisitionDocumentsQuery, useRecordGoodsReceiptMutation } from '../receivingApi';
 import { DISCREPANCY_OPTIONS, RECEIPT_EVIDENCE_TYPES, REJECT_ONLY_DISCREPANCIES, shortHash } from '../receivingMapper';
@@ -435,7 +435,7 @@ export const ReceiveGoodsModal: React.FC<{
               Every goods receipt needs at least one: a delivery note, signed goods receipt, handover record, inspection report or photo.
             </Typography.Paragraph>
             {available.length === 0 ? (
-              <Alert type="warning" showIcon message="No unassigned documents yet. Attach the delivery note or a photo of the delivery." />
+              <InlineAlert variant="warning" title="No unassigned documents yet. Attach the delivery note or a photo of the delivery." />
             ) : (
               <Checkbox.Group value={selectedDocs} onChange={(ids) => setSelectedDocs(ids as number[])} className={styles.docs}>
                 {available.map((doc) => (

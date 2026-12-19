@@ -264,7 +264,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, line) => <StatusBadge status={line.status} label={line.status_label} />,
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'action',
       width: 110,
       render: (_, line) => (
@@ -366,7 +366,7 @@ export const ReceivingPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Receiving"
-        title="Receiving Management"
+        title="Receiving management"
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={

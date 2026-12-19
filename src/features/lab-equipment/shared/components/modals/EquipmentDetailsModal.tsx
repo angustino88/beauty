@@ -131,9 +131,9 @@ const DEFAULT_SUMMARY_GROUPS: SummaryGroup[] = [
 const FIELD_LABELS: Record<string, string> = {
   sku: 'SKU',
   log_label: 'LOG label',
-  ip_address: 'IP Address',
-  mac_address: 'MAC Address',
-  os_name: 'Operating System',
+  ip_address: 'IP address',
+  mac_address: 'MAC address',
+  os_name: 'Operating system',
   rdp_file: 'RDP File',
   system_info: 'System information',
   lab_equipment_list: 'Assigned labs',

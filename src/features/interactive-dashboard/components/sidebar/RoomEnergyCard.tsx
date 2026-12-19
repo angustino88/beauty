@@ -4,6 +4,7 @@ import { Gauge } from "lucide-react";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { useGetTargetEnergyQuery } from "@/features/telemetry/api";
 import type { Energy } from "@/features/telemetry/types";
+import { formatDate } from '@/shared/utils/formatDate';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -94,7 +95,7 @@ export function RoomEnergyCard({ roomId }: { roomId?: number }) {
               {buckets.map((bucket) => (
                 <i
                   key={bucket.starts_at}
-                  title={`${new Date(bucket.starts_at).toLocaleDateString()}: ${formatEnergy(bucket.value, unit)}`}
+                  title={`${formatDate(bucket.starts_at)}: ${formatEnergy(bucket.value, unit)}`}
                   style={{ height: `${peak > 0 ? Math.max(4, (Number(bucket.value) / peak) * 100) : 4}%` }}
                 />
               ))}

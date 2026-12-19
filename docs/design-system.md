@@ -17,7 +17,10 @@ theme; antd's theme in `src/App.tsx` mirrors the same values.
 4. **Entity types have text labels or icons.** `ResourceBadge` gives equipment
    categories a blue tint and booking dependencies a cyan tint. Sample labels
    are green and License labels are rose in both themes. The Mapping table uses neutral count buttons for equipment and licenses.
-5. **Charts** use `--lm-chart-1..8` (violet first) via `useChartTheme()`; status
+5. **Labels are written in sentence case.** Group labels, eyebrows and field
+   captions use `--lm-text-xs` at medium or strong weight, never forced
+   uppercase or letter-spacing, so they read like the rest of the app.
+6. **Charts** use `--lm-chart-1..8` (violet first) via `useChartTheme()`; status
    charts use the status tones so a colour means the same thing everywhere.
 
 ## Status tones
@@ -60,7 +63,7 @@ for font sizes, weights and corners.
 2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
    24px high, `xs` text at weight strong, tone background and border.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in
-   `--lm-text-secondary` on `--lm-surface-subtle`, written as the column title
+   `--lm-text-secondary` on `--lm-surface-muted`, written as the column title
    is written (no uppercase). The rule lives in `antd-overrides.css`.
 4. **Pinned columns** show an edge shadow while the table scrolls under them,
    so people can tell more columns sit underneath.
@@ -186,14 +189,15 @@ Tabs and antd tags are styled once, app-wide, in
 ## Bench activity on the dashboard
 
 Bench activity has a fixed colour language of its own (`benchActivityTone` in
-`shared/status/statusTone.ts`):
+`shared/status/statusTone.ts`). Red means the bench can't be used right now, as
+it does for broken equipment, so a bench that is only busy shows in blue:
 
 | Status      | Colour | Tone      |
 | ----------- | ------ | --------- |
 | Free        | green  | `success` |
-| Active      | red    | `danger`  |
+| Active      | blue   | `info`    |
 | Inactive    | yellow | `warning` |
-| Maintaining | blue   | `info`    |
+| Maintaining | red    | `danger`  |
 | Offline     | grey   | `neutral` |
 
 Whether a bench is booked right now is a separate fact: it is shown as a cyan

@@ -127,7 +127,7 @@ export function AuditQueueTab({
       ),
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 112,
       align: 'right',

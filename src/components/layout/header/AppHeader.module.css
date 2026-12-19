@@ -413,10 +413,8 @@
 
 .switcherSectionLabel {
   margin: 9px 2px 5px;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
 }
 

@@ -13,6 +13,7 @@ import styles from "../pages/LabMonitoring.module.css";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { countLabel } from '@/shared/utils/countLabel';
 
 const { RangePicker } = DatePicker;
 
@@ -141,7 +142,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
           showSizeChanger: true,
           defaultPageSize: 10,
           current: page,
-          showTotal: (total) => `Total ${total} items`,
+          showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'event')}`,
         }}
         scroll={{ x: 1550, y: "calc(100vh - 360px)" }}
       />

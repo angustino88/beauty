@@ -790,9 +790,9 @@ export default function ResourceAuditPage() {
       title: `Cancel "${activeSession.title}"?`,
       content:
         'Already recorded scans remain in the Audit Log. Remaining pending items will NOT be marked as Missing.',
-      okText: 'Cancel Session',
+      okText: 'Cancel session',
       okButtonProps: { danger: true },
-      cancelText: 'Keep Open',
+      cancelText: 'Keep open',
       onOk: async () => {
         try {
           await cancelSession({ sessionId: activeSession.id, body: {} }).unwrap();
@@ -894,7 +894,7 @@ export default function ResourceAuditPage() {
           ? [
               {
                 key: 'cancel-session',
-                label: 'Cancel Session',
+                label: 'Cancel session',
                 danger: true,
                 icon: <Ban size={13} />,
                 disabled: isCancellingSession,
@@ -1038,7 +1038,7 @@ export default function ResourceAuditPage() {
     }> = [];
     if (openSessions.length > 0) {
       groups.push({
-        label: 'Open Sessions',
+        label: 'Open sessions',
         options: openSessions.map((s) => ({
           value: s.id,
           label: `${s.title} (${s.audited_count}/${s.expected_count})`,
@@ -1047,7 +1047,7 @@ export default function ResourceAuditPage() {
     }
     if (closedSessions.length > 0) {
       groups.push({
-        label: 'Recent Closed',
+        label: 'Recent closed',
         options: closedSessions.slice(0, 12).map((s) => ({
           value: s.id,
           label: `${s.title} · ${formatSessionStatusLabel(s.status?.value, s.status?.label)}`,
@@ -1055,7 +1055,7 @@ export default function ResourceAuditPage() {
       });
     }
     groups.push({
-      label: 'Quick Mode',
+      label: 'Quick mode',
       options: [{ value: 'adhoc', label: 'Ad-hoc Quick Scan (no session)' }],
     });
     return groups;
@@ -1129,7 +1129,7 @@ export default function ResourceAuditPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Inventory Audit"
+        title="Inventory audit"
         description="Scan what is on site and check it against the records."
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
@@ -1396,7 +1396,7 @@ export default function ResourceAuditPage() {
                         onClick={() => openStartModal(null)}
                         data-testid="open-start-session-btn"
                       >
-                        Start Audit Session
+                        Start audit session
                       </Button>
 
                       {allSessions.length > 0 && (
@@ -1413,7 +1413,7 @@ export default function ResourceAuditPage() {
                             setActiveSessionId(sid);
                             setActiveTarget(null);
                           }}
-                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick Mode')}
+                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick mode')}
                           aria-label="Resume existing audit session"
                         />
                       )}

@@ -108,7 +108,7 @@ export default function MappingPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Lab Equipment Mapping" description="Find benches by placement, equipment, or mapping status." />
+      <PageHeader title="Lab equipment mapping" description="Find benches by placement, equipment, or mapping status." />
 
       <section className={styles.kpis} aria-label="Mapping summary">
         <div className={styles.kpiTotal}>

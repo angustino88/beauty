@@ -324,7 +324,7 @@ export const RequisitionsPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Requisitions"
-        title="Requisition Management"
+        title="Requisition management"
         description="Request goods for the lab, follow each requisition to delivery and confirm what arrived."
         icon={<ShopOutlined />}
         actions={

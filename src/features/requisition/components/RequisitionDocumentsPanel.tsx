@@ -120,7 +120,7 @@ export const RequisitionDocumentsPanel: React.FC<{
               ),
           },
           {
-            title: '',
+            title: 'Actions',
             key: 'actions',
             width: 90,
             render: (_, doc) => (

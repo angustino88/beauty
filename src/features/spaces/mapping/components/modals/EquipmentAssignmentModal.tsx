@@ -185,11 +185,11 @@ export function EquipmentAssignmentModal({
 
         <Divider style={{ margin: "16px 0" }} />
 
-        <Card size="small" title="Assign New Equipment">
+        <Card size="small" title="Assign new equipment">
           <Form form={form} layout="vertical">
             <Form.Item
               name="equipmentId"
-              label="Select Equipment"
+              label="Select equipment"
               rules={[{ required: true, message: "Please select equipment to assign" }]}
             >
               <Select

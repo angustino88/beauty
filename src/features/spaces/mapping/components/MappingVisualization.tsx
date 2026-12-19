@@ -29,6 +29,7 @@ import styles from "./MappingVisualization.module.css";
 import { EQUIPMENT_CATEGORIES } from "@/features/lab-equipment/categories/registry";
 import { useCategoryKeyById } from "../hooks/useCategoryKeyById";
 import { resolveCategoryKey } from "../utils/categoryKey";
+import { countLabel } from '@/shared/utils/countLabel';
 
 let rememberedZoom = 1;
 
@@ -446,7 +447,7 @@ export const MappingVisualization = ({
             showSizeChanger
             pageSizeOptions={["5", "10", "20", "50"]}
             onChange={onPageChange}
-            showTotal={(t) => `Total ${t} items`}
+            showTotal={(t, range) => `${range[0]}–${range[1]} of ${countLabel(t, 'item')}`}
           />
         </div>
       )}

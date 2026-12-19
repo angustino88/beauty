@@ -594,10 +594,8 @@
 }
 
 .sectionEyebrow {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--lm-text-tertiary);
 }
 
@@ -1050,10 +1048,8 @@
 }
 
 .factLabel {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--lm-text-tertiary);
 }
 
@@ -1732,7 +1728,7 @@
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
   color: var(--lm-text-secondary);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   padding: 10px 14px;
 }
 
@@ -3197,10 +3193,8 @@
 }
 
 .calmFacts dt {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
 }
 

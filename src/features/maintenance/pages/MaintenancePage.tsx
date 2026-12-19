@@ -236,7 +236,7 @@ function DuePanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 150,
@@ -432,7 +432,7 @@ function CalibrationPanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 170,

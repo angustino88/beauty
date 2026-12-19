@@ -63,7 +63,7 @@ export function buildColumns({
 
   return [
     {
-      title: 'Bench Group',
+      title: 'Bench group',
       dataIndex: 'bench_group',
       key: 'bench_group',
       align: 'left' as const,
@@ -103,7 +103,7 @@ export function buildColumns({
       },
     },
     {
-      title: 'Bench Name',
+      title: 'Bench name',
       dataIndex: 'name',
       key: 'name',
       align: 'left' as const,
@@ -115,7 +115,7 @@ export function buildColumns({
       ),
     },
     {
-      title: 'Computer Name',
+      title: 'Computer name',
       key: 'comp_name',
       align: 'left' as const,
       minWidth: 150,
@@ -131,7 +131,7 @@ export function buildColumns({
         record.computing?.ip_address || EMPTY,
     },
     {
-      title: 'Remote User',
+      title: 'Remote user',
       key: 'remote_user',
       align: 'center' as const,
       minWidth: 118,

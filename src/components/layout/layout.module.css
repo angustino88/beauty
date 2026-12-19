@@ -294,12 +294,9 @@
 .navGroupLabel {
   padding: 0 10px 4px;
   color: var(--lm-text-tertiary);
-  opacity: 0.82;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.08em;
   line-height: 1.4;
-  text-transform: uppercase;
   user-select: none;
 }
 
@@ -706,8 +703,6 @@
   color: var(--lm-text);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .flyoutCount {
@@ -1265,10 +1260,8 @@
 .paletteGroupLabel {
   padding: 2px 10px 5px;
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .paletteOption {
@@ -1776,11 +1769,9 @@
   display: block;
   padding: 4px 9px 4px;
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.4;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .accountMenuUpload {
@@ -1999,3 +1990,126 @@
   outline-offset: 2px;
 }
 
+
+/* A tabbed navigation section (equipment categories) is one sidebar entry. Its pages are listed in a
+   vertical rail beside the page, which stays in view while a long table scrolls. */
+.sectionBody {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lm-space-6);
+}
+
+.sectionMain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sectionTabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 196px;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100dvh - 96px);
+  padding-right: var(--lm-space-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-right: 1px solid var(--lm-border);
+}
+
+.sectionTabsHeading {
+  margin: 0 0 var(--lm-space-2);
+  padding: 0 var(--lm-space-3);
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+}
+
+.sectionTab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--lm-space-3);
+  padding: 7px var(--lm-space-3);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-medium);
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--lm-radius-sm);
+  transition: color var(--lm-duration-fast) var(--lm-ease-standard),
+    background-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+
+.sectionTab:hover {
+  color: var(--lm-text);
+  background: var(--lm-surface-muted);
+}
+
+.sectionTab:focus-visible {
+  outline: none;
+  box-shadow: var(--lm-focus-ring);
+}
+
+.sectionTabActive,
+.sectionTabActive:hover {
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+}
+
+.sectionTabActive::before {
+  position: absolute;
+  inset-block: 6px;
+  left: 0;
+  width: 3px;
+  border-radius: var(--lm-radius-full);
+  background: var(--lm-primary);
+  content: "";
+}
+
+.sectionTabIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+.sectionTabIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* On tablets and phones there is no room beside the page: the categories become a row of tabs above it. */
+@media only screen and (max-width: 1023px) {
+  .sectionBody {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--lm-space-4);
+  }
+
+  .sectionTabs {
+    position: static;
+    flex: none;
+    flex-direction: row;
+    gap: var(--lm-space-1);
+    max-height: none;
+    padding: 0 0 var(--lm-space-2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--lm-border);
+  }
+
+  .sectionTabsHeading {
+    display: none;
+  }
+
+  .sectionTabActive::before {
+    inset-block: auto -9px;
+    inset-inline: var(--lm-space-3);
+    width: auto;
+    height: 3px;
+  }
+}

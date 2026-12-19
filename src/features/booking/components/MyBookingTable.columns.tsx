@@ -248,7 +248,7 @@ export function buildMyBookingColumns({
       },
     },
     {
-      title: 'Booking Code',
+      title: 'Booking code',
       dataIndex: 'booking_code',
       key: 'booking_code',
       align: 'left',
@@ -344,7 +344,7 @@ export function buildMyBookingColumns({
       },
     },
     {
-      title: 'Booking Reason',
+      title: 'Booking reason',
       key: 'reason',
       width: 260,
       align: 'left',
