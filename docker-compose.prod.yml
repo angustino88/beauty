@@ -33,7 +33,13 @@ services:
     environment:
       API_MODE: ${VITE_API_MODE:-direct}
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-https://host.docker.internal:8443}
-      ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-https://host.docker.internal:443}
+      # Router on this server: its nginx publishes ROUTER_HTTPS_PORT (9443 when it shares the server with this one).
+      ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-https://host.docker.internal:9443}
+      # Upstream certificate check (deploy/nginx/upstream-tls.inc.template).
+      UPSTREAM_SSL_VERIFY: ${UPSTREAM_SSL_VERIFY:-on}
+      UPSTREAM_SSL_CA: ${UPSTREAM_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
+      # Required: the host name in the upstream's certificate (a certificate never names host.docker.internal).
+      UPSTREAM_SSL_NAME: ${UPSTREAM_SSL_NAME:?set UPSTREAM_SSL_NAME to the host name in the upstream certificate (unused with UPSTREAM_SSL_VERIFY=off)}
       SERVER_NAME: ${SERVER_NAME:?set SERVER_NAME in .env (e.g. labmango.com)}
       SSL_CERT_NAME: ${SSL_CERT_NAME:-labmango}
       # GlitchTip origin for the CSP, e.g. https://glitchtip.example.com; empty = error tracking off.
