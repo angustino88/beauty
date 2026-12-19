@@ -264,7 +264,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, line) => <StatusBadge status={line.status} label={line.status_label} />,
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'action',
       width: 110,
       render: (_, line) => (

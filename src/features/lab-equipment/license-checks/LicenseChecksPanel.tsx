@@ -157,7 +157,7 @@ export function LicenseChecksPanel({
       render: (_, check) => <Switch size="small" checked={check.is_enabled} onChange={(value) => void toggle(check, value)} aria-label={`Enable ${check.name}`} />,
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 210,
       render: (_, check) => (

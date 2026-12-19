@@ -263,7 +263,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       ),
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 96,
       align: 'right',

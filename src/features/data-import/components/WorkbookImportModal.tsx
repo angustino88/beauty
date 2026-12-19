@@ -81,7 +81,7 @@ function sheetColumns(mode: ImportMode): TableColumnsType<ImportSheetOutcome> {
 
 const problemColumns: TableColumnsType<ImportProblem> = [
   {
-    title: '',
+    title: 'Severity',
     dataIndex: 'severity',
     width: 90,
     render: (value: ImportProblem['severity']) =>

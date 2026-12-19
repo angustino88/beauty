@@ -85,9 +85,9 @@ export const buildMappingColumns = ({
     render: (_v, row) => <MappingAssetSummary row={row} kind="licenses" onOpen={() => onViewAssets(row, "licenses")} />,
   },
   {
-    title: "",
+    title: "Actions",
     key: "actions",
-    width: canEdit ? 132 : 56,
+    width: canEdit ? 132 : 84,
     fixed: pinColumns ? "right" : undefined,
     align: "center",
     render: (_v, row) => (

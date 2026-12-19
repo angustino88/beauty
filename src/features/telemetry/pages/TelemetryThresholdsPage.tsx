@@ -166,8 +166,8 @@ export default function TelemetryThresholdsPage() {
             render: (_, row) => describeBand(row.critical_low, row.critical_high, row.relative_to?.value === 'power_capacity'),
           },
           {
-            title: '',
-            width: 56,
+            title: 'Actions',
+            width: 84,
             render: (_, row) => (
               <span onClick={(event) => event.stopPropagation()}>
                 <Popconfirm

@@ -218,7 +218,7 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
       ),
     },
     {
-      title: <span className={styles.srOnly}>Action</span>,
+      title: 'Actions',
       key: 'action',
       width: 110,
       align: 'right',
