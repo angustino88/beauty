@@ -244,7 +244,6 @@ function StorageDeviceSlot({
   selected,
   warned,
   showLabels,
-  allowSelectedLabel,
   onSelect,
   onMove,
 }: {
@@ -255,7 +254,6 @@ function StorageDeviceSlot({
   selected: boolean;
   warned: boolean;
   showLabels: boolean;
-  allowSelectedLabel: boolean;
   onSelect: (equipmentId: number) => void;
   onMove: (equipmentId: number, compartmentId: string, pos: StoragePosition) => void;
 }) {
@@ -377,7 +375,7 @@ function StorageDeviceSlot({
         selected={selected}
         warned={warned}
       />
-      {(showLabels || (selected && allowSelectedLabel)) && (
+      {showLabels && (
         <Html center position={[0, h + 0.05, 0]} zIndexRange={[5, 1]}>
           <button
             type="button"
@@ -406,7 +404,6 @@ function CompartmentSurfaceLayer({
   selectedEquipmentId,
   warnedIds,
   showLabels,
-  allowSelectedLabel,
   canClickToPlace,
   surfaceColor,
   onSelectEquipment,
@@ -423,7 +420,6 @@ function CompartmentSurfaceLayer({
   selectedEquipmentId: number | null;
   warnedIds: ReadonlySet<number>;
   showLabels: boolean;
-  allowSelectedLabel: boolean;
   canClickToPlace: boolean;
   onSelectEquipment: (id: number) => void;
   onMoveItem: (equipmentId: number, compartmentId: string, pos: StoragePosition) => void;
@@ -475,7 +471,6 @@ function CompartmentSurfaceLayer({
             selected={selectedEquipmentId === item.equipment_id}
             warned={warnedIds.has(item.equipment_id) || item.is_out_of_bounds}
             showLabels={showLabels}
-            allowSelectedLabel={allowSelectedLabel}
             onSelect={onSelectEquipment}
             onMove={onMoveItem}
           />
@@ -1065,7 +1060,6 @@ export function StorageInspector({
                           selectedEquipmentId={selectedEquipmentId}
                           warnedIds={warnedIds}
                           showLabels={showLabels && (accessible || xray)}
-                          allowSelectedLabel={accessible || xray}
                           canClickToPlace={
                             arrange &&
                             canEdit &&

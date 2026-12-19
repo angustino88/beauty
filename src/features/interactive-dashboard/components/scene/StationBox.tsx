@@ -225,7 +225,7 @@ function StationBoxComponent({
       )}
 
       {!isEditMode &&
-        (showLabels || selected || pinned || hovered || traced || planMatch === "match" || isBlackout || isFailover) &&
+        (showLabels || pinned || isBlackout || isFailover) &&
         !effectiveDimmed && (
           <Html position={[0, station.dimensions[1] - 1.1, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
             <StationLabel
