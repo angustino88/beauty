@@ -17014,6 +17014,8 @@ export type EquipmentItemRead = {
   weight_kg: string | null;
   warranty_end_date: string | null;
   is_calibration_required: boolean;
+  /** Months between calibrations; null when calibrated only when needed or not required. */
+  calibration_interval_months: number | null;
   last_calibrated_at: string | null;
   next_calibration_due_at: string | null;
   is_calibration_overdue: boolean;
@@ -17097,6 +17099,8 @@ export type EquipmentDetailRead = {
   weight_kg: string | null;
   warranty_end_date: string | null;
   is_calibration_required: boolean;
+  /** Months between calibrations; null when calibrated only when needed or not required. */
+  calibration_interval_months: number | null;
   last_calibrated_at: string | null;
   next_calibration_due_at: string | null;
   is_calibration_overdue: boolean;
@@ -17185,6 +17189,8 @@ export type EquipmentCreate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -17929,6 +17935,8 @@ export type PatchedEquipmentUpdate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;

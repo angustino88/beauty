@@ -63,6 +63,7 @@ test('calibration equipment carries its status, last calibration and next due da
         calibration_status: { value: 'due_soon', label: 'Due soon' },
         last_calibrated_at: '2025-12-20T08:00:00Z',
         next_calibration_due_at: '2026-12-20T08:00:00Z',
+        calibration_interval_months: 12,
       },
       { id: 2, name: 'Never', sku: 'EQ-2', category: null, calibration_status: { value: 'needed' }, last_calibrated_at: null },
     ],
@@ -77,10 +78,12 @@ test('calibration equipment carries its status, last calibration and next due da
     status: 'due_soon',
     lastCalibratedAt: '2025-12-20T08:00:00Z',
     nextDueAt: '2026-12-20T08:00:00Z',
+    intervalMonths: 12,
   });
   assert.equal(list.data[1].status, 'needed');
   assert.equal(list.data[1].category, null);
   assert.equal(list.data[1].nextDueAt, null);
+  assert.equal(list.data[1].intervalMonths, null);
 });
 
 test('due dates read as whole days late or ahead', () => {
