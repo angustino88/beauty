@@ -18,7 +18,7 @@ function currentBase(): string {
   }
 }
 
-function readStored(raw: string | null, base: string): StoredToken | null {
+function readStored(raw: string | null): StoredToken | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<StoredToken>;
@@ -26,15 +26,15 @@ function readStored(raw: string | null, base: string): StoredToken | null {
       return { base: parsed.base, token: parsed.token };
     }
   } catch {
-    // Written by an older version as the bare token.
+    // Not a stored token: ignored, and the refresh path fetches a fresh one.
   }
-  return { base, token: raw };
+  return null;
 }
 
 /** Retrieves the CSRF token of `base` (default: the current backend) from sessionStorage or document cookie. */
 export function getCsrfToken(base: string = currentBase()): string | null {
   try {
-    const stored = readStored(sessionStorage.getItem(CSRF_STORAGE_KEY), base);
+    const stored = readStored(sessionStorage.getItem(CSRF_STORAGE_KEY));
     if (stored && stored.base === base) return stored.token;
 
     if (typeof document !== 'undefined' && document.cookie) {

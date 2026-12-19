@@ -55,10 +55,11 @@ test('a token issued by another backend is ignored', () => {
   clearCsrfToken();
 });
 
-test('a bare token stored by an older version is still used', () => {
+test('a stored value that is not a {base, token} record is ignored', () => {
   mockStorage.clear();
-  mockStorage.set('lm:csrf_token', 'legacy-token');
-  assert.equal(getCsrfToken(), 'legacy-token');
+  (globalThis as unknown as { document: { cookie: string } }).document = { cookie: '' };
+  mockStorage.set('lm:csrf_token', 'not-a-record');
+  assert.equal(getCsrfToken(), null);
   clearCsrfToken();
 });
 

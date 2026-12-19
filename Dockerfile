@@ -41,6 +41,6 @@ COPY --from=build /app/build /usr/share/nginx/html
 # Rendered into the CSP by the templates; set it at run time to the GlitchTip origin (empty = off).
 ENV ERROR_TRACKING_ORIGIN=""
 # Verification of the upstream certificate (deploy/nginx/upstream-tls.inc.template).
-ENV UPSTREAM_SSL_VERIFY=on UPSTREAM_SSL_CA=/etc/ssl/certs/ca-certificates.crt UPSTREAM_SSL_NAME=\$proxy_host
+ENV UPSTREAM_SSL_CA=/etc/ssl/certs/ca-certificates.crt UPSTREAM_SSL_NAME=\$proxy_host
 EXPOSE 80 443
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
