@@ -127,3 +127,33 @@ test('formats RTK Query PARSING_ERROR HTML 500 responses cleanly', () => {
 
   assert.ok(result?.message?.includes('HTTP 500'));
 });
+test('puts a 409 already_exists message on the field that clashed', () => {
+  const result = parseFormApiError({
+    status: 409,
+    data: {
+      error: {
+        code: 'already_exists',
+        message: 'A room with this SKU already exists.',
+        details: [{ field: 'sku', code: 'already_exists', message: 'A room with this SKU already exists.' }],
+      },
+    },
+  });
+
+  assert.deepEqual(result?.fieldErrors, { sku: ['A room with this SKU already exists.'] });
+  assert.equal(result?.message, 'A room with this SKU already exists.');
+});
+
+test('keeps the message of a 409 invalid_state_transition', () => {
+  const result = parseFormApiError({
+    status: 409,
+    data: {
+      error: {
+        code: 'invalid_state_transition',
+        message: 'A retired room cannot go back to planned.',
+        details: [{ field: 'lifecycle_status', code: 'invalid_state_transition', message: 'A retired room cannot go back to planned.' }],
+      },
+    },
+  });
+
+  assert.equal(result?.message, 'A retired room cannot go back to planned.');
+});

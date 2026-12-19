@@ -20,6 +20,8 @@ import {
   type RoomAssignedStationItem,
 } from "./mapper";
 
+import { fetchLocationList } from "@/shared/api/locationPickers";
+
 const TAG = "ResourceMapping";
 
 export interface BenchAuditRow {
@@ -140,16 +142,17 @@ export const mappingApi = baseApi.injectEndpoints({
     // Column filter choices: rooms, stations, benches and the equipment categories the system has.
     getMappingFilterOptions: build.query<MappingFilterOptions, void>({
       async queryFn(_arg, _queryApi, _extraOptions, fetchWithBQ) {
+        // Rooms and stations come from their lists: their selectors need a typed search (OPT-11).
         const [rooms, stations, benches, categories] = await Promise.all([
-          fetchWithBQ("/api/labs/rooms/options"),
-          fetchWithBQ("/api/labs/stations/options"),
+          fetchLocationList(fetchWithBQ, "/api/labs/rooms"),
+          fetchLocationList(fetchWithBQ, "/api/labs/stations"),
           fetchWithBQ("/api/labs/benches/options"),
           fetchWithBQ("/api/labs/equipment-categories/options"),
         ]);
         return {
           data: {
-            rooms: optionItems(rooms),
-            stations: optionItems(stations),
+            rooms: rooms.data ?? [],
+            stations: stations.data ?? [],
             benches: optionItems(benches),
             categories: optionItems(categories),
           },
