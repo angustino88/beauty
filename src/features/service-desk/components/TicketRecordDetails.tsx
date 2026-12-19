@@ -157,7 +157,7 @@ export function TicketRecordDetails({
           <Space size={6} wrap>
             {ticket.resource_links.map((link) => (
               <span key={link.id} className={styles.categoryChip}>
-                {link.badge || `${link.resource.type}: ${link.resource.name}`}
+                {link.badge?.label || `${link.resource.type}: ${link.resource.name}`}
               </span>
             ))}
           </Space>

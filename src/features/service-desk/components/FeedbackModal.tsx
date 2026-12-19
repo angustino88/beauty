@@ -257,8 +257,7 @@ export default function FeedbackModal({
         ticket_type: typeConfig.ticketType,
         page_path: includeContext ? pagePath : '',
         client_context: includeContext ? clientContext : {},
-        idempotency_key: idempotencyKeyRef.current,
-      }).unwrap();
+      }, { idempotencyKey: idempotencyKeyRef.current }).unwrap();
 
       const ticketKey = ticket.key || `#${ticket.id}`;
       const failedUploads: string[] = [];

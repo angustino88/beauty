@@ -52,7 +52,7 @@ export function TicketWorkflow({ ticket, runTicketWrite, isSaving }: {
     if (!draft || isSaving) return;
     setError('');
     try {
-      await runTicketWrite('status', async (current, version) => {
+      await runTicketWrite('status', async (current) => {
         const target = current.available_transitions?.find(({ id }) => id === draft.target.id);
         if (
           current.status.id !== draft.fromStatusId ||
@@ -65,9 +65,9 @@ export function TicketWorkflow({ ticket, runTicketWrite, isSaving }: {
         }
         const response = await transition({
           key: current.key,
+          'If-Match': current.etag,
           ticketTransitionRequest: {
             to_status_id: target.status.id,
-            version,
             reason: draft.note.trim() || undefined,
             resolution_code: target.is_resolution_required ? draft.outcome : undefined,
             resolution_summary: target.is_resolution_required ? draft.summary.trim() : undefined,

@@ -12,12 +12,14 @@ import {
   type ServiceDeskTicketsRetrieveApiArg,
   type TicketActivityRead,
   type TicketAttachmentRead,
+  type TicketCommentRead,
 } from '@/shared/api/generated/api';
 import type {
   ServiceDeskTicketListResponse,
   ServiceDeskTicketQueryParams,
 } from './types';
 import { mapServiceDeskTicket, mapServiceDeskTicketsResponse } from './mapper';
+import { uploadRetryKey } from './retryKeys';
 
 export function useGetServiceDeskTicketsQuery(params: ServiceDeskTicketQueryParams) {
   const { data, ...queryState } = useServiceDeskTicketsRetrieveQuery({
@@ -32,9 +34,12 @@ export function useGetServiceDeskTicketsQuery(params: ServiceDeskTicketQueryPara
 export function useCreateServiceDeskTicketMutation() {
   const [createTicket, mutationState] = useServiceDeskTicketsCreateMutation();
   return [
-    (body: ServiceDeskTicketsCreateApiArg['ticketCreateRequest']) => ({
+    (body: ServiceDeskTicketsCreateApiArg['ticketCreateRequest'], options: { idempotencyKey?: string } = {}) => ({
       unwrap: async () => {
-        const response: ServiceDeskTicketsCreateApiResponse = await createTicket({ ticketCreateRequest: body }).unwrap();
+        const response: ServiceDeskTicketsCreateApiResponse = await createTicket({
+          ticketCreateRequest: body,
+          'Idempotency-Key': options.idempotencyKey,
+        }).unwrap();
         return mapServiceDeskTicket(response.data);
       },
     }),
@@ -59,6 +64,14 @@ interface TicketActivityPage {
   meta?: { pagination: PaginationMeta };
 }
 
+interface TicketCommentPage {
+  data: TicketCommentRead[];
+  meta?: { pagination?: PaginationMeta };
+}
+
+/** The conversation is read whole: pages of 100, stopping after this many as a safety limit. */
+const MAX_COMMENT_PAGES = 50;
+
 const serviceDeskApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getServiceDeskTicketActivity: build.query<TicketActivityPage, { key: string; page: number }>({
@@ -67,13 +80,36 @@ const serviceDeskApi = baseApi.injectEndpoints({
         params: page > 1 ? { page } : undefined,
       }),
     }),
+    getServiceDeskTicketComments: build.query<{ data: TicketCommentRead[] }, { key: string }>({
+      async queryFn({ key }, _api, _extraOptions, fetchWithBQ) {
+        const data: TicketCommentRead[] = [];
+        for (let page = 1; page <= MAX_COMMENT_PAGES; page += 1) {
+          const result = await fetchWithBQ({
+            url: `/api/service-desk/tickets/${encodeURIComponent(key)}/comments`,
+            params: { page, page_size: 100 },
+          });
+          if (result.error) return { error: result.error };
+          const body = result.data as TicketCommentPage;
+          data.push(...body.data);
+          if (!body.meta?.pagination?.next) break;
+        }
+        return { data: { data } };
+      },
+    }),
     uploadServiceDeskAttachment: build.mutation<TicketAttachmentRead, ServiceDeskAttachmentUpload>({
       query: ({ key, file, commentId, isRestricted }) => {
         const body = new FormData();
         body.append('file', file, file.name);
         if (commentId !== undefined) body.append('comment_id', String(commentId));
         if (isRestricted) body.append('is_restricted', 'true');
-        return { url: `/api/service-desk/tickets/${encodeURIComponent(key)}/attachments`, method: 'POST', body };
+        // A retry of the same file to the same place replays the first upload instead of adding it twice.
+        const place = `${key}|${commentId ?? ''}|${isRestricted ? 'restricted' : ''}`;
+        return {
+          url: `/api/service-desk/tickets/${encodeURIComponent(key)}/attachments`,
+          method: 'POST',
+          body,
+          headers: { 'Idempotency-Key': uploadRetryKey(file, place) },
+        };
       },
       transformResponse: (response: { data: TicketAttachmentRead }) => response.data,
     }),
@@ -88,11 +124,10 @@ const serviceDeskApi = baseApi.injectEndpoints({
         },
       }),
     }),
-    removeServiceDeskWatcher: build.mutation<unknown, { key: string; userId?: number }>({
+    removeServiceDeskWatcher: build.mutation<unknown, { key: string; userId: number }>({
       query: ({ key, userId }) => ({
-        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/watchers`,
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/watchers/${userId}`,
         method: 'DELETE',
-        params: userId !== undefined ? { user_id: userId } : undefined,
       }),
     }),
   }),
@@ -100,6 +135,7 @@ const serviceDeskApi = baseApi.injectEndpoints({
 
 export const {
   useGetServiceDeskTicketActivityQuery,
+  useGetServiceDeskTicketCommentsQuery,
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,

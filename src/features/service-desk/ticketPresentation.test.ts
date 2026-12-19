@@ -109,7 +109,7 @@ test('getTicketSlaMeta words the server SLA state', () => {
     state: 'breached',
     response: { state: 'ok', due_at: '2026-12-02T20:00:00Z' },
     resolution: { state: 'breached', due_at: '2026-12-03T00:00:00Z' },
-    paused: false,
+    is_paused: false,
   });
   assert.equal(breached.state, 'breached');
   assert.equal(breached.label, 'Resolution SLA breached');
@@ -123,11 +123,22 @@ test('getTicketSlaMeta words the server SLA state', () => {
   assert.equal(responseLate.label, 'Response SLA breached');
 
   assert.equal(getTicketSlaMeta({ state: 'at_risk', resolution: { state: 'at_risk' } }).tone, 'warning');
-  const paused = getTicketSlaMeta({ state: 'paused', paused: true });
+  const paused = getTicketSlaMeta({ state: 'paused', is_paused: true });
   assert.equal(paused.state, 'paused');
   assert.equal(paused.tone, 'reserved');
   assert.equal(getTicketSlaMeta({ state: 'ok', resolution: { state: 'ok' } }).label, 'SLA on track');
   assert.equal(getTicketSlaMeta({ state: 'met' }).label, 'SLA met');
+});
+
+test('getTicketSlaMeta reads states sent as {value, label}', () => {
+  const late = getTicketSlaMeta({
+    state: { value: 'breached', label: 'Breached' },
+    response: { state: { value: 'breached', label: 'Breached' }, due_at: '2026-12-02T20:00:00Z' },
+    resolution: { state: { value: 'ok', label: 'On track' }, due_at: '2026-12-09T00:00:00Z' },
+    is_paused: false,
+  });
+  assert.equal(late.label, 'Response SLA breached');
+  assert.equal(getTicketSlaMeta({ state: { value: 'none', label: 'No SLA' }, is_paused: false }).state, 'none');
 });
 
 test('formatTicketActivityLines formats status transitions and field change diffs', () => {
@@ -163,8 +174,8 @@ test('getTicketTypeMeta and getTicketSlaMeta handle bug, feature_request, feedba
   assert.equal(getTicketTypeMeta('bug').tone, 'danger');
   assert.equal(getTicketTypeMeta('feature_request').shortLabel, 'Feature');
   assert.equal(getTicketTypeMeta('feedback').tone, 'reserved');
-  assert.equal(getTicketSlaMeta({ state: 'none', paused: false }).state, 'none');
-  assert.equal(getTicketSlaMeta({ state: 'none', paused: false }).label, 'No SLA');
+  assert.equal(getTicketSlaMeta({ state: 'none', is_paused: false }).state, 'none');
+  assert.equal(getTicketSlaMeta({ state: 'none', is_paused: false }).label, 'No SLA');
 });
 
 test('formatTicketActivityLines formats CSAT ratings and submitted page_path', () => {
