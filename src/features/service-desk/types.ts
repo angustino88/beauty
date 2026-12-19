@@ -1,3 +1,5 @@
+import type { ServiceDeskTicketsRetrieveApiArg } from '@/shared/api/generated/api';
+
 export interface ServiceDeskUserRef {
   id?: number;
   username?: string;
@@ -60,12 +62,12 @@ export interface ServiceDeskTicketQueryParams {
   assignee_id?: number;
   requester_id?: number;
   status_id?: number;
-  system_state?: string;
-  ticket_type?: string;
+  system_state?: ServiceDeskTicketsRetrieveApiArg['systemState'];
+  ticket_type?: ServiceDeskTicketsRetrieveApiArg['ticketType'];
   team_id?: number;
-  impact?: string;
-  urgency?: string;
-  source?: string;
+  impact?: ServiceDeskTicketsRetrieveApiArg['impact'];
+  urgency?: ServiceDeskTicketsRetrieveApiArg['urgency'];
+  source?: ServiceDeskTicketsRetrieveApiArg['source'];
   created_after?: string;
   created_before?: string;
   updated_after?: string;
@@ -78,7 +80,7 @@ export interface ServiceDeskTicketQueryParams {
   resource_id?: string;
   parent_key?: string;
   external_reference?: string;
-  resolution_code?: string;
+  resolution_code?: ServiceDeskTicketsRetrieveApiArg['resolutionCode'];
   unassigned?: boolean;
   /** Unfinished and past the resolution SLA or the due date. */
   overdue?: boolean;

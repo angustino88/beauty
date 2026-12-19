@@ -31,8 +31,8 @@ export function formatFileSize(bytes: number): string {
   return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
 }
 
-export function isImageAttachment(attachment: Pick<ServiceDeskAttachment, 'content_type' | 'filename'>): boolean {
-  return attachment.content_type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(attachment.filename);
+export function isImageAttachment(attachment: Pick<ServiceDeskAttachment, 'content_type' | 'name'>): boolean {
+  return attachment.content_type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp)$/i.test(attachment.name);
 }
 
 /** The server's message for a failed request, or a generic fallback. */
@@ -46,6 +46,6 @@ export function toServiceDeskAttachments(raw: unknown): ServiceDeskAttachment[] 
   return raw.filter(
     (item): item is ServiceDeskAttachment =>
       typeof item === 'object' && item !== null && typeof (item as { id?: unknown }).id === 'number'
-      && typeof (item as { filename?: unknown }).filename === 'string',
+      && typeof (item as { name?: unknown }).name === 'string',
   );
 }
