@@ -357,3 +357,27 @@ a.titleText:hover {
 .countdown[data-soon='true'] {
   color: var(--lm-warning-fg);
 }
+
+/* The follow action in compact places (the calendar's booking popup): a quiet text action, not a filled button. */
+.followQuiet:global(.ant-btn) {
+  height: 26px;
+  padding: 0 8px;
+  margin-left: -8px;
+  color: var(--lm-primary-fg);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+}
+
+.followQuiet:global(.ant-btn):hover {
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+}
+
+.followingQuiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+}

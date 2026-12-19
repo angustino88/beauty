@@ -124,13 +124,15 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
                 <UserOutlined /> {booking.creator?.display_name || booking.creator?.username}{isMine && ' (you)'}
               </Typography.Text>
-              {!isMine &&
-                booking.id != null &&
-                ['reserved', 'in_progress'].includes(booking.status || '') &&
-                dayjs(booking.ends_at).isAfter(dayjs()) && (
-                  <FollowBookingButton size="small" type="primary" bookingId={Number(booking.id)} />
-                )}
             </Space>
+            {!isMine &&
+              booking.id != null &&
+              ['reserved', 'in_progress'].includes(booking.status || '') &&
+              dayjs(booking.ends_at).isAfter(dayjs()) && (
+                <div style={{ padding: '4px 10px 2px', borderTop: '1px solid var(--lm-border)' }}>
+                  <FollowBookingButton variant="quiet" bookingId={Number(booking.id)} />
+                </div>
+              )}
           </>
         ) : isFetching ? (
           <ContentLoader rows={3} label="Loading booking" />

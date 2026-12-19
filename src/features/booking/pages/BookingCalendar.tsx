@@ -1,5 +1,5 @@
-import { PlusOutlined } from '@/shared/icons';
-import { Button, Card, Form, Spin } from 'antd';
+import { PlusOutlined, ReloadOutlined } from '@/shared/icons';
+import { Button, Card, Form, Tooltip } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -155,9 +155,9 @@ const BookingCalendar = () => {
     clearCreateParams();
   };
 
-  const refetchData = () => {
+  const refetchData = (options?: { fresh?: boolean }) => {
     const benchIds: number[] = formInstance.getFieldValue('bench_ids') || [];
-    fetchEvents(benchIds, visibleDateRangeRef.current ?? undefined);
+    fetchEvents(benchIds, visibleDateRangeRef.current ?? undefined, options);
   };
 
   return (
@@ -172,7 +172,14 @@ const BookingCalendar = () => {
             <div className={styles.filterControl}>
               <BookingFilter form={formInstance} name="bench_ids" onFinish={handleFilterFinish} />
             </div>
-            {isFetching && <Spin size="small" />}
+            <Tooltip title="Refresh bookings">
+              <Button
+                icon={<ReloadOutlined />}
+                aria-label="Refresh bookings"
+                loading={isFetching}
+                onClick={() => refetchData({ fresh: true })}
+              />
+            </Tooltip>
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -181,7 +188,7 @@ const BookingCalendar = () => {
                 setIsModalVisible(true);
               }}
             >
-              New Booking
+              New booking
             </Button>
           </div>
         }
