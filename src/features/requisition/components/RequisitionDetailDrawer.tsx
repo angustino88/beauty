@@ -23,6 +23,7 @@ import {
   EditOutlined,
   DeleteOutlined,
   UnorderedListOutlined,
+  ExpandOutlined,
   InboxOutlined,
   PaperClipOutlined,
   WalletOutlined,
@@ -83,6 +84,7 @@ import { AllocateResourceModal } from './AllocateResourceModal';
 import { ShareRequisitionModal } from './ShareRequisitionModal';
 import { useRequisitionLive, type EditingCell } from '../hooks/useRequisitionLive';
 import { RequisitionSheet } from './RequisitionSheet';
+import { ExpandablePanel } from '@/shared/components/ExpandablePanel';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { downloadRequisitionWorkbook } from '../workbook';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
@@ -271,6 +273,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [tabFor, setTabFor] = useState<{ id: number; key: string } | null>(null);
   const tabsRef = useRef<HTMLElement>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
+  const [sheetExpanded, setSheetExpanded] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
   const { id: currentUserId } = useAuthState();
@@ -859,6 +862,13 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                           ]}
                         />
                       )}
+                      {showSheet && (
+                        <Tooltip title="Open the sheet in a full-screen editor">
+                          <Button size="small" icon={<ExpandOutlined />} onClick={() => setSheetExpanded(true)}>
+                            Expand
+                          </Button>
+                        </Tooltip>
+                      )}
                       {canEditDraft && !showSheet && (
                         <Button
                           type="primary"
@@ -871,24 +881,32 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                     </Space>
                   </div>
                   {showSheet ? (
-                    <RequisitionSheet
-                      key={order.id}
-                      requisitionId={order.id}
-                      currency={order.currency}
-                      lines={sheetLines}
-                      loading={sheetLoading}
-                      ready={sheetLoaded}
-                      readOnly={!canEditDraft}
-                      priorities={priorities}
-                      currentUserId={currentUserId}
-                      online={live.online}
-                      cellChanges={cellChanges}
-                      remoteEditing={live.editing}
-                      changes={live.changes}
-                      announcement={live.announcement}
-                      connected={live.connected}
-                      onEditingChange={setEditingCell}
-                    />
+                    <ExpandablePanel
+                      expanded={sheetExpanded && open}
+                      onClose={() => setSheetExpanded(false)}
+                      title={`Line items (${itemsData?.pagination?.count ?? items.length})`}
+                      subtitle={`${requestNo} · Amounts in ${order.currency}`}
+                    >
+                      <RequisitionSheet
+                        key={order.id}
+                        requisitionId={order.id}
+                        currency={order.currency}
+                        lines={sheetLines}
+                        loading={sheetLoading}
+                        ready={sheetLoaded}
+                        readOnly={!canEditDraft}
+                        priorities={priorities}
+                        currentUserId={currentUserId}
+                        online={live.online}
+                        cellChanges={cellChanges}
+                        remoteEditing={live.editing}
+                        changes={live.changes}
+                        announcement={live.announcement}
+                        connected={live.connected}
+                        onEditingChange={setEditingCell}
+                        fullHeight={sheetExpanded}
+                      />
+                    </ExpandablePanel>
                   ) : (
                   <Table
                     rowKey="id"
