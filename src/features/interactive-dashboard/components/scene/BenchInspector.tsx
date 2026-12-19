@@ -23,7 +23,7 @@ import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
 import { categoryColor } from "../../utils/categoryColor";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
-import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, type BenchPosition } from "../../utils/benchGeometry";
+import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, tierMisfit, tooTall, type BenchPosition } from "../../utils/benchGeometry";
 
 const views = { iso: "3D", top: "Top", front: "Front" } as const;
 type BenchView = keyof typeof views;
@@ -309,6 +309,8 @@ export function BenchInspector({
     && (!tier.holds || tier.holds === selectedItem.category)).map(tier => ({
     tier,
     position: positionOnTier(position, surface, tier, selectedItem.footprint_mm),
+    misfit: tierMisfit(tier, selectedItem.footprint_mm, position.rotation_deg),
+    tall: tooTall(tier, selectedItem.height_mm),
   })) : [];
   const nextPlacement = destinations.find(option => option.tier.level === destination);
   const outside = snapshot?.items.filter(item => {
@@ -317,6 +319,11 @@ export function BenchInspector({
     const level = snapshot.surfaces.find(s => s.level === target.level);
     return !level || !fitsSurface(target, level, item.footprint_mm);
   });
+  const tooTallItems = snapshot?.items.filter(item => {
+    const target = positions?.[item.equipment_id];
+    const level = target && snapshot.surfaces.find(s => s.level === target.level);
+    return !!level && tooTall(level, item.height_mm);
+  });
   const scale = Math.min(3 / baseSurface.width_mm, 1.7 / baseSurface.depth_mm);
   const frameWidth = baseSurface.width_mm * scale;
   const frameDepth = baseSurface.depth_mm * scale;
@@ -324,6 +331,8 @@ export function BenchInspector({
   const planLevel = view === "top" ? activeTier.level : undefined;
   const hasSavedOverlap = id !== undefined && editor.current?.warnings
     .some(warning => warning.code === "overlap" && warning.equipment_ids.includes(id));
+  const hasSavedHeightWarning = id !== undefined && editor.current?.warnings
+    .some(warning => warning.code === "height_exceeded" && warning.equipment_ids.includes(id));
 
   function selectDevice(deviceId?: number) {
     setId(deviceId);
@@ -640,6 +649,7 @@ export function BenchInspector({
                 <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
             </dl>}
             {!arrange && hasSavedOverlap && <p className="dcim-bench-warning">This device overlaps another saved footprint on its tier.</p>}
+            {!arrange && hasSavedHeightWarning && <p className="dcim-bench-warning">This device is taller than the clear height of its tier.</p>}
           </section>
           {arrange && device && position && <section aria-label="Position controls">
             {destinations.length > 0 && <div className="dcim-bench-transfer">
@@ -647,8 +657,8 @@ export function BenchInspector({
               <select id={destinationId} disabled={!editable} value={destination ?? ""}
                 onChange={event => setDestination(event.target.value ? Number(event.target.value) : undefined)}>
                 <option value="">Choose a destination</option>
-                {destinations.map(({tier, position}) => <option key={tier.level} value={tier.level} disabled={!position}>
-                  {tier.name}{position ? "" : " · footprint too large"}
+                {destinations.map(({tier, position, misfit, tall}) => <option key={tier.level} value={tier.level} disabled={!position}>
+                  {tier.name}{!position ? ` · ${misfit ?? "does not fit"}` : tall ? ` · taller than its ${tier.clear_height_mm} mm clear height` : ""}
                 </option>)}
               </select>
               <button disabled={!editable || !nextPlacement?.position} onClick={moveToTier}>Move device</button>
@@ -713,6 +723,13 @@ export function BenchInspector({
         {!!outside?.length && <p className="dcim-layout-row" role="status">
           Outside the configured surface: {outside.map(i => devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`).join(", ")}.
           {editable && " Move these devices or use automatic positions before saving."}
+        </p>}
+        {!!tooTallItems?.length && <p className="dcim-layout-row" role="status">
+          Taller than the clear height of their tier: {tooTallItems.map(i => {
+            const level = snapshot?.surfaces.find(s => s.level === positions?.[i.equipment_id]?.level);
+            const name = devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`;
+            return `${name} (${Math.round(i.height_mm ?? 0)} mm, ${level?.clear_height_mm} mm clear)`;
+          }).join(", ")}. It is saved with a warning; a taller compartment or the bench top fits it.
         </p>}
         {editor.problem && <p className="dcim-layout-row" role="alert">{editor.problem}</p>}
         {confirmClose && <div className="dcim-layout-row" role="alert">

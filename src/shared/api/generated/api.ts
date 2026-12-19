@@ -13491,6 +13491,7 @@ export type BenchLayoutSurface = {
   source: string;
   compartment_id: string | null;
   holds: string | null;
+  clear_height_mm: number | null;
   mount_visual_model_id: number | null;
 };
 export type BenchLayoutPosition = {
@@ -13816,6 +13817,7 @@ export type Surface = {
   source: string;
   compartment_id: string | null;
   holds: string | null;
+  clear_height_mm: number | null;
   mount_visual_model_id: number | null;
 };
 export type MappingBench = {

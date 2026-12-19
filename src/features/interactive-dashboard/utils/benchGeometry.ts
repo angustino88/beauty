@@ -14,6 +14,8 @@ export interface Surface {
   holds?: string | null;
   /** The 3D model a device on this tier is drawn as (a monitor hung on a carriage, with no stand). */
   mount_visual_model_id?: number | null;
+  /** How tall a device on the tier may be (a compartment's inside height); null when nothing above limits it. */
+  clear_height_mm?: number | null;
 }
 
 export interface Footprint {
@@ -59,16 +61,42 @@ function boundCentre(value: number, size: number, extent: number): number {
   return min > max ? Math.round(size / 2) : Math.min(max, Math.max(min, Math.round(value)));
 }
 
+/**
+ * The footprint a device takes on a tier. A tier that holds one category (a monitor carriage) hangs the device on
+ * its VESA plate with the stand taken off, so only its width counts: its recorded depth is the stand's.
+ */
+export function tierFootprint(footprint: Footprint, surface: Surface): Footprint {
+  return surface.holds ? { width: footprint.width, depth: Math.min(footprint.depth, surface.depth_mm) } : footprint;
+}
+
+/**
+ * Taller than the tier's clear height (not checked on a carriage, where the recorded height includes the stand).
+ * Like the backend's `height_exceeded` warning this does not stop a placement: the device is saved with a warning.
+ */
+export function tooTall(surface: Surface, heightMm?: number | null) {
+  const clear = surface.clear_height_mm;
+  return !surface.holds && clear != null && heightMm != null && heightMm > clear + 1e-7;
+}
+
+/** The same rule as the backend: the rotated footprint lies on the tier. */
 export function fitsSurface(position: BenchPosition, surface: Surface, footprint: Footprint) {
-  const { width, depth } = rotatedFootprint(footprint, position.rotation_deg);
+  const { width, depth } = rotatedFootprint(tierFootprint(footprint, surface), position.rotation_deg);
   const x = centreRange(surface.width_mm, width);
   const y = centreRange(surface.depth_mm, depth);
   return position.level === surface.level && position.x_mm >= x.min && position.x_mm <= x.max &&
     position.y_mm >= y.min && position.y_mm <= y.max;
 }
 
+/** Why a device turned by `rotationDeg` cannot go on a tier, in a few words, or null when it fits there. */
+export function tierMisfit(surface: Surface, footprint: Footprint, rotationDeg: number): string | null {
+  const { width, depth } = rotatedFootprint(tierFootprint(footprint, surface), rotationDeg);
+  if (width > surface.width_mm + 1e-7) return `too wide: ${Math.round(width)} mm, ${surface.width_mm} mm across`;
+  if (depth > surface.depth_mm + 1e-7) return `too deep: ${Math.round(depth)} mm, ${surface.depth_mm} mm deep`;
+  return null;
+}
+
 export function clampPosition(position: BenchPosition, surface: Surface, footprint: Footprint): BenchPosition {
-  const { width, depth } = rotatedFootprint(footprint, position.rotation_deg);
+  const { width, depth } = rotatedFootprint(tierFootprint(footprint, surface), position.rotation_deg);
   return {
     ...position, level: surface.level,
     x_mm: boundCentre(position.x_mm, surface.width_mm, width),
