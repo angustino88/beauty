@@ -1,4 +1,5 @@
-import { Button, Input, Segmented, Select, Space, Table, Typography } from 'antd';
+import { Button, Input, Segmented, Select, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { ApiOutlined, CloudServerOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';

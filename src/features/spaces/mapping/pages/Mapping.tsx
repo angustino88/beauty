@@ -1,5 +1,6 @@
 import { useState, type Key } from "react";
-import { Button, Card, Dropdown, Empty, Grid, Segmented, Table, type TableProps } from "antd";
+import { Button, Card, Dropdown, Empty, Grid, Segmented, type TableProps } from "antd";
+import { Table } from "@/components/tables/Table";
 import { InlineAlert } from "@/shared/notifications";
 import {
   AppstoreOutlined,

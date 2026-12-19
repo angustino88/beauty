@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Segmented, Space, Table, Typography, Upload } from 'antd';
+import { Button, Modal, Progress, Segmented, Space, Typography, Upload } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { StepIndicator } from '@/shared/components/StepIndicator';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Button, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';

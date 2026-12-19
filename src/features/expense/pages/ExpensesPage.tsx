@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Table,
   Button,
   Space,
   Typography,
   Select,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   PlusOutlined,

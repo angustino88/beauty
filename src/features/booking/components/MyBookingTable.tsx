@@ -1,4 +1,4 @@
-import { Table } from "antd";
+import { Table } from "@/components/tables/Table";
 import { forwardRef, useImperativeHandle, useState } from "react";
 import { useGetProjectOptionsQuery } from "../api";
 import { useAuthState } from "@/features/auth/hooks/useAuthState";

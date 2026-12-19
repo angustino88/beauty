@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
+import { Button, Checkbox, Segmented, Space, Tooltip, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import {
   ClockCircleOutlined,

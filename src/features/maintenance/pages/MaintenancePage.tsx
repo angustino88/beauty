@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Input, Segmented, Select, Table, Tabs, Tag } from 'antd';
+import { Button, Input, Segmented, Select, Tabs, Tag } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
 import { Wrench } from 'lucide-react';
 import {

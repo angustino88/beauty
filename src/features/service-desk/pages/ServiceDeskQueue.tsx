@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
-import { Button, Card, DatePicker, Grid, Segmented, Select, Table, Typography } from 'antd';
+import { Button, Card, DatePicker, Grid, Segmented, Select, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
@@ -596,7 +597,6 @@ export default function ServiceDeskTickets() {
               }
             },
           })}
-          sticky={{ offsetHeader: 60 }}
           pagination={{
             total,
             pageSizeOptions: [5, 10, 25, 50],

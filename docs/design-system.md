@@ -65,6 +65,11 @@ for font sizes, weights and corners.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in
    `--lm-text-secondary` on `--lm-surface-muted`, written as the column title
    is written (no uppercase). The rule lives in `antd-overrides.css`.
+   The header row stays pinned while the list scrolls: import `Table` from
+   `@/components/tables/Table` (lint blocks antd's `Table`), which pins it
+   to whatever scrolls (the page, a modal or a drawer). Avoid
+   `overflow: hidden` around a table, since it stops the header sticking;
+   use `overflow: clip`.
 4. **Pinned columns** show an edge shadow while the table scrolls under them,
    so people can tell more columns sit underneath.
 5. **Search** uses a default button. The filled primary button stays for the

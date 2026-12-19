@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Space, Table, Typography } from 'antd';
+import { Button, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import { DownloadOutlined } from '@/shared/icons';

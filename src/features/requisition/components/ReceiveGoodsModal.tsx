@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Segmented, Select, Table, Tooltip, Typography } from 'antd';
+import { Button, Checkbox, DatePicker, Form, Input, InputNumber, Modal, Segmented, Select, Tooltip, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { CheckSquareOutlined, ClearOutlined, DownOutlined, PaperClipOutlined, RightOutlined, SearchOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';

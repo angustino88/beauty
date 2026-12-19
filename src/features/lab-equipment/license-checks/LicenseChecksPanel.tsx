@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Table, Tag, Tooltip } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';

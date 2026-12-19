@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Empty, Popconfirm, Segmented, Space, Table, Tag, Tooltip } from 'antd';
+import { Button, Empty, Popconfirm, Segmented, Space, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   PlusOutlined,

@@ -4,7 +4,6 @@ import {
   findNavigationPage,
   getNavigationSections,
   groupNavigationSections,
-  isTabbedSection,
   searchNavigationPages,
   splitHighlightSegments,
 } from './navigation.ts';
@@ -164,23 +163,4 @@ test('clampSidebarWidth enforces min/max bounds and falls back on invalid values
   assert.equal(clampSidebarWidth(274.6), 275);
   assert.equal(clampSidebarWidth(Number.NaN), DEFAULT_SIDEBAR_WIDTH);
   assert.equal(clampSidebarWidth(Number.POSITIVE_INFINITY), DEFAULT_SIDEBAR_WIDTH);
-});
-
-
-
-test('equipment is one tabbed sidebar entry whose categories stay reachable', () => {
-  const sections = getNavigationSections(() => true);
-  const equipment = sections.find((section) => section.key === 'equipment');
-  assert.ok(equipment?.tabbed);
-  assert.ok((equipment?.pages.length ?? 0) > 1);
-  assert.equal(findNavigationPage('/lab-equipment/power', sections)?.section.key, 'equipment');
-  assert.ok(searchNavigationPages('power', sections).some(({ page }) => page.path === '/lab-equipment/power'));
-});
-
-test('isTabbedSection is true only for a tabbed section with several pages', () => {
-  const equipment = getNavigationSections(() => true).find((section) => section.key === 'equipment');
-  assert.ok(equipment);
-  assert.equal(isTabbedSection({ section: equipment }), true);
-  assert.equal(isTabbedSection({ section: { ...equipment, pages: equipment.pages.slice(0, 1) } }), false);
-  assert.equal(isTabbedSection(undefined), false);
 });

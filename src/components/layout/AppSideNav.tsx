@@ -172,33 +172,7 @@ const AppSideNav = ({
     </button>
   );
 
-  /** Where a tabbed section's single sidebar entry leads: the open page while inside it, else its first page. */
-  const tabbedTarget = (section: NavigationSection) =>
-    (activeSectionKey === section.key && activePath) || section.pages[0].path;
-
   const renderExpandedSection = (section: NavigationSection) => {
-    if (section.tabbed && section.pages.length > 1) {
-      const target = tabbedTarget(section);
-      const isSelected = activeSectionKey === section.key;
-      return (
-        <div key={section.key} className={styleCss.navItemRow}>
-          <Link
-            to={target}
-            aria-current={isSelected ? 'page' : undefined}
-            className={`${styleCss.navLink} ${isSelected ? styleCss.navLinkActive : ''}`}
-            onMouseEnter={() => prefetchRoute(target)}
-            onFocus={() => prefetchRoute(target)}
-            onClick={handleDestinationClick}
-          >
-            <span className={styleCss.navIcon} aria-hidden="true">
-              {navSectionIcons[section.key]}
-            </span>
-            <span className={styleCss.navLabel}>{section.label}</span>
-          </Link>
-        </div>
-      );
-    }
-
     if (section.pages.length === 1) {
       const page = section.pages[0];
       const isSelected = activePath === page.path;
@@ -295,28 +269,6 @@ const AppSideNav = ({
   };
 
   const renderCollapsedSection = (section: NavigationSection) => {
-    if (section.tabbed && section.pages.length > 1) {
-      const target = tabbedTarget(section);
-      const isSelected = activeSectionKey === section.key;
-      return (
-        <Tooltip key={section.key} title={section.label} placement="right">
-          <Link
-            to={target}
-            aria-label={section.label}
-            aria-current={isSelected ? 'page' : undefined}
-            className={`${styleCss.railLink} ${isSelected ? styleCss.railLinkActive : ''}`}
-            onMouseEnter={() => prefetchRoute(target)}
-            onFocus={() => prefetchRoute(target)}
-            onClick={handleDestinationClick}
-          >
-            <span className={styleCss.navIcon} aria-hidden="true">
-              {navSectionIcons[section.key]}
-            </span>
-          </Link>
-        </Tooltip>
-      );
-    }
-
     if (section.pages.length === 1) {
       const page = section.pages[0];
       const isSelected = activePath === page.path;

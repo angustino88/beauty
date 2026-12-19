@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, DatePicker, Flex, Form, Tag, Table } from "antd";
+import { Button, DatePicker, Flex, Form, Tag } from "antd";
+import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TablePaginationConfig } from "antd/es/table";

@@ -13,10 +13,10 @@ import {
   Skeleton,
   Space,
   Switch,
-  Table,
   Tooltip,
   Typography,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DisconnectOutlined, EditOutlined, LinkOutlined, PlusOutlined, StopOutlined } from '@/shared/icons';
 import { useState } from 'react';

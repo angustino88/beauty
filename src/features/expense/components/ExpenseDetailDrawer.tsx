@@ -3,7 +3,6 @@ import {
   Drawer,
   Descriptions,
   Tag,
-  Table,
   Button,
   Space,
   Typography,
@@ -12,6 +11,7 @@ import {
   Row,
   Col,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import {
   DollarOutlined,
   WalletOutlined,

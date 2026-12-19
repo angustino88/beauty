@@ -1,5 +1,6 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Table, Tag, Tooltip } from 'antd';
+import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -223,8 +224,6 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   };
 
   const Surface = professionalTable ? UiCard : Card;
-  // The page scrolls inside the main content area, not the window, so the table's sticky scrollbar follows it.
-  const stickyContainer = () => document.getElementById('main-content') ?? window;
 
   return (
     <div className={professionalTable ? professional.page : undefined} style={{ display: 'flex', flexDirection: 'column', gap: professionalTable ? 18 : 8 }}>
@@ -369,8 +368,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           rowKey="id"
           loading={false}
           tableLayout="fixed"
-          // The header row stays pinned at the top of the scrolling page, so long lists keep their column names.
-          sticky={professionalTable ? { offsetHeader: 0, getContainer: stickyContainer } : { offsetHeader: 60 }}
+          sticky={professionalTable ? undefined : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
           locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
             search || activeFilterCount ? (

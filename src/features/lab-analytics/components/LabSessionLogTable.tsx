@@ -1,5 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
-import { Button, DatePicker, Input, Select, Table } from "antd";
+import { Button, DatePicker, Input, Select } from "antd";
+import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TableProps } from "antd/es/table";

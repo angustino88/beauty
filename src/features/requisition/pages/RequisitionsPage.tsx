@@ -2,7 +2,6 @@ import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -10,6 +9,7 @@ import {
   Checkbox,
   Cascader,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
 import {

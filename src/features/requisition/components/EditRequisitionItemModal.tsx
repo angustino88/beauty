@@ -6,8 +6,8 @@ import {
   InputNumber,
   Select,
   Button,
-  Table,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';
 import { getItemEtag } from '../mapper';

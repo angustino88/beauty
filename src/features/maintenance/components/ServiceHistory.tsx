@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Empty, Table, Tag, Tooltip, Upload } from 'antd';
+import { Button, Empty, Tag, Tooltip, Upload } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType } from 'antd/es/table';
 import { FileProtectOutlined, PaperClipOutlined, PlusOutlined, ToolOutlined } from '@ant-design/icons';
 import { formatDate } from '@/shared/utils/formatDate';

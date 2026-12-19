@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Empty, Input, Segmented, Select, Table, Tag } from 'antd';
+import { Empty, Input, Segmented, Select, Tag } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert } from '@/shared/notifications';
 import type { LabsLicenseObservationsRetrieveApiArg } from '@/shared/api/generated/api';
 import { useGetLicenseObservationsQuery } from './api';

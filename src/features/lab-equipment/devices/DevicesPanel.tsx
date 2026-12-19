@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Button, Input, Segmented, Table, Tag, Tooltip } from 'antd';
+import { Button, Input, Segmented, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';

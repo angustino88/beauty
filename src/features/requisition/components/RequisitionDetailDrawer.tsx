@@ -7,7 +7,6 @@ import {
   Drawer,
   Tag,
   Tabs,
-  Table,
   Button,
   Space,
   Typography,
@@ -15,6 +14,7 @@ import {
   Segmented,
   Tooltip,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import {
   PlusOutlined,
