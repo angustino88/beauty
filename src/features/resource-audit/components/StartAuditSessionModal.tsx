@@ -400,7 +400,7 @@ function StartAuditSessionModalInner({
 
   return (
     <Modal
-      title="Start Audit Session"
+      title="Start audit session"
       open={open}
       onCancel={onClose}
       width={660}

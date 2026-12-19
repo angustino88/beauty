@@ -1129,7 +1129,7 @@ export default function ResourceAuditPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Inventory Audit"
+        title="Inventory audit"
         description="Scan what is on site and check it against the records."
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
@@ -1396,7 +1396,7 @@ export default function ResourceAuditPage() {
                         onClick={() => openStartModal(null)}
                         data-testid="open-start-session-btn"
                       >
-                        Start Audit Session
+                        Start audit session
                       </Button>
 
                       {allSessions.length > 0 && (

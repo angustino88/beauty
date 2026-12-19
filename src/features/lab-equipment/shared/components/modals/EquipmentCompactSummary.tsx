@@ -14,6 +14,7 @@ import {
 import { refLabel } from '@/shared/utils/refLabel';
 import { toneForStatus, type StatusTone } from '@/shared/status/statusTone';
 import { explainEquipmentStatus } from '../../utils/equipmentStatusExplanation';
+import { formatDate } from '@/shared/utils/formatDate';
 
 interface EquipmentCompactSummaryProps {
   equipmentType: string;
@@ -28,7 +29,7 @@ interface EquipmentCompactSummaryProps {
 const dateOnly = (value: unknown) => {
   if (!value) return null;
   const date = new Date(String(value));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(date.getTime()) ? String(value) : formatDate(date);
 };
 
 const money = (value: unknown): string | null => {

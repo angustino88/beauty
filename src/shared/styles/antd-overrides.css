@@ -116,7 +116,7 @@ html body .ant-table-wrapper .ant-table-thead > tr > td {
   font-weight: var(--lm-weight-strong);
   letter-spacing: 0;
   text-transform: none;
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
 }
 
 /* ---------- Segmented switches ---------- */

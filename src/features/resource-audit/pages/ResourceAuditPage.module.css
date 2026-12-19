@@ -1728,7 +1728,7 @@
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
   color: var(--lm-text-secondary);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   padding: 10px 14px;
 }
 

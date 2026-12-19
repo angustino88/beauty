@@ -63,7 +63,7 @@ for font sizes, weights and corners.
 2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
    24px high, `xs` text at weight strong, tone background and border.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in
-   `--lm-text-secondary` on `--lm-surface-subtle`, written as the column title
+   `--lm-text-secondary` on `--lm-surface-muted`, written as the column title
    is written (no uppercase). The rule lives in `antd-overrides.css`.
 4. **Pinned columns** show an edge shadow while the table scrolls under them,
    so people can tell more columns sit underneath.

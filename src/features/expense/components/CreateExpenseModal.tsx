@@ -174,7 +174,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
   return (
     <Modal
-      title="Create Resource Expense"
+      title="Create resource expense"
       open={open}
       onCancel={onClose}
       width={680}

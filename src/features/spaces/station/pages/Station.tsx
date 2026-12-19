@@ -202,7 +202,7 @@ export default function StationPage() {
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
         showCreate={canManageLabOperations}
-        createLabel="New Station"
+        createLabel="New station"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1800}
         historyId={historyId}
@@ -224,7 +224,7 @@ export default function StationPage() {
         professionalForm
         open={createModalOpen}
         mode="create"
-        title="New Station"
+        title="New station"
         initialValues={{ room_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
@@ -244,7 +244,7 @@ export default function StationPage() {
         professionalForm
         open={editingStation !== null}
         mode="edit"
-        title="Edit Station"
+        title="Edit station"
         fields={[...formFields.slice(0, typeFieldIndex + 1), ...typeKind.fields, ...formFields.slice(typeFieldIndex + 1),
           ...(visualModel.field ? [visualModel.field] : [])]}
         onValuesChange={handleFormValues}

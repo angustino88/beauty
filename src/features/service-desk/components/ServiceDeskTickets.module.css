@@ -1388,7 +1388,7 @@ button.statCard[aria-pressed='true'] {
 
 .workLogTable :global(.ant-table-thead > tr > th) {
   color: var(--lm-text-secondary);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
 }

@@ -375,7 +375,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
       {/* Conflict Confirmation Dialog */}
       <FormDialog
         open={Boolean(conflicts)}
-        title="Downtime Booking Conflict"
+        title="Downtime booking conflict"
         description="Review the affected bookings before confirming cancellation."
         submitLabel="Cancel bookings & schedule"
         destructive busy={isLoading}

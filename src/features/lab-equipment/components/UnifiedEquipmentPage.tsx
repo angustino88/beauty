@@ -959,7 +959,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           setPage(1);
         }}
         showCreate={canManageLabOperations}
-        createLabel={`New ${config.singular}`}
+        createLabel={`New ${config.singular.toLowerCase()}`}
         onCreate={handleOpenCreate}
         scrollX={columns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)}
         onEditRecord={canManageLabOperations ? handleOpenEdit : undefined}

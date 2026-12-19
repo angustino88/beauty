@@ -314,7 +314,7 @@
   color: var(--lm-text);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   border-bottom: 2px solid var(--lm-border-strong);
 }
 

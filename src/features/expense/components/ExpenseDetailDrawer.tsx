@@ -163,7 +163,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Agreed Rate"
+                title="Agreed rate"
                 value={parseFloat(expense.amount)}
                 precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
@@ -173,7 +173,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Total Paid"
+                title="Total paid"
                 value={netPaid}
                 precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
@@ -184,7 +184,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Payment Count"
+                title="Payment count"
                 value={payments.length}
                 suffix="transactions"
               />

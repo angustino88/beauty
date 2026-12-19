@@ -9,6 +9,7 @@ import { buildMyBookingColumns } from "./MyBookingTable.columns";
 import type { BenchBookingItem } from "../types";
 import styles from "@/components/tables/AppTable.module.css";
 import bookingStyles from './MyBookingTable.module.css';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface MyBookingTableProps {
   search: string;
@@ -94,7 +95,7 @@ export const MyBookingTable = forwardRef<
           defaultPageSize: 10,
           current: currentPage,
           pageSize,
-          showTotal: (count) => `Total ${count} items`,
+          showTotal: (count, range) => `${range[0]}–${range[1]} of ${countLabel(count, 'booking')}`,
         }}
         scroll={{ x: columns.reduce((width, column) => width + (typeof column.width === 'number' ? column.width : 160), 0), y: "calc(100vh - 320px)" }}
       />

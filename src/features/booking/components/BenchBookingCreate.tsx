@@ -209,7 +209,7 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
           notify.success(`${count} booking${count === 1 ? '' : 's'} created`, {
             description: series.skipped.length
               ? `${series.skipped.length} date${series.skipped.length === 1 ? ' was' : 's were'} not free and left out.`
-              : 'Each date has its own booking code in My Bookings.',
+              : 'Each date has its own booking code in My bookings.',
           });
           closeModal?.(Number(values.bench_id));
           refetchBooking?.();

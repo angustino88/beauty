@@ -214,7 +214,7 @@ export default function BenchPage() {
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
         showCreate={canManageLabOperations}
-        createLabel="New Bench"
+        createLabel="New bench"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1600}
         searchPlaceholder="Search by SKU, Name..."
@@ -224,7 +224,7 @@ export default function BenchPage() {
         professionalForm
         open={createModalOpen}
         mode="create"
-        title="New Bench"
+        title="New bench"
         initialValues={{ setup_location_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
@@ -244,7 +244,7 @@ export default function BenchPage() {
         professionalForm
         open={editingBench !== null}
         mode="edit"
-        title="Edit Bench"
+        title="Edit bench"
         fields={visualModel.field ? [...formFields, visualModel.field] : formFields}
         onValuesChange={handleFormValues}
         initialValues={editingBench ? {

@@ -53,6 +53,7 @@ import {
 } from '../utils/parseScanPayload';
 import { AuditResourceBadge, AuditResultBadge, AuditUserCell } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface AuditLogTabProps {
   onInspectResource?: (resourceName: string, resourceType?: string) => void;
@@ -420,7 +421,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
           pageSize,
           total,
           showSizeChanger: true,
-          showTotal: (count) => `${count.toLocaleString()} records`,
+          showTotal: (count, range) => `${range[0]}–${range[1]} of ${countLabel(count, 'record')}`,
           onChange: (nextPage, nextSize) => {
             setPage(nextPage);
             setPageSize(nextSize);
