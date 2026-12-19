@@ -69,7 +69,7 @@ export const buildBenchColumns = ({
     ...buildStateColumns<IBench>("bench", activeFilters),
     lastAuditColumn<IBench>(),
     {
-      title: "Station & Room",
+      title: "Station & room",
       key: "location",
       width: 220,
       filters: locationFilters,
@@ -78,7 +78,7 @@ export const buildBenchColumns = ({
       render: (_, record) => <BenchLocationCell bench={record} />,
     },
     {
-      title: "Bench Group",
+      title: "Bench group",
       key: "bench_group",
       width: 160,
       filters: groupFilters,
@@ -87,7 +87,7 @@ export const buildBenchColumns = ({
       render: (_, record) => record.bench_group?.name || "—",
     },
     {
-      title: "Bench Type",
+      title: "Bench type",
       key: "type",
       width: 140,
       filters: typeFilters,
@@ -96,7 +96,7 @@ export const buildBenchColumns = ({
       render: (_, record) => record.bench_type?.name || "—",
     },
     {
-      title: "Assigned Equipment",
+      title: "Assigned equipment",
       dataIndex: "equipment_count",
       key: "equipment_count",
       width: 150,

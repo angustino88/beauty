@@ -116,7 +116,7 @@ export const ExpensesPage: React.FC = () => {
 
   const columns: ColumnsType<IExpense> = [
     {
-      title: 'Expense Name',
+      title: 'Expense name',
       dataIndex: 'name',
       key: 'name',
       render: (name: string, record: IExpense) => (
@@ -230,7 +230,7 @@ export const ExpensesPage: React.FC = () => {
                 id="expense-resource-kind-filter"
                 style={{ width: 150 }}
                 allowClear
-                placeholder="All Resources"
+                placeholder="All resources"
                 value={selectedResourceKind}
                 onChange={(val: ExpenseResourceKind | undefined) => {
                   setSelectedResourceKind(val);
@@ -268,7 +268,7 @@ export const ExpensesPage: React.FC = () => {
                   ),
                   value: r.id,
                 }))}
-                placeholder="All Rooms"
+                placeholder="All rooms"
               />
             </div>
 
@@ -278,7 +278,7 @@ export const ExpensesPage: React.FC = () => {
                 id="expense-type-filter"
                 style={{ width: 160 }}
                 allowClear
-                placeholder="All Types"
+                placeholder="All types"
                 value={typeFilter}
                 onChange={(val) => {
                   setTypeFilter(val);
@@ -297,7 +297,7 @@ export const ExpensesPage: React.FC = () => {
                 id="expense-cycle-filter"
                 style={{ width: 150 }}
                 allowClear
-                placeholder="All Cycles"
+                placeholder="All cycles"
                 value={periodFilter}
                 onChange={(val) => {
                   setPeriodFilter(val);

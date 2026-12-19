@@ -56,11 +56,11 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     supportsAgent: true,
     extraFields: [
       { name: 'hostname', label: 'Hostname', type: 'text', placeholder: 'lab-svr-01', createOnly: true },
-      { name: 'mac_address', label: 'MAC Address', type: 'text', placeholder: '00:1A:2B:3C:4D:5E' },
+      { name: 'mac_address', label: 'MAC address', type: 'text', placeholder: '00:1A:2B:3C:4D:5E' },
     ],
     extraColumns: [
-      { title: 'IP Address', dataIndex: 'ip_address', width: 140 },
-      { title: 'Operating System', dataIndex: 'os_name', width: 150 },
+      { title: 'IP address', dataIndex: 'ip_address', width: 140 },
+      { title: 'Operating system', dataIndex: 'os_name', width: 150 },
     ],
   },
   display: {
@@ -70,7 +70,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     description: 'Monitors, screens, projection units, and head-mounted displays',
     icon: React.createElement(DesktopOutlined),
     extraFields: [
-      { name: 'size_id', label: 'Screen Size', type: 'select', referenceKey: 'sizes' },
+      { name: 'size_id', label: 'Screen size', type: 'select', referenceKey: 'sizes' },
       { name: 'resolution_id', label: 'Resolution', type: 'select', referenceKey: 'resolutions' },
       { name: 'interfaces_ids', label: 'Interfaces', type: 'multi-select', referenceKey: 'interfaces' },
     ],
@@ -100,11 +100,11 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     description: 'Switches, routers, CAN/LIN adapters, Wi-Fi bridges, and interfaces',
     icon: React.createElement(ApiOutlined),
     extraFields: [
-      { name: 'mac_address', label: 'MAC Address', type: 'text', placeholder: '00:1A:2B:3C:4D:5E' },
+      { name: 'mac_address', label: 'MAC address', type: 'text', placeholder: '00:1A:2B:3C:4D:5E' },
       { name: 'protocol_id', label: 'Protocol', type: 'select', referenceKey: 'protocols' },
     ],
     extraColumns: [
-      { title: 'MAC Address', dataIndex: 'mac_address', width: 150 },
+      { title: 'MAC address', dataIndex: 'mac_address', width: 150 },
       { title: 'Protocol', dataIndex: 'protocol', width: 140, render: (value) => typeof value === 'object' && value !== null ? String((value as Record<string, unknown>).name ?? '—') : String(value ?? '—') },
     ],
   },
@@ -115,8 +115,8 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     description: 'Programmable bench power supplies, loads, and battery simulators',
     icon: React.createElement(ThunderboltOutlined),
     extraFields: [
-      { name: 'channels', label: 'Output Channels', type: 'number', placeholder: '1' },
-      { name: 'power_rating', label: 'Power Rating (W)', type: 'number', placeholder: 'Power rating in watts' },
+      { name: 'channels', label: 'Output channels', type: 'number', placeholder: '1' },
+      { name: 'power_rating', label: 'Power rating (W)', type: 'number', placeholder: 'Power rating in watts' },
       { name: 'interfaces_ids', label: 'Interfaces', type: 'multi-select', referenceKey: 'interfaces' },
     ],
   },
@@ -167,7 +167,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
       { name: 'interfaces_ids', label: 'Interfaces', type: 'multi-select', referenceKey: 'interfaces' },
     ],
     extraColumns: [
-      { title: 'Calibration Due', dataIndex: 'next_calibration_due_at', width: 170 },
+      { title: 'Calibration due', dataIndex: 'next_calibration_due_at', width: 170 },
       { title: 'Interfaces', dataIndex: 'interfaces', width: 150, render: (value) => Array.isArray(value) ? value.map((item) => typeof item === 'object' && item !== null ? String((item as Record<string, unknown>).name ?? '') : String(item)).filter(Boolean).join(', ') || '—' : '—' },
     ],
   },

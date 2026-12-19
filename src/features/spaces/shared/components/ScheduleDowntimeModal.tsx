@@ -43,7 +43,7 @@ interface DurationPreset {
 const DURATION_PRESETS: DurationPreset[] = [
   { label: '+1 Hour', hours: 1 },
   { label: '+4 Hours', hours: 4 },
-  { label: 'End of Day', hours: 'eod' },
+  { label: 'End of day', hours: 'eod' },
   { label: '24 Hours', hours: 24 },
   { label: '48 Hours', hours: 48 },
   { label: 'Open-ended', hours: null },
@@ -236,7 +236,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
           {/* Visual Condition Picker Cards */}
           <Form.Item
             name="condition"
-            label="Target Condition"
+            label="Target condition"
             rules={[{ required: true, message: 'Please select condition' }]}
           >
             <div className={styles.conditionCards}>
@@ -286,7 +286,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
             </Select>
           </Form.Item>
 
-          <Form.Item name="kind" label="Kind (Schedule Classification)">
+          <Form.Item name="kind" label="Kind (schedule classification)">
             <Radio.Group>
               <Radio value={undefined}>Auto (based on start time)</Radio>
               <Radio value="planned">Planned Maintenance</Radio>
@@ -316,7 +316,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
           </Form.Item>
 
           <Form.Item
-            label="Ends At (Estimated End / Duration)"
+            label="Ends at (estimated end / duration)"
             tooltip="Leave blank for an open-ended outage that lasts until it is resolved manually"
           >
             <div className={styles.presetRow}>
@@ -361,7 +361,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
             </Form.Item>
           </Form.Item>
 
-          <Form.Item name="notes" label="Technician Notes / Context">
+          <Form.Item name="notes" label="Technician notes / context">
             <Input.TextArea
               rows={3}
               maxLength={2000}

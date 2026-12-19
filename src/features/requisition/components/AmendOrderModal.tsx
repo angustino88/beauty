@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Space, Table, Typography } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useAmendRequisitionOrderMutation } from '../receivingApi';
@@ -96,11 +96,10 @@ export const AmendOrderModal: React.FC<{
       onOk={() => form.submit()}
       destroyOnClose
     >
-      <Alert
-        type="info"
-        showIcon
+      <InlineAlert
+        variant="info"
         style={{ marginBottom: 12 }}
-        message="Use this when the vendor or the company changes the committed order."
+        title="Use this when the vendor or the company changes the committed order."
         description="A quantity cannot go below what was received, closed or registered. Prices are changed with Revise prices."
       />
       <Table<IRequisitionItem>

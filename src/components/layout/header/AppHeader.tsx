@@ -50,12 +50,12 @@ const AppHeader = () => {
       <div className={styles.headerActions}>
         <div className={styles.utilityRail} role="toolbar" aria-label="Header actions">
           <NotificationBell className={styles.headerIconButton} />
-          <Tooltip title="Support & Feedback">
+          <Tooltip title="Support & feedback">
             <button
               type="button"
               className={styles.headerIconButton}
               onClick={() => setShowFeedback(true)}
-              aria-label="Open Support and Feedback"
+              aria-label="Open support and feedback"
             >
               <MessageSquarePlus size={15} />
             </button>

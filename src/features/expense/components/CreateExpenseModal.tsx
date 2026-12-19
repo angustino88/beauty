@@ -203,7 +203,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
         <div className={styles.formGrid}>
           <Form.Item
             name="resource_kind"
-            label="Resource Type"
+            label="Resource type"
             rules={[{ required: true, message: 'Please select a resource type' }]}
           >
             <Select
@@ -236,7 +236,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
           <Form.Item
             name="name"
-            label="Expense Name"
+            label="Expense name"
             rules={[{ required: true, message: 'Please enter expense name' }]}
           >
             <Input placeholder="e.g. Monthly Electricity, Annual CANoe Renewal" />
@@ -244,7 +244,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
           <Form.Item
             name="expense_type"
-            label="Expense Type"
+            label="Expense type"
             rules={[{ required: true, message: 'Please select expense type' }]}
           >
             <Select options={expenseTypeOptions} />
@@ -252,7 +252,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
           <Form.Item
             name="billing_period"
-            label="Billing Period"
+            label="Billing period"
             rules={[{ required: true, message: 'Please select billing period' }]}
           >
             <Select options={billingPeriodOptions} />
@@ -282,15 +282,15 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
 
-          <Form.Item name="valid_until" label="Valid Until (Optional)">
+          <Form.Item name="valid_until" label="Valid until (optional)">
             <DatePicker style={{ width: '100%' }} />
           </Form.Item>
 
-          <Form.Item name="supplier" label="Supplier / Vendor">
+          <Form.Item name="supplier" label="Supplier / vendor">
             <Input placeholder="e.g. Vector, Stadtwerke, Facility Co" />
           </Form.Item>
 
-          <Form.Item name="reference" label="Contract / Invoice Ref">
+          <Form.Item name="reference" label="Contract / invoice ref">
             <Input placeholder="e.g. CON-2026-99" />
           </Form.Item>
         </div>

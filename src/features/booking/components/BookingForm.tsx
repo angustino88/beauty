@@ -1,5 +1,4 @@
 import {
-  Alert,
   AutoComplete,
   Col,
   DatePicker,
@@ -14,6 +13,7 @@ import {
   Tag,
   Tooltip,
 } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import { ClockCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
@@ -360,7 +360,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
           )}
 
           {benchId != null && !initialBenchId && !slotsLoading && (conflict || failed) && (
-            <Alert className={styles.conflictAlert} type="warning" showIcon role="alert" title={failed
+            <InlineAlert className={styles.conflictAlert} variant="warning" title={failed
               ? 'Could not check availability. The server will verify when you submit.'
               : `Already booked ${conflict}. Choose another time or request an alert if the slot stays booked.`} />
           )}

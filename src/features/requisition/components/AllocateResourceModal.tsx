@@ -36,10 +36,10 @@ interface FormValues {
 }
 
 const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
-  { label: 'Equipment Asset', value: 'equipment' },
-  { label: 'Lab Bench', value: 'bench' },
-  { label: 'Lab Station', value: 'station' },
-  { label: 'Software License', value: 'license' },
+  { label: 'Equipment asset', value: 'equipment' },
+  { label: 'Lab bench', value: 'bench' },
+  { label: 'Lab station', value: 'station' },
+  { label: 'Software license', value: 'license' },
 ];
 
 export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
@@ -174,7 +174,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
       >
         <Form.Item
           name="resource_kind"
-          label="Resource Kind"
+          label="Resource kind"
           rules={[{ required: true }]}
         >
           <Radio.Group
@@ -198,8 +198,8 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
             value={inputMode}
             onChange={(val) => setInputMode(val as 'select' | 'manual')}
             options={[
-              { label: 'Choose from Catalog', value: 'select' },
-              { label: 'Enter ID Directly', value: 'manual' },
+              { label: 'Choose from catalog', value: 'select' },
+              { label: 'Enter ID directly', value: 'manual' },
             ]}
           />
         </div>
@@ -212,7 +212,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
             extra={
               options.length === 0 && !isOptionsLoading ? (
                 <span style={{ color: 'var(--lm-warning-fg)' }}>
-                  No items loaded automatically. You can switch to "Enter ID Directly" above.
+                  No items loaded automatically. You can switch to "Enter ID directly" above.
                 </span>
               ) : undefined
             }

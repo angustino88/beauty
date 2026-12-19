@@ -189,7 +189,7 @@ export function EquipmentAssignmentModal({
           <Form form={form} layout="vertical">
             <Form.Item
               name="equipmentId"
-              label="Select Equipment"
+              label="Select equipment"
               rules={[{ required: true, message: "Please select equipment to assign" }]}
             >
               <Select

@@ -58,7 +58,7 @@ const lifecycleOptions = [
   { label: 'Open', value: 'open' },
   { label: 'In Progress', value: 'active' },
   { label: 'Waiting', value: 'waiting' },
-  { label: 'Resolved & Closed', value: 'done' },
+  { label: 'Resolved & closed', value: 'done' },
 ];
 
 // Functions, so the ranges are computed when picked rather than when the page loaded.

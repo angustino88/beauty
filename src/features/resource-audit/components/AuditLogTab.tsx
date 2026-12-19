@@ -236,7 +236,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       render: (_: unknown, row) => <AuditUserCell user={row.auditor} size={24} />,
     },
     {
-      title: 'Remarks & Session',
+      title: 'Remarks & session',
       dataIndex: 'remarks',
       key: 'remarks',
       render: (remarks: string | undefined, row) => (

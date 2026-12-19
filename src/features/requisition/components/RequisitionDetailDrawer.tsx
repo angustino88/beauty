@@ -3,7 +3,6 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import {
-  Alert,
   Avatar,
   Drawer,
   Tag,
@@ -16,7 +15,7 @@ import {
   Segmented,
   Tooltip,
 } from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import {
   PlusOutlined,
   DollarOutlined,
@@ -639,7 +638,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       ),
     },
     {
-      title: 'Settled Date',
+      title: 'Settled date',
       dataIndex: 'settled_at',
       key: 'settled_at',
       render: (val: string) => (val ? dayjs(val).format('YYYY-MM-DD HH:mm') : '—'),
@@ -742,10 +741,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           }}
         />
         {isDraft && order.approval?.status === 'pending' && (
-          <Alert
-            type={order.approval.can_decide ? 'warning' : 'info'}
-            showIcon
-            message={pendingApprovalTitle(order.approval)}
+          <InlineAlert
+            variant={order.approval.can_decide ? 'warning' : 'info'}
+            title={pendingApprovalTitle(order.approval)}
             description={
               <>
                 <div>
@@ -759,21 +757,19 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           />
         )}
         {isDraft && order.approval?.status === 'rejected' && (
-          <Alert
-            type="error"
-            showIcon
-            message={`Approval rejected by ${order.approval.decided_by?.display_name ?? 'an approver'}`}
+          <InlineAlert
+            variant="error"
+            title={`Approval rejected by ${order.approval.decided_by?.display_name ?? 'an approver'}`}
             description={order.approval.reason}
           />
         )}
         {statusLower === 'returned' && order.returned_at && (
-          <Alert type="success" showIcon message={`Returned to the lender on ${dayjs(order.returned_at).format('DD MMM YYYY, HH:mm')}`} />
+          <InlineAlert variant="success" title={`Returned to the lender on ${dayjs(order.returned_at).format('DD MMM YYYY, HH:mm')}`} />
         )}
         {isDraft && !canEditDraft && (
-          <Alert
-            type="info"
-            showIcon
-            message={`${lockedDraftHint}.`}
+          <InlineAlert
+            variant="info"
+            title={`${lockedDraftHint}.`}
             description={order.access?.role === 'viewer' ? 'You were invited as a viewer.' : 'Ask them to invite you as an editor.'}
             action={<Button size="small" onClick={() => setIsShareOpen(true)}>See who</Button>}
           />

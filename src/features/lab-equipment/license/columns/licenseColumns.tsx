@@ -243,7 +243,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'Maximum Version',
+    title: 'Maximum version',
     dataIndex: 'maximum_version',
     key: 'maximum_version',
     width: 150,
@@ -259,7 +259,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'Serial Number',
+    title: 'Serial number',
     dataIndex: 'serial_number',
     key: 'serial_number',
     width: 170,
@@ -313,7 +313,7 @@ export const buildLicenseColumns = ({
       : (value ?? '—'),
   },
   {
-    title: 'License Carrier',
+    title: 'License carrier',
     key: 'assigned_equipment',
     width: 240,
     render: (_: unknown, record: ILicense) => (
@@ -335,7 +335,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'License Category',
+    title: 'License category',
     key: 'license_category',
     width: 150,
     filters: categoryFilters,
@@ -357,7 +357,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'License Type',
+    title: 'License type',
     key: 'license_type',
     width: 180,
     filters: typeFilters,
@@ -379,7 +379,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'License Restriction',
+    title: 'License restriction',
     key: 'license_restriction',
     width: 180,
     filters: restrictionFilters,
@@ -402,7 +402,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'Expiry Date',
+    title: 'Expiry date',
     key: 'expiry_date',
     width: 150,
     render: (_: unknown, record: ILicense) => (
@@ -445,7 +445,7 @@ export const buildLicenseColumns = ({
     ),
   },
   {
-    title: 'Last Audited',
+    title: 'Last audited',
     dataIndex: 'lab_audit',
     key: 'lab_audit',
     width: 180,

@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, DatePicker, Form, Input, InputNumber, Modal, Select, Table, Typography, Upload } from 'antd';
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Table, Typography, Upload } from 'antd';
 import { UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IOutstandingLine, RequisitionDocumentType } from '../types';
 import { useRecordDeliveryMutation } from '../receivingApi';
 import { DOCUMENT_TYPE_OPTIONS, RECEIPT_EVIDENCE_TYPES } from '../receivingMapper';
@@ -112,11 +112,10 @@ export const MultiDeliveryModal: React.FC<{
       okButtonProps={{ loading: saving }}
       destroyOnClose
     >
-      <Alert
-        type="info"
-        showIcon
+      <InlineAlert
+        variant="info"
         style={{ marginBottom: 16 }}
-        message="Each requisition gets its own goods receipt; either all of them are recorded or none."
+        title="Each requisition gets its own goods receipt; either all of them are recorded or none."
         description="For damaged, wrong or rejected goods, receive that requisition on its own so the deviation is recorded."
       />
       <Form form={form} layout="vertical" onFinish={handleFinish} initialValues={{ received_at: dayjs(), document_type: 'delivery_note' }} preserve={false}>

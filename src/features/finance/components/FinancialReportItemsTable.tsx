@@ -118,7 +118,7 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
 
   const columns: ColumnsType<IFinancialReportItem> = [
     {
-      title: 'Expense Item',
+      title: 'Expense item',
       dataIndex: 'name',
       key: 'name',
       render: (name: string, record: IFinancialReportItem) => (

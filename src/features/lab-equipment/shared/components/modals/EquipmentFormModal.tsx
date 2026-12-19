@@ -26,6 +26,7 @@ import {
 import { buildRequiredFieldRules } from '../../utils/formValidation';
 import { RESOURCE_IMAGE_ACCEPT, validateResourceImage } from '@/shared/lib/api/resourceImage';
 import styles from './EquipmentFormModal.module.css';
+import { midSentence } from '@/shared/utils/midSentence';
 
 /* ─── Types ──────────────────────────────────────────────────── */
 
@@ -119,7 +120,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
             case 'text':
                 return (
                     <Input
-                        placeholder={field.placeholder ?? `Enter ${field.label}`}
+                        placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`}
                         disabled={disabled}
                         maxLength={field.maxLength}
                     />
@@ -138,7 +139,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                         style={{ width: '100%' }}
                         showSearch
                         allowClear
-                        placeholder={field.placeholder ?? `Select ${field.label}`}
+                        placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
                         disabled={disabled}
                         onSearch={field.onSearch}
                         filterOption={field.onSearch ? false : filterResourceOption}
@@ -156,7 +157,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                         mode="multiple"
                         showSearch
                         allowClear
-                        placeholder={field.placeholder ?? `Select ${field.label}`}
+                        placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
                         disabled={disabled}
                         options={field.options}
                         onSearch={field.onSearch}
@@ -195,7 +196,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                 return (
                     <Input.TextArea
                         autoSize={{ minRows: professionalForm ? 2 : 4, maxRows: 6 }}
-                        placeholder={field.placeholder ?? `Enter ${field.label}`}
+                        placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`}
                         disabled={disabled}
                     />
                 );
@@ -227,7 +228,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                                                 style={{ width: '100%' }}
                                                 showSearch
                                                 allowClear
-                                                placeholder={options.length ? `Select ${field.label}` : (field.placeholder ?? 'Select a parent field first')}
+                                                placeholder={options.length ? `Select ${midSentence(field.label)}` : (field.placeholder ?? 'Select a parent field first')}
                                                 disabled={disabled}
                                                 options={options}
                                                 {...resourceSelectProps(options)}

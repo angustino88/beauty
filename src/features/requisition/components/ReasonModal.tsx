@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Form, Input, Modal } from 'antd';
+import { Form, Input, Modal } from 'antd';
+import { InlineAlert } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';
 import { CORRECTION_EVIDENCE_TYPES, CORRECTION_KINDS } from '../receivingMapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
@@ -69,7 +70,7 @@ export const ReasonModal: React.FC<ReasonModalProps> = ({
       }}
       destroyOnClose
     >
-      <Alert type="info" showIcon message={description} style={{ marginBottom: 16 }} />
+      <InlineAlert variant="info" title={description} style={{ marginBottom: 16 }} />
       <Form
         form={form}
         layout="vertical"
