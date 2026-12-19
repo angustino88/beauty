@@ -17,8 +17,7 @@ services:
       # The backend's development stack (lab-mango docker-compose.dev.yml) serves plain HTTP on port 8000.
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://host.docker.internal:8000}
       ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-http://host.docker.internal:8080}
-      # Development upstreams are plain HTTP or self-signed: no certificate check unless asked for.
-      UPSTREAM_SSL_VERIFY: ${UPSTREAM_SSL_VERIFY:-off}
+      # Plain-HTTP upstreams have no certificate to check. For a self-signed https upstream set UPSTREAM_SSL_CA.
       UPSTREAM_SSL_CA: ${UPSTREAM_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
       UPSTREAM_SSL_NAME: ${UPSTREAM_SSL_NAME:-$$proxy_host}
       SERVER_NAME: ${SERVER_NAME:-localhost}
