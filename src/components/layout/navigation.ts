@@ -20,6 +20,9 @@ export interface NavigationSection {
   /** The permission the section's pages need (or a list, any one of which is enough); omitted for pages every
    * signed-in user sees. */
   requires?: PermissionRequirement;
+  /** Show the section as one sidebar entry and switch between its pages with tabs above the page, so a long
+   * list of sibling pages (such as equipment categories) doesn't fill the sidebar. */
+  tabbed?: boolean;
   pages: NavigationPage[];
 }
 
@@ -63,7 +66,7 @@ export const navigationSections: NavigationSection[] = [
     { path: '/spaces/bench', label: 'Benches', icon: 'benches' },
     { path: '/spaces/3d-models', label: '3D models', icon: '3d-models' },
   ] },
-  { key: 'equipment', label: 'Equipment', group: 'operations', requires: 'lab_operations.manage', pages: [
+  { key: 'equipment', label: 'Equipment', group: 'operations', requires: 'lab_operations.manage', tabbed: true, pages: [
     { path: '/lab-equipment/computing', label: 'Computing', icon: 'computing' },
     { path: '/lab-equipment/display', label: 'Display', icon: 'display' },
     { path: '/lab-equipment/debugging', label: 'Debugging', icon: 'debugging' },

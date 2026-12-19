@@ -36,10 +36,8 @@
 .list { margin: 0; padding: 0; list-style: none; max-height: 336px; overflow-y: auto; }
 .section {
   padding: 8px 2px 2px;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary, #6b6679);
 }
 .row {

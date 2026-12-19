@@ -522,11 +522,9 @@ button.statCard[aria-pressed='true'] {
 }
 
 .filterFieldLabel {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.2;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
   user-select: none;
 }
@@ -1075,10 +1073,8 @@ button.statCard[aria-pressed='true'] {
 
 .sidebarSectionTitle {
   margin: 0;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
 }
 

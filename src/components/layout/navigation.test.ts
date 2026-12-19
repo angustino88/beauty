@@ -166,3 +166,12 @@ test('clampSidebarWidth enforces min/max bounds and falls back on invalid values
 });
 
 
+
+test('equipment is one tabbed sidebar entry whose categories stay reachable', () => {
+  const sections = getNavigationSections(() => true);
+  const equipment = sections.find((section) => section.key === 'equipment');
+  assert.ok(equipment?.tabbed);
+  assert.ok((equipment?.pages.length ?? 0) > 1);
+  assert.equal(findNavigationPage('/lab-equipment/power', sections)?.section.key, 'equipment');
+  assert.ok(searchNavigationPages('power', sections).some(({ page }) => page.path === '/lab-equipment/power'));
+});

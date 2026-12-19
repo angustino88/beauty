@@ -139,10 +139,8 @@
   align-items: center;
   gap: 6px;
   color: var(--lm-text-tertiary, #64748b);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .identityName {

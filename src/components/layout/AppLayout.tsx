@@ -7,6 +7,7 @@ import AppHeader from "./AppHeader";
 import AppSideNav from "./AppSideNav";
 import MobileNavDock from "./MobileNavDock";
 import NavBreadcrumbBar from "./NavBreadcrumbBar";
+import SectionTabs from "./SectionTabs";
 import NavCommandPalette from "./NavCommandPalette";
 import styleCss from "./layout.module.css";
 import { OfflineNotification } from "./OfflineNotification";
@@ -279,6 +280,7 @@ export function AppLayout() {
           isPinned={activePath ? pinnedPaths.includes(activePath) : false}
           onTogglePin={handleTogglePin}
         />
+        <SectionTabs active={activeNav} />
         <ErrorBoundary variant="inline" source="AppLayout" resetKey={pathname}>
           <Suspense fallback={<PageLoadingFallback />}>
             <Outlet />

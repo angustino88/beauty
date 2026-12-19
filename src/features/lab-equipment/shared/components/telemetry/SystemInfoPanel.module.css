@@ -111,10 +111,8 @@
   background: var(--sec-bg);
   border-bottom: 1px solid var(--sec-border);
   color: var(--sec-fg);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
 .sectionHeader svg {
