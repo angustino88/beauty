@@ -43,8 +43,8 @@ test('a token issued by another backend is ignored', () => {
   mockStorage.clear();
   (globalThis as unknown as { document: { cookie: string } }).document = { cookie: '' };
 
-  // Stored while another backend (router prefix) was selected: not sent to the current one.
-  mockStorage.set('lm:csrf_token', JSON.stringify({ base: 'https://app.example/t/dept_b', token: 'other-backend' }));
+  // Stored while another workspace backend (router prefix) was selected: not sent to the current one.
+  mockStorage.set('lm:csrf_token', JSON.stringify({ base: 'https://app.example/t/workspace_b', token: 'other-backend' }));
   assert.equal(getCsrfToken(), null);
 
   // A token stored now belongs to the current backend.
@@ -65,8 +65,8 @@ test('a bare token stored by an older version is still used', () => {
 test('tokens are kept per backend base URL', () => {
   mockStorage.clear();
   (globalThis as unknown as { document: { cookie: string } }).document = { cookie: '' };
-  setCsrfToken('dept-a-token', 'https://app.example/t/dept_a');
-  assert.equal(getCsrfToken('https://app.example/t/dept_a'), 'dept-a-token');
-  assert.equal(getCsrfToken('https://app.example/t/dept_b'), null);
+  setCsrfToken('workspace-a-token', 'https://app.example/t/workspace_a');
+  assert.equal(getCsrfToken('https://app.example/t/workspace_a'), 'workspace-a-token');
+  assert.equal(getCsrfToken('https://app.example/t/workspace_b'), null);
   clearCsrfToken();
 });
