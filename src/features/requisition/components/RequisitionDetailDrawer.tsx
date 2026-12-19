@@ -479,6 +479,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   // Amounts in the line table are shown without the currency code (stated once in the toolbar).
   const fmtAmount = (value: number) => formatAmount(value, order.currency, 'en-US');
   const PRIORITY_TONES: Record<string, StatusTone> = { urgent: 'danger', critical: 'danger', high: 'warning', normal: 'neutral', low: 'neutral' };
+  // A line's priority is `{id, name}`; its code comes from the priority options (the name when they aren't loaded).
+  const priorityTone = (record: IRequisitionItem): StatusTone => {
+    const code = priorities.find((p) => p.id === record.priority_id)?.code ?? record.priority_name ?? '';
+    return PRIORITY_TONES[code.toLowerCase()] ?? 'neutral';
+  };
 
   const itemColumns = [
     {
@@ -489,8 +494,8 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         <div className={detailStyles.itemCell}>
           <div className={detailStyles.itemTitle}>
             <span>{text}</span>
-            {(record.priority_name || record.priority_code) && (
-              <StatusBadge fit tone={PRIORITY_TONES[(record.priority_code || '').toLowerCase()] ?? 'neutral'} label={record.priority_name || record.priority_code} />
+            {record.priority_name && (
+              <StatusBadge fit tone={priorityTone(record)} label={record.priority_name} />
             )}
           </div>
           {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}

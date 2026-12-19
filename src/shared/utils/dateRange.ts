@@ -44,3 +44,20 @@ export function sortRows<T>(
 /** One page of rows, 1-based. */
 export const pageOf = <T>(rows: readonly T[], page: number, pageSize: number): T[] =>
   rows.slice((page - 1) * pageSize, page * pageSize);
+
+/** The calendar day after a YYYY-MM-DD day. */
+export function nextDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+}
+
+/**
+ * A picked day range as an API's half-open window (ADR 003): `<field>_after` is the first day kept and
+ * `<field>_before` the first day left out, so the range's last day is still included.
+ */
+export function rangeBounds(range: DayRange, field: string): Record<string, string> {
+  return {
+    ...(range.from ? { [`${field}_after`]: range.from } : {}),
+    ...(range.to ? { [`${field}_before`]: nextDay(range.to) } : {}),
+  };
+}

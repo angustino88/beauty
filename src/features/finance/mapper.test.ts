@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mapFinancialReport,
+  mapFinancialReportItem,
+  reportQuery,
   mapFinanceSummary,
   mapFinanceMonthlyTrends,
   mapFinanceExpenseTypeBreakdown,
@@ -45,21 +47,6 @@ test('mapFinancialReport normalizes summary, breakdowns, and ledger items', () =
       by_billing_period: [
         { billing_period: { value: 'monthly', label: 'Monthly' }, count: 8, cost: eur('20000.00'), paid: eur('15000.00') },
       ],
-      items: [
-        {
-          id: 10,
-          name: 'Cleanroom Rent',
-          expense_type: { value: 'rent', label: 'Rent' },
-          cost: eur('6000.00'),
-          paid: eur('5000.00'),
-          pending: eur('1000.00'),
-          payment_status: { value: 'partial', label: 'Partial' },
-          billing_period: { value: 'monthly', label: 'Monthly' },
-          start_date: '2026-01-01',
-          end_date: null,
-          room: { id: 1, name: 'Cleanroom 101' },
-        },
-      ],
     },
   };
 
@@ -78,8 +65,44 @@ test('mapFinancialReport normalizes summary, breakdowns, and ledger items', () =
   assert.equal(report.by_room.length, 1);
   assert.equal(report.by_room[0].room_name, 'Cleanroom 101');
 
-  assert.equal(report.items.length, 1);
-  assert.equal(report.items[0].payment_status, 'partial');
+  // The rows are their own paged list.
+  assert.equal(report.items.length, 0);
+});
+
+test('mapFinancialReportItem reads a row and its {id, name, type} resource', () => {
+  const eur = (amount: string) => ({ amount, currency: 'EUR' });
+  const item = mapFinancialReportItem(
+    {
+      id: 10,
+      name: 'Cleanroom Rent',
+      expense_type: { value: 'rent', label: 'Rent' },
+      cost: eur('6000.00'),
+      paid: eur('5000.00'),
+      pending: eur('1000.00'),
+      payment_status: { value: 'partially_paid', label: 'Partially paid' },
+      billing_period: { value: 'monthly', label: 'Monthly' },
+      supplier: null,
+      start_date: '2026-01-01',
+      end_date: null,
+      resource: { id: 1, name: 'Cleanroom 101', type: 'room' },
+      room: { id: 1, name: 'Cleanroom 101' },
+    },
+    'EUR',
+  );
+  assert.equal(item.payment_status, 'partially_paid');
+  assert.equal(item.paid_amount, 5000);
+  assert.equal(item.resource_kind, 'room');
+  assert.equal(item.resource_kind_label, 'Room');
+  assert.equal(item.room_name, 'Cleanroom 101');
+  assert.equal(item.supplier, undefined);
+});
+
+test('reportQuery leaves out blank filters and sends a half-open start date window', () => {
+  assert.deepEqual(
+    reportQuery({ currency: 'EUR', expense_type: '', from_date: '2026-01-01', to_date: '2026-01-31', room_id: 3 }, true),
+    { currency: 'EUR', room_id: 3, start_date_after: '2026-01-01', start_date_before: '2026-02-01' },
+  );
+  assert.deepEqual(reportQuery({ currency: '', room_id: 3 }, false), {});
 });
 
 test('mapFinanceSummary maps combined and source totals', () => {

@@ -50,7 +50,10 @@ export const TransferSourceField: React.FC<{
   const [picked, setPicked] = useState<Record<string, string>>({});
   const search = useDebouncedValue(term, 250);
   const { data: units = [], isLoading: loadingUnits } = useGetRequisitionSourceUnitsQuery();
-  const { data: people = [], isFetching: loadingPeople } = useGetRequisitionSourcePeopleQuery(search);
+  // The server searches people by name only, from two characters on.
+  const { data: people = [], isFetching: loadingPeople } = useGetRequisitionSourcePeopleQuery(search.trim(), {
+    skip: search.trim().length < 2,
+  });
 
   const typed = term.trim();
   const currentValue = current ? transferSourceValue(current) : undefined;
