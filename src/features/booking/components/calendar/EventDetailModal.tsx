@@ -129,7 +129,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               booking.id != null &&
               ['reserved', 'in_progress'].includes(booking.status || '') &&
               dayjs(booking.ends_at).isAfter(dayjs()) && (
-                <div style={{ padding: '4px 10px 2px', borderTop: '1px solid var(--lm-border)' }}>
+                <div style={{ padding: '8px 10px 4px', borderTop: '1px solid var(--lm-border)' }}>
                   <FollowBookingButton variant="quiet" bookingId={Number(booking.id)} />
                 </div>
               )}
