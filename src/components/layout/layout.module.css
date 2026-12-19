@@ -1993,9 +1993,13 @@
 
 /* Tabs for a tabbed navigation section (equipment categories): one sidebar entry, pages switch here. */
 .sectionTabs {
+  position: sticky;
+  top: 0;
+  z-index: 101;
   display: flex;
   gap: var(--lm-space-5);
   margin: 0 0 var(--lm-space-4);
+  background: var(--lm-bg);
   overflow-x: auto;
   scrollbar-width: thin;
   border-bottom: 1px solid var(--lm-border);

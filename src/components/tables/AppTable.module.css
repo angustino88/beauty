@@ -38,7 +38,7 @@
 
 .toolbar {
   position: sticky;
-  top: 0;
+  top: var(--lm-section-tabs-height, 0px);
   z-index: 100;
   display: flex;
   flex-wrap: wrap;
@@ -121,7 +121,7 @@
 
 .table :global(.ant-table-thead > tr > th) {
   position: sticky;
-  top: 0;
+  top: var(--lm-section-tabs-height, 0px);
   z-index: 2;
   padding: 10px 14px;
   color: var(--lm-text);

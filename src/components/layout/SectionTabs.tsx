@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import styleCss from './layout.module.css';
 import type { NavigationPage, NavigationSection } from './navigation';
@@ -17,6 +17,23 @@ const SectionTabs: React.FC<SectionTabsProps> = ({ active }) => {
   const listRef = useRef<HTMLElement>(null);
   const activePath = active?.page.path;
 
+  // The tabs stay pinned to the top of the scrolling content, so the user can switch category from the
+  // bottom of a long table. Sticky toolbars below read this height to sit under the tabs, not behind them.
+  const visible = Boolean(active?.section.tabbed && active.section.pages.length > 1);
+  useLayoutEffect(() => {
+    const nav = listRef.current;
+    const scroller = nav?.parentElement;
+    if (!visible || !nav || !scroller) return undefined;
+    const update = () => scroller.style.setProperty('--lm-section-tabs-height', `${nav.offsetHeight}px`);
+    update();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : undefined;
+    observer?.observe(nav);
+    return () => {
+      observer?.disconnect();
+      scroller.style.removeProperty('--lm-section-tabs-height');
+    };
+  }, [visible]);
+
   // Keep the open tab in view when the list scrolls sideways on narrow screens.
   useEffect(() => {
     const current = listRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -25,7 +42,7 @@ const SectionTabs: React.FC<SectionTabsProps> = ({ active }) => {
     }
   }, [activePath]);
 
-  if (!active || !active.section.tabbed || active.section.pages.length < 2) return null;
+  if (!active || !visible) return null;
   const { section, page } = active;
 
   return (
