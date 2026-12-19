@@ -52,7 +52,7 @@ test('mode switch defaults to direct', () => {
 test('base URL follows the mode and the selected backend', () => {
   const direct = { mode: 'direct' as const, apiUrl: 'http://api:8000', routerUrl: '' };
   const router = { mode: 'router' as const, apiUrl: '', routerUrl: 'https://router.example' };
-  const selected = { backendId: 'dept_a', name: 'Lab A', prefix: '/t/abc123' };
+  const selected = { backendId: 'workspace_a', name: 'Lab A', prefix: '/t/abc123' };
   assert.equal(apiBaseUrlFor(direct, selected), 'http://api:8000');
   assert.equal(apiBaseUrlFor(router, selected), 'https://router.example/t/abc123');
   assert.equal(apiBaseUrlFor(router, null), 'https://router.example');
@@ -68,8 +68,8 @@ test('only /t/<prefix_key> prefixes are accepted', () => {
 });
 
 test('router answers are validated', () => {
-  assert.deepEqual(parseRoute({ backend_id: 'dept_a', name: 'Lab A', prefix: '/t/a' }), {
-    backendId: 'dept_a', name: 'Lab A', prefix: '/t/a',
+  assert.deepEqual(parseRoute({ backend_id: 'workspace_a', name: 'Lab A', prefix: '/t/a' }), {
+    backendId: 'workspace_a', name: 'Lab A', prefix: '/t/a',
   });
   assert.equal(parseRoute({ prefix: '//evil' }), null);
   assert.equal(parseRoute('nope'), null);
@@ -77,8 +77,8 @@ test('router answers are validated', () => {
 
 test('selection is persisted and cleared', () => {
   store.clear();
-  setSelectedBackend({ backendId: 'dept_a', name: 'Lab A', prefix: '/t/abc' });
-  assert.deepEqual(getSelectedBackend(), { backendId: 'dept_a', name: 'Lab A', prefix: '/t/abc' });
+  setSelectedBackend({ backendId: 'workspace_a', name: 'Lab A', prefix: '/t/abc' });
+  assert.deepEqual(getSelectedBackend(), { backendId: 'workspace_a', name: 'Lab A', prefix: '/t/abc' });
   store.set('labmango.routedBackend', JSON.stringify({ prefix: 'https://evil' }));
   assert.equal(getSelectedBackend(), null);
   clearSelectedBackend();
@@ -97,9 +97,9 @@ test('router lookup posts the ID token and maps errors', async () => {
   const seen: { url?: string; init?: RequestInit } = {};
   const ok = await resolveBackendForIdToken('tok', {
     routerUrl: 'https://router/',
-    fetchImpl: fakeFetch(200, { data: { backend_id: 'dept_a', name: 'Lab A', prefix: '/t/abc' } }, seen),
+    fetchImpl: fakeFetch(200, { data: { backend_id: 'workspace_a', name: 'Lab A', prefix: '/t/abc' } }, seen),
   });
-  assert.deepEqual(ok, { backendId: 'dept_a', name: 'Lab A', prefix: '/t/abc' });
+  assert.deepEqual(ok, { backendId: 'workspace_a', name: 'Lab A', prefix: '/t/abc' });
   assert.equal(seen.url, 'https://router/routing/resolve/user');
   assert.equal(seen.init?.method, 'POST');
   assert.equal(seen.init?.body, JSON.stringify({ id_token: 'tok' }));
@@ -120,8 +120,8 @@ test('router lookup posts the ID token and maps errors', async () => {
   );
 });
 
-const LAB_A = { backendId: 'dept_a', name: 'Lab A', prefix: '/t/aaa' };
-const LAB_B = { backendId: 'dept_b', name: 'Lab B', prefix: '/t/bbb' };
+const LAB_A = { backendId: 'workspace_a', name: 'Lab A', prefix: '/t/aaa' };
+const LAB_B = { backendId: 'workspace_b', name: 'Lab B', prefix: '/t/bbb' };
 const wire = (b: typeof LAB_A) => ({ backend_id: b.backendId, name: b.name, prefix: b.prefix });
 const conflict = { error: { code: 'ambiguous_route', message: 'm', details: [], request_id: 'r' } };
 
@@ -252,7 +252,7 @@ test('signal bars follow latency, and the last-used workspace is listed first', 
   );
   assert.equal(signalBars({ state: 'offline' }), 0);
   assert.equal(signalBars({ state: 'checking' }), 0);
-  const LAB_C = { backendId: 'dept_c', name: 'Lab C', prefix: '/t/ccc' };
+  const LAB_C = { backendId: 'workspace_c', name: 'Lab C', prefix: '/t/ccc' };
   assert.deepEqual(orderChoices([LAB_A, LAB_B, LAB_C], LAB_C.prefix), [LAB_C, LAB_A, LAB_B]);
   assert.deepEqual(orderChoices([LAB_A, LAB_B], null), [LAB_A, LAB_B]);
 });
