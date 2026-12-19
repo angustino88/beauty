@@ -45,7 +45,7 @@
 .spaceSummary :global(h3.ant-typography) { color: var(--lm-text) !important; font-size: var(--lm-text-2xl) !important; font-variant-numeric: tabular-nums; }
 .spaceSummary :global(.ant-card-body) { min-width: 0; }
 
-.grid { min-width: 0; overflow: hidden; }
+.grid { min-width: 0; overflow: clip; }
 .grid :global(.ant-table) { font-family: inherit; color: var(--register-text); line-height: 1.45; font-size: var(--lm-text-sm); }
 .grid :global(.ant-table-cell) { font-size: var(--lm-text-sm); }
 .grid :global(.ant-table-tbody > tr > td) { overflow: hidden; text-overflow: ellipsis; }

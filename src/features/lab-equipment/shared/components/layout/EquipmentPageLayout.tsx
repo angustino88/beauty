@@ -223,6 +223,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   };
 
   const Surface = professionalTable ? UiCard : Card;
+  // The page scrolls inside the main content area, not the window, so the table's sticky scrollbar follows it.
+  const stickyContainer = () => document.getElementById('main-content') ?? window;
 
   return (
     <div className={professionalTable ? professional.page : undefined} style={{ display: 'flex', flexDirection: 'column', gap: professionalTable ? 18 : 8 }}>
@@ -245,7 +247,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </div>
       )}
 
-      <Surface className={professionalTable ? `${professional.inventory} tw:overflow-hidden` : styles.tableCard}>
+      <Surface className={professionalTable ? `${professional.inventory} tw:overflow-clip` : styles.tableCard}>
         {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:py-4">
           <div className="tw:min-w-0 tw:flex-[1_1_320px] tw:max-w-xl">
             <InventorySearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
@@ -367,7 +369,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           rowKey="id"
           loading={false}
           tableLayout="fixed"
-          sticky={professionalTable ? false : { offsetHeader: 60 }}
+          // The header row stays pinned at the top of the scrolling page, so long lists keep their column names.
+          sticky={professionalTable ? { offsetHeader: 0, getContainer: stickyContainer } : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
           locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
             search || activeFilterCount ? (

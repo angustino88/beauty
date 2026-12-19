@@ -181,3 +181,7 @@ export function splitHighlightSegments(text: string, query: string): HighlightSe
   return segments;
 }
 
+/** Whether the open page belongs to a `tabbed` navigation section with more than one page. */
+export function isTabbedSection(active: { section: NavigationSection } | undefined): boolean {
+  return Boolean(active?.section.tabbed && active.section.pages.length > 1);
+}

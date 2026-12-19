@@ -11,7 +11,7 @@ import SectionTabs from "./SectionTabs";
 import NavCommandPalette from "./NavCommandPalette";
 import styleCss from "./layout.module.css";
 import { OfflineNotification } from "./OfflineNotification";
-import { findNavigationPage, getNavigationSections } from "./navigation";
+import { findNavigationPage, getNavigationSections, isTabbedSection } from "./navigation";
 import {
   DEFAULT_SIDEBAR_WIDTH,
   PINNED_STORAGE_KEY,
@@ -244,6 +244,14 @@ export function AppLayout() {
     [sidebarWidth],
   );
 
+  const page = (
+    <ErrorBoundary variant="inline" source="AppLayout" resetKey={pathname}>
+      <Suspense fallback={<PageLoadingFallback />}>
+        <Outlet />
+      </Suspense>
+    </ErrorBoundary>
+  );
+
   return (
     <Layout
       style={layoutStyle}
@@ -280,12 +288,12 @@ export function AppLayout() {
           isPinned={activePath ? pinnedPaths.includes(activePath) : false}
           onTogglePin={handleTogglePin}
         />
-        <SectionTabs active={activeNav} />
-        <ErrorBoundary variant="inline" source="AppLayout" resetKey={pathname}>
-          <Suspense fallback={<PageLoadingFallback />}>
-            <Outlet />
-          </Suspense>
-        </ErrorBoundary>
+        {isTabbedSection(activeNav) ? (
+          <div className={styleCss.sectionBody}>
+            <SectionTabs active={activeNav} />
+            <div className={styleCss.sectionMain}>{page}</div>
+          </div>
+        ) : page}
       </Content>
       <MobileNavDock
         menuOpen={!collapsed}
