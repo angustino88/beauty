@@ -1824,7 +1824,6 @@ const injectedRtkApi = api.injectEndpoints({
         params: {
           assigned: queryArg.assigned,
           calibration_status: queryArg.calibrationStatus,
-          category: queryArg.category,
           category_id: queryArg.categoryId,
           condition: queryArg.condition,
           created_at_after: queryArg.createdAtAfter,
@@ -1833,11 +1832,9 @@ const injectedRtkApi = api.injectEndpoints({
           department_id: queryArg.departmentId,
           group_id: queryArg.groupId,
           id: queryArg.id,
-          kind: queryArg.kind,
           kind_id: queryArg.kindId,
           lifecycle_state: queryArg.lifecycleState,
           loan_overdue: queryArg.loanOverdue,
-          manufacturer: queryArg.manufacturer,
           manufacturer_id: queryArg.manufacturerId,
           material_id: queryArg.materialId,
           on_loan: queryArg.onLoan,
@@ -1852,7 +1849,6 @@ const injectedRtkApi = api.injectEndpoints({
           size_id: queryArg.sizeId,
           status: queryArg.status,
           technical_user_id: queryArg.technicalUserId,
-          type: queryArg["type"],
           type_id: queryArg.typeId,
         },
       }),
@@ -2471,7 +2467,6 @@ const injectedRtkApi = api.injectEndpoints({
         params: {
           assigned: queryArg.assigned,
           calibration_status: queryArg.calibrationStatus,
-          category: queryArg.category,
           category_id: queryArg.categoryId,
           condition: queryArg.condition,
           created_at_after: queryArg.createdAtAfter,
@@ -2481,11 +2476,9 @@ const injectedRtkApi = api.injectEndpoints({
           dimension: queryArg.dimension,
           group_id: queryArg.groupId,
           id: queryArg.id,
-          kind: queryArg.kind,
           kind_id: queryArg.kindId,
           lifecycle_state: queryArg.lifecycleState,
           loan_overdue: queryArg.loanOverdue,
-          manufacturer: queryArg.manufacturer,
           manufacturer_id: queryArg.manufacturerId,
           material_id: queryArg.materialId,
           on_loan: queryArg.onLoan,
@@ -2499,7 +2492,6 @@ const injectedRtkApi = api.injectEndpoints({
           size_id: queryArg.sizeId,
           status: queryArg.status,
           technical_user_id: queryArg.technicalUserId,
-          type: queryArg["type"],
           type_id: queryArg.typeId,
         },
       }),
@@ -2543,7 +2535,6 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/equipment/reference-data`,
         params: {
-          category: queryArg.category,
           category_id: queryArg.categoryId,
         },
       }),
@@ -3141,7 +3132,6 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/equipment/status-summary`,
         params: {
-          category: queryArg.category,
           category_id: queryArg.categoryId,
         },
       }),
@@ -7899,8 +7889,6 @@ export type LabsEquipmentRetrieveApiArg = {
   assigned?: boolean;
   /** Comma-separated values; OR within this filter. */
   calibrationStatus?: string;
-  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  category?: string;
   /** Comma-separated values; OR within this filter. */
   categoryId?: string;
   /** Comma-separated values; OR within this filter. */
@@ -7914,15 +7902,11 @@ export type LabsEquipmentRetrieveApiArg = {
   groupId?: string;
   /** Comma-separated values; OR within this filter. */
   id?: string;
-  /** Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  kind?: string;
   /** Comma-separated values; OR within this filter. */
   kindId?: string;
   /** Comma-separated values; OR within this filter. */
   lifecycleState?: string;
   loanOverdue?: boolean;
-  /** Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  manufacturer?: string;
   /** Comma-separated values; OR within this filter. */
   manufacturerId?: string;
   materialId?: number;
@@ -7941,8 +7925,6 @@ export type LabsEquipmentRetrieveApiArg = {
   /** Comma-separated values; OR within this filter. */
   status?: string;
   technicalUserId?: number;
-  /** Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  type?: string;
   /** Comma-separated values; OR within this filter. */
   typeId?: string;
 };
@@ -8335,8 +8317,6 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   assigned?: boolean;
   /** Comma-separated values; OR within this filter. */
   calibrationStatus?: string;
-  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  category?: string;
   /** Comma-separated values; OR within this filter. */
   categoryId?: string;
   /** Comma-separated values; OR within this filter. */
@@ -8365,15 +8345,11 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   groupId?: string;
   /** Comma-separated values; OR within this filter. */
   id?: string;
-  /** Deprecated: use `kind_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  kind?: string;
   /** Comma-separated values; OR within this filter. */
   kindId?: string;
   /** Comma-separated values; OR within this filter. */
   lifecycleState?: string;
   loanOverdue?: boolean;
-  /** Deprecated: use `manufacturer_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  manufacturer?: string;
   /** Comma-separated values; OR within this filter. */
   manufacturerId?: string;
   materialId?: number;
@@ -8391,8 +8367,6 @@ export type LabsEquipmentFacetsRetrieveApiArg = {
   /** Comma-separated values; OR within this filter. */
   status?: string;
   technicalUserId?: number;
-  /** Deprecated: use `type_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  type?: string;
   /** Comma-separated values; OR within this filter. */
   typeId?: string;
 };
@@ -8453,8 +8427,6 @@ export type LabsEquipmentOptionsRetrieveApiArg = {
 export type LabsEquipmentReferenceDataRetrieveApiResponse =
   /** status 200  */ EquipmentReferenceDataCollectionEquipmentReferenceDataDetailResponseRead;
 export type LabsEquipmentReferenceDataRetrieveApiArg = {
-  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  category?: number;
   /** Narrow kinds, types and makers. */
   categoryId?: number;
 };
@@ -8821,8 +8793,6 @@ export type LabsEquipmentReferenceDataTypesRetrieveByReferenceIdApiArg = {
 export type LabsEquipmentStatusSummaryRetrieveApiResponse =
   /** status 200  */ EquipmentStatusSummaryDataSerializersEquipmentStatusSummaryDetailResponse;
 export type LabsEquipmentStatusSummaryRetrieveApiArg = {
-  /** Deprecated: use `category_id`. Accepted until Wed, 30 Jun 2027 00:00:00 GMT. */
-  category?: number;
   /** Count one category only. */
   categoryId?: number;
 };
