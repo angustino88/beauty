@@ -8,6 +8,7 @@ import { useGetLabMonitoringListQuery, useLazyGetLabMonitoringExportQuery } from
 import type { ILabMonitoring } from "../types";
 import { useLabMonitoringWebSocket } from "../hooks/useLabMonitoringWebSocket";
 import { exportMonitoringExcel } from "../utils/export";
+import { monitoringPeriodWindow } from "../utils/periodWindow";
 import { labMonitoringColumns } from "./labMonitoringColumns";
 import styles from "../pages/LabMonitoring.module.css";
 import tableStyles from "@/components/tables/AppTable.module.css";
@@ -64,11 +65,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
 
   const handleFilterChange = useCallback((_: unknown, allValues: Record<string, unknown>) => {
     const range = allValues?.period as [Dayjs, Dayjs] | undefined;
-    // Whole days: from the start of the first day up to, not including, the start of the day after the last.
-    setPeriod({
-      occurred_at_after: range?.[0]?.startOf("day").format() ?? undefined,
-      occurred_at_before: range?.[1]?.startOf("day").add(1, "day").format() ?? undefined,
-    });
+    setPeriod(monitoringPeriodWindow(range));
     setPage(1);
   }, []);
 

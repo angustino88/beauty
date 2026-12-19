@@ -4153,13 +4153,11 @@ const injectedRtkApi = api.injectEndpoints({
           bench_id: queryArg.benchId,
           computer_sku: queryArg.computerSku,
           computing_id: queryArg.computingId,
-          from_date: queryArg.fromDate,
           occurred_at_after: queryArg.occurredAtAfter,
           occurred_at_before: queryArg.occurredAtBefore,
           page: queryArg.page,
           page_size: queryArg.pageSize,
           subject_type: queryArg.subjectType,
-          to_date: queryArg.toDate,
         },
       }),
     }),
@@ -4192,11 +4190,9 @@ const injectedRtkApi = api.injectEndpoints({
           bench_id: queryArg.benchId,
           computer_sku: queryArg.computerSku,
           computing_id: queryArg.computingId,
-          from_date: queryArg.fromDate,
           occurred_at_after: queryArg.occurredAtAfter,
           occurred_at_before: queryArg.occurredAtBefore,
           subject_type: queryArg.subjectType,
-          to_date: queryArg.toDate,
         },
       }),
     }),
@@ -5516,13 +5512,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/energy`,
         params: {
-          from: queryArg["from"],
           include_descendants: queryArg.includeDescendants,
           interval: queryArg.interval,
           metric: queryArg.metric,
           observed_at_after: queryArg.observedAtAfter,
           observed_at_before: queryArg.observedAtBefore,
-          to: queryArg.to,
         },
       }),
     }),
@@ -5533,13 +5527,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/history`,
         params: {
-          from: queryArg["from"],
           include_descendants: queryArg.includeDescendants,
           metrics: queryArg.metrics,
           observed_at_after: queryArg.observedAtAfter,
           observed_at_before: queryArg.observedAtBefore,
           resolution: queryArg.resolution,
-          to: queryArg.to,
         },
       }),
     }),
@@ -9495,8 +9487,6 @@ export type LabsMonitoringEventsRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  /** Deprecated, use occurred_at_after. Events at or after this time. */
-  fromDate?: string;
   /** Events at or after this time (RFC 3339 with offset). */
   occurredAtAfter?: string;
   /** Events before this time (exclusive, RFC 3339 with offset). */
@@ -9504,8 +9494,6 @@ export type LabsMonitoringEventsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
   subjectType?: string;
-  /** Deprecated, use occurred_at_before. Events at or before this time (inclusive). */
-  toDate?: string;
 };
 export type LabsMonitoringEventsCreateApiResponse =
   /** status 201  */ MonitoringEventSerializersMonitoringEventDetailResponseRead;
@@ -9524,15 +9512,11 @@ export type LabsMonitoringEventsExportRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  /** Deprecated, use occurred_at_after. Events at or after this time. */
-  fromDate?: string;
   /** Events at or after this time (RFC 3339 with offset). */
   occurredAtAfter?: string;
   /** Events before this time (exclusive, RFC 3339 with offset). */
   occurredAtBefore?: string;
   subjectType?: string;
-  /** Deprecated, use occurred_at_before. Events at or before this time (inclusive). */
-  toDate?: string;
 };
 export type LabsRequisitionItemsResourcesRetrieveByRequisitionItemIdApiResponse =
   /** status 200  */ RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponseRead;
@@ -10410,8 +10394,6 @@ export type LabsTelemetryTargetsRetrieveByTargetTypeResourceIdApiArg = {
 export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetEnergySerializersEnergyDetailResponseRead;
 export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg = {
-  /** Deprecated, use observed_at_after. */
-  from?: string;
   /** Include what is placed inside (default yes). */
   includeDescendants?: boolean;
   /** hour (≤ 31 d) or day (≤ 731 d).
@@ -10427,14 +10409,10 @@ export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg = {
   observedAtBefore?: string;
   resourceId: number;
   targetType: string;
-  /** Deprecated, use observed_at_before. */
-  to?: string;
 };
 export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetHistorySerializersHistoryDetailResponseRead;
 export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg = {
-  /** Deprecated, use observed_at_after. */
-  from?: string;
   /** Also what is placed inside (stations, benches, equipment). */
   includeDescendants?: boolean;
   /** Comma-separated metric keys, e.g. power_w,temperature_c. */
@@ -10451,8 +10429,6 @@ export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg = {
   resolution?: "raw" | "1m" | "1h";
   resourceId: number;
   targetType: string;
-  /** Deprecated, use observed_at_before. */
-  to?: string;
 };
 export type LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetLatestSerializersLatestReadingsDetailResponseRead;

@@ -43,7 +43,7 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
       <Table
         rowKey="id"
         size="small"
-        loading={false}
+        loading={isFetching}
         dataSource={rows ?? []}
         pagination={{
           current: page,
