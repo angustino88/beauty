@@ -1,0 +1,11 @@
+# TLS of the proxy hop to the backend or the Router (included by proxy.inc). Rendered at start-up from:
+#   UPSTREAM_SSL_VERIFY  on (production default) | off (development default; self-signed or plain-http upstreams)
+#   UPSTREAM_SSL_CA      CA bundle the upstream certificate must chain to (default: the system CAs). For an internal
+#                        CA or a self-signed upstream: put it in $SSL_DIR and set /etc/nginx/ssl/<file>.
+#   UPSTREAM_SSL_NAME    name checked in the certificate and sent as SNI; default $proxy_host, the host of
+#                        BACKEND_UPSTREAM / ROUTER_UPSTREAM. Set it when that is host.docker.internal or an IP
+#                        address, e.g. router.example.com.
+proxy_ssl_verify ${UPSTREAM_SSL_VERIFY};
+proxy_ssl_verify_depth 4;
+proxy_ssl_trusted_certificate ${UPSTREAM_SSL_CA};
+proxy_ssl_name ${UPSTREAM_SSL_NAME};

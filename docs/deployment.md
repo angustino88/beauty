@@ -47,7 +47,10 @@ more than one workspace".
 | `VITE_API_URL`, `VITE_ROUTER_URL` | build | empty = same origin |
 | `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI`, `VITE_APP_URL` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
 | `BACKEND_UPSTREAM` | nginx | backend URL for direct mode, e.g. `https://host.docker.internal:8443` |
-| `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com` |
+| `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com`; on the same server `https://host.docker.internal:9443` (the Router's `ROUTER_HTTPS_PORT`; it cannot also use 443) |
+| `UPSTREAM_SSL_VERIFY` | nginx | check the upstream's certificate: `on` (production default) or `off` (development default) |
+| `UPSTREAM_SSL_NAME` | nginx | host name expected in that certificate, e.g. `router.example.com`; required in production (development default: the host of the upstream URL) |
+| `UPSTREAM_SSL_CA` | nginx | CA bundle for that check (default: the system CAs); an internal CA goes in `$SSL_DIR`, then `/etc/nginx/ssl/<file>` |
 | `SERVER_NAME` | nginx | public host name, e.g. `labmango.com` |
 | `SSL_DIR`, `SSL_CERT_NAME` | nginx | certificate `$SSL_DIR/$SSL_CERT_NAME.crt` and `.key` (default `./ssl_certificates/labmango.*`) |
 | `DEV_PROXY_TARGET` | `npm run dev` | where the Vite dev server proxies the API paths |
@@ -79,8 +82,20 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Port 80 answers `/healthz` and redirects everything else to HTTPS. The container health check calls `/healthz`.
-Backend certificates are not verified on the proxy hop (`proxy_ssl_verify off`, as for an internal backend
-with its own certificate); use an internal network between the frontend and the backend or Router.
+The proxy hop to the backend or Router checks the upstream certificate (`UPSTREAM_SSL_VERIFY=on`): it must
+chain to `UPSTREAM_SSL_CA` and name `UPSTREAM_SSL_NAME`. `docker-compose.prod.yml` refuses to start without
+`UPSTREAM_SSL_NAME` (the host name in the upstream's certificate; a certificate never names
+`host.docker.internal`), and a self-signed or internal-CA certificate also needs `UPSTREAM_SSL_CA`.
+
+**Upgrading from a version without the check:** set `UPSTREAM_SSL_NAME` (and `UPSTREAM_SSL_CA` if needed) in
+`.env` before `docker compose up`, or set `UPSTREAM_SSL_VERIFY=off` (with any `UPSTREAM_SSL_NAME`, e.g. the
+upstream's host name) to keep the old unverified hop for now. When the check fails, the API answers `502` and the nginx log says
+`upstream SSL certificate verify error`. Until the certificate is sorted out, `UPSTREAM_SSL_VERIFY=off` restores
+the previous behaviour.
+
+**Router on the same server.** The Router's nginx cannot also publish 80/443: set `ROUTER_HTTPS_PORT=9443`
+(and `ROUTER_HTTP_PORT=9080`) in the Router's `.env`, keep `ROUTER_UPSTREAM=https://host.docker.internal:9443`
+here (the default), and set `UPSTREAM_SSL_NAME` to the host name in the Router's certificate.
 
 ## 6. Checks
 
@@ -105,6 +120,7 @@ cp .env.example .env
 # VITE_REDIRECT_URI=https://labmango.example.com/about   (registered in Entra)
 # VITE_APP_URL=https://labmango.example.com/
 # BACKEND_UPSTREAM=https://host.docker.internal:8443     (backend nginx; same server)
+# UPSTREAM_SSL_NAME=<host name in the backend's certificate>, UPSTREAM_SSL_CA if it is self-signed (section 5)
 # SERVER_NAME=labmango.example.com, SSL_DIR / SSL_CERT_NAME = the public certificate
 docker compose -f docker-compose.prod.yml up -d --build
 ```
