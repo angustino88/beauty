@@ -14,7 +14,7 @@ export function historyWindow(range: HistoryRange, now: Date = new Date()) {
   // Rounded to the minute so the query (and its cache key) is stable between renders.
   const to = new Date(Math.floor(now.getTime() / 60_000) * 60_000);
   const from = new Date(to.getTime() - hours * 3_600_000);
-  return { from: from.toISOString(), to: to.toISOString(), resolution };
+  return { observed_at_after: from.toISOString(), observed_at_before: to.toISOString(), resolution };
 }
 
 export interface PlotPoint {

@@ -3514,6 +3514,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/license-checks/${queryArg.checkId}/runs`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsLicenseChecksPresetsRetrieve: build.query<
@@ -3740,15 +3744,6 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.licenseAssignmentRequest,
       }),
     }),
-    labsLicensesActionsAssignDestroyByLicenseId: build.mutation<
-      LabsLicensesActionsAssignDestroyByLicenseIdApiResponse,
-      LabsLicensesActionsAssignDestroyByLicenseIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/licenses/${queryArg.licenseId}/actions/assign`,
-        method: "DELETE",
-      }),
-    }),
     labsLicensesActionsChangeStatusCreateByLicenseId: build.mutation<
       LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse,
       LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg
@@ -3757,6 +3752,16 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/licenses/${queryArg.licenseId}/actions/change-status`,
         method: "POST",
         body: queryArg.licenseStatus,
+      }),
+    }),
+    labsLicensesActionsUnassignCreateByLicenseId: build.mutation<
+      LabsLicensesActionsUnassignCreateByLicenseIdApiResponse,
+      LabsLicensesActionsUnassignCreateByLicenseIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/licenses/${queryArg.licenseId}/actions/unassign`,
+        method: "POST",
+        body: queryArg.licenseAssignmentRequest,
       }),
     }),
     labsLicensesHistoryRetrieveByLicenseId: build.query<
@@ -4148,11 +4153,11 @@ const injectedRtkApi = api.injectEndpoints({
           bench_id: queryArg.benchId,
           computer_sku: queryArg.computerSku,
           computing_id: queryArg.computingId,
-          from_date: queryArg.fromDate,
+          occurred_at_after: queryArg.occurredAtAfter,
+          occurred_at_before: queryArg.occurredAtBefore,
           page: queryArg.page,
           page_size: queryArg.pageSize,
           subject_type: queryArg.subjectType,
-          to_date: queryArg.toDate,
         },
       }),
     }),
@@ -4185,9 +4190,9 @@ const injectedRtkApi = api.injectEndpoints({
           bench_id: queryArg.benchId,
           computer_sku: queryArg.computerSku,
           computing_id: queryArg.computingId,
-          from_date: queryArg.fromDate,
+          occurred_at_after: queryArg.occurredAtAfter,
+          occurred_at_before: queryArg.occurredAtBefore,
           subject_type: queryArg.subjectType,
-          to_date: queryArg.toDate,
         },
       }),
     }),
@@ -5507,11 +5512,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/energy`,
         params: {
-          from: queryArg["from"],
           include_descendants: queryArg.includeDescendants,
           interval: queryArg.interval,
           metric: queryArg.metric,
-          to: queryArg.to,
+          observed_at_after: queryArg.observedAtAfter,
+          observed_at_before: queryArg.observedAtBefore,
         },
       }),
     }),
@@ -5522,11 +5527,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/telemetry/targets/${queryArg.targetType}/${queryArg.resourceId}/history`,
         params: {
-          from: queryArg["from"],
           include_descendants: queryArg.includeDescendants,
           metrics: queryArg.metrics,
+          observed_at_after: queryArg.observedAtAfter,
+          observed_at_before: queryArg.observedAtBefore,
           resolution: queryArg.resolution,
-          to: queryArg.to,
         },
       }),
     }),
@@ -9081,9 +9086,11 @@ export type LabsLicenseChecksDestroyByCheckIdApiArg = {
   checkId: number;
 };
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiResponse =
-  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead;
+  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead;
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiArg = {
   checkId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsLicenseChecksPresetsRetrieveApiResponse =
   /** status 200  */ LicenseCheckPresetListSerializersLicenseCheckPresetListDetailResponse;
@@ -9241,15 +9248,16 @@ export type LabsLicensesActionsAssignCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseAssignmentRequest: LicenseAssignmentRequest;
 };
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiResponse = unknown;
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiArg = {
-  licenseId: number;
-};
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse =
   /** status 200  */ LicenseDetailSerializersLicenseDetailResponseRead;
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseStatus: LicenseStatus;
+};
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiResponse = unknown;
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiArg = {
+  licenseId: number;
+  licenseAssignmentRequest: LicenseAssignmentRequest;
 };
 export type LabsLicensesHistoryRetrieveByLicenseIdApiResponse =
   /** status 200  */ LicenseHistorySerializersLicenseStatusRecordPaginatedResponseRead;
@@ -9479,11 +9487,13 @@ export type LabsMonitoringEventsRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  fromDate?: string;
+  /** Events at or after this time (RFC 3339 with offset). */
+  occurredAtAfter?: string;
+  /** Events before this time (exclusive, RFC 3339 with offset). */
+  occurredAtBefore?: string;
   page?: number;
   pageSize?: number;
   subjectType?: string;
-  toDate?: string;
 };
 export type LabsMonitoringEventsCreateApiResponse =
   /** status 201  */ MonitoringEventSerializersMonitoringEventDetailResponseRead;
@@ -9502,9 +9512,11 @@ export type LabsMonitoringEventsExportRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  fromDate?: string;
+  /** Events at or after this time (RFC 3339 with offset). */
+  occurredAtAfter?: string;
+  /** Events before this time (exclusive, RFC 3339 with offset). */
+  occurredAtBefore?: string;
   subjectType?: string;
-  toDate?: string;
 };
 export type LabsRequisitionItemsResourcesRetrieveByRequisitionItemIdApiResponse =
   /** status 200  */ RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponseRead;
@@ -10382,8 +10394,6 @@ export type LabsTelemetryTargetsRetrieveByTargetTypeResourceIdApiArg = {
 export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetEnergySerializersEnergyDetailResponseRead;
 export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg = {
-  /** Start; default 7 local days ago. */
-  from?: string;
   /** Include what is placed inside (default yes). */
   includeDescendants?: boolean;
   /** hour (≤ 31 d) or day (≤ 731 d).
@@ -10393,20 +10403,24 @@ export type LabsTelemetryTargetsEnergyRetrieveByTargetTypeResourceIdApiArg = {
   interval?: "hour" | "day";
   /** A counter metric key. */
   metric?: string;
+  /** Start; default 7 local days ago. RFC 3339 with offset. */
+  observedAtAfter?: string;
+  /** End (exclusive); default now. RFC 3339 with offset. */
+  observedAtBefore?: string;
   resourceId: number;
   targetType: string;
-  /** End (exclusive); default now. */
-  to?: string;
 };
 export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetHistorySerializersHistoryDetailResponseRead;
 export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg = {
-  /** Start (inclusive); default 24 h ago. */
-  from?: string;
   /** Also what is placed inside (stations, benches, equipment). */
   includeDescendants?: boolean;
   /** Comma-separated metric keys, e.g. power_w,temperature_c. */
   metrics?: string;
+  /** Start (inclusive); default 24 h ago. RFC 3339 with offset. */
+  observedAtAfter?: string;
+  /** End (exclusive); default now. RFC 3339 with offset. */
+  observedAtBefore?: string;
   /** raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.
     
     * `raw` - Raw readings
@@ -10415,8 +10429,6 @@ export type LabsTelemetryTargetsHistoryRetrieveByTargetTypeResourceIdApiArg = {
   resolution?: "raw" | "1m" | "1h";
   resourceId: number;
   targetType: string;
-  /** End (exclusive); default now. */
-  to?: string;
 };
 export type LabsTelemetryTargetsLatestRetrieveByTargetTypeResourceIdApiResponse =
   /** status 200  */ TelemetryTargetLatestSerializersLatestReadingsDetailResponseRead;
@@ -17815,6 +17827,16 @@ export type PatchedLicenseCheckWrite = {
   /** Licenses this check should find; one no run reports is flagged missing. */
   expected_license_ids?: number[];
 };
+export type LicenseCheckRunListSerializersLicenseCheckRunPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta = {
+  pagination: LicenseCheckRunListSerializersLicenseCheckRunPagination;
+};
 export type LicenseCheckRun = {
   id: number;
   computing: LabsUidNamedReference;
@@ -17840,18 +17862,14 @@ export type LicenseCheckRunRead = {
   duration_ms: number;
   received_at: string;
 };
-export type LicenseCheckRunList = {
-  items: LicenseCheckRun[];
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse = {
+  meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+  data: LicenseCheckRun[];
 };
-export type LicenseCheckRunListRead = {
-  items: LicenseCheckRunRead[];
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse = {
-  data: LicenseCheckRunList;
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead =
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead =
   {
-    data: LicenseCheckRunListRead;
+    meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+    data: LicenseCheckRunRead[];
   };
 export type LicenseCheckPreset = {
   key: string;
@@ -21438,6 +21456,7 @@ export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
 export type PatchedSourceUpdate = {
+  /** Merge patch: only the fields sent change; the others keep their current values. */
   modbus?: TelemetryModbusSettingsInput;
   manufacturer?: string;
   model?: string;
@@ -23855,8 +23874,8 @@ export const {
   useLabsLicensesPartialUpdateByLicenseIdMutation,
   useLabsLicensesDestroyByLicenseIdMutation,
   useLabsLicensesActionsAssignCreateByLicenseIdMutation,
-  useLabsLicensesActionsAssignDestroyByLicenseIdMutation,
   useLabsLicensesActionsChangeStatusCreateByLicenseIdMutation,
+  useLabsLicensesActionsUnassignCreateByLicenseIdMutation,
   useLabsLicensesHistoryRetrieveByLicenseIdQuery,
   useLabsLicensesImageRetrieveByLicenseIdQuery,
   useLabsLicensesImageUpdateByLicenseIdMutation,
