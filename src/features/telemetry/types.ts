@@ -241,8 +241,10 @@ export interface History {
 export interface HistoryParams {
   type: TargetType;
   id: number;
-  from?: string;
-  to?: string;
+  /** Start (inclusive), RFC 3339 with offset. */
+  observed_at_after?: string;
+  /** End (exclusive), RFC 3339 with offset. */
+  observed_at_before?: string;
   resolution?: HistoryResolution;
   metrics?: string;
   include_descendants?: boolean;
@@ -267,8 +269,10 @@ export interface EnergyParams {
   type: TargetType;
   id: number;
   interval?: 'hour' | 'day';
-  from?: string;
-  to?: string;
+  /** Start (inclusive), RFC 3339 with offset. */
+  observed_at_after?: string;
+  /** End (exclusive), RFC 3339 with offset. */
+  observed_at_before?: string;
   include_descendants?: boolean;
 }
 

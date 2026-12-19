@@ -46,10 +46,10 @@ export function RoomEnergyCard({ roomId }: { roomId?: number }) {
   );
   const active = operator && roomId != null;
   const day = useGetTargetEnergyQuery(
-    active ? { type: "room", id: roomId, interval: "hour", from: periods.from24h, to: periods.to } : skipToken,
+    active ? { type: "room", id: roomId, interval: "hour", observed_at_after: periods.from24h, observed_at_before: periods.to } : skipToken,
   );
   const month = useGetTargetEnergyQuery(
-    active ? { type: "room", id: roomId, interval: "day", from: periods.from30d, to: periods.to } : skipToken,
+    active ? { type: "room", id: roomId, interval: "day", observed_at_after: periods.from30d, observed_at_before: periods.to } : skipToken,
   );
   if (!active) return null;
 

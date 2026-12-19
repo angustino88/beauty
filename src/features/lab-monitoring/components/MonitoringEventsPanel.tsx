@@ -34,7 +34,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
   const [rowAdded, setRowAdded] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const prevLengthRef = useRef(0);
-  const [period, setPeriod] = useState<{ from_date?: string; to_date?: string }>({});
+  const [period, setPeriod] = useState<{ occurred_at_after?: string; occurred_at_before?: string }>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -64,7 +64,11 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
 
   const handleFilterChange = useCallback((_: unknown, allValues: Record<string, unknown>) => {
     const range = allValues?.period as [Dayjs, Dayjs] | undefined;
-    setPeriod({ from_date: range?.[0]?.format() ?? undefined, to_date: range?.[1]?.format() ?? undefined });
+    // Whole days: from the start of the first day up to, not including, the start of the day after the last.
+    setPeriod({
+      occurred_at_after: range?.[0]?.startOf("day").format() ?? undefined,
+      occurred_at_before: range?.[1]?.startOf("day").add(1, "day").format() ?? undefined,
+    });
     setPage(1);
   }, []);
 

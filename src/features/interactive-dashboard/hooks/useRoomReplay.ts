@@ -33,7 +33,7 @@ export function useRoomReplay(roomId: number | undefined, overlay: Overlay, stat
   const open = state != null && state.roomId === roomId && state.overlay === overlay && metric != null;
   const { data, isFetching, isError, error } = useGetTargetHistoryQuery(
     open && roomId != null
-      ? { type: "room", id: roomId, from: state.from, to: state.to, resolution: "1h", metrics: metric, include_descendants: true }
+      ? { type: "room", id: roomId, observed_at_after: state.from, observed_at_before: state.to, resolution: "1h", metrics: metric, include_descendants: true }
       : skipToken,
   );
   const replay = useMemo(() => (open && metric ? buildReplay(data, metric) : null), [open, data, metric]);

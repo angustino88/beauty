@@ -6,8 +6,10 @@ export interface ILabMonitoringParams {
   bench_id?: number;
   /** Computing unit (equipment id). */
   computing_id?: number;
-  from_date?: string;
-  to_date?: string;
+  /** Events at or after this time, RFC 3339 with offset. */
+  occurred_at_after?: string;
+  /** Events before this time (exclusive), RFC 3339 with offset. */
+  occurred_at_before?: string;
   page?: number;
   page_size?: number;
 }
