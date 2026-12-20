@@ -505,3 +505,46 @@ html[data-season='winter'][data-theme='dark'] {
   --lm-season-glow: rgba(92, 179, 242, 0.15);
   --lm-season-tint: rgba(56, 189, 248, 0.1);
 }
+
+/* Luxury beauty palette for the migrating kit. Portals live outside the app
+   shell, so scope tokens to the rendered controls and panels themselves. */
+[data-slot] {
+  --lm-surface-raised: #fffdf9;
+  --lm-surface-inverse: #36212c;
+  --lm-text-inverse: #fffdf9;
+  --lm-surface: #fffdf9;
+  --lm-surface-subtle: #faf3ed;
+  --lm-surface-muted: #f3e6df;
+  --lm-text: #36212c;
+  --lm-text-secondary: #614c54;
+  --lm-text-tertiary: #755f68;
+  --lm-border: #e6d4c4;
+  --lm-border-strong: #b89c90;
+  --lm-primary: #70334e;
+  --lm-primary-hover: #55213a;
+  --lm-primary-fg: #843e59;
+  --lm-primary-bg: #f6e2e6;
+  --lm-primary-border: #ad7666;
+  --lm-focus-ring: 0 0 0 2px var(--lm-surface), 0 0 0 4px var(--lm-primary-fg);
+  --lm-shadow-lg: 0 20px 64px rgb(53 25 37 / 22%);
+}
+
+html[data-theme='dark'] [data-slot] {
+  --lm-surface-raised: #372831;
+  --lm-surface-inverse: #fff5e9;
+  --lm-text-inverse: #36212c;
+  --lm-surface: #2c2027;
+  --lm-surface-subtle: #372831;
+  --lm-surface-muted: #49343e;
+  --lm-text: #fff5e9;
+  --lm-text-secondary: #e5cfd4;
+  --lm-text-tertiary: #cbb1b9;
+  --lm-border: #61464a;
+  --lm-border-strong: #a78480;
+  --lm-primary: #984564;
+  --lm-primary-hover: #ac5072;
+  --lm-primary-fg: #f1bcaa;
+  --lm-primary-bg: #532d40;
+  --lm-primary-border: #d1a581;
+  --lm-shadow-lg: 0 20px 64px rgb(0 0 0 / 42%);
+}

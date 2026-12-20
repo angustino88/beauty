@@ -15,7 +15,7 @@ const buttonVariants = cva(
         outline: 'tw:border-input tw:bg-card tw:text-foreground tw:shadow-xs tw:hover:border-primary-border tw:hover:text-primary-fg',
         secondary: 'tw:bg-secondary tw:text-secondary-foreground tw:hover:bg-secondary/80',
         ghost: 'tw:bg-transparent tw:text-text-secondary tw:hover:bg-muted tw:hover:text-foreground',
-        link: 'tw:h-auto tw:border-0 tw:bg-transparent tw:px-0 tw:text-primary-fg tw:underline-offset-4 tw:hover:underline',
+        link: 'tw:border-0 tw:bg-transparent tw:text-primary-fg tw:underline-offset-4 tw:hover:underline',
       },
       size: {
         default: 'tw:h-control-md tw:px-4',
@@ -25,6 +25,9 @@ const buttonVariants = cva(
         'icon-sm': 'tw:size-control-sm tw:rounded-sm tw:p-0 tw:[&_svg]:size-icon-sm',
       },
     },
+    compoundVariants: [
+      { variant: 'link', size: ['default', 'sm', 'lg'], class: 'tw:h-auto tw:px-0' },
+    ],
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );

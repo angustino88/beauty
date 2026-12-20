@@ -53,6 +53,10 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'ImportExpression[source.value=/^(antd($|\\/)|@ant-design\\/)/]',
+        message: antdMessage,
+      }],
       'no-restricted-imports': ['error', { paths: [...restrictedPaths, ...antdPaths], patterns: antdPatterns }],
     },
   },
@@ -60,6 +64,7 @@ export default defineConfig([
     // Not yet moved to the Tailwind kit: antd stays allowed here (see the list's header).
     files: antdAllowlist,
     rules: {
+      'no-restricted-syntax': 'off',
       'no-restricted-imports': ['error', { paths: restrictedPaths }],
     },
   },

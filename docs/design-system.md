@@ -257,6 +257,13 @@ Rules:
 
 ## Tailwind kit
 
+The kit uses the luxury beauty theme. Ivory surfaces, plum actions and serif
+dialog titles carry through to warm dark surfaces and rose accents in dark mode.
+The kit's `data-slot` elements override semantic tokens in `tokens.css` so
+portalled panels inherit the same palette. Keep body copy in the existing sans
+serif and reserve status colours for feedback. The violet guidelines above
+still apply to legacy pages during migration.
+
 The frontend is moving from antd to Tailwind and a shadcn/ui kit on Radix in
 `src/components/ui`. antd and the kit run side by side while pages move over.
 

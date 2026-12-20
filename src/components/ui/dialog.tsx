@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -29,12 +29,25 @@ type DialogContentProps = ComponentProps<typeof DialogPrimitive.Content> & {
   size?: keyof typeof dialogWidths;
 };
 
-function DialogContent({ className, children, closeDisabled = false, showCloseButton = true, size = 'default', ...props }: DialogContentProps) {
+function DialogContent({ className, children, closeDisabled = false, showCloseButton = true, onOpenAutoFocus, onCloseAutoFocus, size = 'default', ...props }: DialogContentProps) {
+  // Controlled dialogs may have no Radix Trigger. Remember each layer's opener.
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onOpenAutoFocus={(event) => {
+          const active = document.activeElement;
+          opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (event.defaultPrevented || !opener.current?.isConnected) return;
+          opener.current.focus({ preventScroll: true });
+          if (document.activeElement === opener.current) event.preventDefault();
+        }}
         className={cn(
           'tw:fixed tw:left-1/2 tw:top-1/2 tw:z-[1001] tw:flex tw:max-h-[90dvh] tw:w-[calc(100%-2rem)] tw:-translate-x-1/2 tw:-translate-y-1/2 tw:flex-col tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:font-sans tw:text-md tw:text-foreground tw:shadow-lg tw:outline-none',
           dialogWidths[size],
@@ -70,7 +83,7 @@ function DialogFooter({ className, ...props }: ComponentProps<'footer'>) {
 }
 
 function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('tw:m-0 tw:text-xl tw:font-strong tw:text-foreground', className)} {...props} />;
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('tw:m-0 tw:text-2xl tw:font-serif tw:font-medium tw:text-foreground', className)} {...props} />;
 }
 
 function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {

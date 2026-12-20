@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, LoaderCircle } from 'lucide-react';
+import { CalendarDays, Check, Copy, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -71,16 +71,18 @@ export function CalendarFeedModal({ open, onClose }: CalendarFeedModalProps) {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
-        <DialogContent size="sm">
+      <Dialog open={open} onOpenChange={(next) => { if (!next && !isResetting) close(); }}>
+        <DialogContent size="sm" closeDisabled={isResetting}>
           <DialogHeader>
-            <DialogTitle>Add my bookings to a calendar</DialogTitle>
+            <div className="tw:flex tw:items-center tw:gap-2 tw:text-xs tw:font-strong tw:uppercase tw:tracking-widest tw:text-primary-fg">
+              <CalendarDays aria-hidden="true" className="tw:size-icon-md" /> My bookings
+            </div>
+            <DialogTitle>Calendar subscription</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <DialogDescription className="tw:text-md tw:text-text-secondary">
-              Subscribe to this private link in Outlook or another calendar app to see your lab bookings next to your
-              meetings. It shows the bench and time of each booking from the last 30 days to six months ahead, never your
-              booking codes. Booking e-mails also carry an invite you can add with one click.
+              Add your private link to Outlook or another calendar app. It shows bench names and booking times
+              from the past 30 days through the next six months. Booking codes stay private.
             </DialogDescription>
             {isError && <InlineAlert variant="warning" title="The calendar settings could not be loaded" onRetry={() => void refetch()} />}
             {url ? (
@@ -123,7 +125,7 @@ export function CalendarFeedModal({ open, onClose }: CalendarFeedModalProps) {
                   {isDisabling && <LoaderCircle className="tw:animate-spin tw:motion-reduce:animate-none" />}
                   Turn off
                 </Button>
-                <Button variant="outline" disabled={isResetting} onClick={() => setPendingConfirm('reset')}>
+                <Button disabled={isResetting} onClick={() => setPendingConfirm('reset')}>
                   {isResetting && <LoaderCircle className="tw:animate-spin tw:motion-reduce:animate-none" />}
                   Create new link
                 </Button>
