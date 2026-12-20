@@ -59,8 +59,8 @@
     border-bottom: 1px solid var(--lm-border-subtle);
   }
   .lm-ui-card-head-title {
-    font-weight: 600;
-    font-size: 16px;
+    font-weight: var(--lm-weight-strong);
+    font-size: var(--lm-text-lg);
   }
   .lm-ui-avatar {
     display: inline-grid;
@@ -82,7 +82,7 @@
   .lm-ui-typography code {
     padding: 2px 5px;
     background: var(--lm-surface-muted);
-    border-radius: 4px;
+    border-radius: var(--lm-radius-xs);
   }
   .lm-ui-table-wrapper,
   .lm-ui-table,
@@ -117,7 +117,7 @@
   .lm-ui-table-thead .lm-ui-table-cell,
   .lm-ui-table-sticky-holder {
     background: var(--lm-surface-muted);
-    font-weight: 600;
+    font-weight: var(--lm-weight-strong);
   }
   .lm-ui-table-tbody .lm-ui-table-cell {
     background: var(--lm-surface);
@@ -202,7 +202,7 @@
   }
   .lm-ui-table-sticky-scroll-bar {
     background: var(--lm-border-strong);
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
   }
   .lm-ui-pagination,
   .lm-ui-pagination-options,
@@ -223,7 +223,7 @@
   .lm-ui-pagination select {
     border: 1px solid var(--lm-border);
     background: var(--lm-surface);
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
     min-width: 30px;
     min-height: 30px;
     padding: 3px 7px;
@@ -277,9 +277,9 @@
     background: var(--lm-surface-inverse);
     color: var(--lm-text-inverse);
     max-width: 320px;
-    font-size: 13px;
+    font-size: var(--lm-text-sm);
     padding: 6px 10px;
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
     overflow-wrap: anywhere;
   }
   .lm-ui-popover-container,
@@ -287,7 +287,7 @@
   .lm-ui-select-dropdown,
   .rc-picker-dropdown,
   .lm-ui-tabs-dropdown {
-    border-radius: 10px;
+    border-radius: var(--lm-radius-md);
     border: 1px solid var(--lm-border);
     background: var(--lm-surface-raised);
     color: var(--lm-text);
@@ -329,7 +329,7 @@
     resize: vertical;
   }
   .ui-small {
-    font-size: 13px;
+    font-size: var(--lm-text-sm);
   }
   .ui-field.ui-small,
   .lm-ui-select.ui-small {
@@ -346,7 +346,7 @@
   }
   .lm-ui-form-item-label {
     display: block;
-    font-weight: 500;
+    font-weight: var(--lm-weight-medium);
     margin-bottom: 5px;
   }
   .lm-ui-form-inline {
@@ -429,7 +429,7 @@
   }
   .lm-ui-select-multiple .lm-ui-select-selection-item {
     background: var(--lm-primary-bg);
-    border-radius: 5px;
+    border-radius: var(--lm-radius-sm);
     padding-inline: 5px;
   }
   .lm-ui-select-multiple .lm-ui-select-input {
@@ -456,7 +456,7 @@
     min-height: 32px;
     padding: 6px 10px;
     cursor: pointer;
-    border-radius: 5px;
+    border-radius: var(--lm-radius-sm);
   }
   .lm-ui-select-item-option-active {
     background: var(--lm-surface-muted);
@@ -479,33 +479,87 @@
     flex-wrap: wrap;
     cursor: pointer;
   }
+  /* Knob slides (left) instead of jumping (row-reverse), and the track keeps
+     room for an optional on/off label on the side the knob isn't. */
   .lm-ui-switch {
+    position: relative;
     display: inline-flex;
-    padding: 3px;
-    gap: 4px;
     align-items: center;
-    border-radius: 22px;
-    background: var(--lm-text-tertiary);
+    box-sizing: border-box;
+    height: 22px;
+    min-width: 40px;
+    padding: 0 8px 0 24px;
     border: 0;
-    min-width: 42px;
-    color: white;
+    border-radius: var(--lm-radius-full);
+    background: var(--lm-text-tertiary);
+    color: var(--lm-on-primary);
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: middle;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), padding var(--lm-duration-base) var(--lm-ease-standard);
   }
   .lm-ui-switch::before {
     content: '';
-    border-radius: 50%;
+    position: absolute;
+    top: 3px;
+    left: 3px;
     width: 16px;
     height: 16px;
-    background: white;
+    border-radius: 50%;
+    background: var(--lm-on-primary);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    transition: left var(--lm-duration-base) var(--lm-ease-standard);
   }
   .lm-ui-switch.ui-checked {
     background: var(--lm-primary);
-    flex-direction: row-reverse;
+    padding: 0 24px 0 8px;
+  }
+  .lm-ui-switch.ui-checked::before {
+    left: calc(100% - 19px);
+  }
+  .lm-ui-switch:hover:not(:disabled) {
+    background: var(--lm-text-secondary);
+  }
+  .lm-ui-switch.ui-checked:hover:not(:disabled) {
+    background: var(--lm-primary-hover);
+  }
+  .lm-ui-switch:focus-visible {
+    outline: none;
+    box-shadow: var(--lm-focus-ring);
+  }
+  .lm-ui-switch:disabled {
+    opacity: 0.5;
+  }
+  .lm-ui-switch.ui-small {
+    height: 16px;
+    min-width: 28px;
+    padding: 0 6px 0 18px;
+  }
+  .lm-ui-switch.ui-small.ui-checked {
+    padding: 0 18px 0 6px;
+  }
+  .lm-ui-switch.ui-small::before {
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+  }
+  .lm-ui-switch.ui-small.ui-checked::before {
+    left: calc(100% - 14px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-ui-switch,
+    .lm-ui-switch::before {
+      transition: none;
+    }
   }
   .lm-ui-segmented {
     display: inline-flex;
     background: var(--lm-surface-muted);
     padding: 3px;
-    border-radius: 8px;
+    border-radius: var(--lm-radius-md);
   }
   .lm-ui-segmented-group {
     display: flex;
@@ -521,7 +575,7 @@
     text-align: center;
     flex: 1;
     white-space: nowrap;
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
   }
   .lm-ui-segmented-item-input {
     position: absolute;
@@ -543,7 +597,7 @@
   .lm-ui-upload-drag {
     border: 1px dashed var(--lm-border-strong);
     padding: 20px;
-    border-radius: 10px;
+    border-radius: var(--lm-radius-md);
     text-align: center;
     cursor: pointer;
   }
@@ -603,7 +657,7 @@
     overflow-wrap: anywhere;
   }
   .ui-descriptions dt {
-    font-weight: 500;
+    font-weight: var(--lm-weight-medium);
     color: var(--lm-text-secondary);
   }
   .ui-bordered > div {
@@ -625,7 +679,7 @@
   .rc-picker-header-view {
     flex: 1;
     text-align: center;
-    font-weight: 600;
+    font-weight: var(--lm-weight-strong);
   }
   .rc-picker-header button {
     padding: 5px;
@@ -651,8 +705,8 @@
   .rc-picker-cell-range-end,
   .rc-picker-time-panel-cell-selected {
     background: var(--lm-primary);
-    color: white;
-    border-radius: 5px;
+    color: var(--lm-on-primary);
+    border-radius: var(--lm-radius-sm);
   }
   .rc-picker-time-panel-column {
     list-style: none;
@@ -670,8 +724,8 @@
   }
   .rc-picker-dropdown .rc-picker-ok button {
     background: var(--lm-primary);
-    color: white;
-    border-radius: 6px;
+    color: var(--lm-on-primary);
+    border-radius: var(--lm-radius-sm);
     padding: 4px 12px;
   }
   .rc-picker-clear {
@@ -709,8 +763,8 @@
 .lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab {
   padding-block: 14px;
   color: var(--lm-text-secondary);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-medium);
 }
 
 .lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab:hover,
@@ -719,7 +773,7 @@
 }
 
 .lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab.lm-ui-tabs-tab-active .lm-ui-tabs-tab-btn {
-  font-weight: 650;
+  font-weight: var(--lm-weight-strong);
   text-shadow: none;
 }
 
@@ -735,7 +789,7 @@
 .lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab-btn:focus-visible {
   outline: 2px solid var(--lm-focus);
   outline-offset: 4px;
-  border-radius: 3px;
+  border-radius: var(--lm-radius-xs);
 }
 
 /* The tab panel takes focus when its tab is chosen; the tab itself already shows the focus ring, so the panel
@@ -756,8 +810,8 @@
 
 /* Same shape and weight as StatusBadge, without the fixed width. */
 .lm-ui-tag {
-  border-radius: 6px;
-  font-weight: 500;
+  border-radius: var(--lm-radius-sm);
+  font-weight: var(--lm-weight-medium);
 }
 
 /* Map named tags onto the semantic status tones in both themes. */
@@ -984,7 +1038,7 @@ html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
     gap: 8px;
     cursor: pointer;
     padding: 6px 10px;
-    border-radius: 6px;
+    border-radius: var(--lm-radius-sm);
   }
   .lm-ui-select-menu-item-active,
   .lm-ui-select-menu-item:hover {
@@ -1044,4 +1098,75 @@ html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
   .rc-slider-handle:active {
     box-shadow: 0 0 0 4px var(--lm-primary-bg);
   }
+}
+
+/* ---------- Dialog and drawer motion ---------- */
+
+/* A short fade and lift on open, a quicker fade on close (Radix waits for the
+   closing animation before it unmounts). Drawers slide from their edge.
+   Content uses the `translate` property for centring, so `transform` here
+   adds to it instead of replacing it. */
+@keyframes lm-fade-in {
+  from { opacity: 0; }
+}
+@keyframes lm-fade-out {
+  to { opacity: 0; }
+}
+@keyframes lm-dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes lm-dialog-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@keyframes lm-drawer-in-right {
+  from { transform: translateX(100%); }
+}
+@keyframes lm-drawer-out-right {
+  to { transform: translateX(100%); }
+}
+@keyframes lm-drawer-in-left {
+  from { transform: translateX(-100%); }
+}
+@keyframes lm-drawer-out-left {
+  to { transform: translateX(-100%); }
+}
+[data-slot='dialog-overlay'][data-state='open'] {
+  animation: lm-fade-in var(--lm-duration-base) var(--lm-ease-standard);
+}
+[data-slot='dialog-overlay'][data-state='closed'] {
+  animation: lm-fade-out var(--lm-duration-fast) var(--lm-ease-exit);
+}
+[data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='open'] {
+  animation: lm-dialog-in var(--lm-duration-base) var(--lm-ease-standard);
+}
+[data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='closed'] {
+  animation: lm-dialog-out var(--lm-duration-fast) var(--lm-ease-exit);
+}
+[data-slot='sheet-content'][data-state='open'],
+.lm-ui-drawer[data-state='open'] {
+  animation: lm-drawer-in-right var(--lm-duration-slow) var(--lm-ease-standard);
+}
+[data-slot='sheet-content'][data-state='closed'],
+.lm-ui-drawer[data-state='closed'] {
+  animation: lm-drawer-out-right var(--lm-duration-base) var(--lm-ease-exit);
+}
+.lm-ui-drawer.ui-left[data-state='open'] {
+  animation-name: lm-drawer-in-left;
+}
+.lm-ui-drawer.ui-left[data-state='closed'] {
+  animation-name: lm-drawer-out-left;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='dialog-overlay'],
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'] {
+    animation: none !important;
+  }
+}
+
+.lm-ui-form-item-tooltip {
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+  color: var(--lm-text-tertiary);
+  cursor: help;
 }

@@ -19,10 +19,11 @@ import locale from '@rc-component/picker/locale/en_US';
 import type { Dayjs } from 'dayjs';
 import NumberInput, { type InputNumberProps } from '@rc-component/input-number';
 import Segments, { type SegmentedProps } from '@rc-component/segmented';
-import { ChevronDown, X, Search } from 'lucide-react';
+import { ChevronDown, X, Search, Info } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button, type Box } from './elements';
 import { ConfigProvider, DisabledContext as Disabled, PopupContainer as Popup } from './config';
+import { Tooltip } from './overlays';
 export { ConfigProvider };
 import Rating from '@rc-component/rate';
 export function Rate({ tooltips, ...p }: R.ComponentProps<typeof Rating> & { tooltips?: string[] }) {
@@ -143,20 +144,29 @@ function Item({
           <label htmlFor={id} className="lm-ui-form-item-label">
             {req && <span aria-hidden="true" className="ui-required" />}
             {label}
-            {typeof tooltip === 'string' && <span title={tooltip}> ⓘ</span>}
+            {tooltip != null && (
+              <Tooltip title={tooltip}>
+                <Info aria-label={typeof tooltip === 'string' ? tooltip : 'More information'} className="lm-ui-form-item-tooltip" size={14} />
+              </Tooltip>
+            )}
           </label>
         )}
         <div className="lm-ui-form-item-control">
           {control}
           {(error || help) && (
             <div
-              role="alert"
-              className={cn('tw:text-sm', (error || validateStatus === 'error') && 'tw:text-danger-fg')}
+              id={id ? `${id}_help` : undefined}
+              role={error ? 'alert' : undefined}
+              className={cn('tw:mt-1 tw:text-sm', (error || validateStatus === 'error') ? 'tw:text-danger-fg' : 'tw:text-muted-foreground')}
             >
               {error || help}
             </div>
           )}
-          {extra && <div className="tw:text-sm tw:text-muted-foreground">{extra}</div>}
+          {extra && (
+            <div id={id ? `${id}_extra` : undefined} className="tw:mt-1 tw:text-sm tw:text-muted-foreground">
+              {extra}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -166,7 +176,19 @@ function Item({
       {(bind, meta, form) => {
         if (typeof children === 'function') return <>{box(children(form))}</>;
         if (!R.isValidElement<Record<string, unknown>>(children)) return <>{box(children)}</>;
-        const merged = { ...bind, id: children.props.id ?? id, 'aria-invalid': meta.errors.length > 0 };
+        const fieldId = (children.props.id as string | undefined) ?? id;
+        const describedBy = [
+          children.props['aria-describedby'],
+          (meta.errors.length || help) && fieldId ? `${fieldId}_help` : null,
+          extra && fieldId ? `${fieldId}_extra` : null,
+        ].filter(Boolean).join(' ');
+        const merged = {
+          ...bind,
+          id: fieldId,
+          'aria-invalid': meta.errors.length > 0,
+          'aria-required': req || undefined,
+          'aria-describedby': describedBy || undefined,
+        };
         for (const k of Object.keys(bind)) {
           const handler = children.props[k];
           if (typeof handler === 'function' && typeof bind[k] === 'function')

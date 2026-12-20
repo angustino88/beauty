@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { LoaderCircle, Copy, Check, X } from 'lucide-react';
+import { LoaderCircle, Copy, Check, X, Inbox, CircleX, TriangleAlert, CircleCheck, CircleAlert } from 'lucide-react';
 import { Button as KitButton } from '../button';
 import { cn } from '@/shared/lib/utils';
 
@@ -388,6 +388,18 @@ export function Tag({
   return (
     <span
       onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }
+          : undefined
+      }
       className={cn('lm-ui-tag', color && 'lm-ui-tag-' + color, className)}
       style={{ background: color?.startsWith('#') ? color : undefined, ...style }}
     >
@@ -521,15 +533,35 @@ export function Empty({
   imageStyle?: React.CSSProperties;
 }) {
   return (
-    <div className={cn('tw:p-5 tw:text-center tw:text-muted-foreground', className)} style={style}>
-      {typeof image === 'string' ? <img src={image} alt="" /> : image}
-      <div>{description}</div>
-      {children}
+    <div className={cn('tw:flex tw:flex-col tw:items-center tw:gap-2 tw:px-5 tw:py-8 tw:text-center', className)} style={style}>
+      {typeof image === 'string' ? (
+        <img src={image} alt="" className="tw:max-h-20" />
+      ) : (
+        (image ?? (
+          <span aria-hidden="true" className="tw:flex tw:size-10 tw:items-center tw:justify-center tw:rounded-full tw:bg-muted tw:text-muted-foreground">
+            <Inbox className="tw:size-icon-lg" />
+          </span>
+        ))
+      )}
+      {description && <div className="tw:text-sm tw:text-muted-foreground">{description}</div>}
+      {children && <div className="tw:mt-1 tw:flex tw:flex-wrap tw:justify-center tw:gap-2">{children}</div>}
     </div>
   );
 }
 Empty.PRESENTED_IMAGE_SIMPLE = null;
 Empty.PRESENTED_IMAGE_DEFAULT = null;
+
+const toneOf = (type?: string | number) =>
+  type === 'error' || type === '500' || type === 500 ? 'danger' : type === 'warning' || type === '403' || type === 403 ? 'warning' : type === 'success' ? 'success' : 'info';
+const toneIcons = { danger: CircleX, warning: TriangleAlert, success: CircleCheck, info: CircleAlert } as const;
+const toneText = { danger: 'tw:text-danger-fg', warning: 'tw:text-warning-fg', success: 'tw:text-success-fg', info: 'tw:text-info-fg' } as const;
+const toneBox = {
+  danger: 'tw:border-danger-border tw:bg-danger-bg',
+  warning: 'tw:border-warning-border tw:bg-warning-bg',
+  success: 'tw:border-success-border tw:bg-success-bg',
+  info: 'tw:border-info-border tw:bg-info-bg',
+} as const;
+
 export function Result({
   title,
   subTitle,
@@ -539,12 +571,22 @@ export function Result({
   style,
   className,
 }: Box & { subTitle?: React.ReactNode; extra?: React.ReactNode; icon?: React.ReactNode; status?: string | number }) {
+  const tone = toneOf(status);
+  const Icon = toneIcons[tone];
+  const code = status != null && /^\d{3}$/.test(String(status)) ? String(status) : null;
   return (
-    <div className={cn('tw:p-6 tw:text-center', className)} style={style}>
-      {icon}
-      <h2>{title ?? status}</h2>
-      <p>{subTitle}</p>
-      {extra}
+    <div className={cn('tw:flex tw:flex-col tw:items-center tw:gap-3 tw:px-6 tw:py-10 tw:text-center', className)} style={style}>
+      {icon ??
+        (code ? (
+          <span aria-hidden="true" className="tw:text-2xl tw:font-strong tw:tabular-nums tw:text-muted-foreground">{code}</span>
+        ) : (
+          <span aria-hidden="true" className={cn('tw:flex tw:size-12 tw:items-center tw:justify-center tw:rounded-full tw:border tw:border-solid', toneBox[tone], toneText[tone])}>
+            <Icon className="tw:size-6" />
+          </span>
+        ))}
+      {(title ?? (code ? null : status)) != null && <h2 className="tw:m-0 tw:text-xl tw:font-strong tw:text-foreground">{title ?? status}</h2>}
+      {subTitle != null && <p className="tw:m-0 tw:max-w-[52ch] tw:text-md tw:text-text-secondary">{subTitle}</p>}
+      {extra != null && <div className="tw:mt-2 tw:flex tw:flex-wrap tw:justify-center tw:gap-2">{extra}</div>}
     </div>
   );
 }
@@ -555,9 +597,11 @@ export function Alert({
   type,
   action,
   icon,
+  showIcon = true,
   style,
   className,
   closable,
+  banner,
 }: Box & {
   message?: React.ReactNode;
   description?: React.ReactNode;
@@ -569,33 +613,63 @@ export function Alert({
   banner?: boolean;
 }) {
   const [hide, set] = React.useState(false);
+  if (hide) return null;
+  const tone = toneOf(type);
+  const Icon = toneIcons[tone];
+  const heading = title ?? message;
   return (
-    !hide && (
-      <div
-        role="alert"
-        className={cn('lm-ui-alert tw:p-3 tw:rounded-md', className)}
-        style={{ background: 'var(--lm-' + (type === 'error' ? 'danger' : type || 'info') + '-bg)', ...style }}
-      >
-        {icon}
-        <strong>{title ?? message}</strong>
-        <div>{description}</div>
-        {action}
-        {closable && <Button onClick={() => set(true)} icon={<X />} />}
+    <div
+      role={tone === 'danger' || tone === 'warning' ? 'alert' : 'status'}
+      className={cn(
+        'lm-ui-alert tw:flex tw:items-start tw:gap-3 tw:border tw:border-solid tw:px-4 tw:py-3 tw:text-md',
+        banner ? 'tw:rounded-none tw:border-x-0' : 'tw:rounded-md',
+        toneBox[tone],
+        className,
+      )}
+      style={style}
+    >
+      {showIcon && (icon ?? <Icon aria-hidden="true" className={cn('tw:mt-0.5 tw:size-icon-md tw:shrink-0', toneText[tone])} />)}
+      <div className="tw:min-w-0 tw:flex-1">
+        {heading != null && <div className={cn('tw:font-medium', description ? toneText[tone] : 'tw:text-foreground')}>{heading}</div>}
+        {description != null && <div className={cn('tw:text-text-secondary', heading != null && 'tw:mt-0.5')}>{description}</div>}
       </div>
-    )
+      {action != null && <div className="tw:shrink-0">{action}</div>}
+      {closable && (
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={() => set(true)}
+          className="tw:-my-1 tw:-mr-2 tw:flex tw:size-control-sm tw:shrink-0 tw:items-center tw:justify-center tw:rounded-sm tw:border-0 tw:bg-transparent tw:text-muted-foreground tw:hover:bg-muted tw:hover:text-foreground tw:focus-visible:shadow-focus tw:outline-none"
+        >
+          <X className="tw:size-icon-sm" />
+        </button>
+      )}
+    </div>
   );
 }
 export function Divider({
   children,
   style,
   type,
+  dashed,
+  className,
 }: Box & { type?: string; orientation?: string; plain?: boolean; dashed?: boolean }) {
-  return type === 'vertical' ? (
-    <span style={{ borderRight: '1px solid var(--lm-border)', marginInline: 8, ...style }} />
-  ) : (
-    <div style={style}>
-      <hr />
-      {children}
+  const line = cn('tw:border-0 tw:border-border', dashed ? 'tw:border-dashed' : 'tw:border-solid');
+  if (type === 'vertical')
+    return (
+      <span
+        role="separator"
+        aria-orientation="vertical"
+        className={cn('tw:mx-2 tw:inline-block tw:h-[0.9em] tw:border-l tw:align-middle', line, className)}
+        style={style}
+      />
+    );
+  if (children == null) return <hr className={cn('tw:my-4 tw:border-t', line, className)} style={style} />;
+  return (
+    <div role="separator" className={cn('tw:my-4 tw:flex tw:items-center tw:gap-3 tw:text-sm tw:text-muted-foreground', className)} style={style}>
+      <span className={cn('tw:flex-1 tw:border-t', line)} />
+      <span className="tw:shrink-0">{children}</span>
+      <span className={cn('tw:flex-1 tw:border-t', line)} />
     </div>
   );
 }

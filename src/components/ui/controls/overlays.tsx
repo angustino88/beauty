@@ -262,6 +262,7 @@ export function Modal({
       ref={host}
       className={cn(
         drawer ? 'lm-ui-drawer' : 'lm-ui-modal',
+        drawer && placement === 'left' && 'ui-left',
         rootClassName,
         wrapClassName,
         className,
