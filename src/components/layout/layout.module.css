@@ -434,11 +434,15 @@
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
+  visibility: hidden;
   transition:
-    grid-template-rows var(--lm-duration-base) var(--lm-ease-standard), opacity var(--lm-duration-fast) var(--lm-ease-standard);
+    grid-template-rows var(--lm-duration-base) var(--lm-ease-standard),
+    opacity var(--lm-duration-fast) var(--lm-ease-standard),
+    visibility var(--lm-duration-base);
 }
 
 .navSubWrapOpen {
+  visibility: visible;
   grid-template-rows: 1fr;
   opacity: 1;
 }

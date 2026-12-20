@@ -58,10 +58,10 @@ function SidebarGroup({ label, children }: { label: string; children: React.Reac
       >
         {label}
         <span className="tw:h-px tw:flex-1 tw:bg-border-subtle" aria-hidden="true" />
-        <ChevronRight size={13} aria-hidden="true" className={open ? 'tw:rotate-90' : undefined} />
+        <ChevronRight size={13} aria-hidden="true" className={`${styleCss.navChevron} ${open ? styleCss.navChevronOpen : ''}`} />
       </button>
-      <div id={id} hidden={!open}>
-        <div className="tw:flex tw:flex-col tw:gap-0.5">{children}</div>
+      <div id={id} aria-hidden={!open} inert={!open} className={`${styleCss.navSubWrap} ${open ? styleCss.navSubWrapOpen : ''}`}>
+        <div className="tw:flex tw:min-h-0 tw:flex-col tw:gap-0.5 tw:overflow-hidden">{children}</div>
       </div>
     </div>
   );
@@ -257,6 +257,7 @@ const AppSideNav = ({
           id={panelId}
           className={`${styleCss.navSubWrap} ${isOpen ? styleCss.navSubWrapOpen : ''}`}
           aria-hidden={!isOpen}
+          inert={!isOpen}
         >
           <div className={styleCss.navSubInner}>
             <div className={styleCss.navSubList}>
