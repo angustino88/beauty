@@ -118,7 +118,7 @@ export default function WorkspaceSelect({ choices, onChoose, onCancel }: Workspa
     <section className={styles.root} aria-labelledby={titleId}>
       <header className={styles.header}>
         <div>
-          <h1 id={titleId} className={styles.title}>
+          <h1 id={titleId} className="tw:heading">
             Select a workspace
           </h1>
           <p className={styles.subtitle}>

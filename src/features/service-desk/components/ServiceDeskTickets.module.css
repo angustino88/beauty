@@ -784,16 +784,6 @@ button.statCard[aria-pressed='true'] {
   gap: 16px;
 }
 
-.ticketTitle {
-  margin: 0;
-  font-size: var(--lm-text-xl);
-  font-weight: var(--lm-weight-strong);
-  line-height: 1.35;
-  color: var(--lm-text);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-
 .titleEditBox {
   display: flex;
   align-items: center;

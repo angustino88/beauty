@@ -46,10 +46,10 @@ function DialogContent({ className, children, closeDisabled = false, showCloseBu
           // as soon as a mouse user opens the dialog. Focus the dialog itself instead (screen
           // readers announce its title, Tab moves into it), unless a field asks for focus.
           const content = event.currentTarget as HTMLElement | null;
-          if (content && !content.querySelector('[autofocus], [data-autofocus]')) {
-            event.preventDefault();
-            content.focus({ preventScroll: true });
-          }
+          if (!content) return;
+          const field = content.querySelector<HTMLElement>(':is([autofocus], [data-autofocus]):enabled');
+          event.preventDefault();
+          (field ?? content).focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
@@ -92,7 +92,7 @@ function DialogFooter({ className, ...props }: ComponentProps<'footer'>) {
 }
 
 function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('tw:m-0 tw:text-2xl tw:font-serif tw:font-medium tw:text-foreground', className)} {...props} />;
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('tw:heading', className)} {...props} />;
 }
 
 function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {

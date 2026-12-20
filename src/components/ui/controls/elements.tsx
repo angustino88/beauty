@@ -584,7 +584,7 @@ export function Result({
             <Icon className="tw:size-6" />
           </span>
         ))}
-      {(title ?? (code ? null : status)) != null && <h2 className="tw:m-0 tw:text-xl tw:font-strong tw:text-foreground">{title ?? status}</h2>}
+      {(title ?? (code ? null : status)) != null && <h2 className="tw:heading">{title ?? status}</h2>}
       {subTitle != null && <p className="tw:m-0 tw:max-w-[52ch] tw:text-md tw:text-text-secondary">{subTitle}</p>}
       {extra != null && <div className="tw:mt-2 tw:flex tw:flex-wrap tw:justify-center tw:gap-2">{extra}</div>}
     </div>

@@ -65,30 +65,30 @@ export function Card({
     <section
       onClick={onClick}
       className={cn(
-        'lm-ui-card',
+        'lm-ui-card tw:min-w-0 tw:rounded-lg tw:bg-card tw:transition-[box-shadow,border-color] tw:duration-(--lm-duration-fast) tw:ease-standard',
         size === 'small' && 'lm-ui-card-small',
-        variant !== 'borderless' && bordered !== false && 'lm-ui-card-bordered',
-        (hoverable || onClick) && 'lm-ui-card-hoverable',
+        variant !== 'borderless' && bordered !== false && 'lm-ui-card-bordered tw:border tw:border-solid tw:border-border',
+        (hoverable || onClick) && 'lm-ui-card-hoverable tw:hover:border-border-strong tw:hover:shadow-md',
         className,
       )}
       style={style}
     >
       {(title || extra) && (
-        <div className="lm-ui-card-head" style={styles?.header}>
-          <div className="lm-ui-card-head-wrapper">
-            <div className="lm-ui-card-head-title">{title}</div>
+        <div className="lm-ui-card-head tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:py-3" style={styles?.header}>
+          <div className="lm-ui-card-head-wrapper tw:flex tw:items-center tw:justify-between tw:gap-3">
+            <div className="lm-ui-card-head-title tw:min-w-0 tw:text-lg tw:font-strong">{title}</div>
             {extra}
           </div>
         </div>
       )}
       {cover}
-      <div className="lm-ui-card-body" style={styles?.body} aria-busy={loading || undefined}>
+      <div className={cn('lm-ui-card-body tw:min-w-0', size === 'small' ? 'tw:p-3' : 'tw:p-6')} style={styles?.body} aria-busy={loading || undefined}>
         {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : children}
       </div>
       {actions && actions.length > 0 && (
-        <ul className="lm-ui-card-actions">
+        <ul className="lm-ui-card-actions tw:m-0 tw:flex tw:list-none tw:border-0 tw:border-t tw:border-solid tw:border-border tw:p-0">
           {actions.map((action, i) => (
-            <li key={i}>{action}</li>
+            <li key={i} className="tw:flex tw:flex-1 tw:justify-center tw:border-0 tw:border-solid tw:border-border-subtle tw:p-2 tw:not-first:border-s">{action}</li>
           ))}
         </ul>
       )}

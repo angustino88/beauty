@@ -64,7 +64,7 @@
 }
 
 .table :global(.lm-ui-table) {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--lm-font-sans);
   color: var(--lm-text);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-regular);
@@ -113,7 +113,7 @@
 .table :global(.lm-ui-input),
 .table :global(.lm-ui-select-selection-item),
 .table :global(.rc-picker-input > input) {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--lm-font-sans);
 }
 
 .table :global(.lm-ui-tag) {

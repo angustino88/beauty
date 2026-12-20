@@ -158,6 +158,15 @@ test('Dashboard has zero critical WCAG 2.2 AA accessibility violations in Light 
   expect(darkCritical).toEqual([]);
 });
 
+test('dashboard status filter stays onscreen with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await attachApiMocks(page, 'dark');
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: 'Filter Status', exact: true }).click();
+  await expect(page.locator('.ui-filter')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Reset', exact: true })).toBeInViewport();
+});
+
 test('dashboard pinned headers align with long bench groups at desktop widths', async ({ page }) => {
   await attachApiMocks(page, 'dark');
   const data = Array.from({ length: 10 }, (_, index) => ({
@@ -172,9 +181,15 @@ test('dashboard pinned headers align with long bench groups at desktop widths', 
   const table = page.locator('.lm-ui-table-wrapper').filter({ hasText: 'Bench group' });
   await expect(table.getByText('ADAS HIL Bench 01').first()).toBeVisible();
   for (const width of [1706, 1280]) {
-    await page.setViewportSize({ width, height: 810 });
+    await page.setViewportSize({ width, height: 640 });
     await expect.poll(() => table.evaluate(element => {
       const positions = (selector: string) => Array.from(element.querySelectorAll(selector), cell => cell.getBoundingClientRect().left);
+      const viewport = element.querySelector('.lm-ui-table-content');
+      const firstHeader = element.querySelector('thead th');
+      if (!viewport || !firstHeader) return false;
+      viewport.scrollTop = 100;
+      viewport.scrollLeft = 150;
+      if (!viewport.scrollTop || Math.abs(firstHeader.getBoundingClientRect().top - viewport.getBoundingClientRect().top) >= 1) return false;
       const headers = positions('thead th');
       const row = element.querySelector('tbody tr[data-row-key]');
       return row?.children.length === 10 &&
@@ -184,7 +199,7 @@ test('dashboard pinned headers align with long bench groups at desktop widths', 
 });
 
 for (const mode of ['light', 'dark'] as const) {
-  test(`display inventory uses one surface for pinned and scrolling cells in ${mode} mode`, async ({ page }) => {
+  test(`display inventory keeps row colors and create dialog typography consistent in ${mode} mode`, async ({ page }) => {
     await attachApiMocks(page, mode);
     const category = { id: 1, key: 'display', name: 'Display', capabilities: [] };
     const status = { value: 'available', label: 'Available' };
@@ -213,5 +228,11 @@ for (const mode of ['light', 'dark'] as const) {
       }));
       expect(new Set(colors).size, JSON.stringify(colors)).toBe(1);
     }
+    const titleFont = await page.locator('h1').evaluate(title => getComputedStyle(title).fontFamily);
+    await page.getByRole('button', { name: /new display monitor/i }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('[data-slot="dialog-title"]')).toHaveCSS('font-family', titleFont);
+    await expect(dialog.getByPlaceholder('Enter equipment SKU')).toBeFocused();
+    await expect(dialog.getByText('Choose or drop an image')).toBeVisible();
   });
 }

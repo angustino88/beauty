@@ -27,27 +27,9 @@
     border-top: 1px solid var(--lm-border);
     margin-block: 8px;
   }
-  .lm-ui-card {
-    background: var(--lm-surface);
-    border-radius: var(--lm-radius-lg);
-    min-width: 0;
-  }
-  .lm-ui-card-bordered,
   .ui-bordered {
     border: 1px solid var(--lm-border);
   }
-  .lm-ui-card-body {
-    padding: 24px;
-    min-width: 0;
-  }
-  .lm-ui-card-small .lm-ui-card-body {
-    padding: 12px;
-  }
-  .lm-ui-card-head {
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--lm-border);
-  }
-  .lm-ui-card-head-wrapper,
   .lm-ui-list-item {
     display: flex;
     align-items: center;
@@ -57,10 +39,6 @@
   .lm-ui-list-item {
     padding: 12px 0;
     border-bottom: 1px solid var(--lm-border-subtle);
-  }
-  .lm-ui-card-head-title {
-    font-weight: var(--lm-weight-strong);
-    font-size: var(--lm-text-lg);
   }
   .lm-ui-avatar {
     display: inline-grid;
@@ -1279,30 +1257,6 @@ html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
 }
 
 /* ---------- Cards ---------- */
-
-.lm-ui-card {
-  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
-}
-.lm-ui-card-hoverable:hover {
-  border-color: var(--lm-border-strong);
-  box-shadow: var(--lm-shadow-md);
-}
-.lm-ui-card-actions {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--lm-border);
-}
-.lm-ui-card-actions > li {
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  padding: 8px;
-}
-.lm-ui-card-actions > li + li {
-  border-inline-start: 1px solid var(--lm-border-subtle);
-}
 
 /* ---------- Virtual tables ---------- */
 

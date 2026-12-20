@@ -131,14 +131,14 @@ export const BenchTable = memo(function BenchTable({
 
   return (
     <Card className={`${styles.customTableStyles} tw:p-6 tw:overflow-hidden tw:max-[576px]:p-3`}>
-      <div className="toolbar">
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-2.5">
         <FullTextSearch
-          className="benchSearch"
+          className="tw:flex-[1_1_320px]"
           value={state.search}
           onSearch={state.setSearch}
           placeholder="Search benches, groups, computers or users"
         />
-        <div className="toolbarActions" role="group" aria-label="Bench table actions">
+        <div className="tw:flex tw:flex-wrap tw:gap-2" role="group" aria-label="Bench table actions">
           <TooltipButton
             responsive
             aria-pressed={state.showFavoritesOnly}
@@ -186,7 +186,7 @@ export const BenchTable = memo(function BenchTable({
         className={styles.customTableStyles}
         columns={columns}
         rowKey="id"
-        sticky={{ offsetHeader: 0 }}
+        sticky={false}
         dataSource={Array.isArray(data) ? data : []}
         locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : hasFilters ? (
           <TableEmpty
@@ -207,7 +207,7 @@ export const BenchTable = memo(function BenchTable({
           showSizeChanger: true,
           showTotal: (total, [from, to]) => `${from}–${to} of ${total} ${total === 1 ? "bench" : "benches"}`,
         }}
-        scroll={{ x: columns.reduce((sum, column) => sum + Number(column.width), 0), y: "calc(100vh - 280px)" }}
+        scroll={{ x: columns.reduce((sum, column) => sum + Number(column.width), 0) }}
       />
     </Card>
   );

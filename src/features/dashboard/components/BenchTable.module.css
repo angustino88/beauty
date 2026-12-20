@@ -1,19 +1,18 @@
-.customTableStyles :global(.toolbar) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin-bottom: 12px;
+/* One native table keeps header and body on the same column grid during resizes.
+   The table library sets inline overflow-y:hidden for x-only scroll. */
+.customTableStyles :global(.lm-ui-table-content) {
+  max-height: max(240px, calc(100dvh - 240px));
+  overflow-y: auto !important;
 }
 
-.customTableStyles :global(.benchSearch) {
-  flex: 1 1 320px;
+.customTableStyles :global(.lm-ui-table-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
 }
 
-.customTableStyles :global(.toolbarActions) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.customTableStyles :global(.lm-ui-table-thead .lm-ui-table-cell-fix-end) {
+  z-index: 4;
 }
 
 .customTableStyles :global(.lm-ui-table-container) {

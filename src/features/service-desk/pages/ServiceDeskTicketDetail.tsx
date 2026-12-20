@@ -627,7 +627,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
             </div>
           ) : (
             <>
-              <h1 className={styles.ticketTitle}>{ticket.subject}</h1>
+              <h1 className="tw:heading tw:wrap-anywhere">{ticket.subject}</h1>
               {canEditCoreFields && (
                 <Tooltip title="Edit subject">
                   <Button

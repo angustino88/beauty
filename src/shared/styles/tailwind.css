@@ -26,6 +26,11 @@
    - Lab Mango names, which are the token name without --lm- (surface-subtle,
      text-secondary, warning-bg, cat-bench, ...), for everything shadcn has no
      word for. tw:text-text-secondary reads oddly but maps 1:1 to the token. */
+/* Use the same serif hierarchy on page, drawer and dialog titles. */
+@utility heading {
+  @apply tw:m-0 tw:font-serif tw:text-2xl tw:font-medium tw:text-foreground;
+}
+
 @theme inline {
   /* Fonts */
   --font-sans: var(--lm-font-sans);

@@ -55,8 +55,8 @@ for font sizes, weights and corners.
 ## Component rules
 
 1. **One page header.** Every top-level page starts with `PageHeader`: the
-   page's sidebar icon in a 40px tinted tile, the title in `--lm-text-2xl` at
-   weight strong, one line of `--lm-text-sm` description, and the page's
+   page's sidebar icon in a 40px tinted tile, a serif title using `tw:heading` at
+   24px medium (also used in dialogs and drawers), one line of `--lm-text-sm` description, and the page's
    buttons on the right. No box around it and no breadcrumb inside it, since
    the app shell already shows the page path. `WorkspaceHero` and the
    inventory pages render the same component.
