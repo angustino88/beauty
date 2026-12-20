@@ -2,6 +2,7 @@
 import React, { memo, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { phoneColumns } from "@/components/tables/phoneColumns";
 import { Table } from "@/components/tables/Table";
 import {
   ClearOutlined,
@@ -102,7 +103,7 @@ export const BenchTable = memo(function BenchTable({
     [openModal],
   );
 
-  const columns = useMemo(
+  const desktopColumns = useMemo(
     () =>
       buildColumns({
         state,
@@ -128,6 +129,8 @@ export const BenchTable = memo(function BenchTable({
       navigate,
     ],
   );
+
+  const columns = useMemo(() => sm ? desktopColumns : phoneColumns(desktopColumns), [sm, desktopColumns]);
 
   return (
     <Card className={`${styles.customTableStyles} tw:p-6 tw:overflow-hidden tw:max-[576px]:p-3`}>

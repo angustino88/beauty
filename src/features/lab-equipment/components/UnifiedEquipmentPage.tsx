@@ -924,7 +924,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             unknownCount={categorySummary?.unknown_status_count}
             loading={summaryLoading}
             statusTone={equipmentStatusTone}
-            showAllOtherStatuses
             activeStatuses={filters.status as (string | number)[] | null | undefined}
             onStatusSelect={handleStatusOverviewSelect}
           />

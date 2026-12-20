@@ -1,5 +1,6 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
+import { Button, Card, Checkbox, Col, Dropdown, Grid, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
+import { phoneColumns } from '@/components/tables/phoneColumns';
 import { Table } from '@/components/tables/Table';
 import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
 import type { ColumnsType } from '@/components/ui/controls';
@@ -16,7 +17,6 @@ import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../.
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
 import { Card as UiCard } from '@/components/ui/card';
-import { InventorySearch } from './InventorySearch';
 
 export interface EquipmentPageLayoutProps<T extends { id: number | string }> {
   /** Page title (e.g. "Computer", "Monitor") */
@@ -140,7 +140,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
   const enabledKeys = visibleKeys ?? defaultVisibleColumnKeys ?? inventoryDefaultKeys;
   const fixedColumnKeys = REQUIRED_INVENTORY_COLUMN_KEYS;
-  const displayedColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
+  const { xs } = Grid.useBreakpoint();
+  const desktopColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
     .map((column) => column.key === 'name' && !spaceKind ? {
       ...column,
       render: (value: unknown, record: T, index: number) => (
@@ -166,6 +167,10 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </span>
       ),
     } : column), [columns, enabledKeys, filters, professionalTable, spaceKind]);
+  const displayedColumns = useMemo(
+    () => xs && professionalTable ? phoneColumns(desktopColumns) : desktopColumns,
+    [desktopColumns, xs, professionalTable],
+  );
   const visibleWidth = defaultVisibleColumnKeys || professionalTable
     ? displayedColumns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)
     : scrollX;
@@ -249,7 +254,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
       <Surface className={professionalTable ? `${professional.inventory} tw:overflow-clip` : styles.tableCard}>
         {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:py-4">
           <div className="tw:min-w-0 tw:flex-[1_1_320px] tw:max-w-xl">
-            <InventorySearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
+            <FullTextSearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
               onSearchChange(value);
               onPageChange(1, pageSize);
             }} />

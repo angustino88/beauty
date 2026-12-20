@@ -11,7 +11,7 @@ import { SeasonStage } from './SeasonStage';
 import { SeasonSwitcher } from './SeasonSwitcher';
 import styles from './AppHeader.module.css';
 
-const { Header: AntHeader } = Layout;
+const { Header } = Layout;
 const GameLauncher = lazy(() => import('@/features/games/GameLauncher'));
 const FeedbackModal = lazy(() => import('@/features/service-desk/components/FeedbackModal'));
 
@@ -29,7 +29,7 @@ const AppHeader = () => {
   const themeLabel = `Switch to ${isDark ? 'light' : 'dark'} mode`;
 
   return (
-    <AntHeader className={`${styles.header} ${season ? styles.headerInSeason : ''}`}>
+    <Header className={`${styles.header} ${season ? styles.headerInSeason : ''}`}>
       <div className={styles.brandGroup}>
         <NavLink to="/" className={styles.brand} aria-label="Lab Mango home">
           <LogoLabMango />
@@ -93,7 +93,7 @@ const AppHeader = () => {
           />
         </Suspense>
       )}
-    </AntHeader>
+    </Header>
   );
 };
 

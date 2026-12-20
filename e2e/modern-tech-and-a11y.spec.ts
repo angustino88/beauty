@@ -236,6 +236,14 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(dialog.getByPlaceholder('Enter display name')).toBeVisible();
     await expect(dialog.getByPlaceholder('Enter equipment SKU')).toBeFocused();
     await expect(dialog.getByText('Choose or drop an image')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const cells = rows.first().locator('td');
+    await expect(cells.nth(0)).toContainText('Display Unit');
+    await expect(cells.nth(1)).toContainText('Available');
+    await rows.first().scrollIntoViewIfNeeded();
+    await expect(cells.nth(1)).toBeInViewport({ ratio: 0.95 });
   });
 }
 
@@ -267,4 +275,24 @@ test('Workspace keeps Leaderboard third and short sections have direct links', a
   }
   await workspace.getByRole('link', { name: 'Leaderboard' }).click();
   await expect(page).toHaveURL(/\/leaderboard$/);
+});
+
+test('search preserves keyboard focus on submit and clear', async ({ page }) => {
+  await attachApiMocks(page);
+  await page.goto('/dashboard');
+  const field = page.getByPlaceholder('Search benches, groups, computers or users');
+  const clear = page.getByRole('button', { name: 'Clear search', exact: true });
+  await expect(field).toBeVisible();
+  await expect(clear).toHaveCount(0);
+  await field.fill('ADAS');
+  await field.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('ADAS');
+  await field.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await field.fill('HIL');
+  await clear.click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
 });
