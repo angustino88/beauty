@@ -558,7 +558,7 @@ export default function EquipmentDetailsModal({
         }}
       >
         <header className="tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-6 tw:py-5 tw:pr-16">
-          <SheetTitle className="tw:m-0 tw:text-base tw:font-semibold">{isEquipment ? 'Equipment details' : `${displayType} summary`}</SheetTitle>
+          <SheetTitle className="tw:m-0 tw:text-xl tw:font-strong">{isEquipment ? 'Equipment details' : `${displayType} summary`}</SheetTitle>
           <SheetDescription className="tw:mt-1 tw:text-xs tw:text-muted-foreground">{name}{sku && name !== sku ? ` · ${sku}` : ''}</SheetDescription>
           <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2">
           {canManageLabOperations && normalizedSpaceType && (

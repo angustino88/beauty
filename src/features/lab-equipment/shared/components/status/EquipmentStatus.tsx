@@ -461,7 +461,7 @@ export function UpdateEquipmentStatusModal({
   <FormDialog narrow open={confirmation !== null} title="Confirm status change" description="Review what else this changes." submitLabel="Confirm change" destructive
     onCancel={() => { confirmation?.resolve(false); setConfirmation(null); }}
     onSubmit={() => { confirmation?.resolve(true); setConfirmation(null); }}>
-    <p className="tw:text-sm tw:leading-relaxed">{confirmation?.text}</p>
+    <p className="tw:text-md">{confirmation?.text}</p>
   </FormDialog>
   </>;
 }

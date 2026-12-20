@@ -19,11 +19,11 @@ export function InventorySearch({ value, onSearch, placeholder }: InventorySearc
       onSearch(inputRef.current?.value ?? '');
     }}>
       <div className="tw:relative tw:min-w-0 tw:flex-1">
-        <Search aria-hidden="true" className="tw:pointer-events-none tw:absolute tw:left-3 tw:top-2.5 tw:size-4 tw:text-muted-foreground" />
+        <Search aria-hidden="true" className="tw:pointer-events-none tw:absolute tw:left-3 tw:top-1/2 tw:size-icon-md tw:-translate-y-1/2 tw:text-muted-foreground" />
         <Input ref={inputRef} key={value} defaultValue={value} placeholder={placeholder} aria-label={placeholder} className="tw:pl-9 tw:pr-9" onChange={(event) => {
           if (event.target.value === '') onSearch('');
         }} />
-        <Button variant="ghost" size="icon" className="tw:absolute tw:right-1 tw:top-1 tw:size-7" aria-label="Clear search" onClick={() => {
+        <Button variant="ghost" size="icon-sm" className="tw:absolute tw:right-1 tw:top-1/2 tw:-translate-y-1/2" aria-label="Clear search" onClick={() => {
           if (inputRef.current) inputRef.current.value = '';
           onSearch('');
           inputRef.current?.focus();
@@ -32,4 +32,4 @@ export function InventorySearch({ value, onSearch, placeholder }: InventorySearc
       <Button type="submit" variant="outline">Search</Button>
     </form>
   );
-}
+}

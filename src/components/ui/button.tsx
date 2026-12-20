@@ -3,29 +3,38 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
+/* Heights follow --lm-control-*: sm 24, default 32 (same as antd's controls), lg 40.
+   One filled primary button per toolbar; the rest are outline, ghost or link. */
 const buttonVariants = cva(
-  'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:gap-2 tw:whitespace-nowrap tw:rounded-md tw:border tw:border-solid tw:border-transparent tw:text-sm tw:font-medium tw:cursor-pointer tw:transition-colors tw:focus-visible:outline-none tw:focus-visible:ring-2 tw:focus-visible:ring-ring tw:focus-visible:ring-offset-2 tw:disabled:pointer-events-none tw:disabled:opacity-50 tw:[&_svg]:size-4 tw:[&_svg]:shrink-0',
+  'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:gap-2 tw:whitespace-nowrap tw:rounded-md tw:border tw:border-solid tw:border-transparent tw:font-sans tw:text-md tw:font-medium tw:cursor-pointer tw:select-none tw:transition-[color,background-color,border-color,box-shadow] tw:duration-(--lm-duration-fast) tw:ease-standard tw:outline-none tw:focus-visible:shadow-focus tw:disabled:pointer-events-none tw:disabled:opacity-50 tw:aria-invalid:border-danger-solid tw:[&_svg]:pointer-events-none tw:[&_svg]:size-icon-md tw:[&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'tw:bg-primary tw:text-primary-foreground tw:shadow-sm tw:hover:bg-primary/90',
-        outline: 'tw:border-input tw:bg-card tw:text-foreground tw:hover:bg-muted',
+        default: 'tw:bg-primary tw:text-primary-foreground tw:shadow-xs tw:hover:bg-primary-hover',
+        destructive: 'tw:bg-destructive tw:text-destructive-foreground tw:shadow-xs tw:hover:bg-destructive/90',
+        outline: 'tw:border-input tw:bg-card tw:text-foreground tw:shadow-xs tw:hover:border-primary-border tw:hover:text-primary-fg',
         secondary: 'tw:bg-secondary tw:text-secondary-foreground tw:hover:bg-secondary/80',
-        ghost: 'tw:bg-transparent tw:text-muted-foreground tw:hover:bg-muted tw:hover:text-foreground',
+        ghost: 'tw:bg-transparent tw:text-text-secondary tw:hover:bg-muted tw:hover:text-foreground',
+        link: 'tw:h-auto tw:border-0 tw:bg-transparent tw:px-0 tw:text-primary-fg tw:underline-offset-4 tw:hover:underline',
       },
       size: {
-        default: 'tw:h-9 tw:px-4 tw:py-2',
-        sm: 'tw:h-8 tw:px-3 tw:text-xs',
-        icon: 'tw:size-9 tw:p-0',
+        default: 'tw:h-control-md tw:px-4',
+        sm: 'tw:h-control-sm tw:gap-1.5 tw:rounded-sm tw:px-2 tw:text-xs tw:[&_svg]:size-icon-sm',
+        lg: 'tw:h-control-lg tw:px-6',
+        icon: 'tw:size-control-md tw:p-0',
+        'icon-sm': 'tw:size-control-sm tw:rounded-sm tw:p-0 tw:[&_svg]:size-icon-sm',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );
 
-function Button({ className, variant, size, asChild = false, type = 'button', ...props }: React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+type ButtonProps = React.ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean };
+
+function Button({ className, variant, size, asChild = false, type = 'button', ...props }: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
-  return <Comp data-slot="button" type={type} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return <Comp data-slot="button" type={asChild ? undefined : type} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
 }
 
-export { Button };
+// eslint-disable-next-line react-refresh/only-export-components -- shadcn exports the variants for links styled as buttons.
+export { Button, buttonVariants, type ButtonProps };

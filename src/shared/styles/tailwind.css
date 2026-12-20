@@ -5,10 +5,89 @@
 
 @import "./tokens.css";
 
+/* Tailwind's own palette, type scale and shadows are switched off, so every
+   colour, text size and shadow utility comes from tokens.css. A class such as
+   tw:bg-slate-500 or tw:text-base produces no CSS, which keeps pages on the
+   design system. Spacing keeps Tailwind's numeric scale because it already sits
+   on the same 4px grid (tw:p-4 = --lm-space-4 = 16px). */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --shadow-*: initial;
+}
+
 /* Values reference the --lm-* tokens. `inline` makes each utility emit the
    var() reference itself (e.g. tw:bg-card -> background-color: var(--lm-surface)),
-   so utilities follow html[data-theme] instead of freezing the light values. */
+   so utilities follow html[data-theme] instead of freezing the light values.
+
+   Two sets of names point at the same tokens:
+   - shadcn/ui names (background, card, primary, muted, ...) so kit components
+     copied from shadcn keep working unchanged;
+   - Lab Mango names, which are the token name without --lm- (surface-subtle,
+     text-secondary, warning-bg, cat-bench, ...), for everything shadcn has no
+     word for. tw:text-text-secondary reads oddly but maps 1:1 to the token. */
 @theme inline {
+  /* Fonts */
+  --font-sans: var(--lm-font-sans);
+  --font-mono: var(--lm-font-mono);
+
+  /* Type scale. Body copy is text-md (14px), not text-sm (13px). */
+  --text-2xl: var(--lm-text-2xl);
+  --text-2xl--line-height: var(--lm-leading-2xl);
+  --text-xl: var(--lm-text-xl);
+  --text-xl--line-height: var(--lm-leading-xl);
+  --text-lg: var(--lm-text-lg);
+  --text-lg--line-height: var(--lm-leading-lg);
+  --text-md: var(--lm-text-md);
+  --text-md--line-height: var(--lm-leading-md);
+  --text-sm: var(--lm-text-sm);
+  --text-sm--line-height: var(--lm-leading-sm);
+  --text-xs: var(--lm-text-xs);
+  --text-xs--line-height: var(--lm-leading-xs);
+  --text-overline: var(--lm-text-overline);
+  --text-overline--line-height: var(--lm-leading-xs);
+
+  /* Weights. Use font-strong (600) for emphasis; the app never uses 700. */
+  --font-weight-regular: var(--lm-weight-regular);
+  --font-weight-medium: var(--lm-weight-medium);
+  --font-weight-strong: var(--lm-weight-strong);
+  --font-weight-semibold: var(--lm-weight-strong);
+
+  /* Spacing: the numeric scale is a multiple of --lm-space-1 (4px). Named sizes
+     cover controls, table rows, icons and badges: tw:h-control-md, tw:size-icon-md. */
+  --spacing: var(--lm-space-1);
+  --spacing-control-sm: var(--lm-control-sm);
+  --spacing-control-md: var(--lm-control-md);
+  --spacing-control-lg: var(--lm-control-lg);
+  --spacing-row-compact: var(--lm-row-compact);
+  --spacing-row-default: var(--lm-row-default);
+  --spacing-icon-sm: var(--lm-icon-sm);
+  --spacing-icon-md: var(--lm-icon-md);
+  --spacing-icon-lg: var(--lm-icon-lg);
+  --spacing-badge: var(--lm-badge-height);
+
+  /* Corners */
+  --radius-xs: var(--lm-radius-xs);
+  --radius-sm: var(--lm-radius-sm);
+  --radius-md: var(--lm-radius-md);
+  --radius-lg: var(--lm-radius-lg);
+  --radius-xl: var(--lm-radius-lg);
+  --radius-full: var(--lm-radius-full);
+
+  /* Shadows. xs and xl exist so shadcn components resolve to a token. */
+  --shadow-xs: var(--lm-shadow-sm);
+  --shadow-sm: var(--lm-shadow-sm);
+  --shadow-md: var(--lm-shadow-md);
+  --shadow-lg: var(--lm-shadow-lg);
+  --shadow-xl: var(--lm-shadow-lg);
+  --shadow-focus: var(--lm-focus-ring);
+
+  /* Motion. Durations have no theme namespace in Tailwind 4: write
+     tw:duration-(--lm-duration-fast). */
+  --ease-standard: var(--lm-ease-standard);
+  --ease-exit: var(--lm-ease-exit);
+
+  /* shadcn/ui names */
   --color-background: var(--lm-bg);
   --color-foreground: var(--lm-text);
   --color-card: var(--lm-surface);
@@ -24,17 +103,127 @@
   --color-accent: var(--lm-primary-bg);
   --color-accent-foreground: var(--lm-primary-fg);
   --color-destructive: var(--lm-danger-solid);
+  --color-destructive-foreground: var(--lm-on-primary);
   --color-border: var(--lm-border);
   --color-input: var(--lm-border-strong);
-  --color-ring: var(--lm-primary);
+  --color-ring: var(--lm-focus);
   --color-success: var(--lm-success-solid);
   --color-warning: var(--lm-warning-solid);
   --color-info: var(--lm-info-solid);
-  --radius-xs: var(--lm-radius-xs);
-  --radius-sm: var(--lm-radius-sm);
-  --radius-md: var(--lm-radius-md);
-  --radius-lg: var(--lm-radius-lg);
-  --radius-xl: var(--lm-radius-lg);
+
+  /* Surfaces, text and lines */
+  --color-bg: var(--lm-bg);
+  --color-surface: var(--lm-surface);
+  --color-surface-subtle: var(--lm-surface-subtle);
+  --color-surface-muted: var(--lm-surface-muted);
+  --color-surface-raised: var(--lm-surface-raised);
+  --color-surface-popover: var(--lm-surface-popover);
+  --color-surface-inverse: var(--lm-surface-inverse);
+  --color-text: var(--lm-text);
+  --color-text-secondary: var(--lm-text-secondary);
+  --color-text-tertiary: var(--lm-text-tertiary);
+  --color-text-disabled: var(--lm-text-disabled);
+  --color-text-inverse: var(--lm-text-inverse);
+  --color-border-subtle: var(--lm-border-subtle);
+  --color-border-strong: var(--lm-border-strong);
+  --color-focus: var(--lm-focus);
+  --color-overlay: var(--lm-overlay);
+
+  /* Brand accent */
+  --color-primary-hover: var(--lm-primary-hover);
+  --color-primary-fg: var(--lm-primary-fg);
+  --color-primary-bg: var(--lm-primary-bg);
+  --color-primary-border: var(--lm-primary-border);
+  --color-on-primary: var(--lm-on-primary);
+
+  /* Status tones: <tone>-fg text on <tone>-bg, <tone>-solid for dots and bars. */
+  --color-success-fg: var(--lm-success-fg);
+  --color-success-solid: var(--lm-success-solid);
+  --color-success-bg: var(--lm-success-bg);
+  --color-success-border: var(--lm-success-border);
+  --color-info-fg: var(--lm-info-fg);
+  --color-info-solid: var(--lm-info-solid);
+  --color-info-bg: var(--lm-info-bg);
+  --color-info-border: var(--lm-info-border);
+  --color-warning-fg: var(--lm-warning-fg);
+  --color-warning-solid: var(--lm-warning-solid);
+  --color-warning-bg: var(--lm-warning-bg);
+  --color-warning-border: var(--lm-warning-border);
+  --color-danger-fg: var(--lm-danger-fg);
+  --color-danger-solid: var(--lm-danger-solid);
+  --color-danger-bg: var(--lm-danger-bg);
+  --color-danger-border: var(--lm-danger-border);
+  --color-reserved-fg: var(--lm-reserved-fg);
+  --color-reserved-solid: var(--lm-reserved-solid);
+  --color-reserved-bg: var(--lm-reserved-bg);
+  --color-reserved-border: var(--lm-reserved-border);
+  --color-neutral-fg: var(--lm-neutral-fg);
+  --color-neutral-solid: var(--lm-neutral-solid);
+  --color-neutral-bg: var(--lm-neutral-bg);
+  --color-neutral-border: var(--lm-neutral-border);
+
+  /* Sample and license labels */
+  --color-badge-sample-fg: var(--lm-badge-sample-fg);
+  --color-badge-sample-bg: var(--lm-badge-sample-bg);
+  --color-badge-sample-border: var(--lm-badge-sample-border);
+  --color-badge-license-fg: var(--lm-badge-license-fg);
+  --color-badge-license-bg: var(--lm-badge-license-bg);
+  --color-badge-license-border: var(--lm-badge-license-border);
+
+  /* Calendar ownership */
+  --color-booking-mine-bg: var(--lm-booking-mine-bg);
+  --color-booking-mine-solid: var(--lm-booking-mine-solid);
+  --color-booking-mine-fg: var(--lm-booking-mine-fg);
+  --color-booking-other-bg: var(--lm-booking-other-bg);
+  --color-booking-other-solid: var(--lm-booking-other-solid);
+  --color-booking-other-fg: var(--lm-booking-other-fg);
+
+  /* Notifications */
+  --color-notif-surface: var(--lm-notif-surface);
+  --color-notif-border: var(--lm-notif-border);
+  --color-notif-close-hover: var(--lm-notif-close-hover);
+  --color-notif-progress-track: var(--lm-notif-progress-track);
+  --shadow-notif: var(--lm-notif-shadow);
+
+  /* Seasonal header decoration only; never for functional colour. */
+  --color-season-fg: var(--lm-season-fg);
+  --color-season-bg: var(--lm-season-bg);
+  --color-season-border: var(--lm-season-border);
+  --color-season-1: var(--lm-season-1);
+  --color-season-2: var(--lm-season-2);
+  --color-season-glow: var(--lm-season-glow);
+  --color-season-tint: var(--lm-season-tint);
+  --color-logo-outline: var(--lm-logo-outline);
+
+  /* Charts (categorical, violet first) */
+  --color-chart-1: var(--lm-chart-1);
+  --color-chart-2: var(--lm-chart-2);
+  --color-chart-3: var(--lm-chart-3);
+  --color-chart-4: var(--lm-chart-4);
+  --color-chart-5: var(--lm-chart-5);
+  --color-chart-6: var(--lm-chart-6);
+  --color-chart-7: var(--lm-chart-7);
+  --color-chart-8: var(--lm-chart-8);
+  --color-chart-grid: var(--lm-chart-grid);
+  --color-chart-axis: var(--lm-chart-axis);
+
+  /* Space and equipment categories: identify a kind of thing, never a status. */
+  --color-cat-room: var(--lm-cat-room);
+  --color-cat-station: var(--lm-cat-station);
+  --color-cat-bench: var(--lm-cat-bench);
+  --color-cat-computing: var(--lm-cat-computing);
+  --color-cat-display: var(--lm-cat-display);
+  --color-cat-debugging: var(--lm-cat-debugging);
+  --color-cat-networking: var(--lm-cat-networking);
+  --color-cat-power: var(--lm-cat-power);
+  --color-cat-sample: var(--lm-cat-sample);
+  --color-cat-accessory: var(--lm-cat-accessory);
+  --color-cat-furniture: var(--lm-cat-furniture);
+  --color-cat-instrument: var(--lm-cat-instrument);
+  --color-cat-laboratory: var(--lm-cat-laboratory);
+  --color-cat-mechanical: var(--lm-cat-mechanical);
+  --color-cat-other: var(--lm-cat-other);
+  --color-cat-license: var(--lm-cat-license);
 }
 
 /* Tailwind's shadow/ring/border utilities need these initial property values
@@ -50,4 +239,4 @@
     --tw-ring-offset-width: 0px;
     --tw-ring-offset-color: #fff;
   }
-}
+}

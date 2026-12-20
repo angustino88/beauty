@@ -1019,7 +1019,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         onCancel={() => calibrationOffConfirm?.(false)}
         onSubmit={() => calibrationOffConfirm?.(true)}
       >
-        <p className="tw:text-sm tw:leading-relaxed">
+        <p className="tw:text-md">
           The unit leaves the Maintenance calibration list, and an overdue calibration no longer stops it from being
           lent or set up on a bench. Its calibration history is kept.
         </p>

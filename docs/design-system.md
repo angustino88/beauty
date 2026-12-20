@@ -242,7 +242,7 @@ All user-facing feedback routes through `src/shared/notifications/` using the
 |---|---|---|
 | Toast | `notify.success / info / warning / error / loading` + `<ToastViewport>` | Short-lived operation feedback (create, update, delete, export, copy) |
 | Inline alert | `<InlineAlert>` | Form errors, section data-load failures (with `onRetry`), contextual caveats |
-| Confirmation dialog | `confirmAction(...)` / `Popconfirm` | Destructive or consequential actions requiring explicit confirmation |
+| Confirmation dialog | `<ConfirmDialog>` (kit, required inside a kit `Dialog`) · `confirmAction(...)` / `Popconfirm` on antd pages | Destructive or consequential actions requiring explicit confirmation |
 | Persistent banner | `<SystemBanner>` (`NotificationBanner`, `OfflineNotification`) | System-wide announcements and connectivity / service interruptions |
 
 Rules:
@@ -255,3 +255,45 @@ Rules:
   `getApiErrorMessage` so internal exceptions, stack traces, SQL errors, and raw
   JSON payloads are never exposed.
 
+## Tailwind kit
+
+The frontend is moving from antd to Tailwind and a shadcn/ui kit on Radix in
+`src/components/ui`. antd and the kit run side by side while pages move over.
+
+- **New code uses the kit.** ESLint rejects `antd`, `antd/*` and
+  `@ant-design/*` imports everywhere except the files in
+  `eslint.antd-allowlist.js`. When a file no longer imports antd, delete its line;
+  `src/shared/lib/antdAllowlist.test.ts` fails until you do. Never add a line.
+- **Utilities carry the `tw:` prefix** and preflight is off, so antd keeps its
+  reset: `tw:flex tw:gap-2`, `tw:hover:bg-muted`.
+- **Every value is a token.** `src/shared/styles/tailwind.css` maps all `--lm-*`
+  tokens into Tailwind's theme and switches off Tailwind's own palette, type
+  scale and shadows, so `tw:bg-slate-500` or `tw:text-base` produce nothing.
+  Colours have shadcn names (`background`, `card`, `primary`, `muted`,
+  `muted-foreground`, `destructive`, `border`, `input`, `ring`) plus the token
+  name without `--lm-` (`surface-subtle`, `text-secondary`, `warning-bg`,
+  `reserved-fg`, `chart-3`, `cat-bench`).
+- **Sizes:** body text is `tw:text-md` (14px); `tw:text-sm` is 13px. Weights are
+  `font-regular`, `font-medium`, `font-strong`. Controls use `tw:h-control-sm|md|lg`,
+  icons `tw:size-icon-sm|md|lg`, table rows `tw:h-row-compact|default`.
+  Spacing keeps Tailwind's numbers, which sit on the 4px grid (`tw:p-4` = 16px).
+  Focus rings use `tw:focus-visible:shadow-focus`.
+- **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
+  it knows the token names, so a caller's `className` replaces the default cleanly.
+- **Adding a shadcn component:** `npx shadcn@latest add <name>` reads
+  `components.json`. Keep it on Radix, then check the classes: swap
+  `text-sm` for `text-md` on body text, colours for tokens, and `h-9` for
+  `h-control-md`.
+
+| Kit component | Replaces | Notes |
+|---|---|---|
+| `Button` | antd `Button` | variants `default` (one per toolbar), `outline`, `secondary`, `ghost`, `destructive`, `link`; sizes `sm` 24, `default` 32, `lg` 40, `icon`, `icon-sm` |
+| `Input` | antd `Input` | read-only and `aria-invalid` states built in |
+| `Tooltip` | antd `Tooltip` | each `Tooltip` brings its own provider; 100ms delay like antd |
+| `Dialog` + `DialogHeader` / `DialogBody` / `DialogFooter` | antd `Modal` | widths `sm` 520, `default` 640, `lg` 820, `xl` 1080 |
+| `ConfirmDialog` | `confirmAction` | async `onConfirm` keeps it busy until done |
+| `FormDialog` | antd `Modal` + `Form` | shell only, for forms that still use antd fields |
+
+The calendar link dialog (My bookings → Calendar,
+`src/features/booking/scheduling/CalendarFeedModal.tsx`) is the first screen on
+the kit and the reference for converting a modal.
