@@ -250,7 +250,10 @@ export function BenchInspector({
   onClose: () => void;
   /** The station's model, reused as the work surface when the bench has none of its own. */
   stationModelId?: number | null;
-  /** Set on a rack station: the bench is drawn as a shelf inside the rack model at its units. */
+  /**
+   * Set on a rack station: the bench is drawn in the rack model's compartments when it has them, else as a shelf
+   * at its units. A rack with no units (`units` 0) and no compartments falls back to the plain bench.
+   */
   rack?: BenchRack | null;
 }) {
   const rackModel = useVisualModel(rack ? rack.modelId : undefined);
@@ -430,8 +433,9 @@ export function BenchInspector({
     />
   );
   // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
-  const designedRack = rack ? (
-    <DesignedRackScene rack={rack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
+  const unitRack = rack && rack.units > 0 ? rack : null;
+  const designedRack = unitRack ? (
+    <DesignedRackScene rack={unitRack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
       {assembly}
     </DesignedRackScene>
   ) : null;
@@ -455,7 +459,7 @@ export function BenchInspector({
       }}
     />
   ) : null;
-  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? designedRack : null);
+  const rackScene = compartmentScene ?? (unitRack && planLevel === undefined ? designedRack : null);
   const fallback = (
     <>
       <BenchAssembly
@@ -485,7 +489,7 @@ export function BenchInspector({
   // A rack shelf sits at its units; aim the camera there (the default rail span is 7 %–93 % of the height).
   const rackTargetY = rack?.shelf && rackShelfY !== null ? rackShelfY : RACK_SCENE_HEIGHT / 2;
   const targetY = planLevel === undefined
-    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : unitRack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
   const shelf = rack?.shelf;
   const shelfLabel = shelf
@@ -504,7 +508,7 @@ export function BenchInspector({
         <div>
           <small>{location}</small>
           <h2>{bench.name}</h2>
-          {rack ? (
+          {compartmentMode || unitRack ? (
             <small className="dcim-bench-rack-note" data-testid="bench-rack-position">
               {compartmentMode
                 ? `Rack compartments · ${tiers.length} ${tiers.length === 1 ? "tier" : "tiers"} from the rack model`
@@ -543,9 +547,9 @@ export function BenchInspector({
           </div>
           <div
             className="dcim-bench-canvas"
-            data-bench-mode={compartmentMode ? "rack-compartments" : rack ? "rack" : "table"}
+            data-bench-mode={compartmentMode ? "rack-compartments" : unitRack ? "rack" : "table"}
             data-shelf-unit={shelf?.unit}
-            data-table-legs={!rack && planLevel === undefined && !custom ? "true" : "false"}
+            data-table-legs={!unitRack && !compartmentMode && planLevel === undefined && !custom ? "true" : "false"}
           >
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
@@ -577,13 +581,13 @@ export function BenchInspector({
                       </group>
                     )}
                   </ImportedModel>
-                ) : rack ? (
+                ) : unitRack ? (
                   assembly(3, 1.7)
                 ) : (
                   fallback
                 ))}
-                {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : rack ? "rack" : "side"} />
+                {planLevel === undefined && <ContactShadows position={[0, unitRack || compartmentMode || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : unitRack ? "rack" : "side"} />
               </DetailLevel>
             </Canvas>
           </div>

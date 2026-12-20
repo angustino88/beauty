@@ -1171,14 +1171,20 @@ export function Sidebar({
           bench={activeBench}
           stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
           rack={
-            selected.modelKind === "rack" && selected.capacity?.rack_units
+            // A rack without a rack height (such as a mobile test rack with trays and no rails) still passes its
+            // model: when the model has storage compartments the bench's tiers are drawn in them.
+            selected.modelKind === "rack" && (selected.capacity?.rack_units || selected.visualModelId)
               ? {
                   modelId: selected.visualModelId,
-                  units: selected.capacity.rack_units,
-                  shelf: shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems),
+                  units: selected.capacity?.rack_units ?? 0,
+                  shelf: selected.capacity?.rack_units
+                    ? shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems)
+                    : null,
                   sizeMm: selected.sizeMm,
                   items: selected.rackItems ?? [],
-                  shelves: rackShelves(selected.capacity.rack_units, selected.slots, selected.rackItems),
+                  shelves: selected.capacity?.rack_units
+                    ? rackShelves(selected.capacity.rack_units, selected.slots, selected.rackItems)
+                    : [],
                 }
               : null
           }
