@@ -17,10 +17,8 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
   line-height: 1.2;
   white-space: nowrap;

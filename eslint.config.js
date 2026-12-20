@@ -39,6 +39,11 @@ export default defineConfig([
               name: 'redux-persist',
               message: 'Do not use redux-persist; keep auth tokens in memory and UI preferences in targeted storage helpers.',
             },
+            {
+              name: 'antd',
+              importNames: ['Table'],
+              message: 'Import Table from @/components/tables/Table, which pins the header row by default.',
+            },
           ],
         },
       ],

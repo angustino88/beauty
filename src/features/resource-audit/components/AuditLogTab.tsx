@@ -7,10 +7,10 @@ import {
   Segmented,
   Select,
   Space,
-  Table,
   Tooltip,
   Typography,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType } from 'antd/es/table';
 import {
   Check,
@@ -53,6 +53,7 @@ import {
 } from '../utils/parseScanPayload';
 import { AuditResourceBadge, AuditResultBadge, AuditUserCell } from './AuditBadges';
 import styles from '../pages/ResourceAuditPage.module.css';
+import { countLabel } from '@/shared/utils/countLabel';
 
 interface AuditLogTabProps {
   onInspectResource?: (resourceName: string, resourceType?: string) => void;
@@ -235,7 +236,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       render: (_: unknown, row) => <AuditUserCell user={row.auditor} size={24} />,
     },
     {
-      title: 'Remarks & Session',
+      title: 'Remarks & session',
       dataIndex: 'remarks',
       key: 'remarks',
       render: (remarks: string | undefined, row) => (
@@ -262,7 +263,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       ),
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 96,
       align: 'right',
@@ -420,7 +421,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
           pageSize,
           total,
           showSizeChanger: true,
-          showTotal: (count) => `${count.toLocaleString()} records`,
+          showTotal: (count, range) => `${range[0]}–${range[1]} of ${countLabel(count, 'record')}`,
           onChange: (nextPage, nextSize) => {
             setPage(nextPage);
             setPageSize(nextSize);

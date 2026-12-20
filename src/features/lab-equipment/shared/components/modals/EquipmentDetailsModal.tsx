@@ -21,6 +21,7 @@ import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/Equipment
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
 import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
+import { CalibrationSummary } from '@/features/maintenance/components/CalibrationSummary';
 import { calibrationStatusOf } from '@/features/maintenance/serviceRecords';
 import { ChangeLifecycleModal } from '@/features/spaces/shared/components/ChangeLifecycleModal';
 import type {
@@ -131,9 +132,9 @@ const DEFAULT_SUMMARY_GROUPS: SummaryGroup[] = [
 const FIELD_LABELS: Record<string, string> = {
   sku: 'SKU',
   log_label: 'LOG label',
-  ip_address: 'IP Address',
-  mac_address: 'MAC Address',
-  os_name: 'Operating System',
+  ip_address: 'IP address',
+  mac_address: 'MAC address',
+  os_name: 'Operating system',
   rdp_file: 'RDP File',
   system_info: 'System information',
   lab_equipment_list: 'Assigned labs',
@@ -690,6 +691,14 @@ export default function EquipmentDetailsModal({
               mappingError={equipmentMappingQuery.isError}
               onRetryMapping={() => void equipmentMappingQuery.refetch()}
             />
+            {Number.isFinite(recordId) && (
+              <CalibrationSummary
+                record={record}
+                equipmentId={recordId}
+                equipmentName={name}
+                canManage={canManageLabOperations}
+              />
+            )}
             {equipmentType !== 'computing' && Number.isFinite(recordId) && (
               <EquipmentHardwareIds equipmentId={recordId} canEdit={canManageLabOperations} />
             )}
@@ -700,6 +709,9 @@ export default function EquipmentDetailsModal({
                 resourceName={name}
                 canManage={canManageLabOperations}
                 calibrationStatus={calibrationStatusOf(record)}
+                calibrationIntervalMonths={
+                  typeof record.calibration_interval_months === 'number' ? record.calibration_interval_months : null
+                }
               />
             )}
           </>

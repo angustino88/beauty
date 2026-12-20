@@ -2,7 +2,6 @@ import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Table,
   Button,
   Space,
   Typography,
@@ -10,6 +9,7 @@ import {
   Checkbox,
   Cascader,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
 import type { SorterResult } from 'antd/es/table/interface';
 import {
@@ -324,7 +324,7 @@ export const RequisitionsPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Requisitions"
-        title="Requisition Management"
+        title="Requisition management"
         description="Request goods for the lab, follow each requisition to delivery and confirm what arrived."
         icon={<ShopOutlined />}
         actions={

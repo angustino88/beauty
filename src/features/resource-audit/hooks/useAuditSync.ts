@@ -269,17 +269,17 @@ export function useAuditSync() {
       setSyncPagesLoaded(0);
 
       try {
-        const changedSince = options.full ? undefined : (lastSyncAtRef.current ?? undefined);
+        const changedAtGte = options.full ? undefined : (lastSyncAtRef.current ?? undefined);
         const collected = [];
         let cursor: string | undefined;
         let syncStartedAt: string | null = null;
         let pages = 0;
         let isTruncated = false;
 
-        // Cursor paging: send changed_since + page_size on page 1, then cursor alone on follow-up pages
+        // Cursor paging: send changed_at_gte + page_size on page 1, then cursor alone on follow-up pages
         while (pages < MAX_CATALOG_SYNC_PAGES) {
           const response = await fetchCatalogPage(
-            cursor ? { cursor } : { changedSince, pageSize: AUDIT_CATALOG_PAGE_SIZE_MAX },
+            cursor ? { cursor } : { changedAtGte, pageSize: AUDIT_CATALOG_PAGE_SIZE_MAX },
             false,
           ).unwrap();
 
@@ -299,7 +299,7 @@ export function useAuditSync() {
           cursor = nextCursor;
         }
 
-        // A truncated walk must not advance the changed_since watermark, otherwise the rows after the
+        // A truncated walk must not advance the changed_at_gte watermark, otherwise the rows after the
         // page cap would be skipped by every later incremental sync. Keep the previous watermark instead.
         const snapshot = await saveCatalogDelta(collected, isTruncated ? null : syncStartedAt, {
           replaceAll: Boolean(options.full),

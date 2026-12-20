@@ -269,7 +269,6 @@
     font-size: var(--lm-text-xs);
     font-weight: var(--lm-weight-strong);
     letter-spacing: 0;
-    text-transform: uppercase;
 }
 
 .calendarSurface :global(.fc-timegrid-slot-label-cushion),

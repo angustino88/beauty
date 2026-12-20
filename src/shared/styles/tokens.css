@@ -36,7 +36,7 @@
   --lm-text-md: 14px;    /* body, table cells, inputs, buttons */
   --lm-text-sm: 13px;    /* table headers, meta, descriptions */
   --lm-text-xs: 12px;    /* badges, captions, helper text */
-  --lm-text-overline: 11px; /* uppercase group labels only */
+  --lm-text-overline: 11px; /* captions, pills and chart notes; never forced uppercase */
   --lm-leading-2xl: 32px;
   --lm-leading-xl: 28px;
   --lm-leading-lg: 24px;
@@ -230,7 +230,7 @@ html[data-theme='dark'] {
 
   --lm-text: #e3e4eb;
   --lm-text-secondary: #b9bdcc;
-  --lm-text-tertiary: #a4a8ba;
+  --lm-text-tertiary: #9599ab;
   --lm-text-disabled: #777b8d;
   --lm-text-inverse: #15161b;
 

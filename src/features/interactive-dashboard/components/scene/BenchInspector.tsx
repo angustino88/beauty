@@ -23,7 +23,7 @@ import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
 import { categoryColor } from "../../utils/categoryColor";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
-import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, type BenchPosition } from "../../utils/benchGeometry";
+import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, tierMisfit, tooTall, type BenchPosition } from "../../utils/benchGeometry";
 
 const views = { iso: "3D", top: "Top", front: "Front" } as const;
 type BenchView = keyof typeof views;
@@ -250,7 +250,10 @@ export function BenchInspector({
   onClose: () => void;
   /** The station's model, reused as the work surface when the bench has none of its own. */
   stationModelId?: number | null;
-  /** Set on a rack station: the bench is drawn as a shelf inside the rack model at its units. */
+  /**
+   * Set on a rack station: the bench is drawn in the rack model's compartments when it has them, else as a shelf
+   * at its units. A rack with no units (`units` 0) and no compartments falls back to the plain bench.
+   */
   rack?: BenchRack | null;
 }) {
   const rackModel = useVisualModel(rack ? rack.modelId : undefined);
@@ -309,6 +312,8 @@ export function BenchInspector({
     && (!tier.holds || tier.holds === selectedItem.category)).map(tier => ({
     tier,
     position: positionOnTier(position, surface, tier, selectedItem.footprint_mm),
+    misfit: tierMisfit(tier, selectedItem.footprint_mm, position.rotation_deg),
+    tall: tooTall(tier, selectedItem.height_mm),
   })) : [];
   const nextPlacement = destinations.find(option => option.tier.level === destination);
   const outside = snapshot?.items.filter(item => {
@@ -317,6 +322,11 @@ export function BenchInspector({
     const level = snapshot.surfaces.find(s => s.level === target.level);
     return !level || !fitsSurface(target, level, item.footprint_mm);
   });
+  const tooTallItems = snapshot?.items.filter(item => {
+    const target = positions?.[item.equipment_id];
+    const level = target && snapshot.surfaces.find(s => s.level === target.level);
+    return !!level && tooTall(level, item.height_mm);
+  });
   const scale = Math.min(3 / baseSurface.width_mm, 1.7 / baseSurface.depth_mm);
   const frameWidth = baseSurface.width_mm * scale;
   const frameDepth = baseSurface.depth_mm * scale;
@@ -324,6 +334,8 @@ export function BenchInspector({
   const planLevel = view === "top" ? activeTier.level : undefined;
   const hasSavedOverlap = id !== undefined && editor.current?.warnings
     .some(warning => warning.code === "overlap" && warning.equipment_ids.includes(id));
+  const hasSavedHeightWarning = id !== undefined && editor.current?.warnings
+    .some(warning => warning.code === "height_exceeded" && warning.equipment_ids.includes(id));
 
   function selectDevice(deviceId?: number) {
     setId(deviceId);
@@ -421,8 +433,9 @@ export function BenchInspector({
     />
   );
   // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
-  const designedRack = rack ? (
-    <DesignedRackScene rack={rack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
+  const unitRack = rack && rack.units > 0 ? rack : null;
+  const designedRack = unitRack ? (
+    <DesignedRackScene rack={unitRack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
       {assembly}
     </DesignedRackScene>
   ) : null;
@@ -446,7 +459,7 @@ export function BenchInspector({
       }}
     />
   ) : null;
-  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? designedRack : null);
+  const rackScene = compartmentScene ?? (unitRack && planLevel === undefined ? designedRack : null);
   const fallback = (
     <>
       <BenchAssembly
@@ -476,7 +489,7 @@ export function BenchInspector({
   // A rack shelf sits at its units; aim the camera there (the default rail span is 7 %–93 % of the height).
   const rackTargetY = rack?.shelf && rackShelfY !== null ? rackShelfY : RACK_SCENE_HEIGHT / 2;
   const targetY = planLevel === undefined
-    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : unitRack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
   const shelf = rack?.shelf;
   const shelfLabel = shelf
@@ -495,7 +508,7 @@ export function BenchInspector({
         <div>
           <small>{location}</small>
           <h2>{bench.name}</h2>
-          {rack ? (
+          {compartmentMode || unitRack ? (
             <small className="dcim-bench-rack-note" data-testid="bench-rack-position">
               {compartmentMode
                 ? `Rack compartments · ${tiers.length} ${tiers.length === 1 ? "tier" : "tiers"} from the rack model`
@@ -534,9 +547,9 @@ export function BenchInspector({
           </div>
           <div
             className="dcim-bench-canvas"
-            data-bench-mode={compartmentMode ? "rack-compartments" : rack ? "rack" : "table"}
+            data-bench-mode={compartmentMode ? "rack-compartments" : unitRack ? "rack" : "table"}
             data-shelf-unit={shelf?.unit}
-            data-table-legs={!rack && planLevel === undefined && !custom ? "true" : "false"}
+            data-table-legs={!unitRack && !compartmentMode && planLevel === undefined && !custom ? "true" : "false"}
           >
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
@@ -568,13 +581,13 @@ export function BenchInspector({
                       </group>
                     )}
                   </ImportedModel>
-                ) : rack ? (
+                ) : unitRack ? (
                   assembly(3, 1.7)
                 ) : (
                   fallback
                 ))}
-                {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : rack ? "rack" : "side"} />
+                {planLevel === undefined && <ContactShadows position={[0, unitRack || compartmentMode || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : unitRack ? "rack" : "side"} />
               </DetailLevel>
             </Canvas>
           </div>
@@ -640,6 +653,7 @@ export function BenchInspector({
                 <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
             </dl>}
             {!arrange && hasSavedOverlap && <p className="dcim-bench-warning">This device overlaps another saved footprint on its tier.</p>}
+            {!arrange && hasSavedHeightWarning && <p className="dcim-bench-warning">This device is taller than the clear height of its tier.</p>}
           </section>
           {arrange && device && position && <section aria-label="Position controls">
             {destinations.length > 0 && <div className="dcim-bench-transfer">
@@ -647,8 +661,8 @@ export function BenchInspector({
               <select id={destinationId} disabled={!editable} value={destination ?? ""}
                 onChange={event => setDestination(event.target.value ? Number(event.target.value) : undefined)}>
                 <option value="">Choose a destination</option>
-                {destinations.map(({tier, position}) => <option key={tier.level} value={tier.level} disabled={!position}>
-                  {tier.name}{position ? "" : " · footprint too large"}
+                {destinations.map(({tier, position, misfit, tall}) => <option key={tier.level} value={tier.level} disabled={!position}>
+                  {tier.name}{!position ? ` · ${misfit ?? "does not fit"}` : tall ? ` · taller than its ${tier.clear_height_mm} mm clear height` : ""}
                 </option>)}
               </select>
               <button disabled={!editable || !nextPlacement?.position} onClick={moveToTier}>Move device</button>
@@ -713,6 +727,13 @@ export function BenchInspector({
         {!!outside?.length && <p className="dcim-layout-row" role="status">
           Outside the configured surface: {outside.map(i => devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`).join(", ")}.
           {editable && " Move these devices or use automatic positions before saving."}
+        </p>}
+        {!!tooTallItems?.length && <p className="dcim-layout-row" role="status">
+          Taller than the clear height of their tier: {tooTallItems.map(i => {
+            const level = snapshot?.surfaces.find(s => s.level === positions?.[i.equipment_id]?.level);
+            const name = devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`;
+            return `${name} (${Math.round(i.height_mm ?? 0)} mm, ${level?.clear_height_mm} mm clear)`;
+          }).join(", ")}. It is saved with a warning; a taller compartment or the bench top fits it.
         </p>}
         {editor.problem && <p className="dcim-layout-row" role="alert">{editor.problem}</p>}
         {confirmClose && <div className="dcim-layout-row" role="alert">

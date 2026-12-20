@@ -200,7 +200,7 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
   return (
     <Modal
       className={styles.bookingModal}
-      title="Update Booking"
+      title="Update booking"
       open={visible}
       onCancel={onClose}
       destroyOnHidden

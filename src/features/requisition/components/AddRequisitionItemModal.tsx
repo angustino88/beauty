@@ -56,9 +56,9 @@ const UNIT_OPTIONS = [
 ];
 
 const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
-  { label: 'Equipment Asset', value: 'equipment' },
-  { label: 'Lab Bench', value: 'bench' },
-  { label: 'Lab Station', value: 'station' },
+  { label: 'Equipment asset', value: 'equipment' },
+  { label: 'Lab bench', value: 'bench' },
+  { label: 'Lab station', value: 'station' },
   { label: 'License', value: 'license' },
 ];
 
@@ -300,7 +300,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
 
         <Form.Item
           name="description"
-          label="Item Description"
+          label="Item description"
           rules={[{ required: true, message: 'Please enter item description' }]}
         >
           <Input placeholder="e.g. Rohde & Schwarz Spectrum Analyzer FPC1500" />
@@ -342,7 +342,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
             />
           </Form.Item>
 
-          <Form.Item name="purpose" label="Purpose / Justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
+          <Form.Item name="purpose" label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
             <Input placeholder="e.g. Lab expansion, replacing obsolete gear" />
           </Form.Item>
         </div>

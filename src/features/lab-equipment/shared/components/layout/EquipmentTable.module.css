@@ -88,7 +88,7 @@
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
   line-height: 1.35;
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   border-bottom: 1px solid var(--lm-border);
 }
 
@@ -328,11 +328,9 @@
 
 .valueCaption {
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .detailValue {
@@ -427,10 +425,8 @@
 
 .detailsEyebrow {
   color: var(--lm-text-secondary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .detailsSku {
@@ -505,11 +501,9 @@
   padding: 10px 12px;
   overflow-wrap: anywhere;
   color: var(--lm-text-secondary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   background: var(--lm-surface-subtle);
   border-right: 1px solid var(--lm-border);
 }
@@ -545,8 +539,6 @@
   color: var(--lm-primary-fg) !important;
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .mappingCollapse :global(.ant-collapse-content-box) {

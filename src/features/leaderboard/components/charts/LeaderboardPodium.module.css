@@ -114,10 +114,8 @@
 
 .scoreLabel {
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .loading {

@@ -1,4 +1,5 @@
-import { Card, Segmented, Space, Table, Typography } from 'antd';
+import { Card, Segmented, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { useMemo, useState } from 'react';
 import { baseApi } from '@/shared/lib/api';
 import { InlineAlert } from '@/shared/notifications';
@@ -6,7 +7,7 @@ import { lastDays, mapNoShowReport, type NoShowGroup, type NoShowReport, type No
 
 const noShowApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getNoShowReport: build.query<NoShowReport, { from_date_time: string; to_date_time: string; group_by: NoShowGroup }>({
+    getNoShowReport: build.query<NoShowReport, { starts_at_gte: string; starts_at_lt: string; group_by: NoShowGroup }>({
       query: (params) => ({ url: '/api/labs/analytics/no-shows', params }),
       transformResponse: mapNoShowReport,
     }),

@@ -141,6 +141,7 @@ import {
   Zap,
   ZoomIn,
   ZoomOut,
+  Shrink,
 } from 'lucide-react';
 import { createIcon } from './createIcon';
 
@@ -274,6 +275,7 @@ export const FileSyncOutlined = createIcon(FileClock, 'file-sync');
 export const FileOutlined = createIcon(File, 'file');
 export const FileImageOutlined = createIcon(FileImage, 'file-image');
 export const ExpandOutlined = createIcon(Expand, 'expand');
+export const ShrinkOutlined = createIcon(Shrink, 'shrink');
 export const DiffOutlined = createIcon(FileDiff, 'diff');
 export const CommentOutlined = createIcon(MessageCircle, 'comment');
 export const CodeSandboxOutlined = createIcon(Box, 'code-sandbox');

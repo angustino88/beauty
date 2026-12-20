@@ -157,7 +157,7 @@ test('buildAuditedResourceDetails adapts highlights for computing equipment with
   assert.equal(res.alerts.length, 0);
   assert.deepEqual(
     res.highlights.map((h) => h.label),
-    ['Serial', 'IP Address', 'OS'],
+    ['Serial', 'IP address', 'OS'],
   );
   // Overflow specs must never duplicate highlights
   assert.ok(!res.extraSpecs.some((s) => s.label === 'IP Address' || s.label === 'OS'));

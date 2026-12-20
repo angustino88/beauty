@@ -5,6 +5,8 @@ import {
   mapFinanceSummary,
   mapFinanceMonthlyTrends,
   mapFinanceExpenseTypeBreakdown,
+  toMonthBounds,
+  toReportDateBounds,
 } from './mapper.ts';
 
 test('mapFinancialReport normalizes summary, breakdowns, and ledger items', () => {
@@ -164,4 +166,20 @@ test('mapFinanceExpenseTypeBreakdown maps categories and sources', () => {
   assert.equal(breakdown.items[0].source, 'expense');
   assert.equal(breakdown.items[0].net, 4000);
   assert.equal(breakdown.items[0].refunds, -500);
+});
+
+test('toReportDateBounds sends the day after the last picked day as the exclusive end', () => {
+  assert.deepEqual(toReportDateBounds('2026-01-01', '2026-01-31'), {
+    start_date_gte: '2026-01-01',
+    start_date_lt: '2026-02-01',
+  });
+  assert.deepEqual(toReportDateBounds('2026-05-04', '2026-05-04'), {
+    start_date_gte: '2026-05-04',
+    start_date_lt: '2026-05-05',
+  });
+});
+
+test('toMonthBounds sends the month after the last picked month as the exclusive end', () => {
+  assert.deepEqual(toMonthBounds('2026-01', '2026-03'), { month_gte: '2026-01', month_lt: '2026-04' });
+  assert.deepEqual(toMonthBounds('2026-07', '2026-12'), { month_gte: '2026-07', month_lt: '2027-01' });
 });

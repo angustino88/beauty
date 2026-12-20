@@ -8,9 +8,9 @@ const SERVICE_DESK_QUEUE_COLUMNS: { title: string; read: (ticket: ServiceDeskTic
   { title: 'Status', read: (ticket) => readNestedName(ticket.status) },
   { title: 'Requester', read: (ticket) => readUser(ticket.requester) },
   { title: 'Assignee', read: (ticket) => readUser(ticket.assignee) },
-  { title: 'Created Date', read: (ticket) => String(ticket.created_at ?? '') },
-  { title: 'Due Date', read: (ticket) => String(ticket.due_date ?? '') },
-  { title: 'Resolved Date', read: (ticket) => String(ticket.resolved_at ?? '') },
+  { title: 'Created date', read: (ticket) => String(ticket.created_at ?? '') },
+  { title: 'Due date', read: (ticket) => String(ticket.due_date ?? '') },
+  { title: 'Resolved date', read: (ticket) => String(ticket.resolved_at ?? '') },
 ];
 
 function readNestedName(value: unknown): string {

@@ -57,10 +57,10 @@ export const labColumns: ColumnsType<Row> = [
   },
   rateColumn('availability', 'Availability', 'Share of the period without recorded downtime. Target 95%.'),
   rateColumn('utilization_rate', 'Utilization', 'Share of available hours with at least one active session (8 h per weekday less downtime). Target 60%.'),
-  rateColumn('booking_fill', 'Booking Occupancy', 'Share of available hours reserved by bookings. Target 50%.'),
-  rateColumn('reserved_unused_rate', 'Unused Booking Rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 132),
+  rateColumn('booking_fill', 'Booking occupancy', 'Share of available hours reserved by bookings. Target 50%.'),
+  rateColumn('reserved_unused_rate', 'Unused booking rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 132),
   {
-    title: <HeaderHint label="Session Hours" hint="Total session time on the bench; concurrent sessions of different members each count." />,
+    title: <HeaderHint label="Session hours" hint="Total session time on the bench; concurrent sessions of different members each count." />,
     dataIndex: 'session_hours',
     key: 'session_hours',
     width: 116,
@@ -69,7 +69,7 @@ export const labColumns: ColumnsType<Row> = [
     render: (v: number) => <Metric value={toHours(v)} />,
   },
   {
-    title: <HeaderHint label="Active Users" hint="Distinct members with sessions on the bench. Not scored." />,
+    title: <HeaderHint label="Active users" hint="Distinct members with sessions on the bench. Not scored." />,
     dataIndex: 'active_users',
     key: 'active_users',
     width: 100,

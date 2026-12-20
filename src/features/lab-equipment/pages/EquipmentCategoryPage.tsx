@@ -21,7 +21,7 @@ export const EquipmentCategoryPage: React.FC<EquipmentCategoryPageProps> = ({ ca
     return (
       <Result
         icon={<BuddyResultArt scene="notFound" />}
-        title="Category Not Found"
+        title="Category not found"
         subTitle={`The equipment category "${activeKey || ''}" does not exist.`}
       />
     );

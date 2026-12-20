@@ -95,7 +95,7 @@ export const buildRoomColumns = ({
   },
   { title: "Stations", key: "rack_list", width: 220, render: (_: unknown, record: IRoom) => renderRoomRacksCell(record) },
   {
-    title: "Capacity (Used/Total)",
+    title: "Capacity (used/total)",
     key: "capacity",
     width: 160,
     align: "center" as const,
@@ -114,7 +114,7 @@ export const buildRoomColumns = ({
     render: (_: unknown, record: IRoom) => renderOwnerCell(record.primary_owner),
   },
   {
-    title: "Last Audited",
+    title: "Last audited",
     key: "lab_audit",
     width: 140,
     align: "center" as const,
@@ -122,11 +122,11 @@ export const buildRoomColumns = ({
   },
   ...ownershipColumns<IRoom>(),
   ...specificationColumns<IRoom>([
-    { name: "label", label: "Short Label" },
+    { name: "label", label: "Short label" },
     { name: "length", label: "Length (m)", type: "number" },
     { name: "width", label: "Width (m)", type: "number" },
-    { name: "max_power", label: "Max Power (W)", type: "number" },
-    { name: "location", label: "Map Link" },
+    { name: "max_power", label: "Max power (W)", type: "number" },
+    { name: "location", label: "Map link" },
     ...ROOM_DETAILS,
   ]),
   { title: "Remark", key: "remark", width: 150, render: text("remark") },

@@ -106,20 +106,20 @@ test('buildBookingListQuery supports descending ID and multiple date ordering fi
   })).get('ordering'), '-created_at,starts_at,-ends_at');
 });
 
-test('buildBookingListQuery correctly applies starts_at_after and starts_at_before date range filters', () => {
+test('buildBookingListQuery correctly applies ends_at_gte and starts_at_lt date range filters', () => {
   const qs = buildBookingListQuery({
     view_side: 'booking_calendar',
     bench_id: [5],
-    starts_at_after: '2026-11-02',
-    starts_at_before: '2026-11-09',
+    ends_at_gte: '2026-11-02',
+    starts_at_lt: '2026-11-09',
   });
 
   const params = new URLSearchParams(qs);
   assert.equal(params.get('view_side'), 'booking_calendar');
   assert.equal(params.get('bench_id'), '5');
   // Date-only bounds are sent as the absolute instant of local midnight (see toBookingInstant).
-  assert.equal(params.get('starts_at_after'), new Date('2026-11-02T00:00:00').toISOString());
-  assert.equal(params.get('starts_at_before'), new Date('2026-11-09T00:00:00').toISOString());
+  assert.equal(params.get('ends_at_gte'), new Date('2026-11-02T00:00:00').toISOString());
+  assert.equal(params.get('starts_at_lt'), new Date('2026-11-09T00:00:00').toISOString());
 });
 
 test('mapProjectOptions extracts and sorts project options from CatalogOptionList', () => {
@@ -219,12 +219,12 @@ test('buildBookingListQuery never repeats a filter parameter', () => {
 
 test('calendar range dates are sent as absolute instants, not server-zone dates', () => {
   const qs = new URLSearchParams(buildBookingListQuery({
-    starts_at_after: '2026-11-09',
-    starts_at_before: '2026-11-16T10:30:00',
+    ends_at_gte: '2026-11-09',
+    starts_at_lt: '2026-11-16T10:30:00',
   } as Parameters<typeof buildBookingListQuery>[0]));
 
-  assert.equal(qs.get('starts_at_after'), new Date('2026-11-09T00:00:00').toISOString());
-  assert.equal(qs.get('starts_at_before'), new Date('2026-11-16T10:30:00').toISOString());
+  assert.equal(qs.get('ends_at_gte'), new Date('2026-11-09T00:00:00').toISOString());
+  assert.equal(qs.get('starts_at_lt'), new Date('2026-11-16T10:30:00').toISOString());
   assert.equal(toBookingInstant('2026-11-16T03:00:00+07:00'), '2026-11-16T03:00:00+07:00');
 });
 

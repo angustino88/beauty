@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Input, Table } from 'antd';
+import { Input } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { SearchOutlined } from '@/shared/icons';
 import type { RankedPersonaItem } from '../../types';
 import { personaColumns } from './columns/personaColumns';

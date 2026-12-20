@@ -14,8 +14,12 @@ services:
       - "3002:443"
     environment:
       API_MODE: ${VITE_API_MODE:-direct}
-      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-https://host.docker.internal:8443}
+      # The backend's development stack (lab-mango docker-compose.dev.yml) serves plain HTTP on port 8000.
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-http://host.docker.internal:8000}
       ROUTER_UPSTREAM: ${ROUTER_UPSTREAM:-http://host.docker.internal:8080}
+      # Plain-HTTP upstreams have no certificate to check. For a self-signed https upstream set UPSTREAM_SSL_CA.
+      UPSTREAM_SSL_CA: ${UPSTREAM_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
+      UPSTREAM_SSL_NAME: ${UPSTREAM_SSL_NAME:-$$proxy_host}
       SERVER_NAME: ${SERVER_NAME:-localhost}
       SSL_CERT_NAME: ${SSL_CERT_NAME:-labmango}
       # GlitchTip origin for the CSP, e.g. https://glitchtip.example.com; empty = error tracking off.
@@ -24,6 +28,7 @@ services:
       - ./deploy/nginx/dev.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./deploy/nginx/api-direct.inc.template:/etc/nginx/templates/api-direct.inc.template:ro
       - ./deploy/nginx/api-router.inc.template:/etc/nginx/templates/api-router.inc.template:ro
+      - ./deploy/nginx/upstream-tls.inc.template:/etc/nginx/templates/upstream-tls.inc.template:ro
       - ./deploy/nginx/spa.inc:/etc/nginx/snippets/spa.inc:ro
       - ./deploy/nginx/proxy.inc:/etc/nginx/snippets/proxy.inc:ro
       - ./deploy/nginx/security-headers.inc:/etc/nginx/snippets/security-headers.inc:ro

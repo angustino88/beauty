@@ -113,7 +113,7 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
               <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
                 {isBusy && <Spin size="small" />}
                 {note && <Tag style={{ margin: 0 }}>{note}</Tag>}
-                {p.backend !== "dept_a" && <Tag style={{ margin: 0 }}>{p.backend}</Tag>}
+                {p.backend !== "workspace_a" && <Tag style={{ margin: 0 }}>{p.backend}</Tag>}
                 <Tag color={role.color} style={{ margin: 0 }}>
                   {role.label}
                 </Tag>

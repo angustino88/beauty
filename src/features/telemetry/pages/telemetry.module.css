@@ -44,8 +44,6 @@
 .tileLabel {
   font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .tileValue {

@@ -18,8 +18,8 @@ export function useNextBookings() {
   }));
   const { data, isLoading } = useGetBenchBookingsQuery({
     view_side: 'my_booking',
-    starts_at_after: range.after,
-    starts_at_before: range.before,
+    ends_at_gte: range.after,
+    starts_at_lt: range.before,
     page: 1,
     page_size: 20,
   });

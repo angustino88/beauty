@@ -318,7 +318,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
   if (architecture) osRows.push({ key: 'architecture', label: 'Architecture', value: architecture, mono: true });
   if (bootTime) osRows.push({ key: 'boot_time', label: 'Last boot', value: bootTime, mono: true });
   if (osRows.length > 0) {
-    sections.push({ id: 'os', title: 'Operating System', tone: 'info', rows: osRows });
+    sections.push({ id: 'os', title: 'Operating system', tone: 'info', rows: osRows });
   }
 
   // 2. Hardware & CPU
@@ -371,7 +371,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
     hwRows.push({ key: 'bios_release_date', label: 'BIOS date', value: biosReleaseDate, mono: true });
   }
   if (secureBoot !== null) {
-    hwRows.push({ key: 'secure_boot_state', label: 'Secure Boot', value: secureBoot ? 'Enabled' : 'Disabled' });
+    hwRows.push({ key: 'secure_boot_state', label: 'Secure boot', value: secureBoot ? 'Enabled' : 'Disabled' });
   }
   if (hwRows.length > 0) {
     sections.push({ id: 'hardware', title: 'Hardware & CPU', tone: 'primary', rows: hwRows });
@@ -458,7 +458,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
       }
     : undefined;
   if (batMeter || batRows.length > 0) {
-    sections.push({ id: 'battery', title: 'Power & Battery', tone: 'warning', meter: batMeter, rows: batRows });
+    sections.push({ id: 'battery', title: 'Power & battery', tone: 'warning', meter: batMeter, rows: batRows });
   }
 
   // 7. Agent & Sync
@@ -468,7 +468,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
   if (agentVersion) agentRows.push({ key: 'agent_version', label: 'Agent version', value: agentVersion, mono: true });
   if (lastUpdated) agentRows.push({ key: 'last_updated', label: 'Last updated', value: lastUpdated, mono: true });
   if (agentRows.length > 0) {
-    sections.push({ id: 'agent', title: 'Agent & Sync', tone: 'neutral', rows: agentRows });
+    sections.push({ id: 'agent', title: 'Agent & sync', tone: 'neutral', rows: agentRows });
   }
 
   // 8. Any remaining reported fields
@@ -480,7 +480,7 @@ export function parseSystemInfoSections(value: unknown): ParsedSystemInfo {
     otherRows.push({ key, label: humanizeKey(key), value: text });
   }
   if (otherRows.length > 0) {
-    sections.push({ id: 'other', title: 'Additional Details', tone: 'neutral', rows: otherRows });
+    sections.push({ id: 'other', title: 'Additional details', tone: 'neutral', rows: otherRows });
   }
 
   return {

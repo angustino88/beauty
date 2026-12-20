@@ -55,9 +55,9 @@ export function stationsAt(stations: StationData[], replay: Replay | null, frame
 }
 
 /** The 24-hour window ending at the last whole hour, so the newest bucket is complete. */
-export function replayWindow(now: Date): { from: string; to: string } {
+export function replayWindow(now: Date): { observed_at_gte: string; observed_at_lt: string } {
   const to = new Date(now);
   to.setUTCMinutes(0, 0, 0);
   const from = new Date(to.getTime() - REPLAY_HOURS * 3600_000);
-  return { from: from.toISOString(), to: to.toISOString() };
+  return { observed_at_gte: from.toISOString(), observed_at_lt: to.toISOString() };
 }
