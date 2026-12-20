@@ -137,8 +137,8 @@ export default function App() {
         colorFillAlter: isDark ? "#23252d" : "#faf9fc",
         colorText: isDark ? "#e3e4eb" : "#1a1723",
         colorTextSecondary: isDark ? "#b9bdcc" : "#4d485c",
-        colorTextTertiary: isDark ? "#a4a8ba" : "#6b6679",
-        colorTextPlaceholder: isDark ? "#a4a8ba" : "#6b6679",
+        colorTextTertiary: isDark ? "#9599ab" : "#6b6679",
+        colorTextPlaceholder: isDark ? "#9599ab" : "#6b6679",
         colorBorder: isDark ? "#74798c" : "#cdc8d9",
         colorBorderSecondary: isDark ? "#373a46" : "#e4e1ec",
         // Size scale, mirrored from tokens.css (--lm-text-*, --lm-radius-*, --lm-control-*).

@@ -1,4 +1,5 @@
-import { Empty, Segmented, Skeleton, Space, Table, Typography } from 'antd';
+import { Empty, Segmented, Skeleton, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { useMemo, useState } from 'react';
 import { InlineAlert } from '@/shared/notifications';
 import { useGetTargetHistoryQuery } from '../api';

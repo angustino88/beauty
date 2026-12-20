@@ -1,5 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
-import { Button, DatePicker, Input, Select, Table } from "antd";
+import { Button, DatePicker, Input, Select } from "antd";
+import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TableProps } from "antd/es/table";
@@ -14,6 +15,7 @@ import { labSessionLogColumns } from "./LabSessionLogTable.columns";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { countLabel } from '@/shared/utils/countLabel';
 
 const { RangePicker } = DatePicker;
 const EXPORT_PAGE_SIZE = 100;
@@ -178,7 +180,7 @@ export function LabSessionLogTable() {
           pageSize,
           pageSizeOptions: [10, 25, 50, 100],
           showSizeChanger: true,
-          showTotal: (count, [from, to]) => `${from}–${to} of ${count}`,
+          showTotal: (count, [from, to]) => `${from}–${to} of ${countLabel(count, 'session')}`,
           onChange: (nextPage, nextPageSize) => {
             if (nextPageSize !== pageSize) {
               setPageSize(nextPageSize);

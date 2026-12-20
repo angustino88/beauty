@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Button, Input, Segmented, Table, Tag, Tooltip } from 'antd';
+import { Button, Input, Segmented, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -23,6 +24,7 @@ import type { DeviceConnection } from './types';
 import styles from './Devices.module.css';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { countLabel } from '@/shared/utils/countLabel';
 
 type FilterKey = 'all' | 'attention' | 'connected' | 'unplugged';
 const DEVICE_PANEL_WS_EVENTS = [
@@ -217,7 +219,7 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
       ),
     },
     {
-      title: <span className={styles.srOnly}>Action</span>,
+      title: 'Actions',
       key: 'action',
       width: 110,
       align: 'right',
@@ -284,7 +286,7 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
           pageSize: pagination?.page_size ?? DEVICE_CONNECTIONS_PAGE_SIZE,
           total: pagination?.count ?? 0,
           showSizeChanger: false,
-          showTotal: (total) => `${total} devices`,
+          showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'device')}`,
           onChange: setPage,
         }}
       />

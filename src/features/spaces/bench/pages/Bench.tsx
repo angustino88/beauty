@@ -107,16 +107,16 @@ export default function BenchPage() {
       // The SKU identifies the bench and cannot change after creation (the API refuses a changed SKU).
       { name: "sku", label: "SKU", type: "text", required: true, disabledInEdit: true },
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "type_id", section: "Classification", apiField: "type", label: "Bench Type", type: "select", essential: true,
+      { name: "type_id", section: "Classification", apiField: "type", label: "Bench type", type: "select", essential: true,
         options: referenceOptions(formBenchTypes.currentData?.data, editingBench?.bench_type),
         onSearch: setBenchTypeSearch, loading: formBenchTypes.isFetching },
-      { name: "bench_group_id", section: "Classification", apiField: "bench_group", label: "Bench Group", type: "select", options: groupOptions },
+      { name: "bench_group_id", section: "Classification", apiField: "bench_group", label: "Bench group", type: "select", options: groupOptions },
       ...ownership.fields,
       { name: "setup_location_id", section: "Location", essential: true, label: "Station", type: "select", options: stationOptions },
       {
         name: "station_slot_id", section: "Location",
         apiField: "station_slot",
-        label: "Station Slot",
+        label: "Station slot",
         type: "select",
         dependsOn: ["setup_location_id"],
         options: slotOptions,
@@ -214,7 +214,7 @@ export default function BenchPage() {
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
         showCreate={canManageLabOperations}
-        createLabel="New Bench"
+        createLabel="New bench"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1600}
         searchPlaceholder="Search by SKU, Name..."
@@ -224,7 +224,7 @@ export default function BenchPage() {
         professionalForm
         open={createModalOpen}
         mode="create"
-        title="New Bench"
+        title="New bench"
         initialValues={{ setup_location_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
@@ -244,7 +244,7 @@ export default function BenchPage() {
         professionalForm
         open={editingBench !== null}
         mode="edit"
-        title="Edit Bench"
+        title="Edit bench"
         fields={visualModel.field ? [...formFields, visualModel.field] : formFields}
         onValuesChange={handleFormValues}
         initialValues={editingBench ? {

@@ -15,7 +15,7 @@ export const ChatLauncherButton: React.FC<ChatLauncherButtonProps> = ({
   <button
     className={`${styles.floatingButton} ${isMinimized ? styles.floatingButtonActive : ''}`}
     onClick={isMinimized ? onRestore : onOpen}
-    aria-label="Open LabMango Assistant"
+    aria-label="Open LabMango assistant"
     type="button"
   >
     {/* The pixel mango; on hover or keyboard focus it smiles and waves. The button's label names it. */}

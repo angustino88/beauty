@@ -1,6 +1,7 @@
 // src/features/dashboard/components/BenchTable.tsx
 import React, { memo, useCallback, useMemo } from "react";
-import { Button, Card, Grid, Table } from "antd";
+import { Button, Card, Grid } from "antd";
+import { Table } from "@/components/tables/Table";
 import {
   ClearOutlined,
   UndoOutlined,

@@ -1,5 +1,6 @@
 import { useState, type Key } from "react";
-import { Button, Card, Dropdown, Empty, Grid, Segmented, Table, type TableProps } from "antd";
+import { Button, Card, Dropdown, Empty, Grid, Segmented, type TableProps } from "antd";
+import { Table } from "@/components/tables/Table";
 import { InlineAlert } from "@/shared/notifications";
 import {
   AppstoreOutlined,
@@ -108,7 +109,7 @@ export default function MappingPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Lab Equipment Mapping" description="Find benches by placement, equipment, or mapping status." />
+      <PageHeader title="Lab equipment mapping" description="Find benches by placement, equipment, or mapping status." />
 
       <section className={styles.kpis} aria-label="Mapping summary">
         <div className={styles.kpiTotal}>

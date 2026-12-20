@@ -57,7 +57,7 @@ export default function LabMonitoring() {
   return (
     <div className={`${tableStyles.registerPage} ${heading.page}`}>
       <PageHeader
-        title="Lab Monitoring"
+        title="Lab monitoring"
         description="Watch what the agent on each computing unit reports: devices plugged in, missing, or not yet matched to inventory."
       />
       <Tabs

@@ -12,7 +12,7 @@ import { OfflineNotification } from './OfflineNotification';
 
 /** Full-viewport layout used for immersive pages (e.g. 3D dashboard). No sidebar/header. */
 export function FullscreenLayout() {
-  useDocumentTitle('3D Dashboard');
+  useDocumentTitle('3D dashboard');
   const { pathname } = useLocation();
   // Load the signed-in user's permissions here too, so operator controls work when the page is opened directly.
   const dispatch = useAppDispatch();

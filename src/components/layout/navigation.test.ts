@@ -164,5 +164,3 @@ test('clampSidebarWidth enforces min/max bounds and falls back on invalid values
   assert.equal(clampSidebarWidth(Number.NaN), DEFAULT_SIDEBAR_WIDTH);
   assert.equal(clampSidebarWidth(Number.POSITIVE_INFINITY), DEFAULT_SIDEBAR_WIDTH);
 });
-
-

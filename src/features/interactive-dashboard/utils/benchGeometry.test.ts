@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { benchPoint, DEFAULT_SURFACE, dragPosition, overlap, positionOnTier } from "./benchGeometry.ts";
+import { benchPoint, DEFAULT_SURFACE, dragPosition, fitsSurface, overlap, positionOnTier, tierMisfit, tooTall } from "./benchGeometry.ts";
 
 test("different-sized devices snap to the same front edge after rotation", () => {
   const neighbour = {
@@ -43,4 +43,35 @@ test("tier destinations reject devices whose rotated footprint exceeds the shelf
   const footprint = { width: 320, depth: 200 };
   assert.equal(positionOnTier(position, DEFAULT_SURFACE, shelf, footprint), null);
   assert.ok(positionOnTier({ ...position, rotation_deg: 0 }, DEFAULT_SURFACE, shelf, footprint));
+});
+
+const bay = { ...DEFAULT_SURFACE, level: 0, name: "Bottom Bay", width_mm: 1280, depth_mm: 550, clear_height_mm: 385 };
+const carriage = {
+  ...DEFAULT_SURFACE, level: 7, name: "Left Monitor Carriage", width_mm: 620, depth_mm: 250, height_mm: 1245,
+  holds: "Display", clear_height_mm: 400,
+};
+
+test("a device taller than the tier's clear height still fits but is flagged, as the backend warns", () => {
+  const tower = { width: 210, depth: 520 };
+  const position = { x_mm: 550, y_mm: 275, level: 0, rotation_deg: 0 };
+  assert.ok(fitsSurface(position, bay, tower));
+  assert.equal(tooTall(bay, 350), false);
+  assert.equal(tooTall(bay, 450), true);
+  assert.equal(tierMisfit(bay, tower, 0), null);
+  assert.ok(positionOnTier(position, bay, { ...bay, level: 1 }, tower));
+  // A table tier has no clear height, and a carriage's recorded height includes the stand it hangs without.
+  assert.equal(tooTall(DEFAULT_SURFACE, 2000), false);
+  assert.equal(tooTall(carriage, 610), false);
+});
+
+test("a monitor hangs on a carriage without its stand: only its width counts", () => {
+  const monitor27 = { width: 614, depth: 230 };
+  const withDeepStand = { width: 540, depth: 300 };
+  const monitor32 = { width: 727, depth: 245 };
+  const from = { x_mm: 640, y_mm: 275, level: 0, rotation_deg: 0 };
+  assert.ok(positionOnTier(from, bay, carriage, monitor27));
+  assert.ok(positionOnTier(from, bay, carriage, withDeepStand));
+  assert.equal(positionOnTier(from, bay, carriage, monitor32), null);
+  assert.equal(tierMisfit(carriage, monitor32, 0), "too wide: 727 mm, 620 mm across");
+  assert.equal(tierMisfit(carriage, monitor27, 0), null);
 });

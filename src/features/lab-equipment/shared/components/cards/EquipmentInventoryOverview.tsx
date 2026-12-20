@@ -78,6 +78,10 @@ export default function EquipmentInventoryOverview({
   const ready = [...featured, ...others].filter(({ tone }) => tone === 'success').reduce((sum, { count }) => sum + count, 0);
   const attention = [...featured, ...others].filter(({ tone }) => ATTENTION_TONES.has(tone)).reduce((sum, { count }) => sum + count, 0);
   const visibleOthers = showOtherStatuses ? others : [];
+  // Featured statuses with nothing in them shrink to one quiet line, so the tiles only show what's there.
+  const countsKnown = hasCounts && !loading;
+  const tileStatuses = featured.filter((status) => !countsKnown || status.count > 0 || isStatusActive(status.key));
+  const emptyFeatured = countsKnown ? featured.filter((status) => status.count === 0 && !isStatusActive(status.key)) : [];
 
   return (
     <section className={`${styles.overview} ${fillWidth ? styles.fillWidth : ''}`} aria-label={`${resourceLabel} status overview`}>
@@ -148,7 +152,7 @@ export default function EquipmentInventoryOverview({
           )}
 
           <ul className={styles.tiles}>
-            {featured.map((status) => {
+            {tileStatuses.map((status) => {
               const share = percent(status.count, safeTotal);
               const active = isStatusActive(status.key);
               const tileContent = (
@@ -183,9 +187,9 @@ export default function EquipmentInventoryOverview({
           </ul>
         </div>
 
-        {!loading && (visibleOthers.length > 0 || unknown > 0) && (
+        {!loading && (visibleOthers.length > 0 || unknown > 0 || emptyFeatured.length > 0) && (
           <div className={styles.others}>
-            <span className={styles.othersLabel}>Other statuses</span>
+            {(visibleOthers.length > 0 || unknown > 0) && <span className={styles.othersLabel}>Other statuses</span>}
             {visibleOthers.map((status) => {
               const active = isStatusActive(status.key);
               if (onStatusSelect) {
@@ -211,6 +215,11 @@ export default function EquipmentInventoryOverview({
             {unknown > 0 && (
               <span className={`${styles.chip} ${styles.neutral}`}>
                 <i className={styles.dot} aria-hidden="true" />Unspecified<strong>{unknown.toLocaleString()}</strong>
+              </span>
+            )}
+            {emptyFeatured.length > 0 && (
+              <span className={styles.none}>
+                None right now: {emptyFeatured.map(({ label }) => label).join(', ')}
               </span>
             )}
           </div>

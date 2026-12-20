@@ -123,7 +123,7 @@ export function BenchPlacementModal({
       onCancel={onClose}
       onOk={handleSubmit}
       confirmLoading={saving}
-      okText="Save Placement"
+      okText="Save placement"
       destroyOnHidden
     >
       <div style={{ marginTop: 12 }}>

@@ -224,29 +224,29 @@ export const generateInterval = (dataSize: number) => {
 
 export const analyticsColumnIndex = {
   labGroup: [
-    { title: "Lab Group", dataIndex: "lab_group_name", read: (row: { lab_group_name?: string | null }) => row.lab_group_name ?? "Ungrouped" },
+    { title: "Lab group", dataIndex: "lab_group_name", read: (row: { lab_group_name?: string | null }) => row.lab_group_name ?? "Ungrouped" },
     { title: "Entries", dataIndex: "entries" },
   ],
   labEquipmentStatus: [
-    { title: "Status Type", dataIndex: "status_type" },
+    { title: "Status type", dataIndex: "status_type" },
     { title: "Entries", dataIndex: "entries" },
   ],
   labEfficiency: [
-    { title: "Lab Name", dataIndex: "lab_name" },
-    { title: "Computer Name", dataIndex: "computer_name" },
+    { title: "Lab name", dataIndex: "lab_name" },
+    { title: "Computer name", dataIndex: "computer_name" },
     { title: "Efficiency", dataIndex: "efficiency" },
     { title: "Bookings", dataIndex: "booking" },
   ],
   projectUsage: [
-    { title: "Project Name", dataIndex: "project_name" },
+    { title: "Project name", dataIndex: "project_name" },
     { title: "Usage", dataIndex: "usage" },
   ],
   userByLabUsage: [
-    { title: "Remote User", dataIndex: "remote_user" },
+    { title: "Remote user", dataIndex: "remote_user" },
     { title: "Usage", dataIndex: "usage" },
   ],
   userByBookingEfficiency: [
-    { title: "Remote User", dataIndex: "remote_user" },
+    { title: "Remote user", dataIndex: "remote_user" },
     { title: "Efficiency", dataIndex: "efficiency" },
   ],
   labUsageByTimeframe: [

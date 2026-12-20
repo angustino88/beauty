@@ -1,4 +1,5 @@
-import { Button, Checkbox, Form, InputNumber, Modal, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd';
+import { Button, Checkbox, Form, InputNumber, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -166,8 +167,8 @@ export default function TelemetryThresholdsPage() {
             render: (_, row) => describeBand(row.critical_low, row.critical_high, row.relative_to?.value === 'power_capacity'),
           },
           {
-            title: '',
-            width: 56,
+            title: 'Actions',
+            width: 84,
             render: (_, row) => (
               <span onClick={(event) => event.stopPropagation()}>
                 <Popconfirm

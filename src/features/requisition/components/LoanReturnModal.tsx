@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Button, Checkbox, DatePicker, Form, Input, Modal, Space, Typography } from 'antd';
+import { Button, Checkbox, DatePicker, Form, Input, Modal, Space, Typography } from 'antd';
 import { PaperClipOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useGetRequisitionDocumentsQuery, useRecordLoanReturnMutation } from '../receivingApi';
@@ -62,11 +62,10 @@ export const LoanReturnModal: React.FC<{ open: boolean; requisition: IRequisitio
       destroyOnClose
     >
       {allocated > 0 && (
-        <Alert
-          type="warning"
-          showIcon
+        <InlineAlert
+          variant="warning"
           style={{ marginBottom: 12 }}
-          message={`${countLabel(allocated, 'resource')} ${allocated === 1 ? 'is' : 'are'} still registered against this loan.`}
+          title={`${countLabel(allocated, 'resource')} ${allocated === 1 ? 'is' : 'are'} still registered against this loan.`}
           description="Remove those links first (Line items → expand a line); they describe equipment the lab no longer holds."
         />
       )}
