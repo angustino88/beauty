@@ -118,9 +118,8 @@
 }
 
 .metricCardLabel {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   color: var(--lm-text-tertiary);
-  text-transform: uppercase;
   letter-spacing: 0.6px;
   line-height: 1;
 }

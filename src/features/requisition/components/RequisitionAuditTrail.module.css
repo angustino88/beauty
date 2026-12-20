@@ -78,7 +78,7 @@
 
 .diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .diff > div { min-width: 0; padding: 8px 10px; border: 1px solid var(--lm-border-subtle); border-radius: var(--lm-radius-md); background: var(--lm-surface-subtle); }
-.diff label { display: block; margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: .04em; text-transform: uppercase; }
+.diff label { display: block; margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); }
 .diff pre { margin: 0; color: var(--lm-text-secondary); font-size: var(--lm-text-overline); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 575px) {

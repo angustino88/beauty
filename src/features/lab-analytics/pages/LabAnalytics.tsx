@@ -33,7 +33,7 @@ export function LabAnalytics() {
 
   return (
     <div className={styles.analyticsPage}>
-      <PageHeader title="Lab Analytics" description="How benches and equipment are used over time." />
+      <PageHeader title="Lab analytics" description="How benches and equipment are used over time." />
 
       <section className={`${styles.section} ${styles.kpiSection}`} aria-labelledby="analytics-kpis">
         <div className={styles.sectionHeader}>

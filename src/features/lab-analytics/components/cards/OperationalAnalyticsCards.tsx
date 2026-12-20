@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DatePicker, Table, Typography } from 'antd';
+import { DatePicker, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert } from '@/shared/notifications';
 import dayjs, { type Dayjs } from 'dayjs';
 import {

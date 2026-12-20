@@ -15,7 +15,7 @@
 .heroIcon img { width: 100%; height: 100%; object-fit: cover; }
 .heroIcon svg { width: 20px; height: 20px; }
 .heroCopy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
-.heroEyebrow { color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: 0.04em; text-transform: uppercase; }
+.heroEyebrow { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); }
 .heroTitle { display: inline-flex; align-items: center; gap: 8px; color: var(--tone-fg); font-size: var(--lm-text-lg); font-weight: var(--lm-weight-strong); line-height: 1.3; }
 .heroTitle .dot { width: 10px; height: 10px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone-solid) 20%, transparent); }
 .heroDescription { margin: 2px 0 0; color: var(--lm-text-secondary); font-size: var(--lm-text-sm); line-height: 1.5; }

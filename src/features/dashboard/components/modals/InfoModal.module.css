@@ -135,11 +135,9 @@
   padding-right: 10px;
   border-right: 1px solid var(--lm-border);
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.3;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .statusMeta > small {
@@ -159,9 +157,8 @@
 
 .eyebrow {
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
 }
 
 .quickFacts {
@@ -201,9 +198,8 @@
 
 .quickFacts span {
   color: var(--lm-text-secondary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
 }
 
 .quickFacts strong {
@@ -333,9 +329,8 @@
 .activityFlow div > span {
   width: 100%;
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
 }
 
 .activityFlow strong {

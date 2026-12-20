@@ -75,22 +75,22 @@ function LicenseInventory() {
       { name: 'name', label: 'Name', type: 'text', required: true },
       { name: 'license_vendor', section: 'Classification', label: 'Vendor', type: 'select', required: true, options: table.vendorOptions },
       { name: 'license_product', section: 'Classification', label: 'Product', type: 'select', required: true, options: table.productOptions },
-      { name: 'license_category', section: 'Classification', label: 'License Category', type: 'select', required: true, options: table.categoryOptions },
-      { name: 'license_type', section: 'Classification', label: 'License Type', type: 'select', required: true, options: table.typeOptions },
+      { name: 'license_category', section: 'Classification', label: 'License category', type: 'select', required: true, options: table.categoryOptions },
+      { name: 'license_type', section: 'Classification', label: 'License type', type: 'select', required: true, options: table.typeOptions },
       { name: 'license_seats', section: 'License terms', essential: true, label: 'Seats', type: 'number' },
-      { name: 'expiry_date', section: 'License terms', label: 'Expiry Date', type: 'date' },
-      { name: 'maximum_version', section: 'License terms', label: 'Maximum Version', type: 'text' },
+      { name: 'expiry_date', section: 'License terms', label: 'Expiry date', type: 'date' },
+      { name: 'maximum_version', section: 'License terms', label: 'Maximum version', type: 'text' },
       {
         name: 'license_restriction', section: 'License terms',
-        label: 'License Restriction',
+        label: 'License restriction',
         type: 'select',
         options: table.restrictionOptions,
       },
-      { name: 'serial_number', section: 'License terms', label: 'Serial Number', type: 'text', help: "The vendor's license serial or ID, for example the Vector license ID. Lab computers match the licenses they find by it." },
+      { name: 'serial_number', section: 'License terms', label: 'Serial number', type: 'text', help: "The vendor's license serial or ID, for example the Vector license ID. Lab computers match the licenses they find by it." },
       { name: 'license_ID', section: 'License terms', label: 'License Key (write-only)', type: 'text', help: 'Write-only: stored securely and never shown again. Leave empty to keep the current key; type a new one to replace it.' },
       {
         name: 'assigned_equipment_ids', section: 'License terms',
-        label: 'License Carrier',
+        label: 'License carrier',
         type: 'multi-select',
         options: equipmentSearch.options,
         onSearch: equipmentSearch.onSearch,
@@ -306,7 +306,7 @@ function LicenseInventory() {
         </>}
         extraControls={<WorkbookImportButton />}
         showCreate={canManageLabOperations}
-        createLabel="New License"
+        createLabel="New license"
         onCreate={() => setModalOpen(true)}
         scrollX={3200}
         historyId={historyId}
@@ -319,7 +319,7 @@ function LicenseInventory() {
       <EquipmentFormModal
         open={modalOpen}
         mode="create"
-        title="New License"
+        title="New license"
         professionalForm
         initialValues={{ license_seats: 1 }}
         fields={[...ownership.fields, ...formFields]}

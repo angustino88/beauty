@@ -1,4 +1,5 @@
-import { Button, Popconfirm, Space, Table, Tooltip, Typography } from 'antd';
+import { Button, Popconfirm, Space, Tooltip, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType } from 'antd/es/table';
 import {
   CheckCircle2,
@@ -127,7 +128,7 @@ export function AuditQueueTab({
       ),
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 112,
       align: 'right',

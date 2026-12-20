@@ -28,7 +28,10 @@ export function useBookingCalendarEvents() {
         starts_at_after?: string;
         starts_at_before?: string;
       },
+      /** `fresh`: ask the server again instead of reusing cached pages (the Refresh button). */
+      options?: { fresh?: boolean },
     ) => {
+      const preferCache = !options?.fresh;
       setScheduleReady(false);
       const fetchSeq = ++lastFetchSeqRef.current;
       if (!benchIds || benchIds.length === 0) {
@@ -50,7 +53,7 @@ export function useBookingCalendarEvents() {
               starts_at_after: startsAtAfter,
               starts_at_before: startsAtBefore,
             },
-            true,
+            preferCache,
           ).unwrap(),
         ),
       ).then((pages) => ({
@@ -58,7 +61,7 @@ export function useBookingCalendarEvents() {
         complete: pages.every(page => page.total_count <= page.data.length),
       }));
 
-      const downtimesPromise = fetchDowntimes({ page_size: 100 }, true).unwrap();
+      const downtimesPromise = fetchDowntimes({ page_size: 100 }, preferCache).unwrap();
 
       // A station or room downtime blocks only the benches set up on that station or in that room,
       // so each selected bench's station and room are needed to pick the windows that apply.

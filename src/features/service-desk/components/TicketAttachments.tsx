@@ -13,6 +13,7 @@ import {
   isImageAttachment,
   type ServiceDeskAttachment,
 } from '../attachments';
+import { formatDateTime } from '@/shared/utils/formatDate';
 
 interface TicketAttachmentsProps {
   ticketKey: string;
@@ -114,7 +115,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
                       {scan === 'infected' && <Tag color="red">Quarantined</Tag>}
                     </Space>
                   }
-                  description={`${formatFileSize(attachment.size)} · ${userLabel(attachment.uploaded_by) || 'User'} · ${new Date(attachment.created_at).toLocaleString()}`}
+                  description={`${formatFileSize(attachment.size)} · ${userLabel(attachment.uploaded_by) || 'User'} · ${formatDateTime(attachment.created_at)}`}
                 />
               </List.Item>
             );

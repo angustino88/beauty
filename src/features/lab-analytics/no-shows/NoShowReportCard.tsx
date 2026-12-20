@@ -1,4 +1,5 @@
-import { Card, Segmented, Space, Table, Typography } from 'antd';
+import { Card, Segmented, Space, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { useMemo, useState } from 'react';
 import { baseApi } from '@/shared/lib/api';
 import { InlineAlert } from '@/shared/notifications';

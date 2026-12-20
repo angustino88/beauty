@@ -222,7 +222,7 @@ function getBlockerGroupMeta(
     case 'bookings':
       return {
         title: 'Active bench bookings',
-        actionLabel: 'Open Booking Calendar',
+        actionLabel: 'Open booking calendar',
         actionPath: '/booking-calendar',
       };
     case 'equipment':
@@ -635,7 +635,7 @@ export const GuardedDeleteModal: React.FC<GuardedDeleteModalProps> = ({
                     icon={<LinkOutlined />}
                     onClick={() => handleNavigate('/booking-calendar')}
                   >
-                    Open Booking Calendar
+                    Open booking calendar
                   </Button>
                 )}
                 <Button

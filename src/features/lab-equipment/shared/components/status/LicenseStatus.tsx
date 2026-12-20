@@ -65,10 +65,10 @@ export function UpdateLicenseStatusModal({ open, record, onCancel, onSave }: Upd
             label="Status"
             rules={[{ required: true, message: 'Please select a status' }]}
           >
-            <Select placeholder="Select Status" options={LICENSE_STATUS_OPTIONS} />
+            <Select placeholder="Select status" options={LICENSE_STATUS_OPTIONS} />
           </Form.Item>
           <Form.Item name={['status_data', 'notes']} label="Notes">
-            <Input.TextArea placeholder="Enter Notes" />
+            <Input.TextArea placeholder="Add a note" />
           </Form.Item>
         </Form>
       </div>

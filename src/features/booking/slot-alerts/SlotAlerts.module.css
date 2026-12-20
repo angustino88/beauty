@@ -330,8 +330,6 @@ a.titleText:hover {
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .bookingRow {
@@ -358,4 +356,35 @@ a.titleText:hover {
 
 .countdown[data-soon='true'] {
   color: var(--lm-warning-fg);
+}
+
+/* The follow action in compact places (the calendar's booking popup): a soft tinted button across the popup's
+   footer. It stands out from the details above without the weight of a filled primary button. */
+.followQuiet:global(.ant-btn) {
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--lm-primary-border);
+  border-radius: var(--lm-radius-sm);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+}
+
+.followQuiet:global(.ant-btn):not(:disabled):hover {
+  border-color: var(--lm-primary);
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-fg);
+  box-shadow: 0 0 0 1px var(--lm-primary);
+}
+
+.followingQuiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
 }

@@ -6,6 +6,7 @@ import {
   useGetCalendarFeedQuery,
   useResetCalendarFeedMutation,
 } from './schedulingApi';
+import { formatDate } from '@/shared/utils/formatDate';
 
 interface CalendarFeedModalProps {
   open: boolean;
@@ -92,7 +93,7 @@ export function CalendarFeedModal({ open, onClose }: CalendarFeedModalProps) {
           feed?.isEnabled && (
             <Typography.Text type="secondary">
               Your calendar link is on
-              {feed.createdAt ? ` (created ${new Date(feed.createdAt).toLocaleDateString()})` : ''}. If you lost it,
+              {feed.createdAt ? ` (created ${formatDate(feed.createdAt)})` : ''}. If you lost it,
               create a new one.
             </Typography.Text>
           )

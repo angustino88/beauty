@@ -109,14 +109,14 @@ export default function StationPage() {
       // The SKU identifies the station and cannot change after creation (the API refuses a changed SKU).
       { name: "sku", label: "SKU", type: "text", required: true, disabledInEdit: true },
       { name: "name", label: "Name", type: "text", required: true },
-      { name: "type_id", section: "Classification", apiField: "type", label: "Station Type", type: "select", essential: true,
+      { name: "type_id", section: "Classification", apiField: "type", label: "Station type", type: "select", essential: true,
         options: referenceOptions(stationTypes.currentData?.data, editingStation?.station_type),
         onSearch: setStationTypeSearch, loading: stationTypes.isFetching },
       ...ownership.fields,
       { name: "room_id", section: "Location", essential: true, label: "Room", type: "select", options: roomOptions },
       {
         name: "slot_id", section: "Location",
-        label: "Room Slot",
+        label: "Room slot",
         type: "select",
         dependsOn: ["room_id"],
         options: slotOptions,
@@ -125,16 +125,16 @@ export default function StationPage() {
         searchHint: roomSlotsHint,
         help: roomSlotsHint && !roomSlotsPage1.isFetching ? roomSlotsHint : undefined,
       },
-      { name: "label", section: "Location", label: "Position Label", type: "text" },
+      { name: "label", section: "Location", label: "Position label", type: "text" },
       { name: "width_mm", section: "Specifications", label: "Width (mm)", type: "number" },
       { name: "depth_mm", section: "Specifications", label: "Depth (mm)", type: "number" },
       { name: "height_mm", section: "Specifications", label: "Height (mm)", type: "number" },
       { name: "max_load_kg", section: "Specifications", label: "Max Load (kg)", type: "number" },
-      { name: "power_capacity_w", section: "Specifications", label: "Power Capacity (W)", type: "number" },
-      { name: "network_port_capacity", section: "Specifications", label: "Network Ports", type: "number" },
+      { name: "power_capacity_w", section: "Specifications", label: "Power capacity (W)", type: "number" },
+      { name: "network_port_capacity", section: "Specifications", label: "Network ports", type: "number" },
       {
         name: "bench_capacity", section: "Specifications",
-        label: "Bench Capacity",
+        label: "Bench capacity",
         type: "number",
         help: "Saving creates the corresponding bench slots.",
       },
@@ -202,7 +202,7 @@ export default function StationPage() {
         filters={table.filters}
         onFiltersChange={table.setFilters as (filters: Record<string, import("react").Key[] | null>) => void}
         showCreate={canManageLabOperations}
-        createLabel="New Station"
+        createLabel="New station"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1800}
         historyId={historyId}
@@ -224,7 +224,7 @@ export default function StationPage() {
         professionalForm
         open={createModalOpen}
         mode="create"
-        title="New Station"
+        title="New station"
         initialValues={{ room_id: filteredParentId }}
         fields={formFields}
         onValuesChange={handleFormValues}
@@ -244,7 +244,7 @@ export default function StationPage() {
         professionalForm
         open={editingStation !== null}
         mode="edit"
-        title="Edit Station"
+        title="Edit station"
         fields={[...formFields.slice(0, typeFieldIndex + 1), ...typeKind.fields, ...formFields.slice(typeFieldIndex + 1),
           ...(visualModel.field ? [visualModel.field] : [])]}
         onValuesChange={handleFormValues}

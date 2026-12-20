@@ -49,7 +49,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px 10px 14px;
+  padding: 10px 12px;
   position: relative;
   overflow: hidden;
   background: var(--lm-surface-subtle);
@@ -57,8 +57,6 @@
   border-radius: var(--lm-radius-md);
   transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), transform var(--lm-duration-fast) var(--lm-ease-standard);
 }
-.tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tone-solid); }
-.tileEmpty::before { background: var(--lm-border-strong); }
 .tileEmpty .tileValue strong { color: var(--lm-text-tertiary); }
 .tileInteractive { padding: 0; }
 .tileInteractive:hover {
@@ -70,7 +68,6 @@
   background: var(--tone-bg);
   box-shadow: 0 0 0 1px var(--tone-solid);
 }
-.tileActive::before { width: 4px; background: var(--tone-solid); }
 .tileActive .tileLabel { color: var(--tone-fg); }
 .tileButton {
   display: flex;
@@ -79,7 +76,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px 10px 14px;
+  padding: 10px 12px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -98,6 +95,7 @@
 
 /* Other statuses */
 .others { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 12px; border-top: 1px solid var(--lm-border-subtle); }
+.none { margin-left: auto; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .othersLabel { margin-right: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; color: var(--lm-text-secondary); font: inherit; font-size: var(--lm-text-overline); background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-full); transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard); }
 .chip strong { color: var(--lm-text); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; }

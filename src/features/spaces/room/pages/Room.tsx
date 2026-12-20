@@ -129,7 +129,7 @@ export default function RoomPage() {
         filters={table.filters}
         onFiltersChange={table.setFilters}
         showCreate={canManageLabOperations}
-        createLabel="New Room"
+        createLabel="New room"
         onCreate={() => setCreateOpen(true)}
         scrollX={2200}
         historyId={historyId}
@@ -150,7 +150,7 @@ export default function RoomPage() {
       <EquipmentFormModal
         open={createOpen}
         mode="create"
-        title="New Room"
+        title="New room"
         initialValues={selectedRoomLocation(table.filters)}
         professionalForm
         fields={formFields}

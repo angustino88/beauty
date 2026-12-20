@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
+import { Button, Modal, Progress, Segmented, Space, Typography, Upload } from 'antd';
+import { Table } from '@/components/tables/Table';
+import { StepIndicator } from '@/shared/components/StepIndicator';
 import type { TableColumnsType, UploadFile } from 'antd';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
@@ -81,7 +83,7 @@ function sheetColumns(mode: ImportMode): TableColumnsType<ImportSheetOutcome> {
 
 const problemColumns: TableColumnsType<ImportProblem> = [
   {
-    title: '',
+    title: 'Severity',
     dataIndex: 'severity',
     width: 90,
     render: (value: ImportProblem['severity']) =>
@@ -133,6 +135,9 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const applying = applyLoading || activeAction === 'apply';
   const busy = checking || applying;
   const step = applied ? 2 : report ? 1 : 0;
+  // The indicator shows the step being worked on: Check while checking, the import once the check is back, and
+  // every step done once it is applied.
+  const indicatorStep = applied ? 3 : applying || (report && !checking) ? 2 : checking || report ? 1 : 0;
   const changes = report ? report.summary.created + report.summary.updated : 0;
   const problems = useMemo(() => {
     const source = applyProblems.length ? applyProblems : report?.problems ?? [];
@@ -388,8 +393,13 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
   return (
     <Modal open={open} onCancel={close} maskClosable={!busy} title="Excel import and export" width={980} footer={footer} destroyOnHidden>
-      <Steps size="small" current={step} style={{ marginBottom: 16 }}
-        items={[{ title: 'Choose file' }, { title: 'Check' }, { title: mode === 'upsert' ? 'Applied' : 'Imported' }]} />
+      <StepIndicator
+        label="Import progress"
+        current={indicatorStep}
+        busy={busy}
+        style={{ marginBottom: 20 }}
+        items={[{ title: 'Choose file' }, { title: 'Check' }, { title: mode === 'upsert' ? 'Update' : 'Import' }]}
+      />
 
       {step === 0 && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>

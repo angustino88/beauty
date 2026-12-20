@@ -195,7 +195,7 @@ export function buildServiceDeskQueueColumns(
       },
     },
     {
-      title: 'Due Date',
+      title: 'Due date',
       key: 'due_date',
       ...sortable('due_date'),
       align: 'left',

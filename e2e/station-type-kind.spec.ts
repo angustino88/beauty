@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { setupAuthenticatedSession } from './support/mocks';
 
-// The kind belongs to the station type: the Edit Station form shows it under Station Type and saves it on the type.
+// The kind belongs to the station type: the Edit station form shows it under Station Type and saves it on the type.
 test('edit station sets the station type kind and rack height', async ({ page }) => {
   await setupAuthenticatedSession(page);
   const station = {
@@ -37,7 +37,7 @@ test('edit station sets the station type kind and rack height', async ({ page })
 
   await page.goto('/spaces/station', { waitUntil: 'domcontentloaded' });
   await page.getByRole('row', { name: /Test Station 001/ }).getByRole('button', { name: /edit/i }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Edit Station' });
+  const dialog = page.getByRole('dialog', { name: 'Edit station' });
   const kind = dialog.getByLabel('Kind', { exact: true });
   // The kind follows the chosen type.
   await expect(dialog.getByText('Other / unspecified', { exact: true })).toBeVisible();
