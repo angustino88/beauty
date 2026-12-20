@@ -23,6 +23,14 @@ test.describe('data hall view', () => {
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('switch', { name: /Cooling units/ })).toBeChecked();
     await expect(panel.getByRole('switch', { name: /Walls & doors/ })).toBeDisabled();
+    // Status beacons count only the stations that report monitoring data, and can be switched off.
+    const beacons = panel.getByRole('switch', { name: /Status beacons/ });
+    await expect(beacons).toBeChecked();
+    await expect(beacons).toHaveAccessibleName(/^Status beacons \d+$/);
+    await panel.getByText('Status beacons', { exact: true }).click();
+    await expect(beacons).not.toBeChecked();
+    await panel.getByText('Status beacons', { exact: true }).click();
+    await expect(beacons).toBeChecked();
     await expect(panel.getByRole('meter', { name: /IT power · live/ })).toBeVisible();
     await expect(panel.getByRole('meter', { name: /Cooling/ })).toHaveAttribute('aria-valuenow', /^\d/);
     await expect(panel.getByText('2N healthy · 20 dual-fed')).toBeVisible();

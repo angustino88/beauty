@@ -17,6 +17,8 @@ export interface RoomLayers {
   power: boolean;
   trays: boolean;
   findings: boolean;
+  /** Status lights above the stations that report monitoring data. */
+  beacons: boolean;
 }
 
 export type FailedFeed = "feed_a" | "feed_b" | null;
@@ -195,6 +197,14 @@ export function RoomPanel({
         <LayerSwitch label="Busway & power A/B" swatch="#facc15" checked={layer("power")} count={counts.power} onChange={set("power")} />
         <LayerSwitch label="Cable trays & panels" swatch="#f59e0b" checked={layer("trays")} count={counts.trays} onChange={set("trays")} />
         <LayerSwitch label="Placement findings" swatch="#ef4444" checked={layers.findings} onChange={set("findings")} />
+        <LayerSwitch
+          label="Status beacons"
+          swatch="#22c55e"
+          checked={layers.beacons}
+          count={stations.filter((station) => station.status !== "unknown").length}
+          onChange={set("beacons")}
+          hint="A light above each station that reports monitoring data: green OK, amber warning, red critical. Stations with no data have none."
+        />
         <LayerSwitch label="Sensors" checked={false} count={rollup.totalSensors} disabled hint="Sensor positions are not in the API yet." />
       </section>
 

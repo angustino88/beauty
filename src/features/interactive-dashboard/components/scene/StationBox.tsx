@@ -44,6 +44,7 @@ function StationBoxComponent({
   colorMode,
   overlayLevel = null,
   xrayMode = false,
+  showBeacon = true,
   planMatch = null,
   planRank = null,
   dimmed = false,
@@ -193,7 +194,9 @@ function StationBoxComponent({
           </mesh>
         </group>
       )}
-      <StationBeacon status={isBlackout ? "critical" : isFailover ? "warning" : station.status} height={station.dimensions[1] - 1.4} />
+      {showBeacon && (isBlackout || isFailover || station.status !== "unknown") && (
+        <StationBeacon status={isBlackout ? "critical" : isFailover ? "warning" : station.status} height={station.dimensions[1] - 1.4} />
+      )}
       {overlayLevel != null && (
         <MetricColumn level={overlayLevel} offset={[footprint[0] / 2 + 0.15, footprint[1] / 2 - 0.1]} />
       )}
