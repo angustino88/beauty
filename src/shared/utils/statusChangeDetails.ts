@@ -55,3 +55,45 @@ export function statusChangeDetailRows(
     return [{ key, label: LABELS[key] ?? sentence(key.replaceAll('_', ' ')), value }];
   });
 }
+
+/** The downtime a status change came from, when its details name one. */
+export function downtimeIdOf(details: unknown): number | null {
+  if (!details || typeof details !== 'object' || Array.isArray(details)) return null;
+  const id = Number((details as Record<string, unknown>).downtime_id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+interface DowntimeFacts {
+  kind: { label: string };
+  reason: { label: string };
+  state: 'scheduled' | 'current' | 'ended' | 'cancelled';
+  starts_at: string;
+  ends_at: string | null;
+  ended_by: { display_name: string } | null;
+}
+
+const DOWNTIME_STATE_LABELS: Record<DowntimeFacts['state'], string> = {
+  scheduled: 'Scheduled',
+  current: 'Active now',
+  ended: 'Ended',
+  cancelled: 'Cancelled',
+};
+
+/**
+ * A downtime in words, for the status change it caused: "Planned maintenance", its period
+ * ("20 Dec 2026, 01:40 – ongoing"), its state and who ended it.
+ */
+export function describeDowntime(downtime: DowntimeFacts) {
+  const start = formatDateTime(downtime.starts_at);
+  const end = downtime.ends_at
+    ? formatDateTime(downtime.ends_at)
+    : downtime.state === 'current'
+      ? 'ongoing'
+      : 'no end set';
+  return {
+    title: `${downtime.kind.label} ${downtime.reason.label.toLowerCase()}`,
+    period: `${start} – ${end}`,
+    state: DOWNTIME_STATE_LABELS[downtime.state] ?? downtime.state,
+    endedBy: downtime.ended_by?.display_name?.trim() || null,
+  };
+}

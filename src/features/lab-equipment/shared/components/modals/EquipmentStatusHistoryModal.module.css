@@ -214,3 +214,32 @@
     width: 105px;
   }
 }
+
+/* The downtime a status change came from: its type and state, then its period. */
+.downtime {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.downtimeTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lm-space-2);
+  color: var(--lm-text);
+}
+
+.downtimeState {
+  padding: 0 8px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-full);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  line-height: 20px;
+}
+
+.downtimePeriod {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+}

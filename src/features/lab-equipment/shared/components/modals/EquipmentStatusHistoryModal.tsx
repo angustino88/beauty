@@ -6,7 +6,9 @@ import type { EquipmentStatusChangeRead } from '@/shared/api/generated/api';
 import EquipmentStatus from '../status/EquipmentStatus';
 import styles from './EquipmentStatusHistoryModal.module.css';
 import { userLabel } from '@/shared/utils/userRef';
-import { statusChangeDetailRows } from '@/shared/utils/statusChangeDetails';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { describeDowntime, downtimeIdOf, statusChangeDetailRows } from '@/shared/utils/statusChangeDetails';
+import { useGetDowntimeByIdQuery } from '@/features/spaces/shared/downtimeApi';
 
 interface Props {
   open: boolean;
@@ -45,7 +47,15 @@ export default function EquipmentStatusHistoryModal({
   open, onClose, title, data, loading, page, pageSize, total, onPageChange,
 }: Props) {
   const [selected, setSelected] = useState<EquipmentStatusChangeRead | null>(null);
-  const details = selected ? statusChangeDetailRows(selected.details, { reason: selected.reason }) : [];
+  const downtimeId = selected && open ? downtimeIdOf(selected.details) : null;
+  // The change came from a downtime: show that downtime in words, so it can be traced without its number.
+  const downtimeQuery = useGetDowntimeByIdQuery(downtimeId ?? skipToken);
+  const downtime = downtimeId && downtimeQuery.data ? describeDowntime(downtimeQuery.data) : null;
+  const details = selected
+    ? statusChangeDetailRows(selected.details, { reason: selected.reason })
+      // The downtime row already names its type.
+      .filter((row) => !(downtime && row.key === 'reason'))
+    : [];
 
   const close = () => {
     setSelected(null);
@@ -116,6 +126,20 @@ export default function EquipmentStatusHistoryModal({
               <Descriptions.Item label="Changed on">{dayjs(selected.occurred_at).format('DD MMM YYYY, HH:mm:ss')}</Descriptions.Item>
               <Descriptions.Item label="Changed by">{actorName(selected)}</Descriptions.Item>
               <Descriptions.Item label="Reason">{selected.reason?.trim() || 'No reason provided'}</Descriptions.Item>
+              {downtimeId && (
+                <Descriptions.Item label="Downtime">
+                  {downtime ? (
+                    <div className={styles.downtime}>
+                      <span className={styles.downtimeTitle}>
+                        {downtime.title}
+                        <span className={styles.downtimeState}>{downtime.state}</span>
+                      </span>
+                      <span className={styles.downtimePeriod}>{downtime.period}</span>
+                    </div>
+                  ) : downtimeQuery.isFetching ? 'Loading downtime…' : 'Downtime details are not available'}
+                </Descriptions.Item>
+              )}
+              {downtime?.endedBy && <Descriptions.Item label="Ended by">{downtime.endedBy}</Descriptions.Item>}
               {details.map((row) => (
                 <Descriptions.Item key={row.key} label={row.label}>{row.value}</Descriptions.Item>
               ))}
