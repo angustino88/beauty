@@ -2,15 +2,18 @@ import type { EquipmentCategoryConfig } from '../../categories/registry';
 import type { EquipmentItem } from '../../types/equipment';
 import type { FieldConfig } from '../components/modals/EquipmentFormModal';
 import { toUserOption } from '@/shared/utils/userOption';
+import { calibrationPlanOptions, planValueOf } from '@/features/maintenance/calibrationPlan';
 
 export function buildEquipmentFormFields({
-  config, formMode, refData, calibratable, monitored, departmentOptions, groupOptions, kindFormOptions, typeFormOptions,
+  config, formMode, refData, calibratable, monitored, calibrationIntervalMonths, departmentOptions, groupOptions, kindFormOptions, typeFormOptions,
   manufacturerFormOptions, modelFormOptions, onDepartmentSearch, onGroupSearch,
 }: {
   config: EquipmentCategoryConfig;
   formMode: 'create' | 'edit';
   calibratable: boolean;
   monitored: boolean;
+  /** The unit's stored interval, so an interval outside the standard list stays selectable. */
+  calibrationIntervalMonths?: number | null;
   refData?: {
     owners?: Array<{ id: number; username: string; display_name: string }>;
     technical_users?: Array<{ id: number; username: string }>;
@@ -45,9 +48,9 @@ export function buildEquipmentFormFields({
 
   if (calibratable) {
     fields.push({
-      name: 'is_calibration_required', label: 'Calibration required', type: 'select',
-      options: [{ label: 'Yes', value: 'yes' }, { label: 'No', value: 'no' }],
-      help: 'Yes tracks the unit in Maintenance. You record its last calibration right after saving.',
+      name: 'calibration_plan', label: 'Calibration', type: 'select', essential: true,
+      options: calibrationPlanOptions(calibrationIntervalMonths),
+      help: 'How often the unit is calibrated. The interval proposes the next due date each time a calibration is recorded; you record the last calibration right after saving.',
     });
   }
   if (formMode === 'create') {
@@ -98,7 +101,7 @@ export function buildEquipmentFormFields({
     owner_id: 'Ownership', department_id: 'Ownership', group_id: 'Ownership',
     image: 'Identification',
     warranty_end_date: 'Lifecycle', replacement_date: 'Lifecycle', lifecycle_state: 'Lifecycle',
-    is_calibration_required: 'Lifecycle', details: 'Notes',
+    calibration_plan: 'Calibration', details: 'Notes',
   };
   return fields.map((field) => ({ ...field,
     section: sectionByField[field.name] ?? 'Specifications',
@@ -141,7 +144,7 @@ export function equipmentFormInitialValues(editingItem: EquipmentItem | null, co
     warranty_end_date: editingItem.warranty_end_date, replacement_date: editingItem.replacement_date,
     firmware_version: editingItem.firmware_version, power_draw_w: editingItem.power_draw_w,
     weight_kg: editingItem.weight_kg == null ? null : Number(editingItem.weight_kg),
-    is_calibration_required: editingItem.is_calibration_required ? 'yes' : 'no',
+    calibration_plan: planValueOf(editingItem.is_calibration_required, editingItem.calibration_interval_months),
     technical_user_id: editingItem.technical_user?.id,
     details: editingItem.details, ...extraValues,
   };

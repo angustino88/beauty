@@ -13,6 +13,7 @@ import {
   type ServiceResult,
 } from '../serviceRecords';
 import { useAttachServiceCertificateMutation, useRecordServiceMutation } from '../serviceRecordsApi';
+import { initialNextDue, intervalLabel, nextDueAfterChange, proposedNextDue, validInterval } from '../calibrationPlan';
 
 const MAX_CERTIFICATE_MB = 10;
 const CERTIFICATE_ACCEPT = '.pdf,.png,.jpg,.jpeg';
@@ -27,6 +28,8 @@ interface RecordServiceModalProps {
   title?: string;
   description?: string;
   cancelLabel?: string;
+  /** Equipment calibration interval: a calibration's next due date starts as the service date plus it. */
+  intervalMonths?: number | null;
   onClose: () => void;
 }
 
@@ -47,12 +50,17 @@ interface ApiErrorShape {
 const FORM_FIELDS = new Set(['kind', 'performed_at', 'result', 'next_due_at', 'vendor', 'certificate_no', 'notes']);
 
 /** When it is due again, relative to the service date; "no fixed date" suits equipment calibrated only when needed. */
-const DUE_PRESETS: { label: string; years: number | null }[] = [
-  { label: 'No fixed date', years: null },
-  { label: '+1 year', years: 1 },
-  { label: '+2 years', years: 2 },
-  { label: '+3 years', years: 3 },
+const DUE_PRESETS: { label: string; months: number | null }[] = [
+  { label: 'No fixed date', months: null },
+  { label: '+1 year', months: 12 },
+  { label: '+2 years', months: 24 },
+  { label: '+3 years', months: 36 },
 ];
+
+function nextDueFor(performedAt: Dayjs | undefined, months: number | null): Dayjs | null {
+  const next = proposedNextDue((performedAt ?? dayjs()).toDate(), months);
+  return next ? dayjs(next) : null;
+}
 
 export function RecordServiceModal({
   open,
@@ -63,22 +71,44 @@ export function RecordServiceModal({
   title,
   description,
   cancelLabel,
+  intervalMonths,
   onClose,
 }: RecordServiceModalProps) {
   const [form] = Form.useForm<FormValues>();
   const [files, setFiles] = useState<UploadFile[]>([]);
+  const interval = validInterval(intervalMonths);
+  // The plan proposes the date until the person picks one; then their date wins.
+  const [dueTouched, setDueTouched] = useState(false);
+  const [initialPerformedAt] = useState(() => dayjs());
+  const presets = interval !== null && !DUE_PRESETS.some((preset) => preset.months === interval)
+    ? [{ label: `Plan: ${intervalLabel(interval).toLowerCase()}`, months: interval }, ...DUE_PRESETS]
+    : DUE_PRESETS;
   const [recordService, { isLoading: saving }] = useRecordServiceMutation();
   const [attachCertificate, { isLoading: uploading }] = useAttachServiceCertificateMutation();
 
   const close = () => {
     form.resetFields();
     setFiles([]);
+    setDueTouched(false);
     onClose();
   };
 
-  const applyDuePreset = (years: number | null) => {
+  const applyDuePreset = (months: number | null) => {
     const performedAt = form.getFieldValue('performed_at') as Dayjs | undefined;
-    form.setFieldValue('next_due_at', years === null ? null : (performedAt ?? dayjs()).add(years, 'year'));
+    setDueTouched(true);
+    form.setFieldValue('next_due_at', nextDueFor(performedAt, months));
+  };
+
+  const followPlan = (changed: Partial<FormValues>, all: FormValues) => {
+    const decision = nextDueAfterChange({
+      changed: Object.keys(changed),
+      touched: dueTouched,
+      kind: all.kind,
+      performedAt: all.performed_at?.toDate(),
+      months: interval,
+    });
+    if (decision.action === 'touch') setDueTouched(true);
+    if (decision.action === 'set') form.setFieldValue('next_due_at', decision.value ? dayjs(decision.value) : null);
   };
 
   const handleSubmit = async (values: FormValues) => {
@@ -149,7 +179,16 @@ export function RecordServiceModal({
       <Form<FormValues>
         form={form}
         layout="vertical"
-        initialValues={{ kind: defaultKind, performed_at: dayjs(), result: 'pass', next_due_at: null }}
+        initialValues={{
+          kind: defaultKind,
+          performed_at: initialPerformedAt,
+          result: 'pass',
+          next_due_at: (() => {
+            const proposed = initialNextDue(defaultKind, initialPerformedAt.toDate(), interval);
+            return proposed ? dayjs(proposed) : null;
+          })(),
+        }}
+        onValuesChange={followPlan}
         onFinish={handleSubmit}
       >
         <Form.Item name="kind" label="Type of work" rules={[{ required: true }]}>
@@ -172,12 +211,16 @@ export function RecordServiceModal({
         </Form.Item>
         <Form.Item
           label="Next due"
-          extra="Set a date only when this work repeats on a schedule."
+          extra={
+            interval !== null
+              ? `Proposed from the calibration plan (${intervalLabel(interval).toLowerCase()}). Change it to the date on the certificate if it differs.`
+              : 'Set a date only when this work repeats on a schedule.'
+          }
         >
           <Space direction="vertical" style={{ width: '100%' }}>
             <Space wrap>
-              {DUE_PRESETS.map((preset) => (
-                <Button key={preset.label} size="small" onClick={() => applyDuePreset(preset.years)}>
+              {presets.map((preset) => (
+                <Button key={preset.label} size="small" onClick={() => applyDuePreset(preset.months)}>
                   {preset.label}
                 </Button>
               ))}

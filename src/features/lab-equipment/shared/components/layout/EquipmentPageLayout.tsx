@@ -137,7 +137,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
       ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'room', 'type', 'bench_capacity', 'available_power_w', 'owner', 'department', 'group_id', 'actions']
       : spaceKind === 'bench'
         ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'location', 'bench_group', 'type', 'equipment_count', 'department', 'group_id', 'actions']
-        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
+        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'calibration', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
   const enabledKeys = visibleKeys ?? defaultVisibleColumnKeys ?? inventoryDefaultKeys;
   const fixedColumnKeys = REQUIRED_INVENTORY_COLUMN_KEYS;
   const displayedColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)

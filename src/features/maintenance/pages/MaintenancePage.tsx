@@ -37,6 +37,7 @@ import {
   useGetServiceRecordsQuery,
 } from '../serviceRecordsApi';
 import RecordServiceModal from '../components/RecordServiceModal';
+import { calibrationPlanLabel } from '../calibrationPlan';
 import { CalibrationStatusTag } from '../components/ServiceHistory';
 import { ResourceServiceDrawer, type ServiceResourceTarget } from '../components/ResourceServiceDrawer';
 import styles from './MaintenancePage.module.css';
@@ -75,6 +76,8 @@ interface RecordTarget {
   resourceId: number;
   resourceName: string;
   kind: ServiceKind;
+  /** Equipment calibration interval, to propose the next due date. */
+  intervalMonths?: number | null;
 }
 
 // Shared cells ------------------------------------------------------------------------------------
@@ -403,6 +406,13 @@ function CalibrationPanel({
       render: (status: CalibrationStatus | null) => <CalibrationStatusTag status={status} />,
     },
     {
+      title: 'Plan',
+      dataIndex: 'intervalMonths',
+      key: 'intervalMonths',
+      width: 140,
+      render: (months: number | null) => calibrationPlanLabel(true, months),
+    },
+    {
       title: 'Last calibration',
       dataIndex: 'lastCalibratedAt',
       key: 'lastCalibratedAt',
@@ -441,7 +451,13 @@ function CalibrationPanel({
               <Button
                 size="small"
                 onClick={() =>
-                  onRecord({ resourceType: 'equipment', resourceId: unit.id, resourceName: unit.name || unit.sku, kind: 'calibration' })
+                  onRecord({
+                    resourceType: 'equipment',
+                    resourceId: unit.id,
+                    resourceName: unit.name || unit.sku,
+                    kind: 'calibration',
+                    intervalMonths: unit.intervalMonths,
+                  })
                 }
               >
                 Record calibration
@@ -737,6 +753,7 @@ export default function MaintenancePage() {
           resourceId={target.resourceId}
           resourceName={target.resourceName}
           defaultKind={target.kind}
+          intervalMonths={target.intervalMonths}
           onClose={() => setTarget(null)}
         />
       )}
