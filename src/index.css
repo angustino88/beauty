@@ -61,3 +61,11 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* One line weight for every Lucide icon (lucide-react adds the `lucide` class),
+   whatever stroke a component passes: see --lm-icon-stroke in tokens.css. */
+@layer base {
+  svg.lucide {
+    stroke-width: var(--lm-icon-stroke);
+  }
+}

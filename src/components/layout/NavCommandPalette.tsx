@@ -143,7 +143,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         kind: 'action',
         label: isDark ? 'Switch to light mode' : 'Switch to dark mode',
         subtitle: 'Appearance',
-        icon: isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />,
+        icon: isDark ? <Sun size={16} /> : <Moon size={16} />,
         keywords: 'theme dark light appearance mode color',
         onSelect: () => {
           toggleTheme();
@@ -157,8 +157,8 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         label: collapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar',
         subtitle: 'Layout',
         icon: collapsed
-          ? <PanelLeftOpen size={16} strokeWidth={1.75} />
-          : <PanelLeftClose size={16} strokeWidth={1.75} />,
+          ? <PanelLeftOpen size={16} />
+          : <PanelLeftClose size={16} />,
         shortcut: '[',
         keywords: 'sidebar collapse expand rail navigation layout hide',
         onSelect: () => {
@@ -172,7 +172,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         kind: 'action',
         label: 'Copy current page link',
         subtitle: 'Share URL',
-        icon: <Link2 size={16} strokeWidth={1.75} />,
+        icon: <Link2 size={16} />,
         keywords: 'copy url link share clipboard route',
         onSelect: () => {
           void navigator.clipboard?.writeText(window.location.href).then(
@@ -268,7 +268,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
           kind: 'page',
           label: page.label,
           subtitle: sectionSubtitle(section),
-          icon: <Clock size={14} strokeWidth={1.75} />,
+          icon: <Clock size={14} />,
           path: page.path,
           isCurrent: activePath === page.path,
           isPinned: pinnedSet.has(page.path),
@@ -398,7 +398,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         aria-label="Quick navigation and commands"
       >
         <div className={styleCss.paletteInputRow}>
-          <Search size={16} strokeWidth={1.85} className={styleCss.paletteSearchIcon} aria-hidden="true" />
+          <Search size={16} className={styleCss.paletteSearchIcon} aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"

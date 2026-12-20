@@ -27,7 +27,6 @@ export function createIcon(Glyph: LucideIcon, name: string, options: IconOptions
       <span ref={ref} role="img" aria-label={rest['aria-hidden'] ? undefined : name} {...rest} className={classes}>
         <Glyph
           size="1em"
-          strokeWidth={1.75}
           {...glyphProps}
           style={rotate ? { transform: `rotate(${rotate}deg)` } : undefined}
           aria-hidden

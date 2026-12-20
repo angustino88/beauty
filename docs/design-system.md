@@ -50,7 +50,7 @@ for font sizes, weights and corners.
 | Spacing   | `--lm-space-1` 4 up to `--lm-space-12` 48, on a 4px grid               |
 | Radius    | `--lm-radius-xs` 4, `sm` 6, `md` 8 (controls, cards), `lg` 12 (modals), `full` |
 | Controls  | `--lm-control-sm` 24, `md` 32, `lg` 40; table rows 40 or 48            |
-| Icons     | `--lm-icon-sm` 14 (inline with text, small buttons), `md` 16 (buttons, menus), `lg` 20 (headers, empty states); no other sizes |
+| Icons     | `--lm-icon-sm` 14 (inline with text, small buttons), `md` 16 (buttons, menus), `lg` 20 (headers, empty states); no other sizes. One line weight, `--lm-icon-stroke` 1.5 (about 1px at 16px), set for every Lucide icon in `index.css`; don't pass `strokeWidth` |
 
 ## Component rules
 

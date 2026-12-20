@@ -48,13 +48,13 @@ export function LabStatus({ labStatus, isBooked, bookingDetail, fit }: LabStatus
       title={meta?.meaning}
     >
       <span className={styles.main}>
-        <Glyph className={styles.glyph} size={14} strokeWidth={2.25} aria-hidden="true" />
+        <Glyph className={styles.glyph} size={14} aria-hidden="true" />
         <span className={styles.label}>{label}</span>
       </span>
       {isBooked ? (
         <Tooltip title={bookedText}>
           <span className={styles.booked}>
-            <CalendarCheck2 size={14} strokeWidth={2.25} aria-hidden="true" />
+            <CalendarCheck2 size={14} aria-hidden="true" />
           </span>
         </Tooltip>
       ) : null}

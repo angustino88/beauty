@@ -53,7 +53,7 @@
   height: 17px;
   flex-shrink: 0;
   margin-top: 2px;
-  stroke-width: 2;
+  stroke-width: var(--lm-icon-stroke);
 }
 
 .variant_success .icon {

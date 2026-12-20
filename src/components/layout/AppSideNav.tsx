@@ -384,7 +384,7 @@ const AppSideNav = ({
                     className={styleCss.railActionBtn}
                     onClick={() => setCollapsed(false)}
                   >
-                    <PanelLeftOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <PanelLeftOpen size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
                 <Tooltip title={`Quick jump (${shortcutLabel})`} placement="right">
@@ -394,7 +394,7 @@ const AppSideNav = ({
                     className={`${styleCss.railActionBtn} ${styleCss.railSearchBtn}`}
                     onClick={onOpenPalette}
                   >
-                    <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <Search size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>
@@ -406,7 +406,7 @@ const AppSideNav = ({
                   aria-label={`Quick jump to any page (${shortcutLabel})`}
                   onClick={onOpenPalette}
                 >
-                  <Search size={14} strokeWidth={1.8} className={styleCss.searchIcon} aria-hidden="true" />
+                  <Search size={14} className={styleCss.searchIcon} aria-hidden="true" />
                   <span className={styleCss.searchTriggerText}>Quick jump...</span>
                   <kbd className={styleCss.searchKbd} aria-hidden="true">
                     {shortcutLabel}
@@ -420,7 +420,7 @@ const AppSideNav = ({
                     className={styleCss.collapseBtn}
                     onClick={() => setCollapsed(true)}
                   >
-                    <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <PanelLeftClose size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>

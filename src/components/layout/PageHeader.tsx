@@ -28,7 +28,7 @@ function routeIcon(pathname: string): ReactNode {
   const match = findNavigationPage(pathname, navigationSections);
   const icon = match ? navPageIcons[match.page.icon] : undefined;
   if (!isValidElement(icon)) return null;
-  return cloneElement(icon as ReactElement<{ size?: number; strokeWidth?: number }>, { size: 20, strokeWidth: 1.75 });
+  return cloneElement(icon as ReactElement<{ size?: number }>, { size: 20 });
 }
 
 /**
