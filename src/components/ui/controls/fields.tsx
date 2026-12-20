@@ -264,6 +264,9 @@ function TextInput({
 }: InputProps) {
   const node = R.useRef<HTMLInputElement>(null);
   const off = R.useContext(Disabled);
+  const controlled = props.value !== undefined;
+  const [typed, setTyped] = R.useState(() => String(props.defaultValue ?? '').length);
+  const length = controlled ? String(props.value ?? '').length : typed;
   R.useImperativeHandle(ref, () => ({
     input: node.current!,
     focus: (opts) => {
@@ -285,6 +288,10 @@ function TextInput({
       className={cn('lm-ui-input', !extra && cls)}
       style={extra ? undefined : style}
       disabled={disabled ?? off}
+      onChange={(e) => {
+        if (!controlled) setTyped(e.target.value.length);
+        props.onChange?.(e);
+      }}
       onKeyDown={(e) => {
         onKeyDown?.(e);
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) onPressEnter?.(e);
@@ -296,7 +303,7 @@ function TextInput({
       {addonBefore}
       {prefix}
       {input}
-      {allowClear && (
+      {allowClear && length > 0 && !(disabled ?? off) && (
         <button
           type="button"
           aria-label="Clear"
@@ -307,6 +314,7 @@ function TextInput({
             if (!el) return;
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, '');
             el.dispatchEvent(new Event('input', { bubbles: true }));
+            if (!controlled) setTyped(0);
             onClear?.();
             el.focus();
           }}
@@ -315,7 +323,12 @@ function TextInput({
         </button>
       )}
       {suffix}
-      {showCount && String(props.value ?? '').length}
+      {showCount && (
+        <span className="ui-count" aria-hidden="true">
+          {length}
+          {props.maxLength ? `/${props.maxLength}` : ''}
+        </span>
+      )}
       {addonAfter}
     </span>
   ) : (
@@ -353,13 +366,14 @@ function TextArea({
         }}
         onKeyDown={(e) => {
           props.onKeyDown?.(e);
-          if (e.key === 'Enter') onPressEnter?.(e);
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing) onPressEnter?.(e);
         }}
       />
       {showCount && (
-        <small>
-          {String(props.value ?? '').length}/{props.maxLength}
-        </small>
+        <div className="tw:mt-1 tw:text-right tw:text-xs tw:tabular-nums tw:text-muted-foreground" aria-hidden="true">
+          {String(props.value ?? '').length}
+          {props.maxLength ? `/${props.maxLength}` : ''}
+        </div>
       )}
     </>
   );
@@ -382,7 +396,7 @@ function SearchInput({
         onClear={() => onSearch?.('')}
       />
       <Button
-        aria-label="Search"
+        aria-label={enterButton && enterButton !== true ? undefined : 'Search'}
         icon={<Search />}
         loading={loading}
         onClick={() => onSearch?.(ref.current?.input.value ?? '')}
@@ -406,16 +420,20 @@ export function InputNumber<T extends number | string = number>({
   variant?: string;
 }) {
   const off = R.useContext(Disabled);
+  const field = (
+    <NumberInput
+      {...p}
+      disabled={p.disabled ?? off}
+      prefixCls="lm-ui-input-number"
+      className={cn('ui-field', size && 'ui-' + size, status === 'error' && 'ui-error', p.className)}
+    />
+  );
+  if (addonAfter == null) return field;
   return (
-    <>
-      <NumberInput
-        {...p}
-        disabled={p.disabled ?? off}
-        prefixCls="lm-ui-input-number"
-        className={cn('ui-field', size && 'ui-' + size, status === 'error' && 'ui-error', p.className)}
-      />
-      {addonAfter}
-    </>
+    <span className="lm-ui-input-number-group">
+      {field}
+      <span className="lm-ui-input-number-addon">{addonAfter}</span>
+    </span>
   );
 }
 export type SelectProps<V = unknown, O extends BaseOptionType = DefaultOptionType> = CoreSelectProps<V, O> & {

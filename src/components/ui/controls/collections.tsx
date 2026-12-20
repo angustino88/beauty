@@ -3,7 +3,7 @@ import CoreTabs, { type TabsProps } from '@rc-component/tabs';
 import CoreCollapse from '@rc-component/collapse';
 import Picture from '@rc-component/image';
 import { cn } from '@/shared/lib/utils';
-import { type Box, Spin, Empty } from './elements';
+import { type Box, Spin, Empty, Skeleton } from './elements';
 function Shell({ className, ...p }: R.ComponentProps<'div'>) {
   return <div className={cn('lm-ui-layout', className)} {...p} />;
 }
@@ -49,6 +49,7 @@ export function Card({
   cover,
   variant,
   bordered,
+  hoverable,
 }: Box & {
   styles?: Record<string, R.CSSProperties>;
   extra?: R.ReactNode;
@@ -67,6 +68,7 @@ export function Card({
         'lm-ui-card',
         size === 'small' && 'lm-ui-card-small',
         variant !== 'borderless' && bordered !== false && 'lm-ui-card-bordered',
+        (hoverable || onClick) && 'lm-ui-card-hoverable',
         className,
       )}
       style={style}
@@ -80,10 +82,16 @@ export function Card({
         </div>
       )}
       {cover}
-      <div className="lm-ui-card-body" style={styles?.body}>
-        {loading ? <Spin /> : children}
+      <div className="lm-ui-card-body" style={styles?.body} aria-busy={loading || undefined}>
+        {loading ? <Skeleton active paragraph={{ rows: 3 }} /> : children}
       </div>
-      {actions}
+      {actions && actions.length > 0 && (
+        <ul className="lm-ui-card-actions">
+          {actions.map((action, i) => (
+            <li key={i}>{action}</li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -223,6 +231,8 @@ export function List<T>({
   footer,
   style,
   className,
+  rowKey,
+  bordered,
 }: Box & {
   dataSource?: T[];
   renderItem?: (item: T, i: number) => R.ReactNode;
@@ -235,16 +245,18 @@ export function List<T>({
   rowKey?: string | ((item: T) => R.Key);
   bordered?: boolean;
 }) {
+  const keyOf = (item: T, i: number): R.Key =>
+    typeof rowKey === 'function' ? rowKey(item) : rowKey ? ((item as Record<string, R.Key>)[rowKey] ?? i) : i;
+  const body = dataSource?.length
+    ? dataSource.map((x, i) => <R.Fragment key={keyOf(x, i)}>{renderItem?.(x, i)}</R.Fragment>)
+    : loading
+      ? <Skeleton active paragraph={{ rows: 3 }} />
+      : (locale?.emptyText ?? <Empty />);
   return (
-    <div className={className} style={style}>
+    <div className={cn(bordered && 'ui-bordered tw:rounded-md tw:px-4', className)} style={style}>
       {header}
-      {loading ? (
-        <Spin />
-      ) : dataSource?.length ? (
-        dataSource.map((x, i) => <R.Fragment key={i}>{renderItem?.(x, i)}</R.Fragment>)
-      ) : (
-        (locale?.emptyText ?? <Empty />)
-      )}
+      {/* With rows on screen, a reload dims them under a spinner instead of blanking the list. */}
+      {loading && dataSource?.length ? <Spin spinning>{body}</Spin> : body}
       {footer}
     </div>
   );

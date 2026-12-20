@@ -1100,73 +1100,206 @@ html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
   }
 }
 
-/* ---------- Dialog and drawer motion ---------- */
+@layer components {
+  /* ---------- Dialog and drawer motion ---------- */
 
-/* A short fade and lift on open, a quicker fade on close (Radix waits for the
-   closing animation before it unmounts). Drawers slide from their edge.
-   Content uses the `translate` property for centring, so `transform` here
-   adds to it instead of replacing it. */
-@keyframes lm-fade-in {
-  from { opacity: 0; }
-}
-@keyframes lm-fade-out {
-  to { opacity: 0; }
-}
-@keyframes lm-dialog-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-}
-@keyframes lm-dialog-out {
-  to { opacity: 0; transform: scale(0.98); }
-}
-@keyframes lm-drawer-in-right {
-  from { transform: translateX(100%); }
-}
-@keyframes lm-drawer-out-right {
-  to { transform: translateX(100%); }
-}
-@keyframes lm-drawer-in-left {
-  from { transform: translateX(-100%); }
-}
-@keyframes lm-drawer-out-left {
-  to { transform: translateX(-100%); }
-}
-[data-slot='dialog-overlay'][data-state='open'] {
-  animation: lm-fade-in var(--lm-duration-base) var(--lm-ease-standard);
-}
-[data-slot='dialog-overlay'][data-state='closed'] {
-  animation: lm-fade-out var(--lm-duration-fast) var(--lm-ease-exit);
-}
-[data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='open'] {
-  animation: lm-dialog-in var(--lm-duration-base) var(--lm-ease-standard);
-}
-[data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='closed'] {
-  animation: lm-dialog-out var(--lm-duration-fast) var(--lm-ease-exit);
-}
-[data-slot='sheet-content'][data-state='open'],
-.lm-ui-drawer[data-state='open'] {
-  animation: lm-drawer-in-right var(--lm-duration-slow) var(--lm-ease-standard);
-}
-[data-slot='sheet-content'][data-state='closed'],
-.lm-ui-drawer[data-state='closed'] {
-  animation: lm-drawer-out-right var(--lm-duration-base) var(--lm-ease-exit);
-}
-.lm-ui-drawer.ui-left[data-state='open'] {
-  animation-name: lm-drawer-in-left;
-}
-.lm-ui-drawer.ui-left[data-state='closed'] {
-  animation-name: lm-drawer-out-left;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-slot='dialog-overlay'],
-  [data-slot='dialog-content'],
-  [data-slot='sheet-content'] {
-    animation: none !important;
+  /* A short fade and lift on open, a quicker fade on close (Radix waits for the
+     closing animation before it unmounts). Drawers slide from their edge.
+     Content uses the `translate` property for centring, so `transform` here
+     adds to it instead of replacing it. */
+  @keyframes lm-fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes lm-fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes lm-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  }
+  @keyframes lm-dialog-out {
+    to { opacity: 0; transform: scale(0.98); }
+  }
+  @keyframes lm-drawer-in-right {
+    from { transform: translateX(100%); }
+  }
+  @keyframes lm-drawer-out-right {
+    to { transform: translateX(100%); }
+  }
+  @keyframes lm-drawer-in-left {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes lm-drawer-out-left {
+    to { transform: translateX(-100%); }
+  }
+  [data-slot='dialog-overlay'][data-state='open'] {
+    animation: lm-fade-in var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  [data-slot='dialog-overlay'][data-state='closed'] {
+    animation: lm-fade-out var(--lm-duration-fast) var(--lm-ease-exit);
+  }
+  [data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='open'] {
+    animation: lm-dialog-in var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  [data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='closed'] {
+    animation: lm-dialog-out var(--lm-duration-fast) var(--lm-ease-exit);
+  }
+  [data-slot='sheet-content'][data-state='open'],
+  .lm-ui-drawer[data-state='open'] {
+    animation: lm-drawer-in-right var(--lm-duration-slow) var(--lm-ease-standard);
+  }
+  [data-slot='sheet-content'][data-state='closed'],
+  .lm-ui-drawer[data-state='closed'] {
+    animation: lm-drawer-out-right var(--lm-duration-base) var(--lm-ease-exit);
+  }
+  .lm-ui-drawer.ui-left[data-state='open'] {
+    animation-name: lm-drawer-in-left;
+  }
+  .lm-ui-drawer.ui-left[data-state='closed'] {
+    animation-name: lm-drawer-out-left;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot='dialog-overlay'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'] {
+      animation: none !important;
+    }
+  }
+
+  .lm-ui-form-item-tooltip {
+    margin-inline-start: 4px;
+    vertical-align: -2px;
+    color: var(--lm-text-tertiary);
+    cursor: help;
+  }
+
+  /* ---------- Field extras ---------- */
+
+  .lm-ui-input-affix-wrapper .ui-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: var(--lm-radius-full);
+    color: var(--lm-text-tertiary);
+    transition: color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .lm-ui-input-affix-wrapper .ui-clear:hover {
+    color: var(--lm-text);
+    background: var(--lm-surface-muted);
+  }
+  .lm-ui-input-affix-wrapper .ui-clear:focus-visible {
+    outline: none;
+    box-shadow: var(--lm-focus-ring);
+  }
+  .lm-ui-input-affix-wrapper .ui-count {
+    flex: none;
+    font-size: var(--lm-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--lm-text-tertiary);
+  }
+  .lm-ui-input-number-group {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+  }
+  .lm-ui-input-number-group > .ui-field {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    min-width: 0;
+  }
+  .lm-ui-input-number-addon {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 10px;
+    border: 1px solid var(--lm-border-strong);
+    border-inline-start: 0;
+    border-start-end-radius: var(--lm-radius-md);
+    border-end-end-radius: var(--lm-radius-md);
+    background: var(--lm-surface-subtle);
+    color: var(--lm-text-secondary);
+    font-size: var(--lm-text-sm);
+    white-space: nowrap;
+  }
+
+  /* Fields: a quiet hover before focus, and eased border changes. */
+  .ui-field,
+  .lm-ui-select {
+    transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .ui-field:hover:not(:focus-within):not(:has(:disabled)):not(.ui-error),
+  .lm-ui-select:hover:not(.lm-ui-select-focused):not(.lm-ui-select-disabled) {
+    border-color: var(--lm-primary-border);
+  }
+  .ui-field.ui-error,
+  .ui-field[aria-invalid='true'],
+  .ui-field:has([aria-invalid='true']) {
+    border-color: var(--lm-danger-solid);
+  }
+  .ui-field.ui-error:focus-within,
+  .ui-field:has([aria-invalid='true']):focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-danger-solid) 22%, transparent);
   }
 }
 
-.lm-ui-form-item-tooltip {
-  margin-inline-start: 4px;
-  vertical-align: -2px;
+/* ---------- Menus ---------- */
+
+/* Menus sit outside the layers: menu items are kit Buttons, whose Tailwind
+   utilities would otherwise win over these rules. */
+
+.lm-ui-menu {
+  padding: 2px;
+  gap: 1px;
+}
+.lm-ui-menu .lm-ui-menu-item {
+  height: var(--lm-control-md);
+  padding-inline: 8px;
+  border-radius: var(--lm-radius-sm);
+  font-weight: var(--lm-weight-regular);
+  color: var(--lm-text);
+  box-shadow: none;
+}
+.lm-ui-menu .lm-ui-menu-item svg {
   color: var(--lm-text-tertiary);
-  cursor: help;
+}
+.lm-ui-menu .lm-ui-menu-item:hover,
+.lm-ui-menu .lm-ui-menu-item:focus-visible {
+  background: var(--lm-surface-muted);
+  color: var(--lm-text);
+  box-shadow: none;
+}
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous,
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous svg {
+  color: var(--lm-danger-fg);
+}
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous:hover,
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous:focus-visible {
+  background: var(--lm-danger-bg);
+}
+
+/* ---------- Cards ---------- */
+
+.lm-ui-card {
+  transition: box-shadow var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+.lm-ui-card-hoverable:hover {
+  border-color: var(--lm-border-strong);
+  box-shadow: var(--lm-shadow-md);
+}
+.lm-ui-card-actions {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--lm-border);
+}
+.lm-ui-card-actions > li {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  padding: 8px;
+}
+.lm-ui-card-actions > li + li {
+  border-inline-start: 1px solid var(--lm-border-subtle);
 }

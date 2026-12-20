@@ -414,14 +414,23 @@ export function Dropdown({
   function items(entries: Entry[] = []): R.ReactNode {
     return entries.map((e, i) =>
       !e ? null : e.type === 'divider' ? (
-        <hr key={i} />
+        <hr key={i} role="separator" className="tw:my-1" />
+      ) : e.type === 'group' ? (
+        <R.Fragment key={e.key ?? i}>
+          <div role="presentation" className="tw:px-2 tw:pt-2 tw:pb-1 tw:text-xs tw:font-medium tw:text-muted-foreground">
+            {e.label}
+          </div>
+          {e.children && items(e.children)}
+        </R.Fragment>
       ) : (
         <R.Fragment key={e.key ?? i}>
           <Button
+            role="menuitem"
+            tabIndex={-1}
             variant="text"
             block
             title={e.title}
-            className="tw:justify-start"
+            className="lm-ui-menu-item tw:justify-start"
             disabled={e.disabled}
             danger={e.danger}
             icon={e.icon}
@@ -440,7 +449,36 @@ export function Dropdown({
       ),
     );
   }
-  const node = <div className="tw:flex tw:flex-col">{items(menu?.items)}</div>;
+  // Menu semantics and keys: arrows, Home and End move between items, Escape closes. The menu
+  // takes focus when it opens so the keys work straight away, as in a native menu.
+  const node = (
+    <div
+      role="menu"
+      tabIndex={-1}
+      className="lm-ui-menu tw:flex tw:min-w-40 tw:flex-col tw:outline-none"
+      ref={(el) => {
+        if (el && !el.contains(document.activeElement)) requestAnimationFrame(() => el.focus({ preventScroll: true }));
+      }}
+      onKeyDown={(event) => {
+        const list = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)'));
+        const at = list.indexOf(document.activeElement as HTMLElement);
+        const go = (i: number) => {
+          event.preventDefault();
+          list[(i + list.length) % list.length]?.focus();
+        };
+        if (event.key === 'ArrowDown') go(at + 1);
+        else if (event.key === 'ArrowUp') go(at < 0 ? -1 : at - 1);
+        else if (event.key === 'Home') go(0);
+        else if (event.key === 'End') go(-1);
+        else if (event.key === 'Escape') {
+          event.preventDefault();
+          change(false);
+        }
+      }}
+    >
+      {items(menu?.items)}
+    </div>
+  );
   return (
     <Popover
       placement="bottomRight"
