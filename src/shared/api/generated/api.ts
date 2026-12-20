@@ -4179,6 +4179,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.licenseStatus,
       }),
     }),
+    labsLicensesActionsUnassignCreateByLicenseId: build.mutation<
+      LabsLicensesActionsUnassignCreateByLicenseIdApiResponse,
+      LabsLicensesActionsUnassignCreateByLicenseIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/licenses/${queryArg.licenseId}/actions/unassign`,
+        method: "POST",
+        body: queryArg.licenseAssignmentRequest,
+      }),
+    }),
     labsLicensesHistoryRetrieveByLicenseId: build.query<
       LabsLicensesHistoryRetrieveByLicenseIdApiResponse,
       LabsLicensesHistoryRetrieveByLicenseIdApiArg
@@ -10330,6 +10340,11 @@ export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse =
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseStatus: LicenseStatus;
+};
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiResponse = unknown;
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiArg = {
+  licenseId: number;
+  licenseAssignmentRequest: LicenseAssignmentRequest;
 };
 export type LabsLicensesHistoryRetrieveByLicenseIdApiResponse =
   /** status 200  */ LicenseHistorySerializersLicenseStatusRecordPaginatedResponseRead;
@@ -17161,6 +17176,8 @@ export type EquipmentCreate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   /** Changed only by the change_lifecycle command; history is in EquipmentEvent.
     
     * `planned` - Planned
@@ -17189,8 +17206,6 @@ export type EquipmentCreate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -17915,6 +17930,8 @@ export type PatchedEquipmentUpdate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   mac_address?: string;
   /** Output channels (power). */
   channels?: number | null;
@@ -17935,8 +17952,6 @@ export type PatchedEquipmentUpdate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -24603,6 +24618,7 @@ export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
 export type PatchedSourceUpdate = {
+  /** Merge patch: only the fields sent change; the others keep their current values. */
   modbus?: TelemetryModbusSettingsInput;
   manufacturer?: string;
   model?: string;
@@ -25284,8 +25300,8 @@ export type AdminCannedResponseUpdateSerializersCannedResponseDetailResponseRead
 export type PatchedAdminCannedResponseUpdate = {
   title?: string;
   body?: string;
-  team_id?: number;
-  clear_team?: boolean;
+  /** Null makes the canned response available to every team. */
+  team_id?: number | null;
   is_active?: boolean;
 };
 export type ServiceDeskSettings = {
@@ -25450,6 +25466,8 @@ export type CategoryRead = {
   code?: string;
   description?: string;
   default_team: TeamSummaryRead | null;
+  /** Delegate who receives new unassigned tickets in this category before the team's strategy applies. */
+  default_assignee: UserReferenceRead | null;
   sort_order?: number;
   is_active?: boolean;
   created_at: string;
@@ -25470,6 +25488,8 @@ export type AdminCategoryCreate = {
   name: string;
   code?: string;
   default_team_id?: number | null;
+  /** Delegate (an active service desk agent) who receives new unassigned tickets in this category. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
@@ -25483,8 +25503,10 @@ export type AdminCategoryUpdateSerializersCategoryDetailResponseRead = {
 export type PatchedAdminCategoryUpdate = {
   name?: string;
   code?: string;
-  default_team_id?: number;
-  clear_default_team?: boolean;
+  /** Team new tickets in this category go to; null removes it. */
+  default_team_id?: number | null;
+  /** Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
@@ -25591,10 +25613,10 @@ export type PatchedAdminPriorityUpdate = {
   rank?: number;
   code?: string;
   color_hex?: string;
-  response_target_minutes?: number;
-  resolution_target_minutes?: number;
-  clear_response_target?: boolean;
-  clear_resolution_target?: boolean;
+  /** Null removes the response target. */
+  response_target_minutes?: number | null;
+  /** Null removes the resolution target. */
+  resolution_target_minutes?: number | null;
   is_default?: boolean;
   is_active?: boolean;
 };
@@ -25705,6 +25727,8 @@ export type Team = {
   /** Stable machine-readable identifier used by the options API. */
   code: string;
   description?: string;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
 };
 export type TeamRead = {
@@ -25715,6 +25739,9 @@ export type TeamRead = {
   description?: string;
   lead: UserReferenceRead | null;
   members: UserReferenceRead[];
+  assignment_strategy: ChoiceRead;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
   created_at: string;
 };
@@ -25730,6 +25757,7 @@ export type AdminTeamCreateSerializersTeamDetailResponse = {
 export type AdminTeamCreateSerializersTeamDetailResponseRead = {
   data: TeamRead;
 };
+export type AssignmentStrategyEnum = "manual" | "round_robin" | "load_balanced";
 export type AdminTeamCreate = {
   name: string;
   code?: string;
@@ -25737,6 +25765,14 @@ export type AdminTeamCreate = {
   lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  /** How new unassigned tickets routed to the team are given to its members.
+    
+    * `manual` - Manual
+    * `round_robin` - Round Robin
+    * `load_balanced` - Load Balanced */
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null means no cap. */
+  max_open_tickets_per_member?: number | null;
 };
 export type AdminTeamUpdateSerializersTeamDetailResponse = {
   data: Team;
@@ -25748,10 +25784,13 @@ export type PatchedAdminTeamUpdate = {
   name?: string;
   code?: string;
   description?: string;
-  lead_id?: number;
-  clear_lead?: boolean;
+  /** Null removes the team lead. */
+  lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null removes the cap. */
+  max_open_tickets_per_member?: number | null;
 };
 export type TicketListSerializersTicketListPagination = {
   count: number;
@@ -27062,6 +27101,7 @@ export const {
   useLabsLicensesActionsAssignCreateByLicenseIdMutation,
   useLabsLicensesActionsAssignDestroyByLicenseIdMutation,
   useLabsLicensesActionsChangeStatusCreateByLicenseIdMutation,
+  useLabsLicensesActionsUnassignCreateByLicenseIdMutation,
   useLabsLicensesHistoryRetrieveByLicenseIdQuery,
   useLabsLicensesImageRetrieveByLicenseIdQuery,
   useLabsLicensesImageUpdateByLicenseIdMutation,
