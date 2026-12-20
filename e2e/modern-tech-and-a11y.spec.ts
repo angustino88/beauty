@@ -255,3 +255,20 @@ test('sidebar groups fold independently and reveal the active inventory page', a
   await display.click();
   await expect(display).toHaveAttribute('aria-current', 'page');
 });
+
+test('Leaderboard stays visible outside folded groups and the scrolling menu', async ({ page }) => {
+  await attachApiMocks(page);
+  await page.setViewportSize({ width: 1440, height: 680 });
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const leaderboard = nav.getByRole('link', { name: 'Leaderboard', exact: true });
+  await expect(leaderboard).toHaveCount(1);
+  await nav.getByRole('button', { name: 'Workspace', exact: true }).click();
+  await nav.getByRole('link', { name: 'Service Desk' }).scrollIntoViewIfNeeded();
+  await expect(leaderboard).toBeInViewport({ ratio: 1 });
+  await nav.getByRole('button', { name: 'Collapse navigation' }).click();
+  await expect(leaderboard).toBeInViewport();
+  await leaderboard.click();
+  await expect(page).toHaveURL(/\/leaderboard$/);
+  await expect(leaderboard).toHaveAttribute('aria-current', 'page');
+});

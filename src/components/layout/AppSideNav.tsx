@@ -1,4 +1,5 @@
 import { Layout, Popover, Tooltip } from '@/components/ui/controls';
+import { cn } from '@/shared/lib/utils';
 import { upTo } from '@/shared/styles/breakpoints';
 import {
   ChevronRight,
@@ -93,7 +94,12 @@ const AppSideNav = ({
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const groups = useMemo(() => groupNavigationSections(sections), [sections]);
+  // Keep member recognition visible even when the workspace is folded.
+  const leaderboard = sections.find(section => section.key === 'leaderboard')?.pages[0];
+  const groups = useMemo(() => groupNavigationSections(
+    sections.filter(section => section.key !== 'leaderboard'),
+  ), [sections]);
+  const shortcuts = pinnedItems.filter(({ page }) => page.path !== leaderboard?.path);
   const pinnedSet = useMemo(() => new Set(pinnedPaths), [pinnedPaths]);
   const sectionKeys = sections.map((section) => section.key).join(',');
   const active = useMemo(() => findNavigationPage(pathname, sections), [pathname, sections]);
@@ -160,7 +166,7 @@ const AppSideNav = ({
       updateScrollEdges();
     });
     return () => cancelAnimationFrame(frame);
-  }, [activePath, collapsed, openSectionKey, pinnedItems.length, updateScrollEdges]);
+  }, [activePath, collapsed, openSectionKey, shortcuts.length, updateScrollEdges]);
 
   const handleDestinationClick = useCallback((event?: React.MouseEvent) => {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
@@ -447,6 +453,39 @@ const AppSideNav = ({
             )}
           </div>
 
+          {leaderboard && (
+            <div className={cn('tw:flex tw:shrink-0 tw:justify-center tw:pt-3', !collapsed && 'tw:px-2.5')}>
+              <Tooltip title={collapsed ? leaderboard.label : undefined} placement="right">
+                <Link
+                  to={leaderboard.path}
+                  aria-label={leaderboard.label}
+                  aria-current={activePath === leaderboard.path ? 'page' : undefined}
+                  onMouseEnter={() => prefetchRoute(leaderboard.path)}
+                  onFocus={() => prefetchRoute(leaderboard.path)}
+                  onClick={handleDestinationClick}
+                  className={cn(
+                    'tw:flex tw:items-center tw:gap-2.5 tw:rounded-lg tw:border tw:border-solid tw:border-primary-border tw:bg-primary-bg tw:text-sm tw:font-strong tw:text-primary-fg tw:no-underline tw:hover:border-primary tw:focus-visible:shadow-focus',
+                    'tw:aria-[current=page]:border-primary tw:aria-[current=page]:bg-primary tw:aria-[current=page]:text-primary-foreground',
+                    collapsed ? 'tw:size-10 tw:justify-center' : 'tw:w-full tw:px-2.5 tw:py-2',
+                  )}
+                >
+                  <span aria-hidden="true" className={cn(
+                    'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center',
+                    !collapsed && 'tw:size-7 tw:rounded-md tw:bg-primary tw:text-primary-foreground',
+                  )}>
+                    {navPageIcons[leaderboard.icon]}
+                  </span>
+                  {!collapsed && (
+                    <>
+                      <span className="tw:flex-1">{leaderboard.label}</span>
+                      <ChevronRight size={15} aria-hidden="true" />
+                    </>
+                  )}
+                </Link>
+              </Tooltip>
+            </div>
+          )}
+
           {/* Scrollable navigation area */}
           <div
             ref={scrollRef}
@@ -454,14 +493,14 @@ const AppSideNav = ({
             className={`${styleCss.navScroll} ${collapsed ? styleCss.navScrollCollapsed : ''}`}
           >
             <div className="tw:flex tw:flex-col tw:gap-3">
-              {!collapsed && pinnedItems.length > 0 && (
+              {!collapsed && shortcuts.length > 0 && (
                 <div className="tw:flex tw:flex-col" role="group" aria-label="Pinned shortcuts">
                   <div className={styleCss.navGroupHeaderRow}>
                     <span className={styleCss.navGroupLabel}>Pinned</span>
-                    <span className={styleCss.navGroupCount}>{pinnedItems.length}</span>
+                    <span className={styleCss.navGroupCount}>{shortcuts.length}</span>
                   </div>
                   <div className="tw:flex tw:flex-col tw:gap-0.5">
-                    {pinnedItems.map(({ section, page }) => {
+                    {shortcuts.map(({ section, page }) => {
                       const isSelected = activePath === page.path;
                       return (
                         <div key={`pin-${page.path}`} className={styleCss.navItemRow}>
