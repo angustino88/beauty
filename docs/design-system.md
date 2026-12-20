@@ -8,7 +8,7 @@ theme; antd's theme in `src/App.tsx` mirrors the same values.
 
 1. **Neutral first.** Pages, cards, tables, borders and text use the neutral
    tokens (`--lm-bg`, `--lm-surface*`, `--lm-text*`, `--lm-border*`).
-2. **One brand accent: plum** (`--lm-primary*`). Use it for primary buttons,
+2. **One brand accent: violet** (`--lm-primary*`). Use it for primary buttons,
    links, focus rings, selection, the active navigation item and "today".
    Only one filled primary button per toolbar.
 3. **Status colours describe states.** Use `success`, `info`, `reserved`,
@@ -160,14 +160,19 @@ for font sizes, weights and corners.
 
 | Token            | Light     | Dark      |
 |------------------|-----------|-----------|
-| `--lm-bg`        | `#f7f1eb` | `#21181e` |
-| `--lm-surface`   | `#fffdf9` | `#2c2027` |
-| `--lm-border`    | `#e6d4c4` | `#61464a` |
-| `--lm-text`      | `#36212c` | `#fff5e9` |
-| `--lm-primary`   | `#70334e` | `#984564` |
+| `--lm-bg`        | `#f6f5f9` | `#15161b` |
+| `--lm-surface`   | `#ffffff` | `#1d1f26` |
+| `--lm-border`    | `#e4e1ec` | `#373a46` |
+| `--lm-text`      | `#1a1723` | `#e3e4eb` |
+| `--lm-primary`   | `#6d3fd6` | `#7053d2` |
 
-Use warm ivory for light surfaces and deep plum for dark surfaces. Use
-separate tokens for page, card and hover backgrounds. Text on the primary is white in both themes. In
+Light surfaces are neutrals tinted slightly towards violet, so the accent sits
+on its own ground. Dark mode is tuned for comfort rather than maximum contrast:
+a graphite page instead of near-black, softened text (body text about 12:1, not
+16:1, which avoids letters glowing on long sessions), almost-grey neutrals so
+the violet accent is the only purple on screen, and clearly stepped elevations
+(page → card → header/hover → popover) so fewer borders are needed. Status
+colours are slightly less saturated in dark mode so badges do not glare. Text on the primary is white in both themes. In
 dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
@@ -177,7 +182,7 @@ and 600; numbers that line up use `tabular-nums`.
 Tabs and antd tags are styled once, app-wide, in
 `src/shared/styles/antd-overrides.css`:
 
-- **Tabs** use the support-ticket style everywhere: secondary text, plum
+- **Tabs** use the support-ticket style everywhere: secondary text, violet
   (`--lm-primary-fg`) active label and 3px ink bar. Labels are icon + text,
   with an optional count: `<span className="lm-tab-label"><Icon />Documents (2)</span>`.
   Features may change the spacing around a tab bar, never its colours or weights.
@@ -252,9 +257,10 @@ Rules:
 
 ## Tailwind kit
 
-The kit uses the luxury beauty theme. Ivory surfaces, plum actions and serif
-dialog titles carry through to warm dark surfaces and rose accents in dark mode.
-The shell, kit and remaining Ant components share one palette. Keep status colours for feedback.
+Violet is the only brand accent in both themes. Kit controls and dialogs use the same neutral surfaces and violet action tokens as the shell. Keep status colors for feedback.
+
+The frontend is moving from antd to Tailwind and a shadcn/ui kit on Radix in
+`src/components/ui`. antd and the kit run side by side while pages move over.
 
 - **New code uses the kit.** ESLint rejects `antd`, `antd/*` and
   `@ant-design/*` imports everywhere except the files in

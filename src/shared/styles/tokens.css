@@ -1,8 +1,8 @@
 /*
  * LabMango semantic design tokens.
  *
- * Palette rules: warm neutral surfaces and text; ONE brand accent
- * (plum) for actions, links, focus and selection; status colours are used only
+ * Palette rules: violet-tinted neutral surfaces and text; ONE brand accent
+ * (violet) for actions, links, focus and selection; status colours are used only
  * to express a status; charts lead with the brand violet. The seasonal header
  * decoration has its own --lm-season-* tokens and never changes functional colour.
  *
@@ -86,29 +86,29 @@
   --lm-icon-lg: 20px;
   --lm-badge-height: 24px;
 
-  --lm-bg: #f7f1eb;
-  --lm-surface: #fffdf9;
-  --lm-surface-subtle: #faf3ed;
-  --lm-surface-muted: #f3e6df;
-  --lm-surface-raised: #fffdf9;
-  --lm-surface-popover: #fffdf9;
-  --lm-surface-inverse: #36212c;
+  --lm-bg: #f6f5f9;
+  --lm-surface: #ffffff;
+  --lm-surface-subtle: #faf9fc;
+  --lm-surface-muted: #efedf4;
+  --lm-surface-raised: #ffffff;
+  --lm-surface-popover: #ffffff;
+  --lm-surface-inverse: #1a1723;
 
-  --lm-text: #36212c;
-  --lm-text-secondary: #614c54;
-  --lm-text-tertiary: #755f68;
-  --lm-text-disabled: #937e86;
-  --lm-text-inverse: #fffdf9;
+  --lm-text: #1a1723;
+  --lm-text-secondary: #4d485c;
+  --lm-text-tertiary: #6b6679;
+  --lm-text-disabled: #a9a4b5;
+  --lm-text-inverse: #ffffff;
 
-  --lm-border: #e6d4c4;
-  --lm-border-subtle: #f1e5db;
-  --lm-border-strong: #b89c90;
+  --lm-border: #e4e1ec;
+  --lm-border-subtle: #eeecf3;
+  --lm-border-strong: #cdc8d9;
 
-  --lm-primary: #70334e;
-  --lm-primary-hover: #55213a;
-  --lm-primary-fg: #843e59;
-  --lm-primary-bg: #f6e2e6;
-  --lm-primary-border: #ad7666;
+  --lm-primary: #6d3fd6;
+  --lm-primary-hover: #5c31bf;
+  --lm-primary-fg: #5a2fc0;
+  --lm-primary-bg: #f1ecfd;
+  --lm-primary-border: #d6c8f7;
   --lm-on-primary: #ffffff;
 
   --lm-success-fg: #17753f;
@@ -138,10 +138,10 @@
   --lm-reserved-bg: #e5f6fa;
   --lm-reserved-border: #b5e2ec;
 
-  --lm-neutral-fg: #614c54;
+  --lm-neutral-fg: #4d485c;
   --lm-neutral-solid: #8a8698;
-  --lm-neutral-bg: #f3e6df;
-  --lm-neutral-border: #e6d4c4;
+  --lm-neutral-bg: #f1eff5;
+  --lm-neutral-border: #dedae6;
 
   --lm-badge-sample-fg: #365c26;
   --lm-badge-sample-bg: #edf6e7;
@@ -160,9 +160,9 @@
 
   --lm-shadow-sm: 0 1px 2px rgba(26, 23, 35, 0.05);
   --lm-shadow-md: 0 4px 14px rgba(26, 23, 35, 0.08);
-  --lm-shadow-lg: 0 20px 64px rgb(53 25 37 / 22%);
-  --lm-focus: #843e59;
-  --lm-focus-ring: 0 0 0 2px var(--lm-surface), 0 0 0 4px var(--lm-primary-fg);
+  --lm-shadow-lg: 0 16px 40px rgba(26, 23, 35, 0.14);
+  --lm-focus: #6d3fd6;
+  --lm-focus-ring: 0 0 0 3px rgba(109, 63, 214, 0.28);
   --lm-overlay: rgba(18, 15, 28, 0.45);
 
   /* Notification surface and elevation tokens */
@@ -219,30 +219,30 @@
 }
 
 html[data-theme='dark'] {
-  /* Layer the plum surfaces and reserve stronger strokes for controls. */
-  --lm-bg: #21181e;
-  --lm-surface: #2c2027;
-  --lm-surface-subtle: #372831;
-  --lm-surface-muted: #49343e;
-  --lm-surface-raised: #372831;
-  --lm-surface-popover: #372831;
-  --lm-surface-inverse: #fff5e9;
+  /* Layer the graphite surfaces and reserve stronger strokes for controls. */
+  --lm-bg: #15161b;
+  --lm-surface: #1d1f26;
+  --lm-surface-subtle: #23252d;
+  --lm-surface-muted: #2b2d36;
+  --lm-surface-raised: #252730;
+  --lm-surface-popover: #2c2f3a;
+  --lm-surface-inverse: #e3e4eb;
 
-  --lm-text: #fff5e9;
-  --lm-text-secondary: #e5cfd4;
-  --lm-text-tertiary: #cbb1b9;
-  --lm-text-disabled: #a18a94;
-  --lm-text-inverse: #36212c;
+  --lm-text: #e3e4eb;
+  --lm-text-secondary: #b9bdcc;
+  --lm-text-tertiary: #9599ab;
+  --lm-text-disabled: #777b8d;
+  --lm-text-inverse: #15161b;
 
-  --lm-border: #61464a;
-  --lm-border-subtle: #49343e;
-  --lm-border-strong: #a78480;
+  --lm-border: #373a46;
+  --lm-border-subtle: #2d303a;
+  --lm-border-strong: #74798c;
 
-  --lm-primary: #984564;
-  --lm-primary-hover: #ac5072;
-  --lm-primary-fg: #f1bcaa;
-  --lm-primary-bg: #532d40;
-  --lm-primary-border: #d1a581;
+  --lm-primary: #7053d2;
+  --lm-primary-hover: #7859d8;
+  --lm-primary-fg: #c4b7fa;
+  --lm-primary-bg: #231d3d;
+  --lm-primary-border: #3d3370;
   --lm-on-primary: #ffffff;
 
   --lm-success-fg: #76dba1;
@@ -270,10 +270,10 @@ html[data-theme='dark'] {
   --lm-reserved-bg: #162e36;
   --lm-reserved-border: #2f5c68;
 
-  --lm-neutral-fg: #e5cfd4;
+  --lm-neutral-fg: #b9bdcc;
   --lm-neutral-solid: #8f919e;
-  --lm-neutral-bg: #49343e;
-  --lm-neutral-border: #61464a;
+  --lm-neutral-bg: #26272e;
+  --lm-neutral-border: #393b45;
 
   --lm-badge-sample-fg: #b2df8d;
   --lm-badge-sample-bg: #212f20;
@@ -292,8 +292,8 @@ html[data-theme='dark'] {
 
   --lm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --lm-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
-  --lm-shadow-lg: 0 20px 64px rgb(0 0 0 / 42%);
-  --lm-focus: #f1bcaa;
+  --lm-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --lm-focus: #b6a4ff;
   --lm-focus-ring: 0 0 0 2px var(--lm-surface), 0 0 0 4px var(--lm-focus);
   --lm-overlay: rgba(0, 0, 0, 0.6);
 
