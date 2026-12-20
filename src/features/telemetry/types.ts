@@ -241,8 +241,9 @@ export interface History {
 export interface HistoryParams {
   type: TargetType;
   id: number;
-  from?: string;
-  to?: string;
+  observed_at_gte?: string;
+  /** Exclusive end instant. */
+  observed_at_lt?: string;
   resolution?: HistoryResolution;
   metrics?: string;
   include_descendants?: boolean;
@@ -267,8 +268,9 @@ export interface EnergyParams {
   type: TargetType;
   id: number;
   interval?: 'hour' | 'day';
-  from?: string;
-  to?: string;
+  starts_at_gte?: string;
+  /** Exclusive end instant. */
+  starts_at_lt?: string;
   include_descendants?: boolean;
 }
 

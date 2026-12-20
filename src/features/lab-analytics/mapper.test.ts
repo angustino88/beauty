@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapSessionLogEntry } from './mapper.ts';
+import { mapSessionLogEntry, toSessionLogBounds } from './mapper.ts';
 
 test('mapSessionLogEntry maps the verified booking with its project and slot', () => {
   const row = mapSessionLogEntry({
@@ -31,4 +31,9 @@ test('mapSessionLogEntry maps the verified booking with its project and slot', (
 test('mapSessionLogEntry leaves booking null for ad hoc and unverified sessions', () => {
   assert.equal(mapSessionLogEntry({ id: 2, booking_code: 'TYPO-1', booking: null }).booking, null);
   assert.equal(mapSessionLogEntry({ id: 3 }).booking, null);
+});
+
+test('toSessionLogBounds sends the day after the last picked login day as the exclusive end', () => {
+  assert.deepEqual(toSessionLogBounds('2026-01-01', '2026-01-31'), { login_at_gte: '2026-01-01', login_at_lt: '2026-02-01' });
+  assert.deepEqual(toSessionLogBounds('2026-11-10', '2026-11-10'), { login_at_gte: '2026-11-10', login_at_lt: '2026-11-11' });
 });
