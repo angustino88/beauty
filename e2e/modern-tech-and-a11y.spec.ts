@@ -228,10 +228,12 @@ for (const mode of ['light', 'dark'] as const) {
       }));
       expect(new Set(colors).size, JSON.stringify(colors)).toBe(1);
     }
-    const titleFont = await page.locator('h1').evaluate(title => getComputedStyle(title).fontFamily);
-    await page.getByRole('button', { name: /new display monitor/i }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.locator('[data-slot="dialog-title"]')).toHaveCSS('font-family', titleFont);
+    await page.getByRole('button', { name: 'New Display', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Display', exact: true });
+    const heading = dialog.getByRole('heading', { name: 'New Display', exact: true });
+    await expect(heading).toHaveCSS('font-family', /Inter/);
+    await expect(heading).toHaveCSS('font-weight', '600');
+    await expect(dialog.getByPlaceholder('Enter display name')).toBeVisible();
     await expect(dialog.getByPlaceholder('Enter equipment SKU')).toBeFocused();
     await expect(dialog.getByText('Choose or drop an image')).toBeVisible();
   });

@@ -306,7 +306,7 @@ function LicenseInventory() {
         </>}
         extraControls={<WorkbookImportButton />}
         showCreate={canManageLabOperations}
-        createLabel="New license"
+        createLabel="New License"
         onCreate={() => setModalOpen(true)}
         scrollX={3200}
         historyId={historyId}
@@ -319,7 +319,7 @@ function LicenseInventory() {
       <EquipmentFormModal
         open={modalOpen}
         mode="create"
-        title="New license"
+        title="New License"
         professionalForm
         initialValues={{ license_seats: 1 }}
         fields={[...ownership.fields, ...formFields]}

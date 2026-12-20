@@ -56,10 +56,11 @@ for font sizes, weights and corners.
 
 1. **One page header.** Every top-level page starts with `PageHeader`: the
    page's sidebar icon in a 40px tinted tile, a serif title using `tw:heading` at
-   24px medium (also used in dialogs and drawers), one line of `--lm-text-sm` description, and the page's
+   24px medium (also used in drawers and standard dialogs), one line of `--lm-text-sm` description, and the page's
    buttons on the right. No box around it and no breadcrumb inside it, since
    the app shell already shows the page path. `WorkspaceHero` and the
-   inventory pages render the same component.
+   inventory pages render the same component. Form dialogs use a 20px semibold
+   Inter title above the form description.
 2. **Status** always renders as the pill from `StatusBadge` or `LabStatus`:
    24px high, `xs` text at weight strong, tone background and border.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in

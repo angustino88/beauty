@@ -91,8 +91,11 @@ function DialogFooter({ className, ...props }: ComponentProps<'footer'>) {
   return <footer data-slot="dialog-footer" className={cn('tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:justify-end tw:gap-2 tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-6 tw:py-4 tw:rounded-b-lg', className)} {...props} />;
 }
 
-function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('tw:heading', className)} {...props} />;
+function DialogTitle({ className, variant, ...props }: ComponentProps<typeof DialogPrimitive.Title> & { variant?: 'form' }) {
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn(
+    variant === 'form' ? 'tw:m-0 tw:font-sans tw:text-xl tw:font-strong tw:text-foreground' : 'tw:heading',
+    className,
+  )} {...props} />;
 }
 
 function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {

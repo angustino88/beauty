@@ -45,7 +45,7 @@ export function FormDialog({ open, title, description, children, onCancel, onSub
       if (busy || popupOpen) event.preventDefault();
     }}>
       <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle variant="form">{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <ConfigProvider getPopupContainer={getPopupContainer}>

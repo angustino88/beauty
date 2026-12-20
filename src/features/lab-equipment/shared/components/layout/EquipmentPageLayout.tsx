@@ -235,7 +235,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             <Tooltip title="Refresh inventory">
               <Button icon={<ReloadOutlined />} aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch} />
             </Tooltip>
-            {showCreate && onCreate && <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button>}
+            {showCreate && onCreate && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button>}
           </>
         ) : undefined}
       />
@@ -336,7 +336,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               Refresh
             </TooltipButton>
             {professionalTable && showCreate && onCreate && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={onCreate} className={professional.createButton}>
+              <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate} className={professional.createButton}>
                 {createLabel ?? `New ${title.toLowerCase()}`}
               </Button>
             )}
@@ -345,7 +345,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
                 responsive
                 tooltip={`Add a new ${itemLabel}`}
                 type="primary"
-                icon={<PlusOutlined />}
+                icon={<PlusOutlined aria-hidden />}
                 onClick={onCreate}
               >
                 {createLabel ?? `New ${title.toLowerCase()}`}
@@ -381,7 +381,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               <TableEmpty
                 title={`No ${itemPlural} registered`}
                 description={`${title} will appear here once added.`}
-                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button> : undefined}
+                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button> : undefined}
               />
             )
           ) }}
