@@ -67,7 +67,7 @@ export function buildColumns({
       dataIndex: 'bench_group',
       key: 'bench_group',
       align: 'left' as const,
-      minWidth: 136,
+      width: 166,
       render: (g: DashboardBench['bench_group']) => g?.name ? (
         <span className="benchGroup" title={g.name}>{g.name}</span>
       ) : EMPTY,
@@ -82,7 +82,7 @@ export function buildColumns({
       title: 'Status',
       key: 'status',
       align: 'left' as const,
-      minWidth: 140,
+      width: 140,
       filters: STATUS_FILTER_OPTIONS,
       filterSearch: true,
       filterMultiple: true,
@@ -107,7 +107,7 @@ export function buildColumns({
       dataIndex: 'name',
       key: 'name',
       align: 'left' as const,
-      minWidth: 170,
+      width: 150,
       render: (_: unknown, record: DashboardBench) => (
         <button type="button" className="benchName" title={benchLabel(record)} onClick={() => openModal(record.id)}>
           {benchLabel(record)}
@@ -118,7 +118,7 @@ export function buildColumns({
       title: 'Computer name',
       key: 'comp_name',
       align: 'left' as const,
-      minWidth: 150,
+      width: 150,
       render: (_: unknown, record: DashboardBench) =>
         record.computing?.name || EMPTY,
     },
@@ -126,7 +126,7 @@ export function buildColumns({
       title: 'Computer IP',
       key: 'comp_ip',
       align: 'left' as const,
-      minWidth: 130,
+      width: 130,
       render: (_: unknown, record: DashboardBench) =>
         record.computing?.ip_address || EMPTY,
     },
@@ -134,7 +134,7 @@ export function buildColumns({
       title: 'Remote user',
       key: 'remote_user',
       align: 'center' as const,
-      minWidth: 118,
+      width: 118,
       render: (_: unknown, record: DashboardBench) => {
         const username = record.computing?.remote_user;
         const displayName = record.computing?.remote_user_display_name || username;
@@ -147,7 +147,7 @@ export function buildColumns({
       title: 'Sample',
       key: 'samples',
       align: 'center' as const,
-      minWidth: 120,
+      width: 120,
       render: (_: unknown, record: DashboardBench) => {
         const samples = record.samples;
         return samples.length ? (
@@ -171,7 +171,7 @@ export function buildColumns({
       title: 'License',
       key: 'licenses',
       align: 'center' as const,
-      minWidth: 178,
+      width: 132,
       render: (_: unknown, record: DashboardBench) => {
         const licenses = record.licenses;
         return licenses.length ? (
@@ -195,7 +195,7 @@ export function buildColumns({
       title: 'RDP',
       key: 'rdpFile',
       align: 'center' as const,
-      minWidth: 90,
+      width: 80,
       render: (_: unknown, record: DashboardBench) => {
         const rdpFilePath = record.computing?.rdp_file_url;
         const href = rdpFilePath
@@ -224,7 +224,7 @@ export function buildColumns({
       key: 'action',
       fixed: pinActions ? 'right' : undefined,
       align: 'center' as const,
-      minWidth: 116,
+      width: 116,
       render: (_: unknown, bench: DashboardBench) => (
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           <TooltipButton

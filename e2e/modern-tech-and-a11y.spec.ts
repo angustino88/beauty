@@ -157,3 +157,61 @@ test('Dashboard has zero critical WCAG 2.2 AA accessibility violations in Light 
   const darkCritical = darkScan.violations.filter((v) => v.impact === 'critical');
   expect(darkCritical).toEqual([]);
 });
+
+test('dashboard pinned headers align with long bench groups at desktop widths', async ({ page }) => {
+  await attachApiMocks(page, 'dark');
+  const data = Array.from({ length: 10 }, (_, index) => ({
+    ...MOCK_DASHBOARD.data[0],
+    id: index + 1,
+    bench_group: { id: 1, name: 'LAB-BG-001 Radar HIL Integration' },
+  }));
+  await page.route('**/api/labs/dashboard*', route => route.fulfill({
+    json: { data, meta: { pagination: { count: data.length, page: 1, page_size: 10 } } },
+  }));
+  await page.goto('/dashboard');
+  const table = page.locator('.ant-table-wrapper').filter({ hasText: 'Bench group' });
+  await expect(table.getByText('ADAS HIL Bench 01').first()).toBeVisible();
+  for (const width of [1706, 1280]) {
+    await page.setViewportSize({ width, height: 810 });
+    await expect.poll(() => table.evaluate(element => {
+      const positions = (selector: string) => Array.from(element.querySelectorAll(selector), cell => cell.getBoundingClientRect().left);
+      const headers = positions('thead th');
+      const row = element.querySelector('tbody tr[data-row-key]');
+      return row?.children.length === 10 &&
+        Array.from(row.children).every((cell, i) => Math.abs(cell.getBoundingClientRect().left - headers[i]) < 1);
+    })).toBe(true);
+  }
+});
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`display inventory uses one surface for pinned and scrolling cells in ${mode} mode`, async ({ page }) => {
+    await attachApiMocks(page, mode);
+    const category = { id: 1, key: 'display', name: 'Display', capabilities: [] };
+    const status = { value: 'available', label: 'Available' };
+    await page.route('**/api/labs/equipment/reference-data*', route => route.fulfill({
+      json: { data: { categories: [category], kinds: [], types: [], manufacturers: [], models: [], statuses: [], departments: [], groups: [], locations: [] } },
+    }));
+    await page.route('**/api/labs/equipment/status-summary*', route => route.fulfill({
+      json: { data: { total_count: 2, unknown_status_count: 0, statuses: [{ status, resource_count: 2 }] } },
+    }));
+    const data = [1, 2].map(id => ({
+      id, sku: `LAB-EQ-DIS-00${id}`, name: `Display Unit ${id}`, display_status: status, category,
+      kind: { id: 1, name: 'LAB Display 4K' }, type: { id: 2, name: 'Monitor Standard' },
+    }));
+    await page.route('**/api/labs/equipment?*', route => route.fulfill({
+      json: { data, meta: { pagination: { count: data.length, page: 1, page_size: 10 } } },
+    }));
+    await page.goto('/lab-equipment/display');
+    const rows = page.locator('tr[data-row-key]').filter({ hasText: 'Display Unit' });
+    await expect(rows).toHaveCount(2);
+    for (const row of await rows.all()) {
+      const colors = await row.evaluate(element => Array.from(element.children, cell => {
+        for (let node: Element | null = cell; node; node = node.parentElement) {
+          const color = getComputedStyle(node).backgroundColor;
+          if (color !== 'rgba(0, 0, 0, 0)') return color;
+        }
+      }));
+      expect(new Set(colors).size, JSON.stringify(colors)).toBe(1);
+    }
+  });
+}

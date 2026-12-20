@@ -66,17 +66,14 @@
   white-space: nowrap;
 }
 .grid :global(.ant-table-tbody > tr > td) { padding: 13px 12px; border-bottom: 1px solid var(--lm-border-subtle); font-variant-numeric: tabular-nums; }
-.grid :global(.ant-table-tbody > .stripedRow > td) { background: var(--lm-surface); }
-.grid :global(.ant-table-tbody > tr:hover > td),
-.grid :global(.ant-table-tbody > .stripedRow:hover > td),
-.grid :global(.ant-table-tbody > tr > td.ant-table-cell-row-hover) { background: var(--lm-surface-subtle); }
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-start),
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-end) { background: var(--lm-surface); }
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-start),
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-end) { background: var(--lm-surface-subtle); }
+/* Sticky cells must be opaque and follow the same row state as scrolling cells. */
+.grid :global(.ant-table-tbody > tr.ant-table-row) { --inventory-row: var(--lm-surface); }
+.grid :global(.ant-table-tbody > tr.ant-table-row.stripedRow) { --inventory-row: var(--lm-surface-subtle); }
+.grid :global(.ant-table-tbody > tr.ant-table-row:hover) { --inventory-row: var(--lm-surface-muted); }
+.grid :global(.ant-table-tbody > tr.ant-table-row.ant-table-row-selected) { --inventory-row: var(--lm-primary-bg); }
+.grid :global(.ant-table-tbody > tr.ant-table-row > td.ant-table-cell) { background: var(--inventory-row) !important; }
 .grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-start),
 .grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-end) { background: var(--lm-surface-muted) !important; }
-.grid :global(.ant-table-tbody > tr.ant-table-row-selected > td) { background: var(--lm-primary-bg); }
 .grid :global(.ant-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
 .grid :global(.ant-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-primary-bg); box-shadow: inset 0 0 0 1px var(--lm-primary-border); }
 .grid :global(.ant-table-filter-trigger:focus-visible) { outline: 2px solid var(--lm-neutral-solid); outline-offset: 2px; }
