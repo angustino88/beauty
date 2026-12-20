@@ -277,6 +277,13 @@ form state, validation, pickers and searchable lists. Use
   icons `tw:size-icon-sm|md|lg`, table rows `tw:h-row-compact|default`.
   Spacing keeps Tailwind's numbers, which sit on the 4px grid (`tw:p-4` = 16px).
   Focus rings use `tw:focus-visible:shadow-focus`.
+- **Long tables render virtually.** A table with more than 150 rows in view (an
+  unpaged list) draws only the rows on screen and scrolls inside itself, with
+  its header fixed. Give `scroll.y` to set its height (default 70% of the
+  window, at most 640px) and widths to its columns; pass `virtual={false}` to
+  keep a plain table, or `virtual` to force it on. Tables that expand rows or
+  replace their body stay plain. The threshold is `VIRTUAL_ROWS` in
+  `src/components/ui/controls/virtual.ts`.
 - **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
   it knows the token names, so a caller's `className` replaces the default cleanly.
 - **Adding a shadcn component:** `npx shadcn@latest add <name>` reads

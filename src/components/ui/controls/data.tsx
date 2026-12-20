@@ -1,5 +1,7 @@
 import * as R from 'react';
 import Grid, {
+  VirtualTable,
+  type VirtualTableProps,
   type ColumnType as BaseColumn,
   type TableProps as BaseTable,
   type Reference,
@@ -10,6 +12,7 @@ import { Funnel, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button, Empty, Spin } from './elements';
 import { Popover } from './overlays';
+import { shouldVirtualize, virtualScroll as sizeVirtual } from './virtual';
 export type AnyObject = object;
 export type SortOrder = 'ascend' | 'descend' | null;
 export type FilterValue = (R.Key | boolean)[];
@@ -80,6 +83,12 @@ export type TableProps<T = object> = Omit<
   bordered?: boolean;
   showSorterTooltip?: boolean | object;
   sortDirections?: SortOrder[];
+  /**
+   * Render only the rows on screen. Defaults to on for more than VIRTUAL_ROWS (virtual.ts) rows in view, unless
+   * the table expands rows or replaces its body. `scroll.y` sets the list height (default 70% of the
+   * window, at most 640px). Pass `virtual={false}` to keep a plain table.
+   */
+  virtual?: boolean;
   onChange?: (
     pagination: TablePaginationConfig,
     filters: Filters,
@@ -244,6 +253,8 @@ function FilterMenu<T>({
 function columnKey<T>(c: ColumnType<T>, i: number) {
   return String(c.key ?? c.dataIndex ?? i);
 }
+// rc-table's export types VirtualTable with the plain table props; its real props add listItemHeight.
+const Virtual = VirtualTable as unknown as <U>(props: VirtualTableProps<U> & R.RefAttributes<Reference>) => R.ReactElement;
 export function DataGrid<T extends object>({
   dataSource = [],
   columns = [],
@@ -259,6 +270,7 @@ export function DataGrid<T extends object>({
   sortDirections,
   className,
   ref,
+  virtual,
   ...p
 }: TableProps<T> & { ref?: R.Ref<Reference> }) {
   const [localFilters, filter] = R.useState<Filters>({});
@@ -416,27 +428,48 @@ export function DataGrid<T extends object>({
     });
   }
   const busy = typeof loading === 'object' ? loading.spinning : loading;
+  const isVirtual = shouldVirtualize({ virtual, rows: visible.length, expandable: p.expandable, customBody: p.components?.body });
+  const rowClassName = (r: T, i: number, l: number) =>
+    cn(
+      typeof p.rowClassName === 'function' ? p.rowClassName(r, i, l) : p.rowClassName,
+      selected.has(keyOf(r, i)) && 'lm-ui-table-row-selected',
+    );
+  const virtualScroll = isVirtual
+    ? { ...p.scroll, ...sizeVirtual(p.scroll, cols.map((c) => c.width), window.innerHeight) }
+    : undefined;
   return (
     <div
       className={cn('lm-ui-table-wrapper', className, bordered && 'ui-bordered', size && 'ui-' + size)}
       aria-busy={!!busy}
     >
       <Spin spinning={!!busy} delay={120} description={typeof loading === 'object' ? loading.tip : undefined}>
-      <Grid<T>
-        {...p}
-        ref={ref}
-        prefixCls="lm-ui-table"
-        rowKey={rowKey}
-        columns={cols}
-        data={visible}
-        emptyText={locale?.emptyText ?? <Empty />}
-        rowClassName={(r, i, l) =>
-          cn(
-            typeof p.rowClassName === 'function' ? p.rowClassName(r, i, l) : p.rowClassName,
-            selected.has(keyOf(r, i)) && 'lm-ui-table-row-selected',
-          )
-        }
-      />
+      {isVirtual ? (
+        <Virtual<T>
+          {...p}
+          ref={ref}
+          prefixCls="lm-ui-table"
+          className="lm-ui-table-virtual"
+          rowKey={rowKey}
+          columns={cols}
+          data={visible}
+          scroll={virtualScroll!}
+          sticky={undefined}
+          listItemHeight={size === 'small' ? 40 : 48}
+          emptyText={locale?.emptyText ?? <Empty />}
+          rowClassName={rowClassName}
+        />
+      ) : (
+        <Grid<T>
+          {...p}
+          ref={ref}
+          prefixCls="lm-ui-table"
+          rowKey={rowKey}
+          columns={cols}
+          data={visible}
+          emptyText={locale?.emptyText ?? <Empty />}
+          rowClassName={rowClassName}
+        />
+      )}
       </Spin>
       {pagination && total > 0 && (
         <Pagination

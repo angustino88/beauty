@@ -1303,3 +1303,28 @@ html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
 .lm-ui-card-actions > li + li {
   border-inline-start: 1px solid var(--lm-border-subtle);
 }
+
+/* ---------- Virtual tables ---------- */
+
+/* Long tables render only the rows on screen. Rows are flex lines of
+   fixed-width cells (rc-table sets --virtual-width on each), so they need
+   the layout that the <table> element gave the plain table. */
+@layer components {
+  .lm-ui-table-tbody-virtual * {
+    box-sizing: border-box;
+  }
+  .lm-ui-table-tbody-virtual .lm-ui-table-row {
+    display: flex;
+    width: 100%;
+  }
+  /* Block cells keep text-align and inline content exactly as in the plain table. */
+  .lm-ui-table-tbody-virtual .lm-ui-table-cell {
+    flex: 0 0 var(--virtual-width);
+    width: var(--virtual-width);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .lm-ui-table-virtual .lm-ui-table-tbody-virtual-holder {
+    scrollbar-width: thin;
+  }
+}
