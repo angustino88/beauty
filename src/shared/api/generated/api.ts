@@ -7651,7 +7651,7 @@ export type LabsAnalyticsLabCountRetrieveApiArg = {
 export type LabsAnalyticsLabEfficiencyRetrieveApiResponse =
   /** status 200  */ LabEfficiencySerializersLabEfficiencyListResponse;
 export type LabsAnalyticsLabEfficiencyRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
@@ -7666,7 +7666,7 @@ export type LabsAnalyticsLabEquipmentStatusRetrieveApiArg = void;
 export type LabsAnalyticsLabUsageByTimeframeRetrieveApiResponse =
   /** status 200  */ LabUsageTimeframeSerializersLabUsageTimeframeListResponse;
 export type LabsAnalyticsLabUsageByTimeframeRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
@@ -7705,7 +7705,7 @@ export type LabsAnalyticsNoShowsRetrieveApiArg = {
 export type LabsAnalyticsProjectUsageRetrieveApiResponse =
   /** status 200  */ ProjectUsageSerializersProjectUsageListResponse;
 export type LabsAnalyticsProjectUsageRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
@@ -7728,7 +7728,7 @@ export type LabsAnalyticsStorageQuotaCreateApiArg = {
 export type LabsAnalyticsUserBookingEfficiencyRetrieveApiResponse =
   /** status 200  */ UserBookingEfficiencySerializersUserBookingEfficiencyListResponse;
 export type LabsAnalyticsUserBookingEfficiencyRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
@@ -7754,7 +7754,7 @@ export type LabsAnalyticsUserCountRetrieveApiArg = {
 export type LabsAnalyticsUserLabUsageRetrieveApiResponse =
   /** status 200  */ UserLabUsageSerializersUserLabUsageListResponse;
 export type LabsAnalyticsUserLabUsageRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
