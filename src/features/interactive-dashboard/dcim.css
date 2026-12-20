@@ -1730,6 +1730,7 @@
 .dcim-tour-stop small { color: #b4d2e0; font-size: 11px; }
 .dcim-tour-stop h2 { margin: 2px 0 3px; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
 .dcim-tour-stop p { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: #c6dbe6; font-size: 12px; }
+.dcim-tour-stop .dcim-tour-keys { margin-top: 4px; color: #8fb3c6; font-size: 11px; }
 .dcim-tour-status { display: inline-flex; align-items: center; gap: 5px; }
 .dcim-tour-status i { width: 7px; height: 7px; border-radius: 50%; }
 .dcim-tour-actions { display: flex; flex-wrap: wrap; gap: 6px; }

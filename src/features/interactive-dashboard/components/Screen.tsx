@@ -42,7 +42,7 @@ import { VolumetricThermalLayer } from "./scene/VolumetricThermalLayer";
 import { MeasurementLayer, type MeasurementSegment } from "./scene/MeasurementLayer";
 import { MiniMap } from "./hud/MiniMap";
 import { RoomTour } from "./hud/RoomTour";
-import { roomTourStops } from "../utils/roomTour";
+import { roomTourStops, WALK_FOV_DEG } from "../utils/roomTour";
 import {
   HEAT_STOPS,
   OVERLAY_LABELS,
@@ -92,6 +92,7 @@ import { skipToken } from "@reduxjs/toolkit/query";
 import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
 import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
 import { PERSPECTIVE_FOV_DEG } from "../utils/cameraFit";
+import { TourWalker } from "./scene/TourWalker";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
@@ -493,7 +494,7 @@ export function Screen() {
         setShowLabels((v) => !v);
       } else if (key === "x") {
         setXrayMode((v) => !v);
-      } else if (key === "a") {
+      } else if (key === "a" && !touring) {
         setShowAirflow((v) => !v);
       } else if (key === "c") {
         setShowPowerCables((v) => !v);
@@ -975,7 +976,7 @@ export function Screen() {
               <button
                 onClick={() => setShowLabels((value) => !value)}
                 aria-pressed={showLabels}
-                title="Toggle station HUD labels (L)"
+                title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels stay."
               >
                 <Eye size={14} />
                 Labels
@@ -1113,7 +1114,7 @@ export function Screen() {
             ) : (
               <PerspectiveCamera
                 makeDefault
-                fov={PERSPECTIVE_FOV_DEG}
+                fov={touring ? WALK_FOV_DEG : PERSPECTIVE_FOV_DEG}
                 near={0.1}
                 far={500}
                 position={[14, 12, 14]}
@@ -1161,7 +1162,14 @@ export function Screen() {
               />
             )}
             <RoomFloor floor={floor} shell={!hasRoomWalls} finish={floorFinish.finish} tileMm={roomPlan?.floor_tiles?.tile_mm} />
-            {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
+            {layers.walls && hasRoomWalls && (
+              // On the walk the walls stand to the ceiling; the overview cuts them away to see over them.
+              <RoomWallsLayer
+                geometry={roomPlan?.geometry}
+                floor={floor}
+                cutawayMm={touring ? (roomPlan?.usable_height_m ?? 3) * 1000 : undefined}
+              />
+            )}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
               {!isEditMode && <FloorZones slots={slotAnchors} today={today} />}
@@ -1251,7 +1259,7 @@ export function Screen() {
                           : "excluded"
                         : null
                     }
-                    dimmed={sceneSelection !== station.id && (touring ? tourStation !== null : focus !== null)}
+                    dimmed={!touring && sceneSelection !== station.id && focus !== null}
                     failoverState={simStation?.failoverState}
                     simulatedDeltaC={simStation?.deltaTempC}
                     traced={circuitTrace.stationIds.has(station.id)}
@@ -1259,18 +1267,21 @@ export function Screen() {
                 );
               })}
             </Suspense>
-            {layers.findings && !isEditMode && !touring && (
+            {layers.findings && showLabels && !isEditMode && !touring && (
               <FindingMarkers review={roomReview} stations={placedStations} onSelect={selectStation} />
             )}
-            <CameraRig
-              floor={floor}
-              preset={scenePreset}
-              projection={sceneProjection}
-              resetKey={`${currentRoom?.id}-${cameraReset}`}
-              enabled={draggingStationId === null}
-              focus={isEditMode || touring ? null : focus}
-              tourStation={tourStation}
-            />
+            {touring ? (
+              <TourWalker stop={tourStation} stations={placedStations} geometry={roomPlan?.geometry} floor={floor} />
+            ) : (
+              <CameraRig
+                floor={floor}
+                preset={scenePreset}
+                projection={sceneProjection}
+                resetKey={`${currentRoom?.id}-${cameraReset}`}
+                enabled={draggingStationId === null}
+                focus={isEditMode ? null : focus}
+              />
+            )}
             <SceneEffects quality={quality} />
           </Canvas>
           </ErrorBoundary>
@@ -1399,7 +1410,9 @@ export function Screen() {
                 ? "Drag to an available slot · Save to apply"
                 : measureMode
                   ? "Laser tape active · Click any two floor points to measure (50 mm snap) · Press R or Esc to exit"
-                  : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
+                  : touring
+                    ? "Drag to look around · W A S D or arrow keys to walk · Q E to turn · Esc to leave the walk"
+                    : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
             </span>
           </div>
         </div>

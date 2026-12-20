@@ -38,6 +38,39 @@ test.describe('data hall view', () => {
     await shot(page, '03-plan-view-tiles');
   });
 
+  test('Labels hides every label in the room, placement findings included', async ({ page }) => {
+    const marker = page.locator('.dcim-finding-marker.is-warning');
+    await expect(marker).toContainText('Rear clearance', { timeout: 20_000 });
+    await expect(page.locator('.dcim-station-label').first()).toBeVisible();
+    const labels = page.getByRole('button', { name: 'Labels', exact: true });
+    await labels.click();
+    await expect(labels).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('.dcim-station-label')).toHaveCount(0);
+    await expect(page.locator('.dcim-finding-marker')).toHaveCount(0);
+    await shot(page, '06-labels-off');
+    await page.keyboard.press('l');
+    await expect(marker).toContainText('Rear clearance');
+  });
+
+  test('the room tour walks at eye height from the door to each station', async ({ page }) => {
+    await page.getByRole('button', { name: 'Room tour' }).click();
+    const tour = page.getByRole('region', { name: 'Room tour' });
+    await expect(tour.getByRole('heading', { name: 'Room overview' })).toBeVisible();
+    await expect(tour).toContainText('Drag to look around · W A S D or arrow keys to walk');
+    await shot(page, '07-walk-entrance');
+    await tour.getByRole('button', { name: /Next/ }).click();
+    await expect(tour.getByRole('heading')).not.toHaveText('Room overview');
+    await shot(page, '08-walk-first-stop');
+    // A walks left on the tour instead of toggling the airflow layer.
+    const airflow = page.getByRole('button', { name: /Airflow/ });
+    await page.keyboard.down('a');
+    await page.waitForTimeout(300);
+    await page.keyboard.up('a');
+    await expect(airflow).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.press('Escape');
+    await expect(tour).toBeHidden();
+  });
+
   test('failing feed A keeps every dual-fed rack on feed B', async ({ page }) => {
     await page.getByRole('button', { name: 'Fail feed A' }).click();
     await expect(page.getByRole('button', { name: 'Fail feed A' })).toHaveAttribute('aria-pressed', 'true');
