@@ -28,7 +28,7 @@ function PodiumSlot({ item, type }: { item: PodiumItem; type: 'persona' | 'lab' 
   const hasScore = item.score !== null && item.score !== undefined;
 
   return (
-    <div className={[styles.slot, isFirst ? styles.slotFirst : styles.slotRunnerUp].join(' ')}>
+    <div data-rank={rank} className={[styles.slot, isFirst ? styles.slotFirst : styles.slotRunnerUp].join(' ')}>
       {type === 'persona' ? (
         <UserAvatar
           shape="square"
@@ -77,7 +77,7 @@ export function LeaderboardPodium({ items, type, loading }: LeaderboardPodiumPro
   return (
     <div className={styles.stage} aria-label="Top ranked">
       {podiumOrder.map((item) => (
-        <PodiumSlot key={item.id} item={item} type={type} />
+        <PodiumSlot key={`${item.id}-${item.rank}`} item={item} type={type} />
       ))}
     </div>
   );

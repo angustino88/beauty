@@ -6,11 +6,11 @@ import { cn } from '@/shared/lib/utils';
 /* Heights follow --lm-control-*: sm 24, default 32 (same as the kit’s controls), lg 40.
    One filled primary button per toolbar; the rest are outline, ghost or link. */
 const buttonVariants = cva(
-  'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:gap-2 tw:whitespace-nowrap tw:rounded-md tw:border tw:border-solid tw:border-transparent tw:font-sans tw:text-md tw:font-medium tw:cursor-pointer tw:select-none tw:transition-[color,background-color,border-color,box-shadow,scale] tw:duration-(--lm-duration-fast) tw:ease-standard tw:outline-none tw:focus-visible:shadow-focus tw:disabled:pointer-events-none tw:disabled:opacity-50 tw:aria-invalid:border-danger-solid tw:[&_svg]:pointer-events-none tw:[&_svg]:size-icon-md tw:[&_svg]:shrink-0',
+  'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:gap-2 tw:whitespace-nowrap tw:rounded-md tw:border tw:border-solid tw:border-transparent tw:font-sans tw:text-md tw:font-medium tw:cursor-pointer tw:select-none tw:transition-[color,background-color,border-color,box-shadow] tw:duration-(--lm-duration-fast) tw:ease-standard tw:outline-none tw:focus-visible:shadow-focus tw:disabled:pointer-events-none tw:disabled:opacity-50 tw:aria-invalid:border-danger-solid tw:[&_svg]:pointer-events-none tw:[&_svg]:size-icon-md tw:[&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'tw:bg-primary tw:text-primary-foreground tw:shadow-xs tw:hover:bg-primary-hover tw:motion-safe:enabled:active:scale-[0.98]',
+        default: 'tw:bg-primary tw:text-primary-foreground tw:shadow-xs tw:hover:bg-primary-hover',
         destructive: 'tw:bg-destructive tw:text-destructive-foreground tw:shadow-xs tw:hover:bg-destructive/90',
         outline: 'tw:border-input tw:bg-card tw:text-foreground tw:shadow-xs tw:hover:border-primary-border tw:hover:text-primary-fg',
         secondary: 'tw:bg-secondary tw:text-secondary-foreground tw:hover:bg-secondary/80',

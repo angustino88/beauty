@@ -586,7 +586,7 @@ export default function EquipmentFormModal({
                             </span>
                             <span className="tw:text-xs tw:text-muted-foreground tw:max-md:pl-6 tw:md:truncate">{additionalSummary}</span>
                         </button>
-                        <div className="tw:pt-4 tw:motion-safe:animate-[lm-fade-in_var(--lm-duration-fast)_var(--lm-ease-standard)]" hidden={!detailsOpen}>
+                        <div className="tw:pt-4" hidden={!detailsOpen}>
                             {professionalForm ? additionalSections.map((section) => (
                                 <FormSection key={section} section={section} fields={regularFields}
                                     form={form} mode={mode} professionalForm={professionalForm} />

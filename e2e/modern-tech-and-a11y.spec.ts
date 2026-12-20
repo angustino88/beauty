@@ -296,3 +296,27 @@ test('search preserves keyboard focus on submit and clear', async ({ page }) => 
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');
 });
+
+test('only the top three enter in podium order and respect reduced motion', async ({ page }) => {
+  await attachApiMocks(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const data = ['Avery Park', 'Morgan Lee', 'Jordan Chen', 'Sam Ray'].map((name, i) => ({
+    id: i + 1, display_name: name, username: name.split(' ')[0], lab_name: 'Bench ' + (i + 1), score: 98 - i * 5,
+  }));
+  await page.route('**/api/labs/leaderboard/**', route => route.fulfill({ json: { data } }));
+  await page.goto('/leaderboard');
+  const slots = page.getByRole('tabpanel').locator('[data-rank]');
+  await expect(slots).toHaveCount(3);
+  const delays = await slots.evaluateAll(nodes => nodes.map(node => [
+    node.getAttribute('data-rank'), getComputedStyle(node).animationDelay,
+  ]));
+  expect(delays).toEqual([['2', '0.11s'], ['1', '0.22s'], ['3', '0s']]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(slots.first()).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('[aria-label="Rank 1"]').first()).toHaveCSS('animation-name', 'none');
+  await page.getByRole('tab', { name: /Benches/ }).click();
+  await expect(page.locator('[role="tabpanel"][aria-hidden="true"]')).toBeHidden();
+  await expect(slots).toHaveCount(3);
+  await expect(slots.nth(1)).toContainText('Bench 1');
+  await expect(slots.nth(1)).toHaveCSS('animation-name', 'none');
+});

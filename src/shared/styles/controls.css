@@ -247,6 +247,7 @@
   .rc-picker-dropdown-hidden,
   .lm-ui-tabs-dropdown-hidden,
   .lm-ui-tabs-tabpane-hidden,
+  .lm-ui-tabs-content-hidden,
   .lm-ui-collapse-content-hidden {
     display: none;
   }
