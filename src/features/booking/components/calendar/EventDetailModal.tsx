@@ -5,7 +5,7 @@ import {
   UserOutlined,
   LockOutlined,
 } from '@/shared/icons';
-import { Space, Typography, Button, Tooltip } from 'antd';
+import { Space, Typography, Button, Tooltip } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';

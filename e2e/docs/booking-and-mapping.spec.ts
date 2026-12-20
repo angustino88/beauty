@@ -52,7 +52,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.lm-event-other')).toHaveCount(5);
     await expect(page.getByRole('group', { name: 'Booking owner' })).toBeVisible();
     await capture(
-      page.locator('.ant-card').filter({ has: page.locator('.fc') }),
+      page.locator('.lm-ui-card').filter({ has: page.locator('.fc') }),
       `booking-calendar-${theme}`,
     );
     await page.getByRole('button', { name: 'Calendar settings' }).click();
@@ -109,7 +109,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(grids).toHaveCount(3);
     await expect(grids.nth(1)).toContainText('Sensor validation');
     await expect(grids.nth(2).locator('.lm-opening').first()).toBeVisible();
-    await capture(page.locator('.ant-card').filter({ has: page.locator('.fc') }), `resource-day-${theme}`);
+    await capture(page.locator('.lm-ui-card').filter({ has: page.locator('.fc') }), `resource-day-${theme}`);
     await page.getByRole('button', { name: 'Mine', exact: true }).click();
     await expect(page.locator('.lm-event-other')).toHaveCount(0);
     await page.getByRole('button', { name: 'Next date range' }).click();
@@ -159,7 +159,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByText('No station', { exact: true })).toBeVisible();
     await expect(page.getByText('Fully mapped', { exact: true })).toHaveCount(0);
     await capture(
-      page.locator('.ant-card').filter({ has: page.locator('.ant-table') }),
+      page.locator('.lm-ui-card').filter({ has: page.locator('.lm-ui-table') }),
       `mapping-table-${theme}`,
     );
     await page.getByText('Diagram', { exact: true }).click();
@@ -191,7 +191,7 @@ test('incomplete booking data suppresses open time and focus reveals event detai
   await expect(page.getByText(/Availability unconfirmed/)).toBeVisible();
   await expect(page.locator('.lm-opening')).toHaveCount(0);
   await page.locator('[tabindex="0"][aria-label*="Calibration"]').first().focus();
-  await expect(page.locator('.ant-popover:visible')).toContainText('Calibration');
+  await expect(page.locator('.lm-ui-popover:visible')).toContainText('Calibration');
   await page.setViewportSize({ width: 390, height: 850 });
   await expect(page.locator('.fc-listWeek-view')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

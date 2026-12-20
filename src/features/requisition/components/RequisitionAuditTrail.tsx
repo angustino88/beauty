@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Empty, Tooltip } from 'antd';
+import { Empty, Tooltip } from '@/components/ui/controls';
 import {
   CheckOutlined,
   DeleteOutlined,

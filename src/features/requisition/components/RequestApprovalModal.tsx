@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Form, Input, Modal, Select, Spin, Typography } from 'antd';
+import { Form, Input, Modal, Select, Spin, Typography } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetApproverCandidatesQuery } from '../receivingApi';

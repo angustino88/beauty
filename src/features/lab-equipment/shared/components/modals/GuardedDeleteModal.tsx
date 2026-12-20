@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Checkbox, Input, Modal, Space, Typography } from 'antd';
+import { Button, Checkbox, Input, Modal, Space, Typography } from '@/components/ui/controls';
 import { LinkOutlined, SettingOutlined } from '@/shared/icons';
 import {
   AlertTriangle,

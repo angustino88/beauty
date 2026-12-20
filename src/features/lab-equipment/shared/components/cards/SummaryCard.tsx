@@ -1,4 +1,4 @@
-import { Card, Grid, Typography, Spin } from 'antd';
+import { Card, Grid, Typography, Spin } from '@/components/ui/controls';
 import type { CSSProperties } from 'react';
 
 export interface SummaryCardProps {

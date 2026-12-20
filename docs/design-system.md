@@ -2,7 +2,7 @@
 
 All colours live in `src/shared/styles/tokens.css` as `--lm-*` variables with a
 light and a dark value. Components never hard-code colours and never check the
-theme; antd's theme in `src/App.tsx` mirrors the same values.
+theme. The root element selects the active palette.
 
 ## Rules
 
@@ -39,8 +39,7 @@ The mapping lives in `src/shared/status/statusTone.ts`; render statuses with
 
 ## Type, spacing and size
 
-Sizes live next to the colours in `tokens.css`, and antd's theme in
-`src/App.tsx` uses the same numbers. Use the tokens, not pixel values: every
+Sizes live next to the colours in `tokens.css`. Use the tokens, not pixel values: every
 feature stylesheet except the interactive dashboard and the games uses them
 for font sizes, weights and corners.
 
@@ -64,9 +63,9 @@ for font sizes, weights and corners.
    24px high, `xs` text at weight strong, tone background and border.
 3. **Table headers** look the same everywhere: `sm` text at weight strong in
    `--lm-text-secondary` on `--lm-surface-muted`, written as the column title
-   is written (no uppercase). The rule lives in `antd-overrides.css`.
+   is written (no uppercase). The rule lives in `controls.css`.
    The header row stays pinned while the list scrolls: import `Table` from
-   `@/components/tables/Table` (lint blocks antd's `Table`), which pins it
+   `@/components/tables/Table`, which pins it
    to whatever scrolls (the page, a modal or a drawer). Avoid
    `overflow: hidden` around a table, since it stops the header sticking;
    use `overflow: clip`.
@@ -84,7 +83,7 @@ for font sizes, weights and corners.
    Never `toLocaleString()` or `toLocaleDateString()` for a date: they follow
    the browser's language, so the same date reads differently per person.
 7. **Empty states** use `TableEmpty` from `@/shared/components/TableEmpty`,
-   never a bare string: a picture (antd's small one by default; pass `image`
+   never a bare string: a picture (pass `image`
    for another), a short headline, one line of guidance and the next step as a
    button. Empty because of filters: "No matching …" and a Clear filters
    button. Empty because nothing exists yet: "No … yet" and the create button
@@ -97,13 +96,10 @@ for font sizes, weights and corners.
 10. **Icons** come from one set: import them from `@/shared/icons`, which
     draws Lucide glyphs under the Ant icon names (`PlusOutlined`,
     `DeleteOutlined` and so on) at 1em with a 1.75 stroke, so they size and
-    colour like text. Don't import `@ant-design/icons` in features; the only
-    Ant glyphs left are the three operating-system logos, which Lucide lacks,
-    and antd's own built-in control icons. Lucide components used directly
-    (navigation, page icons) keep their explicit size.
+    colour like text. Navigation and page icons can also use Lucide directly.
 11. **Loading** keeps the shape of what is coming. A table's first load shows
     `TableSkeleton` (grey rows in the table's shape) as its `emptyText`, with
-    the antd spinner off until rows exist; a refresh with rows on screen keeps
+    the spinner off until rows exist; a refresh with rows on screen keeps
     them and shows the table's own `loading` overlay. Other content uses
     `ContentLoader`. A page waiting on a permission check or a lazy chunk shows
     `PageLoadingFallback` (header and table placeholder); waiting for the
@@ -113,7 +109,7 @@ for font sizes, weights and corners.
     the theme: 32px high, 14px text, buttons at medium weight. Pages don't set
     their own height, font size or weight on `.ant-btn`, `.ant-input`,
     `.ant-select` or `.ant-picker`, so a header button and a toolbar button
-    match. Use antd's `size="small"` or `size="large"` when a place needs a
+    match. Use `size="small"` or `size="large"` when a place needs a
     different size.
 13. **Stat tiles** use the brand tile (`--lm-primary-bg` and
     `--lm-primary-fg`). A tile changes to a status tone only when its number
@@ -147,9 +143,9 @@ for font sizes, weights and corners.
 18. **Motion** uses the tokens: `--lm-duration-fast` (140ms) for hover and
     colour, `--lm-duration-base` (200ms) for things that open or move,
     `--lm-duration-slow` (320ms) for large panels, all with
-    `--lm-ease-standard`. App.tsx gives antd the same values. Under reduced
+    `--lm-ease-standard`. Under reduced
     motion, transitions are instant and looping animations stop on their own.
-19. **Breakpoints** are antd's: 480 (small phones), 575 (phones), 767 (small
+19. **Breakpoints** are 480 (small phones), 575 (phones), 767 (small
     tablets; the sidebar becomes the mobile dock), 991 (tablets; the sidebar
     collapses) and 1199, written as `max-width: <n>px`. JS reads them from
     `@/shared/styles/breakpoints`. On phones a register table adds
@@ -179,14 +175,14 @@ and 600; numbers that line up use `tabular-nums`.
 
 ## Tabs and tags
 
-Tabs and antd tags are styled once, app-wide, in
-`src/shared/styles/antd-overrides.css`:
+Tabs and tags are styled once, app-wide, in
+`src/shared/styles/controls.css`:
 
 - **Tabs** use the support-ticket style everywhere: secondary text, violet
   (`--lm-primary-fg`) active label and 3px ink bar. Labels are icon + text,
   with an optional count: `<span className="lm-tab-label"><Icon />Documents (2)</span>`.
   Features may change the spacing around a tab bar, never its colours or weights.
-- **Status** values use `<StatusBadge>`. A plain antd `<Tag color="…">` is mapped
+- **Status** values use `<StatusBadge>`. A plain `<Tag color="…">` is mapped
   onto the same status tones (green → success, blue → info, cyan → reserved,
   orange/gold → warning, red → danger, purple → brand tint) so it reads the
   same in light and dark mode.
@@ -242,11 +238,11 @@ All user-facing feedback routes through `src/shared/notifications/` using the
 |---|---|---|
 | Toast | `notify.success / info / warning / error / loading` + `<ToastViewport>` | Short-lived operation feedback (create, update, delete, export, copy) |
 | Inline alert | `<InlineAlert>` | Form errors, section data-load failures (with `onRetry`), contextual caveats |
-| Confirmation dialog | `<ConfirmDialog>` (kit, required inside a kit `Dialog`) · `confirmAction(...)` / `Popconfirm` on antd pages | Destructive or consequential actions requiring explicit confirmation |
+| Confirmation dialog | `<ConfirmDialog>` (kit, required inside a kit `Dialog`) · `confirmAction(...)` / `Popconfirm` | Destructive or consequential actions requiring explicit confirmation |
 | Persistent banner | `<SystemBanner>` (`NotificationBanner`, `OfflineNotification`) | System-wide announcements and connectivity / service interruptions |
 
 Rules:
-- Never call static `antd` `message.*`, `notification.*`, `Modal.confirm`, raw
+- Never call static `message.*`, `notification.*`, `Modal.confirm`, raw
   `<Alert>`, or `window.confirm` directly in feature modules.
 - Auto-dismiss durations scale by severity (`success` 4s, `info` 5s, `warning`
   6.5s); `error` toasts stay visible until dismissed. Hovering or focusing a
@@ -259,15 +255,16 @@ Rules:
 
 Violet is the only brand accent in both themes. Kit controls and dialogs use the same neutral surfaces and violet action tokens as the shell. Keep status colors for feedback.
 
-The frontend is moving from antd to Tailwind and a shadcn/ui kit on Radix in
-`src/components/ui`. antd and the kit run side by side while pages move over.
+Use the Tailwind kit in `src/components/ui` for base components and Radix
+dialogs. The shared controls in `src/components/ui/controls` compose these
+with standalone React primitives from `@rc-component` for table layout,
+form state, validation, pickers and searchable lists. Use
+`@/components/tables/Table` for pinned tables. Control selectors use the
+`lm-ui-` prefix and live in `src/shared/styles/controls.css`.
 
-- **New code uses the kit.** ESLint rejects `antd`, `antd/*` and
-  `@ant-design/*` imports everywhere except the files in
-  `eslint.antd-allowlist.js`. When a file no longer imports antd, delete its line;
-  `src/shared/lib/antdAllowlist.test.ts` fails until you do. Never add a line.
-- **Utilities carry the `tw:` prefix** and preflight is off, so antd keeps its
-  reset: `tw:flex tw:gap-2`, `tw:hover:bg-muted`.
+- ESLint rejects `antd`, `antd/*` and `@ant-design/*` imports in every file.
+- Utilities use the `tw:` prefix. Preflight is off so the app controls its
+  base styles. For example, use `tw:flex tw:gap-2` for a row with a gap.
 - **Every value is a token.** `src/shared/styles/tailwind.css` maps all `--lm-*`
   tokens into Tailwind's theme and switches off Tailwind's own palette, type
   scale and shadows, so `tw:bg-slate-500` or `tw:text-base` produce nothing.
@@ -291,11 +288,10 @@ The frontend is moving from antd to Tailwind and a shadcn/ui kit on Radix in
 |---|---|---|
 | `Button` | antd `Button` | variants `default` (one per toolbar), `outline`, `secondary`, `ghost`, `destructive`, `link`; sizes `sm` 24, `default` 32, `lg` 40, `icon`, `icon-sm` |
 | `Input` | antd `Input` | read-only and `aria-invalid` states built in |
-| `Tooltip` | antd `Tooltip` | each `Tooltip` brings its own provider; 100ms delay like antd |
+| `Tooltip` | antd `Tooltip` | each `Tooltip` brings its own provider; 100ms delay |
 | `Dialog` + `DialogHeader` / `DialogBody` / `DialogFooter` | antd `Modal` | widths `sm` 520, `default` 640, `lg` 820, `xl` 1080 |
 | `ConfirmDialog` | `confirmAction` | async `onConfirm` keeps it busy until done |
-| `FormDialog` | antd `Modal` + `Form` | shell only, for forms that still use antd fields |
+| `FormDialog` | antd `Modal` + `Form` | shell only, for forms that use controlled fields |
 
 The calendar link dialog (My bookings → Calendar,
-`src/features/booking/scheduling/CalendarFeedModal.tsx`) is the first screen on
-the kit and the reference for converting a modal.
+`src/features/booking/scheduling/CalendarFeedModal.tsx`) shows the dialog and confirmation flows.

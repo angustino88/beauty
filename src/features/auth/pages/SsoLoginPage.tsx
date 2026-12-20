@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { InteractionStatus } from "@azure/msal-browser";
 import { CustomerServiceOutlined, ReloadOutlined } from "@/shared/icons";
-import { Button, Card, Spin } from "antd";
+import { Button, Card, Spin } from "@/components/ui/controls";
 import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
 import { resolveHelpUrl } from "@/shared/config/env";

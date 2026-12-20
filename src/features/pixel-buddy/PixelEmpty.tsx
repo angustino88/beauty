@@ -1,4 +1,4 @@
-import { Empty } from 'antd';
+import { Empty } from '@/components/ui/controls';
 import type { ReactNode } from 'react';
 import { PixelBuddy } from './PixelBuddy';
 import buddyStyles from './PixelBuddy.module.css';

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, DatePicker, Form, Input, Modal, Popconfirm, Space, Tooltip } from 'antd';
+import { Button, DatePicker, Form, Input, Modal, Popconfirm, Space, Tooltip } from '@/components/ui/controls';
 import { BarChartOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';

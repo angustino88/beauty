@@ -1,4 +1,4 @@
-import { Button, Empty, Space, Timeline, Typography } from 'antd';
+import { Button, Empty, Space, Timeline, Typography } from '@/components/ui/controls';
 import type { PaginationMeta, TicketActivityRead } from '@/shared/api/generated/api';
 import { InlineAlert } from '@/shared/notifications';
 import { formatDateTime } from '@/shared/utils/formatDate';

@@ -1,9 +1,9 @@
 import dayjs, { type Dayjs } from "dayjs";
-import { Button, DatePicker, Input, Select } from "antd";
+import { Button, DatePicker, Input, Select } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
-import type { TableProps } from "antd/es/table";
+import type { TableProps } from "@/components/ui/controls";
 import { useMemo, useState } from "react";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DatePicker, Form, Input, Select } from 'antd';
+import { DatePicker, Form, Input, Select } from '@/components/ui/controls';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { FormDialog } from '@/components/ui/form-dialog';

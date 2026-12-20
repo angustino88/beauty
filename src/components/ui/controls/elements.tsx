@@ -1,0 +1,584 @@
+import * as React from 'react';
+import { LoaderCircle, Copy, Check, X } from 'lucide-react';
+import { Button as KitButton } from '../button';
+import { cn } from '@/shared/lib/utils';
+
+export type Box = {
+  role?: string;
+  children?: React.ReactNode;
+  style?: React.CSSProperties;
+  className?: string;
+  id?: string;
+  size?: string | number;
+  disabled?: boolean;
+  title?: React.ReactNode;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+};
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'color'> {
+  type?: 'primary' | 'default' | 'dashed' | 'text' | 'link';
+  htmlType?: 'submit' | 'reset' | 'button';
+  danger?: boolean;
+  ghost?: boolean;
+  loading?: boolean | { delay?: number };
+  size?: string;
+  shape?: string;
+  icon?: React.ReactNode;
+  block?: boolean;
+  href?: string;
+  target?: string;
+  rel?: string;
+  color?: string;
+  variant?: string;
+  ref?: React.Ref<HTMLButtonElement>;
+}
+export function Button({
+  type = 'default',
+  htmlType = 'button',
+  shape,
+  size,
+  ghost,
+  danger,
+  icon,
+  loading,
+  block,
+  href,
+  target,
+  rel,
+  disabled,
+  className,
+  children,
+  variant,
+  color,
+  ...rest
+}: ButtonProps) {
+  const kind =
+    type === 'primary' || variant === 'solid'
+      ? danger
+        ? 'destructive'
+        : 'default'
+      : type === 'link'
+        ? 'link'
+        : type === 'text' || variant === 'text'
+          ? 'ghost'
+          : 'outline';
+  const content = (
+    <>
+      {loading ? <LoaderCircle className="tw:animate-spin" /> : icon}
+      {children != null && <span>{children}</span>}
+    </>
+  );
+  return (
+    <KitButton
+      {...rest}
+      asChild={!!href}
+      disabled={!!loading || disabled}
+      aria-busy={!!loading}
+      type={htmlType}
+      variant={kind}
+      size={
+        !children && icon
+          ? size === 'small'
+            ? 'icon-sm'
+            : 'icon'
+          : size === 'small'
+            ? 'sm'
+            : size === 'large'
+              ? 'lg'
+              : 'default'
+      }
+      className={cn(
+        'lm-ui-btn',
+        'lm-ui-btn-' + type,
+        size === 'small' && 'lm-ui-btn-sm',
+        danger && 'lm-ui-btn-dangerous',
+        danger && kind !== 'destructive' && 'tw:text-danger-fg',
+        type === 'dashed' && 'tw:border-dashed',
+        ghost && 'tw:bg-transparent',
+        block && 'tw:w-full',
+        shape && 'tw:rounded-full',
+        color === 'danger' && 'tw:text-danger-fg',
+        className,
+      )}
+    >
+      {href ? (
+        <a href={disabled || loading ? undefined : href} target={target} rel={rel}>
+          {content}
+        </a>
+      ) : (
+        content
+      )}
+    </KitButton>
+  );
+}
+function useBreakpoint() {
+  const [w, set] = React.useState(() => window.innerWidth);
+  React.useEffect(() => {
+    const change = () => set(window.innerWidth);
+    window.addEventListener('resize', change);
+    return () => window.removeEventListener('resize', change);
+  }, []);
+  return { xs: w < 576, sm: w >= 576, md: w >= 768, lg: w >= 992, xl: w >= 1200, xxl: w >= 1600 };
+}
+// eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
+export const Grid = { useBreakpoint };
+const gap = (v: string | number = 'small') =>
+  typeof v === 'number' ? v : v === 'large' ? 24 : v === 'middle' ? 16 : 8;
+type FlexProps = Omit<Box, 'size'> & {
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+  align?: string;
+  justify?: string;
+  direction?: string;
+  orientation?: string;
+  vertical?: boolean;
+  wrap?: boolean | string;
+  gap?: string | number;
+  size?: number | string | Array<string | number>;
+  split?: React.ReactNode;
+  separator?: React.ReactNode;
+  block?: boolean;
+};
+export function Flex({
+  onKeyDown,
+  style,
+  className,
+  children,
+  orientation,
+  direction,
+  vertical,
+  align,
+  justify,
+  wrap,
+  gap: space,
+  size,
+  split,
+  separator,
+  block,
+  onClick,
+}: FlexProps) {
+  const col = vertical || direction === 'vertical' || orientation === 'vertical';
+  const list = React.Children.toArray(children);
+  return (
+    <div
+      onKeyDown={onKeyDown}
+      onClick={onClick}
+      className={className}
+      style={{
+        display: block ? 'flex' : 'inline-flex',
+        flexDirection: col ? 'column' : 'row',
+        alignItems: align || (!col ? 'center' : undefined),
+        justifyContent: justify,
+        flexWrap: wrap ? 'wrap' : undefined,
+        gap: Array.isArray(size) ? gap(size[1]) + 'px ' + gap(size[0]) + 'px' : gap(space ?? size),
+        ...style,
+      }}
+    >
+      {list.map((child, i) => (
+        <React.Fragment key={React.isValidElement(child) ? child.key : i}>
+          {i > 0 && (separator ?? split)}
+          {child}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+// eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
+export const Space = Object.assign(Flex, { Compact: (p: FlexProps) => <Flex gap={0} {...p} /> });
+const Gutter = React.createContext(0);
+export function Row({
+  gutter = 0,
+  children,
+  style,
+  align,
+  justify,
+  className,
+}: Box & { gutter?: number | number[]; align?: string; justify?: string }) {
+  const [x, y] = Array.isArray(gutter) ? gutter : [gutter, 0];
+  return (
+    <Gutter.Provider value={x}>
+      <div
+        className={cn('lm-ui-row', className)}
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: align,
+          justifyContent: justify,
+          rowGap: y,
+          marginInline: -x / 2,
+          ...style,
+        }}
+      >
+        {children}
+      </div>
+    </Gutter.Provider>
+  );
+}
+type ColProps = Box & { flex?: string | number; span?: number; offset?: number } & Partial<
+    Record<keyof ReturnType<typeof useBreakpoint>, number | { span: number }>
+  >;
+export function Col({ flex, style, children, className, span, offset, ...sizes }: ColProps) {
+  const screen = useBreakpoint(),
+    g = React.useContext(Gutter);
+  for (const key of Object.keys(screen) as (keyof typeof screen)[]) {
+    const v = sizes[key];
+    if (screen[key] && v != null) span = typeof v === 'number' ? v : v.span;
+  }
+  return (
+    <div
+      className={cn('lm-ui-col', className)}
+      style={{
+        minWidth: 0,
+        paddingInline: g / 2,
+        flex,
+        display: span === 0 ? 'none' : undefined,
+        marginInlineStart: offset ? (offset / 24) * 100 + '%' : undefined,
+        width: span ? (span / 24) * 100 + '%' : undefined,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+type TextProps = Box & {
+  type?: string;
+  strong?: boolean;
+  href?: string;
+  target?: string;
+  rel?: string;
+  code?: boolean;
+  ellipsis?:
+    | boolean
+    | { tooltip?: React.ReactNode | { title: string; placement?: string }; rows?: number; expandable?: boolean };
+  level?: number;
+  copyable?: boolean | { text?: string; tooltips?: React.ReactNode };
+  underline?: boolean;
+  delete?: boolean;
+  italic?: boolean;
+  mark?: boolean;
+  keyboard?: boolean;
+  editable?: { tooltip: string; onChange: (label: string) => void };
+  tag?: string;
+};
+function Text({
+  tag = 'span',
+  editable,
+  className,
+  type,
+  strong,
+  style,
+  title,
+  children,
+  code,
+  copyable,
+  ellipsis,
+  level,
+  underline,
+  delete: del,
+  italic,
+  mark,
+  keyboard,
+  disabled,
+  ...rest
+}: TextProps) {
+  const [editing, edit] = React.useState(false);
+  const [copied, set] = React.useState(false);
+  if (editing && editable)
+    return (
+      <input
+        aria-label={editable.tooltip}
+        autoFocus
+        defaultValue={String(children)}
+        onBlur={(e) => {
+          edit(false);
+          editable.onChange(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') edit(false);
+        }}
+      />
+    );
+  const tone =
+    type === 'secondary'
+      ? 'text-secondary'
+      : type === 'danger' || type === 'warning' || type === 'success'
+        ? type + '-fg'
+        : undefined;
+  const label = typeof title === 'string' ? title : ellipsis && typeof children === 'string' ? children : undefined;
+  return React.createElement(
+    level ? 'h' + level : tag,
+    {
+      ...rest,
+      ...(disabled && { onClick: undefined, href: undefined, 'aria-disabled': true }),
+      title: label,
+      className: cn('lm-ui-typography', className),
+      style: {
+        color: tone ? 'var(--lm-' + tone + ')' : undefined,
+        fontWeight: strong ? 600 : undefined,
+        opacity: disabled ? 0.55 : undefined,
+        fontStyle: italic ? 'italic' : undefined,
+        textDecoration: del ? 'line-through' : underline ? 'underline' : undefined,
+        ...(ellipsis
+          ? {
+              display: 'inline-block',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              textOverflow: 'ellipsis',
+            }
+          : {}),
+        ...style,
+      },
+    },
+    code ? <code>{children}</code> : keyboard ? <kbd>{children}</kbd> : mark ? <mark>{children}</mark> : children,
+    editable && (
+      <button type="button" className="ui-clear" title={editable.tooltip} onClick={() => edit(true)}>
+        ✎
+      </button>
+    ),
+    copyable && (
+      <button
+        type="button"
+        className="tw:border-0 tw:bg-transparent tw:text-primary-fg tw:cursor-pointer"
+        aria-label={copied ? 'Copied' : 'Copy'}
+        onClick={async (e) => {
+          e.stopPropagation();
+          await navigator.clipboard.writeText((typeof copyable === 'object' && copyable.text) || String(children));
+          set(true);
+          setTimeout(() => set(false), 1500);
+        }}
+      >
+        {copied ? <Check size={14} /> : <Copy size={14} />}
+      </button>
+    ),
+  );
+}
+export const Typography = {
+  Text,
+  Title: (p: TextProps) => <Text level={1} {...p} />,
+  Link: (p: TextProps) => <Text tag="a" {...p} />,
+  Paragraph: (p: TextProps) => <Text tag="div" {...p} />,
+};
+export function Tag({
+  children,
+  color,
+  className,
+  style,
+  onClick,
+  icon,
+  closable,
+  closeIcon,
+  onClose,
+}: Box & {
+  color?: string;
+  icon?: React.ReactNode;
+  closable?: boolean;
+  closeIcon?: React.ReactNode;
+  onClose?: React.MouseEventHandler;
+  bordered?: boolean;
+  variant?: string;
+}) {
+  return (
+    <span
+      onClick={onClick}
+      className={cn('lm-ui-tag', color && 'lm-ui-tag-' + color, className)}
+      style={{ background: color?.startsWith('#') ? color : undefined, ...style }}
+    >
+      {icon}
+      {children}
+      {closable && (
+        <button type="button" aria-label="Remove" onClick={onClose}>
+          {closeIcon ?? <X size={12} />}
+        </button>
+      )}
+    </span>
+  );
+}
+export function Spin({
+  children,
+  spinning = true,
+  fullscreen,
+  description,
+  tip,
+  size,
+  className,
+  style,
+}: Box & {
+  spinning?: boolean;
+  description?: React.ReactNode;
+  tip?: React.ReactNode;
+  fullscreen?: boolean;
+  delay?: number;
+}) {
+  return (
+    <>
+      {spinning && (
+        <span
+          role="status"
+          className={cn(
+            'tw:inline-flex tw:items-center tw:gap-2 tw:text-primary-fg',
+            fullscreen && 'tw:fixed tw:inset-0 tw:justify-center tw:bg-background',
+            className,
+          )}
+          style={style}
+        >
+          <LoaderCircle className="tw:animate-spin" size={size === 'small' ? 14 : size === 'large' ? 32 : 20} />
+          {description ?? tip}
+        </span>
+      )}
+      {children}
+    </>
+  );
+}
+function Placeholder({ style, className, size, shape }: Box & { active?: boolean; shape?: string; block?: boolean }) {
+  return (
+    <div
+      className={cn('tw:animate-pulse tw:bg-muted tw:rounded-md', className)}
+      style={{
+        height: typeof size === 'number' ? size : 24,
+        minWidth: 32,
+        borderRadius: shape === 'circle' ? '50%' : undefined,
+        ...style,
+      }}
+    />
+  );
+}
+// eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
+export const Skeleton = Object.assign(
+  ({
+    children,
+    loading = true,
+    paragraph,
+    style,
+    className,
+  }: Box & {
+    loading?: boolean;
+    active?: boolean;
+    paragraph?: boolean | { rows?: number; width?: unknown };
+    avatar?: unknown;
+    round?: boolean;
+  }) =>
+    loading ? (
+      <div className={className} style={style}>
+        {Array.from(
+          { length: typeof paragraph === 'object' ? (paragraph.rows ?? 3) : paragraph === false ? 1 : 3 },
+          (_, i) => (
+            <Placeholder key={i} style={{ height: 14, marginBlock: 8 }} />
+          ),
+        )}
+      </div>
+    ) : (
+      children
+    ),
+  { Avatar: Placeholder, Button: Placeholder, Input: Placeholder },
+);
+export function Empty({
+  description = 'No data',
+  children,
+  className,
+  style,
+  image,
+}: Box & {
+  description?: React.ReactNode;
+  image?: React.ReactNode;
+  styles?: unknown;
+  imageStyle?: React.CSSProperties;
+}) {
+  return (
+    <div className={cn('tw:p-5 tw:text-center tw:text-muted-foreground', className)} style={style}>
+      {typeof image === 'string' ? <img src={image} alt="" /> : image}
+      <div>{description}</div>
+      {children}
+    </div>
+  );
+}
+Empty.PRESENTED_IMAGE_SIMPLE = null;
+Empty.PRESENTED_IMAGE_DEFAULT = null;
+export function Result({
+  title,
+  subTitle,
+  extra,
+  icon,
+  status,
+  style,
+  className,
+}: Box & { subTitle?: React.ReactNode; extra?: React.ReactNode; icon?: React.ReactNode; status?: string | number }) {
+  return (
+    <div className={cn('tw:p-6 tw:text-center', className)} style={style}>
+      {icon}
+      <h2>{title ?? status}</h2>
+      <p>{subTitle}</p>
+      {extra}
+    </div>
+  );
+}
+export function Alert({
+  message,
+  title,
+  description,
+  type,
+  action,
+  icon,
+  style,
+  className,
+  closable,
+}: Box & {
+  message?: React.ReactNode;
+  description?: React.ReactNode;
+  type?: string;
+  action?: React.ReactNode;
+  showIcon?: boolean;
+  icon?: React.ReactNode;
+  closable?: boolean;
+  banner?: boolean;
+}) {
+  const [hide, set] = React.useState(false);
+  return (
+    !hide && (
+      <div
+        role="alert"
+        className={cn('lm-ui-alert tw:p-3 tw:rounded-md', className)}
+        style={{ background: 'var(--lm-' + (type === 'error' ? 'danger' : type || 'info') + '-bg)', ...style }}
+      >
+        {icon}
+        <strong>{title ?? message}</strong>
+        <div>{description}</div>
+        {action}
+        {closable && <Button onClick={() => set(true)} icon={<X />} />}
+      </div>
+    )
+  );
+}
+export function Divider({
+  children,
+  style,
+  type,
+}: Box & { type?: string; orientation?: string; plain?: boolean; dashed?: boolean }) {
+  return type === 'vertical' ? (
+    <span style={{ borderRight: '1px solid var(--lm-border)', marginInline: 8, ...style }} />
+  ) : (
+    <div style={style}>
+      <hr />
+      {children}
+    </div>
+  );
+}
+// eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
+export const theme = {
+  useToken: () => ({
+    token: {
+      colorText: 'var(--lm-text)',
+      colorTextSecondary: 'var(--lm-text-secondary)',
+      colorPrimary: 'var(--lm-primary)',
+      colorPrimaryBg: 'var(--lm-primary-bg)',
+      colorPrimaryBgHover: 'var(--lm-surface-muted)',
+      colorPrimaryText: 'var(--lm-primary-fg)',
+      colorBgContainer: 'var(--lm-surface)',
+      colorBorder: 'var(--lm-border)',
+      colorBorderSecondary: 'var(--lm-border)',
+      colorFillAlter: 'var(--lm-surface-subtle)',
+      borderRadius: 8,
+      borderRadiusSM: 4,
+    },
+  }),
+};

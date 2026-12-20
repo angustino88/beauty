@@ -1,4 +1,4 @@
-import { Layout, Popover, Tooltip } from 'antd';
+import { Layout, Popover, Tooltip } from '@/components/ui/controls';
 import { upTo } from '@/shared/styles/breakpoints';
 import {
   ChevronRight,
@@ -528,4 +528,4 @@ const AppSideNav = ({
 export default React.memo(AppSideNav);
 
 
-
+

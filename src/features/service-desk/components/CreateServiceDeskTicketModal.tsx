@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { DatePicker, Form, Input, Modal, Select, Upload } from 'antd';
-import type { UploadFile } from 'antd';
+import { DatePicker, Form, Input, Modal, Select, Upload } from '@/components/ui/controls';
+import type { UploadFile } from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { InboxOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
@@ -247,8 +247,8 @@ export function CreateServiceDeskTicketModal({
             beforeUpload={() => false}
             onChange={({ fileList }) => setFiles(fileList)}
           >
-            <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-            <p className="ant-upload-text">Click or drag screenshots, photos or documents here</p>
+            <p className="lm-ui-upload-drag-icon"><InboxOutlined /></p>
+            <p className="lm-ui-upload-text">Click or drag screenshots, photos or documents here</p>
           </Upload.Dragger>
         </Form.Item>
       </Form>

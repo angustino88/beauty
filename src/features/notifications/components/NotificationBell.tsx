@@ -6,7 +6,7 @@ import {
   ExclamationCircleFilled,
   InfoCircleFilled,
 } from '@/shared/icons';
-import { Button, Drawer, Grid, Popover, Segmented, Skeleton, Switch, Tooltip } from 'antd';
+import { Button, Drawer, Grid, Popover, Segmented, Skeleton, Switch, Tooltip } from '@/components/ui/controls';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notify } from '@/shared/notifications';

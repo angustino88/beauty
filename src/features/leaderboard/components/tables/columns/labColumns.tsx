@@ -1,4 +1,4 @@
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { DesktopOutlined } from '@/shared/icons';
 import { toHours, toPercent } from '../../../formatters';
 import type { RankedLabItem } from '../../../types';

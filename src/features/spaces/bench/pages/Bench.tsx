@@ -23,7 +23,7 @@ import { useGetBenchGroupsQuery, useGetBenchFiltersQuery } from "../api";
 import { useBenchTable } from "../hooks/useBenchTable";
 import { useBenchForm } from "../hooks/useBenchForm";
 import { buildBenchColumns } from "../columns/benchColumns";
-import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
+import { facetToTableFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { useGetBenchMappingQuery } from "@/features/spaces/mapping/api";
 import { EquipmentAssignmentModal } from "@/features/spaces/mapping/components/modals/EquipmentAssignmentModal";
@@ -82,7 +82,7 @@ export default function BenchPage() {
   const groupOptions = referenceOptions(benchGroups, editingBench?.bench_group);
 
   const facetFilters = useCallback((keys: string[], fallback?: Array<{ text: string; value: string }>) =>
-    facetToAntdFilters(getFacetOptions(facets, ...keys))?.map(({ text, value }) => ({
+    facetToTableFilters(getFacetOptions(facets, ...keys))?.map(({ text, value }) => ({
       text: String(text),
       value: String(value),
     })) ?? fallback ?? [], [facets]);

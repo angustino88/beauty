@@ -1,35 +1,35 @@
-.bookingModal :global(.ant-modal-content) {
+.bookingModal :global(.lm-ui-modal-content) {
   overflow: hidden;
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-md);
   box-shadow: 0 20px 56px rgba(20, 48, 37, 0.18);
 }
 
-.bookingModal :global(.ant-modal-header) {
+.bookingModal :global(.lm-ui-modal-header) {
   padding: 12px 16px 8px;
   border-bottom: 0;
   background: transparent;
 }
 
-.bookingModal :global(.ant-modal-title) {
+.bookingModal :global(.lm-ui-modal-title) {
   color: var(--lm-text);
 }
 
-.bookingModal :global(.ant-modal-body) {
+.bookingModal :global(.lm-ui-modal-body) {
   padding: 0 16px 2px;
 }
 
-.bookingModal :global(.ant-modal-footer) {
+.bookingModal :global(.lm-ui-modal-footer) {
   margin-top: 2px;
   padding: 8px 16px 12px;
   border-top: 1px solid var(--lm-border-subtle);
 }
 
-.bookingModal :global(.ant-btn-primary) {
+.bookingModal :global(.lm-ui-btn-primary) {
   min-width: 140px;
 }
 
-.bookingModal :global(.ant-btn-default) {
+.bookingModal :global(.lm-ui-btn-default) {
   min-width: 86px;
 }
 
@@ -42,21 +42,21 @@
   line-height: 1.2;
 }
 
-.modalTitle > :global(.anticon) {
+.modalTitle > :global(.lm-icon) {
   color: var(--lm-primary-fg);
   font-size: 26px;
 }
 
 @media screen and (max-width: 575px) {
-  .bookingModal :global(.ant-modal-header) {
+  .bookingModal :global(.lm-ui-modal-header) {
     padding: 12px 14px 8px;
   }
 
-  .bookingModal :global(.ant-modal-body) {
+  .bookingModal :global(.lm-ui-modal-body) {
     padding: 0 14px 2px;
   }
 
-  .bookingModal :global(.ant-modal-footer) {
+  .bookingModal :global(.lm-ui-modal-footer) {
     padding: 8px 14px 12px;
   }
 

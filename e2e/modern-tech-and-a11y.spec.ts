@@ -169,7 +169,7 @@ test('dashboard pinned headers align with long bench groups at desktop widths', 
     json: { data, meta: { pagination: { count: data.length, page: 1, page_size: 10 } } },
   }));
   await page.goto('/dashboard');
-  const table = page.locator('.ant-table-wrapper').filter({ hasText: 'Bench group' });
+  const table = page.locator('.lm-ui-table-wrapper').filter({ hasText: 'Bench group' });
   await expect(table.getByText('ADAS HIL Bench 01').first()).toBeVisible();
   for (const width of [1706, 1280]) {
     await page.setViewportSize({ width, height: 810 });

@@ -1,5 +1,5 @@
 import { useCallback, useRef, type ReactNode } from 'react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider } from '@/components/ui/controls';
 import { LoaderCircle } from 'lucide-react';
 import { Button } from './button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './dialog';
@@ -22,7 +22,7 @@ interface FormDialogProps {
   destructive?: boolean;
 }
 
-/** Compatibility boundary: only the shell changes, not Ant Form validation.
+/** The dialog shell leaves validation to the embedded form.
  * Mount popups on an in-dialog host (outside overflow:hidden labels and the scroll body, but inside Radix's focus scope). */
 export function FormDialog({ open, title, description, children, onCancel, onSubmit, submitLabel, cancelLabel = 'Cancel', busy = false, submitDisabled, wide, narrow, className, destructive }: FormDialogProps) {
   const overlayHost = useRef<HTMLDivElement>(null);
@@ -36,11 +36,11 @@ export function FormDialog({ open, title, description, children, onCancel, onSub
 
   return <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onCancel(); }}>
     <DialogContent size={wide ? 'lg' : narrow ? 'sm' : 'default'} className={className} closeDisabled={busy} onPointerDownOutside={(event) => event.preventDefault()} onEscapeKeyDown={(event) => {
-      // Radix captures Escape before Ant's popup handlers. Let an open
+      // Radix captures Escape before the popup handlers. Let an open
       // select/date picker consume it without discarding the enclosing form.
       const target = event.target as HTMLElement;
       const content = target.closest('[data-slot="dialog-content"]');
-      const popupOpen = Array.from(content?.querySelectorAll('.ant-select-dropdown, .ant-picker-dropdown') ?? [])
+      const popupOpen = Array.from(content?.querySelectorAll('.lm-ui-select-dropdown, .rc-picker-dropdown') ?? [])
         .some((popup) => popup.getClientRects().length > 0 && getComputedStyle(popup).visibility !== 'hidden');
       if (busy || popupOpen) event.preventDefault();
     }}>

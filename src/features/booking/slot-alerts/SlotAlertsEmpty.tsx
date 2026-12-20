@@ -1,5 +1,5 @@
 import { BellOutlined, PlusOutlined } from '@/shared/icons';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/controls';
 import styles from './SlotAlerts.module.css';
 
 export function SlotAlertsEmpty({ onCreate }: { onCreate: () => void }) {

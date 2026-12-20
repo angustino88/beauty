@@ -1,5 +1,5 @@
 import { LockOutlined } from "@/shared/icons";
-import { Tooltip } from "antd";
+import { Tooltip } from "@/components/ui/controls";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import type { AccessPolicy, Choice } from "../resourceStatus";
 import type { StateView } from "../resourceStatusViews";

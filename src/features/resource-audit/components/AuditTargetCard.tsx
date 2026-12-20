@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Image, Input, Spin, Tooltip } from 'antd';
+import { Button, Image, Input, Spin, Tooltip } from '@/components/ui/controls';
 import {
   AlertTriangle,
   Building2,
@@ -191,7 +191,7 @@ function AuditTargetCardImpl({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
-      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
+      if (targetEl?.closest('.lm-ui-modal, .lm-ui-drawer, .lm-ui-image-preview-root')) return;
       if (isTextInput(targetEl)) return;
       event.preventDefault();
       onClearTarget();
@@ -625,7 +625,7 @@ const VerdictForm = memo(function VerdictForm({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
-      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
+      if (targetEl?.closest('.lm-ui-modal, .lm-ui-drawer, .lm-ui-image-preview-root')) return;
 
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();

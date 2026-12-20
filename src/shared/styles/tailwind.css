@@ -1,4 +1,4 @@
-/* No preflight: legacy Ant Design forms/tables retain their reset and behavior.
+/* No preflight: base styles and third-party widgets retain their own resets.
    The v4 prefix isolates utilities from existing CSS and third-party components. */
 @import "tailwindcss/theme.css" prefix(tw);
 @import "tailwindcss/utilities.css" prefix(tw);
@@ -239,4 +239,4 @@
     --tw-ring-offset-width: 0px;
     --tw-ring-offset-color: #fff;
   }
-}
+}

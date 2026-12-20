@@ -1,4 +1,4 @@
-import { Layout, Tooltip } from 'antd';
+import { Layout, Tooltip } from '@/components/ui/controls';
 import { MessageSquarePlus, Moon, Sun } from 'lucide-react';
 import React, { Suspense, lazy, useState } from 'react';
 import { NavLink } from 'react-router-dom';

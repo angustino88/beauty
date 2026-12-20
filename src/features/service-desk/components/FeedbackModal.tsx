@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, Input, Modal, Tooltip } from 'antd';
+import { Button, Input, Modal, Tooltip } from '@/components/ui/controls';
 import {
   Bug,
   FileText,

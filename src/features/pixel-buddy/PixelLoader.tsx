@@ -10,7 +10,7 @@ export interface PixelLoaderProps {
   label: string;
   /** A light line under the label. */
   quip?: ReactNode;
-  /** Covers the whole window, like Ant Design's fullscreen Spin. */
+  /** Covers the whole window. */
   fullscreen?: boolean;
 }
 

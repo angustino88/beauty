@@ -14,7 +14,7 @@ import {
   Space,
   Tag,
   Typography,
-} from "antd";
+} from "@/components/ui/controls";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import { ResourceBadge } from "@/components/display/ResourceBadge";

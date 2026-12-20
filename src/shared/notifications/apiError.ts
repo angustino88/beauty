@@ -621,7 +621,7 @@ export function getApiErrorMessage(
 }
 
 /**
- * Maps normalized API field errors onto Ant Design form field paths.
+ * Maps normalized API field errors onto form field paths.
  */
 export function mapApiFieldErrors(
   problem: Pick<NormalizedApiError, 'fields'>,

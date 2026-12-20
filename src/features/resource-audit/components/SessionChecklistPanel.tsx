@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { Input, Segmented, Spin, Tooltip } from 'antd';
+import { Input, Segmented, Spin, Tooltip } from '@/components/ui/controls';
 import {
   AlertTriangle,
   CheckCircle2,

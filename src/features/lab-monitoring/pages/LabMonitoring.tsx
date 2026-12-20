@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Select, Tabs } from "antd";
+import { Select, Tabs } from "@/components/ui/controls";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";

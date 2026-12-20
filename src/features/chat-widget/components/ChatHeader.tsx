@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, Button } from 'antd';
+import { Badge, Button } from '@/components/ui/controls';
 import { CloseOutlined, MinusOutlined } from '@/shared/icons';
 import type { ConnectionStatus } from '../types/chat';
 import styles from '../ChatWidget.module.css';

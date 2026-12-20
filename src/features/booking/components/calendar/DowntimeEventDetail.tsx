@@ -1,5 +1,5 @@
 import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@/shared/icons';
-import { Typography } from 'antd';
+import { Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';
 import { formatBenchLabel } from '../../utils/benchChoiceOption';

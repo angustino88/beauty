@@ -1,4 +1,4 @@
-import { Popover, Tooltip } from 'antd';
+import { Popover, Tooltip } from '@/components/ui/controls';
 import { ChevronDown, ChevronRight, Pin } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';

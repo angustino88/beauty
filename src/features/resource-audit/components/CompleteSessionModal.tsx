@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Modal } from 'antd';
+import { Button, Input, Modal } from '@/components/ui/controls';
 import {
   AlertTriangle,
   CheckCircle2,

@@ -57,16 +57,16 @@
 
 /* ─── Form Items & Unified Control Geometry ──────────────────── */
 
-.form :global(.ant-form-item) {
+.form :global(.lm-ui-form-item) {
   margin-bottom: 0;
 }
 
-.form :global(.ant-form-item-label) {
+.form :global(.lm-ui-form-item-label) {
   padding: 0 0 6px !important;
   line-height: 1.3;
 }
 
-.form :global(.ant-form-item-label > label) {
+.form :global(.lm-ui-form-item-label > label) {
   height: auto;
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-medium);
@@ -74,41 +74,41 @@
   line-height: 1.35;
 }
 
-.form :global(.ant-form-item-label > label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before) {
+.form :global(.lm-ui-form-item-label > label.lm-ui-form-item-required:not(.lm-ui-form-item-required-mark-optional)::before) {
   color: var(--lm-danger-fg);
   font-size: var(--lm-text-sm);
   margin-inline-end: 4px;
 }
 
-.form :global(.ant-form-item-control-input) {
+.form :global(.lm-ui-form-item-control-input) {
   min-height: 36px;
 }
 
-.form :global(.ant-form-item-control-input-content) {
+.form :global(.lm-ui-form-item-control-input-content) {
   width: 100%;
   min-width: 0;
 }
 
-.form :global(.ant-input),
-.form :global(.ant-input-affix-wrapper),
-.form :global(.ant-input-number),
-.form :global(.ant-select),
-.form :global(.ant-picker) {
+.form :global(.lm-ui-input),
+.form :global(.lm-ui-input-affix-wrapper),
+.form :global(.lm-ui-input-number),
+.form :global(.lm-ui-select),
+.form :global(.rc-picker) {
   width: 100%;
   border-radius: var(--lm-radius-md);
 }
 
-.form :global(.ant-input-number) {
+.form :global(.lm-ui-input-number) {
   display: inline-flex;
   align-items: center;
 }
 
-.form :global(.ant-input-number-input),
-.form :global(.ant-picker-input > input) {
+.form :global(.lm-ui-input-number-input),
+.form :global(.rc-picker-input > input) {
   font-variant-numeric: tabular-nums;
 }
 
-.form :global(textarea.ant-input) {
+.form :global(textarea.lm-ui-input) {
   line-height: 1.5;
   padding: 8px 11px;
 }
@@ -119,7 +119,7 @@
   line-height: 1.55 !important;
 }
 
-.form :global(.ant-form-item-extra) {
+.form :global(.lm-ui-form-item-extra) {
   font-size: var(--lm-text-xs);
   line-height: 1.4;
   color: var(--lm-text-tertiary);
@@ -127,7 +127,7 @@
   margin-top: 4px;
 }
 
-.form :global(.ant-form-item-explain-error) {
+.form :global(.lm-ui-form-item-explain-error) {
   font-size: var(--lm-text-xs);
   line-height: 1.4;
   margin-top: 4px;
@@ -214,23 +214,23 @@
   margin-top: 20px;
 }
 
-.form :global(.ant-upload-drag) {
+.form :global(.lm-ui-upload-drag) {
   background: var(--lm-surface-subtle);
 }
 
-.form :global(.ant-upload-drag-icon) {
+.form :global(.lm-ui-upload-drag-icon) {
   margin-bottom: 4px !important;
 }
 
-.form :global(.ant-upload-drag-icon .anticon) {
+.form :global(.lm-ui-upload-drag-icon .lm-icon) {
   font-size: var(--lm-text-2xl) !important;
 }
 
-.form :global(.ant-upload-text) {
+.form :global(.lm-ui-upload-text) {
   font-size: var(--lm-text-xs) !important;
 }
 
-.form :global(.ant-upload-hint) {
+.form :global(.lm-ui-upload-hint) {
   font-size: var(--lm-text-overline) !important;
 }
 

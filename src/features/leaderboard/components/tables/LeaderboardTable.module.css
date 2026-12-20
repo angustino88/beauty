@@ -21,11 +21,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.table :global(.ant-table) {
+.table :global(.lm-ui-table) {
   background: transparent;
 }
 
-.table :global(.ant-table-thead > tr > th) {
+.table :global(.lm-ui-table-thead > tr > th) {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -39,30 +39,30 @@
   border-bottom: 1px solid var(--lm-border-subtle);
 }
 
-.table :global(.ant-table-thead > tr > th::before) {
+.table :global(.lm-ui-table-thead > tr > th::before) {
   display: none;
 }
 
-.table :global(.ant-table-thead > tr > th:first-child) {
+.table :global(.lm-ui-table-thead > tr > th:first-child) {
   border-top-left-radius: 10px;
 }
 
-.table :global(.ant-table-thead > tr > th:last-child) {
+.table :global(.lm-ui-table-thead > tr > th:last-child) {
   border-top-right-radius: 10px;
 }
 
-.table :global(.ant-table-tbody > tr > td) {
+.table :global(.lm-ui-table-tbody > tr > td) {
   padding: 12px 14px;
   border-bottom: 1px solid var(--lm-border-subtle);
   transition: background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
-.table :global(.ant-table-tbody > tr:hover > td) {
+.table :global(.lm-ui-table-tbody > tr:hover > td) {
   background: var(--lm-surface-subtle) !important;
 }
 
-.table :global(.ant-table-column-sorter-up.active),
-.table :global(.ant-table-column-sorter-down.active) {
+.table :global(.lm-ui-table-column-sorter-up.active),
+.table :global(.lm-ui-table-column-sorter-down.active) {
   color: var(--lm-primary-fg) !important;
 }
 

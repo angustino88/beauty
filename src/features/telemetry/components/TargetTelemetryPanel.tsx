@@ -1,4 +1,4 @@
-import { Button, Empty, List, Skeleton, Space, Typography } from 'antd';
+import { Button, Empty, List, Skeleton, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { ApiOutlined, ArrowRightOutlined, PlusOutlined } from '@/shared/icons';
 import { useState } from 'react';

@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { CalendarCheck2, CircleCheck, CircleHelp, Moon, PowerOff, UserRound, Wrench, type LucideIcon } from 'lucide-react';
 import { BENCH_ACTIVITY_META, benchActivityTone, normalizeStatusKey } from '@/shared/status/statusTone';
 import styles from './LabStatus.module.css';

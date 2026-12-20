@@ -9,7 +9,7 @@ import {
   Select,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';

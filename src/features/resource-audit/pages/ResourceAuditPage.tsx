@@ -9,7 +9,7 @@ import {
   Tooltip,
   type InputRef,
   type MenuProps,
-} from 'antd';
+} from '@/components/ui/controls';
 import {
   Ban,
   CheckCircle2,
@@ -434,7 +434,7 @@ export default function ResourceAuditPage() {
         || targetEl?.tagName === 'TEXTAREA'
         || targetEl?.tagName === 'SELECT'
         || targetEl?.isContentEditable
-        || Boolean(targetEl?.closest('.ant-modal, .ant-drawer'));
+        || Boolean(targetEl?.closest('.lm-ui-modal, .lm-ui-drawer'));
       if (inEditable) return;
       event.preventDefault();
       scanInputRef.current?.focus();

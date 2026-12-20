@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { buildRequiredFieldRules } from './formValidation.ts';
 
-// Use the same validator as Ant Design, including its CommonJS default export.
+// Use the same validator as the form controls, including its CommonJS default export.
 const require = createRequire(import.meta.url);
 const Schema = require('@rc-component/async-validator').default as typeof import('@rc-component/async-validator').default;
 

@@ -74,7 +74,7 @@ test('strips redundant Error: prefix from JS Error messages while keeping safe t
   assert.equal(getApiErrorMessage(err), 'End time must be after start time.');
 });
 
-test('maps API field errors onto Ant Design form paths with aliases and unmatched leftovers', () => {
+test('maps API field errors onto form paths with aliases and unmatched leftovers', () => {
   const problem = normalizeApiError({
     status: 422,
     data: {

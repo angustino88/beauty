@@ -1,4 +1,4 @@
-import { Button, Modal } from 'antd';
+import { Button, Modal } from '@/components/ui/controls';
 import { Suspense, useState } from 'react';
 import { games } from './registry';
 

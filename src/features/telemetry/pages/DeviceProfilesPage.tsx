@@ -12,7 +12,7 @@ import {
   Space,
   Tag,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { InlineAlert, notify } from '@/shared/notifications';

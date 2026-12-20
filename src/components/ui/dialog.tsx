@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/utils';
 
 /* Layout: DialogHeader (title + description), DialogBody (scrolls), DialogFooter
    (buttons, primary last). Widths: sm 520 for a short form or confirmation,
-   default 640, lg 820, xl 1080. Sits above antd's layers (z 1000/1001). */
+   default 640, lg 820, xl 1080. Sits above the kit’s layers (z 1000/1001). */
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;

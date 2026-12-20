@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Empty, Popover } from 'antd';
+import { Button, Empty, Popover } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { RadarChartOutlined } from '@/shared/icons';
 import { Link } from 'react-router-dom';

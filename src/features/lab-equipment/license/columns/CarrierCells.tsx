@@ -1,4 +1,4 @@
-import { Select, Spin } from 'antd';
+import { Select, Spin } from '@/components/ui/controls';
 import type { UIEventHandler } from 'react';
 import type { EquipmentOption } from '../hooks/useEquipmentSearchOptions';
 import type { IAssignedEquipment } from '../types';

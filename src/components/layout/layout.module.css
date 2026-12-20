@@ -41,7 +41,7 @@
   z-index: 4;
 }
 
-.sidebar :global(.ant-layout-sider-children) {
+.sidebar :global(.lm-ui-layout-sider-children) {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -1589,7 +1589,7 @@
   height: 34px;
 }
 
-.userAvatar :global(.ant-avatar) {
+.userAvatar :global(.lm-ui-avatar) {
   display: block;
   transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
@@ -1675,7 +1675,7 @@
   background: var(--lm-surface);
 }
 
-.accountMenuAvatar :global(.ant-avatar) {
+.accountMenuAvatar :global(.lm-ui-avatar) {
   display: block;
 }
 
@@ -1809,7 +1809,7 @@
   transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
-.accountMenuAction :global(.ant-btn-icon) {
+.accountMenuAction :global(.lm-ui-btn-icon) {
   display: grid;
   width: 24px;
   height: 24px;
@@ -1826,29 +1826,29 @@
   color: var(--lm-text) !important;
 }
 
-.accountMenuAction:hover :global(.ant-btn-icon),
-.accountMenuAction:focus-visible :global(.ant-btn-icon) {
+.accountMenuAction:hover :global(.lm-ui-btn-icon),
+.accountMenuAction:focus-visible :global(.lm-ui-btn-icon) {
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
 }
 
-.accountMenuAction:global(.ant-btn-dangerous) {
+.accountMenuAction:global(.lm-ui-btn-dangerous) {
   color: var(--lm-danger-fg) !important;
 }
 
-.accountMenuAction:global(.ant-btn-dangerous) :global(.ant-btn-icon) {
+.accountMenuAction:global(.lm-ui-btn-dangerous) :global(.lm-ui-btn-icon) {
   background: var(--lm-danger-bg);
   color: var(--lm-danger-fg);
 }
 
-.accountMenuAction:global(.ant-btn-dangerous):hover,
-.accountMenuAction:global(.ant-btn-dangerous):focus-visible {
+.accountMenuAction:global(.lm-ui-btn-dangerous):hover,
+.accountMenuAction:global(.lm-ui-btn-dangerous):focus-visible {
   background: var(--lm-danger-bg) !important;
   color: var(--lm-danger-fg) !important;
 }
 
-.accountMenuAction:global(.ant-btn-dangerous):hover :global(.ant-btn-icon),
-.accountMenuAction:global(.ant-btn-dangerous):focus-visible :global(.ant-btn-icon) {
+.accountMenuAction:global(.lm-ui-btn-dangerous):hover :global(.lm-ui-btn-icon),
+.accountMenuAction:global(.lm-ui-btn-dangerous):focus-visible :global(.lm-ui-btn-icon) {
   background: var(--lm-danger-bg);
   color: var(--lm-danger-fg);
 }

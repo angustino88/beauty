@@ -197,11 +197,11 @@
   outline-offset: 2px;
 }
 
-.alertPill :global(.anticon) {
+.alertPill :global(.lm-icon) {
   font-size: 13px;
 }
 
-.alertPill:hover :global(.anticon) {
+.alertPill:hover :global(.lm-icon) {
   animation: bell-ring 600ms var(--lm-ease-standard);
   transform-origin: 50% 10%;
 }
@@ -215,5 +215,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .alertPill:hover :global(.anticon) { animation: none; }
+  .alertPill:hover :global(.lm-icon) { animation: none; }
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Empty } from 'antd';
+import { Empty } from '@/components/ui/controls';
 import styles from './TableEmpty.module.css';
 
 interface TableEmptyProps {
@@ -9,7 +9,7 @@ interface TableEmptyProps {
   description?: ReactNode;
   /** The next step: create the first item, or clear the filters. */
   action?: ReactNode;
-  /** Picture above the text. Defaults to antd's small empty picture. */
+  /** Picture above the text. Defaults to the kit’s small empty picture. */
   image?: ReactNode;
 }
 

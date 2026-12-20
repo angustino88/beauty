@@ -1,4 +1,4 @@
-import type { ColumnsType, ColumnType } from 'antd/es/table';
+import type { ColumnsType, ColumnType } from '@/components/ui/controls';
 import { isValidElement, type ReactNode } from 'react';
 
 type Labeled<T> = ColumnType<T> & { children?: unknown; mobileLabel?: string };

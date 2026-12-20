@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Input, Space, Typography } from 'antd';
+import { Button, Input, Space, Typography } from '@/components/ui/controls';
 import type { PatchedTicketUpdateRequest, TicketDetailRead } from '@/shared/api/generated/api';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { TicketUserChip } from './TicketBadges';

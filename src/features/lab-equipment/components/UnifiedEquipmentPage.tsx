@@ -4,9 +4,9 @@ import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tooltip, Popover, Progress } from 'antd';
+import { Tooltip, Popover, Progress } from '@/components/ui/controls';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { EquipmentPlacementModal } from './EquipmentPlacementModal';
@@ -53,7 +53,7 @@ import {
 import { parseFormApiError } from '../shared/utils/formApiError';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import type { IPrimaryOwner } from '../shared/types/equipment.types';
-import { facetToAntdFilters, getFacetOptions } from '../shared/facets/filterFacets';
+import { facetToTableFilters, getFacetOptions } from '../shared/facets/filterFacets';
 import { buildEquipmentFacetParams, resetDependentFilters, selectedFilterCsv } from '../shared/facets/equipmentFacetParams';
 import { equipmentFacetColumnFilter, equipmentStaticColumnFilter } from '../shared/facets/EquipmentFacetDropdown';
 import {
@@ -857,7 +857,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         title: 'Owner',
         key: 'owner',
         width: 160,
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
         filteredValue: filters.owner ?? null,
         render: (_: unknown, record: EquipmentItem) =>
           renderOwnerCell(record.owner as unknown as IPrimaryOwner),
@@ -868,7 +868,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         width: 184,
         align: 'left' as const,
         onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
         filteredValue: filters.status ?? null,
         render: (_: unknown, record: EquipmentItem) => {
           const rawStatus = record.display_status?.value;

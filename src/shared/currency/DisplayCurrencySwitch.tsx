@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '@/shared/utils/formatDate';
-import { Select, Tooltip } from 'antd';
+import { Select, Tooltip } from '@/components/ui/controls';
 import { useGetCurrenciesQuery } from './currencyApi';
 import { useDisplayCurrency } from './displayCurrency';
 import { currencyLabel } from './useCurrencies';

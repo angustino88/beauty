@@ -24,7 +24,7 @@ type PendingConfirm = 'reset' | 'turn-off' | null;
  * The caller's private calendar link (P2.2). The server shows the secret URL only once, right after it is
  * created or reset, so it is kept in component state and gone when the dialog closes.
  *
- * First screen built on the Tailwind kit (src/components/ui) instead of antd.
+ * First screen built on the Tailwind kit (src/components/ui) instead of shared.
  */
 export function CalendarFeedModal({ open, onClose }: CalendarFeedModalProps) {
   const { data: feed, isFetching, isError, refetch } = useGetCalendarFeedQuery(undefined, { skip: !open });

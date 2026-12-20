@@ -99,7 +99,7 @@
   font-size: var(--lm-text-xs);
 }
 
-.helpFooter :global(.anticon) {
+.helpFooter :global(.lm-icon) {
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-md);
 }

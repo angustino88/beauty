@@ -6,7 +6,7 @@ import {
   Select,
   Tabs,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import {
   ReloadOutlined,

@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { Button, Popconfirm, Segmented, Tooltip } from 'antd';
+import { Button, Popconfirm, Segmented, Tooltip } from '@/components/ui/controls';
 import { AlertCircle, CheckCircle2, Clock, CloudCheck, Flag, Trash2 } from 'lucide-react';
 import dayjs from 'dayjs';
 import type { CatalogResource, SessionAuditEntry } from '../types';

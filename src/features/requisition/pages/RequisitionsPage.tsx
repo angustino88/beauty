@@ -8,10 +8,10 @@ import {
   Segmented,
   Checkbox,
   Cascader,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
+import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
+import type { SorterResult } from '@/components/ui/controls';
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -423,6 +423,7 @@ export const RequisitionsPage: React.FC = () => {
             />
             {sourceUnits.length > 0 && (
               <Cascader
+                prefixCls="lm-ui-select"
                 aria-label="Transfers from"
                 placeholder="Transfers from…"
                 changeOnSelect

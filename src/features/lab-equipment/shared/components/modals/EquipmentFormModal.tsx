@@ -5,14 +5,14 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Form, Input, InputNumber, Select,
+    Form, type FormInstance, Input, InputNumber, Select,
     DatePicker, Upload, Spin,
-} from 'antd';
+} from '@/components/ui/controls';
 import { ChevronRight } from 'lucide-react';
 import { confirmAction, getApiErrorDetails, getApiErrorMessage, notify } from '@/shared/notifications';
 import { InboxOutlined } from '@/shared/icons';
 import { FormDialog } from '@/components/ui/form-dialog';
-import type { RcFile } from 'antd/es/upload/interface';
+import type { RcFile } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';
 import { isEquipmentErrorNotified } from '../../utils/equipmentNotifications';
@@ -106,7 +106,7 @@ const resourceSelectProps = (options?: SelectFieldOption[]) =>
 
 interface FormFieldsProps {
     fields: FieldConfig[];
-    form: ReturnType<typeof Form.useForm>[0];
+    form: FormInstance;
     mode: 'create' | 'edit';
     professionalForm: boolean;
 }
@@ -602,9 +602,9 @@ export default function EquipmentFormModal({
                                 onRemove={() => { setImageFile(null); setImagePreview(null); setImageRemoved(hadImageRef.current); }}
                                 accept={RESOURCE_IMAGE_ACCEPT}
                             >
-                                <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-                                <p className="ant-upload-text">Choose or drop an image</p>
-                                <p className="ant-upload-hint">JPG, PNG, GIF or WEBP · Up to 5 MB</p>
+                                <p className="lm-ui-upload-drag-icon"><InboxOutlined /></p>
+                                <p className="lm-ui-upload-text">Choose or drop an image</p>
+                                <p className="lm-ui-upload-hint">JPG, PNG, GIF or WEBP · Up to 5 MB</p>
                             </Upload.Dragger>
                         </Form.Item>
                     </div>

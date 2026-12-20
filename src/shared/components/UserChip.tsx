@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { UserAvatar } from './UserAvatar';
 
 export interface UserChipProps {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from 'antd';
+import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from '@/components/ui/controls';
 import { DeleteOutlined, DownloadOutlined, FileOutlined, FileImageOutlined, PaperClipOutlined } from '@/shared/icons';
 import { useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation } from '@/shared/api/generated/api';
 import { InlineAlert, notify } from '@/shared/notifications';

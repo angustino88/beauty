@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Modal, Select, Space, Switch, Tooltip } from 'antd';
+import { Button, Modal, Select, Space, Switch, Tooltip } from '@/components/ui/controls';
 import { Camera, CheckCircle2, Flashlight, FlashlightOff, RefreshCw, ScanLine } from 'lucide-react';
 import { InlineAlert } from '@/shared/notifications';
 import {

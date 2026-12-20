@@ -15,8 +15,8 @@ import {
   Tooltip,
   Typography,
   Upload,
-} from 'antd';
-import type { UploadFile } from 'antd';
+} from '@/components/ui/controls';
+import type { UploadFile } from '@/components/ui/controls';
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,

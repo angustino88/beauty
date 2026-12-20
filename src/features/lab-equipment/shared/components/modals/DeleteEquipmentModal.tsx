@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Checkbox, Input, Modal, Space } from 'antd';
+import { Button, Checkbox, Input, Modal, Space } from '@/components/ui/controls';
 import { AlertTriangle, ArrowLeft, Check, Cpu, ShieldAlert, Trash2 } from 'lucide-react';
 import type { EquipmentItem } from '../../../types/equipment';
 import styles from './DeleteModal.module.css';

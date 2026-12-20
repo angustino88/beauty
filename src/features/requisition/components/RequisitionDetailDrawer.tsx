@@ -13,7 +13,7 @@ import {
   Popconfirm,
   Segmented,
   Tooltip,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import {

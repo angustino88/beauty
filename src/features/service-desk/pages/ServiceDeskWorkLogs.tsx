@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, DatePicker, Empty, Segmented, Select, type TableProps } from 'antd';
+import { Button, DatePicker, Empty, Segmented, Select, type TableProps } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { ArrowLeftOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';

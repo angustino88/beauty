@@ -4,8 +4,8 @@ import { UserChip } from '@/shared/components/UserChip';
  * Eliminates duplication of audit, image, status, info, and action columns.
  */
 /* eslint-disable react-refresh/only-export-components */
-import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from 'antd';
-import type { MenuProps } from 'antd';
+import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from '@/components/ui/controls';
+import type { MenuProps } from '@/components/ui/controls';
 import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@/shared/icons';
 import { useState, type ReactNode } from 'react';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery } from '@/shared/api/generated/api';

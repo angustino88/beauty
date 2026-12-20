@@ -15,7 +15,7 @@ import {
   Switch,
   Tooltip,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DisconnectOutlined, EditOutlined, LinkOutlined, PlusOutlined, StopOutlined } from '@/shared/icons';

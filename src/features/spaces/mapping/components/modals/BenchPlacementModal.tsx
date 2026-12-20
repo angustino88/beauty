@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Form, Modal, Select, Space, Button, Spin } from "antd";
+import { Form, Modal, Select, Space, Button, Spin } from "@/components/ui/controls";
 import { InlineAlert, getApiErrorMessage, notify } from "@/shared/notifications";
 import { useLabsStationsOptionsRetrieveQuery } from "@/shared/api/generated/api";
 import { filterResourceOption, toResourceOption } from "@/components/inputs/ResourceOption";

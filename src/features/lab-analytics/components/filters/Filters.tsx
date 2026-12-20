@@ -1,5 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs';
-import { DatePicker, Segmented, Select } from 'antd';
+import { DatePicker, Segmented, Select } from '@/components/ui/controls';
 import { DEFAULT_TIMEZONE } from '../../utils';
 import type { ChartDateParams, ChartDurationParams, ChartParams, StatisticUnit } from '../../types';
 import styles from './Filters.module.css';

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState } from 'react';
-import { Button, Form, Input, Modal, Select } from 'antd';
+import { Button, Form, Input, Modal, Select } from '@/components/ui/controls';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../../../license/licenseStatus';
 
@@ -30,7 +30,7 @@ interface UpdateLicenseStatusModalProps {
 }
 
 export function UpdateLicenseStatusModal({ open, record, onCancel, onSave }: UpdateLicenseStatusModalProps) {
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<{ status_type: string; status_data: Record<string, unknown> }>();
 
   const handleSave = async () => {
     try {

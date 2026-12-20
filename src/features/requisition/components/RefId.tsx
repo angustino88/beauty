@@ -1,5 +1,5 @@
 import React from 'react';
-import { Typography } from 'antd';
+import { Typography } from '@/components/ui/controls';
 import styles from './RefId.module.css';
 
 /**

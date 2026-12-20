@@ -26,8 +26,8 @@ const icons = {
 } as const;
 
 /**
- * Kit replacement for confirmAction (antd Modal.confirm). Works on top of another
- * kit Dialog, where an antd modal would sit outside Radix's focus trap.
+ * Kit replacement for confirmAction (shared Modal.confirm). Works on top of another
+ * kit Dialog, where a shared modal would sit outside Radix's focus trap.
  */
 export function ConfirmDialog({ open, onOpenChange, title, description, confirmText, cancelText = 'Cancel', variant = 'default', onConfirm }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false);

@@ -1,6 +1,6 @@
-import { Button, Popconfirm, Space, Tooltip, Typography } from 'antd';
+import { Button, Popconfirm, Space, Tooltip, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import {
   CheckCircle2,
   CloudOff,

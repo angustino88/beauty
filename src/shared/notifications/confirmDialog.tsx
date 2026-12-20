@@ -1,4 +1,4 @@
-import { Modal } from 'antd';
+import { Modal } from '@/components/ui/controls';
 import { AlertCircle, AlertTriangle, HelpCircle } from 'lucide-react';
 import type { ConfirmDialogOptions } from './types';
 

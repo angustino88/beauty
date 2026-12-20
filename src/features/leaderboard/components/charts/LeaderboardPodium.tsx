@@ -1,4 +1,4 @@
-import { Avatar, Skeleton } from 'antd';
+import { Avatar, Skeleton } from '@/components/ui/controls';
 import { DesktopOutlined } from '@/shared/icons';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import type { RankedPersonaItem, RankedLabItem } from '../../types';

@@ -5,7 +5,7 @@ import {
   StarFilled,
   StarOutlined,
 } from '@/shared/icons';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import type { NavigateFunction } from 'react-router-dom';
 import type { MouseEvent } from 'react';
 import dayjs from 'dayjs';

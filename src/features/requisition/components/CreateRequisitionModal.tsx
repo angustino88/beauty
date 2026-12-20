@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from 'antd';
+import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from '@/components/ui/controls';
 import {
   BankOutlined,
   CheckCircleOutlined,
@@ -55,7 +55,7 @@ const CHANNEL_ICONS: Record<SourcingChannel, React.ReactNode> = {
   loan: <ClockCircleOutlined />,
 };
 
-/** Card picker for the sourcing channel; works as a controlled antd form field. */
+/** Card picker for the sourcing channel; works as a controlled shared form field. */
 const ChannelPicker: React.FC<{
   value?: SourcingChannel;
   onChange?: (value: SourcingChannel) => void;

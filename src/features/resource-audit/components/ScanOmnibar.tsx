@@ -10,7 +10,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react';
-import { Button, Input, Tooltip, type InputRef } from 'antd';
+import { Button, Input, Tooltip, type InputRef } from '@/components/ui/controls';
 import { Camera, ScanBarcode, Search } from 'lucide-react';
 import type { CatalogResource } from '../types';
 import { isUnambiguousCatalogCode, searchCatalogTypeahead } from '../utils/parseScanPayload';

@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { Card, Empty } from 'antd';
+import { Card, Empty } from '@/components/ui/controls';
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import dayjs from 'dayjs';
 import { ChartLegend, ChartTooltip, VerticalGradient, formatCompact, useChartTheme } from '@/shared/charts';

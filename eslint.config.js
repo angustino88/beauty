@@ -4,7 +4,6 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
-import { antdAllowlist } from './eslint.antd-allowlist.js'
 
 const restrictedPaths = [
   {
@@ -23,16 +22,9 @@ const restrictedPaths = [
     name: 'redux-persist',
     message: 'Do not use redux-persist; keep auth tokens in memory and UI preferences in targeted storage helpers.',
   },
-  {
-    name: 'antd',
-    importNames: ['Table'],
-    message: 'Import Table from @/components/tables/Table, which pins the header row by default.',
-  },
 ]
 
-// The frontend is moving from antd to Tailwind and the kit in src/components/ui.
-// New files build on the kit; only files in eslint.antd-allowlist.js may import antd.
-const antdMessage = 'antd is being replaced: use the Tailwind kit in @/components/ui (see docs/design-system.md, "Tailwind kit").'
+const antdMessage = 'Ant Design is removed: use the Tailwind kit in @/components/ui (see docs/design-system.md, "Tailwind kit").'
 const antdPaths = [{ name: 'antd', message: antdMessage }]
 const antdPatterns = [
   { group: ['antd/*'], message: antdMessage },
@@ -58,14 +50,6 @@ export default defineConfig([
         message: antdMessage,
       }],
       'no-restricted-imports': ['error', { paths: [...restrictedPaths, ...antdPaths], patterns: antdPatterns }],
-    },
-  },
-  {
-    // Not yet moved to the Tailwind kit: antd stays allowed here (see the list's header).
-    files: antdAllowlist,
-    rules: {
-      'no-restricted-syntax': 'off',
-      'no-restricted-imports': ['error', { paths: restrictedPaths }],
     },
   },
 ])

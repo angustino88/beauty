@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMsal } from '@azure/msal-react';
 import { InteractionStatus } from '@azure/msal-browser';
-import { Spin } from 'antd';
+import { Spin } from '@/components/ui/controls';
 
 export default function AuthRedirectPage() {
   const { instance, inProgress } = useMsal();

@@ -245,6 +245,6 @@
   height: 100%;
 }
 
-.sheet :global(.ant-drawer-content) {
+.sheet :global(.lm-ui-drawer-content) {
   border-radius: 16px 16px 0 0;
 }

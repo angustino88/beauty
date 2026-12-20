@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Spin, Tag, Typography, theme } from "antd";
+import { Alert, Spin, Tag, Typography, theme } from "@/components/ui/controls";
 import {
   fetchStubPersonas,
   mintStubIdToken,

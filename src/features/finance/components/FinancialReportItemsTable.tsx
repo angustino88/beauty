@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Space, Typography } from 'antd';
+import { Button, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { notify } from '@/shared/notifications';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { DownloadOutlined } from '@/shared/icons';
 import { FullTextSearch } from '@/components/inputs/FullTextSearch';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';

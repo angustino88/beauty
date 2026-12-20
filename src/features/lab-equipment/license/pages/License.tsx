@@ -2,7 +2,7 @@ import { useOwnershipFields } from '../../shared/hooks/useOwnershipFields';
 import { changedReference } from '@/shared/utils/resourceReferences';
 import { useEquipmentSearchOptions } from '../hooks/useEquipmentSearchOptions';
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Tabs } from 'antd';
+import { Badge, Tabs } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { useSearchParams } from 'react-router-dom';
 import { FoundLicensesPanel, LicenseChecksPanel, licenseChecksApi, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';

@@ -9,9 +9,9 @@ import {
   Space,
   Tooltip,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import {
   Check,
   CheckCircle2,

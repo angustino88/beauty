@@ -1,9 +1,9 @@
 /* Column-config factory and its private dropdown are intentionally colocated. */
 /* eslint-disable react-refresh/only-export-components */
 import { useState } from 'react';
-import { Button, Checkbox, Input, Space, Spin, Typography } from 'antd';
+import { Button, Checkbox, Input, Space, Spin, Typography } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
-import type { FilterDropdownProps } from 'antd/es/table/interface';
+import type { FilterDropdownProps } from '@/components/ui/controls';
 import type { EquipmentFacetResponse } from '../../types/equipment';
 
 interface FacetState {

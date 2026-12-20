@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from 'antd';
+import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Select, type SelectProps } from 'antd';
+import { Select, type SelectProps } from '@/components/ui/controls';
 import { useServiceDeskPeopleOptionsRetrieveQuery } from '@/shared/api/generated/api';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 

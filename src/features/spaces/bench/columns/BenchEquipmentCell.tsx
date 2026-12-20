@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Empty, Popover, Space, Spin, Tag, Typography } from "antd";
+import { Button, Empty, Popover, Space, Spin, Tag, Typography } from "@/components/ui/controls";
 import {
   DownOutlined,
   LinkOutlined,

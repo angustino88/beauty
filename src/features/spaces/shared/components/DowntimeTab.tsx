@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Button, Empty, Popconfirm, Segmented, Space, Tag, Tooltip } from 'antd';
+import { Button, Empty, Popconfirm, Segmented, Space, Tag, Tooltip } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
@@ -16,7 +16,7 @@ import {
 import dayjs from 'dayjs';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import {
   type Downtime,
   type DowntimeBookingAccess,

@@ -6,7 +6,7 @@
   box-shadow: 0 4px 14px rgba(31, 35, 40, 0.06);
 }
 
-.tableCard :global(.ant-card-body) {
+.tableCard :global(.lm-ui-card-body) {
   padding: 0;
 }
 
@@ -32,8 +32,8 @@
   min-width: 240px;
 }
 
-.search :global(.ant-input-affix-wrapper),
-.search :global(.ant-input-affix-wrapper-lg) {
+.search :global(.lm-ui-input-affix-wrapper),
+.search :global(.lm-ui-input-affix-wrapper-lg) {
   height: var(--equipment-control-height);
   padding-block: 0;
   border-color: var(--lm-border-strong);
@@ -41,11 +41,11 @@
   box-shadow: none;
 }
 
-.search :global(.ant-input-affix-wrapper .ant-input) {
+.search :global(.lm-ui-input-affix-wrapper .lm-ui-input) {
   height: 100%;
 }
 
-.search :global(.ant-btn) {
+.search :global(.lm-ui-btn) {
   min-width: 80px;
   height: var(--equipment-control-height);
   padding-inline: 10px;
@@ -58,12 +58,12 @@
   gap: 8px;
 }
 
-.actions :global(.ant-btn) {
+.actions :global(.lm-ui-btn) {
   height: var(--equipment-control-height);
   padding-inline: 10px;
 }
 
-.table :global(.ant-table) {
+.table :global(.lm-ui-table) {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   color: var(--lm-text);
   font-size: var(--lm-text-sm);
@@ -71,18 +71,18 @@
   line-height: 1.45;
 }
 
-.table :global(.ant-table-container) {
+.table :global(.lm-ui-table-container) {
   border: 0;
   border-radius: 0;
 }
 
-.table :global(.ant-table-content),
-.table :global(.ant-table-body) {
+.table :global(.lm-ui-table-content),
+.table :global(.lm-ui-table-body) {
   scrollbar-color: var(--lm-border-strong) var(--lm-border-subtle);
   scrollbar-width: thin;
 }
 
-.table :global(.ant-table-thead > tr > th) {
+.table :global(.lm-ui-table-thead > tr > th) {
   padding: 11px 14px;
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
@@ -92,31 +92,31 @@
   border-bottom: 1px solid var(--lm-border);
 }
 
-.table :global(.ant-table-tbody > tr > td) {
+.table :global(.lm-ui-table-tbody > tr > td) {
   padding: 12px 14px;
   vertical-align: middle;
   border-bottom-color: var(--lm-border);
 }
 
-.table :global(.centeredFilterHeader .ant-table-filter-column) {
+.table :global(.centeredFilterHeader .lm-ui-table-filter-column) {
   justify-content: center;
   flex-wrap: nowrap;
   gap: 4px;
   white-space: nowrap;
 }
 
-.table :global(.ant-table-cell) {
+.table :global(.lm-ui-table-cell) {
   font-family: inherit;
   font-size: var(--lm-text-sm);
 }
 
-.table :global(.ant-input),
-.table :global(.ant-select-selection-item),
-.table :global(.ant-picker-input > input) {
+.table :global(.lm-ui-input),
+.table :global(.lm-ui-select-selection-item),
+.table :global(.rc-picker-input > input) {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
-.table :global(.ant-tag) {
+.table :global(.lm-ui-tag) {
   margin-inline-end: 4px;
   padding: 0 7px;
   font-family: inherit;
@@ -125,24 +125,24 @@
   border-radius: var(--lm-radius-xs);
 }
 
-.table :global(.ant-btn) {
+.table :global(.lm-ui-btn) {
   min-height: 28px;
   font-family: inherit;
   border-radius: var(--lm-radius-xs);
 }
 
-.table :global(.ant-space) {
+.table :global(.lm-ui-space) {
   align-items: center;
 }
 
-.table :global(.ant-table-tbody > .stripedRow > td),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-start),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-end) {
+.table :global(.lm-ui-table-tbody > .stripedRow > td),
+.table :global(.lm-ui-table-tbody > .stripedRow > .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-tbody > .stripedRow > .lm-ui-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
-.table :global(.ant-table-tbody > tr:hover > td),
-.table :global(.ant-table-tbody > .stripedRow:hover > td) {
+.table :global(.lm-ui-table-tbody > tr:hover > td),
+.table :global(.lm-ui-table-tbody > .stripedRow:hover > td) {
   background: var(--lm-surface-muted);
 }
 
@@ -155,98 +155,98 @@
   outline-offset: -2px;
 }
 
-.table :global(.ant-table-tbody > tr.ant-table-row-selected > td) {
+.table :global(.lm-ui-table-tbody > tr.lm-ui-table-row-selected > td) {
   background: var(--lm-primary-bg);
 }
 
-/* antd 6 names pinned cells fix-start and fix-end, and keeps their position,
-   stacking and edge shadow itself (see antd-overrides.css); only colours here. */
-.table :global(.ant-table-cell-fix-start),
-.table :global(.ant-table-cell-fix-end) {
+/* The grid names pinned cells fix-start and fix-end, and keeps their position,
+   stacking and edge shadow itself (see controls.css); only colours here. */
+.table :global(.lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-cell-fix-end) {
   background: var(--lm-surface);
 }
 
-.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-start),
-.table :global(.ant-table-tbody > tr:hover > .ant-table-cell-fix-end) {
+.table :global(.lm-ui-table-tbody > tr:hover > .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-tbody > tr:hover > .lm-ui-table-cell-fix-end) {
   background: var(--lm-surface-muted);
 }
 
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-start),
-.table :global(.ant-table-tbody > .stripedRow > .ant-table-cell-fix-end) {
+.table :global(.lm-ui-table-tbody > .stripedRow > .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-tbody > .stripedRow > .lm-ui-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
-.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-start),
-.table :global(.ant-table-tbody > tr.ant-table-row-selected > .ant-table-cell-fix-end) {
+.table :global(.lm-ui-table-tbody > tr.lm-ui-table-row-selected > .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-tbody > tr.lm-ui-table-row-selected > .lm-ui-table-cell-fix-end) {
   background: var(--lm-primary-bg);
 }
 
-.table :global(.ant-table-thead > tr > .ant-table-cell-fix-start),
-.table :global(.ant-table-thead > tr > .ant-table-cell-fix-end),
-.table :global(.ant-table-sticky-holder .ant-table-cell-fix-start),
-.table :global(.ant-table-sticky-holder .ant-table-cell-fix-end) {
+.table :global(.lm-ui-table-thead > tr > .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-thead > tr > .lm-ui-table-cell-fix-end),
+.table :global(.lm-ui-table-sticky-holder .lm-ui-table-cell-fix-start),
+.table :global(.lm-ui-table-sticky-holder .lm-ui-table-cell-fix-end) {
   background: var(--lm-surface-subtle);
 }
 
-.table :global(.ant-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
-.table :global(.ant-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-surface-muted); box-shadow: inset 0 0 0 1px #c5d0dd; }
+.table :global(.lm-ui-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
+.table :global(.lm-ui-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-surface-muted); box-shadow: inset 0 0 0 1px #c5d0dd; }
 
-.table :global(.ant-table-filter-column) {
+.table :global(.lm-ui-table-filter-column) {
   gap: 8px;
 }
 
-.table :global(.ant-table-filter-trigger) {
+.table :global(.lm-ui-table-filter-trigger) {
   flex-shrink: 0;
   border-radius: var(--lm-radius-xs);
 }
 
-.table :global(.ant-table-column-title) {
+.table :global(.lm-ui-table-column-title) {
   min-width: 0;
 }
 
-.table :global(.ant-table-column-sorter-up.active),
-.table :global(.ant-table-column-sorter-down.active) {
+.table :global(.lm-ui-table-column-sorter-up.active),
+.table :global(.lm-ui-table-column-sorter-down.active) {
   color: var(--lm-info-fg);
 }
 
-.table :global(.ant-pagination) {
+.table :global(.lm-ui-pagination) {
   margin: 0;
   padding: 14px 16px;
   border-top: 1px solid var(--lm-border);
   background: var(--lm-surface);
 }
 
-.table :global(.ant-pagination-total-text) {
+.table :global(.lm-ui-pagination-total-text) {
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
 }
 
-.table :global(.ant-pagination-item-active) {
+.table :global(.lm-ui-pagination-item-active) {
   border-color: var(--lm-primary);
 }
 
-.table :global(.ant-pagination-item-active a) {
+.table :global(.lm-ui-pagination-item-active a) {
   color: var(--lm-primary-fg);
 }
 
-.table :global(.ant-empty-description) {
+.table :global(.lm-ui-empty-description) {
   color: var(--lm-text-secondary);
 }
 
-.changeDetailsModal :global(.ant-modal-content) {
+.changeDetailsModal :global(.lm-ui-modal-content) {
   overflow: hidden;
   border: 1px solid var(--lm-border-strong);
   border-radius: var(--lm-radius-md);
   box-shadow: 0 18px 40px rgba(31, 53, 56, 0.16);
 }
 
-.changeDetailsModal :global(.ant-modal-header) {
+.changeDetailsModal :global(.lm-ui-modal-header) {
   padding: 18px 24px;
   background: var(--lm-surface-subtle);
   border-bottom: 1px solid var(--lm-border-strong);
 }
 
-.changeDetailsModal :global(.ant-modal-title) {
+.changeDetailsModal :global(.lm-ui-modal-title) {
   color: var(--lm-info-fg);
   font-size: var(--lm-text-lg);
   font-weight: var(--lm-weight-strong);
@@ -258,7 +258,7 @@
   border: 1px solid var(--lm-border);
 }
 
-.changeDetails :global(.ant-descriptions-item-label) {
+.changeDetails :global(.lm-ui-descriptions-item-label) {
   width: 150px;
   padding: 12px 16px !important;
   color: var(--lm-info-fg);
@@ -268,7 +268,7 @@
   background: var(--lm-surface-subtle) !important;
 }
 
-.changeDetails :global(.ant-descriptions-item-content) {
+.changeDetails :global(.lm-ui-descriptions-item-content) {
   padding: 12px 16px !important;
   color: var(--lm-text);
   background: var(--lm-surface);
@@ -337,29 +337,29 @@
   overflow-wrap: anywhere;
 }
 
-.detailsDrawer :global(.ant-drawer-content) {
+.detailsDrawer :global(.lm-ui-drawer-content) {
   padding: 0;
   overflow: hidden;
   border-left: 1px solid var(--lm-border-strong);
   box-shadow: 0 22px 55px rgba(31, 53, 56, 0.2);
 }
 
-.detailsDrawer:global(.ant-drawer-content-wrapper) {
+.detailsDrawer:global(.lm-ui-drawer-content-wrapper) {
   max-width: 100vw;
 }
 
-.detailsDrawer :global(.ant-drawer-header) {
+.detailsDrawer :global(.lm-ui-drawer-header) {
   margin: 0;
   padding: 18px 24px;
   background: var(--lm-surface-subtle);
   border-bottom: 1px solid var(--lm-border-strong);
 }
 
-.detailsDrawer :global(.ant-drawer-close) {
+.detailsDrawer :global(.lm-ui-drawer-close) {
   color: var(--lm-primary-fg);
 }
 
-.detailsDrawer :global(.ant-drawer-body) {
+.detailsDrawer :global(.lm-ui-drawer-body) {
   display: flex;
   min-height: 0;
   flex-direction: column;
@@ -402,8 +402,8 @@
   border-radius: var(--lm-radius-md);
 }
 
-.equipmentImage :global(.ant-image),
-.equipmentImage :global(.ant-image-img) {
+.equipmentImage :global(.lm-ui-image),
+.equipmentImage :global(.lm-ui-image-img) {
   width: 82px;
   height: 82px;
   object-fit: cover;
@@ -535,13 +535,13 @@
   background: var(--lm-surface);
 }
 
-.mappingCollapse :global(.ant-collapse-header) {
+.mappingCollapse :global(.lm-ui-collapse-header) {
   color: var(--lm-primary-fg) !important;
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
 }
 
-.mappingCollapse :global(.ant-collapse-content-box) {
+.mappingCollapse :global(.lm-ui-collapse-content-box) {
   padding: 0 8px 8px;
 }
 
@@ -704,7 +704,7 @@
     padding: 10px 11px;
   }
 
-  .detailsDrawer :global(.ant-drawer-header) {
+  .detailsDrawer :global(.lm-ui-drawer-header) {
     padding: 16px;
   }
 
@@ -721,21 +721,21 @@
     justify-content: flex-start;
   }
 
-  .table :global(.ant-table-thead > tr > th),
-  .table :global(.ant-table-tbody > tr > td) {
+  .table :global(.lm-ui-table-thead > tr > th),
+  .table :global(.lm-ui-table-tbody > tr > td) {
     padding: 10px 12px;
   }
 
-  .table :global(.ant-pagination) {
+  .table :global(.lm-ui-pagination) {
     justify-content: flex-start;
     padding: 12px;
   }
 
-  .table :global(.ant-pagination-total-text) {
+  .table :global(.lm-ui-pagination-total-text) {
     width: 100%;
   }
 
-  .changeDetails :global(.ant-descriptions-item-label) {
+  .changeDetails :global(.lm-ui-descriptions-item-label) {
     width: 110px;
   }
 

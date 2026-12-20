@@ -13,7 +13,7 @@ import {
   Switch,
   Tag,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { StepIndicator } from '@/shared/components/StepIndicator';
@@ -174,7 +174,7 @@ export function AddDeviceWizard({ open, onClose, onSaved, claimDevice, initialLo
       if (step === 2 && duplicates.length) return;
       setStep((current) => current + 1);
     } catch {
-      /* antd shows the field errors */
+      /* shared shows the field errors */
     }
   };
 

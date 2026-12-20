@@ -1,5 +1,5 @@
 import { useState, type Key } from "react";
-import { Button, Card, Dropdown, Empty, Grid, Segmented, type TableProps } from "antd";
+import { Button, Card, Dropdown, Empty, Grid, Segmented, type TableProps } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
 import { InlineAlert } from "@/shared/notifications";
 import {
@@ -170,7 +170,7 @@ export default function MappingPage() {
               onClick={() => void table.refetch()}>
               Refresh
             </TooltipButton>
-            <WorkbookImportButton variant="antd" />
+            <WorkbookImportButton variant="shared" />
             <Dropdown
               menu={{
                 items: [

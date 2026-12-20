@@ -8,7 +8,7 @@ import {
   Radio,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IAllocateResourcePayload, ResourceKind } from '../types';

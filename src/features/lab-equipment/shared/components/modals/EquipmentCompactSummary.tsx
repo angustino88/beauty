@@ -1,5 +1,5 @@
 import React from 'react';
-import { Spin } from 'antd';
+import { Spin } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { Link } from 'react-router-dom';
 import {

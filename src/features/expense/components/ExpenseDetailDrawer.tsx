@@ -10,7 +10,7 @@ import {
   Statistic,
   Row,
   Col,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import {
   DollarOutlined,

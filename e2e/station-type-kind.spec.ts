@@ -43,7 +43,7 @@ test('edit station sets the station type kind and rack height', async ({ page })
   await expect(dialog.getByText('Other / unspecified', { exact: true })).toBeVisible();
 
   await kind.click();
-  await page.locator('.ant-select-item-option[title="Rack"]').click();
+  await page.locator('.lm-ui-select-item-option[title="Rack"]').click();
   await dialog.getByLabel('Rack units (U)').fill('42');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
 

@@ -2,7 +2,7 @@
   min-width: 0;
 }
 
-/* Above the drawer (1000) and below antd popups (1030 and up), so menus and confirms inside still show. */
+/* Above the drawer (1000) and below shared popups (1030 and up), so menus and confirms inside still show. */
 .overlay {
   position: fixed;
   inset: 0;

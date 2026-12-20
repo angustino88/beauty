@@ -1,5 +1,5 @@
 import type { Key } from "react";
-import type { ColumnType } from "antd/es/table";
+import type { ColumnType } from "@/components/ui/controls";
 import { AvailabilityBadge, StateBadge } from "./components/ResourceStateCells";
 import { activityView, availabilityView, lifecycleView, type SpaceKind } from "./resourceStatusViews";
 import { ACTIVITY_FILTERS, AVAILABILITY_FILTERS, LIFECYCLE_FILTERS, STATE_COLUMN_HINTS } from "./resourceStatusFilter";

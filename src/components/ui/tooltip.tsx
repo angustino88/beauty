@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { cn } from '@/shared/lib/utils';
 
-/* Same delay as antd's Tooltip (mouseEnterDelay 0.1s), so old and new pages feel alike. */
+/* Same delay as the kit’s Tooltip (mouseEnterDelay 0.1s), so old and new pages feel alike. */
 function TooltipProvider({ delayDuration = 100, ...props }: ComponentProps<typeof TooltipPrimitive.Provider>) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
 }

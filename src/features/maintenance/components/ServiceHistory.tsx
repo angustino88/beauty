@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Empty, Tag, Tooltip, Upload } from 'antd';
+import { Button, Empty, Tag, Tooltip, Upload } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType } from 'antd/es/table';
-import { FileProtectOutlined, PaperClipOutlined, PlusOutlined, ToolOutlined } from '@ant-design/icons';
+import type { ColumnsType } from '@/components/ui/controls';
+import { FileProtectOutlined, PaperClipOutlined, PlusOutlined, ToolOutlined } from '@/shared/icons';
 import { formatDate } from '@/shared/utils/formatDate';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {

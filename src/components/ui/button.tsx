@@ -3,7 +3,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/utils';
 
-/* Heights follow --lm-control-*: sm 24, default 32 (same as antd's controls), lg 40.
+/* Heights follow --lm-control-*: sm 24, default 32 (same as the kit’s controls), lg 40.
    One filled primary button per toolbar; the rest are outline, ghost or link. */
 const buttonVariants = cva(
   'tw:inline-flex tw:shrink-0 tw:items-center tw:justify-center tw:gap-2 tw:whitespace-nowrap tw:rounded-md tw:border tw:border-solid tw:border-transparent tw:font-sans tw:text-md tw:font-medium tw:cursor-pointer tw:select-none tw:transition-[color,background-color,border-color,box-shadow] tw:duration-(--lm-duration-fast) tw:ease-standard tw:outline-none tw:focus-visible:shadow-focus tw:disabled:pointer-events-none tw:disabled:opacity-50 tw:aria-invalid:border-danger-solid tw:[&_svg]:pointer-events-none tw:[&_svg]:size-icon-md tw:[&_svg]:shrink-0',

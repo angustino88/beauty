@@ -1,8 +1,8 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Tag, Tooltip } from 'antd';
+import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
@@ -389,9 +389,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           onRow={(record) => ({
             onClick: (event) => {
               const target = event.target as HTMLElement;
-              if (target.closest('button, a, input, textarea, select, [role="button"], .ant-select, .ant-picker')) return;
+              if (target.closest('button, a, input, textarea, select, [role="button"], .lm-ui-select, .rc-picker')) return;
               const row = event.currentTarget as HTMLElement;
-              if (row.querySelector('input, textarea, select, .ant-select, .ant-picker, .ant-upload')) return;
+              if (row.querySelector('input, textarea, select, .lm-ui-select, .rc-picker, .lm-ui-upload')) return;
               setSelectedRecord(record);
             },
             className: styles.clickableRow,

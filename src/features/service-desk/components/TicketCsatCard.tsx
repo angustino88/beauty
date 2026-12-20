@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatDateTime } from '@/shared/utils/formatDate';
-import { Button, Input, Rate, Typography } from 'antd';
+import { Button, Input, Rate, Typography } from '@/components/ui/controls';
 import { useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation } from '@/shared/api/generated/api';
 import { notify } from '@/shared/notifications';
 import { apiErrorMessage } from '../attachments';

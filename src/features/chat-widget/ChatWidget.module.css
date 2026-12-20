@@ -138,7 +138,7 @@
   flex-shrink: 0;
 }
 
-.headerRight :global(.ant-badge-status-text) {
+.headerRight :global(.lm-ui-badge-status-text) {
   color: #ffffff !important; /* keep text white */
   font-size: var(--lm-text-xs);
 }
@@ -265,7 +265,7 @@
 }
 
 /* IMPORTANT: readable text (fix white-on-white) + taller default height */
-.input :global(textarea.ant-input),
+.input :global(textarea.lm-ui-input),
 .input :global(textarea) {
   resize: none;
   min-height: 54px; /* increased height */
@@ -284,13 +284,13 @@
   transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), background var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
-.input :global(textarea.ant-input::placeholder),
+.input :global(textarea.lm-ui-input::placeholder),
 .input :global(textarea::placeholder) {
   color: var(--lm-text-tertiary) !important;
   -webkit-text-fill-color: var(--lm-text-tertiary) !important;
 }
 
-.input :global(textarea.ant-input:focus),
+.input :global(textarea.lm-ui-input:focus),
 .input :global(textarea:focus) {
   border-color: color-mix(in srgb, var(--lm-primary) 18%, transparent) !important; /* patina focus */
   box-shadow:
@@ -511,7 +511,7 @@
 }
 
 /* Status badge text white (leave dot as-is) */
-.headerRight :global(.ant-badge-status-text) {
+.headerRight :global(.lm-ui-badge-status-text) {
   color: #ffffff !important;
   font-size: var(--lm-text-xs) !important;
 }
@@ -614,7 +614,7 @@
 }
 
 /* Textarea: readable, flat focus ring */
-.input :global(textarea.ant-input),
+.input :global(textarea.lm-ui-input),
 .input :global(textarea) {
   resize: none;
   min-height: 64px !important;
@@ -630,7 +630,7 @@
 
   box-shadow: 0 6px 12px rgba(0,0,0,0.04) !important;
 }
-.input :global(textarea.ant-input:focus),
+.input :global(textarea.lm-ui-input:focus),
 .input :global(textarea:focus) {
   border-color: var(--lm-border) !important;
   box-shadow: 0 0 0 4px var(--lm-border) !important;
@@ -646,7 +646,7 @@
 .commandIcon {
   color: var(--v-olive) !important;
 }
-.commandIcon :global(.anticon),
+.commandIcon :global(.lm-icon),
 .commandIcon :global(svg) {
   font-size: var(--lm-text-lg) !important;
   width: 16px !important;

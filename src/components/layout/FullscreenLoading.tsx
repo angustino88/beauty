@@ -1,4 +1,4 @@
-import { Spin } from 'antd';
+import { Spin } from '@/components/ui/controls';
 
 export function FullscreenLoading() {
   return (

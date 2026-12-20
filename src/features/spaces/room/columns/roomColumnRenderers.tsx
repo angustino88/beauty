@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { SpaceLocationEmpty, SpaceLocationRow, SpaceLocationStack } from '@/features/spaces/shared/components/SpaceLocation';
 import { SpecDetailsPopover } from '@/features/lab-equipment/shared/components/status/SpecDetailsPopover';
 import type { IRoom, IRoomRackItem } from '../types';

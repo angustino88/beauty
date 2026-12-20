@@ -1,5 +1,5 @@
 import { LastAuditCell } from '../../columns/sharedColumns';
-import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from 'antd';
+import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button as UiButton } from '@/components/ui/button';
@@ -388,7 +388,7 @@ export default function EquipmentDetailsModal({
 }: EquipmentDetailsModalProps) {
   const [mappingExpanded, setMappingExpanded] = useState(true);
   const [lifecycleModalOpen, setLifecycleModalOpen] = useState(false);
-  // antd overlays opened from inside this sheet (modals, drawers, dropdowns, tooltips) must be mounted
+  // shared overlays opened from inside this sheet (modals, drawers, dropdowns, tooltips) must be mounted
   // inside the sheet's DOM (so Radix's focus and pointer trap allows interacting with them) but outside
   // overflow:hidden labels, table cells, and the scrolling body so popups are never clipped.
   const overlayHost = useRef<HTMLDivElement>(null);
@@ -553,8 +553,8 @@ export default function EquipmentDetailsModal({
       <SheetContent
         className={presentation.sheet}
         onEscapeKeyDown={(event) => {
-          // Escape inside a nested antd modal or drawer closes that overlay only, not the whole sheet.
-          if ((event.target as Element | null)?.closest?.('.ant-modal-wrap, .ant-drawer')) event.preventDefault();
+          // Escape inside a nested shared modal or drawer closes that overlay only, not the whole sheet.
+          if ((event.target as Element | null)?.closest?.('.lm-ui-modal-wrap, .lm-ui-drawer')) event.preventDefault();
         }}
       >
         <header className="tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-6 tw:py-5 tw:pr-16">
