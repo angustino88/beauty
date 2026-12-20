@@ -281,6 +281,7 @@ export function Screen() {
     power: true,
     trays: true,
     findings: true,
+    beacons: true,
   });
   const showContainment = layers.containment;
   const hasRoomWalls = floor.measured && (roomPlan?.geometry?.walls.length ?? 0) > 0;
@@ -1243,6 +1244,7 @@ export function Screen() {
                       return value == null || isEditMode ? null : normalise(value, domain);
                     })()}
                     xrayMode={xrayMode}
+                    showBeacon={layers.beacons}
                     planRank={planRanks?.get(station.id) ?? null}
                     planMatch={
                       matchedIds

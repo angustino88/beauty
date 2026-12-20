@@ -105,6 +105,8 @@ export interface StationBoxProps {
   overlayLevel?: number | null;
   /** Analytical X-Ray thermal/capacity shell overlay. */
   xrayMode?: boolean;
+  /** Draw the status light above the station (the Status beacons layer). A station with no monitoring data has none. */
+  showBeacon?: boolean;
   /** What-If capacity planner highlight state. */
   planMatch?: 'match' | 'excluded' | null;
   /** Rank among the find-space matches (1 = best), shown on the label. */
