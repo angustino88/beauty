@@ -7651,10 +7651,12 @@ export type LabsAnalyticsLabCountRetrieveApiArg = {
 export type LabsAnalyticsLabEfficiencyRetrieveApiResponse =
   /** status 200  */ LabEfficiencySerializersLabEfficiencyListResponse;
 export type LabsAnalyticsLabEfficiencyRetrieveApiArg = {
-  /** Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime. */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  order?: string;
-  /** Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z. */
+  /** * `asc` - asc
+   * `desc` - desc */
+  order?: "asc" | "desc";
+  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -7664,9 +7666,9 @@ export type LabsAnalyticsLabEquipmentStatusRetrieveApiArg = void;
 export type LabsAnalyticsLabUsageByTimeframeRetrieveApiResponse =
   /** status 200  */ LabUsageTimeframeSerializersLabUsageTimeframeListResponse;
 export type LabsAnalyticsLabUsageByTimeframeRetrieveApiArg = {
-  /** Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime. */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  /** Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z. */
+  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
 };
 export type LabsAnalyticsLabVisitsRetrieveApiResponse =
@@ -7703,10 +7705,12 @@ export type LabsAnalyticsNoShowsRetrieveApiArg = {
 export type LabsAnalyticsProjectUsageRetrieveApiResponse =
   /** status 200  */ ProjectUsageSerializersProjectUsageListResponse;
 export type LabsAnalyticsProjectUsageRetrieveApiArg = {
-  /** Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime. */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  order?: string;
-  /** Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z. */
+  /** * `asc` - asc
+   * `desc` - desc */
+  order?: "asc" | "desc";
+  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -7724,10 +7728,12 @@ export type LabsAnalyticsStorageQuotaCreateApiArg = {
 export type LabsAnalyticsUserBookingEfficiencyRetrieveApiResponse =
   /** status 200  */ UserBookingEfficiencySerializersUserBookingEfficiencyListResponse;
 export type LabsAnalyticsUserBookingEfficiencyRetrieveApiArg = {
-  /** Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime. */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  order?: string;
-  /** Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z. */
+  /** * `asc` - asc
+   * `desc` - desc */
+  order?: "asc" | "desc";
+  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -7748,10 +7754,12 @@ export type LabsAnalyticsUserCountRetrieveApiArg = {
 export type LabsAnalyticsUserLabUsageRetrieveApiResponse =
   /** status 200  */ UserLabUsageSerializersUserLabUsageListResponse;
 export type LabsAnalyticsUserLabUsageRetrieveApiArg = {
-  /** Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime. */
+  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  order?: string;
-  /** Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z. */
+  /** * `asc` - asc
+   * `desc` - desc */
+  order?: "asc" | "desc";
+  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -10551,9 +10559,9 @@ export type LabsMonitoringEventsRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  /** Inclusive lower bound: only events with occurred_at at or after this instant. */
+  /** Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset). */
   occurredAtGte?: string;
-  /** Exclusive upper bound: only events with occurred_at before this instant. */
+  /** Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset). */
   occurredAtLt?: string;
   page?: number;
   pageSize?: number;
@@ -10576,9 +10584,9 @@ export type LabsMonitoringEventsExportRetrieveApiArg = {
   benchId?: number;
   computerSku?: string;
   computingId?: number;
-  /** Inclusive lower bound: only events with occurred_at at or after this instant. */
+  /** Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset). */
   occurredAtGte?: string;
-  /** Exclusive upper bound: only events with occurred_at before this instant. */
+  /** Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset). */
   occurredAtLt?: string;
   subjectType?: string;
 };
