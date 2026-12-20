@@ -4,7 +4,7 @@ import Hint from '@rc-component/tooltip';
 type HintProps = R.ComponentProps<typeof Hint>;
 import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogBody, DialogFooter } from '../dialog';
 import { Button, type ButtonProps, type Box } from './elements';
-import { ConfigProvider } from './fields';
+import { ConfigProvider } from './config';
 import { cn } from '@/shared/lib/utils';
 type Styles = Record<string, R.CSSProperties>;
 export type TooltipProps = Partial<Omit<HintProps, 'children' | 'overlay' | 'styles'>> & {
@@ -226,6 +226,9 @@ export function Modal({
   wrapClassName,
 }: ModalProps) {
   const host = R.useRef<HTMLDivElement>(null);
+  // antd placed a non-centred modal with style.top (e.g. top: '10%'). The kit dialog is centred
+  // with a -50% shift, so keep the horizontal shift, drop the vertical one and fit the height.
+  const top = drawer || style?.top === undefined ? undefined : typeof style.top === 'number' ? `${style.top}px` : style.top;
   const lastRef = R.useRef(false);
   R.useEffect(() => {
     if (open !== lastRef.current) {
@@ -281,6 +284,7 @@ export function Modal({
           : {}),
         ...styles?.container,
         ...style,
+        ...(top ? { top, translate: '-50% 0', maxHeight: `calc(100dvh - 2 * ${top})` } : {}),
       }}
       showCloseButton={!!closable}
       closeDisabled={!!confirmLoading || (typeof closable === 'object' && closable.disabled)}

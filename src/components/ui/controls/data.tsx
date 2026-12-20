@@ -351,8 +351,13 @@ export function DataGrid<T extends object>({
       ) : (
         title
       );
+      const ariaSort = c.sorter ? (order === 'ascend' ? 'ascending' : order === 'descend' ? 'descending' : 'none') : undefined;
       return {
         ...c,
+        onHeaderCell: (column: BaseColumn<T>) => ({
+          ...(c.onHeaderCell?.(column as Parameters<NonNullable<typeof c.onHeaderCell>>[0]) ?? {}),
+          ...(ariaSort ? { 'aria-sort': ariaSort } : {}),
+        }),
         title: hasFilter ? (
           <div className="lm-ui-table-filter-column">
             <span className="lm-ui-table-column-title">{label}</span>
@@ -391,6 +396,9 @@ export function DataGrid<T extends object>({
         <input
           type="checkbox"
           aria-label="Select page"
+          ref={(el) => {
+            if (el) el.indeterminate = keys.some((k) => selected.has(k)) && !keys.every((k) => selected.has(k));
+          }}
           checked={!!keys.length && keys.every((k) => selected.has(k))}
           onChange={(e) => toggle(keys, e.target.checked)}
         />
@@ -413,7 +421,7 @@ export function DataGrid<T extends object>({
       className={cn('lm-ui-table-wrapper', className, bordered && 'ui-bordered', size && 'ui-' + size)}
       aria-busy={!!busy}
     >
-      {busy && <Spin />}
+      <Spin spinning={!!busy} delay={120} description={typeof loading === 'object' ? loading.tip : undefined}>
       <Grid<T>
         {...p}
         ref={ref}
@@ -429,6 +437,7 @@ export function DataGrid<T extends object>({
           )
         }
       />
+      </Spin>
       {pagination && total > 0 && (
         <Pagination
           {...pager}

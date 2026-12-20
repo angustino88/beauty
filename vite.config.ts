@@ -7,6 +7,9 @@ import path from 'path'
 // `npm run dev` with an empty VITE_API_URL / VITE_ROUTER_URL: the dev server proxies the same paths as the
 // Docker nginx (deploy/nginx) to DEV_PROXY_TARGET, e.g. http://127.0.0.1:8000 (backend) or
 // http://localhost:8080 (Router).
+// Packages every rc control builds on; small, and needed as soon as any control renders.
+const RC_SHARED = new Set(['util', 'motion', 'trigger', 'portal', 'resize-observer', 'context', 'overflow', 'virtual-list', 'tooltip']);
+
 const API_PATHS = ['/api', '/ws', '/media', '/routing', '/t/'];
 
 // https://vite.dev/config/
@@ -47,7 +50,22 @@ export default defineConfig(({ mode }) => {
               { name: 'vendor-react', test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 40 },
               { name: 'vendor-redux', test: /[\\/]node_modules[\\/](@reduxjs|react-redux|redux|immer)[\\/]/, priority: 35 },
               { name: 'vendor-msal', test: /[\\/]node_modules[\\/]@azure[\\/]/, priority: 35 },
-              { name: 'vendor-controls', test: /[\\/]node_modules[\\/]@rc-component[\\/]/, priority: 30 },
+              // Libraries shared by the shell and the controls. Grouped ahead of the rc-component
+              // groups, which take their dependencies with them, so a page that needs dayjs or an
+              // icon doesn't load the date picker's chunk to get it.
+              { name: 'vendor-dayjs', test: /[\\/]node_modules[\\/]dayjs[\\/]/, priority: 45 },
+              { name: 'vendor-ui', test: /[\\/]node_modules[\\/](clsx|tailwind-merge|class-variance-authority)[\\/]/, priority: 45 },
+              // rc-component: shared plumbing in one chunk; each heavy control (date picker, table, form,
+              // select, ...) in its own, so a page loads only the controls it renders.
+              {
+                name: (id) => {
+                  const pkg = /[\\/]node_modules[\\/]@rc-component[\\/]([^\\/]+)/.exec(id)?.[1];
+                  if (!pkg) return null;
+                  return RC_SHARED.has(pkg) ? 'vendor-controls' : `vendor-rc-${pkg}`;
+                },
+                test: /[\\/]node_modules[\\/]@rc-component[\\/]/,
+                priority: 30,
+              },
               { name: 'vendor-three', test: /[\\/]node_modules[\\/](three|@react-three|postprocessing|three-stdlib)[\\/]/, priority: 30 },
               { name: 'vendor-charts', test: /[\\/]node_modules[\\/](recharts|d3-|victory-vendor)[\\/]/, priority: 25 },
               { name: 'vendor-calendar', test: /[\\/]node_modules[\\/]@fullcalendar[\\/]/, priority: 25 },

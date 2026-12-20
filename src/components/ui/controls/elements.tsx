@@ -63,7 +63,7 @@ export function Button({
           : 'outline';
   const content = (
     <>
-      {loading ? <LoaderCircle className="tw:animate-spin" /> : icon}
+      {loading ? <LoaderCircle aria-hidden="true" className="tw:animate-spin tw:motion-reduce:animate-none" /> : icon}
       {children != null && <span>{children}</span>}
     </>
   );
@@ -110,14 +110,21 @@ export function Button({
     </KitButton>
   );
 }
+const BREAKPOINTS = { sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1600 } as const;
+const queries = typeof window === 'undefined' ? [] : Object.values(BREAKPOINTS).map((px) => window.matchMedia(`(min-width: ${px}px)`));
+/* One snapshot string for all breakpoints: components re-render only when a breakpoint flips,
+   not on every pixel of a window resize. */
+function readBreakpoints() {
+  return queries.map((q) => (q.matches ? '1' : '0')).join('');
+}
+function subscribeBreakpoints(change: () => void) {
+  queries.forEach((q) => q.addEventListener('change', change));
+  return () => queries.forEach((q) => q.removeEventListener('change', change));
+}
 function useBreakpoint() {
-  const [w, set] = React.useState(() => window.innerWidth);
-  React.useEffect(() => {
-    const change = () => set(window.innerWidth);
-    window.addEventListener('resize', change);
-    return () => window.removeEventListener('resize', change);
-  }, []);
-  return { xs: w < 576, sm: w >= 576, md: w >= 768, lg: w >= 992, xl: w >= 1200, xxl: w >= 1600 };
+  const flags = React.useSyncExternalStore(subscribeBreakpoints, readBreakpoints, () => '00000');
+  const [sm, md, lg, xl, xxl] = Array.from(flags, (f) => f === '1');
+  return { xs: !sm, sm, md, lg, xl, xxl };
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
 export const Grid = { useBreakpoint };
@@ -182,7 +189,7 @@ export function Flex({
   );
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Space = Object.assign(Flex, { Compact: (p: FlexProps) => <Flex gap={0} {...p} /> });
+export const Space = /* @__PURE__ */ Object.assign(Flex, { Compact: (p: FlexProps) => <Flex gap={0} {...p} /> });
 const Gutter = React.createContext(0);
 export function Row({
   gutter = 0,
@@ -401,6 +408,7 @@ export function Spin({
   description,
   tip,
   size,
+  delay = 0,
   className,
   style,
 }: Box & {
@@ -408,26 +416,54 @@ export function Spin({
   description?: React.ReactNode;
   tip?: React.ReactNode;
   fullscreen?: boolean;
+  /** Wait this many ms before showing, so quick loads don't flash a spinner. */
   delay?: number;
 }) {
-  return (
-    <>
-      {spinning && (
-        <span
-          role="status"
-          className={cn(
-            'tw:inline-flex tw:items-center tw:gap-2 tw:text-primary-fg',
-            fullscreen && 'tw:fixed tw:inset-0 tw:justify-center tw:bg-background',
-            className,
-          )}
-          style={style}
-        >
-          <LoaderCircle className="tw:animate-spin" size={size === 'small' ? 14 : size === 'large' ? 32 : 20} />
-          {description ?? tip}
-        </span>
+  const [waited, setWaited] = React.useState(false);
+  React.useEffect(() => {
+    if (!spinning || !delay) return;
+    const timer = window.setTimeout(() => setWaited(true), delay);
+    return () => {
+      window.clearTimeout(timer);
+      setWaited(false);
+    };
+  }, [spinning, delay]);
+  const shown = spinning && (!delay || waited);
+  const label = description ?? tip;
+  const indicator = (
+    <span
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'tw:inline-flex tw:items-center tw:gap-2 tw:text-sm tw:text-primary-fg',
+        fullscreen && 'tw:fixed tw:inset-0 tw:z-[1100] tw:justify-center tw:bg-background',
+        children == null && className,
       )}
-      {children}
-    </>
+      style={children == null ? style : undefined}
+    >
+      <LoaderCircle
+        aria-hidden="true"
+        className="tw:animate-spin tw:motion-reduce:animate-none"
+        size={size === 'small' ? 14 : size === 'large' ? 32 : 20}
+      />
+      {label ?? <span className="tw:sr-only">Loading</span>}
+    </span>
+  );
+  if (children == null) return shown ? indicator : null;
+  // Like antd's nested loading: the spinner sits over the content, which stays in place and dims,
+  // instead of pushing it down while it loads.
+  return (
+    <div className={cn('tw:relative tw:min-w-0', className)} style={style} aria-busy={shown}>
+      {shown && !fullscreen && (
+        <div className="tw:absolute tw:inset-0 tw:z-10 tw:flex tw:items-center tw:justify-center tw:rounded-[inherit] tw:bg-card/60">
+          {indicator}
+        </div>
+      )}
+      {shown && fullscreen && indicator}
+      <div className={cn('tw:transition-opacity tw:duration-(--lm-duration-fast)', shown && 'tw:pointer-events-none tw:opacity-60')}>
+        {children}
+      </div>
+    </div>
   );
 }
 function Placeholder({ style, className, size, shape }: Box & { active?: boolean; shape?: string; block?: boolean }) {
@@ -444,7 +480,7 @@ function Placeholder({ style, className, size, shape }: Box & { active?: boolean
   );
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Skeleton = Object.assign(
+export const Skeleton = /* @__PURE__ */ Object.assign(
   ({
     children,
     loading = true,

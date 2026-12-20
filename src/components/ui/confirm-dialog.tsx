@@ -38,6 +38,8 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmT
     try {
       await onConfirm();
       onOpenChange(false);
+    } catch {
+      // The caller reports the failure (usually a toast); keep the dialog open to retry or cancel.
     } finally {
       setBusy(false);
     }

@@ -22,6 +22,8 @@ import Segments, { type SegmentedProps } from '@rc-component/segmented';
 import { ChevronDown, X, Search } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button, type Box } from './elements';
+import { ConfigProvider, DisabledContext as Disabled, PopupContainer as Popup } from './config';
+export { ConfigProvider };
 import Rating from '@rc-component/rate';
 export function Rate({ tooltips, ...p }: R.ComponentProps<typeof Rating> & { tooltips?: string[] }) {
   return (
@@ -37,18 +39,6 @@ export function Slider({ ...p }: R.ComponentProps<typeof Scale>) {
   return <Scale {...p} />;
 }
 export { default as Cascader } from '@rc-component/cascader';
-type Container = (node: HTMLElement) => HTMLElement;
-const Popup = R.createContext<Container | undefined>(undefined);
-const Disabled = R.createContext(false);
-export function ConfigProvider({
-  getPopupContainer,
-  children,
-}: {
-  getPopupContainer: Container;
-  children: R.ReactNode;
-}) {
-  return <Popup.Provider value={getPopupContainer}>{children}</Popup.Provider>;
-}
 export type FormInstance<T = Store> = Instance<T> & {
   scrollToField: (field: string | (string | number)[], opts?: ScrollIntoViewOptions & { focus?: boolean }) => void;
 };
@@ -200,7 +190,7 @@ Item.useStatus = function useStatus() {
   return R.useContext(Status);
 };
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Form = Object.assign(FormRoot, {
+export const Form = /* @__PURE__ */ Object.assign(FormRoot, {
   Item,
   List: CoreForm.List,
   useForm,
@@ -381,7 +371,7 @@ function SearchInput({
   );
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Input = Object.assign(TextInput, { TextArea, Search: SearchInput });
+export const Input = /* @__PURE__ */ Object.assign(TextInput, { TextArea, Search: SearchInput });
 export function InputNumber<T extends number | string = number>({
   size,
   status,
@@ -671,9 +661,9 @@ function CheckGroup<T extends OptionValue>({
   );
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Radio = Object.assign(RadioItem, { Button: RadioItem, Group: RadioGroup });
+export const Radio = /* @__PURE__ */ Object.assign(RadioItem, { Button: RadioItem, Group: RadioGroup });
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Checkbox = Object.assign(CheckItem, { Group: CheckGroup });
+export const Checkbox = /* @__PURE__ */ Object.assign(CheckItem, { Group: CheckGroup });
 export function Switch({
   onClick,
   checked,

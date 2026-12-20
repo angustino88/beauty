@@ -41,6 +41,15 @@ function DialogContent({ className, children, closeDisabled = false, showCloseBu
           const active = document.activeElement;
           opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
           onOpenAutoFocus?.(event);
+          if (event.defaultPrevented) return;
+          // Radix focuses the first button by default, which paints a focus ring on, say, Close
+          // as soon as a mouse user opens the dialog. Focus the dialog itself instead (screen
+          // readers announce its title, Tab moves into it), unless a field asks for focus.
+          const content = event.currentTarget as HTMLElement | null;
+          if (content && !content.querySelector('[autofocus], [data-autofocus]')) {
+            event.preventDefault();
+            content.focus({ preventScroll: true });
+          }
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);

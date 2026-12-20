@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@/components/ui/controls';
+import { Button } from '@/components/ui/controls/elements';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { PixelScene } from '@/features/pixel-buddy';
 import { reportClientError } from '@/shared/lib/telemetry';

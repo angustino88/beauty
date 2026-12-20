@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/controls';
+import { Skeleton } from '@/components/ui/controls/elements';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import styles from './PageLoadingFallback.module.css';
 

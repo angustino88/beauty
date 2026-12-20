@@ -26,7 +26,7 @@ function Sider({
   );
 }
 // eslint-disable-next-line react-refresh/only-export-components -- compound control namespace
-export const Layout = Object.assign(Shell, {
+export const Layout = /* @__PURE__ */ Object.assign(Shell, {
   Sider,
   Header: ({ className, ...p }: R.ComponentProps<'header'>) => (
     <header className={cn('lm-ui-layout-header', className)} {...p} />
