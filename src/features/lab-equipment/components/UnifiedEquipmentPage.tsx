@@ -735,7 +735,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
                 const strokeColor = drive.percent < 75 ? 'var(--lm-success-solid)' : drive.percent > 90 ? 'var(--lm-danger-solid)' : 'var(--lm-warning-solid)';
                 return (
                   <div key={drive.name} style={{ marginBottom: 4 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 'var(--lm-text-xs)' }}>
                       <span>{drive.name} Drive</span>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {formatStorageGb(drive.freeGb)} Free / {formatStorageGb(drive.totalGb)}

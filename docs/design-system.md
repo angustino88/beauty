@@ -45,11 +45,12 @@ for font sizes, weights and corners.
 
 | Group     | Tokens                                                                 |
 |-----------|------------------------------------------------------------------------|
-| Text      | `--lm-text-2xl` 24, `xl` 20, `lg` 16, `md` 14 (body), `sm` 13, `xs` 12, `overline` 11 |
+| Text      | `--lm-text-2xl` 24, `xl` 20, `lg` 16, `md` 14 (body), `sm` 13, `xs` 12, `overline` 11; KPI numbers `display` 28, the page's headline count `display-lg` 34 |
 | Weight    | `--lm-weight-regular` 400, `medium` 500, `strong` 600 (never 700)      |
 | Spacing   | `--lm-space-1` 4 up to `--lm-space-12` 48, on a 4px grid               |
 | Radius    | `--lm-radius-xs` 4, `sm` 6, `md` 8 (controls, cards), `lg` 12 (modals), `full` |
 | Controls  | `--lm-control-sm` 24, `md` 32, `lg` 40; table rows 40 or 48            |
+| Icons     | `--lm-icon-sm` 14 (inline with text, small buttons), `md` 16 (buttons, menus), `lg` 20 (headers, empty states); no other sizes |
 
 ## Component rules
 

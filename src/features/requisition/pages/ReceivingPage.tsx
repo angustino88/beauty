@@ -241,7 +241,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, line) => (
         <div>
           <div>{line.quantity_outstanding} {line.unit || 'pcs'}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
             {line.quantity_accepted} of {line.quantity} received{line.quantity_closed ? ` · ${line.quantity_closed} closed` : ''}
           </Typography.Text>
         </div>
@@ -328,7 +328,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, row) => (
         <div>
           <div>{row.received_by_name || row.recorded_by?.display_name || '—'}</div>
-          {row.carrier && <Typography.Text type="secondary" style={{ fontSize: 12 }}>via {row.carrier}</Typography.Text>}
+          {row.carrier && <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>via {row.carrier}</Typography.Text>}
         </div>
       ),
     },

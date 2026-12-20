@@ -21,7 +21,7 @@
 
 body {
   font-family: var(--lm-font-sans);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
   line-height: 1.5715;
   color: var(--lm-text);
   background-color: var(--lm-bg);

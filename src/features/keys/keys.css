@@ -430,7 +430,7 @@
     padding: 12px;
   }
   .ks h2 {
-    font-size: 21px;
+    font-size: var(--lm-text-xl);
   }
   .ks-agenda {
     padding: 15px;

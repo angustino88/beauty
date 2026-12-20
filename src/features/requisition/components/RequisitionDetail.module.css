@@ -81,5 +81,5 @@
   .money + .money { border-left: 0; border-top: 1px solid var(--lm-border); }
   .money { padding: 14px 16px; }
   .tabs { padding-inline: 12px; }
-  .supplier { font-size: 21px; }
+  .supplier { font-size: var(--lm-text-xl); }
 }

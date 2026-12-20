@@ -143,7 +143,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         kind: 'action',
         label: isDark ? 'Switch to light mode' : 'Switch to dark mode',
         subtitle: 'Appearance',
-        icon: isDark ? <Sun size={15} strokeWidth={1.75} /> : <Moon size={15} strokeWidth={1.75} />,
+        icon: isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />,
         keywords: 'theme dark light appearance mode color',
         onSelect: () => {
           toggleTheme();
@@ -157,8 +157,8 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         label: collapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar',
         subtitle: 'Layout',
         icon: collapsed
-          ? <PanelLeftOpen size={15} strokeWidth={1.75} />
-          : <PanelLeftClose size={15} strokeWidth={1.75} />,
+          ? <PanelLeftOpen size={16} strokeWidth={1.75} />
+          : <PanelLeftClose size={16} strokeWidth={1.75} />,
         shortcut: '[',
         keywords: 'sidebar collapse expand rail navigation layout hide',
         onSelect: () => {
@@ -172,7 +172,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
         kind: 'action',
         label: 'Copy current page link',
         subtitle: 'Share URL',
-        icon: <Link2 size={15} strokeWidth={1.75} />,
+        icon: <Link2 size={16} strokeWidth={1.75} />,
         keywords: 'copy url link share clipboard route',
         onSelect: () => {
           void navigator.clipboard?.writeText(window.location.href).then(
@@ -531,12 +531,12 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
                               onTogglePin(entry.path!);
                             }}
                           >
-                            <Pin size={12} aria-hidden="true" />
+                            <Pin size={14} aria-hidden="true" />
                           </button>
                         )}
                         {isHighlighted && (
                           <CornerDownLeft
-                            size={13}
+                            size={14}
                             className={styleCss.paletteEnterIcon}
                             aria-hidden="true"
                           />
@@ -550,7 +550,7 @@ const NavCommandPalette: React.FC<NavCommandPaletteProps> = ({
           ) : (
             <div className={styleCss.paletteEmpty} role="status">
               <span className={styleCss.navigationEmptyIcon} aria-hidden="true">
-                <Search size={18} />
+                <Search size={20} />
               </span>
               <p className={styleCss.navigationEmptyTitle}>
                 {filter === 'pinned' && !trimmedQuery

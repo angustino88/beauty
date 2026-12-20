@@ -140,7 +140,7 @@ export function TicketCsatCard({
           <div className={styles.csatRatingRow}>
             <Rate value={score ?? 0} disabled />
             {scoreLabel && (
-              <Typography.Text strong style={{ fontSize: 13 }}>
+              <Typography.Text strong style={{ fontSize: 'var(--lm-text-sm)' }}>
                 {score}/5 · {scoreLabel}
               </Typography.Text>
             )}

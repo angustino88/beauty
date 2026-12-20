@@ -8,7 +8,7 @@ const merge = extendTailwindMerge({
   prefix: 'tw',
   extend: {
     theme: {
-      text: ['overline'],
+      text: ['overline', 'display', 'display-lg'],
       'font-weight': ['regular', 'strong'],
       shadow: ['focus', 'notif'],
       spacing: ['control-sm', 'control-md', 'control-lg', 'row-compact', 'row-default', 'icon-sm', 'icon-md', 'icon-lg', 'badge'],

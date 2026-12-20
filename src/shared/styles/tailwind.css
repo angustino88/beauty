@@ -31,7 +31,12 @@
   --font-sans: var(--lm-font-sans);
   --font-mono: var(--lm-font-mono);
 
-  /* Type scale. Body copy is text-md (14px), not text-sm (13px). */
+  /* Type scale. Body copy is text-md (14px), not text-sm (13px). display and
+     display-lg are for KPI and headline numbers only. */
+  --text-display-lg: var(--lm-text-display-lg);
+  --text-display-lg--line-height: var(--lm-leading-display-lg);
+  --text-display: var(--lm-text-display);
+  --text-display--line-height: var(--lm-leading-display);
   --text-2xl: var(--lm-text-2xl);
   --text-2xl--line-height: var(--lm-leading-2xl);
   --text-xl: var(--lm-text-xl);

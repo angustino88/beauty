@@ -53,7 +53,7 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
       return (
         <div style={stack}>
           <span style={ellipsis}>{name}</span>
-          {login ? <span style={{ ...muted, fontSize: 12 }}>{login}</span> : null}
+          {login ? <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>{login}</span> : null}
           {!row.user && row.remote_user ? (
             <Tooltip title="No Lab Mango account matches this login name.">
               <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>No matching account</span>
@@ -92,7 +92,7 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
     render: (_: unknown, row) => (
       <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
         <span>{row.computer?.name || '—'}</span>
-        {row.host_name && row.host_name !== row.computer?.name ? <span style={{ ...muted, fontSize: 12 }}>{row.host_name}</span> : null}
+        {row.host_name && row.host_name !== row.computer?.name ? <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>{row.host_name}</span> : null}
       </div>
     ),
   },
@@ -116,7 +116,7 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
       return (
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>
           {formatMinutes(value)}
-          {share != null ? <span style={{ ...muted, marginLeft: 6, fontSize: 12 }}>{share}%</span> : null}
+          {share != null ? <span style={{ ...muted, marginLeft: 6, fontSize: 'var(--lm-text-xs)' }}>{share}%</span> : null}
         </span>
       );
     },
@@ -134,9 +134,9 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
       return (
         <div style={stack}>
           <Tooltip title={row.booking?.status ? `Booking status: ${row.booking.status.label}` : 'Not linked to a verified booking.'}>
-            <span style={{ ...ellipsis, fontFamily: 'var(--lm-font-mono, ui-monospace, monospace)', fontSize: 12.5 }}>{code}</span>
+            <span style={{ ...ellipsis, fontFamily: 'var(--lm-font-mono, ui-monospace, monospace)', fontSize: 'var(--lm-text-sm)' }}>{code}</span>
           </Tooltip>
-          {row.booking?.status ? <span style={{ ...muted, fontSize: 12 }}>{row.booking.status.label}</span> : null}
+          {row.booking?.status ? <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>{row.booking.status.label}</span> : null}
         </div>
       );
     },
@@ -164,7 +164,7 @@ export const labSessionLogColumns: ColumnsType<LabSessionLogEntry> = [
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>{slot}</span>
           {check ? (
             <Tooltip title={check.detail}>
-              <span style={{ fontSize: 12, color: check.ok ? 'var(--lm-success-fg)' : 'var(--lm-warning-fg)' }}>{check.label}</span>
+              <span style={{ fontSize: 'var(--lm-text-xs)', color: check.ok ? 'var(--lm-success-fg)' : 'var(--lm-warning-fg)' }}>{check.label}</span>
             </Tooltip>
           ) : null}
         </div>

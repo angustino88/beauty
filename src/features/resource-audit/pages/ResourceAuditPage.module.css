@@ -719,7 +719,7 @@
 
 .targetName {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--lm-text-lg);
   font-weight: var(--lm-weight-strong);
   letter-spacing: -0.015em;
   color: var(--lm-text);
@@ -1491,7 +1491,7 @@
 }
 
 .rapidLastTitle {
-  font-size: 14.5px;
+  font-size: var(--lm-text-md);
   font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }
@@ -2749,7 +2749,7 @@
 }
 
 .completeSessionTitle {
-  font-size: 14.5px;
+  font-size: var(--lm-text-md);
   font-weight: var(--lm-weight-strong);
   color: var(--lm-text);
 }

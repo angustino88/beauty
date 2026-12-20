@@ -102,7 +102,7 @@ export function usePagedOptions<Row extends { id: number }, Option extends Paged
     <>
       {menu}
       {footer && (
-        <div style={{ padding: '6px 12px', fontSize: 12, color: 'var(--lm-text-secondary, rgba(0,0,0,0.45))' }}>
+        <div style={{ padding: '6px 12px', fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-secondary, rgba(0,0,0,0.45))' }}>
           {footer}
         </div>
       )}

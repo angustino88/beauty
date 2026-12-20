@@ -151,7 +151,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
           <Typography.Paragraph
             type="secondary"
             ellipsis
-            style={{ margin: 0, fontSize: 13, fontWeight: 'normal' }}
+            style={{ margin: 0, fontSize: 'var(--lm-text-sm)', fontWeight: 'normal' }}
           >
             Line Item: <strong>{itemDescription}</strong>
           </Typography.Paragraph>

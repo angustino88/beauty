@@ -278,7 +278,7 @@ export const DeleteEquipmentModal: React.FC<DeleteEquipmentModalProps> = ({
         <div className={styles.identityCard}>
           <div className={styles.identityLeft}>
             <span className={styles.identityEyebrow}>
-              <Cpu size={13} />
+              <Cpu size={14} />
               <span>{singularLabel}</span>
             </span>
             <span className={styles.identityName}>{item.name || item.sku || `${singularLabel} #${item.id}`}</span>
@@ -348,7 +348,7 @@ export const DeleteEquipmentModal: React.FC<DeleteEquipmentModalProps> = ({
                 </span>
                 {tokenMatched && (
                   <span className={styles.matchBadge} role="status">
-                    <Check size={12} /> Matched
+                    <Check size={14} /> Matched
                   </span>
                 )}
               </div>

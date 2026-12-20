@@ -44,7 +44,7 @@
 
 .modalTitle > :global(.lm-icon) {
   color: var(--lm-primary-fg);
-  font-size: 26px;
+  font-size: var(--lm-text-display);
 }
 
 @media screen and (max-width: 575px) {

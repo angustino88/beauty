@@ -407,7 +407,7 @@ export function Tag({
       {children}
       {closable && (
         <button type="button" aria-label="Remove" onClick={onClose}>
-          {closeIcon ?? <X size={12} />}
+          {closeIcon ?? <X size={14} />}
         </button>
       )}
     </span>

@@ -896,7 +896,7 @@ export default function ResourceAuditPage() {
                 key: 'cancel-session',
                 label: 'Cancel session',
                 danger: true,
-                icon: <Ban size={13} />,
+                icon: <Ban size={14} />,
                 disabled: isCancellingSession,
                 onClick: handleCancelActiveSession,
               },
@@ -908,7 +908,7 @@ export default function ResourceAuditPage() {
               {
                 key: 'followup',
                 label: `Start Follow-up (${activeSession.missing_count + activeSession.fail_count})`,
-                icon: <Play size={13} />,
+                icon: <Play size={14} />,
                 onClick: () =>
                   openStartModal({
                     scopeKind: 'custom',
@@ -1157,7 +1157,7 @@ export default function ResourceAuditPage() {
                 <span>{isOnline ? 'Online' : 'Offline'}</span>
                 <span className={styles.pillDivider} aria-hidden="true" />
                 <RefreshCw
-                  size={12}
+                  size={14}
                   aria-hidden="true"
                   className={isSyncingCatalog ? styles.spinIcon : undefined}
                 />
@@ -1185,7 +1185,7 @@ export default function ResourceAuditPage() {
             <Tooltip title={soundEnabled ? 'Mute sound' : 'Unmute sound'}>
               <Button
                 size="middle"
-                icon={soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                icon={soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
                 aria-label={soundEnabled ? 'Mute scanner sound' : 'Unmute scanner sound'}
                 aria-pressed={soundEnabled}
                 onClick={toggleSound}
@@ -1254,7 +1254,7 @@ export default function ResourceAuditPage() {
                         />
 
                         <span className={styles.sessionScopeChip}>
-                          <FolderTree size={11} aria-hidden="true" />
+                          <FolderTree size={14} aria-hidden="true" />
                           <span>
                             {formatScopeKindLabel(
                               activeSession.scope_kind?.value,
@@ -1312,7 +1312,7 @@ export default function ResourceAuditPage() {
                         <Dropdown menu={{ items: sessionOverflowMenuItems }} trigger={['click']}>
                           <Button
                             size="middle"
-                            icon={<MoreHorizontal size={15} />}
+                            icon={<MoreHorizontal size={16} />}
                             aria-label="Session options"
                           />
                         </Dropdown>
@@ -1536,7 +1536,7 @@ export default function ResourceAuditPage() {
                               value: 'inspect',
                               label: (
                                 <>
-                                  <SlidersHorizontal size={12} aria-hidden="true" />
+                                  <SlidersHorizontal size={14} aria-hidden="true" />
                                   <span>Inspect</span>
                                 </>
                               ),
@@ -1545,7 +1545,7 @@ export default function ResourceAuditPage() {
                               value: 'rapid',
                               label: (
                                 <>
-                                  <Zap size={12} aria-hidden="true" />
+                                  <Zap size={14} aria-hidden="true" />
                                   <span>Rapid-Pass</span>
                                 </>
                               ),
@@ -1657,7 +1657,7 @@ export default function ResourceAuditPage() {
                         <div className={styles.rapidLastCard} data-testid="rapid-pass-hud">
                           <div className={styles.rapidLastIdentity}>
                             <span className={styles.rapidCheckIcon} aria-hidden="true">
-                              <CheckCircle2 size={17} />
+                              <CheckCircle2 size={16} />
                             </span>
                             <div>
                               <div className={styles.rapidLastTitle}>

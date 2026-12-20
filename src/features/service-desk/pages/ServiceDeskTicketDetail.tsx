@@ -662,7 +662,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               </>
             ) : null}
           </div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
             Last updated {formatDate(ticket.updated_at)}
           </Typography.Text>
         </div>
@@ -686,7 +686,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   </span>
                 </span>
                 {ticket.resolved_at && (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                     Resolved {formatDate(ticket.resolved_at)}
                     {ticket.resolved_by
                       ? ` by ${userLabel(ticket.resolved_by)}`
@@ -700,7 +700,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 </p>
               )}
               {ticket.root_cause && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                   <strong>Root cause:</strong> {ticket.root_cause}
                 </Typography.Text>
               )}
@@ -792,7 +792,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               {/* Labels Bar */}
               <div className={styles.labelsSection}>
                 <TagOutlined
-                  style={{ color: 'var(--lm-text-tertiary)', fontSize: 13 }}
+                  style={{ color: 'var(--lm-text-tertiary)', fontSize: 'var(--lm-text-sm)' }}
                 />
                 {isEditingLabels ? (
                   <Space wrap style={{ flex: 1 }}>
@@ -846,7 +846,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     ) : (
                       <Typography.Text
                         type="secondary"
-                        style={{ fontSize: 12 }}
+                        style={{ fontSize: 'var(--lm-text-xs)' }}
                       >
                         No labels
                       </Typography.Text>
@@ -918,7 +918,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                             ) : (
                               <Typography.Text
                                 strong
-                                style={{ fontSize: 12.5 }}
+                                style={{ fontSize: 'var(--lm-text-sm)' }}
                               >
                                 Reply to the service desk
                               </Typography.Text>
@@ -1053,7 +1053,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                                         )}
                                         <Typography.Text
                                           type="secondary"
-                                          style={{ fontSize: 12 }}
+                                          style={{ fontSize: 'var(--lm-text-xs)' }}
                                         >
                                           {formatDate(entry.created_at)}
                                           {entry.edited_at ? ' (edited)' : ''}
@@ -1323,7 +1323,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     }))}
                   />
                 ) : (
-                  <Typography.Text style={{ fontSize: 13 }}>
+                  <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.team?.name || 'Unassigned'}
                   </Typography.Text>
                 )}
@@ -1379,7 +1379,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     })}
                   </div>
                 ) : (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                     No watchers subscribed yet.
                   </Typography.Text>
                 )}
@@ -1534,7 +1534,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       options={[...IMPACT_URGENCY_OPTIONS]}
                     />
                   ) : (
-                    <Typography.Text style={{ fontSize: 12.5 }}>
+                    <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                       {IMPACT_URGENCY_OPTIONS.find(
                         (o) => o.value === ticket.impact,
                       )?.label || '–'}
@@ -1567,7 +1567,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       options={[...IMPACT_URGENCY_OPTIONS]}
                     />
                   ) : (
-                    <Typography.Text style={{ fontSize: 12.5 }}>
+                    <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                       {IMPACT_URGENCY_OPTIONS.find(
                         (o) => o.value === ticket.urgency,
                       )?.label || '–'}
@@ -1598,7 +1598,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     }
                   />
                 ) : (
-                  <Typography.Text style={{ fontSize: 12.5 }}>
+                  <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.due_date || 'None'}
                   </Typography.Text>
                 )}

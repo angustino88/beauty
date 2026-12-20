@@ -142,7 +142,7 @@ function ProfileEditor({ base, open, onClose }: { base: DeviceProfile | null; op
         </Space.Compact>
 
         <Typography.Title level={5}>Register map</Typography.Title>
-        <div className={styles.registerMap} style={{ color: 'var(--lm-text-tertiary)', fontSize: 12, marginBottom: 4 }}>
+        <div className={styles.registerMap} style={{ color: 'var(--lm-text-tertiary)', fontSize: 'var(--lm-text-xs)', marginBottom: 4 }}>
           <span>Measurement</span><span>Function</span><span>Register</span><span>Data type</span><span>Word order</span><span>Scale</span><span>Offset</span><span />
         </div>
         <Form.List name="rows">
@@ -192,7 +192,7 @@ function ProfileEditor({ base, open, onClose }: { base: DeviceProfile | null; op
             </>
           )}
         </Form.List>
-        <Typography.Paragraph type="secondary" style={{ marginTop: 8, fontSize: 12 }}>
+        <Typography.Paragraph type="secondary" style={{ marginTop: 8, fontSize: 'var(--lm-text-xs)' }}>
           Value = raw × scale + offset. Example: a temperature stored as 245 with scale 0.1 reads 24.5 °C.
         </Typography.Paragraph>
         <Form.Item name="notes" label="Bench test notes" extra="What was compared and against what, e.g. meter display under a 1 kW load.">
@@ -337,7 +337,7 @@ export default function DeviceProfilesPage() {
             render: (_, profile) => (
               <Space direction="vertical" size={0}>
                 <span style={{ fontWeight: 500 }}>{profile.model || profile.key}</span>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{profile.manufacturer || '—'}</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>{profile.manufacturer || '—'}</Typography.Text>
               </Space>
             ),
           },

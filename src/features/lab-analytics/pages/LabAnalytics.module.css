@@ -68,7 +68,7 @@
 
 .kpiGrid :global(.lm-ui-statistic-content) {
   color: var(--lm-text);
-  font-size: 30px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   line-height: 1.15;
 }

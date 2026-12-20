@@ -110,7 +110,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.slotFirst .score { color: var(--lm-primary-fg); font-size: 28px; }
+.slotFirst .score { color: var(--lm-primary-fg); font-size: var(--lm-text-display); }
 
 .scoreLabel {
   color: var(--lm-text-tertiary);

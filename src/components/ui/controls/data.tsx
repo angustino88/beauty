@@ -245,7 +245,7 @@ function FilterMenu<T>({
         className={cn('lm-ui-table-filter-trigger', active && 'active')}
         onClick={(e) => e.stopPropagation()}
       >
-        {typeof c.filterIcon === 'function' ? c.filterIcon(active) : (c.filterIcon ?? <Funnel size={13} />)}
+        {typeof c.filterIcon === 'function' ? c.filterIcon(active) : (c.filterIcon ?? <Funnel size={14} />)}
       </button>
     </Popover>
   );

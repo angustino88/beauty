@@ -168,7 +168,7 @@ const AppSideNav = ({
         onTogglePin(path);
       }}
     >
-      <Pin size={12} aria-hidden="true" />
+      <Pin size={14} aria-hidden="true" />
     </button>
   );
 
@@ -394,7 +394,7 @@ const AppSideNav = ({
                     className={`${styleCss.railActionBtn} ${styleCss.railSearchBtn}`}
                     onClick={onOpenPalette}
                   >
-                    <Search size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <Search size={16} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>

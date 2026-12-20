@@ -202,7 +202,7 @@
 .emptyIcon {
   margin-bottom: 6px;
   color: var(--lm-text-tertiary);
-  font-size: 26px;
+  font-size: var(--lm-text-display);
 }
 
 .footer {

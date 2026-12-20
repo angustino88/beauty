@@ -120,7 +120,7 @@ export function AuditQueueTab({
             <span className={styles.sessionRefStaticPill}>{row.sessionTitle}</span>
           )}
           <Tooltip title={`Idempotency-Key: ${row.idempotencyKey}`}>
-            <span style={{ fontSize: 12, color: 'var(--lm-text-secondary)' }}>
+            <span style={{ fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-secondary)' }}>
               {row.lastError || 'Queued'}
             </span>
           </Tooltip>
@@ -136,7 +136,7 @@ export function AuditQueueTab({
         <Space size={4}>
           <Button
             size="small"
-            icon={<RotateCcw size={13} />}
+            icon={<RotateCcw size={14} />}
             disabled={!isOnline}
             onClick={() => void onRetryItem(row)}
           >
@@ -176,7 +176,7 @@ export function AuditQueueTab({
           </div>
           <Button
             type={hasQueuedItems ? 'primary' : 'default'}
-            icon={<UploadCloud size={15} />}
+            icon={<UploadCloud size={16} />}
             disabled={!isOnline || !hasQueuedItems}
             loading={isFlushingQueue}
             onClick={() => void onFlushQueue()}

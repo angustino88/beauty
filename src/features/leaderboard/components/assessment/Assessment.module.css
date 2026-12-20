@@ -50,7 +50,7 @@
   background: var(--lm-surface-subtle, var(--lm-surface));
 }
 
-.dialValue { display: inline-flex; flex-direction: column; align-items: center; font-size: 30px; font-weight: var(--lm-weight-strong); color: var(--lm-text); line-height: 1.05; }
+.dialValue { display: inline-flex; flex-direction: column; align-items: center; font-size: var(--lm-text-display); font-weight: var(--lm-weight-strong); color: var(--lm-text); line-height: 1.05; }
 .dialValue small { font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); color: var(--lm-text-tertiary); }
 .summary { margin: 0; font-size: var(--lm-text-sm); line-height: 1.55; color: var(--lm-text-secondary); }
 

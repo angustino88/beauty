@@ -117,7 +117,7 @@ export function TicketRecordDetails({
         ) : (
           <Typography.Text
             type={ticket.external_reference ? undefined : 'secondary'}
-            style={{ fontSize: 12.5 }}
+            style={{ fontSize: 'var(--lm-text-sm)' }}
           >
             {ticket.external_reference || 'None'}
           </Typography.Text>
@@ -132,7 +132,7 @@ export function TicketRecordDetails({
               <div className={styles.metaRow}>
                 <dt>Page</dt>
                 <dd>
-                  <Link to={ticket.page_path} style={{ fontSize: 12.5 }}>
+                  <Link to={ticket.page_path} style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.page_path}
                   </Link>
                 </dd>

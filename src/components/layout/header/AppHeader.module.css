@@ -94,7 +94,7 @@
 
 .appTitle {
   color: var(--lm-text);
-  font-size: 15.5px;
+  font-size: var(--lm-text-lg);
   font-weight: var(--lm-weight-strong);
   letter-spacing: -0.025em;
   line-height: 1;

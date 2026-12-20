@@ -45,7 +45,7 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
       {isLoading ? (
         <Skeleton active title={false} paragraph={{ rows: 3, width: ['70%', '55%', '85%'] }} />
       ) : isError || !latest ? (
-        <p className={styles.muted} style={{ margin: 0, fontSize: 12 }}>Audit details are not available.</p>
+        <p className={styles.muted} style={{ margin: 0, fontSize: 'var(--lm-text-xs)' }}>Audit details are not available.</p>
       ) : (
         <>
           <dl className={styles.facts}>

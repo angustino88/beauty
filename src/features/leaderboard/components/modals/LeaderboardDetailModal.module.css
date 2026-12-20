@@ -22,7 +22,7 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 30px;
+  font-size: var(--lm-text-display);
   flex-shrink: 0;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--lm-primary) 35%, transparent);
 }

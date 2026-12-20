@@ -1333,7 +1333,7 @@ button.statCard[aria-pressed='true'] {
 .workLogMetrics dd {
   margin: 6px 0 0;
   color: var(--lm-text);
-  font-size: 26px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }

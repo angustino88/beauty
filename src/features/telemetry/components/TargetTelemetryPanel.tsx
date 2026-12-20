@@ -65,7 +65,7 @@ export function TargetTelemetryPanel({ type, id, name }: TargetTelemetryPanelPro
               actions={[<Typography.Text key="count" type="secondary">{device.channel_count} measurement{device.channel_count === 1 ? '' : 's'}</Typography.Text>]}
             >
               <List.Item.Meta
-                avatar={<ApiOutlined style={{ fontSize: 18, color: 'var(--lm-text-secondary)' }} />}
+                avatar={<ApiOutlined style={{ fontSize: 20, color: 'var(--lm-text-secondary)' }} />}
                 title={<Space>{device.model || device.kind.label}<StatusBadge tone={DEVICE_STATE_TONE[device.state.value]} label={device.state.label} fit /></Space>}
                 description={`${device.device_uid} · ${describeModbus(device.modbus)}`}
               />

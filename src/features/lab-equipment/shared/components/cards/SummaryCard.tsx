@@ -16,7 +16,7 @@ export default function SummaryCard({
   title,
   value,
   backgroundColor = 'var(--lm-surface-inverse)',
-  color = '#fff',
+  color = 'var(--lm-on-primary)',
   loading = false,
   onClick,
 }: SummaryCardProps) {

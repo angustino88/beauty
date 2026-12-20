@@ -295,7 +295,7 @@ export function CameraQrModal({
                 <Button
                   size="large"
                   type={torchEnabled ? 'primary' : 'default'}
-                  icon={torchEnabled ? <Flashlight size={18} /> : <FlashlightOff size={18} />}
+                  icon={torchEnabled ? <Flashlight size={20} /> : <FlashlightOff size={20} />}
                   onClick={() => void handleToggleTorch()}
                   aria-label="Flashlight"
                   aria-pressed={torchEnabled}
@@ -307,7 +307,7 @@ export function CameraQrModal({
                 <Button
                   size="large"
                   disabled={processing}
-                  icon={<RefreshCw size={17} />}
+                  icon={<RefreshCw size={16} />}
                   onClick={() => setRestartTick((n) => n + 1)}
                   aria-label="Restart camera"
                 />
@@ -351,9 +351,9 @@ export function CameraQrModal({
                 <div className={styles.cameraHudBottom} role="status" aria-atomic="true">
                   <span className={styles.cameraStatusBadge}>
                     {detectedFlash ? (
-                      <CheckCircle2 size={13} aria-hidden="true" style={{ color: '#4ade80' }} />
+                      <CheckCircle2 size={14} aria-hidden="true" style={{ color: '#4ade80' }} />
                     ) : (
-                      <ScanLine size={13} aria-hidden="true" />
+                      <ScanLine size={14} aria-hidden="true" />
                     )}
                     <span>{statusText}</span>
                   </span>

@@ -57,7 +57,7 @@ const AppHeader = () => {
               onClick={() => setShowFeedback(true)}
               aria-label="Open support and feedback"
             >
-              <MessageSquarePlus size={15} />
+              <MessageSquarePlus size={16} />
             </button>
           </Tooltip>
           <span className={styles.railDivider} aria-hidden="true" />
@@ -70,7 +70,7 @@ const AppHeader = () => {
               aria-label={themeLabel}
               aria-pressed={isDark}
             >
-              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
           </Tooltip>
         </div>

@@ -435,7 +435,7 @@ function StartAuditSessionModalInner({
               value: 'container',
               label: (
                 <span className={styles.scopeSegLabel}>
-                  <FolderTree size={13} aria-hidden="true" />
+                  <FolderTree size={14} aria-hidden="true" />
                   <span>Space / Setup</span>
                 </span>
               ),
@@ -444,7 +444,7 @@ function StartAuditSessionModalInner({
               value: 'filter',
               label: (
                 <span className={styles.scopeSegLabel}>
-                  <Filter size={13} aria-hidden="true" />
+                  <Filter size={14} aria-hidden="true" />
                   <span>Category / Group</span>
                 </span>
               ),
@@ -453,7 +453,7 @@ function StartAuditSessionModalInner({
               value: 'custom',
               label: (
                 <span className={styles.scopeSegLabel}>
-                  <CheckSquare size={13} aria-hidden="true" />
+                  <CheckSquare size={14} aria-hidden="true" />
                   <span>Selected</span>
                 </span>
               ),
@@ -462,7 +462,7 @@ function StartAuditSessionModalInner({
               value: 'all',
               label: (
                 <span className={styles.scopeSegLabel}>
-                  <ListChecks size={13} aria-hidden="true" />
+                  <ListChecks size={14} aria-hidden="true" />
                   <span>All</span>
                 </span>
               ),
@@ -495,8 +495,8 @@ function StartAuditSessionModalInner({
                       className={`${styles.levelPill} ${active ? styles.levelPillActive : ''}`}
                       onClick={() => handleContainerLevelChange(lvl.value)}
                     >
-                      {lvl.value === 'building' && <Building2 size={13} aria-hidden="true" />}
-                      {lvl.value === 'bench' && <Layers size={13} aria-hidden="true" />}
+                      {lvl.value === 'building' && <Building2 size={14} aria-hidden="true" />}
+                      {lvl.value === 'bench' && <Layers size={14} aria-hidden="true" />}
                       <span>{lvl.label}</span>
                       <span className={styles.levelPillCount}>{count}</span>
                     </button>
@@ -722,7 +722,7 @@ function StartAuditSessionModalInner({
                           aria-label={`Remove ${item?.name || uid}`}
                           onClick={() => toggleCustomUid(uid)}
                         >
-                          <X size={11} aria-hidden="true" />
+                          <X size={14} aria-hidden="true" />
                         </button>
                       </span>
                     );
@@ -901,7 +901,7 @@ function StartAuditSessionModalInner({
                     </div>
                     <Button
                       size="small"
-                      icon={<RotateCw size={12} />}
+                      icon={<RotateCw size={14} />}
                       onClick={() => onResumeSession(ov.id)}
                     >
                       Resume

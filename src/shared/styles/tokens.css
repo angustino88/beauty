@@ -29,6 +29,8 @@
 
   /* Type scale (Inter, 14px base). Weights: 400 regular, 500 medium, 600 strong.
      Nothing below 12px except the sidebar overline. Controls and CSS modules share this scale. */
+  --lm-text-display-lg: 34px; /* the one headline count on a page (dashboard, inventory) */
+  --lm-text-display: 28px; /* KPI and stat numbers */
   --lm-text-2xl: 24px;   /* page title */
   --lm-text-xl: 20px;    /* modal and drawer titles, hero numbers */
   --lm-text-lg: 16px;    /* card and section titles */
@@ -36,6 +38,8 @@
   --lm-text-sm: 13px;    /* table headers, meta, descriptions */
   --lm-text-xs: 12px;    /* badges, captions, helper text */
   --lm-text-overline: 11px; /* captions, pills and chart notes; never forced uppercase */
+  --lm-leading-display-lg: 40px;
+  --lm-leading-display: 34px;
   --lm-leading-2xl: 32px;
   --lm-leading-xl: 28px;
   --lm-leading-lg: 24px;

@@ -87,7 +87,7 @@ export const RequestApprovalModal: React.FC<{
           <Form.Item
             name="approver_ids"
             label="Approvers"
-            extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>Up to {MAX_APPROVERS}. Any one of them can decide.</Typography.Text>}
+            extra={<Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>Up to {MAX_APPROVERS}. Any one of them can decide.</Typography.Text>}
             rules={[{ required: true, type: 'array', min: 1, message: 'Choose who should approve' }]}
           >
             <Select

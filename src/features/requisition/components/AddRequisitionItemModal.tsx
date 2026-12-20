@@ -231,7 +231,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         }}
       >
         <div style={{ marginBottom: 16 }}>
-          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 'var(--lm-text-sm)' }}>
             Item Source:
           </Typography.Text>
           <Segmented

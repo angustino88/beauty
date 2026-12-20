@@ -183,7 +183,7 @@ export const MultiDeliveryModal: React.FC<{
             >
               <Button icon={<UploadOutlined />}>Choose file</Button>
             </Upload>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
               Filed on each requisition in this delivery.
             </Typography.Text>
           </Form.Item>

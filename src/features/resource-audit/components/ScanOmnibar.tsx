@@ -198,7 +198,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
             onKeyDown={handleKeyDown}
             prefix={(
               <span className={styles.scanPrefixIcon}>
-                <ScanBarcode size={17} aria-hidden="true" />
+                <ScanBarcode size={16} aria-hidden="true" />
               </span>
             )}
             suffix={!value && !focused ? <span className={styles.kbd} aria-hidden="true">/</span> : undefined}
@@ -238,7 +238,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
         size="large"
         htmlType="submit"
         className={styles.scanActionBtn}
-        icon={<Search size={15} />}
+        icon={<Search size={16} />}
         disabled={busy || !value.trim()}
         loading={isLookingUp}
       >
@@ -246,7 +246,7 @@ export const ScanOmnibar = memo(function ScanOmnibar({
       </Button>
 
       <Tooltip title={cameraSupported ? 'Camera scanner' : 'Camera unavailable · View alternatives'}>
-        <Button size="large" disabled={busy} className={styles.scanActionBtn} icon={<Camera size={18} />} onClick={onOpenCamera}>
+        <Button size="large" disabled={busy} className={styles.scanActionBtn} icon={<Camera size={20} />} onClick={onOpenCamera}>
           Camera
         </Button>
       </Tooltip>

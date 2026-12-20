@@ -82,7 +82,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <PixelScene scene="serverError" scale={3} className={styles.scene} />
           ) : (
             <div className={styles.iconBadge} aria-hidden="true">
-              <AlertTriangle size={22} />
+              <AlertTriangle size={20} />
             </div>
           )}
           <h2 className={styles.title}>{title}</h2>

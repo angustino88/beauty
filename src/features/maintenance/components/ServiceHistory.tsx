@@ -147,7 +147,7 @@ export function ServiceHistory({ resourceType, resourceId, resourceName, canMana
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <ToolOutlined />
-          <h3 style={{ margin: 0, fontSize: 14 }}>Service history</h3>
+          <h3 style={{ margin: 0, fontSize: 'var(--lm-text-md)' }}>Service history</h3>
           <CalibrationStatusTag status={calibrationStatus} />
         </div>
         {canManage && (

@@ -195,7 +195,7 @@ function SessionChecklistPanelImpl({
                 label: (
                   <Tooltip title="Hierarchy tree">
                     <span className={styles.viewModeIcon}>
-                      <FolderTree size={12} aria-hidden="true" />
+                      <FolderTree size={14} aria-hidden="true" />
                       <span>Tree</span>
                     </span>
                   </Tooltip>
@@ -206,7 +206,7 @@ function SessionChecklistPanelImpl({
                 label: (
                   <Tooltip title="Flat list">
                     <span className={styles.viewModeIcon}>
-                      <List size={12} aria-hidden="true" />
+                      <List size={14} aria-hidden="true" />
                       <span>List</span>
                     </span>
                   </Tooltip>
@@ -219,7 +219,7 @@ function SessionChecklistPanelImpl({
         <Input
           size="small"
           allowClear
-          prefix={<Search size={12} aria-hidden="true" style={{ color: 'var(--lm-text-tertiary)' }} />}
+          prefix={<Search size={14} aria-hidden="true" style={{ color: 'var(--lm-text-tertiary)' }} />}
           placeholder="Filter checklist…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -358,7 +358,7 @@ function FlagMissingButton({ item, onSelectItem }: { item: AuditSessionItemRead;
         aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
         onClick={() => selectForMissing(item, onSelectItem)}
       >
-        <Flag size={13} aria-hidden="true" />
+        <Flag size={14} aria-hidden="true" />
       </button>
     </span>
   );
@@ -407,7 +407,7 @@ const ChecklistTreeRow = memo(
             aria-label={isCollapsed ? `Expand ${label}` : `Collapse ${label}`}
             onClick={() => onToggle(item.resource_uid.toLowerCase())}
           >
-            {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+            {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
           </button>
         ) : (
           <span className={styles.treeLeafSpacer} aria-hidden="true" />
@@ -476,7 +476,7 @@ const ChecklistListRow = memo(
           <span className={styles.checklistRowSub}>
             {isUnexpected ? (
               <span className={styles.unexpectedRowMeta}>
-                <AlertTriangle size={11} aria-hidden="true" />
+                <AlertTriangle size={14} aria-hidden="true" />
                 <span>Expected at: {item.expected_location_path || 'Unassigned'}</span>
               </span>
             ) : (

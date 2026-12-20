@@ -475,7 +475,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                     border: `1px solid ${active ? token.colorPrimary : token.colorBorderSecondary}`,
                     background: active ? token.colorPrimaryBg : token.colorFillAlter,
                     color: active ? token.colorPrimaryText : token.colorTextSecondary,
-                    fontSize: 12,
+                    fontSize: 'var(--lm-text-xs)',
                     fontWeight: active ? 600 : 500,
                     lineHeight: "18px",
                     whiteSpace: "nowrap",

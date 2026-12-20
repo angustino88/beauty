@@ -576,7 +576,7 @@ export default function EquipmentDetailsModal({
           {statusType && (
             <Tag
               className={styles.detailsStatus}
-              style={{ backgroundColor: statusMeta?.bgColor ?? '#344054', borderColor: statusMeta?.bgColor ?? '#344054' }}
+              style={{ backgroundColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)', borderColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)' }}
             >
               <span className={styles.statusIndicator} aria-hidden="true" />
               {statusMeta?.label ?? humanize(statusType)}

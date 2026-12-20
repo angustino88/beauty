@@ -173,7 +173,7 @@ export const ExpensesPage: React.FC = () => {
       key: 'validity',
       width: 180,
       render: (_: unknown, record: IExpense) => (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
           {record.valid_from} → {record.valid_until || 'Ongoing'}
         </Typography.Text>
       ),
@@ -212,9 +212,9 @@ export const ExpensesPage: React.FC = () => {
 
       <div className={styles.metricGrid}>
         <MetricCard label="Expenses" value={totalCount.toLocaleString()} note="Obligations in the register" icon={<WalletOutlined />} />
-        <MetricCard label="Listed commitments" value={kpiValue(kpis.totals)} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="#38789a" tint="#eaf3f8" />
-        <MetricCard label="Monthly commitments" value={kpiValue(kpis.monthlyTotals)} note="Monthly items on this page" icon={<CalendarOutlined />} accent="#7a668f" tint="#f2eff7" />
-        <MetricCard label="Active agreements" value={kpis.activeContracts.toLocaleString()} note="Current items on this page" icon={<ApartmentOutlined />} accent="#aa7532" tint="#fcf3e6" />
+        <MetricCard label="Listed commitments" value={kpiValue(kpis.totals)} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="var(--lm-info-fg)" tint="var(--lm-info-bg)" />
+        <MetricCard label="Monthly commitments" value={kpiValue(kpis.monthlyTotals)} note="Monthly items on this page" icon={<CalendarOutlined />} accent="var(--lm-primary-fg)" tint="var(--lm-primary-bg)" />
+        <MetricCard label="Active agreements" value={kpis.activeContracts.toLocaleString()} note="Current items on this page" icon={<ApartmentOutlined />} accent="var(--lm-warning-fg)" tint="var(--lm-warning-bg)" />
       </div>
 
       <section className={styles.surface} aria-label="Facility expense register">

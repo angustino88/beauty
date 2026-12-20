@@ -194,7 +194,7 @@ const AllocatedResourcesSubTable: React.FC<{
   }
   if (resources.length === 0) {
     return (
-      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 12 }}>
+      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 'var(--lm-text-xs)' }}>
         No physical hardware allocated to this line item yet. Click "Allocate Resource" to link equipment.
       </Typography.Text>
     );
@@ -202,7 +202,7 @@ const AllocatedResourcesSubTable: React.FC<{
 
   return (
     <div style={{ margin: '6px 0', background: 'var(--lm-surface-subtle)', padding: 10, borderRadius: 6, border: '1px solid var(--lm-border-subtle)' }}>
-      <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+      <Typography.Text strong style={{ fontSize: 'var(--lm-text-xs)', display: 'block', marginBottom: 6 }}>
         Allocated Assets ({resources.length}):
       </Typography.Text>
       <Space wrap size={8}>

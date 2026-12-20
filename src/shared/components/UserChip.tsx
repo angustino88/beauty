@@ -29,7 +29,7 @@ export function UserChip({ username, displayName, avatarUrl, label, tooltip }: U
           maxWidth: '100%',
           padding: '2px 10px 2px 3px',
           color: 'var(--lm-text-secondary)',
-          fontSize: 12,
+          fontSize: 'var(--lm-text-xs)',
           fontWeight: 500,
           lineHeight: '20px',
           background: 'var(--lm-surface-muted)',

@@ -108,7 +108,7 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
                 <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {p.name}
                 </span>
-                <span style={{ fontSize: 12, color: token.colorTextSecondary }}>{p.username}</span>
+                <span style={{ fontSize: 'var(--lm-text-xs)', color: token.colorTextSecondary }}>{p.username}</span>
               </span>
               <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
                 {isBusy && <Spin size="small" />}

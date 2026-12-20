@@ -688,7 +688,7 @@ export default function MaintenancePage() {
     <div className={styles.page}>
       <PageHeader
         title="Maintenance"
-        icon={<Wrench size={18} />}
+        icon={<Wrench size={20} />}
         description="Calibrations, inspections, maintenance and safety tests of rooms, stations, benches and equipment: what is late, what is coming up, and what has been done."
       />
       <div className={styles.tiles}>
