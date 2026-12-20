@@ -256,19 +256,15 @@ test('sidebar groups fold independently and reveal the active inventory page', a
   await expect(display).toHaveAttribute('aria-current', 'page');
 });
 
-test('Leaderboard stays visible outside folded groups and the scrolling menu', async ({ page }) => {
+test('Workspace keeps Leaderboard third and short sections have direct links', async ({ page }) => {
   await attachApiMocks(page);
-  await page.setViewportSize({ width: 1440, height: 680 });
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  const leaderboard = nav.getByRole('link', { name: 'Leaderboard', exact: true });
-  await expect(leaderboard).toHaveCount(1);
-  await nav.getByRole('button', { name: 'Workspace', exact: true }).click();
-  await nav.getByRole('link', { name: 'Service Desk' }).scrollIntoViewIfNeeded();
-  await expect(leaderboard).toBeInViewport({ ratio: 1 });
-  await nav.getByRole('button', { name: 'Collapse navigation' }).click();
-  await expect(leaderboard).toBeInViewport();
-  await leaderboard.click();
+  const workspace = nav.getByRole('group', { name: 'Workspace' });
+  await expect(workspace.getByRole('link')).toHaveText(['Dashboard', '3D dashboard', 'Leaderboard']);
+  for (const name of ['Licenses', 'Analytics', 'Monitoring', 'Expenses', 'Finance report']) {
+    await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  await workspace.getByRole('link', { name: 'Leaderboard' }).click();
   await expect(page).toHaveURL(/\/leaderboard$/);
-  await expect(leaderboard).toHaveAttribute('aria-current', 'page');
 });

@@ -116,6 +116,24 @@ export function getNavigationSections(can: (permission: LabsPermission) => boole
   });
 }
 
+// Keep search and breadcrumb context while skipping short folders in the sidebar.
+export function sidebarSections(sections: NavigationSection[]): NavigationSection[] {
+  const direct = (section: NavigationSection, page: NavigationPage): NavigationSection => ({
+    ...section, key: page.path, label: page.label, pages: [page],
+  });
+  return sections.flatMap(section => {
+    if (section.pages.length === 2) return section.pages.map(page => direct(section, page));
+    if (section.key === 'equipment') {
+      const license = section.pages.find(page => page.path === '/lab-equipment/license');
+      if (license) return [
+        { ...section, pages: section.pages.filter(page => page !== license) },
+        direct(section, license),
+      ];
+    }
+    return [section];
+  });
+}
+
 export function groupNavigationSections(sections: NavigationSection[]): NavigationGroup[] {
   return navigationGroups
     .map((group) => ({
