@@ -729,7 +729,7 @@ export function Screen() {
               <span className="dcim-eyebrow">
                 DCIM / 3D SPATIAL OPERATIONS
               </span>
-              <h1>{currentRoom?.name ?? "Room overview"}</h1>
+              <h1 title={currentRoom?.name ?? undefined}>{currentRoom?.name ?? "Room overview"}</h1>
               <p>
                 {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
                 {slotAnchors.filter(slot => slot.slotType === "station" && slot.status === "usable" && slot.occupiedStationId === null).length} open slots
