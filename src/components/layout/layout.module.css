@@ -280,17 +280,6 @@
 
 /* ---------- Grouped Navigation Tree (Expanded) ---------- */
 
-.navGroups {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.navGroup {
-  display: flex;
-  flex-direction: column;
-}
-
 .navGroupLabel {
   padding: 0 10px 4px;
   color: var(--lm-text-tertiary);
@@ -298,12 +287,6 @@
   font-weight: var(--lm-weight-strong);
   line-height: 1.4;
   user-select: none;
-}
-
-.navGroupList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .navLink,
@@ -428,33 +411,6 @@
   border-radius: var(--lm-radius-full);
   background: var(--lm-primary);
   box-shadow: 0 0 0 2px var(--lm-primary-bg);
-}
-
-.navCount {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 18px;
-  padding: 0 3px;
-  border-radius: var(--lm-radius-sm);
-  background: transparent;
-  color: var(--lm-text-disabled);
-  font-size: var(--lm-text-overline);
-  font-weight: var(--lm-weight-medium);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  transition: color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard);
-}
-
-.navSectionTrigger:hover .navCount,
-.navSectionOpen .navCount {
-  color: var(--lm-text-tertiary);
-}
-
-.navSectionActive .navCount {
-  color: var(--lm-primary-fg);
-  font-weight: var(--lm-weight-strong);
 }
 
 .navChevron {

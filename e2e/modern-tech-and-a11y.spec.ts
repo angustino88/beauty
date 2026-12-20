@@ -238,3 +238,20 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(dialog.getByText('Choose or drop an image')).toBeVisible();
   });
 }
+
+test('sidebar groups fold independently and reveal the active inventory page', async ({ page }) => {
+  await attachApiMocks(page);
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const inventory = nav.getByRole('button', { name: 'Lab inventory', exact: true });
+  const equipment = nav.getByRole('button', { name: 'Equipment', exact: true });
+  await inventory.press('Enter');
+  await expect(inventory).toHaveAttribute('aria-expanded', 'false');
+  await expect(equipment).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+  await inventory.press('Space');
+  await equipment.click();
+  const display = nav.getByRole('link', { name: 'Display', exact: true });
+  await display.click();
+  await expect(display).toHaveAttribute('aria-current', 'page');
+});

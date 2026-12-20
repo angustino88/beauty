@@ -103,11 +103,13 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
 
   const allGroups = groupNavigationSections(getNavigationSections(everything));
   assert.deepEqual(allGroups.map(({ key }) => key), [
-    'overview', 'booking', 'operations', 'finance', 'support',
+    'overview', 'booking', 'inventory', 'operations', 'finance', 'support',
   ]);
+  const inventory = allGroups.find(({ key }) => key === 'inventory');
+  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'audit']);
   const operationsGroup = allGroups.find(({ key }) => key === 'operations');
   assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
-    'spaces', 'equipment', 'telemetry', 'audit', 'maintenance', 'insights',
+    'telemetry', 'maintenance', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
   assert.equal(totalGroupedSections, 15);
