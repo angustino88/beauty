@@ -280,7 +280,7 @@ function NodeMesh({
         <FaultBeacon y={h + 0.32} color={sim.state === 'failed' ? '#ef4444' : '#f43f5e'} />
       )}
 
-      {(showLabels || hovered) && !dimmed && (
+      {(showLabels || sim.state === 'failed' || sim.state === 'overloaded') && !dimmed && (
         <Html position={[0, h + 0.26, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[11, 0]}>
           <div className={`dcim-infra-badge is-${sim.state}`} style={{ borderLeftColor: accent }}>
             <strong>{node.code}</strong>

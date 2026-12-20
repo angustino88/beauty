@@ -315,7 +315,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           editable={editable} selected={isSelected} neighbours={editable ? visible.filter(other => other !== item) : []}
           onSelect={onInspect ? () => onInspect(device.id) : undefined}
           onMove={onMove ? next => onMove(device.id, next) : undefined}>
-          {onInspect && (showLabels || isSelected) && (
+          {onInspect && showLabels && (
             <Html center position={[0, (heights?.[device.id] ?? Math.max(footprint.width, footprint.depth) * 0.85) + 40,
               footprint.depth / 2 + 40]} zIndexRange={[4, 1]}>
               <button type="button" className="dcim-device-tag" aria-pressed={isSelected}

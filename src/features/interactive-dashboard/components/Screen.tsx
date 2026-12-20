@@ -977,7 +977,7 @@ export function Screen() {
               <button
                 onClick={() => setShowLabels((value) => !value)}
                 aria-pressed={showLabels}
-                title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels stay."
+                title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay."
               >
                 <Eye size={14} />
                 Labels

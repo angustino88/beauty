@@ -228,8 +228,8 @@ function StationBoxComponent({
       )}
 
       {!isEditMode &&
-        // Labels off hides every label but a pinned one and the one under the pointer.
-        (showLabels || pinned || hovered) &&
+        // Labels off hides every label but a pinned one and an alarm (blackout, failover).
+        (showLabels || pinned || isBlackout || isFailover) &&
         !effectiveDimmed && (
           <Html position={[0, station.dimensions[1] - 1.1, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
             <StationLabel
