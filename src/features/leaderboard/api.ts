@@ -54,7 +54,7 @@ export const leaderboardApi = baseApi.injectEndpoints({
     }),
 
     getUserWeeklyUsage: build.query<WeeklyUsageItem[], DetailQueryArg>({
-      query: ({ id, filter }) => ({ url: `/api/labs/leaderboard/users/${id}/weekly-usage`, params: filter }),
+      query: ({ id }) => ({ url: `/api/labs/leaderboard/users/${id}/weekly-usage` }),
       transformResponse: (res: LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiResponse) => mapUserWeeklyUsageResponse(res),
     }),
 
@@ -64,7 +64,7 @@ export const leaderboardApi = baseApi.injectEndpoints({
     }),
 
     getLabWeeklyUsage: build.query<WeeklyUsageItem[], DetailQueryArg>({
-      query: ({ id, filter }) => ({ url: `/api/labs/benches/${id}/weekly-usage`, params: filter }),
+      query: ({ id }) => ({ url: `/api/labs/benches/${id}/weekly-usage` }),
       transformResponse: (res: LabsBenchesWeeklyUsageRetrieveByIdApiResponse) => mapLabWeeklyUsageResponse(res),
     }),
 
@@ -97,9 +97,9 @@ const leaderboardExportApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     // The export endpoint returns the ranking rows as JSON; the workbook is built on the client.
     downloadLeaderboard: build.query<Array<Record<string, unknown>>, LeaderboardFilter & { type: LeaderboardExportType }>({
-      query: ({ type, start_date, end_date }) => ({
+      query: ({ type, date_gte, date_lt }) => ({
         url: '/api/labs/leaderboard/export',
-        params: { type, start_date, end_date },
+        params: { type, date_gte, date_lt },
       }),
       transformResponse: (res: { data?: Array<Record<string, unknown>> }) => res?.data ?? [],
       keepUnusedDataFor: 0,

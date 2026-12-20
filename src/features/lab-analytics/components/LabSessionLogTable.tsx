@@ -11,6 +11,7 @@ import { useGetLabSessionLogsQuery, useLazyGetLabSessionLogsQuery } from "../api
 import { useMonitoringReload } from "@/shared/ws/useMonitoringReload";
 import type { LabSessionLogEntry } from "../types";
 import { exportSessionLogExcel } from "../utils/export";
+import { toSessionLogBounds } from "../mapper";
 import { labSessionLogColumns } from "./LabSessionLogTable.columns";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
@@ -53,8 +54,7 @@ export function LabSessionLogTable() {
   const q = useDebouncedValue(search.trim(), 400);
 
   const filters = useMemo(() => ({
-    start_date: range[0].format("YYYY-MM-DD"),
-    end_date: range[1].format("YYYY-MM-DD"),
+    ...toSessionLogBounds(range[0].format("YYYY-MM-DD"), range[1].format("YYYY-MM-DD")),
     bench_id: benchId,
     access_type: accessType,
     q: q || undefined,
@@ -88,7 +88,7 @@ export function LabSessionLogTable() {
         rows.push(...result.results);
         if (rows.length >= result.total_count || result.results.length < EXPORT_PAGE_SIZE) break;
       }
-      await exportSessionLogExcel(rows, `Lab sessions ${filters.start_date} to ${filters.end_date}`);
+      await exportSessionLogExcel(rows, `Lab sessions ${range[0].format("YYYY-MM-DD")} to ${range[1].format("YYYY-MM-DD")}`);
       if (rows.length >= EXPORT_MAX_ROWS) {
         notify.info(`Exported the first ${EXPORT_MAX_ROWS.toLocaleString()} sessions`, {
           description: "Narrow the date range to export additional records.",

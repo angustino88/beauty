@@ -1,18 +1,6 @@
 import { useState, useMemo } from 'react';
-import dayjs from 'dayjs';
-import isoWeek from 'dayjs/plugin/isoWeek';
 import type { LeaderboardFilter, LeaderboardRangePreset, RankedPersonaItem, RankedLabItem } from '../types';
-
-dayjs.extend(isoWeek);
-
-export function filterByPreset(preset: LeaderboardRangePreset): LeaderboardFilter {
-  if (preset === 'all-time') return {};
-  const end_date = dayjs().format('YYYY-MM-DD');
-  const start_date = preset === 'weekly'
-    ? dayjs().startOf('isoWeek').format('YYYY-MM-DD')
-    : dayjs().startOf('month').format('YYYY-MM-DD');
-  return { start_date, end_date };
-}
+import { filterByPreset } from '../period';
 
 export interface LeaderboardState {
   activeTab: 'persona' | 'lab';

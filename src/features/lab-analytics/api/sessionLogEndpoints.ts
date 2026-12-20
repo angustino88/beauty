@@ -4,8 +4,10 @@ import { mapSessionLogResponse } from "../mapper";
 
 /** Filters of GET /api/labs/lab-sessions. The login-day range is required (at most 366 days). */
 export interface LabSessionLogParams {
-  start_date: string;
-  end_date: string;
+  /** First included login day (YYYY-MM-DD). */
+  login_at_gte: string;
+  /** First excluded login day (YYYY-MM-DD): the day after the last one shown. */
+  login_at_lt: string;
   page?: number;
   page_size?: number;
   bench_id?: number;
