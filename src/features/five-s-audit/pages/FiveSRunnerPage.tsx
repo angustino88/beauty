@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { ArrowLeft, Camera, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Wrench } from 'lucide-react';
 import { Input, Segmented } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -12,6 +12,7 @@ import { AuditPageState } from '../components/AuditPageState';
 import { AuditStatusBadge } from '../components/FiveSBadges';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
+import { RaiseFixModal } from '../components/RaiseFixModal';
 import { ScoreButtons } from '../components/ScoreButtons';
 import { SubmitBar } from '../components/SubmitBar';
 import { useAuditActions } from '../hooks/useAuditActions';
@@ -61,9 +62,11 @@ interface CheckCardProps {
   onRemark: (remark: string) => void;
   onFiles: (files: File[]) => void;
   onOpenPhoto: (photo: FiveSPhotoRead) => void;
+  fixCount: number;
+  onRaiseFix?: () => void;
 }
 
-function CheckCard({ answer, number, photos, uploading, photoThreshold, editable, needsPhoto, onScore, onNotApplicable, onRemark, onFiles, onOpenPhoto }: CheckCardProps) {
+function CheckCard({ answer, number, photos, uploading, photoThreshold, editable, needsPhoto, onScore, onNotApplicable, onRemark, onFiles, onOpenPhoto, fixCount, onRaiseFix }: CheckCardProps) {
   const [remark, setRemark] = useDraft(answer.remark);
   return (
     <article className={cn('tw:flex tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:bg-card tw:p-4', needsPhoto ? 'tw:border-warning-border' : 'tw:border-border')}>
@@ -85,6 +88,14 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
         <AddPhotoButton label="Add photo" disabled={!editable} onFiles={onFiles} />
         {uploading > 0 && <span className="tw:text-xs tw:text-text-secondary">Uploading {uploading}…</span>}
         {needsPhoto && <span className="tw:text-xs tw:text-warning-fg">This score needs a photo</span>}
+        <span className="tw:flex-1" />
+        {fixCount > 0 && <span className="tw:text-xs tw:text-text-secondary">{fixCount} {fixCount === 1 ? 'fix' : 'fixes'}</span>}
+        {onRaiseFix && (
+          <Button variant="ghost" size="sm" onClick={onRaiseFix}>
+            <Wrench />
+            Add fix
+          </Button>
+        )}
       </div>
       <Input.TextArea
         aria-label={`Remark for check ${number}`}
@@ -111,6 +122,7 @@ export default function FiveSRunnerPage() {
   const uploads = usePhotoUploads(audit?.id);
   const [pillar, setPillar] = useState<string>(PILLARS[0].value);
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
+  const [fixFor, setFixFor] = useState<number | null>(null);
   const startedWalkDate = useRef(false);
 
   const groups = useMemo(() => groupByPillar(audit?.answers ?? []), [audit]);
@@ -193,7 +205,7 @@ export default function FiveSRunnerPage() {
             key={answer.id}
             answer={answer}
             number={numbers.get(answer.id) ?? 0}
-            photos={audit.photos.filter((p) => p.answer_id === answer.id)}
+            photos={audit.photos.filter((p) => p.answer_id === answer.id && p.kind.value !== 'after')}
             uploading={uploadingFor(answer.id)}
             photoThreshold={audit.template_rules.photo_threshold}
             editable={editable}
@@ -203,6 +215,8 @@ export default function FiveSRunnerPage() {
             onRemark={(remark) => void actions.save(answer, { remark })}
             onFiles={(files) => addFiles(files, { kind: 'general', answerId: answer.id })}
             onOpenPhoto={setOpenPhoto}
+            fixCount={audit.fixes.filter((fix) => fix.answer_id === answer.id).length}
+            onRaiseFix={audit.capabilities.can_raise_fix ? () => setFixFor(answer.id) : undefined}
           />
         ))}
       </div>
@@ -220,6 +234,7 @@ export default function FiveSRunnerPage() {
 
       <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} onSubmit={submit} />
       <PhotoDialog photo={openPhoto ? (audit.photos.find((p) => p.id === openPhoto.id) ?? null) : null} answers={audit.answers} editable={editable} onClose={() => setOpenPhoto(null)} />
+      {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={audit.answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>
   );
 }

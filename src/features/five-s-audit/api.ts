@@ -2,6 +2,12 @@
 import { baseApi } from '@/shared/lib/api';
 import type {
   CancelFiveSAuditRequest,
+  CompleteFiveSFixRequest,
+  FiveSFixDetailRead,
+  FiveSFixKindEnum,
+  FiveSFixRead,
+  PatchedUpdateFiveSFixRequest,
+  RaiseFiveSFixRequest,
   FiveSAnswerRead,
   FiveSAuditDetailRead,
   FiveSAuditRead,
@@ -76,6 +82,19 @@ export interface UploadPhotoArgs {
   file: File;
   kind?: FiveSPhotoUploadKindEnum;
   answerId?: number | null;
+  /** After photos: the fix they show done. */
+  fixId?: number | null;
+}
+
+export interface FixListArgs {
+  status?: string;
+  isOverdue?: boolean;
+  isMine?: boolean;
+  auditId?: number;
+  kind?: FiveSFixKindEnum;
+  q?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface TargetOption {
@@ -89,6 +108,15 @@ const TARGET_LIST_URL: Record<FiveSTargetTypeEnum, string> = {
   station: '/api/labs/stations',
   bench: '/api/labs/benches',
 };
+
+/** A changed fix refreshes itself, the fix list and its audit (report, fix counts). */
+function fixChanged(result: FiveSFixDetailRead | undefined, _error: unknown, { id }: { id: number }) {
+  return [
+    { type: 'FiveSFix' as const, id },
+    { type: 'FiveSFix' as const, id: 'LIST' },
+    ...(result ? auditTag(result.audit_id) : []),
+  ];
+}
 
 const auditTag = (id: number) => [{ type: 'FiveSAudit' as const, id }, { type: 'FiveSOverview' as const, id: 'LIST' }];
 
@@ -195,17 +223,21 @@ export const fiveSApi = baseApi.injectEndpoints({
       },
     }),
     uploadFiveSPhoto: build.mutation<FiveSPhotoRead, UploadPhotoArgs>({
-      query: ({ auditId, file, kind, answerId }) => {
+      query: ({ auditId, file, kind, answerId, fixId }) => {
         const form = new FormData();
         form.append('file', file);
         form.append('original_filename', file.name);
         if (kind) form.append('kind', kind);
         if (answerId) form.append('answer_id', String(answerId));
+        if (fixId) form.append('fix_id', String(fixId));
         if (file.lastModified) form.append('client_modified_at', new Date(file.lastModified).toISOString());
         return { url: `${BASE}/audits/${auditId}/photos`, method: 'POST', body: form };
       },
       transformResponse: unwrap<FiveSPhotoRead>,
-      invalidatesTags: (_result, _error, { auditId }) => [{ type: 'FiveSAudit', id: auditId }],
+      invalidatesTags: (_result, _error, { auditId, fixId }) => [
+        { type: 'FiveSAudit', id: auditId },
+        ...(fixId ? [{ type: 'FiveSFix' as const, id: fixId }] : []),
+      ],
     }),
     updateFiveSPhoto: build.mutation<FiveSPhotoRead, { id: number; auditId: number; body: PatchedUpdateFiveSPhotoRequest }>({
       query: ({ id, body }) => ({ url: `${BASE}/photos/${id}`, method: 'PATCH', body }),
@@ -244,12 +276,75 @@ export const fiveSApi = baseApi.injectEndpoints({
       transformResponse: unwrap<FiveSAuditDetailRead>,
       invalidatesTags: (_result, _error, { id }) => auditTag(id),
     }),
+    listFiveSFixes: build.query<PagedRows<FiveSFixRead>, FixListArgs>({
+      query: ({ status, isOverdue, isMine, auditId, kind, q, page, pageSize }) => ({
+        url: `${BASE}/fixes`,
+        params: {
+          status: status || undefined,
+          is_overdue: isOverdue === undefined ? undefined : String(isOverdue),
+          is_mine: isMine ? 'true' : undefined,
+          audit_id: auditId,
+          kind,
+          q: q || undefined,
+          page,
+          page_size: pageSize,
+        },
+      }),
+      transformResponse: unwrapPage<FiveSFixRead>,
+      providesTags: (result) => [
+        { type: 'FiveSFix' as const, id: 'LIST' },
+        ...(result?.rows ?? []).map((row) => ({ type: 'FiveSFix' as const, id: row.id })),
+      ],
+    }),
+    getFiveSFix: build.query<FiveSFixDetailRead, number>({
+      query: (id) => `${BASE}/fixes/${id}`,
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      providesTags: (_result, _error, id) => [{ type: 'FiveSFix', id }],
+    }),
+    raiseFiveSFix: build.mutation<FiveSFixDetailRead, { auditId: number; body: RaiseFiveSFixRequest }>({
+      query: ({ auditId, body }) => ({ url: `${BASE}/audits/${auditId}/fixes`, method: 'POST', body }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: (_result, _error, { auditId }) => [...auditTag(auditId), { type: 'FiveSFix', id: 'LIST' }],
+    }),
+    updateFiveSFix: build.mutation<FiveSFixDetailRead, { id: number; body: PatchedUpdateFiveSFixRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/fixes/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
+    completeFiveSFix: build.mutation<FiveSFixDetailRead, { id: number; body: CompleteFiveSFixRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/fixes/${id}/actions/complete`, method: 'POST', body }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
+    verifyFiveSFix: build.mutation<FiveSFixDetailRead, { id: number }>({
+      query: ({ id }) => ({ url: `${BASE}/fixes/${id}/actions/verify`, method: 'POST', body: {} }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
+    reopenFiveSFix: build.mutation<FiveSFixDetailRead, { id: number; comment: string }>({
+      query: ({ id, comment }) => ({ url: `${BASE}/fixes/${id}/actions/reopen`, method: 'POST', body: { comment } }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
+    cancelFiveSFix: build.mutation<FiveSFixDetailRead, { id: number; comment: string }>({
+      query: ({ id, comment }) => ({ url: `${BASE}/fixes/${id}/actions/cancel`, method: 'POST', body: { comment } }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
   }),
   overrideExisting: false,
 });
 
 export const {
   useCancelFiveSAuditMutation,
+  useCancelFiveSFixMutation,
+  useCompleteFiveSFixMutation,
+  useGetFiveSFixQuery,
+  useListFiveSFixesQuery,
+  useRaiseFiveSFixMutation,
+  useReopenFiveSFixMutation,
+  useUpdateFiveSFixMutation,
+  useVerifyFiveSFixMutation,
   useDeleteFiveSPhotoMutation,
   useGetFiveSAuditQuery,
   useGetFiveSReportQuery,

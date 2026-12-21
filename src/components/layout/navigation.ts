@@ -90,6 +90,7 @@ export const navigationSections: NavigationSection[] = [
   ] },
   { key: 'five-s', label: '5S audit', group: 'inventory', requires: 'five_s_audit.conduct', pages: [
     { path: '/five-s', label: '5S audit', icon: 'five-s' },
+    { path: '/five-s/fixes', label: '5S fixes', icon: 'five-s-fixes' },
   ] },
   { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },

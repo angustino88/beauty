@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
-import { ArrowLeft, Camera } from 'lucide-react';
+import { ArrowLeft, Camera, Wrench } from 'lucide-react';
 import { DatePicker, Input } from '@/components/ui/controls';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSAnswerRead, FiveSPhotoRead } from '@/shared/api/generated/api';
 import { notify } from '@/shared/notifications';
@@ -12,6 +13,7 @@ import { AuditPageState } from '../components/AuditPageState';
 import { AuditStatusBadge } from '../components/FiveSBadges';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
+import { RaiseFixModal } from '../components/RaiseFixModal';
 import { PHOTO_DRAG_TYPE, PhotoTray } from '../components/PhotoTray';
 import { SubmitBar } from '../components/SubmitBar';
 import { useAuditActions } from '../hooks/useAuditActions';
@@ -45,10 +47,12 @@ interface EntryRowProps {
   onRemark: (answer: FiveSAnswerRead, remark: string) => void;
   onDropPhoto: (answer: FiveSAnswerRead, photoId: number) => void;
   onOpenPhoto: (photo: FiveSPhotoRead) => void;
+  fixCount: number;
+  onRaiseFix?: (answer: FiveSAnswerRead) => void;
 }
 
 /** One check on the paper entry table: score typed from the sheet, the P-numbers written next to it, the remark. */
-function EntryRow({ answer, number, photos, photoThreshold, editable, missing, needsPhoto, registerScore, onScoreKey, onPhotoNumbers, onRemark, onDropPhoto, onOpenPhoto }: EntryRowProps) {
+function EntryRow({ answer, number, photos, photoThreshold, editable, missing, needsPhoto, registerScore, onScoreKey, onPhotoNumbers, onRemark, onDropPhoto, onOpenPhoto, fixCount, onRaiseFix }: EntryRowProps) {
   const numbers = formatPhotoNumbers(photos.map((p) => p.sequence).filter((n): n is number => n !== null));
   const [photoText, setPhotoText] = useDraft(numbers);
   const [remark, setRemark] = useDraft(answer.remark);
@@ -128,6 +132,17 @@ function EntryRow({ answer, number, photos, photoThreshold, editable, missing, n
           onChange={(event) => setRemark(event.target.value)}
           onBlur={() => remark !== answer.remark && onRemark(answer, remark)}
         />
+        {(onRaiseFix || fixCount > 0) && (
+          <div className="tw:mt-1 tw:flex tw:items-center tw:gap-2">
+            {onRaiseFix && (
+              <Button variant="ghost" size="sm" onClick={() => onRaiseFix(answer)}>
+                <Wrench />
+                Add fix
+              </Button>
+            )}
+            {fixCount > 0 && <span className="tw:text-xs tw:text-text-secondary">{fixCount} {fixCount === 1 ? 'fix' : 'fixes'}</span>}
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -146,13 +161,14 @@ export default function FiveSEntryPage() {
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
   const scoreInputs = useRef(new Map<number, HTMLInputElement>());
   const [showProblems, setShowProblems] = useState(false);
+  const [fixFor, setFixFor] = useState<number | null>(null);
 
   const answers = useMemo(() => audit?.answers ?? [], [audit]);
   const numbers = useMemo(() => checkNumbers(answers), [answers]);
   const photosByAnswer = useMemo(() => {
     const map = new Map<number, FiveSPhotoRead[]>();
     for (const photo of audit?.photos ?? []) {
-      if (photo.answer_id === null) continue;
+      if (photo.answer_id === null || photo.kind.value === 'after') continue;
       map.set(photo.answer_id, [...(map.get(photo.answer_id) ?? []), photo]);
     }
     return map;
@@ -286,6 +302,8 @@ export default function FiveSEntryPage() {
                           onRemark={(a, remark) => void actions.save(a, { remark })}
                           onDropPhoto={(a, photoId) => void actions.assignPhoto(photoId, a.id, 'general')}
                           onOpenPhoto={setOpenPhoto}
+                          fixCount={audit.fixes.filter((fix) => fix.answer_id === answer.id).length}
+                          onRaiseFix={audit.capabilities.can_raise_fix ? (a) => setFixFor(a.id) : undefined}
                         />
                       );
                     })}
@@ -297,7 +315,7 @@ export default function FiveSEntryPage() {
         </div>
         <div className="tw:sticky tw:top-4">
           <PhotoTray
-            photos={audit.photos}
+            photos={audit.photos.filter((photo) => photo.kind.value !== 'after')}
             uploads={uploads.items}
             disabled={!editable}
             selectedId={openPhoto?.id ?? null}
@@ -317,6 +335,7 @@ export default function FiveSEntryPage() {
 
       <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} onSubmit={submit} />
       <PhotoDialog photo={openPhoto ? (audit.photos.find((p) => p.id === openPhoto.id) ?? null) : null} answers={answers} editable={editable} onClose={() => setOpenPhoto(null)} />
+      {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>
   );
 }
