@@ -180,7 +180,6 @@ export const buildLicenseColumns = ({
     key: 'status',
     width: 150,
     align: 'left' as const,
-    onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
     filters: statusFilters,
     filterSearch: true,
     filteredValue: filters.status ?? null,

@@ -867,7 +867,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         key: 'status',
         width: 184,
         align: 'left' as const,
-        onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
         ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
         filteredValue: filters.status ?? null,
         render: (_: unknown, record: EquipmentItem) => {

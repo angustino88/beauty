@@ -466,7 +466,8 @@ export function Select<V, O extends BaseOptionType = DefaultOptionType>({
       popupRender={popupRender}
       onPopupVisibleChange={onOpenChange}
       notFoundContent="No matches"
-      suffix={<ChevronDown size={14} />}
+      suffix={<ChevronDown size={14} aria-hidden="true" />}
+      clearIcon={<X size={14} aria-hidden="true" />}
       {...p}
       className={cn(size && 'ui-' + size, status === 'error' && 'ui-error', p.className)}
       disabled={p.disabled ?? off}

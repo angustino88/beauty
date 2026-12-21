@@ -446,11 +446,50 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .lm-ui-select-single .lm-ui-select-content {
+    display: block;
+    align-content: center;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-single .lm-ui-select-content-value,
+  .lm-ui-select-single .lm-ui-select-placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The select can render plain option labels as text nodes. Hide the
+     selected label while the search input is showing a typed query. */
+  .lm-ui-select-single .lm-ui-select-content-has-search-value {
+    color: transparent;
+  }
+  .lm-ui-select-single .lm-ui-select-content-has-search-value .lm-ui-select-input {
+    color: var(--lm-text);
+  }
+  .lm-ui-select-suffix {
+    display: inline-flex;
+    flex: none;
+    order: 1;
+    color: var(--lm-text-tertiary);
+  }
   .lm-ui-select-clear {
-    position: absolute;
-    right: 9px;
-    background: var(--lm-surface);
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--lm-radius-xs);
+    background: transparent;
+    color: var(--lm-text-tertiary);
     cursor: pointer;
+  }
+  .lm-ui-select-clear:hover {
+    background: var(--lm-primary-bg);
+    color: var(--lm-primary-fg);
+  }
+  .lm-ui-select-clear:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: -2px;
   }
   .lm-ui-select-dropdown {
     padding: 4px;

@@ -220,6 +220,16 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/lab-equipment/display');
     const rows = page.locator('tr[data-row-key]').filter({ hasText: 'Display Unit' });
     await expect(rows).toHaveCount(2);
+    const statusFilter = page.getByRole('button', { name: 'Filter Status', exact: true });
+    const statusHeader = page.getByRole('columnheader').filter({ has: statusFilter });
+    const statusLabel = statusHeader.locator('.lm-ui-table-column-title');
+    const statusBadge = rows.first().getByRole('button', { name: 'Change equipment status: available' });
+    const statusHeaderBounds = await statusLabel.boundingBox();
+    const statusBadgeBounds = await statusBadge.boundingBox();
+    expect(statusHeaderBounds).not.toBeNull();
+    expect(statusBadgeBounds).not.toBeNull();
+    expect(Math.abs(statusHeaderBounds!.x - statusBadgeBounds!.x)).toBeLessThan(1);
+
     for (const row of await rows.all()) {
       const colors = await row.evaluate(element => Array.from(element.children, cell => {
         for (let node: Element | null = cell; node; node = node.parentElement) {
@@ -239,6 +249,22 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(dialog.getByText('Choose or drop an image')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+
+    await rows.first().getByRole('button', { name: 'Edit LAB-EQ-DIS-001' }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Edit Display', exact: true });
+    const kind = editDialog.locator('.lm-ui-select').filter({ has: page.locator('#kind_id') });
+    const clear = kind.getByRole('button', { name: 'Clear', exact: true });
+    await expect(clear).toHaveCSS('border-top-width', '0px');
+    const contentBounds = await kind.locator('.lm-ui-select-content').boundingBox();
+    const clearBounds = await clear.boundingBox();
+    const suffixBounds = await kind.locator('.lm-ui-select-suffix').boundingBox();
+    expect(clearBounds!.x).toBeGreaterThanOrEqual(contentBounds!.x + contentBounds!.width);
+    expect(suffixBounds!.x).toBeGreaterThanOrEqual(clearBounds!.x + clearBounds!.width);
+    await clear.press('Enter');
+    await expect(kind).toContainText('Select kind');
+    await expect(kind.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+    await editDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+
     await page.setViewportSize({ width: 390, height: 844 });
     const cells = rows.first().locator('td');
     await expect(cells.nth(0)).toContainText('Display Unit');

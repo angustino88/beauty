@@ -98,13 +98,6 @@
   border-bottom-color: var(--lm-border);
 }
 
-.table :global(.centeredFilterHeader .lm-ui-table-filter-column) {
-  justify-content: center;
-  flex-wrap: nowrap;
-  gap: 4px;
-  white-space: nowrap;
-}
-
 .table :global(.lm-ui-table-cell) {
   font-family: inherit;
   font-size: var(--lm-text-sm);
