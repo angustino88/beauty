@@ -1,0 +1,180 @@
+/* Spreadsheet view: gridlines on every cell, lettered columns, numbered rows,
+   a sticky header and row gutter, and an outlined active cell. */
+.sheet {
+  --sheet-letter-h: 22px;
+  --sheet-header-h: 36px;
+  --sheet-row-h: var(--lm-row-compact, 32px);
+  --sheet-gutter-w: 52px;
+  --sheet-grid: var(--lm-border-subtle);
+  --sheet-head-bg: var(--lm-surface-subtle);
+  --sheet-head-active-bg: var(--lm-primary-bg);
+  --sheet-head-active-fg: var(--lm-primary-fg);
+  position: relative;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  background: var(--lm-surface);
+  outline: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  /* Keep the active cell clear of the sticky header and row numbers when it scrolls into view. */
+  scroll-padding: calc(var(--sheet-letter-h) + var(--sheet-header-h)) 0 0 var(--sheet-gutter-w);
+}
+.sheet:focus-visible { box-shadow: inset 0 0 0 2px var(--lm-focus); }
+.sheet[data-loading='true'] .body { opacity: .55; transition: opacity .15s; }
+
+.table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--lm-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-text);
+}
+
+.table th, .table td {
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--sheet-grid);
+  border-bottom: 1px solid var(--sheet-grid);
+}
+
+/* Column letters (A, B, C…) and the header titles under them stay at the top. */
+.letter, .head, .corner, .cornerHead {
+  position: sticky;
+  z-index: 2;
+  background: var(--sheet-head-bg);
+  color: var(--lm-text-tertiary);
+  user-select: none;
+}
+.letter, .corner { top: 0; height: var(--sheet-letter-h); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); text-align: center; }
+.head, .cornerHead { top: var(--sheet-letter-h); height: var(--sheet-header-h); border-bottom-color: var(--lm-border) !important; }
+.corner, .cornerHead { left: 0; z-index: 3; }
+.letter[data-active='true'] { background: var(--sheet-head-active-bg); color: var(--sheet-head-active-fg); box-shadow: inset 0 -2px 0 var(--lm-primary); }
+
+.headInner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+  letter-spacing: .01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.headInner[data-align='right'] { justify-content: flex-end; }
+.headInner[data-align='center'] { justify-content: center; }
+.headLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Drag the right edge of a header to resize its column; double-click to fit the content. */
+.resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  z-index: 1;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+.resizer::after { content: ''; position: absolute; top: 6px; bottom: 6px; left: 3px; width: 2px; border-radius: 1px; background: transparent; transition: background .12s; }
+.head:hover .resizer::after { background: var(--lm-border-strong); }
+.resizer[data-dragging='true']::after, .resizer:hover::after { background: var(--lm-primary); }
+
+/* Row numbers down the left edge. */
+.gutter {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: var(--sheet-gutter-w);
+  background: var(--sheet-head-bg);
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+  text-align: center;
+  user-select: none;
+  border-right-color: var(--lm-border) !important;
+}
+.row[data-active='true'] .gutter { background: var(--sheet-head-active-bg); color: var(--sheet-head-active-fg); box-shadow: inset -2px 0 0 var(--lm-primary); }
+
+.cell {
+  height: var(--sheet-row-h);
+  background: var(--lm-surface);
+  cursor: cell;
+}
+.row:hover .cell { background: var(--lm-surface-subtle); }
+.row[data-active='true'] .cell { background: color-mix(in srgb, var(--lm-primary-bg) 45%, var(--lm-surface)); }
+.cell[data-active='true'] {
+  position: relative;
+  background: var(--lm-surface) !important;
+  box-shadow: inset 0 0 0 2px var(--lm-primary);
+}
+
+.cellInner {
+  display: block;
+  max-height: var(--sheet-row-h);
+  padding: 0 10px;
+  overflow: hidden;
+  line-height: calc(var(--sheet-row-h) - 1px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cellInner[data-align='right'] { text-align: right; }
+.cellInner[data-align='center'] { text-align: center; }
+/* Rich cells (badges, avatars, links) keep their look but stay on one line. */
+.cellInner > * { vertical-align: middle; max-width: 100%; }
+.cellInner :global(.lm-icon) { vertical-align: -2px; }
+
+.message { padding: 48px 16px; color: var(--lm-text-tertiary); text-align: center; }
+
+/* Name box and value, like a spreadsheet's formula bar. */
+.formulaBar {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface);
+}
+.nameBox {
+  flex: 0 0 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--lm-border);
+  color: var(--lm-text);
+  font-family: var(--lm-font-mono);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+}
+.fx {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid var(--lm-border-subtle);
+  color: var(--lm-text-tertiary);
+  font-family: var(--lm-font-mono);
+  font-size: var(--lm-text-xs);
+  font-style: italic;
+}
+.formulaValue {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  overflow: hidden;
+  color: var(--lm-text);
+  font-size: var(--lm-text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.formulaValue[data-empty='true'] { color: var(--lm-text-tertiary); }
+
+.footer :global(.lm-ui-pagination) { margin: 0; }
