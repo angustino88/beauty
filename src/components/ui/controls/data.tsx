@@ -6,9 +6,10 @@ import Grid, {
   type TableProps as BaseTable,
   type Reference,
 } from '@rc-component/table';
+import type { RenderExpandIconProps } from '@rc-component/table/es/interface';
 import Pages, { type PaginationProps } from '@rc-component/pagination';
 import en from '@rc-component/pagination/es/locale/en_US';
-import { Funnel, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Funnel, ArrowUpDown, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button, Empty, Spin } from './elements';
 import { Popover } from './overlays';
@@ -439,6 +440,13 @@ export function DataGrid<T extends object>({
       typeof p.rowClassName === 'function' ? p.rowClassName(r, i, l) : p.rowClassName,
       selected.has(keyOf(r, i)) && 'lm-ui-table-row-selected',
     );
+  // A narrow chevron column for expandable rows; rc-table's own icon is an
+  // empty span and its column would take any spare width.
+  const expandable = p.expandable && {
+    columnWidth: 44,
+    expandIcon: ExpandIcon<T>,
+    ...p.expandable,
+  };
   const virtualScroll = isVirtual
     ? { ...p.scroll, ...sizeVirtual(p.scroll, cols.map((c) => c.width), window.innerHeight) }
     : undefined;
@@ -466,6 +474,7 @@ export function DataGrid<T extends object>({
       ) : (
         <Grid<T>
           {...p}
+          expandable={expandable}
           ref={ref}
           prefixCls="lm-ui-table"
           rowKey={rowKey}
@@ -490,5 +499,23 @@ export function DataGrid<T extends object>({
         />
       )}
     </div>
+  );
+}
+
+function ExpandIcon<T>({ expanded, expandable, record, onExpand }: RenderExpandIconProps<T>) {
+  if (!expandable) return null;
+  return (
+    <button
+      type="button"
+      className="lm-ui-table-row-expand"
+      aria-expanded={expanded}
+      aria-label={expanded ? 'Hide details' : 'Show details'}
+      onClick={(event) => {
+        event.stopPropagation();
+        onExpand(record, event);
+      }}
+    >
+      <ChevronRight size={16} aria-hidden="true" className={cn('lm-ui-table-row-expand-icon', expanded && 'lm-ui-table-row-expand-open')} />
+    </button>
   );
 }

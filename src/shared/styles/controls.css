@@ -1165,10 +1165,75 @@
 
 /* ---------- Tags ---------- */
 
-/* Same shape and weight as StatusBadge, without the fixed width. */
+/* A compact label: 22px tall, xs text, tinted by its colour below. Neutral
+   when no colour is given. */
 .lm-ui-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 22px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--lm-border-subtle);
   border-radius: var(--lm-radius-sm);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.lm-ui-tag svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.lm-ui-tag > button {
+  display: inline-grid;
+  place-items: center;
+  margin: 0 -4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.lm-ui-tag > button:hover {
+  opacity: 1;
+}
+.lm-ui-table-row-expand {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lm-radius-sm);
+  background: none;
+  color: var(--lm-text-tertiary);
+  cursor: pointer;
+}
+.lm-ui-table-row-expand:hover {
+  background: var(--lm-surface-muted);
+  color: var(--lm-text);
+}
+.lm-ui-table-row-expand:focus-visible {
+  outline: 2px solid var(--lm-primary);
+  outline-offset: -2px;
+}
+.lm-ui-table-row-expand-icon {
+  transition: transform var(--lm-duration-fast) var(--lm-ease-standard);
+}
+.lm-ui-table-row-expand-open {
+  transform: rotate(90deg);
+}
+.lm-ui-table-expanded-row > td {
+  background: var(--lm-surface-subtle);
+  color: var(--lm-text-secondary);
 }
 
 /* Map named tags onto the semantic status tones in both themes. */
