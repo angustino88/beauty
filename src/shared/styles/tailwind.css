@@ -26,9 +26,11 @@
    - Lab Mango names, which are the token name without --lm- (surface-subtle,
      text-secondary, warning-bg, cat-bench, ...), for everything shadcn has no
      word for. tw:text-text-secondary reads oddly but maps 1:1 to the token. */
-/* Use the same serif hierarchy on page, drawer and dialog titles. */
+/* One title style on pages, drawers and dialogs: the app's Inter at title
+   size and weight. There is no serif face in the app, so font-serif would
+   fall back to the system's Georgia or Times. */
 @utility heading {
-  @apply tw:m-0 tw:font-serif tw:text-2xl tw:font-medium tw:text-foreground;
+  @apply tw:m-0 tw:font-sans tw:text-2xl tw:font-strong tw:tracking-tight tw:text-foreground;
 }
 
 @theme inline {

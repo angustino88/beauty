@@ -197,8 +197,7 @@
   min-width: 0;
 }
 
-.table :global(.lm-ui-table-column-sorter-up.active),
-.table :global(.lm-ui-table-column-sorter-down.active) {
+.table :global(.lm-ui-table-column-sorters-active .lm-ui-table-sort-icon) {
   color: var(--lm-info-fg);
 }
 

@@ -343,22 +343,27 @@ export function DataGrid<T extends object>({
         sort(next);
         emit('sort', current, pageSize, filters, next);
       }
+      const sortIcon =
+        c.sortIcon?.({ sortOrder: order }) ??
+        (order === 'ascend' ? (
+          <ArrowUp size={14} aria-hidden="true" />
+        ) : order ? (
+          <ArrowDown size={14} aria-hidden="true" />
+        ) : (
+          <ArrowUpDown size={14} aria-hidden="true" />
+        ));
+      // Number columns are right-aligned, so their arrow goes before the label
+      // and the label stays flush with the figures below it.
       const label = c.sorter ? (
         <button
           title={showSorterTooltip === false ? undefined : 'Change sorting'}
-          className="lm-ui-table-column-sorters"
+          className={cn('lm-ui-table-column-sorters', order && 'lm-ui-table-column-sorters-active')}
           type="button"
           onClick={cycle}
         >
-          {title}
-          {c.sortIcon?.({ sortOrder: order }) ??
-            (order === 'ascend' ? (
-              <ArrowUp size={14} />
-            ) : order ? (
-              <ArrowDown size={14} />
-            ) : (
-              <ArrowUpDown size={14} />
-            ))}
+          {c.align === 'right' && <span className="lm-ui-table-sort-icon">{sortIcon}</span>}
+          <span className="lm-ui-table-column-sorters-title">{title}</span>
+          {c.align !== 'right' && <span className="lm-ui-table-sort-icon">{sortIcon}</span>}
         </button>
       ) : (
         title

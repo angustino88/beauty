@@ -33,8 +33,9 @@
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
-  line-height: 1.35;
-  vertical-align: bottom;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: middle;
   background: var(--lm-surface-muted);
   border-bottom: 1px solid var(--lm-border-subtle);
 }
@@ -61,10 +62,6 @@
   background: var(--lm-surface-subtle) !important;
 }
 
-.table :global(.lm-ui-table-column-sorter-up.active),
-.table :global(.lm-ui-table-column-sorter-down.active) {
-  color: var(--lm-primary-fg) !important;
-}
 
 .currentRow > td {
   background: var(--lm-primary-bg) !important;

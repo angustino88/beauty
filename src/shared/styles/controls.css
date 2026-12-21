@@ -130,16 +130,59 @@
   .lm-ui-table-cell-fix-end-shadow::after {
     right: 100%;
   }
+  /* Long tables scroll inside the body; keep that scrollbar thin and quiet
+     instead of the full system bar with arrow buttons. */
+  .lm-ui-table-body,
+  .lm-ui-table-content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--lm-border-strong) transparent;
+  }
   .lm-ui-table-measure-row td {
     padding: 0;
     border: 0;
   }
-  .lm-ui-table-filter-column,
-  .lm-ui-table-column-sorters {
+  .lm-ui-table-filter-column {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
+  }
+  /* A sortable header is the label with a small arrow right beside it, sized
+     to its content so the cell's text-align places it like plain text. */
+  .lm-ui-table-column-sorters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .lm-ui-table-column-sorters-title {
+    min-width: 0;
+  }
+  .lm-ui-table-sort-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+    opacity: 0.55;
+    transition: opacity var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .lm-ui-table-column-sorters:hover .lm-ui-table-sort-icon,
+  .lm-ui-table-column-sorters:focus-visible .lm-ui-table-sort-icon {
+    opacity: 1;
+  }
+  .lm-ui-table-column-sorters-active .lm-ui-table-sort-icon {
+    color: var(--lm-primary-fg);
+    opacity: 1;
+  }
+  .lm-ui-table-column-sorters:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: 2px;
+    border-radius: var(--lm-radius-xs);
   }
   .lm-ui-table-filter-trigger,
   .lm-ui-table-column-sorters,
