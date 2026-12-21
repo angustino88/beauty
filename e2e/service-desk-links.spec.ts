@@ -132,8 +132,8 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
   const writes = await mockServiceDesk(page);
   await page.goto('/service-desk/SUP-000020');
 
-  await expect(page.getByText('No linked tickets.')).toBeVisible();
-  await expect(page.getByText('No linked resources.')).toBeVisible();
+  await expect(page.getByText('No linked tickets yet.')).toBeVisible();
+  await expect(page.getByText('No linked resources yet.')).toBeVisible();
 
   // Ticket to ticket
   await page.getByRole('button', { name: 'Link ticket' }).click();
@@ -171,7 +171,9 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
   await page.getByRole('combobox', { name: 'Equipment to link' }).fill('Zeiss');
   await page.getByTitle('Zeiss Microscope (EQ-0042)').click();
   await page.getByRole('button', { name: 'Link', exact: true }).click();
-  await expect(page.getByText('Equipment: Zeiss Microscope (EQ-0042)')).toBeVisible();
+  const resources = page.getByRole('list', { name: 'Linked lab resources' });
+  await expect(resources).toContainText('Zeiss Microscope');
+  await expect(resources).toContainText('Equipment · EQ-0042');
   expect(writes).toContainEqual(
     expect.objectContaining({
       method: 'POST',
@@ -185,14 +187,16 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
   // Remove both
   await page.getByRole('button', { name: 'Remove link to SUP-000015' }).click();
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(page.getByText('No linked tickets.')).toBeVisible();
+  await expect(page.getByText('No linked tickets yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Unlink Zeiss Microscope' }).click();
   await page.getByRole('textbox', { name: 'Reason for unlinking' }).fill('Wrong unit');
   await page.getByRole('button', { name: 'Unlink', exact: true }).click();
-  await expect(page.getByText('No linked resources.')).toBeVisible();
+  await expect(page.getByText('No linked resources yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Show unlinked (1)' }).click();
-  await expect(page.getByText(/Equipment: Zeiss Microscope \(EQ-0042\).*“Wrong unit”/)).toBeVisible();
+  const unlinked = page.getByRole('list', { name: 'Unlinked resources' });
+  await expect(unlinked).toContainText('Zeiss Microscope');
+  await expect(unlinked).toContainText(/Unlinked .*Alex Chen · “Wrong unit”/);
 
   const unlink = writes.find((w) => w.method === 'DELETE' && w.path === '/tickets/SUP-000020/resources');
   expect(new URLSearchParams(unlink?.query).get('resource_type')).toBe('equipment');
@@ -231,7 +235,7 @@ test('people without the agent permission see links but cannot change them', asy
   await page.goto('/service-desk/SUP-000020');
 
   await expect(page.getByRole('group', { name: 'Is blocked by tickets' })).toContainText('SUP-000012');
-  await expect(page.getByText('Equipment: Old oscilloscope (EQ-0009)')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Linked lab resources' })).toContainText('Old oscilloscope');
   await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove link to SUP-000012' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Unlink Old oscilloscope' })).toHaveCount(0);

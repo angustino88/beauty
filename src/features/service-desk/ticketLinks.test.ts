@@ -6,7 +6,6 @@ import {
   linkedTicketKeys,
   partitionResourceLinks,
   resourceBadge,
-  resourceLinkLabel,
   splitTicketRefName,
   toResourceOption,
 } from './ticketLinks.ts';
@@ -86,11 +85,6 @@ test('partitionResourceLinks keeps unlinked rows out of the active list', () => 
   ]);
   assert.deepEqual(active.map((l) => l.id), [1, 3]);
   assert.deepEqual(history.map((l) => l.id), [2]);
-});
-
-test('resourceLinkLabel adds the snapshot code when it differs from the name', () => {
-  assert.equal(resourceLinkLabel(resourceLink(1, true, 'EQ-0042')), 'Microscope 1 (EQ-0042)');
-  assert.equal(resourceLinkLabel(resourceLink(1, true)), 'Microscope 1');
 });
 
 test('toResourceOption uses the string id and shows the SKU', () => {

@@ -84,12 +84,6 @@ export function resourceBadge(badge: string | undefined) {
   return (badge && RESOURCE_BADGE_LABELS[badge]) || null;
 }
 
-export function resourceLinkLabel(link: TicketResourceLinkRead): string {
-  const code = typeof link.snapshot?.code === 'string' ? link.snapshot.code : '';
-  const name = link.resource.name;
-  return code && code !== name ? `${name} (${code})` : name;
-}
-
 /** A resource search row as a select option; ``value`` is the id the link API expects. */
 export function toResourceOption(row: { id: number | string; name: string; sku?: string | null }) {
   const sku = row.sku?.trim();

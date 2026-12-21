@@ -1,0 +1,201 @@
+/* Links sidebar section: ticket-to-ticket and ticket-to-resource links. */
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-1);
+}
+
+.block + .block {
+  margin-top: var(--lm-space-4);
+}
+
+.groupLabel {
+  margin: var(--lm-space-1) 0 0;
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  color: var(--lm-text-tertiary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One link: key or icon, text that truncates, and a remove button revealed on hover or focus. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lm-space-2);
+  min-height: var(--lm-control-md);
+  margin: 0 calc(var(--lm-space-2) * -1);
+  padding: var(--lm-space-1) var(--lm-space-2);
+  border-radius: var(--lm-radius-sm);
+  transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+
+.row:hover,
+.row:focus-within {
+  background: var(--lm-surface-subtle);
+}
+
+.subject {
+  overflow: hidden;
+  font-size: var(--lm-text-sm);
+  color: var(--lm-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rowAction {
+  opacity: 0;
+  transition: opacity var(--lm-duration-fast) var(--lm-ease-standard);
+}
+
+.row:hover .rowAction,
+.row:focus-within .rowAction,
+.rowAction:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .rowAction {
+    opacity: 1;
+  }
+}
+
+.resourceIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--lm-radius-sm);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-md);
+}
+
+.resourceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.resourceMeta {
+  overflow: hidden;
+  font-size: var(--lm-text-xs);
+  color: var(--lm-text-tertiary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lm-space-1);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--lm-text-xs);
+  color: var(--lm-text-tertiary);
+}
+
+/* Inline add form, set apart from the list it adds to. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-3);
+  margin-top: var(--lm-space-1);
+  padding: var(--lm-space-3);
+  border: 1px solid var(--lm-border-subtle);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface-subtle);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-1);
+}
+
+.fieldCaption {
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  color: var(--lm-text-secondary);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lm-space-2);
+}
+
+/* Search results: key pill (or SKU) and the name, on one line. */
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lm-space-2);
+  min-width: 0;
+}
+
+.optionKey {
+  flex: none;
+  font-family: var(--lm-font-mono);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-strong);
+  color: var(--lm-primary-fg);
+}
+
+.optionText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.optionMeta {
+  flex: none;
+  font-size: var(--lm-text-xs);
+  color: var(--lm-text-tertiary);
+}
+
+.historyToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lm-space-1);
+  align-self: flex-start;
+  margin-top: var(--lm-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  cursor: pointer;
+}
+
+.historyToggle:hover {
+  color: var(--lm-text);
+}
+
+.historyToggle:focus-visible {
+  border-radius: var(--lm-radius-xs);
+  outline: none;
+  box-shadow: var(--lm-focus-ring);
+}
+
+.historyRow .resourceIcon {
+  background: transparent;
+  color: var(--lm-text-tertiary);
+}
+
+.historyRow .subject {
+  color: var(--lm-text-secondary);
+  text-decoration: line-through;
+}
