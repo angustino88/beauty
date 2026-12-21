@@ -5,6 +5,7 @@ import {
   groupTicketLinks,
   linkedTicketKeys,
   partitionResourceLinks,
+  resourceBadge,
   resourceLinkLabel,
   splitTicketRefName,
   toResourceOption,
@@ -58,11 +59,23 @@ test('groupTicketLinks falls back to the link type label', () => {
   assert.equal(groupTicketLinks([link(1, '', 'SUP-1: A', 'relates to')])[0].label, 'Relates to');
 });
 
-test('linkedTicketKeys returns the other tickets keys', () => {
-  assert.deepEqual([...linkedTicketKeys([link(1, 'blocks', 'SUP-1: A'), link(2, 'x', 'SUP-2: B')])], [
-    'SUP-1',
-    'SUP-2',
-  ]);
+test('linkedTicketKeys hides only links the API would refuse for the chosen type', () => {
+  const links = [
+    link(1, 'blocks', 'SUP-1: A', 'blocks'),
+    { ...link(2, 'is blocked by', 'SUP-2: B', 'blocks'), direction: 'incoming' },
+    { ...link(3, 'relates to', 'SUP-3: C', 'relates_to'), direction: 'incoming' },
+  ];
+  assert.deepEqual([...linkedTicketKeys(links, 'blocks')], ['SUP-1']);
+  assert.deepEqual([...linkedTicketKeys(links, 'relates_to')], ['SUP-3']);
+  assert.deepEqual([...linkedTicketKeys(links, 'duplicates')], []);
+});
+
+test('resourceBadge labels changed resources and ignores the rest', () => {
+  assert.equal(resourceBadge('deleted')?.label, 'Deleted');
+  assert.equal(resourceBadge('archived')?.label, 'Archived');
+  assert.equal(resourceBadge(''), null);
+  assert.equal(resourceBadge('unlinked'), null);
+  assert.equal(resourceBadge(undefined), null);
 });
 
 test('partitionResourceLinks keeps unlinked rows out of the active list', () => {

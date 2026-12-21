@@ -50,8 +50,8 @@ function ticketDetail() {
   };
 }
 
-async function mockServiceDesk(page: Page) {
-  const ticket = ticketDetail();
+async function mockServiceDesk(page: Page, seed: Partial<ReturnType<typeof ticketDetail>> = {}) {
+  const ticket = { ...ticketDetail(), ...seed };
   const writes: { method: string; path: string; query: string; body: unknown }[] = [];
 
   await page.route('**/api/service-desk/**', async (route) => {
@@ -156,6 +156,16 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
     }),
   );
 
+  // A second link type to the same ticket is still allowed; the same type is not offered again.
+  await page.getByRole('button', { name: 'Link ticket' }).click();
+  await page.getByRole('combobox', { name: 'Ticket to link' }).fill('SUP');
+  await expect(page.getByTitle('SUP-000015 · Replace power supply')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Link type' }).click();
+  await page.getByTitle('Is caused by').click();
+  await page.getByRole('combobox', { name: 'Ticket to link' }).fill('SUP-');
+  await expect(page.getByText('No matching tickets')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
   // Ticket to resource
   await page.getByRole('button', { name: 'Link resource' }).click();
   await page.getByRole('combobox', { name: 'Equipment to link' }).fill('Zeiss');
@@ -192,10 +202,39 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
 
 test('people without the agent permission see links but cannot change them', async ({ page }) => {
   await setupAuthenticatedSession(page, { permissions: [] });
-  await mockServiceDesk(page);
+  await mockServiceDesk(page, {
+    ticket_links: [
+      {
+        id: 3,
+        link_type: choice('blocks', 'Blocks'),
+        direction: 'incoming',
+        label: 'is blocked by',
+        ticket: { id: 12, name: 'SUP-000012: Order spare parts' },
+        created_at: '2026-12-21T10:00:00Z',
+      },
+    ],
+    resource_links: [
+      {
+        id: 6,
+        resource: { id: '9', name: 'Old oscilloscope', type: 'equipment' },
+        snapshot: { name: 'Old oscilloscope', code: 'EQ-0009' },
+        is_active: true,
+        linked_at: '2026-12-20T10:00:00Z',
+        linked_by: agent,
+        unlinked_at: null,
+        unlinked_by: null,
+        unlink_reason: '',
+        badge: 'deleted',
+      },
+    ],
+  });
   await page.goto('/service-desk/SUP-000020');
 
-  await expect(page.getByText('No linked tickets.')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Is blocked by tickets' })).toContainText('SUP-000012');
+  await expect(page.getByText('Equipment: Old oscilloscope (EQ-0009)')).toBeVisible();
+  await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove link to SUP-000012' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Unlink Old oscilloscope' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Link ticket' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Link resource' })).toHaveCount(0);
 });

@@ -58,7 +58,7 @@ export function TicketLinksSection({ ticketKey, links, canManage, onChanged }: T
     }
   };
 
-  const excludeKeys = linkedTicketKeys(links);
+  const excludeKeys = linkedTicketKeys(links, linkType);
   excludeKeys.add(ticketKey);
 
   return (
@@ -82,7 +82,7 @@ export function TicketLinksSection({ ticketKey, links, canManage, onChanged }: T
       )}
 
       {groupTicketLinks(links).map((group) => (
-        <div key={group.label} aria-label={`${group.label} tickets`}>
+        <div key={group.label} role="group" aria-label={`${group.label} tickets`}>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {group.label}
           </Typography.Text>
@@ -125,7 +125,10 @@ export function TicketLinksSection({ ticketKey, links, canManage, onChanged }: T
             aria-label="Link type"
             value={linkType}
             options={LINK_TYPE_OPTIONS}
-            onChange={setLinkType}
+            onChange={(next) => {
+              setLinkType(next);
+              if (targetKey && linkedTicketKeys(links, next).has(targetKey)) setTargetKey(null);
+            }}
             style={{ width: '100%' }}
           />
           <TicketKeySelect value={targetKey} excludeKeys={excludeKeys} onChange={setTargetKey} />

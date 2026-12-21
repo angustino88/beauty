@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Popconfirm, Select, Space, Tooltip, Typography } from 'antd';
+import { Button, Input, Popconfirm, Select, Space, Tag, Tooltip, Typography } from 'antd';
 import { DeleteOutlined } from '@/shared/icons';
 import {
   useLabsBenchesOptionsRetrieveQuery,
@@ -20,6 +20,7 @@ import { apiErrorMessage } from '../attachments';
 import {
   RESOURCE_TYPE_OPTIONS,
   partitionResourceLinks,
+  resourceBadge,
   resourceLinkLabel,
   resourceTypeLabel,
   toResourceOption,
@@ -77,8 +78,6 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
       await onChanged();
     } catch (error) {
       notify.error('Unable to unlink resource', { description: apiErrorMessage(error) });
-    } finally {
-      setUnlinkReason('');
     }
   };
 
@@ -108,13 +107,16 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
         <Space orientation="vertical" size={2} style={{ width: '100%' }}>
           {active.map((link) => (
             <Space key={link.id} size={6} style={{ width: '100%', justifyContent: 'space-between' }}>
-              <Tooltip
-                title={`Linked by ${userLabel(link.linked_by) || link.linked_by.username} on ${formatDateTime(link.linked_at)}`}
-              >
-                <span className={styles.categoryChip}>
-                  {resourceTypeLabel(link.resource.type)}: {resourceLinkLabel(link)}
-                </span>
-              </Tooltip>
+              <Space size={4}>
+                <Tooltip
+                  title={`Linked by ${userLabel(link.linked_by) || link.linked_by.username} on ${formatDateTime(link.linked_at)}`}
+                >
+                  <span className={styles.categoryChip}>
+                    {resourceTypeLabel(link.resource.type)}: {resourceLinkLabel(link)}
+                  </span>
+                </Tooltip>
+                <ResourceBadge badge={link.badge} />
+              </Space>
               {canManage && (
                 <Popconfirm
                   title={`Unlink ${link.resource.name}?`}
@@ -129,7 +131,10 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
                   }
                   okText="Unlink"
                   onConfirm={() => handleUnlink(link)}
-                  onCancel={() => setUnlinkReason('')}
+                  onOpenChange={(open) => {
+                    // A fresh reason per row; also covers closing by clicking outside.
+                    if (open) setUnlinkReason('');
+                  }}
                 >
                   <Button
                     type="text"
@@ -197,6 +202,18 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
         </Space>
       )}
     </div>
+  );
+}
+
+function ResourceBadge({ badge }: { badge?: string }) {
+  const meta = resourceBadge(badge);
+  if (!meta) return null;
+  return (
+    <Tooltip title={meta.hint}>
+      <Tag color={badge === 'deleted' ? 'error' : 'warning'} style={{ marginInlineEnd: 0 }}>
+        {meta.label}
+      </Tag>
+    </Tooltip>
   );
 }
 

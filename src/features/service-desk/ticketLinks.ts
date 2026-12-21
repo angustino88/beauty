@@ -51,9 +51,17 @@ export function groupTicketLinks(links: readonly TicketLinkRead[]): TicketLinkGr
   return [...groups].map(([label, grouped]) => ({ label: capitalize(label), links: grouped }));
 }
 
-/** Ticket keys already linked to this ticket, so the picker can hide them. */
-export function linkedTicketKeys(links: readonly TicketLinkRead[]): Set<string> {
-  return new Set(links.map((link) => splitTicketRefName(link.ticket.name).key));
+/**
+ * Ticket keys the API would refuse for ``linkType`` as duplicates, so the picker can hide them: the same
+ * outgoing link already exists, or (``relates_to`` is symmetric) a "relates to" link in either direction.
+ */
+export function linkedTicketKeys(links: readonly TicketLinkRead[], linkType: LinkTypeEnum): Set<string> {
+  const keys = new Set<string>();
+  for (const link of links) {
+    if (link.link_type.value !== linkType) continue;
+    if (link.direction === 'outgoing' || linkType === 'relates_to') keys.add(splitTicketRefName(link.ticket.name).key);
+  }
+  return keys;
 }
 
 /** Active links first in API order; unlinked ones are history. */
@@ -62,6 +70,18 @@ export function partitionResourceLinks(links: readonly TicketResourceLinkRead[])
   const history: TicketResourceLinkRead[] = [];
   for (const link of links) (link.is_active === false ? history : active).push(link);
   return { active, history };
+}
+
+const RESOURCE_BADGE_LABELS: Record<string, { label: string; hint: string }> = {
+  renamed: { label: 'Renamed', hint: 'The resource was renamed after it was linked.' },
+  moved: { label: 'Moved', hint: 'The resource moved to another location after it was linked.' },
+  archived: { label: 'Archived', hint: 'The resource is no longer active.' },
+  deleted: { label: 'Deleted', hint: 'The resource no longer exists; the name is from when it was linked.' },
+};
+
+/** How the live resource differs from its snapshot (``badge``); null when nothing changed. */
+export function resourceBadge(badge: string | undefined) {
+  return (badge && RESOURCE_BADGE_LABELS[badge]) || null;
 }
 
 export function resourceLinkLabel(link: TicketResourceLinkRead): string {
