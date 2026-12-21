@@ -45,7 +45,7 @@ export function lowestFreeUnit(units: number, used: readonly [number, number][],
 export function rackShelves(
   units: number,
   positions: readonly StationPosition[] | undefined,
-  rackItems: readonly Pick<IDashboardRackItem, "rack_unit" | "rack_unit_height">[] = [],
+  rackItems: readonly Pick<IDashboardRackItem, "rack_unit" | "rack_unit_height" | "mount_type">[] = [],
 ): RackShelf[] {
   const benches = (positions ?? []).flatMap((position) =>
     position.benches.map((bench) => ({ bench, positionLabel: position.label })),
@@ -61,7 +61,9 @@ export function rackShelves(
       positionSet: true,
     }));
   const used: [number, number][] = [
-    ...rackItems.map((item): [number, number] => [item.rack_unit, item.rack_unit_height]),
+    ...rackItems
+      .filter((item) => item.mount_type !== "zero_u")
+      .map((item): [number, number] => [item.rack_unit, item.rack_unit_height]),
     ...shelves.map((shelf): [number, number] => [shelf.unit, shelf.height]),
   ];
   for (const { bench, positionLabel } of benches.filter(({ bench }) => !bench.rack)) {

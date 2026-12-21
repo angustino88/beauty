@@ -13,27 +13,29 @@ export interface RackMovingPart {
 /** Whether a move is allowed, and the reason shown when it is not. */
 export type MotionCheck = { ok: true } | { ok: false; reason: string };
 
-const DOOR_PREFIX = "door_";
+const DOOR_RE = /^(door($|_)|.*_door$|.*_leaf_1$)/;
 
 /** Id of the slide-rail part of a mounted device. */
 export const railPartId = (equipmentId: number) => `rail:${equipmentId}`;
 
 const doorLabel = (node: string, face: RackFace) => {
-  if (node.endsWith("_left")) return `${face === "rear" ? "Rear" : "Front"} left door`;
-  if (node.endsWith("_right")) return `${face === "rear" ? "Rear" : "Front"} right door`;
-  return face === "rear" ? "Rear door" : "Front door";
+  const side = face === "rear" ? "Rear" : "Front";
+  if (node.endsWith("_left") || node.includes("left_")) return `${side} left door`;
+  if (node.endsWith("_right") || node.includes("right_")) return `${side} right door`;
+  return `${side} door`;
 };
 
 /**
- * The moving parts of a rack: the door hinges of its shell (`door_*` nodes in the model's storage_spec)
- * and one slide rail per mounted device. Other actuators keep working in `ArticulatedModel` unchecked.
+ * The moving parts of a rack: the door hinges of its shell (`door_*`, `*_door`, `door`, or bi-fold `*_leaf_1`
+ * nodes in the model's storage_spec) and one slide rail per mounted device. Linked child leaves move with their
+ * parent door automatically.
  */
 export function rackMovingParts(
   actuators: readonly StorageActuator[],
   items: readonly { equipment_id: number; name: string; sku: string; rack_face: string }[],
 ): RackMovingPart[] {
   const doors = actuators
-    .filter((act) => act.kind === "hinge" && act.node.startsWith(DOOR_PREFIX))
+    .filter((act) => act.kind === "hinge" && !act.linked && DOOR_RE.test(act.node))
     .map((act): RackMovingPart => {
       const face: RackFace = act.node.includes("rear") ? "rear" : "front";
       return { id: act.node, kind: "door", face, label: doorLabel(act.node, face) };

@@ -172,11 +172,14 @@ export function AirflowLayer({
       const wy = FLOOR_Y + ly;
 
       dummy.position.set(wx, wy, wz);
+      dummy.rotation.order = "YXZ";
       if (s.kind === "crac_supply") {
+        // Local +Z maps to (sin(rotation), 0, cos(rotation)); YXZ rotates +Y cone tip onto +Z then yaws around world Y.
         dummy.rotation.set(Math.PI / 2, s.rotation, 0);
         dummy.scale.set(0.05, 0.34 * Math.sin(u * Math.PI) + 0.05, 0.05);
       } else if (s.kind === "intake") {
-        dummy.rotation.set(Math.PI / 2, s.rotation, 0);
+        // Intake travels in -Z local (toward the rack front face).
+        dummy.rotation.set(Math.PI / 2, s.rotation + Math.PI, 0);
         dummy.scale.set(0.035, 0.24 * Math.sin(u * Math.PI) + 0.04, 0.035);
       } else {
         dummy.rotation.set(0, 0, 0);

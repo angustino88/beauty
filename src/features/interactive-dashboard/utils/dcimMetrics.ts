@@ -1,6 +1,7 @@
 import type { StationData } from "../types.ts";
 import { STATION_THRESHOLDS } from "../config/stationThresholds.ts";
 import { capacityUse } from "./overlays.ts";
+import { rackShelves, shelfOccupancy } from "./rackShelves.ts";
 
 export interface FreeURange {
   startU: number;
@@ -129,9 +130,25 @@ export function computeRoomRollup(stations: StationData[]): RoomRollup {
     const benches = (station.slots ?? []).flatMap((slot) => slot.benches);
     totalBenches += station.benchCount ?? benches.length;
     totalBenchCapacity += station.benchCapacity ?? 0;
-    for (const bench of benches) totalDevices += bench.equipment.length;
-    if (!benches.length && station.rackItems?.length) {
-      totalDevices += station.rackItems.length;
+    const seenIds = new Set<number>();
+    for (const bench of benches) {
+      for (const eq of bench.equipment) {
+        if (!seenIds.has(eq.id)) {
+          seenIds.add(eq.id);
+          totalDevices += 1;
+        }
+      }
+    }
+    for (const item of station.rackItems ?? []) {
+      if (!seenIds.has(item.equipment_id)) {
+        seenIds.add(item.equipment_id);
+        totalDevices += 1;
+      }
+    }
+    if (station.storageItemsCount && !seenIds.size) {
+      totalDevices += station.storageItemsCount;
+    } else if (station.storageItemsCount && !benches.length && !station.rackItems?.length) {
+      totalDevices += station.storageItemsCount;
     }
     if (station.temperature != null) temps.push(station.temperature);
     if (station.humidity != null) humidities.push(station.humidity);
@@ -187,7 +204,8 @@ export function matchCapacityPlan(
       const excluded = station.slotCode ? excludedSlotCodes?.get(station.slotCode) : undefined;
       if (excluded) reasons.push(excluded);
       const totalU = station.capacity?.rack_units ?? 0;
-      const freeRanges = findContiguousFreeU(totalU, station.rackItems ?? [], req.face);
+      const shelves = rackShelves(totalU, station.slots, station.rackItems ?? []);
+      const freeRanges = findContiguousFreeU(totalU, [...(station.rackItems ?? []), ...shelfOccupancy(shelves)], req.face);
       const maxContiguousU = freeRanges.reduce((best, r) => Math.max(best, r.sizeU), 0);
 
       const powerRated = station.capacity?.power_capacity_w ?? null;
