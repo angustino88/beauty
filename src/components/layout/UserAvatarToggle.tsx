@@ -1,4 +1,4 @@
-import { Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from 'antd';
+import { Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from '@/components/ui/controls';
 import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined } from '@/shared/icons';
 import { ChevronsUpDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';

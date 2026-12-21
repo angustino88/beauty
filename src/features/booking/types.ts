@@ -27,8 +27,8 @@ export interface IBenchBookingListParams {
   approval_status?: BenchBookingApprovalStatus | string;
   orders?: string[];
   sorts?: string[];
-  starts_at_after?: string;
-  starts_at_before?: string;
+  ends_at_gte?: string;
+  starts_at_lt?: string;
   page?: number;
   page_size?: number;
   filterParams?: Record<string, string[]>;

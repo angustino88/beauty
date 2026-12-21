@@ -1,5 +1,5 @@
-.modal :global(.ant-modal-content),
-.detailsModal :global(.ant-modal-content) {
+.modal :global(.lm-ui-modal-content),
+.detailsModal :global(.lm-ui-modal-content) {
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--lm-border);
@@ -7,14 +7,14 @@
   box-shadow: 0 18px 48px rgba(31, 53, 56, 0.14);
 }
 
-.modal :global(.ant-modal-header),
-.detailsModal :global(.ant-modal-header) {
+.modal :global(.lm-ui-modal-header),
+.detailsModal :global(.lm-ui-modal-header) {
   margin: 0;
   padding: 20px 24px;
   border-bottom: 1px solid var(--lm-border);
 }
 
-.modal :global(.ant-modal-body) {
+.modal :global(.lm-ui-modal-body) {
   padding: 0;
 }
 
@@ -47,7 +47,7 @@
   background: var(--lm-surface-subtle);
 }
 
-.list :global(.ant-empty) {
+.list :global(.lm-ui-empty) {
   align-self: center;
   margin: 32px auto;
 }
@@ -84,7 +84,7 @@
   overflow-wrap: anywhere;
 }
 
-.eventHeader :global(.ant-btn) {
+.eventHeader :global(.lm-ui-btn) {
   flex-shrink: 0;
 }
 
@@ -104,10 +104,8 @@
 
 .stepLabel {
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .noPrevious {
@@ -154,7 +152,7 @@
   font-size: var(--lm-text-xs);
 }
 
-.detailsModal :global(.ant-modal-body) {
+.detailsModal :global(.lm-ui-modal-body) {
   max-height: 72dvh;
   overflow-y: auto;
   padding: 24px;
@@ -172,22 +170,22 @@
   border-radius: var(--lm-radius-md);
 }
 
-.details :global(.ant-descriptions-item-label) {
+.details :global(.lm-ui-descriptions-item-label) {
   width: 140px;
   background: var(--lm-surface-subtle) !important;
   color: var(--lm-text-secondary);
   font-weight: var(--lm-weight-strong);
 }
 
-.details :global(.ant-descriptions-item-content) {
+.details :global(.lm-ui-descriptions-item-content) {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 @media (max-width: 575px) {
-  .modal :global(.ant-modal-header),
-  .detailsModal :global(.ant-modal-header) {
+  .modal :global(.lm-ui-modal-header),
+  .detailsModal :global(.lm-ui-modal-header) {
     padding: 16px;
   }
 
@@ -208,11 +206,40 @@
     padding: 14px;
   }
 
-  .detailsModal :global(.ant-modal-body) {
+  .detailsModal :global(.lm-ui-modal-body) {
     padding: 16px;
   }
 
-  .details :global(.ant-descriptions-item-label) {
+  .details :global(.lm-ui-descriptions-item-label) {
     width: 105px;
   }
+}
+
+/* The downtime a status change came from: its type and state, then its period. */
+.downtime {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.downtimeTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lm-space-2);
+  color: var(--lm-text);
+}
+
+.downtimeState {
+  padding: 0 8px;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-full);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  line-height: 20px;
+}
+
+.downtimePeriod {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
 }

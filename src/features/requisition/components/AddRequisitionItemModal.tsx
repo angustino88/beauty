@@ -9,7 +9,7 @@ import {
   Select,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';
@@ -53,9 +53,9 @@ const UNIT_OPTIONS = [
 ];
 
 const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
-  { label: 'Equipment Asset', value: 'equipment' },
-  { label: 'Lab Bench', value: 'bench' },
-  { label: 'Lab Station', value: 'station' },
+  { label: 'Equipment asset', value: 'equipment' },
+  { label: 'Lab bench', value: 'bench' },
+  { label: 'Lab station', value: 'station' },
   { label: 'License', value: 'license' },
 ];
 
@@ -232,7 +232,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         }}
       >
         <div style={{ marginBottom: 16 }}>
-          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 'var(--lm-text-sm)' }}>
             Item Source:
           </Typography.Text>
           <Segmented
@@ -301,7 +301,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
 
         <Form.Item
           name="description"
-          label="Item Description"
+          label="Item description"
           rules={[{ required: true, message: 'Please enter item description' }]}
         >
           <Input placeholder="e.g. Rohde & Schwarz Spectrum Analyzer FPC1500" />
@@ -343,7 +343,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
             />
           </Form.Item>
 
-          <Form.Item name="purpose" label="Purpose / Justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
+          <Form.Item name="purpose" label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
             <Input placeholder="e.g. Lab expansion, replacing obsolete gear" />
           </Form.Item>
         </div>

@@ -41,8 +41,17 @@ export function capacityPeak(station: StationData): number | null {
   return values.length ? Math.max(...values) : null;
 }
 
+/** Colourblind-safe perceptually uniform Viridis ramp (cool → hot). */
+export const VIRIDIS_STOPS = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
+
 /** Colour ramp used by the heatmap, the metric bars and their legend (cool → hot). */
 export const HEAT_STOPS = ["#2563eb", "#06b6d4", "#22c55e", "#eab308", "#f97316", "#dc2626"];
+
+export type ThermalPalette = "classic" | "viridis";
+
+export function heatStopsFor(palette: ThermalPalette = "classic"): string[] {
+  return palette === "viridis" ? VIRIDIS_STOPS : HEAT_STOPS;
+}
 
 export function overlayValue(station: StationData, overlay: Overlay): number | null {
   if (overlay === "temperature") return station.temperature;
@@ -73,17 +82,18 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
-/** Colour of a 0–1 value on the heat ramp. */
-export function heatColor(t: number): [number, number, number] {
-  const scaled = Math.min(1, Math.max(0, t)) * (HEAT_STOPS.length - 1);
-  const index = Math.min(HEAT_STOPS.length - 2, Math.floor(scaled));
+/** Colour of a 0–1 value on the heat ramp (or Viridis colorblind-safe ramp). */
+export function heatColor(t: number, palette: ThermalPalette = "classic"): [number, number, number] {
+  const stops = heatStopsFor(palette);
+  const scaled = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+  const index = Math.min(stops.length - 2, Math.floor(scaled));
   const local = scaled - index;
-  const [a, b] = [hexToRgb(HEAT_STOPS[index]), hexToRgb(HEAT_STOPS[index + 1])];
+  const [a, b] = [hexToRgb(stops[index]), hexToRgb(stops[index + 1])];
   return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * local)) as [number, number, number];
 }
 
-export function heatHex(t: number) {
-  const [r, g, b] = heatColor(t);
+export function heatHex(t: number, palette: ThermalPalette = "classic") {
+  const [r, g, b] = heatColor(t, palette);
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 

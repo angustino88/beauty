@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from 'antd';
+import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from '@/components/ui/controls';
 import { confirmAction, notify } from '@/shared/notifications';
 import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';

@@ -12,9 +12,14 @@ const TILE_COLORS = { perforated: "#38bdf8", grate: "#22d3ee", cutout: "#0b1220"
  * The room's own walls, doors, windows and columns from `Room.geometry`, cut away at a fixed height so the
  * camera still sees the racks. Drawn only on a measured floor, where millimetres map to the scene.
  */
-export function RoomWallsLayer({ geometry, floor }: { geometry: IRoomGeometry | null | undefined; floor: FloorSpec }) {
-  const pieces = useMemo(() => wallPieces(geometry, floor), [geometry, floor]);
-  const columns = useMemo(() => columnBoxes(geometry, floor), [geometry, floor]);
+export function RoomWallsLayer({ geometry, floor, cutawayMm }: {
+  geometry: IRoomGeometry | null | undefined;
+  floor: FloorSpec;
+  /** Height the walls and columns are cut at; the default lets the overview camera see over them. */
+  cutawayMm?: number;
+}) {
+  const pieces = useMemo(() => wallPieces(geometry, floor, cutawayMm), [geometry, floor, cutawayMm]);
+  const columns = useMemo(() => columnBoxes(geometry, floor, cutawayMm), [geometry, floor, cutawayMm]);
   if (pieces.length === 0 && columns.length === 0) return null;
   return (
     <group name="dcim-room-walls">

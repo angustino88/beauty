@@ -4,9 +4,9 @@ import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tooltip, Popover, Progress } from 'antd';
+import { Tooltip, Popover, Progress } from '@/components/ui/controls';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { EquipmentPlacementModal } from './EquipmentPlacementModal';
@@ -53,7 +53,7 @@ import {
 import { parseFormApiError } from '../shared/utils/formApiError';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import type { IPrimaryOwner } from '../shared/types/equipment.types';
-import { facetToAntdFilters, getFacetOptions } from '../shared/facets/filterFacets';
+import { facetToTableFilters, getFacetOptions } from '../shared/facets/filterFacets';
 import { buildEquipmentFacetParams, resetDependentFilters, selectedFilterCsv } from '../shared/facets/equipmentFacetParams';
 import { equipmentFacetColumnFilter, equipmentStaticColumnFilter } from '../shared/facets/EquipmentFacetDropdown';
 import {
@@ -79,6 +79,8 @@ import { useVisualModelField } from '@/features/interactive-dashboard/models/use
 import { FormDialog } from '@/components/ui/form-dialog';
 import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
 import { locationPickerArgs } from '@/shared/api/locationPickers';
+import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
+import { planFields } from '@/features/maintenance/calibrationPlan';
 
 export interface UnifiedEquipmentPageProps {
   config: EquipmentCategoryConfig;
@@ -104,7 +106,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   // "Calibration Required" changes the unit's calibration status (and can block lending), so turning it off
   // is confirmed and turning it on opens the calibration form for the last calibration.
   const [calibrationOffConfirm, setCalibrationOffConfirm] = useState<((confirmed: boolean) => void) | null>(null);
-  const [calibrationPrompt, setCalibrationPrompt] = useState<{ id: number; name: string } | null>(null);
+  const [calibrationPrompt, setCalibrationPrompt] = useState<{ id: number; name: string; intervalMonths: number | null } | null>(null);
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
@@ -413,8 +415,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         const payload: Record<string, unknown> = { ...values };
         // Stored through the 3D model endpoint, not the equipment update.
         delete payload.visual_model_id;
-        const calibration = values.is_calibration_required;
-        payload.is_calibration_required = calibration == null ? undefined : calibration === 'yes';
+        // One choice in the form, two fields on the wire; they are always sent together (the backend refuses
+        // an interval without calibration).
+        const plan = planFields(values.calibration_plan);
+        delete payload.calibration_plan;
+        if (plan) Object.assign(payload, plan);
         if (editingItem) {
           delete payload.sku;
           const relations = {
@@ -482,7 +487,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           if (imageFile && created?.id) await updateEquipmentImage({ id: created.id, image: imageFile }).unwrap();
           notifyEquipmentCreated(config.singular, created ?? {}, payload);
           if (calibrationNowRequired && created?.id) {
-            setCalibrationPrompt({ id: created.id, name: String(created.name || created.sku || payload.name || '') });
+            setCalibrationPrompt({
+              id: created.id,
+              name: String(created.name || created.sku || payload.name || ''),
+              intervalMonths: plan?.calibration_interval_months ?? null,
+            });
           }
         } else if (editingItem) {
           const updated = await updateEquipment({
@@ -498,7 +507,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             ...payload,
           });
           if (calibrationNowRequired && !calibrationWasRequired) {
-            setCalibrationPrompt({ id: editingItem.id, name: editingItem.name || editingItem.sku || '' });
+            setCalibrationPrompt({
+              id: editingItem.id,
+              name: editingItem.name || editingItem.sku || '',
+              intervalMonths: plan?.calibration_interval_months ?? null,
+            });
           }
         }
 
@@ -519,9 +532,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   // Form Fields Configuration matching the shared EquipmentFormModal with complete field parity
   const formFields = useMemo<FieldConfig[]>(() => buildEquipmentFormFields({
     config, formMode, refData, calibratable, monitored, departmentOptions: departmentOptions?.data, groupOptions: groupOptions?.data,
+    calibrationIntervalMonths: editingItem?.calibration_interval_months ?? null,
     kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions,
     onDepartmentSearch: setDepartmentSearch, onGroupSearch: setGroupSearch,
-  }), [config, formMode, refData, calibratable, monitored, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
+  }), [config, formMode, refData, calibratable, monitored, editingItem?.calibration_interval_months, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
 
   // Initial values for editing
   const formInitialValues = useMemo(() => equipmentFormInitialValues(editingItem, config), [editingItem, config]);
@@ -652,7 +666,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         render: (_: unknown, record: EquipmentItem) => record.group?.name ?? '—',
       },
       {
-        title: 'Serial Number',
+        title: 'Serial number',
         dataIndex: 'serial_number',
         key: 'serial_number',
         width: 150,
@@ -686,7 +700,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
     cols.push(
       {
-        title: 'LOG Label',
+        title: 'LOG label',
         dataIndex: 'log_label',
         key: 'log_label',
         width: 130,
@@ -695,13 +709,18 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     );
 
     cols.push(...specificationColumns<EquipmentItem>([
-      { name: 'firmware_version', label: 'Firmware Version' },
-      { name: 'power_draw_w', label: 'Power Draw (W)', type: 'number' },
+      { name: 'firmware_version', label: 'Firmware version' },
+      { name: 'power_draw_w', label: 'Power draw (W)', type: 'number' },
       { name: 'weight_kg', label: 'Weight (kg)', type: 'number' },
       { name: 'metadata', label: 'Metadata', type: 'json' },
     ]));
     if (calibratable) {
-      cols.push(...specificationColumns<EquipmentItem>([{ name: 'is_calibration_required', label: 'Calibration Required' }]));
+      cols.push({
+        title: 'Calibration',
+        key: 'calibration',
+        width: 210,
+        render: (_, record) => <CalibrationCell record={record} />,
+      });
     }
     cols.push({
       title: 'Lifecycle',
@@ -714,14 +733,14 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     if (config.supportsTelemetry) {
       cols.push(
       {
-        title: 'Technical User',
+        title: 'Technical user',
         key: 'technical_user',
         width: 150,
         render: (_, record) => record.technical_user?.username ?? '—',
       },
-      ...specificationColumns<EquipmentItem>([{ name: 'mac_address', label: 'MAC Address' }]),
+      ...specificationColumns<EquipmentItem>([{ name: 'mac_address', label: 'MAC address' }]),
       {
-        title: 'Disk Usage',
+        title: 'Disk usage',
         dataIndex: 'disk_usage',
         key: 'disk_usage',
         width: 260,
@@ -737,7 +756,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
                 const strokeColor = drive.percent < 75 ? 'var(--lm-success-solid)' : drive.percent > 90 ? 'var(--lm-danger-solid)' : 'var(--lm-warning-solid)';
                 return (
                   <div key={drive.name} style={{ marginBottom: 4 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 'var(--lm-text-xs)' }}>
                       <span>{drive.name} Drive</span>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {formatStorageGb(drive.freeGb)} Free / {formatStorageGb(drive.totalGb)}
@@ -752,7 +771,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'System Information',
+        title: 'System information',
         dataIndex: 'sys_info',
         key: 'sys_info',
         width: 154,
@@ -774,7 +793,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Monitored Devices',
+        title: 'Monitored devices',
         key: 'monitoring',
         width: 150,
         align: 'center' as const,
@@ -785,7 +804,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
     cols.push(
       {
-        title: 'Acquisition Price',
+        title: 'Acquisition price',
         dataIndex: 'acquisition_price',
         key: 'acquisition_price',
         width: 150,
@@ -806,7 +825,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Warranty Expiry',
+        title: 'Warranty expiry',
         dataIndex: 'warranty_end_date',
         key: 'warranty_end_date',
         width: 140,
@@ -831,7 +850,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       },
       {
-        title: 'Replacement Date',
+        title: 'Replacement date',
         dataIndex: 'replacement_date',
         key: 'replacement_date',
         width: 150,
@@ -859,7 +878,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         title: 'Owner',
         key: 'owner',
         width: 160,
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
         filteredValue: filters.owner ?? null,
         render: (_: unknown, record: EquipmentItem) =>
           renderOwnerCell(record.owner as unknown as IPrimaryOwner),
@@ -869,8 +888,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         key: 'status',
         width: 184,
         align: 'left' as const,
-        onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
         filteredValue: filters.status ?? null,
         render: (_: unknown, record: EquipmentItem) => {
           const rawStatus = record.display_status?.value;
@@ -901,7 +919,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       },
     );
 
-    const priorityKeys = ['id', 'sku', 'name', 'image', 'status', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
+    const priorityKeys = ['id', 'sku', 'name', 'image', 'status', 'calibration', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
     const priorityColumns = priorityKeys.flatMap((key) => cols.filter((column) => column.key === key));
     return [...priorityColumns, ...cols.filter((column) => !priorityKeys.includes(String(column.key)))];
   }, [config, refData, facets, filters, kindFacetQuery, typeFacetQuery, manufacturerFacetQuery, modelFacetQuery, departmentFacetQuery, groupFacetQuery, actionsRenderer, handleOpenStatus, agentsByEquipment, agentsLoading, agentsData, openAgent, calibratable]);
@@ -918,7 +936,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     <>
       <EquipmentPageLayout<EquipmentItem>
         professionalTable
-        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
+        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'calibration', 'last_audit', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
         customSummary={(
           <EquipmentInventoryOverview
             total={categorySummary?.total_count}
@@ -926,7 +944,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             unknownCount={categorySummary?.unknown_status_count}
             loading={summaryLoading}
             statusTone={equipmentStatusTone}
-            showAllOtherStatuses
             activeStatuses={filters.status as (string | number)[] | null | undefined}
             onStatusSelect={handleStatusOverviewSelect}
           />
@@ -1021,7 +1038,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         onCancel={() => calibrationOffConfirm?.(false)}
         onSubmit={() => calibrationOffConfirm?.(true)}
       >
-        <p className="tw:text-sm tw:leading-relaxed">
+        <p className="tw:text-md">
           The unit leaves the Maintenance calibration list, and an overdue calibration no longer stops it from being
           lent or set up on a bench. Its calibration history is kept.
         </p>
@@ -1034,6 +1051,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           resourceId={calibrationPrompt.id}
           resourceName={calibrationPrompt.name}
           defaultKind="calibration"
+          intervalMonths={calibrationPrompt.intervalMonths}
           title={`Record the last calibration · ${calibrationPrompt.name}`}
           description="Calibration is now required for this unit. Record its last calibration and when the next one is due. If you skip this, the unit shows “Calibration needed” until one is recorded."
           cancelLabel="Skip for now"

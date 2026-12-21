@@ -1,16 +1,17 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState } from 'react';
-import { Button, Form, Input, Modal, Select } from 'antd';
+import { Button, Form, Input, Modal, Select } from '@/components/ui/controls';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../../../license/licenseStatus';
 
-// The states the API records (`POST /licenses/{id}/actions/change-status`).
+// The states the API records (`POST /licenses/{id}/actions/change-status`), in the status tones
+// from docs/design-system.md so they follow the theme.
 const LICENSE_STATUS_META: Record<string, { label: string; bgColor: string; textColor: string }> = {
-  available: { label: 'Available', bgColor: '#41765b', textColor: '#ffffff' },
-  assigned: { label: 'Assigned', bgColor: '#176b87', textColor: '#ffffff' },
-  expired: { label: 'Expired', bgColor: '#bd6b3d', textColor: '#ffffff' },
-  revoked: { label: 'Revoked', bgColor: '#9d4148', textColor: '#ffffff' },
-  suspended: { label: 'Suspended', bgColor: '#b17a2c', textColor: '#ffffff' },
+  available: { label: 'Available', bgColor: 'var(--lm-success-solid)', textColor: 'var(--lm-on-primary)' },
+  assigned: { label: 'Assigned', bgColor: 'var(--lm-reserved-solid)', textColor: 'var(--lm-on-primary)' },
+  expired: { label: 'Expired', bgColor: 'var(--lm-danger-solid)', textColor: 'var(--lm-on-primary)' },
+  revoked: { label: 'Revoked', bgColor: 'var(--lm-danger-solid)', textColor: 'var(--lm-on-primary)' },
+  suspended: { label: 'Suspended', bgColor: 'var(--lm-warning-solid)', textColor: 'var(--lm-on-primary)' },
 };
 
 export { LICENSE_STATUS_META };
@@ -30,7 +31,7 @@ interface UpdateLicenseStatusModalProps {
 }
 
 export function UpdateLicenseStatusModal({ open, record, onCancel, onSave }: UpdateLicenseStatusModalProps) {
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<{ status_type: string; status_data: Record<string, unknown> }>();
 
   const handleSave = async () => {
     try {
@@ -65,10 +66,10 @@ export function UpdateLicenseStatusModal({ open, record, onCancel, onSave }: Upd
             label="Status"
             rules={[{ required: true, message: 'Please select a status' }]}
           >
-            <Select placeholder="Select Status" options={LICENSE_STATUS_OPTIONS} />
+            <Select placeholder="Select status" options={LICENSE_STATUS_OPTIONS} />
           </Form.Item>
           <Form.Item name={['status_data', 'notes']} label="Notes">
-            <Input.TextArea placeholder="Enter Notes" />
+            <Input.TextArea placeholder="Add a note" />
           </Form.Item>
         </Form>
       </div>

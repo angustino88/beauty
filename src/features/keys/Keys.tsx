@@ -14,7 +14,8 @@ import {
   Select,
   TimePicker,
   Tooltip,
-} from "antd";
+} from "@/components/ui/controls";
+import { InlineAlert } from "@/shared/notifications";
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -121,8 +122,8 @@ export default function Keys() {
   }
   if (error || lockerList.error)
     return (
-      <Alert
-        type="error"
+      <InlineAlert
+        variant="error"
         title="Unable to load key lockers. Check your lab access or retry."
         action={<Button onClick={refetch}>Retry</Button>}
       />
@@ -227,7 +228,7 @@ export default function Keys() {
       showDetail(false);
     }
   }
-  const message = issue && <Alert type="error" title={issue} />;
+  const message = issue && <InlineAlert variant="error" title={issue} />;
   const mine = myBookings.data ?? [];
   const busy = key?.bookings.find(
     (b) => start.isBefore(dayjs(b.ends_at)) && end.isAfter(dayjs(b.starts_at)),
@@ -528,7 +529,7 @@ export default function Keys() {
                     />
                   )}
                   {slot && !key && manager && (
-                    <Form
+                    <Form<{ code: string; name: string; category: string }>
                       layout="vertical"
                       onFinish={(v) =>
                         act(
@@ -577,8 +578,8 @@ export default function Keys() {
                   {key && (
                     <>
                       {loan && (
-                        <Alert
-                          type="info"
+                        <InlineAlert
+                          variant="info"
                           title={
                             (loan.holder_name ? loan.holder_name + " · " : "") +
                             "Due " +

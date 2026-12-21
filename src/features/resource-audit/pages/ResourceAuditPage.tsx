@@ -9,7 +9,7 @@ import {
   Tooltip,
   type InputRef,
   type MenuProps,
-} from 'antd';
+} from '@/components/ui/controls';
 import {
   Ban,
   CheckCircle2,
@@ -434,7 +434,7 @@ export default function ResourceAuditPage() {
         || targetEl?.tagName === 'TEXTAREA'
         || targetEl?.tagName === 'SELECT'
         || targetEl?.isContentEditable
-        || Boolean(targetEl?.closest('.ant-modal, .ant-drawer'));
+        || Boolean(targetEl?.closest('.lm-ui-modal, .lm-ui-drawer'));
       if (inEditable) return;
       event.preventDefault();
       scanInputRef.current?.focus();
@@ -790,9 +790,9 @@ export default function ResourceAuditPage() {
       title: `Cancel "${activeSession.title}"?`,
       content:
         'Already recorded scans remain in the Audit Log. Remaining pending items will NOT be marked as Missing.',
-      okText: 'Cancel Session',
+      okText: 'Cancel session',
       okButtonProps: { danger: true },
-      cancelText: 'Keep Open',
+      cancelText: 'Keep open',
       onOk: async () => {
         try {
           await cancelSession({ sessionId: activeSession.id, body: {} }).unwrap();
@@ -894,9 +894,9 @@ export default function ResourceAuditPage() {
           ? [
               {
                 key: 'cancel-session',
-                label: 'Cancel Session',
+                label: 'Cancel session',
                 danger: true,
-                icon: <Ban size={13} />,
+                icon: <Ban size={14} />,
                 disabled: isCancellingSession,
                 onClick: handleCancelActiveSession,
               },
@@ -908,7 +908,7 @@ export default function ResourceAuditPage() {
               {
                 key: 'followup',
                 label: `Start Follow-up (${activeSession.missing_count + activeSession.fail_count})`,
-                icon: <Play size={13} />,
+                icon: <Play size={14} />,
                 onClick: () =>
                   openStartModal({
                     scopeKind: 'custom',
@@ -1038,7 +1038,7 @@ export default function ResourceAuditPage() {
     }> = [];
     if (openSessions.length > 0) {
       groups.push({
-        label: 'Open Sessions',
+        label: 'Open sessions',
         options: openSessions.map((s) => ({
           value: s.id,
           label: `${s.title} (${s.audited_count}/${s.expected_count})`,
@@ -1047,7 +1047,7 @@ export default function ResourceAuditPage() {
     }
     if (closedSessions.length > 0) {
       groups.push({
-        label: 'Recent Closed',
+        label: 'Recent closed',
         options: closedSessions.slice(0, 12).map((s) => ({
           value: s.id,
           label: `${s.title} · ${formatSessionStatusLabel(s.status?.value, s.status?.label)}`,
@@ -1055,7 +1055,7 @@ export default function ResourceAuditPage() {
       });
     }
     groups.push({
-      label: 'Quick Mode',
+      label: 'Quick mode',
       options: [{ value: 'adhoc', label: 'Ad-hoc Quick Scan (no session)' }],
     });
     return groups;
@@ -1129,7 +1129,7 @@ export default function ResourceAuditPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Inventory Audit"
+        title="Inventory audit"
         description="Scan what is on site and check it against the records."
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
@@ -1157,7 +1157,7 @@ export default function ResourceAuditPage() {
                 <span>{isOnline ? 'Online' : 'Offline'}</span>
                 <span className={styles.pillDivider} aria-hidden="true" />
                 <RefreshCw
-                  size={12}
+                  size={14}
                   aria-hidden="true"
                   className={isSyncingCatalog ? styles.spinIcon : undefined}
                 />
@@ -1185,7 +1185,7 @@ export default function ResourceAuditPage() {
             <Tooltip title={soundEnabled ? 'Mute sound' : 'Unmute sound'}>
               <Button
                 size="middle"
-                icon={soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                icon={soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
                 aria-label={soundEnabled ? 'Mute scanner sound' : 'Unmute scanner sound'}
                 aria-pressed={soundEnabled}
                 onClick={toggleSound}
@@ -1254,7 +1254,7 @@ export default function ResourceAuditPage() {
                         />
 
                         <span className={styles.sessionScopeChip}>
-                          <FolderTree size={11} aria-hidden="true" />
+                          <FolderTree size={14} aria-hidden="true" />
                           <span>
                             {formatScopeKindLabel(
                               activeSession.scope_kind?.value,
@@ -1312,7 +1312,7 @@ export default function ResourceAuditPage() {
                         <Dropdown menu={{ items: sessionOverflowMenuItems }} trigger={['click']}>
                           <Button
                             size="middle"
-                            icon={<MoreHorizontal size={15} />}
+                            icon={<MoreHorizontal size={16} />}
                             aria-label="Session options"
                           />
                         </Dropdown>
@@ -1396,7 +1396,7 @@ export default function ResourceAuditPage() {
                         onClick={() => openStartModal(null)}
                         data-testid="open-start-session-btn"
                       >
-                        Start Audit Session
+                        Start audit session
                       </Button>
 
                       {allSessions.length > 0 && (
@@ -1413,7 +1413,7 @@ export default function ResourceAuditPage() {
                             setActiveSessionId(sid);
                             setActiveTarget(null);
                           }}
-                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick Mode')}
+                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick mode')}
                           aria-label="Resume existing audit session"
                         />
                       )}
@@ -1536,7 +1536,7 @@ export default function ResourceAuditPage() {
                               value: 'inspect',
                               label: (
                                 <>
-                                  <SlidersHorizontal size={12} aria-hidden="true" />
+                                  <SlidersHorizontal size={14} aria-hidden="true" />
                                   <span>Inspect</span>
                                 </>
                               ),
@@ -1545,7 +1545,7 @@ export default function ResourceAuditPage() {
                               value: 'rapid',
                               label: (
                                 <>
-                                  <Zap size={12} aria-hidden="true" />
+                                  <Zap size={14} aria-hidden="true" />
                                   <span>Rapid-Pass</span>
                                 </>
                               ),
@@ -1657,7 +1657,7 @@ export default function ResourceAuditPage() {
                         <div className={styles.rapidLastCard} data-testid="rapid-pass-hud">
                           <div className={styles.rapidLastIdentity}>
                             <span className={styles.rapidCheckIcon} aria-hidden="true">
-                              <CheckCircle2 size={17} />
+                              <CheckCircle2 size={16} />
                             </span>
                             <div>
                               <div className={styles.rapidLastTitle}>

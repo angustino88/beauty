@@ -1,4 +1,4 @@
-import { Button, Col, Modal, Row } from 'antd';
+import { Button, Col, Modal, Row } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { useMemo, useState } from 'react';
 import { ExportOutlined } from '@/shared/icons';
@@ -57,7 +57,7 @@ export function Statistics() {
     () => [
       {
         statistics: labVisits,
-        title: 'Weekly Visitors',
+        title: 'Weekly visitors',
         key: 'labVisitChart' as const,
         unit: 'visits',
         colorIndex: 0,
@@ -71,7 +71,7 @@ export function Statistics() {
       },
       {
         statistics: bookingCount,
-        title: 'Weekly Bookings',
+        title: 'Weekly bookings',
         key: 'bookingCountChart' as const,
         unit: 'bookings',
         colorIndex: 1,
@@ -85,7 +85,7 @@ export function Statistics() {
       },
       {
         statistics: userCount,
-        title: 'Total Users',
+        title: 'Total users',
         key: 'userCountChart' as const,
         unit: 'users',
         colorIndex: 2,
@@ -99,7 +99,7 @@ export function Statistics() {
       },
       {
         statistics: labCount,
-        title: 'Total Labs',
+        title: 'Total labs',
         key: 'labCountChart' as const,
         unit: 'labs',
         colorIndex: 4,

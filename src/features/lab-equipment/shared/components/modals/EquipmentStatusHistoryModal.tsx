@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
+import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from '@/components/ui/controls';
 import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import type { EquipmentStatusChangeRead } from '@/shared/api/generated/api';
 import EquipmentStatus from '../status/EquipmentStatus';
 import styles from './EquipmentStatusHistoryModal.module.css';
 import { userLabel } from '@/shared/utils/userRef';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { describeDowntime, downtimeIdOf, statusChangeDetailRows } from '@/shared/utils/statusChangeDetails';
+import { useGetDowntimeByIdQuery } from '@/features/spaces/shared/downtimeApi';
 
 interface Props {
   open: boolean;
@@ -18,20 +21,6 @@ interface Props {
   total: number;
   onPageChange: (page: number, pageSize: number) => void;
 }
-
-const formatKey = (key: string) => key.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-
-const formatValue = (value: unknown): string => {
-  if (value == null || value === '') return 'Not set';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
-    const record = value as { display_name?: unknown; label?: unknown; name?: unknown; username?: unknown };
-    const label = record.display_name ?? record.label ?? record.name ?? record.username;
-    if (typeof label === 'string' && label.trim()) return label;
-    return JSON.stringify(value);
-  }
-  return String(value);
-};
 
 const actorName = (item: EquipmentStatusChangeRead): string =>
   userLabel(item.actor) || 'Unknown actor';
@@ -58,7 +47,15 @@ export default function EquipmentStatusHistoryModal({
   open, onClose, title, data, loading, page, pageSize, total, onPageChange,
 }: Props) {
   const [selected, setSelected] = useState<EquipmentStatusChangeRead | null>(null);
-  const details = selected ? Object.entries(selected.details ?? {}) : [];
+  const downtimeId = selected && open ? downtimeIdOf(selected.details) : null;
+  // The change came from a downtime: show that downtime in words, so it can be traced without its number.
+  const downtimeQuery = useGetDowntimeByIdQuery(downtimeId ?? skipToken);
+  const downtime = downtimeId && downtimeQuery.data ? describeDowntime(downtimeQuery.data) : null;
+  const details = selected
+    ? statusChangeDetailRows(selected.details, { reason: selected.reason })
+      // The downtime row already names its type.
+      .filter((row) => !(downtime && row.key === 'reason'))
+    : [];
 
   const close = () => {
     setSelected(null);
@@ -129,8 +126,22 @@ export default function EquipmentStatusHistoryModal({
               <Descriptions.Item label="Changed on">{dayjs(selected.occurred_at).format('DD MMM YYYY, HH:mm:ss')}</Descriptions.Item>
               <Descriptions.Item label="Changed by">{actorName(selected)}</Descriptions.Item>
               <Descriptions.Item label="Reason">{selected.reason?.trim() || 'No reason provided'}</Descriptions.Item>
-              {details.map(([key, value]) => (
-                <Descriptions.Item key={key} label={formatKey(key)}>{formatValue(value)}</Descriptions.Item>
+              {downtimeId && (
+                <Descriptions.Item label="Downtime">
+                  {downtime ? (
+                    <div className={styles.downtime}>
+                      <span className={styles.downtimeTitle}>
+                        {downtime.title}
+                        <span className={styles.downtimeState}>{downtime.state}</span>
+                      </span>
+                      <span className={styles.downtimePeriod}>{downtime.period}</span>
+                    </div>
+                  ) : downtimeQuery.isFetching ? 'Loading downtime…' : 'Downtime details are not available'}
+                </Descriptions.Item>
+              )}
+              {downtime?.endedBy && <Descriptions.Item label="Ended by">{downtime.endedBy}</Descriptions.Item>}
+              {details.map((row) => (
+                <Descriptions.Item key={row.key} label={row.label}>{row.value}</Descriptions.Item>
               ))}
             </Descriptions>
           </div>

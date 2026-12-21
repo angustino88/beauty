@@ -182,8 +182,21 @@ function RackElevation({
   ];
   // A shelf takes the whole depth of its units, like a mounted device, so it blocks both faces.
   const occupied = useMemo(() => [...items, ...shelfOccupancy(shelves)], [items, shelves]);
-  const used = items.reduce((total, item) => total + item.rack_unit_height, 0) +
-    shelves.reduce((total, shelf) => total + shelf.height, 0);
+  const used = useMemo(() => {
+    const occupiedU = new Set<number>();
+    for (const item of items) {
+      if (item.mount_type === "zero_u") continue;
+      const start = Math.max(1, item.rack_unit);
+      const end = Math.min(units, item.rack_unit + Math.max(1, item.rack_unit_height) - 1);
+      for (let u = start; u <= end; u++) occupiedU.add(u);
+    }
+    for (const shelf of shelves) {
+      const start = Math.max(1, shelf.unit);
+      const end = Math.min(units, shelf.unit + Math.max(1, shelf.height) - 1);
+      for (let u = start; u <= end; u++) occupiedU.add(u);
+    }
+    return occupiedU.size;
+  }, [items, shelves, units]);
   const free = Math.max(0, units - used);
   const freeFront = useMemo(() => findContiguousFreeU(units, occupied, "front"), [units, occupied]);
   const maxContiguous = freeFront.reduce((best, r) => Math.max(best, r.sizeU), 0);
@@ -1171,14 +1184,20 @@ export function Sidebar({
           bench={activeBench}
           stationModelId={selected.modelKind !== "rack" ? selected.visualModelId : undefined}
           rack={
-            selected.modelKind === "rack" && selected.capacity?.rack_units
+            // A rack without a rack height (such as a mobile test rack with trays and no rails) still passes its
+            // model: when the model has storage compartments the bench's tiers are drawn in them.
+            selected.modelKind === "rack" && (selected.capacity?.rack_units || selected.visualModelId)
               ? {
                   modelId: selected.visualModelId,
-                  units: selected.capacity.rack_units,
-                  shelf: shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems),
+                  units: selected.capacity?.rack_units ?? 0,
+                  shelf: selected.capacity?.rack_units
+                    ? shelfForBench(activeBench.id, selected.capacity.rack_units, selected.slots, selected.rackItems)
+                    : null,
                   sizeMm: selected.sizeMm,
                   items: selected.rackItems ?? [],
-                  shelves: rackShelves(selected.capacity.rack_units, selected.slots, selected.rackItems),
+                  shelves: selected.capacity?.rack_units
+                    ? rackShelves(selected.capacity.rack_units, selected.slots, selected.rackItems)
+                    : [],
                 }
               : null
           }

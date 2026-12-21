@@ -1,4 +1,4 @@
-import { Tag, Tooltip } from 'antd';
+import { Tag, Tooltip } from '@/components/ui/controls';
 import { ResourceBadge, type ResourceBadgeKind } from './ResourceBadge';
 
 interface MultipleTagCellProps {

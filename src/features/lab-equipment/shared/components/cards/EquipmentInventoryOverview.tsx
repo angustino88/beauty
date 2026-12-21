@@ -64,7 +64,7 @@ export default function EquipmentInventoryOverview({
     count: featuredCounts?.[key] ?? counts.get(normalizeStatus(key)) ?? 0,
   }));
   const others: Segment[] = (grouped ?? [])
-    .filter(({ status, count }) => !featuredKeys.has(status.value) && (showAllOtherStatuses || count > 0))
+    .filter(({ status, count }) => !featuredKeys.has(status.value) && (showAllOtherStatuses || count > 0 || isStatusActive(status.value)))
     .map(({ status, count }) => ({
       key: status.value, label: status.label || statusLabel(status.value), count,
       tone: toTone(statusTone?.(status.value)),
@@ -78,7 +78,6 @@ export default function EquipmentInventoryOverview({
   const ready = [...featured, ...others].filter(({ tone }) => tone === 'success').reduce((sum, { count }) => sum + count, 0);
   const attention = [...featured, ...others].filter(({ tone }) => ATTENTION_TONES.has(tone)).reduce((sum, { count }) => sum + count, 0);
   const visibleOthers = showOtherStatuses ? others : [];
-
   return (
     <section className={`${styles.overview} ${fillWidth ? styles.fillWidth : ''}`} aria-label={`${resourceLabel} status overview`}>
       <div className={styles.heading}>
@@ -87,7 +86,7 @@ export default function EquipmentInventoryOverview({
         {footer && <div className={styles.footer}>{footer}</div>}
       </div>
 
-      <div className={styles.card} aria-busy={loading}>
+      <div className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-3 tw:shadow-sm tw:lg:grid-cols-[minmax(148px,180px)_minmax(0,1fr)] tw:lg:gap-x-5 tw:lg:p-4" aria-busy={loading}>
         <div className={styles.summary}>
           <div className={styles.total}>
             <span className={styles.totalLabel}>Total {resourceLabel}</span>
@@ -107,7 +106,7 @@ export default function EquipmentInventoryOverview({
           )}
         </div>
 
-        <div className={styles.distribution}>
+        <div className="tw:flex tw:min-w-0 tw:flex-col tw:justify-center tw:gap-2">
           {loading ? <Skeleton className="tw:h-2.5 tw:w-full tw:rounded-full" /> : (
             <div
               className={styles.bar}
@@ -147,7 +146,7 @@ export default function EquipmentInventoryOverview({
             </div>
           )}
 
-          <ul className={styles.tiles}>
+          {featured.length > 0 && <ul className={styles.tiles}>
             {featured.map((status) => {
               const share = percent(status.count, safeTotal);
               const active = isStatusActive(status.key);
@@ -180,12 +179,12 @@ export default function EquipmentInventoryOverview({
                 </li>
               );
             })}
-          </ul>
+          </ul>}
         </div>
 
         {!loading && (visibleOthers.length > 0 || unknown > 0) && (
           <div className={styles.others}>
-            <span className={styles.othersLabel}>Other statuses</span>
+            {(visibleOthers.length > 0 || unknown > 0) && <span className={styles.othersLabel}>Other statuses</span>}
             {visibleOthers.map((status) => {
               const active = isStatusActive(status.key);
               if (onStatusSelect) {

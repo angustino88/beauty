@@ -108,20 +108,20 @@
   gap: 10px;
   border-bottom: 1px solid var(--line);
 }
-.ks-tools > .ant-select {
+.ks-tools > .lm-ui-select {
   margin-left: -11px;
   font-size: var(--lm-text-md);
 }
-.ks-tools .ant-input-affix-wrapper {
+.ks-tools .lm-ui-input-affix-wrapper {
   height: 38px;
   background: var(--soft);
   border-color: transparent;
 }
-.ks-tools .ant-input-prefix {
+.ks-tools .lm-ui-input-prefix {
   margin-right: 8px;
   color: var(--mute);
 }
-.ks-tools .ks-between .ant-select {
+.ks-tools .ks-between .lm-ui-select {
   font-size: var(--lm-text-sm);
   color: var(--brand);
   margin-right: -7px;
@@ -201,7 +201,7 @@
   background: var(--lm-neutral-bg);
   border: 1px solid var(--lm-neutral-border);
 }
-.ks-status .anticon {
+.ks-status .lm-icon {
   font-size: var(--lm-text-xs);
   opacity: 0.9;
 }
@@ -239,7 +239,7 @@
   background: var(--lm-danger-bg);
   border-color: var(--lm-danger-border);
 }
-.ks-confirm .anticon {
+.ks-confirm .lm-icon {
   color: var(--lm-success-fg);
 }
 .ks-confirm [role="alert"] {
@@ -323,8 +323,8 @@
   font-size: var(--lm-text-sm);
   min-width: 0;
 }
-.ks-fields .ant-picker,
-.ks-fields .ant-select {
+.ks-fields .rc-picker,
+.ks-fields .lm-ui-select {
   height: 40px;
   width: 100%;
   min-width: 0;
@@ -332,7 +332,7 @@
 .ks-confirm {
   font-size: var(--lm-text-sm);
 }
-.ks-confirm .ant-btn {
+.ks-confirm .lm-ui-btn {
   padding-inline: 22px;
 }
 .ks-section {
@@ -357,7 +357,7 @@
   flex: 1;
   overflow-wrap: anywhere;
 }
-.ks-event > .anticon {
+.ks-event > .lm-icon {
   color: var(--mute);
 }
 .ks-agenda {
@@ -386,8 +386,7 @@
 }
 .ks-date small {
   color: inherit;
-  text-transform: uppercase;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
 }
 .ks .ks-back {
   display: none;
@@ -431,7 +430,7 @@
     padding: 12px;
   }
   .ks h2 {
-    font-size: 21px;
+    font-size: var(--lm-text-xl);
   }
   .ks-agenda {
     padding: 15px;
@@ -440,7 +439,7 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .ks-confirm .ant-btn {
+  .ks-confirm .lm-ui-btn {
     width: 100%;
   }
   .ks-event .ks-status {
@@ -454,7 +453,7 @@
   .ks nav button {
     font-size: var(--lm-text-sm);
   }
-  .ks nav .anticon {
+  .ks nav .lm-icon {
     display: none;
   }
   .ks-list button {
@@ -517,7 +516,7 @@
 .ks-confirm span[role="alert"] {
   color: var(--lm-danger-fg);
 }
-.ks-work main .ant-alert {
+.ks-work main .lm-ui-alert {
   flex-shrink: 0;
 }
 @media (max-width: 767px) {
@@ -634,7 +633,7 @@
 }
 
 /* Notices use the status tones, which already carry their dark values. */
-.ks-notice.ant-alert {
+.ks-notice.lm-ui-alert {
   align-items: center;
   padding: 9px 12px;
   border: 0;
@@ -643,7 +642,7 @@
   color: var(--lm-success-fg);
   background: var(--lm-success-bg);
 }
-.ks-notice .ant-alert-icon {
+.ks-notice .lm-ui-alert-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -654,12 +653,12 @@
   color: var(--lm-text-inverse);
   background: var(--lm-success-solid);
 }
-.ks-notice .ant-alert-title,
-.ks-notice .ant-alert-message {
+.ks-notice .lm-ui-alert-title,
+.ks-notice .lm-ui-alert-message {
   color: inherit;
   font-weight: var(--lm-weight-strong);
 }
-.ks-notice .ant-alert-close-icon {
+.ks-notice .lm-ui-alert-close-icon {
   color: inherit;
   opacity: 0.7;
 }
@@ -667,11 +666,11 @@
   font-size: var(--lm-text-sm);
   padding: 5px 12px;
 }
-.ks-notice.neutral.ant-alert {
+.ks-notice.neutral.lm-ui-alert {
   color: var(--lm-neutral-fg);
   border-left-color: var(--lm-neutral-solid);
   background: var(--lm-neutral-bg);
 }
-.ks-notice.neutral .ant-alert-icon {
+.ks-notice.neutral .lm-ui-alert-icon {
   background: var(--lm-neutral-solid);
 }

@@ -13,7 +13,7 @@
 /* Same title and description as components/layout/PageHeader. */
 .pageHeading h1 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-2xl); font-weight: var(--lm-weight-strong); line-height: var(--lm-leading-2xl); letter-spacing: -0.01em; }
 .pageHeading p { margin: 4px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); line-height: var(--lm-leading-sm); }
-.inventory .createButton:global(.ant-btn:focus-visible) { outline: 2px solid var(--lm-primary); outline-offset: 2px; }
+.inventory .createButton:global(.lm-ui-btn:focus-visible) { outline: 2px solid var(--lm-primary); outline-offset: 2px; }
 
 .inventory {
   --equipment-control-height: var(--lm-control-md);
@@ -27,70 +27,67 @@
 .inventoryHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 16px; }
 .inventoryHeading h2 { margin: 0 0 4px; color: var(--lm-text); font-size: var(--lm-text-lg); line-height: 1.3; letter-spacing: -.015em; }
 .inventoryHeading > div > span { color: var(--register-muted); font-size: var(--lm-text-xs); }
-.inventory :global(.ant-row) { position: static; padding: 8px 20px 16px; gap: 10px 12px; background: var(--lm-surface); align-items: center; border-radius: 11px 11px 0 0; }
-.inventory :global(.ant-card-body) { min-width: 0; }
+.inventory :global(.lm-ui-row) { position: static; padding: 8px 20px 16px; gap: 10px 12px; background: var(--lm-surface); align-items: center; border-radius: 11px 11px 0 0; }
+.inventory :global(.lm-ui-card-body) { min-width: 0; }
 .searchColumn { flex: 1 1 280px !important; min-width: 0; }
 .inventory :global(.full-text-search-input) { min-width: 0; }
-.inventory :global(.ant-btn), .inventory :global(.ant-input) { font-family: inherit; }
-.inventory :global(.ant-input-affix-wrapper:focus-within) { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }
-.inventory :global(.ant-segmented) { font-size: var(--lm-text-xs); }
-.inventory :global(.ant-segmented-item-label) { min-height: 24px; line-height: 24px; }
+.inventory :global(.lm-ui-btn), .inventory :global(.lm-ui-input) { font-family: inherit; }
+.inventory :global(.lm-ui-input-affix-wrapper:focus-within) { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }
+.inventory :global(.lm-ui-segmented) { font-size: var(--lm-text-xs); }
+.inventory :global(.lm-ui-segmented-item-label) { min-height: 24px; line-height: 24px; }
 .spaceSummary { min-width: 0; padding: 16px; background: var(--lm-surface); border: 1px solid var(--register-border); border-radius: var(--lm-radius-lg); box-shadow: 0 3px 16px rgba(29, 41, 59, .04); }
-.spaceSummary > :global(.ant-row) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 !important; margin: 0 !important; }
-.spaceSummary :global(.ant-col) { min-width: 0; max-width: none; }
-.spaceSummary :global(.ant-card) { min-height: 82px; padding: 12px 14px !important; background: var(--lm-surface-subtle) !important; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); box-shadow: none !important; }
-.spaceSummary :global(.ant-card-body) { display: flex; flex-direction: column; gap: 5px; }
-.spaceSummary :global(.ant-typography) { color: var(--lm-text-secondary) !important; font-size: var(--lm-text-xs) !important; }
-.spaceSummary :global(h2.ant-typography),
-.spaceSummary :global(h3.ant-typography) { color: var(--lm-text) !important; font-size: var(--lm-text-2xl) !important; font-variant-numeric: tabular-nums; }
-.spaceSummary :global(.ant-card-body) { min-width: 0; }
+.spaceSummary > :global(.lm-ui-row) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 !important; margin: 0 !important; }
+.spaceSummary :global(.lm-ui-col) { min-width: 0; max-width: none; }
+.spaceSummary :global(.lm-ui-card) { min-height: 82px; padding: 12px 14px !important; background: var(--lm-surface-subtle) !important; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); box-shadow: none !important; }
+.spaceSummary :global(.lm-ui-card-body) { display: flex; flex-direction: column; gap: 5px; }
+.spaceSummary :global(.lm-ui-typography) { color: var(--lm-text-secondary) !important; font-size: var(--lm-text-xs) !important; }
+.spaceSummary :global(h2.lm-ui-typography),
+.spaceSummary :global(h3.lm-ui-typography) { color: var(--lm-text) !important; font-size: var(--lm-text-2xl) !important; font-variant-numeric: tabular-nums; }
+.spaceSummary :global(.lm-ui-card-body) { min-width: 0; }
 
-.grid { min-width: 0; overflow: hidden; }
-.grid :global(.ant-table) { font-family: inherit; color: var(--register-text); line-height: 1.45; font-size: var(--lm-text-sm); }
-.grid :global(.ant-table-cell) { font-size: var(--lm-text-sm); }
-.grid :global(.ant-table-tbody > tr > td) { overflow: hidden; text-overflow: ellipsis; }
-.grid :global(.ant-table-tbody > tr > td.ant-table-cell-fix-end) { overflow: visible; }
-.grid :global(.ant-table-header), .grid :global(.ant-table-body) { max-width: 100%; }
-.grid :global(.ant-table-thead > tr > th),
-.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-start),
-.grid :global(.ant-table-thead > tr > .ant-table-cell-fix-end),
-.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-start),
-.grid :global(.ant-table-sticky-holder .ant-table-cell-fix-end) {
+.grid { min-width: 0; overflow: clip; }
+.grid :global(.lm-ui-table) { font-family: inherit; color: var(--register-text); line-height: 1.45; font-size: var(--lm-text-sm); }
+.grid :global(.lm-ui-table-cell) { font-size: var(--lm-text-sm); }
+.grid :global(.lm-ui-table-tbody > tr > td) { overflow: hidden; text-overflow: ellipsis; }
+.grid :global(.lm-ui-table-tbody > tr > td.lm-ui-table-cell-fix-end) { overflow: visible; }
+.grid :global(.lm-ui-table-header), .grid :global(.lm-ui-table-body) { max-width: 100%; }
+.grid :global(.lm-ui-table-thead > tr > th),
+.grid :global(.lm-ui-table-thead > tr > .lm-ui-table-cell-fix-start),
+.grid :global(.lm-ui-table-thead > tr > .lm-ui-table-cell-fix-end),
+.grid :global(.lm-ui-table-sticky-holder .lm-ui-table-cell-fix-start),
+.grid :global(.lm-ui-table-sticky-holder .lm-ui-table-cell-fix-end) {
   padding: 11px 12px;
-  color: var(--lm-text-tertiary);
-  background: var(--lm-surface);
-  font-size: var(--lm-text-overline);
+  color: var(--lm-text-secondary);
+  background: var(--lm-surface-muted);
+  font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
   letter-spacing: .01em;
   border-bottom: 1px solid var(--register-border);
   white-space: nowrap;
 }
-.grid :global(.ant-table-tbody > tr > td) { padding: 13px 12px; border-bottom: 1px solid var(--lm-border-subtle); font-variant-numeric: tabular-nums; }
-.grid :global(.ant-table-tbody > .stripedRow > td) { background: var(--lm-surface); }
-.grid :global(.ant-table-tbody > tr:hover > td),
-.grid :global(.ant-table-tbody > .stripedRow:hover > td),
-.grid :global(.ant-table-tbody > tr > td.ant-table-cell-row-hover) { background: var(--lm-surface-subtle); }
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-start),
-.grid :global(.ant-table-tbody > .stripedRow > td.ant-table-cell-fix-end) { background: var(--lm-surface); }
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-start),
-.grid :global(.ant-table-tbody > tr:hover > td.ant-table-cell-fix-end) { background: var(--lm-surface-subtle); }
-.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-start),
-.grid :global(.ant-table-thead > tr > th.ant-table-cell-fix-end) { background: var(--lm-surface) !important; }
-.grid :global(.ant-table-tbody > tr.ant-table-row-selected > td) { background: var(--lm-primary-bg); }
-.grid :global(.ant-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
-.grid :global(.ant-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-primary-bg); box-shadow: inset 0 0 0 1px var(--lm-primary-border); }
-.grid :global(.ant-table-filter-trigger:focus-visible) { outline: 2px solid var(--lm-neutral-solid); outline-offset: 2px; }
+.grid :global(.lm-ui-table-tbody > tr > td) { padding: 13px 12px; border-bottom: 1px solid var(--lm-border-subtle); font-variant-numeric: tabular-nums; }
+/* Sticky cells must be opaque and follow the same row state as scrolling cells. */
+.grid :global(.lm-ui-table-tbody > tr.lm-ui-table-row) { --inventory-row: var(--lm-surface); }
+.grid :global(.lm-ui-table-tbody > tr.lm-ui-table-row.stripedRow) { --inventory-row: var(--lm-surface-subtle); }
+.grid :global(.lm-ui-table-tbody > tr.lm-ui-table-row:hover) { --inventory-row: var(--lm-surface-muted); }
+.grid :global(.lm-ui-table-tbody > tr.lm-ui-table-row.lm-ui-table-row-selected) { --inventory-row: var(--lm-primary-bg); }
+.grid :global(.lm-ui-table-tbody > tr.lm-ui-table-row > td.lm-ui-table-cell) { background: var(--inventory-row) !important; }
+.grid :global(.lm-ui-table-thead > tr > th.lm-ui-table-cell-fix-start),
+.grid :global(.lm-ui-table-thead > tr > th.lm-ui-table-cell-fix-end) { background: var(--lm-surface-muted) !important; }
+.grid :global(.lm-ui-table-filter-trigger:hover) { color: var(--lm-text-secondary); background: var(--lm-surface-muted); }
+.grid :global(.lm-ui-table-filter-trigger.active) { color: var(--lm-primary-fg); background: var(--lm-primary-bg); box-shadow: inset 0 0 0 1px var(--lm-primary-border); }
+.grid :global(.lm-ui-table-filter-trigger:focus-visible) { outline: 2px solid var(--lm-neutral-solid); outline-offset: 2px; }
 .activeFilters { margin: 0; padding: 2px 8px; color: var(--lm-text-secondary); background: var(--lm-surface-muted); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-xs); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); }
-.grid :global(.ant-pagination) { padding: 14px 16px; gap: 4px; border-radius: 0 0 11px 11px; background: var(--lm-surface); }
-.grid :global(.ant-pagination-total-text) { margin-inline-end: auto; color: var(--register-muted); font-variant-numeric: tabular-nums; }
-.grid :global(.ant-pagination-item-active) { border-color: var(--register-accent); background: var(--lm-primary-bg); }
-.grid :global(.ant-pagination-item-active a) { color: var(--register-accent); font-weight: var(--lm-weight-strong); }
+.grid :global(.lm-ui-pagination) { padding: 14px 16px; gap: 4px; border-radius: 0 0 11px 11px; background: var(--lm-surface); }
+.grid :global(.lm-ui-pagination-total-text) { margin-inline-end: auto; color: var(--register-muted); font-variant-numeric: tabular-nums; }
+.grid :global(.lm-ui-pagination-item-active) { border-color: var(--register-accent); background: var(--lm-primary-bg); }
+.grid :global(.lm-ui-pagination-item-active a) { color: var(--register-accent); font-weight: var(--lm-weight-strong); }
 .nameLink { display: block; flex: 1 1 0; min-width: 0; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--lm-text); font: inherit; cursor: pointer; }
 .nameLink:hover { color: var(--register-accent); }
 .nameCell strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--lm-weight-strong); }
 .identifier { font-family: Consolas, 'Courier New', monospace; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); color: var(--lm-text-tertiary); }
 .statusButton { display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 4px 0; background: transparent; cursor: pointer; border-radius: var(--lm-radius-xs); }
-.statusButton :global(.ant-tag) { margin: 0; width: auto; white-space: nowrap; padding-inline: 8px; font-size: var(--lm-text-overline); }
+.statusButton :global(.lm-ui-tag) { margin: 0; width: auto; white-space: nowrap; padding-inline: 8px; font-size: var(--lm-text-overline); }
 .statusButton :global([class*="indicator_"]) { min-height: 24px; padding: 2px 7px; font-size: var(--lm-text-overline); }
 .informationButton { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; color: var(--lm-text-secondary); background: var(--lm-surface-muted); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-sm); cursor: pointer; font-size: var(--lm-text-lg); }
 .informationButton:hover { color: var(--lm-primary-fg); background: var(--lm-primary-bg); border-color: var(--lm-primary-border); }
@@ -140,21 +137,21 @@
 .columnMenu { border: 1px solid var(--lm-border); }
 .menuTitle { display: block; margin: 0 4px 8px; color: var(--lm-text); font-size: var(--lm-text-xs); }
 .searchContext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 20px; background: var(--lm-surface-subtle); color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); border-bottom: 1px solid var(--lm-border); }
-.searchContext :global(.ant-tag) { margin: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.searchContext :global(.lm-ui-tag) { margin: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .page button:focus-visible, .columnMenu button:focus-visible { outline: 2px solid var(--register-accent); outline-offset: 2px; }
 
 @media (max-width: 991px) {
-  .spaceSummary > :global(.ant-row) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .inventory :global(.ant-row) { padding: 12px; }
+  .spaceSummary > :global(.lm-ui-row) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .inventory :global(.lm-ui-row) { padding: 12px; }
   .searchColumn { flex-basis: 100% !important; }
-  .grid :global(.ant-pagination) { flex-wrap: wrap; padding: 12px; }
-  .grid :global(.ant-pagination-total-text) { flex-basis: 100%; }
+  .grid :global(.lm-ui-pagination) { flex-wrap: wrap; padding: 12px; }
+  .grid :global(.lm-ui-pagination-total-text) { flex-basis: 100%; }
 }
 
 @media (max-width: 575px) {
-  .spaceSummary > :global(.ant-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spaceSummary > :global(.lm-ui-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pageHeading { align-items: flex-start; flex-direction: column; }
   .inventoryHeading { align-items: stretch; flex-direction: column; }
-  .inventory .createButton:global(.ant-btn) { width: 100%; }
-  .inventory :global(.ant-col) { min-width: 0; }
+  .inventory .createButton:global(.lm-ui-btn) { width: 100%; }
+  .inventory :global(.lm-ui-col) { min-width: 0; }
 }

@@ -1,6 +1,6 @@
 import { useMsal } from "@azure/msal-react";
 import { upTo } from "@/shared/styles/breakpoints";
-import { Layout } from "antd";
+import { Layout } from "@/components/ui/controls";
 import { type CSSProperties, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import AppHeader from "./AppHeader";

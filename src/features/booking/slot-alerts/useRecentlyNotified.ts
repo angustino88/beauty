@@ -17,8 +17,8 @@ const readDismissed = (): number[] => {
 /** Alerts sent in the last hours, so users can see an alert went out; dismissed ones stay hidden on this device. */
 export function useRecentlyNotified(enabled = true) {
   // Rounded to the hour so the query key stays stable between renders.
-  const [updatedAfter] = useState(() => dayjs().subtract(RECENT_HOURS, 'hour').startOf('hour').toISOString());
-  const { data } = useGetSlotWatchesQuery({ status: 'fulfilled', updatedAfter }, { skip: !enabled });
+  const [updatedAtGte] = useState(() => dayjs().subtract(RECENT_HOURS, 'hour').startOf('hour').toISOString());
+  const { data } = useGetSlotWatchesQuery({ status: 'fulfilled', updatedAtGte }, { skip: !enabled });
   const [dismissed, setDismissed] = useState<number[]>(readDismissed);
 
   const dismiss = useCallback((id: number) => {

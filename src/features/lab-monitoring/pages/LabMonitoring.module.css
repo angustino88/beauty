@@ -6,15 +6,15 @@
   transition: background-color var(--lm-duration-slow) var(--lm-ease-standard);
 }
 
-.monitoringTable :global(.ant-table-tbody > tr:nth-child(even):not(:hover) > td) {
+.monitoringTable :global(.lm-ui-table-tbody > tr:nth-child(even):not(:hover) > td) {
   background: var(--lm-surface);
 }
 
-.monitoringTable :global(.ant-table-tbody > tr.highlightRow > td) {
+.monitoringTable :global(.lm-ui-table-tbody > tr.highlightRow > td) {
   background: var(--lm-surface-muted) !important;
 }
 
-.monitoringTable :global(.ant-typography code) {
+.monitoringTable :global(.lm-ui-typography code) {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -22,7 +22,7 @@
 }
 
 /* Tab bar sits on the page (like the heading), content lives in cards. */
-.tabs :global(.ant-tabs-nav) {
+.tabs :global(.lm-ui-tabs-nav) {
   margin: 0 0 18px;
 }
 
@@ -63,12 +63,12 @@
   padding: 0 20px 20px;
 }
 
-.panelBody > form:global(.ant-form) {
+.panelBody > form:global(.lm-ui-form) {
   padding: 0;
   border-bottom: 0;
 }
 
-.panelBody :global(.ant-table-wrapper) {
+.panelBody :global(.lm-ui-table-wrapper) {
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-md);
   overflow: hidden;

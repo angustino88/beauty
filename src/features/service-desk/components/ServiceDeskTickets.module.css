@@ -522,11 +522,9 @@ button.statCard[aria-pressed='true'] {
 }
 
 .filterFieldLabel {
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.2;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
   user-select: none;
 }
@@ -535,13 +533,13 @@ button.statCard[aria-pressed='true'] {
   width: 100%;
 }
 
-.filterFieldControl:global(.ant-picker) {
+.filterFieldControl:global(.rc-picker) {
   width: 100%;
 }
 
-.filterFieldActive :global(.ant-select-selector),
-.filterFieldActive:global(.ant-select-outlined) :global(.ant-select-selector),
-.filterFieldActive:global(.ant-picker-outlined) {
+.filterFieldActive :global(.lm-ui-select-selector),
+.filterFieldActive:global(.lm-ui-select-outlined) :global(.lm-ui-select-selector),
+.filterFieldActive:global(.rc-picker-outlined) {
   border-color: var(--lm-primary) !important;
   background: color-mix(in srgb, var(--lm-primary-bg) 42%, var(--lm-surface)) !important;
 }
@@ -784,16 +782,6 @@ button.statCard[aria-pressed='true'] {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-
-.ticketTitle {
-  margin: 0;
-  font-size: var(--lm-text-xl);
-  font-weight: var(--lm-weight-strong);
-  line-height: 1.35;
-  color: var(--lm-text);
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
 }
 
 .titleEditBox {
@@ -1075,10 +1063,8 @@ button.statCard[aria-pressed='true'] {
 
 .sidebarSectionTitle {
   margin: 0;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--lm-text-tertiary);
 }
 
@@ -1179,29 +1165,7 @@ button.statCard[aria-pressed='true'] {
   }
 }
 
-.createForm {
-  padding-top: 8px;
-}
-
-.createForm :global(.ant-form-item) {
-  min-width: 0;
-  margin-bottom: 14px;
-}
-
-.createFormRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-}
-
-@media (max-width: 575px) {
-  .createFormRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.createForm > :global(.ant-form-item:last-child),
-.transitionForm :global(.ant-form-item:last-child) {
+.transitionForm :global(.lm-ui-form-item:last-child) {
   margin-bottom: 0;
 }
 
@@ -1305,7 +1269,7 @@ button.statCard[aria-pressed='true'] {
   padding: 12px 16px;
 }
 
-.reportFilterInputs > :global(.ant-select) {
+.reportFilterInputs > :global(.lm-ui-select) {
   min-width: 155px;
 }
 
@@ -1337,7 +1301,7 @@ button.statCard[aria-pressed='true'] {
 .workLogMetrics dd {
   margin: 6px 0 0;
   color: var(--lm-text);
-  font-size: 26px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
 }
@@ -1385,19 +1349,19 @@ button.statCard[aria-pressed='true'] {
   white-space: nowrap;
 }
 
-.workLogTable :global(.ant-table) {
+.workLogTable :global(.lm-ui-table) {
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-md);
 }
 
-.workLogTable :global(.ant-table-thead > tr > th) {
+.workLogTable :global(.lm-ui-table-thead > tr > th) {
   color: var(--lm-text-secondary);
-  background: var(--lm-surface-subtle);
+  background: var(--lm-surface-muted);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
 }
 
-.workLogTable :global(.ant-table-tbody > tr > td) {
+.workLogTable :global(.lm-ui-table-tbody > tr > td) {
   vertical-align: top;
 }
 
@@ -1546,8 +1510,8 @@ button.statCard[aria-pressed='true'] {
 
 @media (max-width: 575px) {
   .reportFilterInputs,
-  .reportFilterInputs > :global(.ant-select),
-  .reportFilterInputs > :global(.ant-picker) {
+  .reportFilterInputs > :global(.lm-ui-select),
+  .reportFilterInputs > :global(.rc-picker) {
     width: 100%;
   }
 }

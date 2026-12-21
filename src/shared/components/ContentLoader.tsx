@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@/components/ui/controls';
 import styles from './ContentLoader.module.css';
 
 interface ContentLoaderProps {

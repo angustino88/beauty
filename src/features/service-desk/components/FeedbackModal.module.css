@@ -212,7 +212,7 @@
 }
 
 .attachmentFileSize {
-  font-size: 9.5px;
+  font-size: var(--lm-text-overline);
   color: var(--lm-text-tertiary);
 }
 

@@ -121,6 +121,8 @@ export interface CalibrationUnit {
   status: CalibrationStatus | null;
   lastCalibratedAt: string | null;
   nextDueAt: string | null;
+  /** Months between calibrations; null when calibrated only when needed. */
+  intervalMonths: number | null;
 }
 
 export interface CalibrationUnitList {
@@ -145,6 +147,7 @@ export function mapCalibrationUnitList(raw: unknown): CalibrationUnitList {
       status: calibrationStatusOf(row),
       lastCalibratedAt: optionalString(row.last_calibrated_at),
       nextDueAt: optionalString(row.next_calibration_due_at),
+      intervalMonths: typeof row.calibration_interval_months === 'number' ? row.calibration_interval_months : null,
     })),
     total: Number.isFinite(total) ? total : rows.length,
   };

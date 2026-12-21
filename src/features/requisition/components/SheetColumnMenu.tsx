@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Input, Popover } from 'antd';
+import { Button, Input, Popover } from '@/components/ui/controls';
 import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@/shared/icons';
 import styles from './RequisitionSheet.module.css';
 import type { SheetField } from '../types';

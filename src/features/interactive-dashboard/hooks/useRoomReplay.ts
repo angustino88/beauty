@@ -27,13 +27,13 @@ export interface RoomReplay {
  */
 export function useRoomReplay(roomId: number | undefined, overlay: Overlay, stations: StationData[]): RoomReplay {
   const metric = REPLAY_METRIC[overlay];
-  const [state, setState] = useState<{ roomId: number; overlay: Overlay; from: string; to: string; frame: number } | null>(
+  const [state, setState] = useState<{ roomId: number; overlay: Overlay; observed_at_gte: string; observed_at_lt: string; frame: number } | null>(
     null,
   );
   const open = state != null && state.roomId === roomId && state.overlay === overlay && metric != null;
   const { data, isFetching, isError, error } = useGetTargetHistoryQuery(
     open && roomId != null
-      ? { type: "room", id: roomId, from: state.from, to: state.to, resolution: "1h", metrics: metric, include_descendants: true }
+      ? { type: "room", id: roomId, observed_at_gte: state.observed_at_gte, observed_at_lt: state.observed_at_lt, resolution: "1h", metrics: metric, include_descendants: true }
       : skipToken,
   );
   const replay = useMemo(() => (open && metric ? buildReplay(data, metric) : null), [open, data, metric]);

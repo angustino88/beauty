@@ -25,7 +25,7 @@ import type {
   ILicenseType,
   ILicenseVendor,
 } from '../types';
-import { facetToAntdFilters, getFacetOptions } from '../../shared/facets/filterFacets';
+import { facetToTableFilters, getFacetOptions } from '../../shared/facets/filterFacets';
 import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '../../shared/utils/telemetryFormatting';
 import { toUserOption } from '@/shared/utils/userOption';
 
@@ -93,31 +93,31 @@ export function useLicenseTable() {
     [usersQuery.data],
   );
   const productFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'license_product', 'product'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseProduct>(productQuery.data, (item) => item.product_name),
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'license_product', 'product'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseProduct>(productQuery.data, (item) => item.product_name),
     [facetsQuery.data, productQuery.data],
   );
   const vendorFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'license_vendor', 'vendor'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseVendor>(vendorQuery.data, (item) => item.vendor_name),
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'license_vendor', 'vendor'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseVendor>(vendorQuery.data, (item) => item.vendor_name),
     [facetsQuery.data, vendorQuery.data],
   );
   const categoryFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'license_category', 'category'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseCategory>(categoryQuery.data, (item) => item.category_name),
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'license_category', 'category'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseCategory>(categoryQuery.data, (item) => item.category_name),
     [facetsQuery.data, categoryQuery.data],
   );
   const typeFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'license_type', 'type'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseType>(typeQuery.data, (item) => item.type_name ?? item.license_type_name),
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'license_type', 'type'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseType>(typeQuery.data, (item) => item.type_name ?? item.license_type_name),
     [facetsQuery.data, typeQuery.data],
   );
   const restrictionFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'license_restriction', 'restriction'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseRestriction>(restrictionQuery.data, (item) => item.restriction_name ?? item.license_restriction_name),
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'license_restriction', 'restriction'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? toEntityFilters<ILicenseRestriction>(restrictionQuery.data, (item) => item.restriction_name ?? item.license_restriction_name),
     [facetsQuery.data, restrictionQuery.data],
   );
   const ownerFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'primary_owner', 'owner', 'owner_id'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? [],
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'primary_owner', 'owner', 'owner_id'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? [],
     [facetsQuery.data],
   );
   const statusFilters = useMemo(
-    () => facetToAntdFilters(getFacetOptions(facetsQuery.data, 'status', 'status_type'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? [],
+    () => facetToTableFilters(getFacetOptions(facetsQuery.data, 'status', 'status_type'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? [],
     [facetsQuery.data],
   );
 

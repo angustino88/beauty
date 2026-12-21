@@ -13,7 +13,7 @@ const WIDTHS = ['72%', '56%', '88%', '40%', '64%', '48%', '80%'];
 /**
  * Grey rows in the table's own shape, shown while a table loads its first
  * page (design-system rule 11). Pass it as the table's `locale.emptyText`
- * while loading with no rows, and leave the antd spinner off for that load.
+ * while loading with no rows, and leave the shared spinner off for that load.
  */
 export function TableSkeleton({ rows = 8, columns = 6, label = 'Loading' }: TableSkeletonProps) {
   return (

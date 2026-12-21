@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DetailLevel } from "../../models/DetailLevel";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
@@ -12,7 +12,7 @@ import {
 } from "../../api/dcimTopologyApi";
 import type { StorageCompartment } from "../../models/api";
 import { rackLayout, type RackLayout } from "../../models/rackZone";
-import { useVisualModel } from "../../models/useVisualModel";
+import { LibraryContext, useVisualModel } from "../../models/useVisualModel";
 import type { StationData } from "../../types";
 import { categoryColor } from "../../utils/categoryColor";
 import { findContiguousFreeU } from "../../utils/dcimMetrics";
@@ -28,8 +28,8 @@ import {
   schematicRackZone,
 } from "../../utils/rackGeometry";
 import { rackMovingParts, railPartId, toggleRackPart } from "../../utils/rackMotion";
-import { toggleActuatorSet } from "../../utils/storageLayout";
-import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
+import { actuatorStopAngles, setActuatorAngle, toggleActuatorSet } from "../../utils/storageLayout";
+import { ArticulatedDeviceModel, ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
 import { ImportedModel } from "../../models/ImportedModel";
 import { RackEditorPanel } from "./RackEditorPanel";
 import type { SimulatedStationState } from "../../utils/dcimSimulation";
@@ -194,6 +194,8 @@ function MountedUnit({
   layout,
   frame,
   extended,
+  deviceOpen,
+  onToggleDeviceActuator,
   selected,
   thermalColor,
   onSelect,
@@ -202,6 +204,8 @@ function MountedUnit({
   layout: RackLayout;
   frame: RackFrame;
   extended: boolean;
+  deviceOpen: ReadonlySet<string>;
+  onToggleDeviceActuator: (equipmentId: number, nodeName: string) => void;
   selected: boolean;
   thermalColor: string | null;
   onSelect: (id: number) => void;
@@ -217,6 +221,7 @@ function MountedUnit({
   const depth = Math.min(item.depth_mm ? item.depth_mm / 1000 : Math.min(railDepth * 0.9, DEFAULT_UNIT_DEPTH_M), railDepth);
   const travel = Math.min(depth * 0.75, 0.6);
   const model = useVisualModel(item.visual_model_id);
+  const hasDeviceActuators = Boolean(model?.storageSpec?.actuators?.length);
   const slide = useRef<THREE.Group>(null);
   const target = extended && mountType === "rails" ? faceSign * travel : 0;
   useFrame((_state, delta) => {
@@ -226,13 +231,18 @@ function MountedUnit({
   const box = (
     <UnitBox item={item} h={h} depth={depth} faceSign={faceSign} isRear={isRear} selected={selected} thermalColor={thermalColor} />
   );
+  const fallbackWrapped = (
+    <group rotation={[0, isRear ? Math.PI : 0, 0]} position={[0, h / 2, 0]}>
+      {box}
+    </group>
+  );
 
   return (
     <group position={[0, y, earZ]}>
       <group
         ref={slide}
         name={`rack-item-${item.equipment_id}`}
-        userData={{ mountType, modelled: Boolean(model) }}
+        userData={{ mountType, modelled: Boolean(model), articulated: hasDeviceActuators }}
         onClick={(e) => {
           if (e.delta < 5) {
             e.stopPropagation();
@@ -243,8 +253,19 @@ function MountedUnit({
         {model ? (
           <>
             <group position={[0, -h / 2, 0]} rotation={[0, isRear ? Math.PI : 0, 0]}>
-              {/* A deep box limit: the width and height fit the units, the depth stays the model's own. */}
-              <ImportedModel model={model} anchor="front" dimensions={[RACK_DEVICE_WIDTH_M, h, 3]} fallback={<group rotation={[0, isRear ? Math.PI : 0, 0]} position={[0, h / 2, 0]}>{box}</group>} />
+              {hasDeviceActuators ? (
+                <ArticulatedDeviceModel
+                  model={model}
+                  anchor="front"
+                  dimensions={[RACK_DEVICE_WIDTH_M, h, 3]}
+                  openNodes={deviceOpen}
+                  onToggleActuator={(nodeName) => onToggleDeviceActuator(item.equipment_id, nodeName)}
+                  fallback={fallbackWrapped}
+                />
+              ) : (
+                /* A deep box limit: the width and height fit the units, the depth stays the model's own. */
+                <ImportedModel model={model} anchor="front" dimensions={[RACK_DEVICE_WIDTH_M, h, 3]} fallback={fallbackWrapped} />
+              )}
             </group>
             {(selected || thermalColor) && (
               <mesh position={[0, 0, faceSign * 0.006]}>
@@ -283,18 +304,9 @@ function ZeroUUnit({
   const h = item.rack_unit_height * layout.pitch;
   const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + h / 2;
   const outlets = Math.max(2, Math.floor(h / 0.09));
-  return (
-    <group
-      name={`rack-item-${item.equipment_id}`}
-      userData={{ mountType: "zero_u" }}
-      position={[x, y, z]}
-      onClick={(e) => {
-        if (e.delta < 5) {
-          e.stopPropagation();
-          onSelect(item.equipment_id);
-        }
-      }}
-    >
+  const model = useVisualModel(item.visual_model_id);
+  const procedural = (
+    <>
       <mesh castShadow>
         <boxGeometry args={[0.052, h, 0.055]} />
         <meshStandardMaterial
@@ -311,6 +323,35 @@ function ZeroUUnit({
           <meshStandardMaterial color="#f59e0b" emissive="#f59e0b" emissiveIntensity={0.5} toneMapped={false} />
         </mesh>
       ))}
+    </>
+  );
+  return (
+    <group
+      name={`rack-item-${item.equipment_id}`}
+      userData={{ mountType: "zero_u", modelled: Boolean(model) }}
+      position={[x, y, z]}
+      onClick={(e) => {
+        if (e.delta < 5) {
+          e.stopPropagation();
+          onSelect(item.equipment_id);
+        }
+      }}
+    >
+      {model ? (
+        <group position={[0, -h / 2, 0]} rotation={[0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0]}>
+          <ImportedModel
+            model={model}
+            dimensions={[0.06, h, 0.065]}
+            fallback={
+              <group position={[0, h / 2, 0]} rotation={[0, side > 0 ? Math.PI / 2 : -Math.PI / 2, 0]}>
+                {procedural}
+              </group>
+            }
+          />
+        </group>
+      ) : (
+        procedural
+      )}
     </group>
   );
 }
@@ -326,8 +367,11 @@ export function RackInterior({
   selectedId,
   onSelect,
   openParts,
+  deviceOpenNodes,
+  onToggleDeviceActuator,
   thermalTint,
   showFreeBlocks,
+  showBlanking = false,
   editMode,
   faceFilter,
   onPickFreeU,
@@ -342,8 +386,11 @@ export function RackInterior({
   selectedId: number | null;
   onSelect: (id: number) => void;
   openParts: ReadonlySet<string>;
+  deviceOpenNodes?: ReadonlyMap<number, ReadonlySet<string>>;
+  onToggleDeviceActuator?: (equipmentId: number, nodeName: string) => void;
   thermalTint: boolean;
   showFreeBlocks: boolean;
+  showBlanking?: boolean;
   editMode: boolean;
   faceFilter: "front" | "rear";
   onPickFreeU?: (startU: number) => void;
@@ -352,13 +399,39 @@ export function RackInterior({
     () => findContiguousFreeU(units, [...items, ...shelfOccupancy(shelves)], faceFilter),
     [units, items, shelves, faceFilter],
   );
+  const frontFreeRanges = useMemo(
+    () => (showBlanking ? findContiguousFreeU(units, [...items, ...shelfOccupancy(shelves)], "front") : []),
+    [showBlanking, units, items, shelves],
+  );
   const maxPower = useMemo(() => Math.max(500, ...items.map((item) => item.power_draw_w ?? 0)), [items]);
   const { front, rear } = railPlanes(frame.depth);
   const shelfDepth = front - rear;
+  const noopDeviceToggle = useCallback(() => {}, []);
+  const emptyNodeSet = useMemo<ReadonlySet<string>>(() => new Set(), []);
 
   return (
     <group name="rack-interior">
       <RackRails units={units} layout={layout} frame={frame} />
+
+      {showBlanking &&
+        frontFreeRanges.flatMap((range) =>
+          Array.from({ length: range.sizeU }, (_, offset) => {
+            const u = range.startU + offset;
+            const y = layout.bottom + (u - 1) * layout.pitch + layout.pitch / 2;
+            return (
+              <group key={`blank-${u}`} name={`blanking-panel-u${u}`} position={[0, y, front - 0.002]}>
+                <mesh>
+                  <boxGeometry args={[RACK_DEVICE_WIDTH_M, layout.pitch - 0.0014, 0.008]} />
+                  <meshStandardMaterial color="#111924" metalness={0.45} roughness={0.62} />
+                </mesh>
+                <mesh position={[0, 0, 0.0046]}>
+                  <boxGeometry args={[RACK_DEVICE_WIDTH_M - 0.08, 0.004, 0.0016]} />
+                  <meshStandardMaterial color="#1f2d3d" metalness={0.5} roughness={0.5} />
+                </mesh>
+              </group>
+            );
+          }),
+        )}
 
       {(showFreeBlocks || editMode) &&
         freeRanges.map((range) => {
@@ -470,6 +543,8 @@ export function RackInterior({
           layout={layout}
           frame={frame}
           extended={openParts.has(railPartId(item.equipment_id))}
+          deviceOpen={deviceOpenNodes?.get(item.equipment_id) ?? emptyNodeSet}
+          onToggleDeviceActuator={onToggleDeviceActuator ?? noopDeviceToggle}
           selected={selectedId === item.equipment_id}
           thermalColor={
             thermalTint && item.power_draw_w != null ? heatHex(normalise(item.power_draw_w, [0, maxPower])) : null
@@ -509,6 +584,7 @@ export function RackInspector({
   onInspectBench?: (benchId: number) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const library = useContext(LibraryContext);
   const units = station.capacity?.rack_units ?? 42;
   const serverItems = useMemo(() => station.rackItems ?? [], [station.rackItems]);
   // Optimistic edits show at once and are dropped when the room layout reloads with them (or rolled back).
@@ -527,7 +603,10 @@ export function RackInspector({
   const [xray, setXray] = useState(false);
   const [thermalTint, setThermalTint] = useState(false);
   const [showFree, setShowFree] = useState(true);
+  const [showBlanking, setShowBlanking] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [actuatorAngles, setActuatorAngles] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [deviceOpenNodes, setDeviceOpenNodes] = useState<ReadonlyMap<number, ReadonlySet<string>>>(() => new Map());
 
   // Real size: the station layout and its units; a backend shell is drawn at its own size once loaded.
   const model = useVisualModel(station.visualModelId);
@@ -569,6 +648,36 @@ export function RackInspector({
       setOpenParts(result.open);
     },
     [parts, openParts, shellActuators],
+  );
+  const handleSetShellAngle = useCallback(
+    (nodeName: string, angleDeg: number) => {
+      const next = setActuatorAngle(openParts, actuatorAngles, nodeName, angleDeg, shellActuators ?? [], false);
+      setOpenParts(next.open);
+      setActuatorAngles(next.angles);
+      setMotionNote(null);
+    },
+    [openParts, actuatorAngles, shellActuators],
+  );
+  const handleToggleDeviceActuator = useCallback(
+    (equipmentId: number, nodeName: string) => {
+      const item = items.find((i) => i.equipment_id === equipmentId);
+      const devModel = item?.visual_model_id != null ? library.get(item.visual_model_id) : undefined;
+      const devActuators = devModel?.storageSpec?.actuators;
+      setDeviceOpenNodes((prev) => {
+        const next = new Map(prev);
+        const cur = next.get(equipmentId) ?? new Set<string>();
+        if (devActuators?.length) {
+          next.set(equipmentId, toggleActuatorSet(cur, nodeName, devActuators, false));
+        } else {
+          const updated = new Set(cur);
+          if (updated.has(nodeName)) updated.delete(nodeName);
+          else updated.add(nodeName);
+          next.set(equipmentId, updated);
+        }
+        return next;
+      });
+    },
+    [items, library],
   );
 
   const [mountEquipment, { isLoading: mounting }] = useMountRackEquipmentMutation();
@@ -734,6 +843,9 @@ export function RackInspector({
           <button aria-pressed={showFree} onClick={() => setShowFree((f) => !f)}>
             Free U
           </button>
+          <button aria-pressed={showBlanking} onClick={() => setShowBlanking((b) => !b)}>
+            Blanking
+          </button>
           {canEdit && (
             <button aria-pressed={editMode} onClick={() => setEditMode((e) => !e)}>
               {editMode ? "Done Editing" : "Edit Rack"}
@@ -778,8 +890,11 @@ export function RackInspector({
                   selectedId={selectedId}
                   onSelect={selectItem}
                   openParts={openParts}
+                  deviceOpenNodes={deviceOpenNodes}
+                  onToggleDeviceActuator={handleToggleDeviceActuator}
                   thermalTint={thermalTint}
                   showFreeBlocks={showFree}
+                  showBlanking={showBlanking}
                   editMode={editMode}
                   faceFilter={faceFilter}
                   shelves={shelves}
@@ -805,6 +920,7 @@ export function RackInspector({
                   compartments={NO_COMPARTMENTS}
                   actuators={model.storageSpec?.actuators ?? []}
                   openNodes={openParts}
+                  actuatorAngles={actuatorAngles}
                   xray={xray}
                   onToggleActuator={togglePart}
                   onBoundsReady={handleShellBounds}
@@ -874,16 +990,35 @@ export function RackInspector({
           <span>Moving parts</span>
           {parts
             .filter((part) => part.kind === "door")
-            .map((part) => (
-              <button
-                type="button"
-                key={part.id}
-                aria-pressed={openParts.has(part.id)}
-                onClick={() => togglePart(part.id)}
-              >
-                {openParts.has(part.id) ? `Close ${part.label.toLowerCase()}` : `Open ${part.label.toLowerCase()}`}
-              </button>
-            ))}
+            .map((part) => {
+              const shellAct = shellLoaded ? shellActuators?.find((a) => a.node === part.id) : undefined;
+              const stops = shellAct ? actuatorStopAngles(shellAct) : [];
+              const isOpen = openParts.has(part.id);
+              const activeAngle = isOpen ? (actuatorAngles.get(part.id) ?? shellAct?.open_angle_deg ?? 0) : 0;
+              return (
+                <span key={part.id} className="dcim-rack-part-group">
+                  <button
+                    type="button"
+                    aria-pressed={isOpen}
+                    onClick={() => togglePart(part.id)}
+                  >
+                    {isOpen ? `Close ${part.label.toLowerCase()}` : `Open ${part.label.toLowerCase()}`}
+                  </button>
+                  {stops.length > 1 &&
+                    stops.map((deg) => (
+                      <button
+                        key={deg}
+                        type="button"
+                        className="dcim-snap-pill"
+                        aria-pressed={isOpen && Math.abs(activeAngle - deg) < 0.5}
+                        onClick={() => handleSetShellAngle(part.id, deg)}
+                      >
+                        {Math.abs(Math.round(deg))}°
+                      </button>
+                    ))}
+                </span>
+              );
+            })}
           {(shellLoaded ? (shellActuators ?? []) : [])
             .filter((act) => act.kind === "detach")
             .map((act) => {
@@ -910,6 +1045,22 @@ export function RackInspector({
                 : `Slide ${selectedItem.name || selectedItem.sku} out`}
             </button>
           )}
+          {(() => {
+            if (!selectedItem || selectedItem.visual_model_id == null) return null;
+            const devModel = library.get(selectedItem.visual_model_id);
+            const primary = devModel?.storageSpec?.actuators?.find((a) => !a.linked);
+            if (!primary) return null;
+            const devOpen = deviceOpenNodes.get(selectedItem.equipment_id)?.has(primary.node) ?? false;
+            return (
+              <button
+                type="button"
+                aria-pressed={devOpen}
+                onClick={() => handleToggleDeviceActuator(selectedItem.equipment_id, primary.node)}
+              >
+                {devOpen ? "Close / Fold device" : "Open / Fold device"}
+              </button>
+            );
+          })()}
           <span className="dcim-rack-dialog-motion" role="status" aria-live="polite">
             {motionNote ?? ""}
           </span>

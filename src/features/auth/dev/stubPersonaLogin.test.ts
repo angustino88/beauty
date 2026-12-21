@@ -21,7 +21,7 @@ test('personaKeyFromHostname reads <persona>.localhost only', () => {
 
 test('sortPersonas puts usable personas first, then by role', () => {
   const p = (key: string, labs_role: string, active = true): StubPersona => ({
-    key, name: key, username: `stub.${key}`, labs_role, backend: 'dept_a', bound: true, active,
+    key, name: key, username: `stub.${key}`, labs_role, backend: 'workspace_a', bound: true, active,
   });
   const sorted = sortPersonas([p('alice', 'member'), p('ivy', 'member', false), p('paul', 'admin'), p('olivia', 'coord')]);
   assert.deepEqual(sorted.map((x) => x.key), ['paul', 'olivia', 'alice', 'ivy']);

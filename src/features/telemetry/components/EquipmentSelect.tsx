@@ -1,4 +1,4 @@
-import { Select } from 'antd';
+import { Select } from '@/components/ui/controls';
 import { useMemo } from 'react';
 import { equipmentPagedConfig, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 

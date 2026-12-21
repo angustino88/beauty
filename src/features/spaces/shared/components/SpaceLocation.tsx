@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Tooltip } from "antd";
+import { Tooltip } from "@/components/ui/controls";
 import { Link } from "react-router-dom";
 import { SpaceLocationTooltip } from "./SpaceLocationTooltip";
 import { pageIcons } from "@/components/layout/pageIcons";

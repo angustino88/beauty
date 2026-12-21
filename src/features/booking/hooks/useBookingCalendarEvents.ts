@@ -25,10 +25,11 @@ export function useBookingCalendarEvents() {
       dateRange?: {
         start?: string;
         end?: string;
-        starts_at_after?: string;
-        starts_at_before?: string;
       },
+      /** `fresh`: ask the server again instead of reusing cached pages (the Refresh button). */
+      options?: { fresh?: boolean },
     ) => {
+      const preferCache = !options?.fresh;
       setScheduleReady(false);
       const fetchSeq = ++lastFetchSeqRef.current;
       if (!benchIds || benchIds.length === 0) {
@@ -36,8 +37,8 @@ export function useBookingCalendarEvents() {
         return;
       }
 
-      const startsAtAfter = dateRange?.starts_at_after ?? dateRange?.start;
-      const startsAtBefore = dateRange?.starts_at_before ?? dateRange?.end;
+      const endsAtGte = dateRange?.start;
+      const startsAtLt = dateRange?.end;
 
       // The list filters on one bench per request, so each visible bench is fetched separately.
       const bookingsPromise = Promise.all(
@@ -47,10 +48,10 @@ export function useBookingCalendarEvents() {
               view_side: 'booking_calendar',
               bench_id: [benchId],
               page_size: 100,
-              starts_at_after: startsAtAfter,
-              starts_at_before: startsAtBefore,
+              ends_at_gte: endsAtGte,
+              starts_at_lt: startsAtLt,
             },
-            true,
+            preferCache,
           ).unwrap(),
         ),
       ).then((pages) => ({
@@ -58,7 +59,7 @@ export function useBookingCalendarEvents() {
         complete: pages.every(page => page.total_count <= page.data.length),
       }));
 
-      const downtimesPromise = fetchDowntimes({ page_size: 100 }, true).unwrap();
+      const downtimesPromise = fetchDowntimes({ page_size: 100 }, preferCache).unwrap();
 
       // A station or room downtime blocks only the benches set up on that station or in that room,
       // so each selected bench's station and room are needed to pick the windows that apply.
@@ -139,7 +140,7 @@ export function useBookingCalendarEvents() {
               const startStr = d.starts_at;
               const endStr =
                 d.ends_at ??
-                dayjs(startsAtBefore ?? startStr).add(14, 'day').format(CALENDAR_DATETIME_FORMAT);
+                dayjs(startsAtLt ?? startStr).add(14, 'day').format(CALENDAR_DATETIME_FORMAT);
               const condLabel =
                 d.condition.label ||
                 (d.condition.value === 'out_of_service'

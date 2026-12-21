@@ -6,7 +6,7 @@ import {
   Select,
   Tabs,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import {
   ReloadOutlined,
@@ -32,6 +32,7 @@ import { RoomExpenditureChart } from '../components/RoomExpenditureChart';
 import { FinancialReportItemsTable } from '../components/FinancialReportItemsTable';
 import { FinanceCashFlowBreakdown } from '../components/FinanceCashFlowBreakdown';
 import { useCurrencies } from '@/shared/currency';
+import { toMonthBounds, toReportDateBounds } from '../mapper';
 
 export const FinanceReportPage: React.FC = () => {
   const [chosenCurrency, setCurrency] = useState<string | undefined>(undefined);
@@ -51,10 +52,8 @@ export const FinanceReportPage: React.FC = () => {
 
   const { data: rooms = [] } = useGetExpenseRoomsQuery();
 
-  const fromDateStr = dateRange[0].format('YYYY-MM-DD');
-  const toDateStr = dateRange[1].format('YYYY-MM-DD');
-  const startMonthStr = dateRange[0].format('YYYY-MM');
-  const endMonthStr = dateRange[1].format('YYYY-MM');
+  const reportBounds = toReportDateBounds(dateRange[0].format('YYYY-MM-DD'), dateRange[1].format('YYYY-MM-DD'));
+  const monthBounds = toMonthBounds(dateRange[0].format('YYYY-MM'), dateRange[1].format('YYYY-MM'));
 
   const {
     data: reportData,
@@ -63,8 +62,7 @@ export const FinanceReportPage: React.FC = () => {
     refetch: refetchReport,
   } = useGetFinancialReportQuery({
     currency,
-    from_date: fromDateStr,
-    to_date: toDateStr,
+    ...reportBounds,
     room_id: selectedRoomId,
   }, { skip: currenciesLoading });
 
@@ -75,8 +73,7 @@ export const FinanceReportPage: React.FC = () => {
     refetch: refetchSummary,
   } = useGetFinanceSummaryQuery({
     currency,
-    start_month: startMonthStr,
-    end_month: endMonthStr,
+    ...monthBounds,
   }, { skip: currenciesLoading });
 
   const {
@@ -86,8 +83,7 @@ export const FinanceReportPage: React.FC = () => {
     refetch: refetchTrends,
   } = useGetFinanceMonthlyTrendsQuery({
     currency,
-    start_month: startMonthStr,
-    end_month: endMonthStr,
+    ...monthBounds,
   }, { skip: currenciesLoading });
 
   const {
@@ -97,8 +93,7 @@ export const FinanceReportPage: React.FC = () => {
     refetch: refetchBreakdown,
   } = useGetFinanceExpenseTypeBreakdownQuery({
     currency,
-    start_month: startMonthStr,
-    end_month: endMonthStr,
+    ...monthBounds,
   }, { skip: currenciesLoading });
 
   const handleRefresh = () => {

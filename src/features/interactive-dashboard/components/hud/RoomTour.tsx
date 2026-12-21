@@ -40,6 +40,7 @@ export function RoomTour({
               {statusLabels[station.status]}</span>
           </p>
         ) : <p>{count} {count === 1 ? "station" : "stations"} to visit</p>}
+        <p className="dcim-tour-keys">Drag to look around · W A S D or arrow keys to walk · Shift to walk faster</p>
       </div>
       <div className="dcim-tour-actions">
         {station && <button type="button" onClick={() => onInspect(station.id)}>Inspect station</button>}

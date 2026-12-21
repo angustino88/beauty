@@ -79,7 +79,7 @@ export function RankedList({ items, unit = '', color, formatValue = (v) => forma
         const barColor = item.color ?? color;
         return (
           <li key={item.key}>
-            <span className={styles.rank} style={index === 0 ? { background: barColor, color: '#fff', borderColor: barColor } : undefined}>{index + 1}</span>
+            <span className={styles.rank} style={index === 0 ? { background: barColor, color: 'var(--lm-on-primary)', borderColor: barColor } : undefined}>{index + 1}</span>
             <div className={styles.rankedBody}>
               <div className={styles.rankedHead}>
                 <span className={styles.rankedLabel} title={typeof item.label === 'string' ? item.label : undefined}>{item.label}</span>

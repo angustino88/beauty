@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { ClockCircleOutlined } from '@/shared/icons';
-import { Form, Input, type InputRef } from 'antd';
+import { Form, Input, type InputRef } from '@/components/ui/controls';
 import {
   QUICK_DURATION_PRESETS,
   getSmartUnitSuggestions,

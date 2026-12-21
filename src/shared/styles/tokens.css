@@ -8,7 +8,7 @@
  *
  * Every component colour should come from here so light and dark themes stay in
  * sync. Components never test the theme themselves: the html[data-theme] switch
- * below re-points every token at once (antd, Tailwind utilities, CSS modules).
+ * below re-points every token at once (controls, Tailwind utilities, CSS modules).
  *
  * Naming: --lm-<role>[-<variant>]
  *   surfaces  bg (page) · surface (cards) · surface-subtle (headers, label cells)
@@ -28,15 +28,18 @@
   --lm-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
   /* Type scale (Inter, 14px base). Weights: 400 regular, 500 medium, 600 strong.
-     Nothing below 12px except the sidebar overline. App.tsx feeds the same
-     sizes to antd, so antd components and CSS modules share one scale. */
+     Nothing below 12px except the sidebar overline. Controls and CSS modules share this scale. */
+  --lm-text-display-lg: 34px; /* the one headline count on a page (dashboard, inventory) */
+  --lm-text-display: 28px; /* KPI and stat numbers */
   --lm-text-2xl: 24px;   /* page title */
   --lm-text-xl: 20px;    /* modal and drawer titles, hero numbers */
   --lm-text-lg: 16px;    /* card and section titles */
   --lm-text-md: 14px;    /* body, table cells, inputs, buttons */
   --lm-text-sm: 13px;    /* table headers, meta, descriptions */
   --lm-text-xs: 12px;    /* badges, captions, helper text */
-  --lm-text-overline: 11px; /* uppercase group labels only */
+  --lm-text-overline: 11px; /* captions, pills and chart notes; never forced uppercase */
+  --lm-leading-display-lg: 40px;
+  --lm-leading-display: 34px;
   --lm-leading-2xl: 32px;
   --lm-leading-xl: 28px;
   --lm-leading-lg: 24px;
@@ -84,6 +87,10 @@
   --lm-icon-sm: 14px;
   --lm-icon-md: 16px;
   --lm-icon-lg: 20px;
+  /* Line weight of every Lucide icon, in its 24-unit grid: 2 is Lucide's own
+     regular weight (about 1.33px at 16px), which reads solid instead of faint.
+     Set once, in index.css. */
+  --lm-icon-stroke: 2;
   --lm-badge-height: 24px;
 
   --lm-bg: #f6f5f9;
@@ -230,7 +237,7 @@ html[data-theme='dark'] {
 
   --lm-text: #e3e4eb;
   --lm-text-secondary: #b9bdcc;
-  --lm-text-tertiary: #a4a8ba;
+  --lm-text-tertiary: #9599ab;
   --lm-text-disabled: #777b8d;
   --lm-text-inverse: #15161b;
 

@@ -1,5 +1,5 @@
-import { Tag, Tooltip } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Tag, Tooltip } from '@/components/ui/controls';
+import type { ColumnsType } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { LicenseObservationRead } from '@/shared/api/generated/api';
 import { carrierLabel, inventoryDifferences, observationPresentation } from './presentation';

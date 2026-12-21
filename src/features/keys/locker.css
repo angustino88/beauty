@@ -40,9 +40,7 @@
 }
 .kl-plate span {
   color: #d5dfed;
-  font-size: var(--lm-text-overline);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--lm-text-xs);
   background: #10192a77;
   border: 1px solid #ffffff26;
   border-radius: var(--lm-radius-sm);
@@ -126,7 +124,7 @@
 .kl-hook.orange {
   --lamp: #ffc167;
 }
-.kl-id .anticon {
+.kl-id .lm-icon {
   color: var(--lamp);
   font-size: var(--lm-text-xs);
 }

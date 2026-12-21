@@ -8,8 +8,8 @@ const box = { from: Date.parse(at(0)), to: Date.parse(at(10)), width: 100, heigh
 test('ranges map to resolutions and minute-aligned windows', () => {
   const window = historyWindow('7d', new Date(Date.UTC(2026, 0, 8, 12, 30, 45)));
   assert.equal(window.resolution, '1h');
-  assert.equal(window.to, '2026-01-08T12:30:00.000Z');
-  assert.equal(window.from, '2026-01-01T12:30:00.000Z');
+  assert.equal(window.observed_at_lt, '2026-01-08T12:30:00.000Z');
+  assert.equal(window.observed_at_gte, '2026-01-01T12:30:00.000Z');
 });
 
 test('nice steps are round numbers', () => {
