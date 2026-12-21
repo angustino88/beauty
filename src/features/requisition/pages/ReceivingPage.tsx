@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Checkbox, Segmented, Space, Tooltip, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
 import {
   ClockCircleOutlined,
@@ -371,13 +372,72 @@ export const ReceivingPage: React.FC = () => {
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
-            loading={view === 'receipts' ? isFetching : outstanding.isFetching}
-          >
-            Refresh
-          </Button>
+          <Space>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
+              loading={view === 'receipts' ? isFetching : outstanding.isFetching}
+            >
+              Refresh
+            </Button>
+            {view === 'receipts' ? (
+              <ExpandTableButton<IGoodsReceiptRegisterRow>
+                title="Goods receipt register"
+                columns={columns}
+                rows={rows}
+                rowKey={(record) => record.id}
+                loading={isFetching}
+                pagination={{
+                page,
+                pageSize,
+                total: count,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: 'Search by GRN or RQN no., supplier, delivery note...',
+              }}
+                itemLabel="receipt"
+                itemPlural="receipts"
+              />
+            ) : (
+              <ExpandTableButton<IOutstandingLine>
+                title="Lines awaiting delivery"
+                columns={outstandingColumns}
+                rows={outstandingRows}
+                rowKey={(record) => record.id}
+                loading={outstanding.isFetching}
+                pagination={{
+                page,
+                pageSize,
+                total: outstandingCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: 'Search by RQN no., supplier or line...',
+              }}
+                itemLabel="line"
+                itemPlural="lines"
+              />
+            )}
+          </Space>
         }
       />
 

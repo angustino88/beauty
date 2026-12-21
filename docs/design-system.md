@@ -286,6 +286,23 @@ form state, validation, pickers and searchable lists. Use
   keep a plain table, or `virtual` to force it on. Tables that expand rows or
   replace their body stay plain. The threshold is `VIRTUAL_ROWS` in
   `src/components/ui/controls/virtual.ts`.
+- **Spreadsheet view.** `ExpandTableButton` (`src/components/tables`) adds an
+  Expand button that opens a table in `SpreadsheetDialog`, a large popup laid out
+  like Excel: lettered columns, numbered rows, gridlines, a sticky header and row
+  gutter, an active cell moved with the arrow keys (Ctrl+arrow, Home, End, Page
+  Up/Down), a name box and value bar, and column totals (sum, average, min, max)
+  in the status bar. Its toolbar has search (Ctrl+F; Enter and Shift+Enter step
+  through matches, which are highlighted), sort by clicking a header (the rows on
+  screen), Freeze first column, Wrap text, full screen and Copy rows, which copies
+  the rows shown as tab-separated text that pastes into Excel. Columns resize by
+  dragging their edge; double-click fits the content. Pass `pagination` to share
+  the table's server paging and `search` to drive the page's own search (results
+  then cover every page); without them the popup pages the rows itself and its
+  search filters them. Row actions and thumbnails are left out. It is on the
+  inventory pages (rooms, stations, benches, equipment, licenses), Mapping,
+  Monitoring, the session log, Requisitions, Receiving, Expenses, the expense
+  ledger, Maintenance, the audit log, the service desk queue and Sensors &
+  gateways.
 - **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
   it knows the token names, so a caller's `className` replaces the default cleanly.
 - **Adding a shadcn component:** `npx shadcn@latest add <name>` reads
