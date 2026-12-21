@@ -16,6 +16,7 @@ import { SERVICE_DESK_ATTACHMENT_ACCEPT, SERVICE_DESK_ATTACHMENT_HINT, apiErrorM
 import type { TicketCreatePayload } from '../types';
 import { TicketPriorityBadge } from './TicketBadges';
 import { ServiceDeskPeopleSelect } from './ServiceDeskPeopleSelect';
+import { ServiceDeskLabelSelect } from './ServiceDeskLabelSelect';
 import { TICKET_TYPE_OPTIONS, getTicketDescriptionPlaceholder } from '../ticketPresentation';
 import { FormDialog } from '@/components/ui/form-dialog';
 
@@ -62,7 +63,7 @@ export function CreateServiceDeskTicketModal({
         ...values,
         subject: values.subject.trim(),
         description: values.description.trim(),
-        labels: values.labels?.map((label) => label.trim()).filter(Boolean),
+        label_ids: values.label_ids?.length ? values.label_ids : undefined,
         watcher_ids: values.watcher_ids?.length ? values.watcher_ids : undefined,
         due_date: values.due_date || null,
       }).unwrap();
@@ -230,8 +231,8 @@ export function CreateServiceDeskTicketModal({
               </Form.Item>
             </div>
 
-            <Form.Item label="Labels" name="labels">
-              <Select mode="tags" tokenSeparators={[',']} placeholder="Add labels, e.g. microscope" />
+            <Form.Item label="Labels" name="label_ids">
+              <ServiceDeskLabelSelect allowClear maxTagCount="responsive" placeholder="Search labels, e.g. microscope" />
             </Form.Item>
           </>
         )}

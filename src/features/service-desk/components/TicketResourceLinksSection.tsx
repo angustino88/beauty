@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Button, Input, Popconfirm, Select, Tag, Tooltip } from '@/components/ui/controls';
+import { Button, Popconfirm, Select, Tag, Tooltip } from '@/components/ui/controls';
 import {
   CloseOutlined,
   DesktopOutlined,
@@ -56,7 +56,6 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
   const [isAdding, setIsAdding] = useState(false);
   const [resourceType, setResourceType] = useState<ResourceTypeEnum>('equipment');
   const [resourceId, setResourceId] = useState<string | null>(null);
-  const [unlinkReason, setUnlinkReason] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [linkResource, { isLoading: linking }] = useServiceDeskTicketsResourcesCreateByKeyMutation();
   const [unlinkResource, { isLoading: unlinking }] = useUnlinkServiceDeskTicketResourceMutation();
@@ -91,7 +90,6 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
         key: ticketKey,
         resourceType: link.resource.type,
         resourceId: link.resource.id,
-        reason: unlinkReason.trim(),
       }).unwrap();
       notify.success(`Unlinked ${link.resource.name}`);
       await onChanged();
@@ -129,26 +127,13 @@ export function TicketResourceLinksSection({ ticketKey, links, canManage, onChan
               <ResourceIcon type={link.resource.type} />
               <ResourceText link={link} />
               <span className={styles.trailing}>
-                <ResourceBadge badge={link.badge} />
+                <ResourceBadge badge={link.badge?.value} />
                 {canManage && (
                   <Popconfirm
                     title={`Unlink ${link.resource.name}?`}
-                    description={
-                      <Input
-                        aria-label="Reason for unlinking"
-                        placeholder="Reason (optional)"
-                        value={unlinkReason}
-                        maxLength={500}
-                        onChange={(event) => setUnlinkReason(event.target.value)}
-                      />
-                    }
                     okText="Unlink"
                     okButtonProps={{ danger: true }}
                     onConfirm={() => handleUnlink(link)}
-                    onOpenChange={(open) => {
-                      // A fresh reason per row; also covers closing by clicking outside.
-                      if (open) setUnlinkReason('');
-                    }}
                   >
                     <Button
                       className={styles.rowAction}

@@ -52,7 +52,6 @@ import {
   useServiceDeskTicketsCommentsCreateByKeyMutation,
   useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation,
   useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation,
-  useServiceDeskTicketsCommentsRetrieveByKeyQuery,
   useServiceDeskTicketsPartialUpdateByKeyMutation,
   useServiceDeskTicketsRetrieveByKeyQuery,
   useServiceDeskTicketsWatchersCreateByKeyMutation,
@@ -67,6 +66,7 @@ import { InlineAlert, notify } from '@/shared/notifications';
 import { userLabel } from '@/shared/utils/userRef';
 import {
   useGetServiceDeskTicketActivityQuery,
+  useGetServiceDeskTicketCommentsQuery,
   useRemoveServiceDeskWatcherMutation,
   useUploadServiceDeskAttachmentMutation,
 } from '../api';
@@ -78,6 +78,7 @@ import {
 import { TicketAttachments } from '../components/TicketAttachments';
 import { TicketActivityTab } from '../components/TicketActivityTab';
 import { TicketRecordDetails } from '../components/TicketRecordDetails';
+import { ServiceDeskLabelSelect } from '../components/ServiceDeskLabelSelect';
 import { TicketLinksSection } from '../components/TicketLinksSection';
 import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
@@ -101,7 +102,6 @@ import {
   IMPACT_URGENCY_OPTIONS,
   TICKET_TYPE_OPTIONS,
   getTicketStatusMeta,
-  getResolutionLabel,
 } from '../ticketPresentation';
 import { ContentLoader } from '@/shared/components/ContentLoader';
 
@@ -149,7 +149,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [isEditingLabels, setIsEditingLabels] = useState(false);
-  const [labelsDraft, setLabelsDraft] = useState<string[]>([]);
+  const [labelsDraft, setLabelsDraft] = useState<number[]>([]);
 
   const [enqueueWrite] = useState(() => createTicketWriteQueue<TicketDetailRead>());
   const pendingFields = useRef(new Set<string>());
@@ -168,7 +168,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     data: comments,
     refetch: refetchComments,
     isError: commentsError,
-  } = useServiceDeskTicketsCommentsRetrieveByKeyQuery(ticketArg);
+  } = useGetServiceDeskTicketCommentsQuery(ticketArg);
   const {
     currentData: activity,
     refetch: refetchActivity,
@@ -205,8 +205,9 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     {},
     { skip: !canManage },
   );
+  // The list is paged; one page of 100 covers the configured templates. `ticket` fills the placeholders.
   const { data: cannedResponses } = useServiceDeskCannedResponsesRetrieveQuery(
-    undefined,
+    { pageSize: 100, ticket: key },
     { skip: !canManage },
   );
 
@@ -320,7 +321,8 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     if (!key || !ticket) return;
     try {
       if (ticket.is_watching) {
-        await removeWatcher({ key }).unwrap();
+        if (!currentUserId) throw new Error('Sign in again to stop watching this ticket.');
+        await removeWatcher({ key, userId: currentUserId }).unwrap();
         notify.success('Stopped watching ticket');
       } else {
         await addWatcher({ key, watcherRequest: {} }).unwrap();
@@ -686,7 +688,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 <span className={styles.resolutionTitle}>
                   <CheckCircleOutlined />
                   <span>
-                    {ticket.resolution_code ? getResolutionLabel(ticket.resolution_code) : 'Ticket outcome'}
+                    {ticket.resolution_code ? ticket.resolution_code.label : 'Ticket outcome'}
                   </span>
                 </span>
                 {ticket.resolved_at && (
@@ -800,16 +802,15 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 />
                 {isEditingLabels ? (
                   <Space wrap style={{ flex: 1 }}>
-                    <Select
-                      mode="tags"
+                    <ServiceDeskLabelSelect
                       size="small"
                       aria-label="Edit ticket labels"
                       disabled={isSaving('labels')}
                       style={{ minWidth: 240 }}
-                      tokenSeparators={[',']}
                       value={labelsDraft}
                       onChange={setLabelsDraft}
-                      placeholder="Add labels (e.g. calibration, network)"
+                      includeLabels={ticket.labels ?? []}
+                      placeholder="Search labels (e.g. calibration, network)"
                     />
                     <Button
                       type="primary"
@@ -818,11 +819,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       onClick={() => {
                         void handleFieldPatch(
                           'labels',
-                          {
-                            labels: labelsDraft
-                              .map((l) => l.trim())
-                              .filter(Boolean),
-                          },
+                          { label_ids: labelsDraft },
                           'Labels updated',
                         ).then((ok) => {
                           if (ok) setIsEditingLabels(false);
@@ -843,8 +840,8 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   <>
                     {ticket.labels?.length ? (
                       ticket.labels.map((label) => (
-                        <span key={label} className={styles.labelPill}>
-                          {label}
+                        <span key={label.id} className={styles.labelPill}>
+                          {label.name}
                         </span>
                       ))
                     ) : (
@@ -860,7 +857,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         type="button"
                         className={styles.quickActionBtn}
                         onClick={() => {
-                          setLabelsDraft(ticket.labels ?? []);
+                          setLabelsDraft((ticket.labels ?? []).map((label) => label.id));
                           setIsEditingLabels(true);
                         }}
                       >
@@ -945,7 +942,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                                   }}
                                   options={(cannedResponses?.data ?? []).map(
                                     (item) => ({
-                                      value: item.body,
+                                      value: item.rendered_body ?? item.body,
                                       label: item.title,
                                     }),
                                   )}
@@ -1520,11 +1517,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       aria-label="Impact"
                       placeholder="Not set"
                       allowClear
-                      value={
-                        ticket.impact
-                          ? (ticket.impact as UrgencyEnum)
-                          : undefined
-                      }
+                      value={(ticket.impact?.value as UrgencyEnum | undefined) ?? undefined}
                       loading={isSaving('impact')}
                       disabled={ticket.version === undefined || isSaving('impact')}
                       onChange={(val) =>
@@ -1539,9 +1532,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     />
                   ) : (
                     <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
-                      {IMPACT_URGENCY_OPTIONS.find(
-                        (o) => o.value === ticket.impact,
-                      )?.label || '–'}
+                      {ticket.impact?.label || '–'}
                     </Typography.Text>
                   )}
                 </div>
@@ -1553,11 +1544,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       aria-label="Urgency"
                       placeholder="Not set"
                       allowClear
-                      value={
-                        ticket.urgency
-                          ? (ticket.urgency as UrgencyEnum)
-                          : undefined
-                      }
+                      value={(ticket.urgency?.value as UrgencyEnum | undefined) ?? undefined}
                       loading={isSaving('urgency')}
                       disabled={ticket.version === undefined || isSaving('urgency')}
                       onChange={(val) =>
@@ -1572,9 +1559,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     />
                   ) : (
                     <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
-                      {IMPACT_URGENCY_OPTIONS.find(
-                        (o) => o.value === ticket.urgency,
-                      )?.label || '–'}
+                      {ticket.urgency?.label || '–'}
                     </Typography.Text>
                   )}
                 </div>
