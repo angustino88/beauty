@@ -20,7 +20,6 @@ import type {
   ServiceDeskTicketQueryParams,
 } from './types';
 import { mapServiceDeskTicket, mapServiceDeskTicketsResponse } from './mapper';
-import { uploadRetryKey } from './retryKeys';
 
 export function useGetServiceDeskTicketsQuery(params: ServiceDeskTicketQueryParams) {
   const { data, ...queryState } = useServiceDeskTicketsRetrieveQuery({
@@ -35,12 +34,9 @@ export function useGetServiceDeskTicketsQuery(params: ServiceDeskTicketQueryPara
 export function useCreateServiceDeskTicketMutation() {
   const [createTicket, mutationState] = useServiceDeskTicketsCreateMutation();
   return [
-    (body: ServiceDeskTicketsCreateApiArg['ticketCreateRequest'], options: { idempotencyKey?: string } = {}) => ({
+    (body: ServiceDeskTicketsCreateApiArg['ticketCreateRequest']) => ({
       unwrap: async () => {
-        const response: ServiceDeskTicketsCreateApiResponse = await createTicket({
-          ticketCreateRequest: body,
-          'Idempotency-Key': options.idempotencyKey,
-        }).unwrap();
+        const response: ServiceDeskTicketsCreateApiResponse = await createTicket({ ticketCreateRequest: body }).unwrap();
         return mapServiceDeskTicket(response.data);
       },
     }),
@@ -64,7 +60,6 @@ export interface ServiceDeskResourceUnlink {
   key: string;
   resourceType: ResourceTypeEnum;
   resourceId: string;
-  reason?: string;
 }
 
 interface TicketActivityPage {
@@ -110,14 +105,7 @@ const serviceDeskApi = baseApi.injectEndpoints({
         body.append('file', file, file.name);
         if (commentId !== undefined) body.append('comment_id', String(commentId));
         if (isRestricted) body.append('is_restricted', 'true');
-        // A retry of the same file to the same place replays the first upload instead of adding it twice.
-        const place = `${key}|${commentId ?? ''}|${isRestricted ? 'restricted' : ''}`;
-        return {
-          url: `/api/service-desk/tickets/${encodeURIComponent(key)}/attachments`,
-          method: 'POST',
-          body,
-          headers: { 'Idempotency-Key': uploadRetryKey(file, place) },
-        };
+        return { url: `/api/service-desk/tickets/${encodeURIComponent(key)}/attachments`, method: 'POST', body };
       },
       transformResponse: (response: { data: TicketAttachmentRead }) => response.data,
     }),
@@ -138,12 +126,11 @@ const serviceDeskApi = baseApi.injectEndpoints({
         method: 'DELETE',
       }),
     }),
-    // The generated mutation drops the DELETE body; the API also reads these as query parameters.
+    // The link is named by its path; a DELETE carries no body or query (MTH-1).
     unlinkServiceDeskTicketResource: build.mutation<unknown, ServiceDeskResourceUnlink>({
-      query: ({ key, resourceType, resourceId, reason }) => ({
-        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/resources`,
+      query: ({ key, resourceType, resourceId }) => ({
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/resources/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}`,
         method: 'DELETE',
-        params: { resource_type: resourceType, resource_id: resourceId, ...(reason ? { reason } : {}) },
       }),
     }),
   }),

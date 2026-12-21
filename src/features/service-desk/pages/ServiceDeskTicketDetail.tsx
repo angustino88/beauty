@@ -75,10 +75,10 @@ import {
   apiErrorMessage,
   toServiceDeskAttachments,
 } from '../attachments';
-import { createRetryKey } from '../retryKeys';
 import { TicketAttachments } from '../components/TicketAttachments';
 import { TicketActivityTab } from '../components/TicketActivityTab';
 import { TicketRecordDetails } from '../components/TicketRecordDetails';
+import { ServiceDeskLabelSelect } from '../components/ServiceDeskLabelSelect';
 import { TicketLinksSection } from '../components/TicketLinksSection';
 import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
@@ -136,7 +136,6 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   // Conversation composer state
   const [activityPage, setActivityPage] = useState(1);
   const [comment, setComment] = useState('');
-  const commentRetryKey = useRef(createRetryKey());
   const [replyVisibility, setReplyVisibility] = useState<VisibilityEnum>('public');
   const [replyFiles, setReplyFiles] = useState<UploadFile[]>([]);
 
@@ -150,7 +149,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState('');
   const [isEditingLabels, setIsEditingLabels] = useState(false);
-  const [labelsDraft, setLabelsDraft] = useState<string[]>([]);
+  const [labelsDraft, setLabelsDraft] = useState<number[]>([]);
 
   const [enqueueWrite] = useState(() => createTicketWriteQueue<TicketDetailRead>());
   const pendingFields = useRef(new Set<string>());
@@ -206,9 +205,9 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     {},
     { skip: !canManage },
   );
-  // The list is paged; one page of 100 covers the configured templates.
+  // The list is paged; one page of 100 covers the configured templates. `ticket` fills the placeholders.
   const { data: cannedResponses } = useServiceDeskCannedResponsesRetrieveQuery(
-    { pageSize: 100 },
+    { pageSize: 100, ticket: key },
     { skip: !canManage },
   );
 
@@ -279,11 +278,10 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   ) => {
     if (pendingFields.current.has(fieldName)) return false;
     try {
-      await runTicketWrite(fieldName, async (current) => {
+      await runTicketWrite(fieldName, async (_current, version) => {
         const response = await updateTicket({
           key,
-          'If-Match': current.etag,
-          patchedTicketUpdateRequest: patch,
+          patchedTicketUpdateRequest: { ...patch, version },
         }).unwrap();
         return response.data;
       });
@@ -298,12 +296,11 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const handleDirectAssign = async (targetAssigneeId: number | null) => {
     if (pendingFields.current.has('assignee')) return;
     try {
-      await runTicketWrite('assignee', async (current) => {
+      await runTicketWrite('assignee', async (current, version) => {
         if ((current.assignee?.id ?? null) === targetAssigneeId) return current;
         const response = await assign({
           key,
-          'If-Match': current.etag,
-          ticketAssignRequest: { assignee_id: targetAssigneeId },
+          ticketAssignRequest: { assignee_id: targetAssigneeId, version },
         }).unwrap();
         return response.data;
       });
@@ -374,16 +371,13 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
       ? replyVisibility
       : 'public';
     try {
-      const body = comment.trim();
       const posted = await postComment({
         key,
-        'Idempotency-Key': commentRetryKey.current.keyFor(`${key}|${effectiveVisibility}|${body}`),
         commentCreateRequest: {
-          body,
+          body: comment.trim(),
           visibility: effectiveVisibility,
         },
       }).unwrap();
-      commentRetryKey.current.clear();
       setComment('');
       const files = replyFiles.flatMap((entry) =>
         entry.originFileObj ? [entry.originFileObj] : [],
@@ -808,16 +802,15 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 />
                 {isEditingLabels ? (
                   <Space wrap style={{ flex: 1 }}>
-                    <Select
-                      mode="tags"
+                    <ServiceDeskLabelSelect
                       size="small"
                       aria-label="Edit ticket labels"
                       disabled={isSaving('labels')}
                       style={{ minWidth: 240 }}
-                      tokenSeparators={[',']}
                       value={labelsDraft}
                       onChange={setLabelsDraft}
-                      placeholder="Add labels (e.g. calibration, network)"
+                      includeLabels={ticket.labels ?? []}
+                      placeholder="Search labels (e.g. calibration, network)"
                     />
                     <Button
                       type="primary"
@@ -826,11 +819,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       onClick={() => {
                         void handleFieldPatch(
                           'labels',
-                          {
-                            labels: labelsDraft
-                              .map((l) => l.trim())
-                              .filter(Boolean),
-                          },
+                          { label_ids: labelsDraft },
                           'Labels updated',
                         ).then((ok) => {
                           if (ok) setIsEditingLabels(false);
@@ -868,7 +857,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         type="button"
                         className={styles.quickActionBtn}
                         onClick={() => {
-                          setLabelsDraft((ticket.labels ?? []).map((label) => label.name));
+                          setLabelsDraft((ticket.labels ?? []).map((label) => label.id));
                           setIsEditingLabels(true);
                         }}
                       >
@@ -953,7 +942,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                                   }}
                                   options={(cannedResponses?.data ?? []).map(
                                     (item) => ({
-                                      value: item.body,
+                                      value: item.rendered_body ?? item.body,
                                       label: item.title,
                                     }),
                                   )}

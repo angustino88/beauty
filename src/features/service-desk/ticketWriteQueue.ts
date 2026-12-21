@@ -9,11 +9,14 @@ export class SkippedTicketWrite extends Error {
   }
 }
 
-/** The ticket changed since it was read: 412 for a stale `If-Match` (409 from older servers). */
+/**
+ * The ticket changed since it was read (409 `version_conflict`). Other 409s, such as a transition the
+ * current status no longer allows (`invalid_state_transition`), are not version conflicts.
+ */
 export function isTicketVersionConflict(error: unknown) {
-  return (
-    typeof error === 'object' && error !== null && 'status' in error && (error.status === 412 || error.status === 409)
-  );
+  if (typeof error !== 'object' || error === null || !('status' in error) || error.status !== 409) return false;
+  const code = (error as { data?: { error?: { code?: unknown } } }).data?.error?.code;
+  return code === undefined || code === 'version_conflict';
 }
 
 /** Serialize writes from a single ticket view using the preceding response's version. */
