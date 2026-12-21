@@ -78,6 +78,8 @@ import {
 import { TicketAttachments } from '../components/TicketAttachments';
 import { TicketActivityTab } from '../components/TicketActivityTab';
 import { TicketRecordDetails } from '../components/TicketRecordDetails';
+import { TicketLinksSection } from '../components/TicketLinksSection';
+import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
@@ -222,6 +224,8 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     useServiceDeskTicketsWatchersCreateByKeyMutation();
   const [removeWatcher, { isLoading: removingWatcher }] =
     useRemoveServiceDeskWatcherMutation();
+
+  const refreshLinks = () => Promise.all([refetchDetail(), refetchActivity()]);
 
   const refresh = async () => {
     await Promise.all([refetchDetail(), refetchComments(), refetchActivity()]);
@@ -1605,7 +1609,24 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               </div>
             </div>
 
-            {/* Section 3: Metadata & External Reference */}
+            {/* Section 3: Traceability links */}
+            <div className={styles.sidebarSection}>
+              <h3 className={styles.sidebarSectionTitle}>Links</h3>
+              <TicketLinksSection
+                ticketKey={ticket.key}
+                links={ticket.ticket_links ?? []}
+                canManage={canManage}
+                onChanged={refreshLinks}
+              />
+              <TicketResourceLinksSection
+                ticketKey={ticket.key}
+                links={ticket.resource_links ?? []}
+                canManage={canManage}
+                onChanged={refreshLinks}
+              />
+            </div>
+
+            {/* Section 4: Metadata & External Reference */}
             <TicketRecordDetails
               ticket={ticket}
               canEditCoreFields={canEditCoreFields}

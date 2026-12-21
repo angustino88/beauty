@@ -150,19 +150,6 @@ export function TicketRecordDetails({
           </dl>
         </div>
       )}
-
-      {(ticket.resource_links?.length ?? 0) > 0 && (
-        <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-          <span className={styles.fieldLabel}>Linked Lab Resources</span>
-          <Space size={6} wrap>
-            {ticket.resource_links.map((link) => (
-              <span key={link.id} className={styles.categoryChip}>
-                {link.badge || `${link.resource.type}: ${link.resource.name}`}
-              </span>
-            ))}
-          </Space>
-        </div>
-      )}
     </div>
   );
 }
