@@ -14,7 +14,7 @@ export interface AssetSearchResult {
   benchId?: number;
 }
 
-export function buildAssetSearchIndex(
+function buildAssetSearchIndex(
   stations: readonly StationData[],
   nodes: readonly DcimInfrastructureNode[],
 ): Array<AssetSearchResult & { haystack: string }> {
