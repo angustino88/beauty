@@ -286,6 +286,12 @@ interface Props {
   surfaceColor?: string;
 }
 
+/**
+ * How far a tier's mat stands above the tier's own height. A rack model's shelf or tray floor sits exactly at that
+ * height, so a flush mat shares its top face and the two flicker (z-fight); 1.5 mm is invisible at any zoom.
+ */
+const SURFACE_LIFT_MM = 1.5;
+
 export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
   surfaces = bench.surfaces, planLevel, footprints, heights, editable = false, onMove, surfaceColor }: Props) {
   const model = useVisualModel(bench.visual_model_id);
@@ -313,8 +319,8 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
     return <group position={[scale * offsetX, surfaceHeight - scale * (plan?.height_mm ?? 0), scale * offsetZ]} scale={scale}>
       {/* A carriage that holds one category (a monitor) has no floor: its device hangs on the mount. */}
       {displayedSurfaces.filter(s => !s.holds).map(s => (
-        <Part key={s.level}
-          position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
+        <Part key={s.level} overlay
+          position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6 + SURFACE_LIFT_MM,
             (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
           size={[s.width_mm, 12, s.depth_mm]} color={surfaceColor ?? (plan ? "#35596a" : "#899b9d")} />
       ))}
