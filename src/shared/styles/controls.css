@@ -338,6 +338,13 @@
   .ui-error {
     border-color: var(--lm-danger-solid);
   }
+  /* A single picker puts its icons inside .rc-picker-input, so lay them out
+     beside the text instead of letting them wrap under it. */
+  .rc-picker-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
   .ui-field input,
   .lm-ui-select-input,
   .rc-select-input,
@@ -769,7 +776,6 @@
     border-inline-start: 1px solid var(--lm-border-subtle);
   }
   .rc-picker-dropdown .rc-picker-panel {
-    min-width: 252px;
     padding: 8px 10px 10px;
   }
   .rc-picker-header {
@@ -813,8 +819,10 @@
   .rc-picker-header > button[style*='hidden'] {
     pointer-events: none;
   }
+  /* Fixed calendar width: a table at width 100% would stretch the
+     absolutely placed dropdown to the whole page. */
   .rc-picker-dropdown .rc-picker-content {
-    width: 100%;
+    width: 252px;
     border-collapse: separate;
     border-spacing: 0 2px;
     table-layout: fixed;
@@ -898,19 +906,38 @@
     color: var(--lm-on-primary);
     font-weight: var(--lm-weight-medium);
   }
+  .rc-picker-datetime-panel .rc-picker-time-panel {
+    border-inline-start: 1px solid var(--lm-border-subtle);
+    padding-inline-start: 8px;
+  }
+  .rc-picker-time-panel .rc-picker-header {
+    justify-content: center;
+  }
+  .rc-picker-time-panel .rc-picker-content {
+    width: auto;
+    gap: 4px;
+  }
   .rc-picker-time-panel-column {
     margin: 0;
-    padding: 0;
+    padding: 0 0 196px;
     list-style: none;
-    max-height: 225px;
-    overflow: auto;
+    height: 224px;
+    overflow-y: auto;
     text-align: center;
-    width: 52px;
+    width: 48px;
     cursor: pointer;
+    scrollbar-width: none;
+  }
+  .rc-picker-time-panel-column::-webkit-scrollbar {
+    display: none;
   }
   .rc-picker-time-panel-cell {
-    padding: 6px;
+    display: grid;
+    place-items: center;
+    height: 28px;
+    margin-block-end: 2px;
     border-radius: var(--lm-radius-sm);
+    font-variant-numeric: tabular-nums;
   }
   .rc-picker-footer {
     display: flex;
