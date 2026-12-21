@@ -10,6 +10,7 @@ import {
   Cascader,
 } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
 import type { SorterResult } from '@/components/ui/controls';
 import {
@@ -333,6 +334,33 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
+            <ExpandTableButton<IRequisition>
+              title="Requisitions"
+              columns={columns}
+              rows={requisitions}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: 'Search by requisition no., vendor, PO #, notes or item...',
+              }}
+              itemLabel="requisition"
+              itemPlural="requisitions"
+            />
             {(canRequest || transferOnly) && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
                 {transferOnly ? 'New internal transfer' : 'New requisition'}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cellRef, columnLetter, moveCell, readCellValue, sheetColumns, toTsv } from './spreadsheet.ts';
+import { cellRef, columnLetter, columnStats, compareCells, moveCell, normalizeText, parseCellNumber, readCellValue, sheetColumns, toTsv } from './spreadsheet.ts';
 
 test('names columns like a spreadsheet', () => {
   assert.deepEqual([0, 1, 25, 26, 27, 51, 52, 701, 702].map(columnLetter), ['A', 'B', 'Z', 'AA', 'AB', 'AZ', 'BA', 'ZZ', 'AAA']);
@@ -45,4 +45,26 @@ test('moves the active cell within the grid', () => {
 
 test('copies as tab-separated text that Excel splits into cells', () => {
   assert.equal(toTsv([['SKU', 'Name'], ['R-1', 'Room\u00a0one'], ['R-2', 'Says "hi"\tthere']]), 'SKU\tName\nR-1\tRoom one\nR-2\t"Says ""hi""\tthere"');
+});
+
+test('reads whole-cell numbers only', () => {
+  assert.equal(parseCellNumber('1,234'), 1234);
+  assert.equal(parseCellNumber('-5.5'), -5.5);
+  assert.equal(parseCellNumber('42 %'), 42);
+  assert.equal(parseCellNumber('120 W'), 120);
+  assert.equal(parseCellNumber('.5'), 0.5);
+  assert.equal(parseCellNumber('R-101'), null);
+  assert.equal(parseCellNumber('12 Dec 2026'), null);
+  assert.equal(parseCellNumber(''), null);
+});
+
+test('sorts numbers by value, text naturally and empty cells last', () => {
+  assert.deepEqual(['10', '9', '', '100'].sort(compareCells), ['9', '10', '100', '']);
+  assert.deepEqual(['Bench 10', 'bench 2', 'Bench 1'].sort(compareCells), ['Bench 1', 'bench 2', 'Bench 10']);
+});
+
+test('totals a column of numbers and counts other columns', () => {
+  assert.deepEqual(columnStats(['1', '2', '3', '']), { kind: 'number', count: 3, sum: 6, average: 2, min: 1, max: 3 });
+  assert.deepEqual(columnStats(['Lab A', '', '—', '4']), { kind: 'text', count: 4, filled: 2 });
+  assert.equal(normalizeText('  Room\n  One '), 'room one');
 });

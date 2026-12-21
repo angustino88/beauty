@@ -6,6 +6,7 @@ import {
   Select,
 } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
 import {
   PlusOutlined,
@@ -199,6 +200,26 @@ export const ExpensesPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={expensesLoading}>
               Refresh
             </Button>
+            <ExpandTableButton<IExpense>
+              title="Expenses"
+              columns={columns}
+              rows={filteredExpenses}
+              rowKey={(record) => record.id}
+              loading={expensesLoading}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              search={{ value: search, onChange: setSearch, placeholder: 'Search name, resource, supplier, ref...' }}
+              itemLabel="expense"
+              itemPlural="expenses"
+            />
             <Button
               type="primary"
               icon={<PlusOutlined />}
