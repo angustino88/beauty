@@ -293,7 +293,9 @@ form state, validation, pickers and searchable lists. Use
   Up/Down), a name box and value bar, and column totals (sum, average, min, max)
   in the status bar. Its toolbar has search (Ctrl+F; Enter and Shift+Enter step
   through matches, which are highlighted), sort by clicking a header (the rows on
-  screen), Freeze first column, Wrap text, full screen and Copy rows, which copies
+  screen), a funnel in each header that filters the column like Excel's AutoFilter
+  (sort A to Z or Z to A, search the values, tick the ones to keep, Clear filter),
+  Freeze first column, Wrap text, full screen and Copy rows, which copies
   the rows shown as tab-separated text that pastes into Excel. Columns resize by
   dragging their edge; double-click fits the content. Pass `pagination` to share
   the table's server paging and `search` to drive the page's own search (results

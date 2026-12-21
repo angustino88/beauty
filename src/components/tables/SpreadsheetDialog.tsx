@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, Maximize2, Minimize2, PanelLeft, Search, WrapText, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, FunnelX, Maximize2, Minimize2, PanelLeft, Search, WrapText, X } from 'lucide-react';
 import { Button, Pagination } from '@/components/ui/controls';
 import type { ColumnType, ColumnsType } from '@/components/ui/controls';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -29,6 +29,7 @@ import {
   toTsv,
   type CellPosition,
 } from './spreadsheet';
+import { SpreadsheetColumnFilter, type FilterValue } from './SpreadsheetColumnFilter';
 import styles from './SpreadsheetDialog.module.css';
 
 export interface SpreadsheetPagination {
@@ -187,6 +188,8 @@ function SheetView<T extends object>({
   const [copied, setCopied] = useState(false);
   const [query, setQuery] = useState(search?.value ?? '');
   const [sort, setSort] = useState<SortState | null>(null);
+  // Column filters, Excel's AutoFilter: for each filtered column, the cell texts to keep.
+  const [columnFilters, setColumnFilters] = useState<Record<number, ReadonlySet<string>>>({});
   const [freeze, setFreeze] = useState(true);
   const [wrap, setWrap] = useState(false);
   const [localPage, setLocalPage] = useState({ page: 1, pageSize: LOCAL_PAGE_SIZE });
@@ -239,6 +242,7 @@ function SheetView<T extends object>({
     : `${(firstIndex + 1).toLocaleString()}–${(firstIndex + pageRows.length).toLocaleString()} of ${paging.total.toLocaleString()} ${paging.total === 1 ? itemLabel : itemPlural}`;
   const findText = normalizeText(search ? search.value : query);
   const filterRows = !search && findText !== '';
+  const filteredColumns = Object.keys(columnFilters).map(Number);
   const frozenWidth = leaves[0] ? widthOf(leaves[0], 0) : 0;
 
   const bodyRows = () => Array.from(gridRef.current?.querySelectorAll<HTMLTableRowElement>('tbody tr') ?? []);
@@ -250,7 +254,9 @@ function SheetView<T extends object>({
     if (!grid) return;
     let matches = 0;
     let matchedRows = 0;
-    for (const row of bodyRows()) {
+    let shownRows = 0;
+    const allRows = bodyRows();
+    for (const row of allRows) {
       let rowMatches = false;
       row.querySelectorAll<HTMLElement>('td[data-col]').forEach((cell) => {
         const hit = findText !== '' && normalizeText(cell.textContent).includes(findText);
@@ -260,13 +266,18 @@ function SheetView<T extends object>({
           rowMatches = true;
         }
       });
-      row.hidden = filterRows && !rowMatches;
-      if (rowMatches) matchedRows += 1;
+      const keptByFilters = filteredColumns.every((column) =>
+        columnFilters[column].has(cellText(row.querySelector(`td[data-col="${column}"]`))));
+      row.hidden = (filterRows && !rowMatches) || !keptByFilters;
+      if (rowMatches && keptByFilters) matchedRows += 1;
+      if (!row.hidden) shownRows += 1;
     }
     if (matchRef.current) {
-      matchRef.current.textContent = !findText ? '' : matches
+      const found = !findText ? '' : matches
         ? `${matches.toLocaleString()} ${matches === 1 ? 'match' : 'matches'} in ${matchedRows.toLocaleString()} ${matchedRows === 1 ? 'row' : 'rows'}`
         : 'No matches';
+      const showing = filteredColumns.length ? `Showing ${shownRows.toLocaleString()} of ${allRows.length.toLocaleString()} rows` : '';
+      matchRef.current.textContent = [showing, found].filter(Boolean).join(' · ');
     }
 
     const cell = activeId ? grid.querySelector(`#${activeId}`) : null;
@@ -348,7 +359,10 @@ function SheetView<T extends object>({
   };
 
   const toggleSort = (column: number) => {
-    const direction = activeSort?.column !== column ? 'asc' : activeSort.direction === 'asc' ? 'desc' : null;
+    sortBy(column, activeSort?.column !== column ? 'asc' : activeSort.direction === 'asc' ? 'desc' : null);
+  };
+
+  const sortBy = (column: number, direction: 'asc' | 'desc' | null) => {
     if (!direction) {
       setSort(null);
       return;
@@ -363,6 +377,27 @@ function SheetView<T extends object>({
         return directed || (original.get(a.key) ?? 0) - (original.get(b.key) ?? 0);
       });
     setSort({ column, direction, order: entries.map((entry) => entry.key), rows: pageRows });
+  };
+
+  /** A column's values on screen and how often each appears, for its filter menu. */
+  const readColumnValues = (column: number): FilterValue[] => {
+    const counts = new Map<string, number>();
+    for (const row of bodyRows()) {
+      const text = cellText(row.querySelector(`td[data-col="${column}"]`));
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
+    // Values the filter keeps but this page lacks still show, so they can be unticked.
+    for (const text of columnFilters[column] ?? []) if (!counts.has(text)) counts.set(text, 0);
+    return [...counts].map(([text, count]) => ({ text, count })).sort((a, b) => compareCells(a.text, b.text));
+  };
+
+  const applyColumnFilter = (column: number, keep: Set<string> | undefined) => {
+    setColumnFilters((current) => {
+      const next = { ...current };
+      if (keep) next[column] = keep;
+      else delete next[column];
+      return next;
+    });
   };
 
   const startResize = (event: PointerEvent<HTMLDivElement>, key: string, startWidth: number) => {
@@ -431,8 +466,8 @@ function SheetView<T extends object>({
               ref={searchRef}
               type="text"
               value={query}
-              placeholder={search?.placeholder ?? `Find in these ${itemPlural}`}
-              aria-label={search ? `Search all ${itemPlural}` : `Find in these ${itemPlural}`}
+              placeholder={search?.placeholder ?? 'Search every column'}
+              aria-label={search ? `Search all ${itemPlural}` : `Search every column of these ${itemPlural}`}
               onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -456,6 +491,11 @@ function SheetView<T extends object>({
             </span>
           )}
           <div className="tw:ml-auto tw:flex tw:flex-wrap tw:items-center tw:gap-1">
+            {filteredColumns.length > 0 && (
+              <ToolButton label="Show every row again" text={`Clear ${filteredColumns.length === 1 ? 'filter' : `${filteredColumns.length} filters`}`} onClick={() => setColumnFilters({})}>
+                <FunnelX aria-hidden />
+              </ToolButton>
+            )}
             <ToolButton label="Keep the first column in view while scrolling sideways" pressed={freeze} text="Freeze first column" onClick={() => setFreeze(!freeze)}>
               <PanelLeft aria-hidden />
             </ToolButton>
@@ -520,17 +560,26 @@ function SheetView<T extends object>({
                     scope="col"
                     aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
                   >
-                    <button
-                      type="button"
-                      className={styles.headInner}
-                      data-align={alignOf(column)}
-                      data-sorted={sorted ? 'true' : undefined}
-                      title="Sort the rows on screen by this column"
-                      onClick={() => toggleSort(index)}
-                    >
-                      <span className={styles.headLabel}>{headerOf(column) ?? key}</span>
-                      <SortIcon aria-hidden className={styles.sortIcon} />
-                    </button>
+                    <div className={styles.headCell}>
+                      <button
+                        type="button"
+                        className={styles.headInner}
+                        data-align={alignOf(column)}
+                        data-sorted={sorted ? 'true' : undefined}
+                        title="Sort the rows on screen by this column"
+                        onClick={() => toggleSort(index)}
+                      >
+                        <span className={styles.headLabel}>{headerOf(column) ?? key}</span>
+                        <SortIcon aria-hidden className={styles.sortIcon} />
+                      </button>
+                      <SpreadsheetColumnFilter
+                        label={typeof column.title === 'string' ? column.title : `column ${columnLetter(index)}`}
+                        selected={columnFilters[index]}
+                        readValues={() => readColumnValues(index)}
+                        onApply={(keep) => applyColumnFilter(index, keep)}
+                        onSort={(direction) => sortBy(index, direction)}
+                      />
+                    </div>
                     <div
                       className={styles.resizer}
                       data-dragging={resizing === key || undefined}

@@ -53,11 +53,13 @@
 .corner, .cornerHead { left: 0; z-index: 4; }
 .letter[data-active='true'] { background: var(--sheet-head-active-bg); color: var(--sheet-head-active-fg); box-shadow: inset 0 -2px 0 var(--lm-primary); }
 
+.headCell { display: flex; align-items: stretch; height: 100%; min-width: 0; }
 .headInner {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 100%;
   padding: 0 10px;
   overflow: hidden;
@@ -283,3 +285,70 @@
 .tool:hover { background: var(--lm-surface-muted); color: var(--lm-text); }
 .tool:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
 .tool[aria-pressed='true'] { border-color: var(--lm-primary-border); background: var(--lm-primary-bg); color: var(--lm-primary-fg); }
+
+/* Column filter (Excel's AutoFilter): a funnel in each header and its menu. */
+.filterButton {
+  flex: 0 0 auto;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--lm-radius-sm);
+  background: transparent;
+  color: var(--lm-text-tertiary);
+  cursor: pointer;
+  opacity: .45;
+  transition: opacity .12s, background .12s, color .12s;
+}
+.filterButton svg { width: 13px; height: 13px; }
+.head:hover .filterButton, .filterButton:focus-visible, .filterButton[aria-expanded='true'] { opacity: 1; }
+.filterButton:hover { background: var(--lm-surface-muted); color: var(--lm-text); }
+.filterButton:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
+.filterButton[data-active='true'] { opacity: 1; border-color: var(--lm-primary-border); background: var(--lm-primary-bg); color: var(--lm-primary); }
+.filterButton[data-active='true'] svg { fill: currentColor; }
+
+.filterMenu { overflow: hidden; font-size: var(--lm-text-sm); }
+.filterSort { display: flex; flex-direction: column; padding: 4px; border-bottom: 1px solid var(--lm-border); }
+.filterSort button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--lm-radius-sm);
+  background: transparent;
+  color: var(--lm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.filterSort button:hover { background: var(--lm-surface-muted); }
+.filterSort button:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
+.filterSort svg { width: 15px; height: 15px; color: var(--lm-text-tertiary); }
+.filterBody { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 6px; }
+.filterFind {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border: 1px solid var(--lm-border-strong);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface);
+}
+.filterFind:focus-within { border-color: var(--lm-primary); box-shadow: var(--lm-focus-ring); }
+.filterFind svg { position: absolute; left: 8px; width: 13px; height: 13px; color: var(--lm-text-tertiary); pointer-events: none; }
+.filterFind input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 8px 0 28px; border: 0; background: transparent; color: var(--lm-text); font: inherit; outline: none; }
+.filterList { max-height: 240px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; }
+.filterOption { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 6px; border-radius: var(--lm-radius-sm); cursor: pointer; }
+.filterOption:hover { background: var(--lm-surface-subtle); }
+.filterOptionText { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--lm-text); white-space: nowrap; text-overflow: ellipsis; }
+.filterOptionText[data-blank='true'] { color: var(--lm-text-tertiary); font-style: italic; }
+.filterCount { flex: 0 0 auto; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-variant-numeric: tabular-nums; }
+.filterEmpty { margin: 8px 6px; color: var(--lm-text-tertiary); }
+.filterFooter { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--lm-border); background: var(--lm-surface-subtle); }
