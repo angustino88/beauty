@@ -72,3 +72,41 @@ function tsvCell(text: string): string {
 export function toTsv(rows: readonly (readonly string[])[]): string {
   return rows.map((row) => row.map(tsvCell).join('\t')).join('\n');
 }
+
+/** Lower-case, single-spaced text for find. */
+export function normalizeText(text: string | null | undefined): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/** A cell's number when the whole cell reads as one, e.g. "1,234", "-5.5", "42 %", "120 W". */
+export function parseCellNumber(text: string): number | null {
+  const match = /^([-+]?)(\d{1,3}(?:,\d{3})+|\d+)?(\.\d+)?\s*(%|[a-zA-Z]{1,3})?$/.exec(text.trim());
+  if (!match || (!match[2] && !match[3])) return null;
+  const value = Number(`${match[1]}${(match[2] ?? '0').replace(/,/g, '')}${match[3] ?? ''}`);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Sort order for two cells: numbers by value, text in natural order, empty cells last. */
+export function compareCells(a: string, b: string): number {
+  if (!a || !b) return a ? -1 : b ? 1 : 0;
+  const x = parseCellNumber(a);
+  const y = parseCellNumber(b);
+  if (x !== null && y !== null) return x - y;
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+}
+
+export type ColumnStats =
+  | { kind: 'number'; count: number; sum: number; average: number; min: number; max: number }
+  | { kind: 'text'; count: number; filled: number };
+
+/** What a spreadsheet's status bar shows for a column: totals when every filled cell is a number. */
+export function columnStats(texts: readonly string[]): ColumnStats {
+  const filled = texts.filter((text) => text.trim() !== '' && text.trim() !== '—');
+  const numbers = filled.map(parseCellNumber);
+  if (filled.length && numbers.every((value) => value !== null)) {
+    const values = numbers as number[];
+    const sum = values.reduce((total, value) => total + value, 0);
+    return { kind: 'number', count: values.length, sum, average: sum / values.length, min: Math.min(...values), max: Math.max(...values) };
+  }
+  return { kind: 'text', count: texts.length, filled: filled.length };
+}

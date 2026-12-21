@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import { Button, DatePicker, Input, Select } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
+import { ExpandTableButton } from "@/components/tables/ExpandTableButton";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TableProps } from "@/components/ui/controls";
@@ -154,6 +155,26 @@ export function LabSessionLogTable() {
         />
         <div className={styles.actions}>
           <Button icon={<ReloadOutlined />} onClick={() => void refetch()} aria-label="Refresh sessions" />
+          <ExpandTableButton<LabSessionLogEntry>
+            title="Session log"
+            columns={labSessionLogColumns}
+            rows={data?.results ?? []}
+            rowKey={(record) => record.id}
+            loading={isFetching}
+            pagination={{
+              page,
+              pageSize,
+              total,
+              pageSizeOptions: [10, 25, 50, 100],
+              onChange: (nextPage, nextSize) => {
+                setPageSize(nextSize);
+                setPage(nextSize === pageSize ? nextPage : 1);
+              },
+            }}
+            search={{ value: search, onChange: resetPage(setSearch), placeholder: "User, computer, bench or booking code" }}
+            itemLabel="session"
+            itemPlural="sessions"
+          />
           <Button icon={<ExportOutlined />} loading={isExporting} disabled={!total} onClick={() => void handleExport()}>
             Export
           </Button>

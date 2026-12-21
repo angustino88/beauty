@@ -11,6 +11,7 @@ import {
   Typography,
 } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType } from '@/components/ui/controls';
 import {
   Check,
@@ -395,6 +396,34 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
               onClick={() => void refetch()}
             />
           </Tooltip>
+          <ExpandTableButton<ResourceAuditItemRead>
+            iconOnly
+            title="Audit log"
+            columns={columns}
+            rows={rows}
+            rowKey={(record) => record.id}
+            loading={isFetching}
+            pagination={{
+              page,
+              pageSize,
+              total,
+              pageSizeOptions: [20, 50, 100],
+              onChange: (nextPage, nextSize) => {
+                setPage(nextPage);
+                setPageSize(nextSize);
+              },
+            }}
+            search={{
+              value: search,
+              onChange: (value) => {
+                setSearch(value);
+                setPage(1);
+              },
+              placeholder: 'Search resource, auditor, note…',
+            }}
+            itemLabel="record"
+            itemPlural="records"
+          />
         </div>
       </div>
 

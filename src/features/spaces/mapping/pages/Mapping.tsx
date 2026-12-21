@@ -1,6 +1,7 @@
 import { useState, type Key } from "react";
 import { Button, Card, Dropdown, Empty, Grid, Segmented, type TableProps } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
+import { ExpandTableButton } from "@/components/tables/ExpandTableButton";
 import { InlineAlert } from "@/shared/notifications";
 import {
   AppstoreOutlined,
@@ -170,6 +171,33 @@ export default function MappingPage() {
               onClick={() => void table.refetch()}>
               Refresh
             </TooltipButton>
+            <ExpandTableButton<ResourceMappingRow>
+              title="Mapping"
+              columns={columns}
+              rows={table.rows}
+              rowKey={(record) => record.id}
+              loading={table.loading}
+              pagination={{
+                page: table.page,
+                pageSize: table.pageSize,
+                total: table.total,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (page, pageSize) => {
+                  table.setPage(page);
+                  table.setPageSize(pageSize);
+                },
+              }}
+              search={{
+                value: table.search,
+                onChange: (value) => {
+                  table.setSearch(value);
+                  table.setPage(1);
+                },
+                placeholder: "Search bench, station, room or equipment (SKU or name)",
+              }}
+              itemLabel="bench"
+              itemPlural="benches"
+            />
             <WorkbookImportButton variant="shared" />
             <Dropdown
               menu={{

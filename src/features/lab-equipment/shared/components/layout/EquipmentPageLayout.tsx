@@ -2,8 +2,8 @@ import { useMemo, useState, type Key, type ReactNode } from 'react';
 import { Button, Card, Checkbox, Col, Dropdown, Grid, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
 import { phoneColumns } from '@/components/tables/phoneColumns';
 import { Table } from '@/components/tables/Table';
-import { ClearOutlined, CloseOutlined, DownOutlined, ExpandOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
-import { SpreadsheetDialog } from '@/components/tables/SpreadsheetDialog';
+import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
@@ -18,9 +18,6 @@ import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../.
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
 import { Card as UiCard } from '@/components/ui/card';
-
-/** Row actions and thumbnails don't belong in the spreadsheet view. */
-const SHEET_EXCLUDED_KEYS = ['actions', 'image'];
 
 export interface EquipmentPageLayoutProps<T extends { id: number | string }> {
   /** Page title (e.g. "Computer", "Monitor") */
@@ -135,7 +132,6 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
 }: EquipmentPageLayoutProps<T>) {
   const [selectedRecord, setSelectedRecord] = useState<T | null>(null);
   const [visibleKeys, setVisibleKeys] = useState<string[] | undefined>(undefined);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const inventoryDefaultKeys = spaceKind === 'room'
     ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'location', 'country', 'city', 'building', 'capacity', 'primary_owner', 'department', 'group_id', 'actions']
     : spaceKind === 'station'
@@ -297,9 +293,24 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             >
               <Button icon={<SettingOutlined />} aria-label="Choose visible columns">View options <DownOutlined /></Button>
             </Popover>
-            <Tooltip title="Open this table in a large spreadsheet view">
-              <Button icon={<ExpandOutlined aria-hidden />} onClick={() => setSheetOpen(true)} aria-haspopup="dialog">Expand</Button>
-            </Tooltip>
+            <ExpandTableButton<T>
+              title={title}
+              columns={sheetColumns}
+              rows={clientPagination ? rows.slice((page - 1) * pageSize, page * pageSize) : rows}
+              rowKey={(record) => record.id}
+              loading={loading}
+              pagination={{ page, pageSize, total: totalRecords, onChange: onPageChange, pageSizeOptions: [10, 25, 50, 100] }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  onSearchChange(value);
+                  onPageChange(1, pageSize);
+                },
+                placeholder: searchPlaceholder,
+              }}
+              itemLabel={itemLabel}
+              itemPlural={itemPlural}
+            />
             {extraControls}
           </div>
         </div>}
@@ -434,25 +445,6 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           }}
         />
       </Surface>
-
-      {professionalTable && (
-        <SpreadsheetDialog<T>
-          open={sheetOpen}
-          onOpenChange={setSheetOpen}
-          title={title}
-          columns={sheetColumns}
-          excludeKeys={SHEET_EXCLUDED_KEYS}
-          rows={clientPagination ? rows.slice((page - 1) * pageSize, page * pageSize) : rows}
-          rowKey={(record) => record.id}
-          loading={loading}
-          page={page}
-          pageSize={pageSize}
-          total={totalRecords}
-          onPageChange={onPageChange}
-          itemLabel={itemLabel}
-          itemPlural={itemPlural}
-        />
-      )}
 
       <EquipmentDetailsModal
         open={selectedRecord !== null}
