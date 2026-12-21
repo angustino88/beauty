@@ -24,10 +24,8 @@
 
 .sectionTitle {
   margin: 0 0 10px;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--lm-text-secondary);
 }
 
@@ -58,7 +56,7 @@
 
 .evidence { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 4px 0 0; }
 .evidence div { padding: 6px 4px; border: 1px solid var(--lm-border-subtle); border-radius: var(--lm-radius-md); background: var(--lm-surface); }
-.evidence dt { font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); letter-spacing: 0.03em; text-transform: uppercase; color: var(--lm-text-tertiary); }
+.evidence dt { font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); color: var(--lm-text-tertiary); }
 .evidence dd { margin: 0; font-size: var(--lm-text-lg); font-weight: var(--lm-weight-strong); color: var(--lm-text); font-variant-numeric: tabular-nums; }
 
 .radar { margin: 0; padding: 14px 12px 10px; display: flex; flex-direction: column; min-width: 0; }

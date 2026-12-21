@@ -1,5 +1,5 @@
 import { Html } from "@react-three/drei";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { instrumentFamily } from "../../utils/instrumentFamily";
 import { TestEquipment } from "./TestEquipment";
@@ -9,6 +9,8 @@ import type { StationPosition } from "@/features/spaces/room/stationContents";
 import { LabInstrument } from "./LabInstrument";
 import { Part } from "./Part";
 import { BenchDeviceSlot } from "./BenchDeviceSlot";
+import { ArticulatedDeviceModel } from "./ArticulatedModel";
+import { toggleActuatorSet } from "../../utils/storageLayout";
 import {
   automaticPosition, clampPosition, DEFAULT_FOOTPRINT, DEFAULT_SURFACE,
   type BenchLayout, type BenchPosition, type Footprint, type Surface,
@@ -231,22 +233,37 @@ function HungDevice({ modelId, width, height, selected }: {
   ) : panel;
 }
 
-function Instrument({ device, selected, footprint, height }: {
+function Instrument({ device, selected, footprint, height, editable = false }: {
   device: Device;
   selected: boolean;
   footprint: Footprint;
   height?: number | null;
+  editable?: boolean;
 }) {
   const model = useVisualModel(device.visual_model_id);
+  const [deviceOpen, setDeviceOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const actuators = model?.storageSpec?.actuators;
   const fallback = (
     <FittedSchematic footprint={footprint} height={height} family={instrumentFamily(device.name, device.category?.name)}>
       <SchematicInstrument device={device} selected={selected} />
     </FittedSchematic>
   );
-  return model ? (
+  if (!model) return fallback;
+  if (actuators && actuators.length > 0 && !editable) {
+    return (
+      <ArticulatedDeviceModel
+        model={model}
+        dimensions={[footprint.width, height ?? footprint.width, footprint.depth]}
+        openNodes={deviceOpen}
+        onToggleActuator={(node) => setDeviceOpen((prev) => toggleActuatorSet(prev, node, actuators, false))}
+        fallback={fallback}
+      />
+    );
+  }
+  return (
     <ImportedModel model={model} dimensions={[footprint.width, height ?? footprint.width, footprint.depth]}
       fitFootprint fitHeight={!!height} fallback={fallback} />
-  ) : fallback;
+  );
 }
 
 interface Props {
@@ -315,7 +332,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           editable={editable} selected={isSelected} neighbours={editable ? visible.filter(other => other !== item) : []}
           onSelect={onInspect ? () => onInspect(device.id) : undefined}
           onMove={onMove ? next => onMove(device.id, next) : undefined}>
-          {onInspect && (showLabels || isSelected) && (
+          {onInspect && showLabels && (
             <Html center position={[0, (heights?.[device.id] ?? Math.max(footprint.width, footprint.depth) * 0.85) + 40,
               footprint.depth / 2 + 40]} zIndexRange={[4, 1]}>
               <button type="button" className="dcim-device-tag" aria-pressed={isSelected}
@@ -327,7 +344,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           {hung
             ? <HungDevice modelId={surface.mount_visual_model_id} width={footprint.width}
                 height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)} selected={isSelected} />
-            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />}
+            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} editable={editable} />}
         </BenchDeviceSlot>;
       })}
     </group>;

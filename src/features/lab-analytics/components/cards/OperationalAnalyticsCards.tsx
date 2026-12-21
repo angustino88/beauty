@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DatePicker, Table, Typography } from 'antd';
+import { DatePicker, Typography } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert } from '@/shared/notifications';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
@@ -10,7 +11,7 @@ import { MeterStat, StatGrid, StatTile } from '@/shared/components/detail/Detail
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { ChartEmpty, RankedList, formatNumber, useChartTheme } from '@/shared/charts';
 import { equipmentStatusLabel, equipmentStatusTone } from '@/features/lab-equipment/shared/utils/equipmentStatus';
-import { DEFAULT_DURATION, DEFAULT_TIMEZONE } from '../../utils/charts';
+import { DEFAULT_DURATION, DEFAULT_TIMEZONE, lastShownDay, toDurationBounds } from '../../utils/charts';
 import styles from './OperationalAnalyticsCards.module.css';
 import type { EquipmentAvailabilityItemRead } from '@/shared/api/generated/api';
 import { ContentLoader } from '@/shared/components/ContentLoader';
@@ -21,13 +22,11 @@ const hours = (value: unknown) => `${formatNumber(Number(value ?? 0))} h`;
 export function OperationalAnalyticsCards() {
   const theme = useChartTheme();
   const [range, setRange] = useState<[Dayjs, Dayjs]>(() => [
-    dayjs(DEFAULT_DURATION.from_date_time).tz(DEFAULT_TIMEZONE),
-    dayjs(DEFAULT_DURATION.to_date_time).tz(DEFAULT_TIMEZONE),
+    dayjs(DEFAULT_DURATION.ends_at_gte).tz(DEFAULT_TIMEZONE),
+    lastShownDay(DEFAULT_DURATION.starts_at_lt),
   ]);
-  const params = {
-    fromDateTime: dayjs.tz(range[0].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).startOf('day').format(),
-    toDateTime: dayjs.tz(range[1].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).endOf('day').format(),
-  };
+  const bounds = toDurationBounds(range[0].format('YYYY-MM-DD'), range[1].format('YYYY-MM-DD'));
+  const params = { endsAtGte: bounds.ends_at_gte, startsAtLt: bounds.starts_at_lt };
   const bookings = useLabsAnalyticsBookedVsUsedRetrieveQuery(params);
   const availability = useLabsAnalyticsEquipmentAvailabilityRetrieveQuery(params);
   const bookingData = bookings.currentData?.data;

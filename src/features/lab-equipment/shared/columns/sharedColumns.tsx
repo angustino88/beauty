@@ -244,7 +244,7 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
 
     return (
       <Space size={4} onClick={(event) => event.stopPropagation()}>
-        <Tooltip title={`Edit ${label}`}>
+        <Tooltip title="Edit">
           <Button
             aria-label={`Edit ${label}`}
             size="small"
@@ -256,7 +256,7 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
           />
         </Tooltip>
         {options.canManageLabOperations && (
-          <Tooltip title={`Delete ${label}`}>
+          <Tooltip title="Delete">
             <Button
               aria-label={`Delete ${label}`}
               size="small"
@@ -270,7 +270,9 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
             />
           </Tooltip>
         )}
+        {/* Opens on click, not hover: on hover the menu and its tooltip opened together and covered the header. */}
         <Dropdown
+          trigger={['click']}
           placement="bottomRight"
           menu={{
             items: menuItems,
@@ -278,7 +280,7 @@ export function createActionsRenderer<TRecord extends { id: number }>(options: {
             onClick: ({ domEvent }) => domEvent.stopPropagation(),
           }}
         >
-          <Tooltip title={`More actions for ${label}`}>
+          <Tooltip title="More actions" placement="left">
             <Button aria-label={`More actions for ${label}`} size="small" icon={<MoreOutlined />} />
           </Tooltip>
         </Dropdown>

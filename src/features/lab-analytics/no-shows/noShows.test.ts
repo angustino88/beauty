@@ -20,5 +20,5 @@ test('no-show rows name a person or a bench', () => {
 
 test('lastDays gives an ISO window ending now', () => {
   const now = new Date('2027-01-31T00:00:00Z');
-  assert.deepEqual(lastDays(30, now), { from_date_time: '2027-01-01T00:00:00.000Z', to_date_time: '2027-01-31T00:00:00.000Z' });
+  assert.deepEqual(lastDays(30, now), { starts_at_gte: '2027-01-01T00:00:00.000Z', starts_at_lt: '2027-01-31T00:00:00.000Z' });
 });

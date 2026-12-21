@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { StationData, SlotAnchor } from '../types';
+import { SCENE_FLOOR_Y } from '../utils/dcimSimulation';
 import { nearestAvailableSlot } from '../utils/slotGrid';
 
 const DRAG_FLOAT_Y   = 0.35;
@@ -33,7 +34,7 @@ export function useDragStation({
     station, slots, isEditMode, isDeleteMode, pendingPosition,
     onDragStateChange, onNearestSlotChange, onDropped,
 }: UseDragStationOptions): UseDragStationResult {
-    const { camera, gl } = useThree();
+    const { camera, gl, invalidate } = useThree();
     const outerGroupRef = useRef<THREE.Group>(null!);
     const isDraggingRef = useRef(false);
     const dragOffset    = useRef({ x: 0, z: 0 });
@@ -41,7 +42,8 @@ export function useDragStation({
 
     const [isDragging, setIsDragging] = useState(false);
 
-    const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+    // Plane y = SCENE_FLOOR_Y has equation n·p + constant = 0 => constant = -SCENE_FLOOR_Y.
+    const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), -SCENE_FLOOR_Y), []);
     const raycaster  = useMemo(() => new THREE.Raycaster(), []);
 
     useFrame(() => {
@@ -51,6 +53,7 @@ export function useDragStation({
             outerGroupRef.current.position.copy(lerpTarget.current);
             lerpTarget.current = null;
         }
+        invalidate();
     });
 
     const getFloorPos = useCallback(

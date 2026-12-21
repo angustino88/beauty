@@ -31,7 +31,7 @@
 }
 
 .customTableStyles :global(.ant-table-thead > tr > th) {
-  background: var(--lm-surface-subtle) !important;
+  background: var(--lm-surface-muted) !important;
   border-bottom: 1px solid var(--lm-border) !important;
   color: var(--lm-text-secondary) !important;
   font-weight: var(--lm-weight-strong) !important;

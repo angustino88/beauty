@@ -66,12 +66,15 @@ export interface ServiceDeskTicketQueryParams {
   impact?: string;
   urgency?: string;
   source?: string;
-  created_after?: string;
-  created_before?: string;
-  updated_after?: string;
-  updated_before?: string;
-  resolution_due_after?: string;
-  resolution_due_before?: string;
+  created_at_gte?: string;
+  /** Exclusive end instant. */
+  created_at_lt?: string;
+  updated_at_gte?: string;
+  /** Exclusive end instant. */
+  updated_at_lt?: string;
+  resolution_due_at_gte?: string;
+  /** Exclusive end instant. */
+  resolution_due_at_lt?: string;
   key?: string;
   label?: string;
   resource_type?: string;

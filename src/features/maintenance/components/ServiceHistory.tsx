@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Empty, Table, Tag, Tooltip, Upload } from 'antd';
+import { Button, Empty, Tag, Tooltip, Upload } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType } from 'antd/es/table';
 import { FileProtectOutlined, PaperClipOutlined, PlusOutlined, ToolOutlined } from '@ant-design/icons';
 import { formatDate } from '@/shared/utils/formatDate';
@@ -38,6 +39,8 @@ interface ServiceHistoryProps {
   canManage: boolean;
   /** Equipment only: the status the equipment payload carries. */
   calibrationStatus?: CalibrationStatus | null;
+  /** Equipment only: months between calibrations, used to propose the next due date. */
+  calibrationIntervalMonths?: number | null;
 }
 
 /** Calibration status as a tag; `needed` and `due_soon` only warn, `overdue` limits lending and bench readiness. */
@@ -60,7 +63,9 @@ export function CalibrationStatusTag({ status }: { status: CalibrationStatus | n
   );
 }
 
-export function ServiceHistory({ resourceType, resourceId, resourceName, canManage, calibrationStatus }: ServiceHistoryProps) {
+export function ServiceHistory({
+  resourceType, resourceId, resourceName, canManage, calibrationStatus, calibrationIntervalMonths,
+}: ServiceHistoryProps) {
   const [page, setPage] = useState(1);
   const [recording, setRecording] = useState(false);
   const query = useGetServiceRecordsQuery(
@@ -186,6 +191,7 @@ export function ServiceHistory({ resourceType, resourceId, resourceName, canMana
           resourceType={resourceType}
           resourceId={resourceId}
           resourceName={resourceName}
+          intervalMonths={calibrationIntervalMonths}
           onClose={() => setRecording(false)}
         />
       )}

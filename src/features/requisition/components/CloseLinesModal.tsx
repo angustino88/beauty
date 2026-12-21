@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Form, Input, Modal, Select, Table } from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { Form, Input, Modal, Select } from 'antd';
+import { Table } from '@/components/tables/Table';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem, LineCloseReason } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useCloseRemainingQuantityMutation } from '../receivingApi';
@@ -70,11 +71,10 @@ export const CloseLinesModal: React.FC<{
       onOk={() => form.submit()}
       destroyOnClose
     >
-      <Alert
-        type="info"
-        showIcon
+      <InlineAlert
+        variant="info"
         style={{ marginBottom: 12 }}
-        message="The outstanding units of the selected lines are recorded as never coming."
+        title="The outstanding units of the selected lines are recorded as never coming."
         description="Use Replace on a line instead when another item will be supplied in its place. If nothing was received and every line would close, cancel the request instead."
       />
       <Table<IRequisitionItem>

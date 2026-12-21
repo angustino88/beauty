@@ -10,13 +10,13 @@ import {
   Segmented,
   Select,
   Space,
-  Steps,
   Switch,
   Tag,
   Typography,
 } from 'antd';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
+import { StepIndicator } from '@/shared/components/StepIndicator';
 import { useMemo, useState } from 'react';
 import {
   useClaimSourceMutation,
@@ -271,8 +271,8 @@ export function AddDeviceWizard({ open, onClose, onSaved, claimDevice, initialLo
         </Space>
       }
     >
-      <Steps
-        size="small"
+      <StepIndicator
+        label="Add device steps"
         current={step}
         style={{ margin: '8px 0 20px' }}
         items={[

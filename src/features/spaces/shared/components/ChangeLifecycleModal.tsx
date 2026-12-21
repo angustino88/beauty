@@ -275,7 +275,7 @@ export const ChangeLifecycleModal: React.FC<ChangeLifecycleModalProps> = ({
       {/* Confirmation when retiring */}
       <FormDialog
         open={showRetireConfirm}
-        title="Confirm Resource Retirement"
+        title="Confirm resource retirement"
         description="This is a permanent change. Please review before continuing."
         submitLabel="Retire resource"
         destructive busy={isSubmitting}

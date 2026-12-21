@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Input, Segmented, Select, Table, Tabs, Tag } from 'antd';
+import { Button, Input, Segmented, Select, Tabs, Tag } from 'antd';
+import { Table } from '@/components/tables/Table';
 import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
 import { Wrench } from 'lucide-react';
 import {
@@ -36,6 +37,7 @@ import {
   useGetServiceRecordsQuery,
 } from '../serviceRecordsApi';
 import RecordServiceModal from '../components/RecordServiceModal';
+import { calibrationPlanLabel } from '../calibrationPlan';
 import { CalibrationStatusTag } from '../components/ServiceHistory';
 import { ResourceServiceDrawer, type ServiceResourceTarget } from '../components/ResourceServiceDrawer';
 import styles from './MaintenancePage.module.css';
@@ -74,6 +76,8 @@ interface RecordTarget {
   resourceId: number;
   resourceName: string;
   kind: ServiceKind;
+  /** Equipment calibration interval, to propose the next due date. */
+  intervalMonths?: number | null;
 }
 
 // Shared cells ------------------------------------------------------------------------------------
@@ -236,7 +240,7 @@ function DuePanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 150,
@@ -402,6 +406,13 @@ function CalibrationPanel({
       render: (status: CalibrationStatus | null) => <CalibrationStatusTag status={status} />,
     },
     {
+      title: 'Plan',
+      dataIndex: 'intervalMonths',
+      key: 'intervalMonths',
+      width: 140,
+      render: (months: number | null) => calibrationPlanLabel(true, months),
+    },
+    {
       title: 'Last calibration',
       dataIndex: 'lastCalibratedAt',
       key: 'lastCalibratedAt',
@@ -432,7 +443,7 @@ function CalibrationPanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 170,
@@ -440,7 +451,13 @@ function CalibrationPanel({
               <Button
                 size="small"
                 onClick={() =>
-                  onRecord({ resourceType: 'equipment', resourceId: unit.id, resourceName: unit.name || unit.sku, kind: 'calibration' })
+                  onRecord({
+                    resourceType: 'equipment',
+                    resourceId: unit.id,
+                    resourceName: unit.name || unit.sku,
+                    kind: 'calibration',
+                    intervalMonths: unit.intervalMonths,
+                  })
                 }
               >
                 Record calibration
@@ -736,6 +753,7 @@ export default function MaintenancePage() {
           resourceId={target.resourceId}
           resourceName={target.resourceName}
           defaultKind={target.kind}
+          intervalMonths={target.intervalMonths}
           onClose={() => setTarget(null)}
         />
       )}

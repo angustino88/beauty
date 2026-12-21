@@ -12,12 +12,12 @@ import {
   Select,
   Slider,
   Space,
-  Table,
   Tabs,
   Tag,
   Typography,
   theme,
 } from "antd";
+import { Table } from "@/components/tables/Table";
 import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import {
   classifyModelGroup,

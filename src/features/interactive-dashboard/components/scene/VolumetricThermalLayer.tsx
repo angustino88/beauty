@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { STATION_THRESHOLDS } from '../../config/stationThresholds';
 import type { FloorSpec, StationData } from '../../types';
-import { heatColor, normalise } from '../../utils/overlays';
+import { heatColor, normalise, type ThermalPalette } from '../../utils/overlays';
 import { SCENE_FLOOR_Y, SCENE_FLOOR_Z_OFFSET, type SimulatedStationState } from '../../utils/dcimSimulation';
 
 const LAYERS_Y = [0.35, 1.05, 1.75, 2.35];
@@ -27,10 +27,12 @@ export const VolumetricThermalLayer = memo(function VolumetricThermalLayer({
   stations,
   simulatedStations,
   floor,
+  palette = 'classic',
 }: {
   stations: StationData[];
   simulatedStations: Record<number, SimulatedStationState>;
   floor: FloorSpec;
+  palette?: ThermalPalette;
 }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -102,12 +104,12 @@ export const VolumetricThermalLayer = memo(function VolumetricThermalLayer({
     if (!mesh || !voxels.length) return;
     const color = new THREE.Color();
     voxels.forEach((v, i) => {
-      const [r, g, b] = heatColor(v.norm);
+      const [r, g, b] = heatColor(v.norm, palette);
       color.setRGB(r / 255, g / 255, b / 255);
       mesh.setColorAt(i, color);
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [voxels]);
+  }, [voxels, palette]);
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current;

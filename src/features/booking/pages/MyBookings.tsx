@@ -38,7 +38,7 @@ export const MyBookings = () => {
 
   return (
     <div className={tableStyles.registerPage}>
-      <PageHeader title="My Bookings" description="Your bench bookings, coming up and past." />
+      <PageHeader title="My bookings" description="Your bench bookings, coming up and past." />
       <Card className={`${tableStyles.tableCard} ${tableStyles.registerCard}`}>
         <Row className={tableStyles.toolbar}>
           <Col flex="auto">

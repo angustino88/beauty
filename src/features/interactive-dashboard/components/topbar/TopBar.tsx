@@ -183,5 +183,5 @@ export function TopBar({
 const GATEWAY_COLOR = { online: theme.ok, stale: theme.warn, offline: theme.crit, unknown: theme.label } as const;
 
 function formatTime(d: Date): string {
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map((part) => String(part).padStart(2, '0')).join(':');
 }

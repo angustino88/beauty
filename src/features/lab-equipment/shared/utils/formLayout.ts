@@ -4,6 +4,7 @@ export const SECTION_ORDER = [
   'Identification',
   'Classification',
   'Ownership',
+  'Calibration',
   'Location',
   'Layout',
   'Specifications',

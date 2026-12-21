@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Table, Tag, Tooltip } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Tag, Tooltip } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -176,7 +177,7 @@ export function LicenseChecksPanel({
       render: (_, check) => <Switch size="small" checked={check.is_enabled} onChange={(value) => void toggle(check, value)} aria-label={`Enable ${check.name}`} />,
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'actions',
       width: 210,
       render: (_, check) => (

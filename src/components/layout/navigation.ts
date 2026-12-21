@@ -32,8 +32,8 @@ export interface NavigationGroup {
 export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: string }> = [
   { key: 'overview', label: 'Overview' },
   { key: 'booking', label: 'Booking' },
-  { key: 'operations', label: 'Lab Operations' },
-  { key: 'finance', label: 'Procurement & Finance' },
+  { key: 'operations', label: 'Lab operations' },
+  { key: 'finance', label: 'Procurement & finance' },
   { key: 'support', label: 'Support' },
 ];
 
@@ -41,20 +41,20 @@ export const navigationSections: NavigationSection[] = [
   { key: 'dashboard', label: 'Dashboard', group: 'overview', pages: [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   ] },
-  { key: '3d-dashboard', label: '3D Dashboard', group: 'overview', pages: [
-    { path: '/dashboard/3d', label: '3D Dashboard', icon: '3d-dashboard' },
+  { key: '3d-dashboard', label: '3D dashboard', group: 'overview', pages: [
+    { path: '/dashboard/3d', label: '3D dashboard', icon: '3d-dashboard' },
   ] },
   { key: 'leaderboard', label: 'Leaderboard', group: 'overview', pages: [
     { path: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   ] },
-  { key: 'booking-calendar', label: 'Booking Calendar', group: 'booking', pages: [
-    { path: '/booking-calendar', label: 'Booking Calendar', icon: 'booking-calendar' },
+  { key: 'booking-calendar', label: 'Booking calendar', group: 'booking', pages: [
+    { path: '/booking-calendar', label: 'Booking calendar', icon: 'booking-calendar' },
   ] },
-  { key: 'my-bookings', label: 'My Bookings', group: 'booking', pages: [
-    { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
+  { key: 'my-bookings', label: 'My bookings', group: 'booking', pages: [
+    { path: '/my-bookings', label: 'My bookings', icon: 'my-bookings' },
   ] },
-  { key: 'keys', label: 'Key Management', group: 'booking', requires: 'key_booking.manage_own', pages: [
-    { path: '/keys', label: 'Key Management', icon: 'keys' },
+  { key: 'keys', label: 'Key management', group: 'booking', requires: 'key_booking.manage_own', pages: [
+    { path: '/keys', label: 'Key management', icon: 'keys' },
   ] },
   { key: 'spaces', label: 'Spaces', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
@@ -83,19 +83,19 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'audit', label: 'Inventory Audit', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/audit', label: 'Inventory Audit', icon: 'audit' },
+  { key: 'audit', label: 'Inventory audit', group: 'operations', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
   ] },
   { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
   ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
-    { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
-    { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
+    { path: '/requisitions', label: 'Requisition management', icon: 'requisitions' },
+    { path: '/receiving', label: 'Receiving management', icon: 'receiving' },
   ] },
   { key: 'finance', label: 'Finance', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
-    { path: '/finance-report', label: 'Finance Report', icon: 'finance-report' },
+    { path: '/finance-report', label: 'Finance report', icon: 'finance-report' },
   ] },
   { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
@@ -177,4 +177,3 @@ export function splitHighlightSegments(text: string, query: string): HighlightSe
   }
   return segments;
 }
-

@@ -294,12 +294,9 @@
 .navGroupLabel {
   padding: 0 10px 4px;
   color: var(--lm-text-tertiary);
-  opacity: 0.82;
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.08em;
   line-height: 1.4;
-  text-transform: uppercase;
   user-select: none;
 }
 
@@ -706,8 +703,6 @@
   color: var(--lm-text);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .flyoutCount {
@@ -1265,10 +1260,8 @@
 .paletteGroupLabel {
   padding: 2px 10px 5px;
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .paletteOption {
@@ -1776,11 +1769,9 @@
   display: block;
   padding: 4px 9px 4px;
   color: var(--lm-text-tertiary);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
   line-height: 1.4;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
 }
 
 .accountMenuUpload {
@@ -1998,4 +1989,3 @@
   outline: 2px solid var(--lm-focus);
   outline-offset: 2px;
 }
-

@@ -1,4 +1,7 @@
 .sheet { display: flex; flex-direction: column; gap: 8px; }
+/* In the full-screen editor the grid takes all the height left. */
+.sheetFill { flex: 1 1 auto; min-height: 0; }
+.sheetFill .scroller { flex: 1 1 auto; max-height: none; }
 
 /* Toolbar */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 32px; }

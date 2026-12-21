@@ -10,10 +10,10 @@ import {
   Segmented,
   Select,
   Space,
-  Table,
   Tag,
   Typography,
 } from 'antd';
+import { Table } from '@/components/tables/Table';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';

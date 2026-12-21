@@ -57,8 +57,8 @@ export interface RoomSpecField {
   reader: (r: IRoom) => string;
 }
 export const ROOM_SPECS_FIELDS: RoomSpecField[] = [
-  { label: "Setup Capacity (RU)", reader: (r) => (r.setup_capacity != null ? `${r.setup_capacity} RU` : "") },
-  { label: "Max Power (W)", reader: (r) => (r.max_power != null ? `${r.max_power} W` : "") },
+  { label: "Setup capacity (RU)", reader: (r) => (r.setup_capacity != null ? `${r.setup_capacity} RU` : "") },
+  { label: "Max power (W)", reader: (r) => (r.max_power != null ? `${r.max_power} W` : "") },
   { label: "Length (m)", reader: (r) => (r.length != null ? `${r.length} m` : "") },
   { label: "Width (m)", reader: (r) => (r.width != null ? `${r.width} m` : "") },
   { label: "Size", reader: (r) => r.size ?? "" },

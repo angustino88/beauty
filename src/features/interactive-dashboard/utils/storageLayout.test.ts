@@ -217,3 +217,28 @@ test("both monitor carriages slide out together and stay out with the keyboard t
   assert.deepEqual(sorted(toggleActuatorSet(monitors, "right_screen", actuators, true)), ["keyboard", "tray"]);
   assert.deepEqual(sorted(toggleActuatorSet(new Set(), "left_screen", actuators, true)), ["left", "left_screen", "right", "right_screen"]);
 });
+
+test("openActuatorsForCompartment opens grouped bi-fold doors and supports snap_deg angles", async () => {
+  const { actuatorStopAngles, resolveTargetAngleDeg, setActuatorAngle, formatActuatorLabel } = await import("./storageLayout.ts");
+  const bifoldActs: StorageActuator[] = [
+    { node: "left_leaf_1", kind: "hinge", axis: "y", open_angle_deg: -115, snap_deg: [-45, -90, -115], group: "bifold" },
+    { node: "left_leaf_2", kind: "hinge", axis: "y", open_angle_deg: 115, requires: ["left_leaf_1"], linked: true },
+    { node: "right_leaf_1", kind: "hinge", axis: "y", open_angle_deg: 115, snap_deg: [45, 90, 115], group: "bifold" },
+    { node: "right_leaf_2", kind: "hinge", axis: "y", open_angle_deg: -115, requires: ["right_leaf_1"], linked: true },
+  ];
+  const comp: StorageCompartment = {
+    id: "bay", label: "Main bay", kind: "shelf", width_mm: 900, depth_mm: 500, height_mm: 400,
+    attach_to_node: null, surface_origin_m: [0, 0.5, 0], door_nodes: ["left_leaf_1"],
+  };
+  const opened = openActuatorsForCompartment(new Set(), comp, bifoldActs, false);
+  assert.deepEqual([...opened].sort(), ["left_leaf_1", "left_leaf_2", "right_leaf_1", "right_leaf_2"]);
+  assert.deepEqual(actuatorStopAngles(bifoldActs[0]), [-45, -90, -115]);
+  const angled = setActuatorAngle(new Set(), new Map(), "left_leaf_1", -90, bifoldActs, false);
+  assert.equal(resolveTargetAngleDeg(bifoldActs[0], angled.open, angled.angles), -90);
+  assert.equal(resolveTargetAngleDeg(bifoldActs[2], angled.open, angled.angles), 90);
+  const closed = setActuatorAngle(angled.open, angled.angles, "left_leaf_1", 0, bifoldActs, false);
+  assert.equal(closed.open.size, 0);
+  assert.equal(closed.angles.size, 0);
+  assert.equal(formatActuatorLabel(bifoldActs[0]), "Left leaf 1");
+});
+

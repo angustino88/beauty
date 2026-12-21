@@ -45,7 +45,7 @@ export function mapNoShowReport(raw: unknown): NoShowReport {
 }
 
 /** The last ``days`` days up to ``now``, as the report's ISO window. */
-export function lastDays(days: number, now: Date = new Date()): { from_date_time: string; to_date_time: string } {
+export function lastDays(days: number, now: Date = new Date()): { starts_at_gte: string; starts_at_lt: string } {
   const from = new Date(now.getTime() - days * 86_400_000);
-  return { from_date_time: from.toISOString(), to_date_time: now.toISOString() };
+  return { starts_at_gte: from.toISOString(), starts_at_lt: now.toISOString() };
 }

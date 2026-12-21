@@ -117,7 +117,7 @@ export default function MonitoredDevicesPopover({ computingId, computingName }: 
       <footer className={styles.popFooter}>
         <Link to={`/lab-monitoring?tab=events&computing=${computingId}`}>Events</Link>
         <Link to={`/lab-monitoring?tab=devices&computing=${computingId}`}>
-          {total > rows.length ? `All ${total} in Lab Monitoring` : 'Open in Lab Monitoring'}
+          {total > rows.length ? `All ${total} in Lab monitoring` : 'Open in Lab monitoring'}
         </Link>
       </footer>
     </div>

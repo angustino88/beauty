@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, DatePicker, Flex, Form, Tag, Table } from "antd";
+import { Button, DatePicker, Flex, Form, Tag } from "antd";
+import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@/shared/icons";
 import type { TablePaginationConfig } from "antd/es/table";
@@ -8,12 +9,13 @@ import { useGetLabMonitoringListQuery, useLazyGetLabMonitoringExportQuery } from
 import type { ILabMonitoring } from "../types";
 import { useLabMonitoringWebSocket } from "../hooks/useLabMonitoringWebSocket";
 import { exportMonitoringExcel } from "../utils/export";
-import { monitoringPeriodWindow } from "../utils/periodWindow";
 import { labMonitoringColumns } from "./labMonitoringColumns";
 import styles from "../pages/LabMonitoring.module.css";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { countLabel } from '@/shared/utils/countLabel';
+import { toOccurredAtBounds } from '../period';
 
 const { RangePicker } = DatePicker;
 
@@ -35,7 +37,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
   const [rowAdded, setRowAdded] = useState(false);
   const [exportLoading, setExportLoading] = useState(false);
   const prevLengthRef = useRef(0);
-  const [period, setPeriod] = useState<{ occurred_at_after?: string; occurred_at_before?: string }>({});
+  const [period, setPeriod] = useState<{ occurred_at_gte?: string; occurred_at_lt?: string }>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -65,7 +67,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
 
   const handleFilterChange = useCallback((_: unknown, allValues: Record<string, unknown>) => {
     const range = allValues?.period as [Dayjs, Dayjs] | undefined;
-    setPeriod(monitoringPeriodWindow(range));
+    setPeriod(toOccurredAtBounds(range));
     setPage(1);
   }, []);
 
@@ -142,7 +144,7 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
           showSizeChanger: true,
           defaultPageSize: 10,
           current: page,
-          showTotal: (total) => `Total ${total} items`,
+          showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'event')}`,
         }}
         scroll={{ x: 1550, y: "calc(100vh - 360px)" }}
       />
