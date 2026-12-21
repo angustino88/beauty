@@ -4,6 +4,7 @@ import { GUIDE_TRACKS, LAB_RULES, findTrack, moduleForPath, tracksFor } from './
 import { nextStep, previousStep, resolvePath, startTour, tourPosition } from './tour.ts';
 import { EMPTY_PROGRESS, applyTrackAction, finishedModules, isTrackDone, minutesLeft, nextModuleIndex, progressFromServer, summarize } from './progress.ts';
 import type { LabsPermission } from '../auth/permissions.ts';
+import { stepAnim } from './mascot.ts';
 
 const member = findTrack('member_v1')!;
 const holding = (...codes: LabsPermission[]) => (permission: LabsPermission) => codes.includes(permission);
@@ -129,4 +130,10 @@ test('the overview sums every track and points at the next part', () => {
   const skippedOnly = summarize([member, coordinator], (key) => (key === 'member_v1' ? allMember : progress.coord_v1));
   assert.equal(skippedOnly.next?.track.key, 'coord_v1');
   assert.equal(summarize([member], () => allMember).next, null);
+});
+
+test('the mascot waves first, points at controls and looks on beside plain cards', () => {
+  assert.equal(stepAnim({ isFirst: true, hasTarget: true }), 'wave');
+  assert.equal(stepAnim({ isFirst: false, hasTarget: true }), 'point');
+  assert.equal(stepAnim({ isFirst: false, hasTarget: false }), 'idle');
 });

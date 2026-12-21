@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clock, Compass, PlayCircle } from 'lucide-react';
+import { Clock, PlayCircle } from 'lucide-react';
 import { useAppSelector } from '@/app/store';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -8,6 +8,7 @@ import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
 import { useStartTour } from '../TourContext';
 import { trackMinutes } from '../tracks';
 import { GuideIconTile } from './icons';
+import { GuideMascot } from './GuideMascot';
 
 const SESSION_KEY = 'labmango:onboarding:welcome-closed';
 
@@ -49,12 +50,10 @@ export default function OnboardingWelcome() {
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogContent size="sm">
         <DialogHeader className="tw:items-start tw:gap-3">
-          <span className="tw:inline-flex tw:size-control-lg tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary-bg tw:text-primary-fg tw:[&_svg]:size-icon-lg" aria-hidden="true">
-            <Compass />
-          </span>
+          <GuideMascot anim="wave" size={64} className="tw:-mb-2" />
           <div className="tw:flex tw:flex-col tw:gap-1">
-            <DialogTitle>{firstName ? `Welcome to Lab Mango, ${firstName}` : 'Welcome to Lab Mango'}</DialogTitle>
-            <DialogDescription>Book benches, follow the lab live and get help when something breaks.</DialogDescription>
+            <DialogTitle>{firstName ? `Hi ${firstName}, welcome to Lab Mango` : 'Welcome to Lab Mango'}</DialogTitle>
+            <DialogDescription>I'm Mango. I'll show you how to book benches, follow the lab live and get help when something breaks.</DialogDescription>
           </div>
         </DialogHeader>
         <DialogBody>

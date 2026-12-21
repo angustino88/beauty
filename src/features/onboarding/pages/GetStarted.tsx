@@ -11,6 +11,7 @@ import { InlineAlert, notify } from '@/shared/notifications';
 import { cn } from '@/shared/lib/utils';
 import { formatDate } from '@/shared/utils/formatDate';
 import { GuideIconTile } from '../components/icons';
+import { GuideMascot } from '../components/GuideMascot';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
 import {
   finishedModules,
@@ -21,7 +22,7 @@ import {
   type TrackAction,
   type TrackProgress,
 } from '../progress';
-import { useStartTour } from '../TourContext';
+import { useStartTour, useTour } from '../TourContext';
 import { LAB_RULES, trackMinutes, type GuideTrack } from '../tracks';
 
 type Act = (action: TrackAction) => Promise<void>;
@@ -83,6 +84,7 @@ function SegmentBar({ track, progress }: { track: GuideTrack; progress: TrackPro
 function Overview() {
   const { tracks, progressOf } = useOnboardingProgress();
   const startTour = useStartTour();
+  const { tour, finished } = useTour();
   const displayName = useAppSelector((state) => state.me.displayName);
   const summary = summarize(tracks, progressOf);
   if (tracks.length === 0) return null;
@@ -99,6 +101,8 @@ function Overview() {
 
   return (
     <Card className="tw:flex tw:flex-wrap tw:items-center tw:gap-5 tw:p-5 tw:sm:p-6">
+      {/* One mango on screen at a time: the tour's card has its own while a tour runs. */}
+      {!tour && !finished && <GuideMascot anim={allDone ? 'standHappy' : 'idle'} once={false} className="tw:max-sm:hidden" />}
       <ProgressRing value={summary.done} max={summary.total} />
       <div className="tw:min-w-[220px] tw:flex-1">
         <h2 className="tw:m-0 tw:text-xl tw:font-strong tw:text-foreground">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, X } from 'lucide-react';
@@ -12,6 +12,8 @@ import { nextStep, previousStep, tourPosition, type TourState } from '../tour';
 import { useStartTour, useTour, type FinishedTour } from '../TourContext';
 import { findTrack } from '../tracks';
 import { GuideIconTile } from './icons';
+import { GuideMascot } from './GuideMascot';
+import { stepAnim } from '../mascot';
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -85,9 +87,13 @@ function FinishCard({ finished, onClose }: { finished: FinishedTour; onClose: ()
       tabIndex={-1}
       className={cn(CARD, 'tw:left-1/2 tw:top-1/2 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:gap-4 tw:p-6 tw:text-center')}
     >
-      <span className="tw:mx-auto tw:inline-flex tw:size-12 tw:items-center tw:justify-center tw:rounded-full tw:bg-success-bg tw:text-success-fg" aria-hidden="true">
-        <CheckCircle2 className="tw:size-6" />
-      </span>
+      <div className="tw:mx-auto tw:flex tw:flex-col tw:items-center">
+        <GuideMascot anim="cheer" size={96} replayKey={`finish-${finished.moduleIds.join('-')}`} />
+        <span className="tw:-mt-1 tw:inline-flex tw:items-center tw:gap-1 tw:rounded-full tw:bg-success-bg tw:px-2 tw:py-0.5 tw:text-xs tw:font-medium tw:text-success-fg">
+          <CheckCircle2 className="tw:size-icon-sm" aria-hidden="true" />
+          Done
+        </span>
+      </div>
       <div className="tw:flex tw:flex-col tw:gap-1">
         <h2 id="tour-finish-title" className="tw:m-0 tw:text-xl tw:font-strong tw:text-foreground">
           {allDone ? `You've finished the ${track.title.toLowerCase()}` : 'Part done'}
@@ -153,14 +159,11 @@ export default function GuidedTourOverlay() {
   const target = useTourTarget(onPage ? position?.step.target : undefined, Boolean(position), `${stepKey}@${pathname}`);
 
   /** Moves to `next` and opens its page when it is on another one. */
-  const go = useCallback(
-    (next: TourState | null) => {
-      setTour(next);
-      const path = next && track ? tourPosition(track, next)?.path : undefined;
-      if (path && path !== pathname) navigate(path);
-    },
-    [navigate, pathname, setTour, track],
-  );
+  const go = (next: TourState | null) => {
+    setTour(next);
+    const path = next && track ? tourPosition(track, next)?.path : undefined;
+    if (path && path !== pathname) navigate(path);
+  };
 
   useEffect(() => {
     const onResize = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -190,7 +193,7 @@ export default function GuidedTourOverlay() {
     setFinished(null);
   }, [setFinished, setTour]);
 
-  const goNext = useCallback(() => {
+  const goNext = () => {
     if (!track || !tour) return;
     const advance = nextStep(track, tour);
     if (advance.finishedModuleId) {
@@ -200,26 +203,29 @@ export default function GuidedTourOverlay() {
     }
     if (!advance.tour) setFinished({ trackKey: track.key, moduleIds: tour.moduleIds });
     go(advance.tour);
-  }, [go, recordModule, setFinished, track, tour]);
+  };
 
-  const goBack = useCallback(() => {
+  const goBack = () => {
     if (track && tour) go(previousStep(track, tour));
-  }, [go, track, tour]);
+  };
+
+  // Reads the latest step on each key press without re-subscribing on every render.
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    } else if (tour && !isTyping(event.target) && event.key === 'ArrowRight') {
+      goNext();
+    } else if (tour && !isTyping(event.target) && event.key === 'ArrowLeft') {
+      goBack();
+    }
+  });
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close();
-      } else if (tour && !isTyping(event.target) && event.key === 'ArrowRight') {
-        goNext();
-      } else if (tour && !isTyping(event.target) && event.key === 'ArrowLeft') {
-        goBack();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [close, goBack, goNext, tour]);
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   if (!tour && finished) {
     return createPortal(
@@ -239,6 +245,8 @@ export default function GuidedTourOverlay() {
   const offset = pointerOffset(place, hole, cardSize);
   const titleId = `tour-title-${stepKey}`;
   const bodyId = `tour-body-${stepKey}`;
+  // The mascot faces right; it turns round when the control it points at sits to the card's left.
+  const mascotFacesLeft = Boolean(hole && hole.left + hole.width / 2 < place.left + 40);
   const partNumber = tour.moduleIndex + 1;
   const parts = tour.moduleIds.length;
   const showKeys = viewport.width >= 768;
@@ -284,9 +292,17 @@ export default function GuidedTourOverlay() {
         <StepBar number={position.number} total={position.total} />
         <div className="tw:flex tw:flex-col tw:gap-3 tw:px-5 tw:pb-4 tw:pt-3">
           <div className="tw:flex tw:items-start tw:gap-3">
-            <GuideIconTile icon={position.module.icon} />
+            <GuideMascot
+              anim={stepAnim({ isFirst: position.isFirst, hasTarget: Boolean(hole) })}
+              replayKey={`${stepKey}:${hole ? 'target' : 'card'}`}
+              once={Boolean(hole) || position.isFirst}
+              flip={mascotFacesLeft}
+              size={viewport.width < 768 ? 48 : 64}
+              className="tw:-my-1 tw:-ml-1"
+            />
             <div className="tw:min-w-0 tw:flex-1">
-              <p className="tw:m-0 tw:text-xs tw:font-medium tw:text-primary-fg">
+              <p className="tw:m-0 tw:flex tw:flex-wrap tw:items-center tw:gap-1.5 tw:text-xs tw:font-medium tw:text-primary-fg">
+                <GuideIconTile icon={position.module.icon} className="tw:size-5 tw:rounded-xs tw:[&_svg]:size-3" />
                 {position.module.title}
                 {parts > 1 && <span className="tw:text-muted-foreground"> · part {partNumber} of {parts}</span>}
               </p>
