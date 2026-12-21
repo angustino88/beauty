@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bandFor, pillarPercent, previewScore, roundHalfUp, type ScoreInput } from './scoring.ts';
+import { formatPhotoNumbers, isAcceptedPhotoFile, parsePhotoNumbers, sortDroppedFiles } from './photoNumbers.ts';
+import { entryKeyAction } from './keyboardEntry.ts';
+import { blockerLines, isSubmittable, photoNeeded, submitBlockers } from './submitBlockers.ts';
+import { checkNumbers, groupByPillar, PILLARS, pillarLabel } from './pillars.ts';
+import { auditPath, openAuditPath } from './paths.ts';
+
+const PILLAR_VALUES = PILLARS.map((p) => p.value);
+const a = (pillar: string, score: number | null, weight = 1, extra: Partial<ScoreInput> = {}): ScoreInput => ({
+  pillar,
+  score,
+  isNotApplicable: false,
+  weight,
+  isCritical: false,
+  ...extra,
+});
+
+test('pillar percent weights scores and ignores N/A, like the server', () => {
+  assert.equal(pillarPercent([a('sort', 5, 2), a('sort', 0, 1), a('sort', null, 3, { isNotApplicable: true })]), 67);
+  assert.equal(pillarPercent([a('sort', null, 1, { isNotApplicable: true })]), null);
+});
+
+test('rounding is half up', () => {
+  assert.equal(roundHalfUp(22.5), 23);
+  assert.equal(pillarPercent([a('sort', 3, 3), a('sort', 0, 5)]), 23);
+});
+
+test('band edges and the critical cap', () => {
+  assert.equal(bandFor(59, 80, 60), 'poor');
+  assert.equal(bandFor(60, 80, 60), 'needs_work');
+  assert.equal(bandFor(80, 80, 60), 'good');
+  const perfect = PILLAR_VALUES.map((p) => a(p, 5));
+  const capped = previewScore([...perfect, a('shine', 2, 3, { isCritical: true })], PILLAR_VALUES, 80, 60);
+  assert.equal(capped.band, 'needs_work');
+  assert.equal(capped.cappedByCritical, true);
+  assert.equal(previewScore([], PILLAR_VALUES, 80, 60).totalPct, null);
+});
+
+test('photo numbers parse from what auditors write', () => {
+  assert.deepEqual(parsePhotoNumbers('3, 4'), [3, 4]);
+  assert.deepEqual(parsePhotoNumbers('P3 p5;P3'), [3, 5]);
+  assert.deepEqual(parsePhotoNumbers('none'), []);
+  assert.equal(formatPhotoNumbers([1, 12]), 'P1, P12');
+});
+
+test('dropped files sort by file time, then name', () => {
+  const files = [
+    { name: 'b.jpg', lastModified: 2 },
+    { name: 'c.jpg', lastModified: 1 },
+    { name: 'a.jpg', lastModified: 2 },
+  ];
+  assert.deepEqual(sortDroppedFiles(files).map((f) => f.name), ['c.jpg', 'a.jpg', 'b.jpg']);
+  assert.equal(isAcceptedPhotoFile({ name: 'IMG_1.HEIC', type: '' }), true);
+  assert.equal(isAcceptedPhotoFile({ name: 'report.pdf', type: 'application/pdf' }), false);
+});
+
+test('keyboard keys map to entry actions', () => {
+  assert.deepEqual(entryKeyAction('4'), { kind: 'score', score: 4 });
+  assert.deepEqual(entryKeyAction('6'), { kind: 'none' });
+  assert.deepEqual(entryKeyAction('n'), { kind: 'not_applicable' });
+  assert.deepEqual(entryKeyAction('Enter'), { kind: 'next' });
+  assert.deepEqual(entryKeyAction('Enter', true), { kind: 'previous' });
+});
+
+test('submit blockers mirror the server rules', () => {
+  const answers = [
+    { id: 1, score: null, isNotApplicable: false, photoRule: 'on_low' },
+    { id: 2, score: 2, isNotApplicable: false, photoRule: 'on_low' },
+    { id: 3, score: 5, isNotApplicable: false, photoRule: 'always' },
+    { id: 4, score: null, isNotApplicable: true, photoRule: 'always' },
+  ];
+  assert.equal(photoNeeded(answers[1], 2), true);
+  assert.equal(photoNeeded(answers[3], 2), false);
+  const blockers = submitBlockers(answers, [{ answerId: 3, kind: 'general' }], {
+    photoThreshold: 2,
+    overviewRequired: true,
+    walkDate: null,
+  });
+  assert.deepEqual(blockers, { unanswered: [1], needPhoto: [2], needsOverview: true, needsWalkDate: true });
+  assert.equal(isSubmittable(blockers), false);
+  assert.deepEqual(blockerLines(blockers), ['1 check to score', '1 answer needs a photo', 'Overview photo missing', 'Walk date missing']);
+});
+
+test('items group by pillar in the fixed order', () => {
+  const groups = groupByPillar([{ pillar: { value: 'shine' } }, { pillar: 'sort' }]);
+  assert.deepEqual(groups.map((g) => g.items.length), [1, 0, 1, 0, 0]);
+  assert.equal(pillarLabel('set_in_order'), 'Set in order');
+});
+
+test('checks are numbered down the pillars as on the sheet', () => {
+  const numbers = checkNumbers([
+    { id: 10, pillar: { value: 'shine' } },
+    { id: 11, pillar: { value: 'sort' } },
+    { id: 12, pillar: { value: 'sort' } },
+  ]);
+  assert.deepEqual([...numbers.entries()], [[11, 1], [12, 2], [10, 3]]);
+});
+
+test('an audit opens on its entry screen until scored, then on its report', () => {
+  assert.equal(openAuditPath({ id: 4, status: { value: 'in_progress' }, entry_mode: { value: 'paper' } }), '/five-s/audits/4/enter');
+  assert.equal(openAuditPath({ id: 4, status: { value: 'in_progress' }, entry_mode: { value: 'live' } }), '/five-s/audits/4');
+  assert.equal(openAuditPath({ id: 4, status: { value: 'submitted' } }), auditPath(4, 'report'));
+});

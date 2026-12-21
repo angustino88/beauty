@@ -34,6 +34,11 @@ test('regular users see only public navigation, including in search', () => {
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
 });
 
+test('5S audit is listed for people who can conduct audits', () => {
+  assert.ok(getNavigationSections(holding('five_s_audit.conduct')).some(({ key }) => key === 'five-s'));
+  assert.equal(findNavigationPage('/five-s', getNavigationSections(nobody)), undefined);
+});
+
 test('key management needs the key booking permission', () => {
   const sections = getNavigationSections(holding('key_booking.manage_own'));
   assert.ok(sections.some(({ key }) => key === 'keys'));
@@ -42,9 +47,9 @@ test('key management needs the key booking permission', () => {
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 15);
+  assert.equal(sections.length, 16);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 36);
+  assert.equal(paths.length, 37);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 5).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/booking-calendar', '/my-bookings',
@@ -107,13 +112,13 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
     'overview', 'booking', 'inventory', 'operations', 'finance', 'support',
   ]);
   const inventory = allGroups.find(({ key }) => key === 'inventory');
-  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'audit']);
+  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'audit', 'five-s']);
   const operationsGroup = allGroups.find(({ key }) => key === 'operations');
   assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
     'telemetry', 'maintenance', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 15);
+  assert.equal(totalGroupedSections, 16);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {

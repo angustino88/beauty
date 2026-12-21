@@ -175,6 +175,14 @@ dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
 
+## 5S pillars
+
+The 5S audit colours its five pillars with chart hues, the same order everywhere (bars, the radar, sheet dots):
+`--lm-5s-sort` (violet, `--lm-chart-1`), `--lm-5s-set` (blue, `chart-5`), `--lm-5s-shine` (teal, `chart-2`),
+`--lm-5s-standardize` (amber, `chart-4`) and `--lm-5s-sustain` (rose, `chart-3`). They mark a pillar, never a state:
+the band of a score uses the status tones (good success, needs work warning, poor danger). The printed sheet is
+black on white and does not rely on them.
+
 ## Tabs and tags
 
 Tabs and tags are styled once, app-wide, in

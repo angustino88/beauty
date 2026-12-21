@@ -3447,6 +3447,202 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsFiveSAuditsRetrieve: build.query<
+      LabsFiveSAuditsRetrieveApiResponse,
+      LabsFiveSAuditsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits`,
+        params: {
+          auditor_id: queryArg.auditorId,
+          band: queryArg.band,
+          bench_id: queryArg.benchId,
+          entry_mode: queryArg.entryMode,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          room_id: queryArg.roomId,
+          station_id: queryArg.stationId,
+          status: queryArg.status,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSAuditsCreate: build.mutation<
+      LabsFiveSAuditsCreateApiResponse,
+      LabsFiveSAuditsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits`,
+        method: "POST",
+        body: queryArg.startFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsRetrieveByAuditId: build.query<
+      LabsFiveSAuditsRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}`,
+      }),
+    }),
+    labsFiveSAuditsPartialUpdateByAuditId: build.mutation<
+      LabsFiveSAuditsPartialUpdateByAuditIdApiResponse,
+      LabsFiveSAuditsPartialUpdateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsCancelCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsCancelCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsCancelCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.cancelFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsMarkPrintedCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/mark-printed`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSAuditsActionsReviewCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsReviewCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsReviewCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/review`,
+        method: "POST",
+        body: queryArg.reviewFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsStartCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsStartCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsStartCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/start`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSAuditsActionsSubmitCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsSubmitCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsSubmitCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/submit`,
+        method: "POST",
+        body: queryArg.submitFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsAnswersUpdateByAuditIdAnswerId: build.mutation<
+      LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiResponse,
+      LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/answers/${queryArg.answerId}`,
+        method: "PUT",
+        body: queryArg.saveFiveSAnswerRequest,
+      }),
+    }),
+    labsFiveSAuditsPhotosCreateByAuditId: build.mutation<
+      LabsFiveSAuditsPhotosCreateByAuditIdApiResponse,
+      LabsFiveSAuditsPhotosCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/photos`,
+        method: "POST",
+        body: queryArg.uploadFiveSPhotoRequest,
+      }),
+    }),
+    labsFiveSAuditsReportRetrieveByAuditId: build.query<
+      LabsFiveSAuditsReportRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsReportRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/report`,
+      }),
+    }),
+    labsFiveSAuditsSheetRetrieveByAuditId: build.query<
+      LabsFiveSAuditsSheetRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsSheetRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/sheet`,
+      }),
+    }),
+    labsFiveSOverviewRetrieve: build.query<
+      LabsFiveSOverviewRetrieveApiResponse,
+      LabsFiveSOverviewRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/overview`,
+        params: {
+          band: queryArg.band,
+          owner_id: queryArg.ownerId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSPhotosRetrieveByPhotoId: build.query<
+      LabsFiveSPhotosRetrieveByPhotoIdApiResponse,
+      LabsFiveSPhotosRetrieveByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+      }),
+    }),
+    labsFiveSPhotosPartialUpdateByPhotoId: build.mutation<
+      LabsFiveSPhotosPartialUpdateByPhotoIdApiResponse,
+      LabsFiveSPhotosPartialUpdateByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSPhotoRequest,
+      }),
+    }),
+    labsFiveSPhotosDestroyByPhotoId: build.mutation<
+      LabsFiveSPhotosDestroyByPhotoIdApiResponse,
+      LabsFiveSPhotosDestroyByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsFiveSTemplatesRetrieve: build.query<
+      LabsFiveSTemplatesRetrieveApiResponse,
+      LabsFiveSTemplatesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    labsFiveSTemplatesVersionsRetrieveByTemplateIdVersion: build.query<
+      LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiResponse,
+      LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates/${queryArg.templateId}/versions/${queryArg.version}`,
+      }),
+    }),
     labsGoodsReceiptsRetrieve: build.query<
       LabsGoodsReceiptsRetrieveApiResponse,
       LabsGoodsReceiptsRetrieveApiArg
@@ -10137,6 +10333,146 @@ export type LabsExpensesReportItemsRetrieveApiArg = {
     * `overdue` - Overdue
     * `unpaid` - Unpaid */
   status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsFiveSAuditsRetrieveApiResponse =
+  /** status 200  */ FiveSAuditListSerializersFiveSAuditPaginatedResponseRead;
+export type LabsFiveSAuditsRetrieveApiArg = {
+  auditorId?: number;
+  /** * `good` - Good
+   * `needs_work` - Needs work
+   * `poor` - Poor */
+  band?: "good" | "needs_work" | "poor";
+  benchId?: number;
+  /** * `live` - Direct entry
+   * `paper` - Print and enter later */
+  entryMode?: "live" | "paper";
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  roomId?: number;
+  stationId?: number;
+  /** * `scheduled` - Scheduled
+   * `in_progress` - In progress
+   * `submitted` - Submitted
+   * `reviewed` - Reviewed
+   * `cancelled` - Cancelled */
+  status?: "scheduled" | "in_progress" | "submitted" | "reviewed" | "cancelled";
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSAuditsCreateApiResponse =
+  /** status 201  */ FiveSAuditCreateSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsCreateApiArg = {
+  startFiveSAuditRequest: StartFiveSAuditRequest;
+};
+export type LabsFiveSAuditsRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsPartialUpdateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsPartialUpdateByAuditIdApiArg = {
+  auditId: number;
+  patchedUpdateFiveSAuditRequest: PatchedUpdateFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsCancelCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsCancelCreateByAuditIdApiArg = {
+  auditId: number;
+  cancelFiveSAuditRequest: CancelFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsActionsReviewCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsReviewCreateByAuditIdApiArg = {
+  auditId: number;
+  reviewFiveSAuditRequest: ReviewFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsStartCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsStartCreateByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsActionsSubmitCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsSubmitCreateByAuditIdApiArg = {
+  auditId: number;
+  submitFiveSAuditRequest: SubmitFiveSAuditRequest;
+};
+export type LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiResponse =
+  /** status 200  */ FiveSAnswerDetailSerializersFiveSAnswerDetailResponseRead;
+export type LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiArg = {
+  answerId: number;
+  auditId: number;
+  saveFiveSAnswerRequest: SaveFiveSAnswerRequest;
+};
+export type LabsFiveSAuditsPhotosCreateByAuditIdApiResponse =
+  /** status 201  */ FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSAuditsPhotosCreateByAuditIdApiArg = {
+  auditId: number;
+  uploadFiveSPhotoRequest: UploadFiveSPhotoRequest;
+};
+export type LabsFiveSAuditsReportRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditReportSerializersFiveSReportDetailResponseRead;
+export type LabsFiveSAuditsReportRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsSheetRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditSheetSerializersFiveSSheetDetailResponseRead;
+export type LabsFiveSAuditsSheetRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSOverviewRetrieveApiResponse =
+  /** status 200  */ FiveSOverviewSerializersFiveSOverviewRowPaginatedResponseRead;
+export type LabsFiveSOverviewRetrieveApiArg = {
+  /** * `good` - Good
+   * `needs_work` - Needs work
+   * `poor` - Poor */
+  band?: "good" | "needs_work" | "poor";
+  ownerId?: number;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSPhotosRetrieveByPhotoIdApiResponse =
+  /** status 200  */ FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSPhotosRetrieveByPhotoIdApiArg = {
+  photoId: number;
+};
+export type LabsFiveSPhotosPartialUpdateByPhotoIdApiResponse =
+  /** status 200  */ FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSPhotosPartialUpdateByPhotoIdApiArg = {
+  photoId: number;
+  patchedUpdateFiveSPhotoRequest: PatchedUpdateFiveSPhotoRequest;
+};
+export type LabsFiveSPhotosDestroyByPhotoIdApiResponse = unknown;
+export type LabsFiveSPhotosDestroyByPhotoIdApiArg = {
+  photoId: number;
+};
+export type LabsFiveSTemplatesRetrieveApiResponse =
+  /** status 200  */ FiveSTemplateListSerializersFiveSTemplatePaginatedResponseRead;
+export type LabsFiveSTemplatesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
+export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiResponse =
+  /** status 200  */ FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiArg = {
+  templateId: number;
+  version: number;
 };
 export type LabsGoodsReceiptsRetrieveApiResponse =
   /** status 200  */ GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponseRead;
@@ -19971,6 +20307,492 @@ export type FinancialReportItemListSerializersFinancialReportItemPaginatedRespon
     meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
     data: FinancialReportItemRead[];
   };
+export type FiveSAuditListSerializersFiveSAuditPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSAuditListSerializersFiveSAuditPaginationMeta = {
+  pagination: FiveSAuditListSerializersFiveSAuditPagination;
+};
+export type FiveSAudit = {};
+export type FiveSTarget = {};
+export type FiveSTargetTypeEnum = "room" | "station" | "bench";
+export type FiveSTargetRead = {
+  id: number;
+  uid: string;
+  name: string;
+  type: FiveSTargetTypeEnum;
+};
+export type FiveSNamedRelation = {};
+export type FiveSNamedRelationRead = {
+  id: number;
+  name: string;
+};
+export type FiveSAuditRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type FiveSAuditListSerializersFiveSAuditPaginatedResponse = {
+  meta: FiveSAuditListSerializersFiveSAuditPaginationMeta;
+  data: FiveSAudit[];
+};
+export type FiveSAuditListSerializersFiveSAuditPaginatedResponseRead = {
+  meta: FiveSAuditListSerializersFiveSAuditPaginationMeta;
+  data: FiveSAuditRead[];
+};
+export type FiveSAuditDetail = {};
+export type FiveSPublishedVersion = {};
+export type FiveSPublishedVersionRead = {
+  id: number;
+  version: number;
+  check_count: number;
+  published_at: string;
+  /** Total percent from which the band is good. */
+  good_from: number;
+  /** Total percent below which the band is poor. */
+  poor_below: number;
+  /** Answers scoring at or below this need a photo when the rule is on_low. */
+  photo_threshold: number;
+  is_overview_photo_required: boolean;
+};
+export type FiveSPillarPercent = {};
+export type FiveSPillarPercentRead = {
+  sort: number | null;
+  set_in_order: number | null;
+  shine: number | null;
+  standardize: number | null;
+  sustain: number | null;
+};
+export type FiveSAuditCapabilities = {};
+export type FiveSAuditCapabilitiesRead = {
+  can_enter: boolean;
+  can_review: boolean;
+  can_cancel: boolean;
+};
+export type FiveSAnswer = {};
+export type FiveSAnswerRead = {
+  id: number;
+  check_id: number;
+  pillar: ChoiceRead;
+  position: number;
+  prompt: string;
+  guidance: string;
+  weight: number;
+  photo_rule: ChoiceRead;
+  is_critical: boolean;
+  score: number | null;
+  is_not_applicable: boolean;
+  remark: string;
+  hint: string;
+  hint_score: number | null;
+  answered_by: UserReferenceRead | null;
+  answered_at: string | null;
+};
+export type FiveSPhoto = {};
+export type FiveSMarkupShape = {
+  /** Shape: circle, arrow or rect. */
+  type: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color?: string;
+};
+export type FiveSPhotoRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  kind: ChoiceRead;
+  /** P-number on the paper sheet. */
+  sequence: number | null;
+  answer_id: number | null;
+  fix_id: number | null;
+  file_url: string | null;
+  width: number;
+  height: number;
+  size_bytes: number;
+  original_filename: string;
+  original_format: ChoiceRead;
+  taken_at: string;
+  taken_at_source: ChoiceRead;
+  is_time_mismatch: boolean;
+  caption: string;
+  markup: FiveSMarkupShape[];
+  uploaded_by: UserReferenceRead;
+  created_at: string;
+};
+export type FiveSFixSummary = {};
+export type FiveSFixSummaryRead = {
+  id: number;
+  uid: string;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  owner: UserReferenceRead;
+  due_date: string;
+};
+export type FiveSAuditDetailRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  notes: string;
+  template_rules: FiveSPublishedVersionRead;
+  pillar_pct: FiveSPillarPercentRead | null;
+  is_capped_by_critical: boolean;
+  submitted_by: UserReferenceRead | null;
+  reviewer: UserReferenceRead | null;
+  reviewed_at: string | null;
+  review_comment: string;
+  returned_count: number;
+  cancelled_at: string | null;
+  cancel_reason: string;
+  sheet_printed_at: string | null;
+  previous_audit_id: number | null;
+  capabilities: FiveSAuditCapabilitiesRead;
+  answers: FiveSAnswerRead[];
+  photos: FiveSPhotoRead[];
+  fixes: FiveSFixSummaryRead[];
+};
+export type FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditCreateSerializersFiveSAuditDetailDetailResponseRead = {
+  data: FiveSAuditDetailRead;
+};
+export type FiveSEntryModeEnum = "live" | "paper";
+export type StartFiveSAuditRequest = {
+  template_id: number;
+  entry_mode: FiveSEntryModeEnum;
+  target_type?: FiveSTargetTypeEnum;
+  target_id?: number;
+  /** The resource uid read from its QR label. */
+  target_uid?: string;
+  notes?: string;
+};
+export type FiveSAuditDetailSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead = {
+  data: FiveSAuditDetailRead;
+};
+export type PatchedUpdateFiveSAuditRequest = {
+  notes?: string;
+  /** The day the target was walked. */
+  conducted_date?: string;
+  entry_mode?: FiveSEntryModeEnum;
+};
+export type FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type CancelFiveSAuditRequest = {
+  reason?: string;
+};
+export type FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponse =
+  {
+    data: FiveSAuditDetail;
+  };
+export type FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type FiveSReviewDecisionEnum = "approve" | "return";
+export type ReviewFiveSAuditRequest = {
+  decision: FiveSReviewDecisionEnum;
+  comment?: string;
+};
+export type FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type SubmitFiveSAuditRequest = {
+  /** Set or correct the walk date when submitting. */
+  conducted_date?: string;
+};
+export type FiveSAnswerDetailSerializersFiveSAnswerDetailResponse = {
+  data: FiveSAnswer;
+};
+export type FiveSAnswerDetailSerializersFiveSAnswerDetailResponseRead = {
+  data: FiveSAnswerRead;
+};
+export type SaveFiveSAnswerRequest = {
+  score: number | null;
+  is_not_applicable?: boolean;
+  remark?: string;
+};
+export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponse = {
+  data: FiveSPhoto;
+};
+export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead = {
+  data: FiveSPhotoRead;
+};
+export type FiveSPhotoUploadKindEnum = "overview" | "before" | "general";
+export type UploadFiveSPhotoRequest = {
+  /** JPEG, PNG, WebP or HEIC camera original, at most 15 MB. */
+  file: Blob;
+  kind?: FiveSPhotoUploadKindEnum;
+  /** Id of the answer this photo is evidence for. */
+  answer_id?: string;
+  /** The file's last-modified time; used when the photo has no EXIF time. */
+  client_modified_at?: string | null;
+  original_filename?: string;
+  caption?: string;
+  markup?: FiveSMarkupShape[];
+};
+export type FiveSReport = {};
+export type FiveSEmbeddedAudit = {};
+export type FiveSEmbeddedAuditRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  notes: string;
+  template_rules: FiveSPublishedVersionRead;
+  pillar_pct: FiveSPillarPercentRead | null;
+  is_capped_by_critical: boolean;
+  submitted_by: UserReferenceRead | null;
+  reviewer: UserReferenceRead | null;
+  reviewed_at: string | null;
+  review_comment: string;
+  returned_count: number;
+  cancelled_at: string | null;
+  cancel_reason: string;
+  sheet_printed_at: string | null;
+  previous_audit_id: number | null;
+  capabilities: FiveSAuditCapabilitiesRead;
+  answers: FiveSAnswerRead[];
+  photos: FiveSPhotoRead[];
+  fixes: FiveSFixSummaryRead[];
+};
+export type FiveSPreviousAudit = {};
+export type FiveSPreviousAuditRead = {
+  id: number;
+  uid: string;
+  conducted_date: string | null;
+  submitted_at: string | null;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  pillar_pct: FiveSPillarPercentRead | null;
+};
+export type FiveSBeforeAfter = {};
+export type FiveSBeforeAfterRead = {
+  fix: FiveSFixSummaryRead;
+  before_photo_ids: number[];
+  after_photo_ids: number[];
+};
+export type FiveSReportRead = {
+  audit: FiveSEmbeddedAuditRead;
+  previous_audit: FiveSPreviousAuditRead | null;
+  before_after: FiveSBeforeAfterRead[];
+};
+export type FiveSAuditReportSerializersFiveSReportDetailResponse = {
+  data: FiveSReport;
+};
+export type FiveSAuditReportSerializersFiveSReportDetailResponseRead = {
+  data: FiveSReportRead;
+};
+export type FiveSSheet = {};
+export type FiveSSheetRead = {
+  audit: FiveSEmbeddedAuditRead;
+  previous_open_fixes: FiveSFixSummaryRead[];
+  /** The lab's photo rule, printed on the sheet. */
+  photo_notice: string;
+};
+export type FiveSAuditSheetSerializersFiveSSheetDetailResponse = {
+  data: FiveSSheet;
+};
+export type FiveSAuditSheetSerializersFiveSSheetDetailResponseRead = {
+  data: FiveSSheetRead;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginationMeta = {
+  pagination: FiveSOverviewSerializersFiveSOverviewRowPagination;
+};
+export type FiveSOverviewRow = {};
+export type FiveSOverviewRowRead = {
+  target: FiveSTargetRead;
+  target_location: string;
+  latest_audit_id: number | null;
+  latest_conducted_date: string | null;
+  latest_total_pct: number | null;
+  latest_band: ChoiceRead | null;
+  previous_total_pct: number | null;
+  open_audit_id: number | null;
+  open_audit_status: ChoiceRead | null;
+  open_audit_entry_mode: ChoiceRead | null;
+  open_fix_count: number;
+  overdue_fix_count: number;
+  /** Submitted or reviewed audits of the target. */
+  audit_count: number;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginatedResponse = {
+  meta: FiveSOverviewSerializersFiveSOverviewRowPaginationMeta;
+  data: FiveSOverviewRow[];
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginatedResponseRead = {
+  meta: FiveSOverviewSerializersFiveSOverviewRowPaginationMeta;
+  data: FiveSOverviewRowRead[];
+};
+export type FiveSPhotoDetailSerializersFiveSPhotoDetailResponse = {
+  data: FiveSPhoto;
+};
+export type FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead = {
+  data: FiveSPhotoRead;
+};
+export type PatchedUpdateFiveSPhotoRequest = {
+  answer_id?: number | null;
+  kind?: FiveSPhotoUploadKindEnum;
+  caption?: string;
+  markup?: FiveSMarkupShape[];
+};
+export type FiveSTemplateListSerializersFiveSTemplatePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginationMeta = {
+  pagination: FiveSTemplateListSerializersFiveSTemplatePagination;
+};
+export type FiveSTemplate = {};
+export type FiveSTemplateRead = {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  target_types: ChoiceRead[];
+  is_active: boolean;
+  published_version: FiveSPublishedVersionRead | null;
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginatedResponse = {
+  meta: FiveSTemplateListSerializersFiveSTemplatePaginationMeta;
+  data: FiveSTemplate[];
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginatedResponseRead = {
+  meta: FiveSTemplateListSerializersFiveSTemplatePaginationMeta;
+  data: FiveSTemplateRead[];
+};
+export type FiveSTemplateVersion = {};
+export type FiveSCheck = {};
+export type FiveSCheckRead = {
+  id: number;
+  pillar: ChoiceRead;
+  position: number;
+  prompt: string;
+  guidance: string;
+  weight: number;
+  photo_rule: ChoiceRead;
+  is_critical: boolean;
+  auto_source: ChoiceRead;
+};
+export type FiveSTemplateVersionRead = {
+  id: number;
+  template: FiveSNamedRelationRead;
+  version: number;
+  status: ChoiceRead;
+  published_at: string | null;
+  /** Total percent from which the band is good. */
+  good_from: number;
+  /** Total percent below which the band is poor. */
+  poor_below: number;
+  /** Answers scoring at or below this need a photo when the rule is on_low. */
+  photo_threshold: number;
+  is_overview_photo_required: boolean;
+  checks: FiveSCheckRead[];
+};
+export type FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
 export type GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination = {
   count: number;
   page: number;
@@ -28405,6 +29227,25 @@ export const {
   useLabsExpensesPaymentsCreateByExpenseIdMutation,
   useLabsExpensesReportRetrieveQuery,
   useLabsExpensesReportItemsRetrieveQuery,
+  useLabsFiveSAuditsRetrieveQuery,
+  useLabsFiveSAuditsCreateMutation,
+  useLabsFiveSAuditsRetrieveByAuditIdQuery,
+  useLabsFiveSAuditsPartialUpdateByAuditIdMutation,
+  useLabsFiveSAuditsActionsCancelCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsMarkPrintedCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsReviewCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsStartCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsSubmitCreateByAuditIdMutation,
+  useLabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdMutation,
+  useLabsFiveSAuditsPhotosCreateByAuditIdMutation,
+  useLabsFiveSAuditsReportRetrieveByAuditIdQuery,
+  useLabsFiveSAuditsSheetRetrieveByAuditIdQuery,
+  useLabsFiveSOverviewRetrieveQuery,
+  useLabsFiveSPhotosRetrieveByPhotoIdQuery,
+  useLabsFiveSPhotosPartialUpdateByPhotoIdMutation,
+  useLabsFiveSPhotosDestroyByPhotoIdMutation,
+  useLabsFiveSTemplatesRetrieveQuery,
+  useLabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionQuery,
   useLabsGoodsReceiptsRetrieveQuery,
   useLabsGoodsReceiptsActionsRecordDeliveryCreateMutation,
   useLabsGroupsRetrieveQuery,
