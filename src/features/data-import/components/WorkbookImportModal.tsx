@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Segmented, Space, Typography, Upload } from '@/components/ui/controls';
+import { Button, Modal, Segmented, Space, Typography, Upload } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { StepIndicator } from '@/shared/components/StepIndicator';
 import type { TableColumnsType, UploadFile } from '@/components/ui/controls';
-import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
+import { CloudDownloadOutlined, DownloadOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../api.ts';
 import { mapApplyErrorDetail, problemsToCsv, sortProblems } from '../mapper.ts';
 import type { ApiErrorDetail, ImportMode, ImportProblem, ImportProgress, ImportReport, ImportSheetOutcome } from '../types.ts';
+import { ImportProgressCard } from './ImportProgressCard';
 import styles from './WorkbookImportModal.module.css';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -347,34 +348,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   );
 
   const progressPanel = busy && (
-    <InlineAlert
-      variant="info"
-      title={
-        progress?.phase === 'waiting_lock'
-          ? 'Waiting for another import to finish…'
-          : activeAction === 'apply'
-            ? `Importing ${file?.name ?? 'workbook'}…`
-            : `Checking ${file?.name ?? 'workbook'}…`
-      }
-      description={(
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
-          <Progress percent={progress?.percent ?? 1} status="active" />
-          <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-            <Typography.Text type="secondary">
-              {progress?.message || (activeAction === 'apply' ? 'Starting import…' : 'Starting check…')}
-            </Typography.Text>
-            {progress && progress.totalRows > 0 && (
-              <Typography.Text type="secondary">
-                {progress.currentSheet ? `${progress.currentSheet} · ` : ''}
-                Sheet {Math.min(progress.completedSheets + (progress.currentSheet ? 1 : 0), progress.totalSheets)} / {progress.totalSheets}
-                {' · '}
-                {progress.processedRows.toLocaleString()} / {progress.totalRows.toLocaleString()} rows
-              </Typography.Text>
-            )}
-          </Space>
-        </Space>
-      )}
-    />
+    <ImportProgressCard progress={progress} action={activeAction ?? (applying ? 'apply' : 'check')} fileName={file?.name} />
   );
 
   const footer = [
@@ -417,12 +391,14 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
           {setupPanel(true)}
           {importScene}
           {progressPanel}
-          <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
-            disabled={checking}>
-            <p className="lm-ui-upload-drag-icon">{checking ? <FileExcelOutlined /> : <InboxOutlined />}</p>
-            <p className="lm-ui-upload-text">{checking ? 'Checking the workbook…' : 'Click or drop the filled workbook here'}</p>
-            <p className="lm-ui-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
-          </Upload.Dragger>
+          {/* While a file is checked, the progress card takes the drop zone's place, so the state shows once. */}
+          {!checking && (
+            <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}>
+              <p className="lm-ui-upload-drag-icon"><InboxOutlined /></p>
+              <p className="lm-ui-upload-text">Click or drop the filled workbook here</p>
+              <p className="lm-ui-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
+            </Upload.Dragger>
+          )}
         </Space>
       )}
 
