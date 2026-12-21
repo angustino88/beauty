@@ -102,4 +102,5 @@ test('an audit opens on its entry screen until scored, then on its report', () =
   assert.equal(openAuditPath({ id: 4, status: { value: 'in_progress' }, entry_mode: { value: 'paper' } }), '/five-s/audits/4/enter');
   assert.equal(openAuditPath({ id: 4, status: { value: 'in_progress' }, entry_mode: { value: 'live' } }), '/five-s/audits/4');
   assert.equal(openAuditPath({ id: 4, status: { value: 'submitted' } }), auditPath(4, 'report'));
+  assert.equal(openAuditPath({ id: 4, status: { value: 'scheduled' }, entry_mode: { value: 'paper' } }), '/five-s/audits/4');
 });

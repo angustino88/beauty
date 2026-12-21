@@ -8,13 +8,13 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSPhotoRead, FiveSReviewDecisionEnum } from '@/shared/api/generated/api';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { formatDate } from '@/shared/utils/formatDate';
-import { useGetFiveSReportQuery, useReviewFiveSAuditMutation } from '../api';
+import { useGetFiveSReportQuery, useGetFiveSTrendQuery, useReviewFiveSAuditMutation } from '../api';
 import { AuditPageState } from '../components/AuditPageState';
 import { AuditStatusBadge, BandBadge, FixStatusBadge } from '../components/FiveSBadges';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
-import { PillarBars, ScoreRadar } from '../components/ScoreCharts';
+import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
 import { targetTypeLabel } from '../utils/targets';
@@ -74,6 +74,8 @@ export default function FiveSReportPage() {
   const { auditId } = useParams();
   const id = auditId && /^\d+$/.test(auditId) ? Number(auditId) : undefined;
   const { data: report, isLoading, error } = useGetFiveSReportQuery(id ?? skipToken);
+  const target = report?.audit.target;
+  const { data: trend } = useGetFiveSTrendQuery(target ? { targetType: target.type, targetId: target.id } : skipToken);
   const [decision, setDecision] = useState<FiveSReviewDecisionEnum | null>(null);
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
   const [fixFor, setFixFor] = useState<number | null>(null);
@@ -169,6 +171,15 @@ export default function FiveSReportPage() {
           <ScoreRadar current={audit.pillar_pct} previous={previous?.pillar_pct} />
         </div>
       </section>
+
+      {trend && trend.length >= 2 && (
+        <section className="tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-4">
+          <h2 className="tw:m-0 tw:mb-2 tw:text-md tw:font-semibold">
+            Score over time <span className="tw:text-sm tw:font-normal tw:text-text-secondary">· dashed lines mark good and poor</span>
+          </h2>
+          <ScoreTrend points={trend} currentId={audit.id} goodFrom={audit.template_rules.good_from} poorBelow={audit.template_rules.poor_below} />
+        </section>
+      )}
 
       {audit.review_comment && audit.status.value === 'reviewed' && (
         <InlineAlert variant="info" title={`Review comment from ${userName(audit.reviewer)}`} description={audit.review_comment} />

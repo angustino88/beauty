@@ -11,5 +11,6 @@ export function auditPath(id: number, view: AuditView = 'run'): string {
 export function openAuditPath(audit: { id: number; status?: { value: string } | null; entry_mode?: { value: string } | null }): string {
   const status = audit.status?.value;
   if (status === 'submitted' || status === 'reviewed' || status === 'cancelled') return auditPath(audit.id, 'report');
+  if (status === 'scheduled') return auditPath(audit.id);
   return audit.entry_mode?.value === 'paper' ? auditPath(audit.id, 'enter') : auditPath(audit.id);
 }

@@ -221,7 +221,8 @@ export default function FiveSEntryPage() {
   };
 
   if (!audit) return <AuditPageState isLoading={isLoading} error={error} />;
-  if (audit.status.value !== 'in_progress' && audit.status.value !== 'scheduled') return <Navigate to={auditPath(audit.id, 'report')} replace />;
+  if (audit.status.value === 'scheduled') return <Navigate to={auditPath(audit.id)} replace />;
+  if (audit.status.value !== 'in_progress') return <Navigate to={auditPath(audit.id, 'report')} replace />;
 
   const editable = audit.capabilities.can_enter;
   const unanswered = new Set(actions.blockers?.unanswered ?? []);
