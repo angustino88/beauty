@@ -3554,6 +3554,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.saveFiveSAnswerRequest,
       }),
     }),
+    labsFiveSAuditsFixesCreateByAuditId: build.mutation<
+      LabsFiveSAuditsFixesCreateByAuditIdApiResponse,
+      LabsFiveSAuditsFixesCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/fixes`,
+        method: "POST",
+        body: queryArg.raiseFiveSFixRequest,
+      }),
+    }),
     labsFiveSAuditsPhotosCreateByAuditId: build.mutation<
       LabsFiveSAuditsPhotosCreateByAuditIdApiResponse,
       LabsFiveSAuditsPhotosCreateByAuditIdApiArg
@@ -3578,6 +3588,83 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/five-s/audits/${queryArg.auditId}/sheet`,
+      }),
+    }),
+    labsFiveSFixesRetrieve: build.query<
+      LabsFiveSFixesRetrieveApiResponse,
+      LabsFiveSFixesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes`,
+        params: {
+          audit_id: queryArg.auditId,
+          is_mine: queryArg.isMine,
+          is_overdue: queryArg.isOverdue,
+          kind: queryArg.kind,
+          owner_id: queryArg.ownerId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          room_id: queryArg.roomId,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsFiveSFixesRetrieveByFixId: build.query<
+      LabsFiveSFixesRetrieveByFixIdApiResponse,
+      LabsFiveSFixesRetrieveByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}`,
+      }),
+    }),
+    labsFiveSFixesPartialUpdateByFixId: build.mutation<
+      LabsFiveSFixesPartialUpdateByFixIdApiResponse,
+      LabsFiveSFixesPartialUpdateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSFixRequest,
+      }),
+    }),
+    labsFiveSFixesActionsCancelCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsCancelCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsCancelCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.fiveSFixCommentRequest,
+      }),
+    }),
+    labsFiveSFixesActionsCompleteCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsCompleteCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsCompleteCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/complete`,
+        method: "POST",
+        body: queryArg.completeFiveSFixRequest,
+      }),
+    }),
+    labsFiveSFixesActionsReopenCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsReopenCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsReopenCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/reopen`,
+        method: "POST",
+        body: queryArg.fiveSFixCommentRequest,
+      }),
+    }),
+    labsFiveSFixesActionsVerifyCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsVerifyCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsVerifyCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/verify`,
+        method: "POST",
       }),
     }),
     labsFiveSOverviewRetrieve: build.query<
@@ -10414,6 +10501,12 @@ export type LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiArg = {
   auditId: number;
   saveFiveSAnswerRequest: SaveFiveSAnswerRequest;
 };
+export type LabsFiveSAuditsFixesCreateByAuditIdApiResponse =
+  /** status 201  */ FiveSFixCreateSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSAuditsFixesCreateByAuditIdApiArg = {
+  auditId: number;
+  raiseFiveSFixRequest: RaiseFiveSFixRequest;
+};
 export type LabsFiveSAuditsPhotosCreateByAuditIdApiResponse =
   /** status 201  */ FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead;
 export type LabsFiveSAuditsPhotosCreateByAuditIdApiArg = {
@@ -10429,6 +10522,62 @@ export type LabsFiveSAuditsSheetRetrieveByAuditIdApiResponse =
   /** status 200  */ FiveSAuditSheetSerializersFiveSSheetDetailResponseRead;
 export type LabsFiveSAuditsSheetRetrieveByAuditIdApiArg = {
   auditId: number;
+};
+export type LabsFiveSFixesRetrieveApiResponse =
+  /** status 200  */ FiveSFixListSerializersFiveSFixPaginatedResponseRead;
+export type LabsFiveSFixesRetrieveApiArg = {
+  auditId?: number;
+  /** Only fixes the caller owns. */
+  isMine?: boolean;
+  isOverdue?: boolean | null;
+  /** * `fix` - Fix
+   * `red_tag` - Red tag */
+  kind?: "fix" | "red_tag";
+  ownerId?: number;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  roomId?: number;
+  /** * `open` - Open
+   * `done` - Done
+   * `verified` - Verified
+   * `cancelled` - Cancelled */
+  status?: "open" | "done" | "verified" | "cancelled";
+};
+export type LabsFiveSFixesRetrieveByFixIdApiResponse =
+  /** status 200  */ FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesRetrieveByFixIdApiArg = {
+  fixId: number;
+};
+export type LabsFiveSFixesPartialUpdateByFixIdApiResponse =
+  /** status 200  */ FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesPartialUpdateByFixIdApiArg = {
+  fixId: number;
+  patchedUpdateFiveSFixRequest: PatchedUpdateFiveSFixRequest;
+};
+export type LabsFiveSFixesActionsCancelCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixCancelActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsCancelCreateByFixIdApiArg = {
+  fixId: number;
+  fiveSFixCommentRequest: FiveSFixCommentRequest;
+};
+export type LabsFiveSFixesActionsCompleteCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsCompleteCreateByFixIdApiArg = {
+  fixId: number;
+  completeFiveSFixRequest: CompleteFiveSFixRequest;
+};
+export type LabsFiveSFixesActionsReopenCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixReopenActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsReopenCreateByFixIdApiArg = {
+  fixId: number;
+  fiveSFixCommentRequest: FiveSFixCommentRequest;
+};
+export type LabsFiveSFixesActionsVerifyCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsVerifyCreateByFixIdApiArg = {
+  fixId: number;
 };
 export type LabsFiveSOverviewRetrieveApiResponse =
   /** status 200  */ FiveSOverviewSerializersFiveSOverviewRowPaginatedResponseRead;
@@ -20390,6 +20539,7 @@ export type FiveSAuditCapabilitiesRead = {
   can_enter: boolean;
   can_review: boolean;
   can_cancel: boolean;
+  can_raise_fix: boolean;
 };
 export type FiveSAnswer = {};
 export type FiveSAnswerRead = {
@@ -20581,19 +20731,90 @@ export type SaveFiveSAnswerRequest = {
   is_not_applicable?: boolean;
   remark?: string;
 };
+export type FiveSFixDetail = {};
+export type FiveSFixCapabilities = {};
+export type FiveSFixCapabilitiesRead = {
+  can_edit: boolean;
+  can_complete: boolean;
+  can_add_photo: boolean;
+  can_verify: boolean;
+  can_reopen: boolean;
+  can_cancel: boolean;
+};
+export type FiveSFixEvent = {};
+export type FiveSFixEventRead = {
+  id: number;
+  event: ChoiceRead;
+  actor: UserReferenceRead | null;
+  comment: string;
+  occurred_at: string;
+};
+export type FiveSFixDetailRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  is_overdue: boolean;
+  owner: UserReferenceRead;
+  due_date: string;
+  target: FiveSTargetRead;
+  target_location: string;
+  /** The check it came from. */
+  check_prompt: string;
+  red_tag_decision: ChoiceRead | null;
+  reopened_count: number;
+  completed_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  capabilities: FiveSFixCapabilitiesRead;
+  description: string;
+  /** The latest reopen or cancel reason. */
+  last_comment: string;
+  raised_by: UserReferenceRead | null;
+  completed_by: UserReferenceRead | null;
+  verified_by: UserReferenceRead | null;
+  resource_uid: string | null;
+  before_photos: FiveSPhotoRead[];
+  after_photos: FiveSPhotoRead[];
+  events: FiveSFixEventRead[];
+};
+export type FiveSFixCreateSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCreateSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixKindEnum = "fix" | "red_tag";
+export type RaiseFiveSFixRequest = {
+  answer_id: number;
+  kind?: FiveSFixKindEnum;
+  title: string;
+  description?: string;
+  owner_id: number;
+  due_date: string;
+  /** Inventory item a red tag is about (never changed by the fix). */
+  resource_uid?: string | null;
+};
 export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponse = {
   data: FiveSPhoto;
 };
 export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead = {
   data: FiveSPhotoRead;
 };
-export type FiveSPhotoUploadKindEnum = "overview" | "before" | "general";
+export type FiveSPhotoUploadKindEnum =
+  "overview" | "before" | "general" | "after";
 export type UploadFiveSPhotoRequest = {
   /** JPEG, PNG, WebP or HEIC camera original, at most 15 MB. */
   file: Blob;
   kind?: FiveSPhotoUploadKindEnum;
   /** Id of the answer this photo is evidence for. */
   answer_id?: string;
+  /** Id of the fix an after photo shows done (kind after). */
+  fix_id?: string;
   /** The file's last-modified time; used when the photo has no EXIF time. */
   client_modified_at?: string | null;
   original_filename?: string;
@@ -20681,6 +20902,100 @@ export type FiveSAuditSheetSerializersFiveSSheetDetailResponse = {
 };
 export type FiveSAuditSheetSerializersFiveSSheetDetailResponseRead = {
   data: FiveSSheetRead;
+};
+export type FiveSFixListSerializersFiveSFixPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSFixListSerializersFiveSFixPaginationMeta = {
+  pagination: FiveSFixListSerializersFiveSFixPagination;
+};
+export type FiveSFix = {};
+export type FiveSFixRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  is_overdue: boolean;
+  owner: UserReferenceRead;
+  due_date: string;
+  target: FiveSTargetRead;
+  target_location: string;
+  /** The check it came from. */
+  check_prompt: string;
+  red_tag_decision: ChoiceRead | null;
+  reopened_count: number;
+  completed_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  capabilities: FiveSFixCapabilitiesRead;
+};
+export type FiveSFixListSerializersFiveSFixPaginatedResponse = {
+  meta: FiveSFixListSerializersFiveSFixPaginationMeta;
+  data: FiveSFix[];
+};
+export type FiveSFixListSerializersFiveSFixPaginatedResponseRead = {
+  meta: FiveSFixListSerializersFiveSFixPaginationMeta;
+  data: FiveSFixRead[];
+};
+export type FiveSFixDetailSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type PatchedUpdateFiveSFixRequest = {
+  title?: string;
+  description?: string;
+  owner_id?: number;
+  due_date?: string;
+};
+export type FiveSFixCancelActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCancelActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixCommentRequest = {
+  comment: string;
+};
+export type FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponseRead =
+  {
+    data: FiveSFixDetailRead;
+  };
+export type FiveSRedTagDecisionEnum =
+  "dispose" | "move" | "keep" | "return_to_owner";
+export type CompleteFiveSFixRequest = {
+  note?: string;
+  /** Required for a red tag (I10).
+    
+    * `dispose` - Dispose
+    * `move` - Move
+    * `keep` - Keep
+    * `return_to_owner` - Return to owner */
+  red_tag_decision?: FiveSRedTagDecisionEnum;
+};
+export type FiveSFixReopenActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixReopenActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
 };
 export type FiveSOverviewSerializersFiveSOverviewRowPagination = {
   count: number;
@@ -29237,9 +29552,17 @@ export const {
   useLabsFiveSAuditsActionsStartCreateByAuditIdMutation,
   useLabsFiveSAuditsActionsSubmitCreateByAuditIdMutation,
   useLabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdMutation,
+  useLabsFiveSAuditsFixesCreateByAuditIdMutation,
   useLabsFiveSAuditsPhotosCreateByAuditIdMutation,
   useLabsFiveSAuditsReportRetrieveByAuditIdQuery,
   useLabsFiveSAuditsSheetRetrieveByAuditIdQuery,
+  useLabsFiveSFixesRetrieveQuery,
+  useLabsFiveSFixesRetrieveByFixIdQuery,
+  useLabsFiveSFixesPartialUpdateByFixIdMutation,
+  useLabsFiveSFixesActionsCancelCreateByFixIdMutation,
+  useLabsFiveSFixesActionsCompleteCreateByFixIdMutation,
+  useLabsFiveSFixesActionsReopenCreateByFixIdMutation,
+  useLabsFiveSFixesActionsVerifyCreateByFixIdMutation,
   useLabsFiveSOverviewRetrieveQuery,
   useLabsFiveSPhotosRetrieveByPhotoIdQuery,
   useLabsFiveSPhotosPartialUpdateByPhotoIdMutation,

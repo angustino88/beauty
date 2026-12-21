@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { ArrowLeft, Check, Printer, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, Printer, Undo2, Wrench } from 'lucide-react';
 import { Input, Modal } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -10,9 +10,10 @@ import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications'
 import { formatDate } from '@/shared/utils/formatDate';
 import { useGetFiveSReportQuery, useReviewFiveSAuditMutation } from '../api';
 import { AuditPageState } from '../components/AuditPageState';
-import { AuditStatusBadge, BandBadge } from '../components/FiveSBadges';
+import { AuditStatusBadge, BandBadge, FixStatusBadge } from '../components/FiveSBadges';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
+import { RaiseFixModal } from '../components/RaiseFixModal';
 import { PillarBars, ScoreRadar } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
@@ -75,11 +76,12 @@ export default function FiveSReportPage() {
   const { data: report, isLoading, error } = useGetFiveSReportQuery(id ?? skipToken);
   const [decision, setDecision] = useState<FiveSReviewDecisionEnum | null>(null);
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
+  const [fixFor, setFixFor] = useState<number | null>(null);
 
   if (!report || !id) return <AuditPageState isLoading={isLoading} error={error} />;
   const { audit, previous_audit: previous } = report;
   const scored = audit.total_pct !== null;
-  const photosOf = (answerId: number) => audit.photos.filter((photo) => photo.answer_id === answerId);
+  const photosOf = (answerId: number) => audit.photos.filter((photo) => photo.answer_id === answerId && photo.kind.value !== 'after');
   const overview = audit.photos.filter((photo) => photo.kind.value === 'overview');
   const photoById = new Map(audit.photos.map((photo) => [photo.id, photo]));
   const change = scored && previous?.total_pct != null ? audit.total_pct! - previous.total_pct : null;
@@ -207,6 +209,14 @@ export default function FiveSReportPage() {
                         {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:text-danger-fg">Critical</span>}
                       </span>
                       {answer.remark && <span className="tw:text-sm tw:text-text-secondary">{answer.remark}</span>}
+                      {audit.capabilities.can_raise_fix && (
+                        <span className="tw:print:hidden">
+                          <Button variant="link" size="sm" onClick={() => setFixFor(answer.id)}>
+                            <Wrench />
+                            Add fix
+                          </Button>
+                        </span>
+                      )}
                       {photos.length > 0 && (
                         <div className="tw:mt-1 tw:flex tw:flex-wrap tw:gap-2">
                           {photos.map((photo) => (
@@ -250,11 +260,13 @@ export default function FiveSReportPage() {
           <h2 className="tw:m-0 tw:mb-2 tw:text-md tw:font-semibold">Fixes</h2>
           <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0 tw:text-sm">
             {audit.fixes.map((fix) => (
-              <li key={fix.id} className="tw:flex tw:gap-3">
-                <span className="tw:flex-1">{fix.title}</span>
+              <li key={fix.id} className="tw:flex tw:items-center tw:gap-3">
+                <Link to={`/five-s/fixes?open=${fix.id}`} className="tw:flex-1">
+                  {fix.title}
+                </Link>
                 <span className="tw:text-text-secondary">{userName(fix.owner)}</span>
                 <span className="tw:text-text-secondary">Due {formatDate(fix.due_date)}</span>
-                <span>{fix.status.label}</span>
+                <FixStatusBadge status={fix.status} fit />
               </li>
             ))}
           </ul>
@@ -263,6 +275,7 @@ export default function FiveSReportPage() {
 
       <ReviewDialog auditId={audit.id} decision={decision} onClose={() => setDecision(null)} />
       <PhotoDialog photo={openPhoto} answers={audit.answers} editable={false} onClose={() => setOpenPhoto(null)} />
+      {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={audit.answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>
   );
 }

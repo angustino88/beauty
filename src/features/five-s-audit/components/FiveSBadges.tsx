@@ -37,3 +37,12 @@ export function ScoreCell({ pct, band }: { pct?: number | null; band?: Choice | 
     </span>
   );
 }
+
+const FIX_TONE: Record<string, StatusTone> = { open: 'info', done: 'warning', verified: 'success', cancelled: 'neutral' };
+
+/** Fix status; an open fix past its due date reads as overdue. */
+export function FixStatusBadge({ status, overdue, fit }: { status?: Choice | null; overdue?: boolean; fit?: boolean }) {
+  if (!status) return null;
+  if (overdue && status.value === 'open') return <StatusBadge tone="danger" label="Overdue" fit={fit} />;
+  return <StatusBadge tone={FIX_TONE[status.value] ?? 'neutral'} label={status.label} fit={fit} />;
+}

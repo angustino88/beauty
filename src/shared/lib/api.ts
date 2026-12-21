@@ -193,6 +193,7 @@ export const baseApi = createApi({
     // 5S workplace audits
     'FiveSAudit',
     'FiveSOverview',
+    'FiveSFix',
   ],
   endpoints: () => ({}),
 });

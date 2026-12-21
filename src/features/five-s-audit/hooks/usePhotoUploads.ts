@@ -19,6 +19,7 @@ interface QueuedFile {
   file: File;
   kind?: FiveSPhotoUploadKindEnum;
   answerId?: number | null;
+  fixId?: number | null;
 }
 
 /**
@@ -48,7 +49,7 @@ export function usePhotoUploads(auditId: number | undefined) {
         const next = queue.current.shift()!;
         running.current += 1;
         setState(next.key, { state: 'uploading', error: undefined });
-        upload({ auditId, file: next.file, kind: next.kind, answerId: next.answerId })
+        upload({ auditId, file: next.file, kind: next.kind, answerId: next.answerId, fixId: next.fixId })
           .unwrap()
           .then(() => setState(next.key, null))
           .catch((error) => {
@@ -65,7 +66,7 @@ export function usePhotoUploads(auditId: number | undefined) {
   }, [auditId, upload]);
 
   const add = useCallback(
-    (files: FileList | File[], options: { kind?: FiveSPhotoUploadKindEnum; answerId?: number | null } = {}) => {
+    (files: FileList | File[], options: { kind?: FiveSPhotoUploadKindEnum; answerId?: number | null; fixId?: number | null } = {}) => {
       const accepted = sortDroppedFiles(Array.from(files).filter(isAcceptedPhotoFile));
       const queued = accepted.map((file) => ({ key: `u${(seq.current += 1)}`, file, ...options }));
       setItems((current) => [...current, ...queued.map((q) => ({ key: q.key, name: q.file.name, state: 'queued' as const, answerId: q.answerId ?? null }))]);

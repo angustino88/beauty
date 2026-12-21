@@ -126,10 +126,15 @@ export default function FiveSOverviewPage() {
         title="5S audit"
         description="How tidy, clean, labelled and safe each room, station and bench is, and whether it stays that way."
         controls={
-          <Button onClick={() => setStarting(true)}>
-            <Plus />
-            Start audit
-          </Button>
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/five-s/fixes">Fixes</Link>
+            </Button>
+            <Button onClick={() => setStarting(true)}>
+              <Plus />
+              Start audit
+            </Button>
+          </>
         }
       />
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
