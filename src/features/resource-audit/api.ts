@@ -36,9 +36,9 @@ export const AUDIT_CATALOG_PAGE_SIZE_MAX = API_PAGE_SIZE_MAX;
 const MAX_SESSION_ITEM_PAGES = 50;
 
 export interface AuditCatalogPageArgs {
-  /** Send cursor alone on follow-up pages; backend rejects cursor combined with changed_since/page_size. */
+  /** Send cursor alone on follow-up pages; backend rejects cursor combined with changed_at_gte/page_size. */
   cursor?: string;
-  changedSince?: string;
+  changedAtGte?: string;
   pageSize?: number;
 }
 
@@ -48,8 +48,10 @@ export interface AuditListQueryArgs {
   result?: string;
   auditorId?: number;
   sessionId?: number;
-  dateFrom?: string;
-  dateTo?: string;
+  /** Audits at or after this instant (timezone-aware ISO). */
+  auditedAtGte?: string;
+  /** Audits before this instant (exclusive, timezone-aware ISO). */
+  auditedAtLt?: string;
   page?: number;
   pageSize?: number;
 }
@@ -132,14 +134,14 @@ function readReplayedHeader(meta: unknown): boolean {
 export const resourceAuditApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     getAuditCatalogPage: build.query<AuditCatalogResponseRead, AuditCatalogPageArgs>({
-      query: ({ cursor, changedSince, pageSize }) => {
+      query: ({ cursor, changedAtGte, pageSize }) => {
         if (cursor) {
           return { url: '/api/labs/audit-catalog', params: { cursor } };
         }
         return {
           url: '/api/labs/audit-catalog',
           params: {
-            changed_since: changedSince || undefined,
+            changed_at_gte: changedAtGte || undefined,
             page_size: Math.min(pageSize ?? AUDIT_CATALOG_PAGE_SIZE_MAX, AUDIT_CATALOG_PAGE_SIZE_MAX),
           },
         };
@@ -202,8 +204,8 @@ export const resourceAuditApi = baseApi.injectEndpoints({
         result,
         auditorId,
         sessionId,
-        dateFrom,
-        dateTo,
+        auditedAtGte,
+        auditedAtLt,
         page = 1,
         pageSize = 20,
       }) => ({
@@ -214,8 +216,8 @@ export const resourceAuditApi = baseApi.injectEndpoints({
           result: result || undefined,
           auditor_id: auditorId,
           session_id: sessionId,
-          date_from: dateFrom || undefined,
-          date_to: dateTo || undefined,
+          audited_at_gte: auditedAtGte || undefined,
+          audited_at_lt: auditedAtLt || undefined,
           page,
           page_size: pageSize,
         },

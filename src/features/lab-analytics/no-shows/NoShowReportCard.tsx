@@ -7,7 +7,7 @@ import { lastDays, mapNoShowReport, type NoShowGroup, type NoShowReport, type No
 
 const noShowApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getNoShowReport: build.query<NoShowReport, { from_date_time: string; to_date_time: string; group_by: NoShowGroup }>({
+    getNoShowReport: build.query<NoShowReport, { starts_at_gte: string; starts_at_lt: string; group_by: NoShowGroup }>({
       query: (params) => ({ url: '/api/labs/analytics/no-shows', params }),
       transformResponse: mapNoShowReport,
     }),

@@ -21,6 +21,7 @@ import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/Equipment
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
 import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
+import { CalibrationSummary } from '@/features/maintenance/components/CalibrationSummary';
 import { calibrationStatusOf } from '@/features/maintenance/serviceRecords';
 import { ChangeLifecycleModal } from '@/features/spaces/shared/components/ChangeLifecycleModal';
 import type {
@@ -690,6 +691,14 @@ export default function EquipmentDetailsModal({
               mappingError={equipmentMappingQuery.isError}
               onRetryMapping={() => void equipmentMappingQuery.refetch()}
             />
+            {Number.isFinite(recordId) && (
+              <CalibrationSummary
+                record={record}
+                equipmentId={recordId}
+                equipmentName={name}
+                canManage={canManageLabOperations}
+              />
+            )}
             {equipmentType !== 'computing' && Number.isFinite(recordId) && (
               <EquipmentHardwareIds equipmentId={recordId} canEdit={canManageLabOperations} />
             )}
@@ -700,6 +709,9 @@ export default function EquipmentDetailsModal({
                 resourceName={name}
                 canManage={canManageLabOperations}
                 calibrationStatus={calibrationStatusOf(record)}
+                calibrationIntervalMonths={
+                  typeof record.calibration_interval_months === 'number' ? record.calibration_interval_months : null
+                }
               />
             )}
           </>

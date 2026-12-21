@@ -78,6 +78,8 @@ import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 import { FormDialog } from '@/components/ui/form-dialog';
 import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
+import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
+import { planFields } from '@/features/maintenance/calibrationPlan';
 
 export interface UnifiedEquipmentPageProps {
   config: EquipmentCategoryConfig;
@@ -103,7 +105,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   // "Calibration Required" changes the unit's calibration status (and can block lending), so turning it off
   // is confirmed and turning it on opens the calibration form for the last calibration.
   const [calibrationOffConfirm, setCalibrationOffConfirm] = useState<((confirmed: boolean) => void) | null>(null);
-  const [calibrationPrompt, setCalibrationPrompt] = useState<{ id: number; name: string } | null>(null);
+  const [calibrationPrompt, setCalibrationPrompt] = useState<{ id: number; name: string; intervalMonths: number | null } | null>(null);
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
@@ -411,8 +413,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         const payload: Record<string, unknown> = { ...values };
         // Stored through the 3D model endpoint, not the equipment update.
         delete payload.visual_model_id;
-        const calibration = values.is_calibration_required;
-        payload.is_calibration_required = calibration == null ? undefined : calibration === 'yes';
+        // One choice in the form, two fields on the wire; they are always sent together (the backend refuses
+        // an interval without calibration).
+        const plan = planFields(values.calibration_plan);
+        delete payload.calibration_plan;
+        if (plan) Object.assign(payload, plan);
         if (editingItem) {
           delete payload.sku;
           const relations = {
@@ -480,7 +485,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           if (imageFile && created?.id) await updateEquipmentImage({ id: created.id, image: imageFile }).unwrap();
           notifyEquipmentCreated(config.singular, created ?? {}, payload);
           if (calibrationNowRequired && created?.id) {
-            setCalibrationPrompt({ id: created.id, name: String(created.name || created.sku || payload.name || '') });
+            setCalibrationPrompt({
+              id: created.id,
+              name: String(created.name || created.sku || payload.name || ''),
+              intervalMonths: plan?.calibration_interval_months ?? null,
+            });
           }
         } else if (editingItem) {
           const updated = await updateEquipment({
@@ -496,7 +505,11 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             ...payload,
           });
           if (calibrationNowRequired && !calibrationWasRequired) {
-            setCalibrationPrompt({ id: editingItem.id, name: editingItem.name || editingItem.sku || '' });
+            setCalibrationPrompt({
+              id: editingItem.id,
+              name: editingItem.name || editingItem.sku || '',
+              intervalMonths: plan?.calibration_interval_months ?? null,
+            });
           }
         }
 
@@ -517,9 +530,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   // Form Fields Configuration matching the shared EquipmentFormModal with complete field parity
   const formFields = useMemo<FieldConfig[]>(() => buildEquipmentFormFields({
     config, formMode, refData, calibratable, monitored, departmentOptions: departmentOptions?.data, groupOptions: groupOptions?.data,
+    calibrationIntervalMonths: editingItem?.calibration_interval_months ?? null,
     kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions,
     onDepartmentSearch: setDepartmentSearch, onGroupSearch: setGroupSearch,
-  }), [config, formMode, refData, calibratable, monitored, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
+  }), [config, formMode, refData, calibratable, monitored, editingItem?.calibration_interval_months, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
 
   // Initial values for editing
   const formInitialValues = useMemo(() => equipmentFormInitialValues(editingItem, config), [editingItem, config]);
@@ -699,7 +713,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       { name: 'metadata', label: 'Metadata', type: 'json' },
     ]));
     if (calibratable) {
-      cols.push(...specificationColumns<EquipmentItem>([{ name: 'is_calibration_required', label: 'Calibration required' }]));
+      cols.push({
+        title: 'Calibration',
+        key: 'calibration',
+        width: 210,
+        render: (_, record) => <CalibrationCell record={record} />,
+      });
     }
     cols.push({
       title: 'Lifecycle',
@@ -898,7 +917,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       },
     );
 
-    const priorityKeys = ['id', 'sku', 'name', 'image', 'status', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
+    const priorityKeys = ['id', 'sku', 'name', 'image', 'status', 'calibration', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'serial_number'];
     const priorityColumns = priorityKeys.flatMap((key) => cols.filter((column) => column.key === key));
     return [...priorityColumns, ...cols.filter((column) => !priorityKeys.includes(String(column.key)))];
   }, [config, refData, facets, filters, kindFacetQuery, typeFacetQuery, manufacturerFacetQuery, modelFacetQuery, departmentFacetQuery, groupFacetQuery, actionsRenderer, handleOpenStatus, agentsByEquipment, agentsLoading, agentsData, openAgent, calibratable]);
@@ -915,7 +934,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     <>
       <EquipmentPageLayout<EquipmentItem>
         professionalTable
-        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
+        defaultVisibleColumnKeys={config.supportsAgent ? ['id', 'sku', 'name', 'image', 'status', 'calibration', 'last_audit', 'agent', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined}
         customSummary={(
           <EquipmentInventoryOverview
             total={categorySummary?.total_count}
@@ -1030,6 +1049,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           resourceId={calibrationPrompt.id}
           resourceName={calibrationPrompt.name}
           defaultKind="calibration"
+          intervalMonths={calibrationPrompt.intervalMonths}
           title={`Record the last calibration · ${calibrationPrompt.name}`}
           description="Calibration is now required for this unit. Record its last calibration and when the next one is due. If you skip this, the unit shows “Calibration needed” until one is recorded."
           cancelLabel="Skip for now"

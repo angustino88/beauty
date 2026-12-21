@@ -1,7 +1,8 @@
 import type { MappingVisualModelRead } from "@/shared/api/generated/api";
 import type { StorageSpec } from "./api.ts";
 
-export type VisualModelSource = MappingVisualModelRead & {
+// The backend always sends `detail_url` (empty when there is none); sources built here may omit it.
+export type VisualModelSource = Omit<MappingVisualModelRead, "detail_url"> & {
   storage_spec?: StorageSpec;
   /** Close-up file of a backend reference model; empty or missing when there is none. */
   detail_url?: string;

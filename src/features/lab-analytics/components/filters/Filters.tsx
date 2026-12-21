@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from 'dayjs';
 import { DatePicker, Segmented, Select } from '@/components/ui/controls';
-import { DEFAULT_TIMEZONE } from '../../utils';
+import { DEFAULT_TIMEZONE, lastShownDay, toDurationBounds } from '../../utils';
 import type { ChartDateParams, ChartDurationParams, ChartParams, StatisticUnit } from '../../types';
 import styles from './Filters.module.css';
 
@@ -45,8 +45,14 @@ interface UnitFilterProps {
   onChange: (params: { unit: StatisticUnit }) => void;
 }
 
-function PeriodPicker({ from, to, onChange }: { from?: string; to?: string; onChange: (from: string, to: string) => void }) {
-  const value: [Dayjs, Dayjs] | null = from && to ? [dayjs(from).tz(DEFAULT_TIMEZONE), dayjs(to).tz(DEFAULT_TIMEZONE)] : null;
+function PeriodPicker({ endsAtGte, startsAtLt, onChange }: {
+  endsAtGte?: string;
+  startsAtLt?: string;
+  onChange: (bounds: Pick<ChartDurationParams, 'ends_at_gte' | 'starts_at_lt'>) => void;
+}) {
+  const value: [Dayjs, Dayjs] | null = endsAtGte && startsAtLt
+    ? [dayjs(endsAtGte).tz(DEFAULT_TIMEZONE), lastShownDay(startsAtLt)]
+    : null;
   return (
     <RangePicker
       size="small"
@@ -58,10 +64,7 @@ function PeriodPicker({ from, to, onChange }: { from?: string; to?: string; onCh
       disabledDate={(day) => day.isAfter(today(), 'day')}
       onChange={(range) => {
         if (!range?.[0] || !range[1]) return;
-        onChange(
-          dayjs.tz(range[0].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).startOf('day').format(),
-          dayjs.tz(range[1].format('YYYY-MM-DD'), DEFAULT_TIMEZONE).endOf('day').format(),
-        );
+        onChange(toDurationBounds(range[0].format('YYYY-MM-DD'), range[1].format('YYYY-MM-DD')));
       }}
       aria-label="Period"
     />
@@ -71,17 +74,17 @@ function PeriodPicker({ from, to, onChange }: { from?: string; to?: string; onCh
 /** Ranking charts: period, how many to show, and which end of the ranking. */
 export function OrderRankDateFilter({ filterParams, onChange }: DurationFilterProps) {
   const current: ChartDurationParams = {
-    from_date_time: filterParams?.from_date_time ?? '',
-    to_date_time: filterParams?.to_date_time ?? '',
+    ends_at_gte: filterParams?.ends_at_gte ?? '',
+    starts_at_lt: filterParams?.starts_at_lt ?? '',
     top: filterParams?.top ?? 5,
     order: filterParams?.order ?? 'desc',
   };
   return (
     <div className={styles.bar} role="group" aria-label="Chart filters">
       <PeriodPicker
-        from={current.from_date_time}
-        to={current.to_date_time}
-        onChange={(from_date_time, to_date_time) => onChange({ ...current, from_date_time, to_date_time })}
+        endsAtGte={current.ends_at_gte}
+        startsAtLt={current.starts_at_lt}
+        onChange={(bounds) => onChange({ ...current, ...bounds })}
       />
       <Select
         size="small"
@@ -111,9 +114,9 @@ export function DatePeriodFilter({ filterParams, onChange }: DurationFilterProps
   return (
     <div className={styles.bar} role="group" aria-label="Chart filters">
       <PeriodPicker
-        from={filterParams?.from_date_time}
-        to={filterParams?.to_date_time}
-        onChange={(from_date_time, to_date_time) => onChange({ ...filterParams, from_date_time, to_date_time } as ChartDurationParams)}
+        endsAtGte={filterParams?.ends_at_gte}
+        startsAtLt={filterParams?.starts_at_lt}
+        onChange={(bounds) => onChange({ ...filterParams, ...bounds } as ChartDurationParams)}
       />
     </div>
   );

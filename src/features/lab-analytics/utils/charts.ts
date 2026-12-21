@@ -19,6 +19,22 @@ dayjs.extend(utc);
 dayjs.extend(isoWeek);
 
 export const DEFAULT_TIMEZONE = "Asia/Ho_Chi_Minh";
+
+/**
+ * Query bounds for the calendar days picked on screen, both included (YYYY-MM-DD, lab time zone):
+ * `starts_at_lt` is the midnight that starts the day after `lastDay`.
+ */
+export function toDurationBounds(firstDay: string, lastDay: string): Pick<ChartDurationParams, "ends_at_gte" | "starts_at_lt"> {
+  return {
+    ends_at_gte: dayjs.tz(firstDay, DEFAULT_TIMEZONE).startOf("day").format(),
+    starts_at_lt: dayjs.tz(lastDay, DEFAULT_TIMEZONE).add(1, "day").startOf("day").format(),
+  };
+}
+
+/** The last day an exclusive end bound covers, in the lab time zone (the next midnight shows the day before). */
+export function lastShownDay(startsAtLt: string): dayjs.Dayjs {
+  return dayjs(startsAtLt).tz(DEFAULT_TIMEZONE).subtract(1, "millisecond");
+}
 export const MAX_TICKS = 7;
 
 const getLastPeriod = (period: "isoweek" | "month" | "year" | "quarter") => {
@@ -90,7 +106,7 @@ export const getFloatTick = (
  */
 export const getChartSubtitle = (
   filters:
-    | { from_date_time?: string; to_date_time?: string; log_date?: string; top?: number; order?: "asc" | "desc" }
+    | { ends_at_gte?: string; starts_at_lt?: string; log_date?: string; top?: number; order?: "asc" | "desc" }
     | undefined,
   rank = true,
 ): string => {
@@ -101,9 +117,9 @@ export const getChartSubtitle = (
   }
   if (filters?.log_date) {
     parts.push(`Snapshot · ${dayjs(filters.log_date).format("D MMM YYYY")}`);
-  } else if (filters?.from_date_time && filters?.to_date_time) {
-    const from = dayjs(filters.from_date_time).tz(DEFAULT_TIMEZONE);
-    const to = dayjs(filters.to_date_time).tz(DEFAULT_TIMEZONE);
+  } else if (filters?.ends_at_gte && filters?.starts_at_lt) {
+    const from = dayjs(filters.ends_at_gte).tz(DEFAULT_TIMEZONE);
+    const to = lastShownDay(filters.starts_at_lt);
     const sameYear = from.year() === to.year();
     const sameMonth = sameYear && from.month() === to.month();
     const start = from.format(sameMonth ? "D" : sameYear ? "D MMM" : "D MMM YYYY");
@@ -271,8 +287,7 @@ export const analyticsColumnIndex = {
 const [_weekStart, _weekEnd] = PERIOD.LAST_WEEK.split(" - ");
 
 export const DEFAULT_DURATION: ChartDurationParams = {
-  from_date_time: dayjs.tz(_weekStart, DEFAULT_TIMEZONE).startOf("day").format(),
-  to_date_time: dayjs.tz(_weekEnd, DEFAULT_TIMEZONE).endOf("day").format(),
+  ...toDurationBounds(_weekStart, _weekEnd),
   top: 5,
   order: "desc",
 };

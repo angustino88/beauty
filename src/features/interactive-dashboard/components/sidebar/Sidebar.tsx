@@ -182,8 +182,21 @@ function RackElevation({
   ];
   // A shelf takes the whole depth of its units, like a mounted device, so it blocks both faces.
   const occupied = useMemo(() => [...items, ...shelfOccupancy(shelves)], [items, shelves]);
-  const used = items.reduce((total, item) => total + item.rack_unit_height, 0) +
-    shelves.reduce((total, shelf) => total + shelf.height, 0);
+  const used = useMemo(() => {
+    const occupiedU = new Set<number>();
+    for (const item of items) {
+      if (item.mount_type === "zero_u") continue;
+      const start = Math.max(1, item.rack_unit);
+      const end = Math.min(units, item.rack_unit + Math.max(1, item.rack_unit_height) - 1);
+      for (let u = start; u <= end; u++) occupiedU.add(u);
+    }
+    for (const shelf of shelves) {
+      const start = Math.max(1, shelf.unit);
+      const end = Math.min(units, shelf.unit + Math.max(1, shelf.height) - 1);
+      for (let u = start; u <= end; u++) occupiedU.add(u);
+    }
+    return occupiedU.size;
+  }, [items, shelves, units]);
   const free = Math.max(0, units - used);
   const freeFront = useMemo(() => findContiguousFreeU(units, occupied, "front"), [units, occupied]);
   const maxContiguous = freeFront.reduce((best, r) => Math.max(best, r.sizeU), 0);

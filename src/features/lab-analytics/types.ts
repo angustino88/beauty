@@ -7,9 +7,16 @@ export interface ChartParams {
   unit?: StatisticUnit;
 }
 
+/** Bookings overlapping a period: they end at or after `ends_at_gte` and start before `starts_at_lt`. */
 export interface ChartDurationParams extends ChartParams {
-  from_date_time: string;
-  to_date_time: string;
+  ends_at_gte: string;
+  starts_at_lt: string;
+}
+
+/** Day-bucketed counts in a half-open period of calendar days. */
+export interface ChartDayRangeParams extends ChartParams {
+  date_gte?: string;
+  date_lt?: string;
 }
 
 export interface ChartDateParams extends ChartParams {

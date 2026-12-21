@@ -2,6 +2,7 @@ import { Html } from "@react-three/drei";
 import { memo } from "react";
 import type { RoomPlacementReview } from "../../api/placementReviewApi";
 import type { StationData } from "../../types";
+import { SCENE_FLOOR_Y } from "../../utils/dcimSimulation";
 import { SEVERITY_COLOR, findingLabel, sortFindings, worstSeverity } from "../../utils/placementReview";
 
 /**
@@ -32,7 +33,7 @@ export const FindingMarkers = memo(function FindingMarkers({
         return (
           <Html
             key={entry.station_id}
-            position={[station.position[0], station.position[1] + height + 0.55, station.position[2]]}
+            position={[station.position[0], SCENE_FLOOR_Y + height + 0.55, station.position[2]]}
             center
             zIndexRange={[12, 0]}
           >

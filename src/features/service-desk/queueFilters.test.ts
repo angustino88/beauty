@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -68,4 +69,11 @@ test('buildQueueQueryParams maps ticket_type and ownership scope to API paramete
   assert.equal(query.unassigned, undefined);
   assert.equal(query.overdue, true);
   assert.equal(query.ordering, '-created_at');
+});
+
+test('buildQueueQueryParams sends the midnight after the last created day as the exclusive end', () => {
+  const parsed = parseQueueFilters(new URLSearchParams({ from: '2026-01-01', to: '2026-01-31' }));
+  const query = buildQueueQueryParams(parsed, { ordering: '-created_at', currentUserId: 42 });
+  assert.equal(query.created_at_gte, dayjs('2026-01-01T00:00:00').toISOString());
+  assert.equal(query.created_at_lt, dayjs('2026-02-01T00:00:00').toISOString());
 });

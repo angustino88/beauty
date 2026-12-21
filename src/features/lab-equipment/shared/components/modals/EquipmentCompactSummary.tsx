@@ -15,6 +15,7 @@ import { refLabel } from '@/shared/utils/refLabel';
 import { toneForStatus, type StatusTone } from '@/shared/status/statusTone';
 import { explainEquipmentStatus } from '../../utils/equipmentStatusExplanation';
 import { formatDate } from '@/shared/utils/formatDate';
+import { CALIBRATION_STATUS_LABELS, calibrationStatusOf } from '@/features/maintenance/serviceRecords';
 
 interface EquipmentCompactSummaryProps {
   equipmentType: string;
@@ -79,10 +80,12 @@ function facetsOf(record: Record<string, unknown>): Facet[] {
     facets.push({ label: 'Loan', value: loan.overdue ? 'Overdue' : 'Active loan', tone: loan.overdue ? 'danger' : 'reserved', icon: <Activity /> });
   }
   if (record.is_calibration_required) {
+    // The computed status: "needed" (none on record, or failed) and "due soon" are not "up to date".
+    const calibration = calibrationStatusOf(record) ?? (record.is_calibration_overdue ? 'overdue' : 'ok');
     facets.push({
       label: 'Calibration',
-      value: record.is_calibration_overdue ? 'Overdue' : 'Up to date',
-      tone: record.is_calibration_overdue ? 'warning' : 'success',
+      value: CALIBRATION_STATUS_LABELS[calibration],
+      tone: calibration === 'ok' ? 'success' : calibration === 'overdue' ? 'danger' : 'warning',
     });
   }
   return facets;

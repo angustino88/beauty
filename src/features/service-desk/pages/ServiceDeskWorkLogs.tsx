@@ -37,8 +37,8 @@ export default function ServiceDeskWorkLogs() {
   const showTeam = activeScope === 'team';
   const baseFilters = {
     scope: activeScope,
-    startedAfter: dates?.[0]?.startOf('day').toISOString(),
-    startedBefore: dates?.[1]?.add(1, 'day').startOf('day').toISOString(),
+    startedAtGte: dates?.[0]?.startOf('day').toISOString(),
+    startedAtLt: dates?.[1]?.add(1, 'day').startOf('day').toISOString(),
     teamId: showTeam ? teamId : undefined,
   };
   const filters = { ...baseFilters, authorId: showTeam ? author?.value : undefined };

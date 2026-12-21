@@ -67,6 +67,7 @@ function LoadedArticulatedModel({
   compartments,
   actuators,
   openNodes,
+  actuatorAngles,
   xray,
   onToggleActuator,
   onHoverActuator,
@@ -79,6 +80,7 @@ function LoadedArticulatedModel({
   compartments: readonly StorageCompartment[];
   actuators: readonly StorageActuator[];
   openNodes: ReadonlySet<string>;
+  actuatorAngles?: ReadonlyMap<string, number>;
   xray: boolean;
   onToggleActuator: (nodeName: string) => void;
   onHoverActuator?: (nodeName: string | null) => void;
@@ -88,6 +90,7 @@ function LoadedArticulatedModel({
 }) {
   const { url } = file;
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const { scene, asset } = useGLTF(url, DRACO_DECODER_PATH, true, withKtx2(gl));
   // Backend rack shells record their rail span; the model is drawn at its own size, so the scale is 1.
   const zone = useMemo(() => readRackZone(asset?.extras), [asset]);
@@ -196,7 +199,8 @@ function LoadedArticulatedModel({
 
   useEffect(() => {
     visualDirtyRef.current = true;
-  }, [xray, prepared]);
+    invalidate();
+  }, [xray, prepared, openNodes, actuatorAngles, invalidate]);
 
   useEffect(() => {
     return () => {
@@ -204,10 +208,12 @@ function LoadedArticulatedModel({
     };
   }, []);
 
-  // Smooth 60fps spring-damped actuator animation, visual states (X-Ray/hover), and zero-lag compartment mounts.
+  // Smooth 60fps damped actuator animation, detach fade-out, visual states (X-Ray/hover), and 0-lag mounts.
   useFrame((_state, delta) => {
     const dt = Math.min(delta, 0.1);
-    const alpha = 1 - Math.exp(-dt * 11);
+    const alphaSlide = 1 - Math.exp(-dt * 10);
+    const alphaHinge = 1 - Math.exp(-dt * 9);
+    const alphaDetach = 1 - Math.exp(-dt * 12);
 
     if (visualDirtyRef.current && rootGroupRef.current) {
       visualDirtyRef.current = false;
@@ -253,27 +259,28 @@ function LoadedArticulatedModel({
       });
     }
 
-    // How far a part is from closed, 0 to 1, as it stands now.
+    // How far a part is from closed, 0 to 1, relative to its current target stop.
     const openness = (act: StorageActuator) => {
       const node = prepared.nodesByName.get(act.node);
       if (act.kind === "hinge") {
         const rest = prepared.restRotations.get(act.node);
-        const angle = THREE.MathUtils.degToRad(act.open_angle_deg ?? 0);
+        const angleDeg = actuatorAngles?.get(act.node) ?? act.open_angle_deg ?? 0;
+        const angle = THREE.MathUtils.degToRad(angleDeg);
         return node && rest && angle ? (node.rotation[act.axis] - rest[act.axis]) / angle : 0;
       }
       const rest = prepared.restPositions.get(act.node);
       return node && rest && act.travel_m ? (node.position[act.axis] - rest[act.axis]) / act.travel_m : 0;
     };
+    let moved = false;
     for (const act of actuators) {
       const node = prepared.nodesByName.get(act.node);
       if (!node) continue;
       let isOpen = openNodes.has(act.node);
-      // Moves run in order: a part waits until what it needs is fully open (a monitor stands up once its carriage
-      // is out), and a part stays open until what needs it has fully closed (the carriage slides in once the
-      // monitor lies flat), so neither swings through the cabinet.
+      // Moves run in order: a part waits until what it needs is open (e.g. folding screen after drawer slides out),
+      // and stays open until dependants have closed so parts never clip through the enclosure.
       if (isOpen && act.requires?.some((needed) => {
         const other = actuatorMap.get(needed);
-        return other !== undefined && openness(other) < 0.98;
+        return other !== undefined && openness(other) < 0.96;
       })) isOpen = false;
       if (!isOpen && actuators.some((other) => other.requires?.includes(act.node) && openness(other) > 0.02)) isOpen = true;
       if (act.kind === "slide" || act.kind === "detach") {
@@ -281,16 +288,43 @@ function LoadedArticulatedModel({
         if (!rest) continue;
         const target = rest[act.axis] + (isOpen ? (act.travel_m ?? 0) : 0);
         const cur = node.position[act.axis];
-        node.position[act.axis] = Math.abs(target - cur) < 1e-4 ? target : THREE.MathUtils.lerp(cur, target, alpha);
+        const alpha = act.kind === "detach" ? alphaDetach : alphaSlide;
+        if (Math.abs(target - cur) < 1e-4) {
+          node.position[act.axis] = target;
+        } else {
+          node.position[act.axis] = THREE.MathUtils.lerp(cur, target, alpha);
+          moved = true;
+        }
+        // Detachable parts (side panels, key fobs, tray inserts) slide clear and fade out cleanly instead of hovering.
+        if (act.kind === "detach") {
+          const frac = Math.min(1, Math.max(0, openness(act)));
+          const fade = frac <= 0.35 ? 1 : Math.max(0, 1 - (frac - 0.35) / 0.65);
+          node.visible = frac < 0.96;
+          for (const state of prepared.materialStates) {
+            if (state.actuatorNode !== act.node) continue;
+            const baseOpacity = xray ? Math.min(state.opacity, 0.24) : state.opacity;
+            state.material.setValues({
+              transparent: fade < 0.99 || xray || state.transparent,
+              opacity: baseOpacity * fade,
+              depthWrite: fade >= 0.99 && !xray && state.depthWrite,
+            });
+          }
+        }
       } else if (act.kind === "hinge") {
         const rest = prepared.restRotations.get(act.node);
         if (!rest) continue;
-        const angleRad = THREE.MathUtils.degToRad(act.open_angle_deg ?? 0);
-        const target = rest[act.axis] + (isOpen ? angleRad : 0);
+        const targetDeg = isOpen ? (actuatorAngles?.get(act.node) ?? act.open_angle_deg ?? 0) : 0;
+        const target = rest[act.axis] + THREE.MathUtils.degToRad(targetDeg);
         const cur = node.rotation[act.axis];
-        node.rotation[act.axis] = Math.abs(target - cur) < 1e-4 ? target : THREE.MathUtils.lerp(cur, target, alpha);
+        if (Math.abs(target - cur) < 1e-4) {
+          node.rotation[act.axis] = target;
+        } else {
+          node.rotation[act.axis] = THREE.MathUtils.lerp(cur, target, alphaHinge);
+          moved = true;
+        }
       }
     }
+    if (moved) invalidate();
 
     // Sync every drawer-attached compartment mount directly in object's local coordinate frame (0-frame lag).
     prepared.object.updateMatrixWorld(true);
@@ -484,6 +518,7 @@ export function ArticulatedModel({
   compartments,
   actuators,
   openNodes,
+  actuatorAngles,
   xray,
   onToggleActuator,
   onHoverActuator,
@@ -496,6 +531,7 @@ export function ArticulatedModel({
   compartments: readonly StorageCompartment[];
   actuators: readonly StorageActuator[];
   openNodes: ReadonlySet<string>;
+  actuatorAngles?: ReadonlyMap<string, number>;
   xray: boolean;
   onToggleActuator: (nodeName: string) => void;
   onHoverActuator?: (nodeName: string | null) => void;
@@ -527,6 +563,7 @@ export function ArticulatedModel({
       compartments={compartments}
       actuators={actuators}
       openNodes={openNodes}
+      actuatorAngles={actuatorAngles}
       xray={xray}
       onToggleActuator={onToggleActuator}
       onHoverActuator={onHoverActuator}
@@ -546,6 +583,7 @@ function ArticulatedFile({
   compartments,
   actuators,
   openNodes,
+  actuatorAngles,
   xray,
   onToggleActuator,
   onHoverActuator,
@@ -561,6 +599,7 @@ function ArticulatedFile({
     compartments,
     actuators,
     openNodes,
+    actuatorAngles,
     xray,
     onToggleActuator,
     onHoverActuator,
@@ -589,3 +628,62 @@ function ArticulatedFile({
     </ArticulatedModelBoundary>
   );
 }
+
+const EMPTY_COMPARTMENTS: readonly StorageCompartment[] = [];
+const renderNoDeviceCompartment = () => null;
+
+/**
+ * Scaled articulated 3D device renderer for items placed inside Rack, Bench, or Storage inspectors.
+ * Fits the GLB inside `dimensions` (bottom-grounded or front-flange anchored for 19-inch rack units)
+ * while letting operators click or trigger the device's own slide/hinge/fold actuators (e.g. 1U/2U KVM
+ * folding consoles, sliding rack drawers/splice trays, collapsible crates, laptops, and hinged tool cases).
+ */
+export function ArticulatedDeviceModel({
+  model,
+  dimensions,
+  anchor = "bottom",
+  openNodes,
+  onToggleActuator,
+  fallback,
+}: {
+  model: VisualModel;
+  dimensions: [number, number, number];
+  anchor?: "bottom" | "front";
+  openNodes: ReadonlySet<string>;
+  onToggleActuator: (nodeName: string) => void;
+  fallback: ReactNode;
+}) {
+  const actuators = model.storageSpec?.actuators ?? [];
+  const groupRef = useRef<THREE.Group>(null);
+  const [dimW, dimH, dimD] = dimensions;
+  const applyScale = useMemo(
+    () => (bounds: ArticulatedModelBounds) => {
+      const g = groupRef.current;
+      if (!g) return;
+      const scale = Math.min(
+        dimW / Math.max(bounds.width, 1e-4),
+        dimH / Math.max(bounds.height, 1e-4),
+        dimD / Math.max(bounds.depth, 1e-4),
+      );
+      g.scale.setScalar(scale);
+      g.position.set(0, 0, anchor === "front" ? (-bounds.depth / 2) * scale : 0);
+    },
+    [dimW, dimH, dimD, anchor],
+  );
+  return (
+    <group ref={groupRef}>
+      <ArticulatedModel
+        model={model}
+        compartments={EMPTY_COMPARTMENTS}
+        actuators={actuators}
+        openNodes={openNodes}
+        xray={false}
+        onToggleActuator={onToggleActuator}
+        onBoundsReady={applyScale}
+        renderCompartment={renderNoDeviceCompartment}
+        fallback={fallback}
+      />
+    </group>
+  );
+}
+

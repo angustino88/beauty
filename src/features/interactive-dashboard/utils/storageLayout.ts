@@ -357,7 +357,7 @@ function closeWithDependants(open: Set<string>, node: string, actuators: readonl
   }
 }
 
-/** Open whatever drawer or hinged doors are needed to expose `compartment`. */
+/** Open whatever drawer or hinged/folding doors are needed to expose `compartment`. */
 export function openActuatorsForCompartment(
   currentOpen: ReadonlySet<string>,
   compartment: StorageCompartment,
@@ -365,10 +365,79 @@ export function openActuatorsForCompartment(
   exclusiveDrawers: boolean = true,
 ): Set<string> {
   const next = new Set(currentOpen);
+  // Open doors through openParts too so grouped/linked bi-fold leaves and folding lids open together.
+  if (compartment.door_nodes.length > 0) {
+    openParts(next, compartment.door_nodes, actuators, exclusiveDrawers);
+  }
   // A compartment on a part that needs another open first (a monitor on its carriage's tilt plate) opens both.
   if (compartment.attach_to_node) openParts(next, [compartment.attach_to_node], actuators, exclusiveDrawers);
-  for (const door of compartment.door_nodes) {
-    next.add(door);
-  }
   return next;
 }
+
+/** Ordered non-zero hinge stop angles (in degrees) for an actuator, ending with `open_angle_deg`. */
+export function actuatorStopAngles(act: StorageActuator): number[] {
+  if (act.kind !== "hinge" || !act.open_angle_deg) return [];
+  const raw = [...(act.snap_deg ?? []), act.open_angle_deg].filter((a) => Number.isFinite(a) && a !== 0);
+  const unique = [...new Set(raw.map((a) => Math.round(a * 100) / 100))];
+  return unique.sort((a, b) => Math.abs(a) - Math.abs(b));
+}
+
+/** Target hinge angle in degrees for an actuator, respecting optional snap-angle overrides. */
+export function resolveTargetAngleDeg(
+  act: StorageActuator,
+  openNodes: ReadonlySet<string>,
+  angleOverrides?: ReadonlyMap<string, number>,
+): number {
+  if (act.kind !== "hinge" || !openNodes.has(act.node)) return 0;
+  const override = angleOverrides?.get(act.node);
+  return override !== undefined && Number.isFinite(override) ? override : (act.open_angle_deg ?? 0);
+}
+
+/**
+ * Set a hinge actuator (and its group mates, preserving each mate's own opening direction sign)
+ * to a specific angle in degrees (`0` closes the actuator and its dependants).
+ */
+export function setActuatorAngle(
+  currentOpen: ReadonlySet<string>,
+  currentAngles: ReadonlyMap<string, number>,
+  nodeName: string,
+  angleDeg: number,
+  actuators: readonly StorageActuator[],
+  exclusiveDrawers: boolean = true,
+): { open: Set<string>; angles: Map<string, number> } {
+  const act = actuators.find((a) => a.node === nodeName);
+  const nextOpen = new Set(currentOpen);
+  const nextAngles = new Map(currentAngles);
+  if (!act) return { open: nextOpen, angles: nextAngles };
+  const mates = groupOf(nodeName, actuators);
+  if (angleDeg === 0) {
+    for (const node of mates) {
+      closeWithDependants(nextOpen, node, actuators);
+      nextAngles.delete(node);
+    }
+    return { open: nextOpen, angles: nextAngles };
+  }
+  openParts(nextOpen, [nodeName], actuators, exclusiveDrawers);
+  const absAngle = Math.abs(angleDeg);
+  for (const node of mates) {
+    const mate = actuators.find((a) => a.node === node);
+    if (!mate || mate.kind !== "hinge" || !mate.open_angle_deg) continue;
+    const sign = mate.open_angle_deg >= 0 ? 1 : -1;
+    const clamped = Math.min(absAngle, Math.abs(mate.open_angle_deg));
+    nextAngles.set(node, sign * clamped);
+  }
+  return { open: nextOpen, angles: nextAngles };
+}
+
+/** Human-friendly label for an actuator node name in inspector controls. */
+export function formatActuatorLabel(
+  act: StorageActuator,
+  compartmentById?: ReadonlyMap<string, StorageCompartment>,
+): string {
+  if (act.compartment_id && compartmentById?.has(act.compartment_id)) {
+    return compartmentById.get(act.compartment_id)!.label;
+  }
+  const clean = act.node.replace(/[_-]+/g, " ").trim();
+  return clean ? clean[0].toUpperCase() + clean.slice(1) : act.node;
+}
+
