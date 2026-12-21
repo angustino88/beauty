@@ -25924,9 +25924,7 @@ export type TicketDetailRead = {
   labels: string[];
   parent: TicketRefRead | null;
   children: TicketRefRead[];
-  ticket_links: {
-    [key: string]: any;
-  }[];
+  ticket_links: TicketLinkRead[];
   watchers: WatcherRead[];
   status_system_state: ChoiceRead;
   is_status_final: boolean;
