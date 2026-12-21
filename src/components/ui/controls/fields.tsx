@@ -19,7 +19,19 @@ import locale from '@rc-component/picker/locale/en_US';
 import type { Dayjs } from 'dayjs';
 import NumberInput, { type InputNumberProps } from '@rc-component/input-number';
 import Segments, { type SegmentedProps } from '@rc-component/segmented';
-import { ChevronDown, X, Search, Info } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Clock,
+  X,
+  Search,
+  Info,
+} from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Button, type Box } from './elements';
 import { ConfigProvider, DisabledContext as Disabled, PopupContainer as Popup } from './config';
@@ -481,12 +493,17 @@ export function AutoComplete(p: SelectProps<string>) {
 const dateDefaults = {
   generateConfig: config,
   locale,
-  allowClear: true,
-  prevIcon: '‹',
-  nextIcon: '›',
-  superPrevIcon: '«',
-  superNextIcon: '»',
+  allowClear: { clearIcon: <X size={14} aria-hidden="true" /> },
+  prevIcon: <ChevronLeft size={16} aria-hidden="true" />,
+  nextIcon: <ChevronRight size={16} aria-hidden="true" />,
+  superPrevIcon: <ChevronsLeft size={16} aria-hidden="true" />,
+  superNextIcon: <ChevronsRight size={16} aria-hidden="true" />,
 };
+/** rc-picker draws an empty span for `allowClear: true`, so always pass the icon. */
+const pickerClear = (v: PickerProps<Dayjs>['allowClear']) =>
+  v === false ? false : { ...dateDefaults.allowClear, ...(typeof v === 'object' ? v : null) };
+const calendarIcon = <CalendarDays size={16} aria-hidden="true" />;
+const clockIcon = <Clock size={16} aria-hidden="true" />;
 type PickerStyle = { size?: string; status?: string; variant?: string };
 type Single = Omit<PickerProps<Dayjs>, 'locale' | 'generateConfig' | 'size' | 'onChange' | 'value'> &
   PickerStyle & { value?: Dayjs | null; onChange?: (date: Dayjs, text: string) => void };
@@ -496,9 +513,11 @@ export function DatePicker({ size, status, onChange, ...p }: Single) {
   return (
     <Picker
       {...dateDefaults}
+      suffixIcon={p.picker === 'time' ? clockIcon : calendarIcon}
       getPopupContainer={host}
       disabled={off}
       {...p}
+      allowClear={pickerClear(p.allowClear)}
       onChange={(v, s) => onChange?.(Array.isArray(v) ? v[0] : v, Array.isArray(s) ? s[0] : s)}
       className={cn('ui-field', size && 'ui-' + size, status === 'error' && 'ui-error', p.className)}
     />
@@ -514,9 +533,12 @@ function Range({
   return (
     <RangePicker
       {...dateDefaults}
+      suffixIcon={p.picker === 'time' ? clockIcon : calendarIcon}
+      separator={<ArrowRight size={14} aria-hidden="true" />}
       disabled={off}
       getPopupContainer={host}
       {...p}
+      allowClear={pickerClear(p.allowClear)}
       className={cn('ui-field', size && 'ui-' + size, status === 'error' && 'ui-error', p.className)}
     />
   );

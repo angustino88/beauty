@@ -709,52 +709,198 @@
   .ui-bordered > div {
     border: 1px solid var(--lm-border-subtle);
   }
+  /* Date pickers. The dropdown is one raised card: optional presets on the
+     left, then the calendar panel(s), then the footer. */
+  .rc-picker-dropdown {
+    padding: 0;
+  }
+  .rc-picker-range-arrow {
+    display: none;
+  }
+  .rc-picker-panel-container {
+    border-radius: inherit;
+  }
+  .rc-picker-panel-layout {
+    display: flex;
+    align-items: stretch;
+  }
+  .rc-picker-presets {
+    flex: none;
+    min-width: 136px;
+    padding: 8px;
+    border-inline-end: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-presets ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rc-picker-presets li {
+    padding: 6px 10px;
+    border-radius: var(--lm-radius-sm);
+    color: var(--lm-text);
+    font-size: var(--lm-text-sm);
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .rc-picker-presets li:hover {
+    background: var(--lm-surface-muted);
+    color: var(--lm-primary-fg);
+  }
   .rc-picker-panels,
   .rc-picker-datetime-panel,
   .rc-picker-time-panel .rc-picker-content,
-  .rc-picker-header,
   .rc-picker-ranges {
     display: flex;
     gap: 6px;
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
+  .rc-picker-panels {
+    gap: 0;
+  }
+  .rc-picker-panels > .rc-picker-panel + .rc-picker-panel {
+    border-inline-start: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-dropdown .rc-picker-panel {
+    min-width: 252px;
+    padding: 8px 10px 10px;
+  }
   .rc-picker-header {
+    display: flex;
     align-items: center;
-    padding: 6px;
+    gap: 2px;
+    height: 32px;
+    margin-bottom: 4px;
   }
   .rc-picker-header-view {
     flex: 1;
-    text-align: center;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
     font-weight: var(--lm-weight-strong);
   }
-  .rc-picker-header button {
-    padding: 5px;
+  .rc-picker-header-view button {
+    padding: 2px 4px;
+    border-radius: var(--lm-radius-xs);
+    font: inherit;
+    cursor: pointer;
+  }
+  .rc-picker-header-view button:hover {
+    color: var(--lm-primary-fg);
+  }
+  .rc-picker-header > button {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--lm-radius-sm);
+    color: var(--lm-text-tertiary);
+    cursor: pointer;
+  }
+  .rc-picker-header > button:hover {
+    background: var(--lm-surface-muted);
+    color: var(--lm-text);
+  }
+  .rc-picker-header > button[disabled],
+  .rc-picker-header > button[style*='hidden'] {
+    pointer-events: none;
+  }
+  .rc-picker-dropdown .rc-picker-content {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 2px;
+    table-layout: fixed;
+  }
+  .rc-picker-content th {
+    height: 28px;
+    color: var(--lm-text-tertiary);
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
   }
   .rc-picker-cell {
-    padding: 6px;
+    padding: 0;
     text-align: center;
     cursor: pointer;
-    min-width: 32px;
+  }
+  .rc-picker-cell-inner {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    border-radius: var(--lm-radius-sm);
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .rc-picker-month-panel .rc-picker-cell-inner,
+  .rc-picker-quarter-panel .rc-picker-cell-inner,
+  .rc-picker-year-panel .rc-picker-cell-inner,
+  .rc-picker-decade-panel .rc-picker-cell-inner {
+    min-width: 60px;
+    height: 32px;
+  }
+  .rc-picker-month-panel .rc-picker-content,
+  .rc-picker-quarter-panel .rc-picker-content,
+  .rc-picker-year-panel .rc-picker-content,
+  .rc-picker-decade-panel .rc-picker-content {
+    border-spacing: 0 8px;
   }
   .rc-picker-cell:not(.rc-picker-cell-in-view),
   .rc-picker-cell-disabled,
   .rc-picker-time-panel-cell-disabled {
-    color: var(--lm-text-tertiary);
+    color: var(--lm-text-disabled);
   }
-  .rc-picker-cell-in-range,
-  .rc-picker-cell:hover,
+  .rc-picker-cell-disabled {
+    cursor: not-allowed;
+  }
+  .rc-picker-cell-in-view:not(.rc-picker-cell-disabled):hover .rc-picker-cell-inner,
   .rc-picker-time-panel-cell:hover {
     background: var(--lm-surface-muted);
   }
-  .rc-picker-cell-selected,
-  .rc-picker-cell-range-start,
-  .rc-picker-cell-range-end,
+  /* Range band: a soft strip behind the days between start and end. */
+  .rc-picker-cell-in-view.rc-picker-cell-in-range,
+  .rc-picker-cell-in-view.rc-picker-cell-range-start:not(.rc-picker-cell-range-start-single),
+  .rc-picker-cell-in-view.rc-picker-cell-range-end:not(.rc-picker-cell-range-end-single) {
+    background: var(--lm-primary-bg);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-start:not(.rc-picker-cell-range-start-single) {
+    border-start-start-radius: var(--lm-radius-sm);
+    border-end-start-radius: var(--lm-radius-sm);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-end:not(.rc-picker-cell-range-end-single) {
+    border-start-end-radius: var(--lm-radius-sm);
+    border-end-end-radius: var(--lm-radius-sm);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-in-range .rc-picker-cell-inner {
+    color: var(--lm-primary-fg);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover-start .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover-end .rc-picker-cell-inner {
+    box-shadow: inset 0 0 0 1px var(--lm-primary-border);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-today .rc-picker-cell-inner {
+    box-shadow: inset 0 0 0 1px var(--lm-primary);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-selected .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-start .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-end .rc-picker-cell-inner,
   .rc-picker-time-panel-cell-selected {
     background: var(--lm-primary);
     color: var(--lm-on-primary);
-    border-radius: var(--lm-radius-sm);
+    font-weight: var(--lm-weight-medium);
   }
   .rc-picker-time-panel-column {
+    margin: 0;
+    padding: 0;
     list-style: none;
     max-height: 225px;
     overflow: auto;
@@ -764,31 +910,121 @@
   }
   .rc-picker-time-panel-cell {
     padding: 6px;
+    border-radius: var(--lm-radius-sm);
+  }
+  .rc-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-footer-extra {
+    color: var(--lm-text-secondary);
+    font-size: var(--lm-text-sm);
   }
   .rc-picker-ranges {
+    flex: 1;
+    align-items: center;
     justify-content: flex-end;
+  }
+  .rc-picker-now {
+    margin-inline-end: auto;
+  }
+  .rc-picker-now-btn {
+    padding: 0;
+    color: var(--lm-primary-fg);
+    font-size: var(--lm-text-sm);
+    cursor: pointer;
+  }
+  .rc-picker-now-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .rc-picker-dropdown .rc-picker-ok button {
     background: var(--lm-primary);
     color: var(--lm-on-primary);
     border-radius: var(--lm-radius-sm);
     padding: 4px 12px;
-  }
-  .rc-picker-clear {
+    font-weight: var(--lm-weight-medium);
     cursor: pointer;
   }
-  .rc-picker-dropdown .rc-picker-panel {
-    min-width: 235px;
+  .rc-picker-dropdown .rc-picker-ok button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
-  .rc-picker-dropdown .rc-picker-content {
-    width: 100%;
+  /* The field: inputs, a separator for ranges, a calendar icon, and a clear
+     button that sits over the icon while the field is hovered. */
+  .rc-picker-range-separator {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+  }
+  .rc-picker-active-bar {
+    position: absolute;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--lm-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: left var(--lm-duration-fast) var(--lm-ease-standard), opacity var(--lm-duration-fast);
+  }
+  .rc-picker-focused .rc-picker-active-bar {
+    opacity: 1;
+  }
+  .rc-picker-suffix {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+  }
+  .rc-picker-clear {
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    translate: 0 -50%;
+    border-radius: var(--lm-radius-xs);
+    background: var(--lm-surface);
+    color: var(--lm-text-tertiary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--lm-duration-fast);
+  }
+  .rc-picker:hover .rc-picker-clear,
+  .rc-picker-clear:focus-visible {
+    opacity: 1;
+  }
+  .rc-picker-clear:hover {
+    color: var(--lm-text);
+  }
+  .rc-picker-clear:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: -2px;
   }
   @media (max-width: 600px) {
     .ui-descriptions {
       display: block;
     }
-    .rc-picker-panels {
+    .rc-picker-panels,
+    .rc-picker-panel-layout {
       flex-direction: column;
+    }
+    .rc-picker-panels > .rc-picker-panel + .rc-picker-panel {
+      border-inline-start: 0;
+      border-top: 1px solid var(--lm-border-subtle);
+    }
+    .rc-picker-presets {
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--lm-border-subtle);
+    }
+    .rc-picker-presets ul {
+      flex-direction: row;
+      flex-wrap: wrap;
     }
   }
 }
