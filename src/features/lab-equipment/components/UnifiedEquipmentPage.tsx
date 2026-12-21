@@ -32,7 +32,7 @@ import {
   useUpdateEquipmentImageMutation,
   useDeleteEquipmentImageMutation,
 } from '../api/equipmentApi';
-import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
+import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsRetrieveQuery, useLabsStationsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
 import { useLabsEquipmentStatusChangesRetrieveByEquipmentIdQuery } from '@/shared/api/generated/api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import EquipmentPageLayout from '../shared/components/layout/EquipmentPageLayout';
@@ -78,6 +78,7 @@ import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 import { FormDialog } from '@/components/ui/form-dialog';
 import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
+import { locationPickerArgs } from '@/shared/api/locationPickers';
 import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
 import { planFields } from '@/features/maintenance/calibrationPlan';
 
@@ -141,8 +142,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     : undefined;
   const { currentData: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
   const statusLocationArgs = { q: statusLocationSearch || undefined };
-  const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
-  const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
+  const statusLocationListArgs = locationPickerArgs(statusLocationSearch);
+  const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsRetrieveQuery(statusLocationListArgs, { skip: !statusModalOpen });
+  const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsRetrieveQuery(statusLocationListArgs, { skip: !statusModalOpen });
   const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const normalizedFilters = useMemo(() => Object.fromEntries(
     Object.entries(filters).map(([key, values]) => [key, values?.map((value) => String(value)) ?? null]),

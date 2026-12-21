@@ -4179,6 +4179,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.licenseStatus,
       }),
     }),
+    labsLicensesActionsUnassignCreateByLicenseId: build.mutation<
+      LabsLicensesActionsUnassignCreateByLicenseIdApiResponse,
+      LabsLicensesActionsUnassignCreateByLicenseIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/licenses/${queryArg.licenseId}/actions/unassign`,
+        method: "POST",
+        body: queryArg.licenseAssignmentRequest,
+      }),
+    }),
     labsLicensesHistoryRetrieveByLicenseId: build.query<
       LabsLicensesHistoryRetrieveByLicenseIdApiResponse,
       LabsLicensesHistoryRetrieveByLicenseIdApiArg
@@ -5135,7 +5145,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/summary`,
         params: {
+          needed_by_date_gte: queryArg.neededByDateGte,
+          needed_by_date_lt: queryArg.neededByDateLt,
           q: queryArg.q,
+          request_date_gte: queryArg.requestDateGte,
+          request_date_lt: queryArg.requestDateLt,
           shared_with_me: queryArg.sharedWithMe,
           source_department: queryArg.sourceDepartment,
           source_group: queryArg.sourceGroup,
@@ -10331,6 +10345,12 @@ export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseStatus: LicenseStatus;
 };
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiResponse =
+  /** status 200  */ LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponseRead;
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiArg = {
+  licenseId: number;
+  licenseAssignmentRequest: LicenseAssignmentRequest;
+};
 export type LabsLicensesHistoryRetrieveByLicenseIdApiResponse =
   /** status 200  */ LicenseHistorySerializersLicenseStatusRecordPaginatedResponseRead;
 export type LabsLicensesHistoryRetrieveByLicenseIdApiArg = {
@@ -10967,8 +10987,16 @@ export type LabsRequisitionsSourceUnitsRetrieveApiArg = void;
 export type LabsRequisitionsSummaryRetrieveApiResponse =
   /** status 200  */ RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponseRead;
 export type LabsRequisitionsSummaryRetrieveApiArg = {
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day. */
+  neededByDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set. */
+  neededByDateLt?: string;
   /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
   q?: string;
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
+  requestDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09. */
+  requestDateLt?: string;
   /** true: only requisitions the caller was invited to collaborate on.
     
     * `true` - true
@@ -15564,10 +15592,24 @@ export type MappingRoomSlot = {
   width_mm: number | null;
   depth_mm: number | null;
   orientation_degrees: number;
-  /** station, storage, aisle, safety, utility or reserved. */
-  slot_type?: string;
-  /** usable, blocked or retired. */
-  status?: string;
+  /** Who holds the slot (team or project); empty if free. */
+  reserved_for?: string;
+  /** Last day of the reservation. */
+  reserved_until_date?: string | null;
+};
+export type MappingRoomSlotRead = {
+  id: number;
+  room_id: number;
+  row_index: number;
+  col_index: number;
+  slot_code: string;
+  x_mm: number | null;
+  y_mm: number | null;
+  width_mm: number | null;
+  depth_mm: number | null;
+  orientation_degrees: number;
+  slot_type: ChoiceRead;
+  status: ChoiceRead;
   /** Who holds the slot (team or project); empty if free. */
   reserved_for?: string;
   /** Last day of the reservation. */
@@ -15576,8 +15618,12 @@ export type MappingRoomSlot = {
 export type MappingStationType = {
   id: number;
   name: string;
-  /** rack, table, cabinet, shelf or generic. Only rack stations have rack units. */
-  kind?: string;
+  default_rack_units?: number | null;
+};
+export type MappingStationTypeRead = {
+  id: number;
+  name: string;
+  kind: ChoiceRead;
   default_rack_units?: number | null;
 };
 export type MappingStationLayout = {
@@ -15607,11 +15653,24 @@ export type MappingRackItem = {
   power_draw_w: number | null;
   rack_unit: number;
   rack_unit_height: number;
-  rack_face: string;
-  /** rails, shelf, ears or zero_u. */
-  mount_type: string;
-  /** left or right for a 0U unit, else null. */
-  zero_u_side: string | null;
+  /** Depth from the mounting face, when known. */
+  depth_mm: number | null;
+  /** A unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm: number | null;
+  /** 3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read. */
+  visual_model_id: number | null;
+};
+export type MappingRackItemRead = {
+  equipment_id: number;
+  sku: string;
+  name: string;
+  category: string | null;
+  power_draw_w: number | null;
+  rack_unit: number;
+  rack_unit_height: number;
+  rack_face: ChoiceRead;
+  mount_type: ChoiceRead;
+  zero_u_side: ChoiceRead | null;
   /** Depth from the mounting face, when known. */
   depth_mm: number | null;
   /** A unit on a shelf: how far behind the mounting face its front sits. */
@@ -15634,6 +15693,24 @@ export type MappingStation = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
+};
+export type MappingStationRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  room_id: number | null;
+  slot_id: number | null;
+  /** 3D library model shown for this resource, after catalog defaults. */
+  visual_model_id?: number | null;
+  type?: MappingStationTypeRead | null;
+  layout?: MappingStationLayout;
+  capacity?: MappingStationCapacity;
+  conditions?: MappingConditions | null;
+  /** Rack-mounted equipment, bottom unit first. */
+  rack?: MappingRackItemRead[];
   /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
   storage_items_count?: number;
 };
@@ -15663,8 +15740,12 @@ export type MappingBenchRack = {
   /** Lowest unit of the shelf, 1 = bottom. */
   rack_unit: number;
   rack_unit_height: number;
-  /** front or rear. */
-  rack_face: string;
+};
+export type MappingBenchRackRead = {
+  /** Lowest unit of the shelf, 1 = bottom. */
+  rack_unit: number;
+  rack_unit_height: number;
+  rack_face: ChoiceRead;
 };
 export type MappingBench = {
   id: number;
@@ -15679,6 +15760,20 @@ export type MappingBench = {
   layout_version: number;
   /** Unit position when the bench is a shelf in a rack station; null when not set. */
   rack?: MappingBenchRack | null;
+};
+export type MappingBenchRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  setup_location_id: number | null;
+  station_slot_id: number | null;
+  /** 3D library model shown for this resource, after catalog defaults. */
+  visual_model_id?: number | null;
+  surfaces: Surface[];
+  layout_version: number;
+  /** Unit position when the bench is a shelf in a rack station; null when not set. */
+  rack?: MappingBenchRackRead | null;
 };
 export type MappingEquipmentCategory = {
   id: number;
@@ -15764,10 +15859,10 @@ export type ResourceMappingData = {
 };
 export type ResourceMappingDataRead = {
   rooms: MappingRoom[];
-  room_slots: MappingRoomSlot[];
-  stations: MappingStation[];
+  room_slots: MappingRoomSlotRead[];
+  stations: MappingStationRead[];
   station_slots: MappingStationSlot[];
-  benches: MappingBench[];
+  benches: MappingBenchRead[];
   equipment: MappingEquipment[];
   visual_models?: MappingVisualModelRead[];
   licenses: MappingLicense[];
@@ -16390,10 +16485,10 @@ export type FloorplanData = {
 };
 export type FloorplanDataRead = {
   rooms: MappingRoom[];
-  room_slots: MappingRoomSlot[];
-  stations: MappingStation[];
+  room_slots: MappingRoomSlotRead[];
+  stations: MappingStationRead[];
   station_slots: MappingStationSlot[];
-  benches: MappingBench[];
+  benches: MappingBenchRead[];
   equipment: MappingEquipment[];
   visual_models?: MappingVisualModelRead[];
 };
@@ -17161,6 +17256,8 @@ export type EquipmentCreate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   /** Changed only by the change_lifecycle command; history is in EquipmentEvent.
     
     * `planned` - Planned
@@ -17189,8 +17286,6 @@ export type EquipmentCreate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -17915,6 +18010,8 @@ export type PatchedEquipmentUpdate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   mac_address?: string;
   /** Output channels (power). */
   channels?: number | null;
@@ -17935,8 +18032,6 @@ export type PatchedEquipmentUpdate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -20712,6 +20807,14 @@ export type LicenseStatus = {
   status: LicenseStatusEnum;
   details?: any;
 };
+export type LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse =
+  {
+    data: LicenseAssignmentResult;
+  };
+export type LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponseRead =
+  {
+    data: LicenseAssignmentResultRead;
+  };
 export type LicenseHistorySerializersLicenseStatusRecordPagination = {
   count: number;
   page: number;
@@ -23077,7 +23180,7 @@ export type RoomHistorySerializersRoomStatusRecordPaginationMeta = {
 export type RoomStatusRecord = {};
 export type RoomStatusRecordRead = {
   id: number;
-  room: number;
+  room_id: number;
   status: LabsChoiceReferenceRead;
   metadata: any;
   actor: UserReferenceRead | null;
@@ -23104,7 +23207,7 @@ export type RoomObservationListSerializersRoomObservationPaginationMeta = {
 export type RoomObservation = {};
 export type RoomObservationRead = {
   id: number;
-  room: number;
+  room_id: number;
   observed_at: string;
   source: string;
   temperature_c: string | null;
@@ -23718,7 +23821,7 @@ export type StationHistorySerializersStationStatusRecordPaginationMeta = {
 export type StationStatusRecord = {};
 export type StationStatusRecordRead = {
   id: number;
-  station: number;
+  station_id: number;
   status: LabsChoiceReferenceRead;
   metadata: any;
   actor: UserReferenceRead | null;
@@ -23846,8 +23949,19 @@ export type PatchedStationSlotUpdate = {
 };
 export type StorageCompartment = {
   id: string;
-  /** Compartment kind: drawer, shelf, locker, or tray. */
-  kind: string;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  attach_to_node: string | null;
+  surface_origin_m: number[];
+  door_nodes: string[];
+  holds?: string;
+  mount_model?: string;
+  label: string;
+};
+export type StorageCompartmentRead = {
+  id: string;
+  kind: ChoiceRead;
   width_mm: number;
   depth_mm: number;
   height_mm: number;
@@ -23860,8 +23974,16 @@ export type StorageCompartment = {
 };
 export type StorageActuator = {
   node: string;
-  /** Actuator motion kind: slide or hinge. */
-  kind: string;
+  /** Local motion axis: x, y, or z. */
+  axis: string;
+  travel_m?: number;
+  compartment_id?: string | null;
+  open_angle_deg?: number;
+  covers_compartments?: string[];
+};
+export type StorageActuatorRead = {
+  node: string;
+  kind: ChoiceRead;
   /** Local motion axis: x, y, or z. */
   axis: string;
   travel_m?: number;
@@ -23935,8 +24057,6 @@ export type StationStorageLayout = {
   version: number;
   revision: string;
   visual_model_id: number | null;
-  /** Origin of the compartment spec: visual_model or fallback. */
-  spec_source: string;
   compartments: StorageCompartment[];
   actuators: StorageActuator[];
   items: StorageLayoutItem[];
@@ -23951,10 +24071,9 @@ export type StationStorageLayoutRead = {
   version: number;
   revision: string;
   visual_model_id: number | null;
-  /** Origin of the compartment spec: visual_model or fallback. */
-  spec_source: string;
-  compartments: StorageCompartment[];
-  actuators: StorageActuator[];
+  spec_source: ChoiceRead;
+  compartments: StorageCompartmentRead[];
+  actuators: StorageActuatorRead[];
   items: StorageLayoutItemRead[];
   visual_models?: StorageVisualModelRead[];
   warnings: StorageLayoutWarning[];
@@ -24602,8 +24721,22 @@ export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponse = {
 export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
+export type TelemetryModbusSettingsPatch = {
+  /** IP address or host name. */
+  network_host?: string;
+  port?: number;
+  framing?: FramingEnum;
+  serial_interface?: SerialInterfaceEnum | BlankEnum;
+  baud_rate?: number | null;
+  parity?: ParityEnum | BlankEnum;
+  data_bits?: number | null;
+  stop_bits?: number | null;
+  request_timeout_ms?: number;
+  /** A half-duplex bus is behind the device: one request at a time. */
+  has_shared_bus?: boolean;
+};
 export type PatchedSourceUpdate = {
-  modbus?: TelemetryModbusSettingsInput;
+  modbus?: TelemetryModbusSettingsPatch;
   manufacturer?: string;
   model?: string;
   /** Move the device.
@@ -25284,8 +25417,8 @@ export type AdminCannedResponseUpdateSerializersCannedResponseDetailResponseRead
 export type PatchedAdminCannedResponseUpdate = {
   title?: string;
   body?: string;
-  team_id?: number;
-  clear_team?: boolean;
+  /** Null makes the canned response available to every team. */
+  team_id?: number | null;
   is_active?: boolean;
 };
 export type ServiceDeskSettings = {
@@ -25380,20 +25513,11 @@ export type StatusTransitionRead = {
   is_resolution_required: boolean;
   created_at: string;
 };
-export type StatusTransitionWrite = {
-  from_status_id: number;
-  to_status_id: number;
-  /** List of roles allowed to trigger this transition, e.g. ['agent', 'admin']. */
-  allowed_roles?: any;
-};
 export type AdminTransitionListSerializersStatusTransitionListResponse = {
   data: StatusTransition[];
 };
 export type AdminTransitionListSerializersStatusTransitionListResponseRead = {
   data: StatusTransitionRead[];
-};
-export type AdminTransitionListSerializersStatusTransitionListResponseWrite = {
-  data: StatusTransitionWrite[];
 };
 export type AdminTransitionCreateSerializersStatusTransitionDetailResponse = {
   data: StatusTransition;
@@ -25401,10 +25525,6 @@ export type AdminTransitionCreateSerializersStatusTransitionDetailResponse = {
 export type AdminTransitionCreateSerializersStatusTransitionDetailResponseRead =
   {
     data: StatusTransitionRead;
-  };
-export type AdminTransitionCreateSerializersStatusTransitionDetailResponseWrite =
-  {
-    data: StatusTransitionWrite;
   };
 export type AdminTransitionCreate = {
   from_status_id: number;
@@ -25419,10 +25539,6 @@ export type AdminTransitionUpdateSerializersStatusTransitionDetailResponse = {
 export type AdminTransitionUpdateSerializersStatusTransitionDetailResponseRead =
   {
     data: StatusTransitionRead;
-  };
-export type AdminTransitionUpdateSerializersStatusTransitionDetailResponseWrite =
-  {
-    data: StatusTransitionWrite;
   };
 export type PatchedAdminTransitionUpdate = {
   allowed_roles?: string[];
@@ -25450,6 +25566,8 @@ export type CategoryRead = {
   code?: string;
   description?: string;
   default_team: TeamSummaryRead | null;
+  /** Delegate who receives new unassigned tickets in this category before the team's strategy applies. */
+  default_assignee: UserReferenceRead | null;
   sort_order?: number;
   is_active?: boolean;
   created_at: string;
@@ -25470,6 +25588,8 @@ export type AdminCategoryCreate = {
   name: string;
   code?: string;
   default_team_id?: number | null;
+  /** Delegate (an active service desk agent) who receives new unassigned tickets in this category. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
@@ -25483,8 +25603,10 @@ export type AdminCategoryUpdateSerializersCategoryDetailResponseRead = {
 export type PatchedAdminCategoryUpdate = {
   name?: string;
   code?: string;
-  default_team_id?: number;
-  clear_default_team?: boolean;
+  /** Team new tickets in this category go to; null removes it. */
+  default_team_id?: number | null;
+  /** Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
@@ -25591,10 +25713,10 @@ export type PatchedAdminPriorityUpdate = {
   rank?: number;
   code?: string;
   color_hex?: string;
-  response_target_minutes?: number;
-  resolution_target_minutes?: number;
-  clear_response_target?: boolean;
-  clear_resolution_target?: boolean;
+  /** Null removes the response target. */
+  response_target_minutes?: number | null;
+  /** Null removes the resolution target. */
+  resolution_target_minutes?: number | null;
   is_default?: boolean;
   is_active?: boolean;
 };
@@ -25705,6 +25827,8 @@ export type Team = {
   /** Stable machine-readable identifier used by the options API. */
   code: string;
   description?: string;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
 };
 export type TeamRead = {
@@ -25715,6 +25839,9 @@ export type TeamRead = {
   description?: string;
   lead: UserReferenceRead | null;
   members: UserReferenceRead[];
+  assignment_strategy: ChoiceRead;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
   created_at: string;
 };
@@ -25730,6 +25857,7 @@ export type AdminTeamCreateSerializersTeamDetailResponse = {
 export type AdminTeamCreateSerializersTeamDetailResponseRead = {
   data: TeamRead;
 };
+export type AssignmentStrategyEnum = "manual" | "round_robin" | "load_balanced";
 export type AdminTeamCreate = {
   name: string;
   code?: string;
@@ -25737,6 +25865,14 @@ export type AdminTeamCreate = {
   lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  /** How new unassigned tickets routed to the team are given to its members.
+    
+    * `manual` - Manual
+    * `round_robin` - Round Robin
+    * `load_balanced` - Load Balanced */
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null means no cap. */
+  max_open_tickets_per_member?: number | null;
 };
 export type AdminTeamUpdateSerializersTeamDetailResponse = {
   data: Team;
@@ -25748,10 +25884,13 @@ export type PatchedAdminTeamUpdate = {
   name?: string;
   code?: string;
   description?: string;
-  lead_id?: number;
-  clear_lead?: boolean;
+  /** Null removes the team lead. */
+  lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null removes the cap. */
+  max_open_tickets_per_member?: number | null;
 };
 export type TicketListSerializersTicketListPagination = {
   count: number;
@@ -25853,6 +25992,19 @@ export type TicketRef = {};
 export type TicketRefRead = {
   id: number;
   name: string;
+};
+export type TicketLink = {};
+export type TicketLinkRead = {
+  id: number;
+  link_type: ChoiceRead;
+  direction: string;
+  label: string;
+  ticket: TicketRefRead;
+  /** Workflow status of the linked ticket. */
+  ticket_status: RelationRead;
+  /** System state of the linked ticket's status (open, active, waiting, done). */
+  ticket_system_state: ChoiceRead;
+  created_at: string;
 };
 export type Watcher = {};
 export type WatcherRead = {
@@ -26146,19 +26298,6 @@ export type TicketCommentUpdateSerializersTicketCommentDetailResponseRead = {
 };
 export type PatchedCommentUpdateRequest = {
   body?: string;
-};
-export type TicketLink = {};
-export type TicketLinkRead = {
-  id: number;
-  link_type: ChoiceRead;
-  direction: string;
-  label: string;
-  ticket: TicketRefRead;
-  /** Workflow status of the linked ticket. */
-  ticket_status: RelationRead;
-  /** System state of the linked ticket's status (open, active, waiting, done). */
-  ticket_system_state: ChoiceRead;
-  created_at: string;
 };
 export type TicketLinkListSerializersTicketLinkListResponse = {
   data: TicketLink[];
@@ -27064,6 +27203,7 @@ export const {
   useLabsLicensesActionsAssignCreateByLicenseIdMutation,
   useLabsLicensesActionsAssignDestroyByLicenseIdMutation,
   useLabsLicensesActionsChangeStatusCreateByLicenseIdMutation,
+  useLabsLicensesActionsUnassignCreateByLicenseIdMutation,
   useLabsLicensesHistoryRetrieveByLicenseIdQuery,
   useLabsLicensesImageRetrieveByLicenseIdQuery,
   useLabsLicensesImageUpdateByLicenseIdMutation,

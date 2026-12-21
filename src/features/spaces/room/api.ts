@@ -31,6 +31,7 @@ import {
 } from "./mapper";
 import { normalizeFilterFacets, type FilterFacets } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { resourceImageFormData, resourceImageUrl } from "@/shared/lib/api/resourceImage";
+import { withPlainMappingChoices } from "../mapping/plainChoices";
 
 const ENDPOINTS = createResourceEndpoints("labs/rooms");
 const TAG = "Room";
@@ -69,7 +70,7 @@ function recorded<T>(value: unknown): T | null {
 
 function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
   const envelope = (res as Record<string, unknown>) ?? {};
-  const data = (envelope.data ?? envelope) as Record<string, unknown>;
+  const data = withPlainMappingChoices((envelope.data ?? envelope) as Record<string, unknown>);
 
   if (Array.isArray(data.rooms) || Array.isArray(data.room_slots)) {
     const rooms = (Array.isArray(data.rooms) ? data.rooms : []) as Array<Record<string, unknown>>;
