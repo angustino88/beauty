@@ -3955,6 +3955,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/license-checks/${queryArg.checkId}/runs`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsLicenseChecksPresetsRetrieve: build.query<
@@ -4179,15 +4183,6 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/licenses/${queryArg.licenseId}/actions/assign`,
         method: "POST",
         body: queryArg.licenseAssignmentRequest,
-      }),
-    }),
-    labsLicensesActionsAssignDestroyByLicenseId: build.mutation<
-      LabsLicensesActionsAssignDestroyByLicenseIdApiResponse,
-      LabsLicensesActionsAssignDestroyByLicenseIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/licenses/${queryArg.licenseId}/actions/assign`,
-        method: "DELETE",
       }),
     }),
     labsLicensesActionsChangeStatusCreateByLicenseId: build.mutation<
@@ -10497,9 +10492,11 @@ export type LabsLicenseChecksDestroyByCheckIdApiArg = {
   checkId: number;
 };
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiResponse =
-  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead;
+  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead;
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiArg = {
   checkId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsLicenseChecksPresetsRetrieveApiResponse =
   /** status 200  */ LicenseCheckPresetListSerializersLicenseCheckPresetListDetailResponse;
@@ -10658,10 +10655,6 @@ export type LabsLicensesActionsAssignCreateByLicenseIdApiResponse =
 export type LabsLicensesActionsAssignCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseAssignmentRequest: LicenseAssignmentRequest;
-};
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiResponse = unknown;
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiArg = {
-  licenseId: number;
 };
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse =
   /** status 200  */ LicenseDetailSerializersLicenseDetailResponseRead;
@@ -20924,6 +20917,31 @@ export type LicenseCheckWrite = {
   /** Licenses this check should find; one no run reports is flagged missing. */
   expected_license_ids?: number[];
 };
+export type LicenseCheckWriteRead = {
+  id: number;
+  revision: number;
+  license_count: number;
+  attention_count: number;
+  created_at: string;
+  updated_at: string;
+  /** Create from this preset; probe, extract and carrier are copied. */
+  preset_key?: string;
+  key?: string;
+  name?: string;
+  vendor?: string;
+  /** Closed catalog: {type: command, executable, args, timeout_s, encoding} | {type: file, path} | {type: registry, hive: HKLM, key, values}. */
+  probe?: any;
+  /** {format: xml|json|text|values, records, fields: {product_name, product_code, max_version, expires_at, final_expires_at, carrier_id, license_serial, is_reactivatable, carrier_type}, date_formats, never_values}. */
+  extract?: any;
+  /** {type: computer|device|dongle|server|equipment|mapped, hardware_id_kind, equipment_uid, type_map, default_type}. */
+  carrier?: any;
+  interval_minutes?: number;
+  is_enabled?: boolean;
+  is_lab_wide?: boolean;
+  targets?: LicenseCheckTargetRequest[];
+  /** Licenses this check should find; one no run reports is flagged missing. */
+  expected_license_ids?: number[];
+};
 export type LicenseCheckDetailSerializersLicenseCheckDetailResponse = {
   data: LicenseCheck;
 };
@@ -20955,6 +20973,41 @@ export type PatchedLicenseCheckWrite = {
   /** Licenses this check should find; one no run reports is flagged missing. */
   expected_license_ids?: number[];
 };
+export type PatchedLicenseCheckWriteRead = {
+  id?: number;
+  revision?: number;
+  license_count?: number;
+  attention_count?: number;
+  created_at?: string;
+  updated_at?: string;
+  /** Create from this preset; probe, extract and carrier are copied. */
+  preset_key?: string;
+  key?: string;
+  name?: string;
+  vendor?: string;
+  /** Closed catalog: {type: command, executable, args, timeout_s, encoding} | {type: file, path} | {type: registry, hive: HKLM, key, values}. */
+  probe?: any;
+  /** {format: xml|json|text|values, records, fields: {product_name, product_code, max_version, expires_at, final_expires_at, carrier_id, license_serial, is_reactivatable, carrier_type}, date_formats, never_values}. */
+  extract?: any;
+  /** {type: computer|device|dongle|server|equipment|mapped, hardware_id_kind, equipment_uid, type_map, default_type}. */
+  carrier?: any;
+  interval_minutes?: number;
+  is_enabled?: boolean;
+  is_lab_wide?: boolean;
+  targets?: LicenseCheckTargetRequest[];
+  /** Licenses this check should find; one no run reports is flagged missing. */
+  expected_license_ids?: number[];
+};
+export type LicenseCheckRunListSerializersLicenseCheckRunPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta = {
+  pagination: LicenseCheckRunListSerializersLicenseCheckRunPagination;
+};
 export type LicenseCheckRun = {
   id: number;
   computing: LabsUidNamedReference;
@@ -20980,18 +21033,14 @@ export type LicenseCheckRunRead = {
   duration_ms: number;
   received_at: string;
 };
-export type LicenseCheckRunList = {
-  items: LicenseCheckRun[];
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse = {
+  meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+  data: LicenseCheckRun[];
 };
-export type LicenseCheckRunListRead = {
-  items: LicenseCheckRunRead[];
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse = {
-  data: LicenseCheckRunList;
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead =
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead =
   {
-    data: LicenseCheckRunListRead;
+    meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+    data: LicenseCheckRunRead[];
   };
 export type LicenseCheckPreset = {
   key: string;
@@ -21324,6 +21373,34 @@ export type LicenseCreate = {
   serial_number?: string;
   expires_at?: string | null;
 };
+export type LicenseCreateRead = {
+  sku: string;
+  name?: string;
+  department_id?: number | null;
+  group_id?: number | null;
+  owner_id?: number | null;
+  remark?: string;
+  product_id: number;
+  vendor_id: number;
+  type_id: number;
+  category_id: number;
+  restriction_id?: number | null;
+  seats?: number;
+  max_version?: string;
+  serial_number?: string;
+  expires_at?: string | null;
+  id: number;
+  uid: string;
+  /** Changes through the change-status action. */
+  status: LabsChoiceReferenceRead;
+  seats_in_use: number;
+  assigned_equipment: AssignedEquipmentRead[];
+  image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
+  created_at: string;
+  updated_at: string;
+};
 export type LicenseCreateWrite = {
   sku: string;
   name?: string;
@@ -21370,6 +21447,34 @@ export type PatchedLicenseUpdate = {
   max_version?: string;
   serial_number?: string;
   expires_at?: string | null;
+};
+export type PatchedLicenseUpdateRead = {
+  sku?: string;
+  name?: string;
+  department_id?: number | null;
+  group_id?: number | null;
+  owner_id?: number | null;
+  remark?: string;
+  product_id?: number;
+  vendor_id?: number;
+  type_id?: number;
+  category_id?: number;
+  restriction_id?: number | null;
+  seats?: number;
+  max_version?: string;
+  serial_number?: string;
+  expires_at?: string | null;
+  id?: number;
+  uid?: string;
+  /** Changes through the change-status action. */
+  status?: LabsChoiceReferenceRead;
+  seats_in_use?: number;
+  assigned_equipment?: AssignedEquipmentRead[];
+  image_url?: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit?: ResourceLastAuditRead | null;
+  created_at?: string;
+  updated_at?: string;
 };
 export type PatchedLicenseUpdateWrite = {
   sku?: string;
@@ -24861,6 +24966,27 @@ export type PatchedChannelUpdate = {
   field_device_equipment_id?: number | null;
   label?: string;
 };
+export type PatchedChannelUpdateRead = {
+  id?: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric?: {
+    [key: string]: any;
+  };
+  unit?: string;
+  unit_id?: number;
+  profile?: LabsNamedReferenceRead;
+  /** What the channel measures now, and since when. */
+  measures?: {
+    [key: string]: any;
+  };
+  field_device?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
+  is_enabled?: boolean;
+  field_device_equipment_id?: number | null;
+  label?: string;
+  source?: LabsNamedReferenceRead;
+};
 export type TelemetryChannelBindTargetSerializersChannelDetailResponse = {
   data: Channel;
 };
@@ -24937,6 +25063,33 @@ export type TelemetryDeviceProfileCreateSerializersDeviceProfileDetailResponseRe
   };
 export type ProtocolEnum = "modbus";
 export type DeviceProfileCreate = {
+  /** Model code; an existing key gets a new version. */
+  key: string;
+  protocol: ProtocolEnum;
+  manufacturer?: string;
+  model?: string;
+  /** Per metric key, how to read it (protocol-specific). */
+  read_map: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
+  comm_defaults?: {
+    [key: string]: any;
+  };
+  notes?: string;
+};
+export type DeviceProfileCreateRead = {
+  id: number;
+  version: number;
+  reference: string;
+  status: LabsChoiceReferenceRead;
+  approved_at: string;
+  channel_count: number;
+  created_by: UserReferenceRead;
+  updated_by: UserReferenceRead;
+  created_at: string;
+  updated_at: string;
   /** Model code; an existing key gets a new version. */
   key: string;
   protocol: ProtocolEnum;
@@ -25154,6 +25307,43 @@ export type SourceClaim = {
   install_location_type: InstallLocationTypeEnum;
   install_location_id: number;
 };
+export type SourceClaimRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  modbus?: TelemetryModbusSettingsInput | null;
+  manufacturer?: string;
+  model?: string;
+  /** The device's inventory asset. */
+  equipment_id: number;
+  /** Where the device physically is.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type: InstallLocationTypeEnum;
+  install_location_id: number;
+};
 export type TelemetryDeviceRetireSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
@@ -25173,6 +25363,33 @@ export type GatewayCreate = {
   equipment_id: number;
   kind: GatewayCreateKindEnum;
 };
+export type GatewayCreateRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  /** The gateway PC's inventory asset. */
+  equipment_id: number;
+  kind: GatewayCreateKindEnum;
+};
 export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
@@ -25180,6 +25397,32 @@ export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
 export type PatchedGatewayUpdate = {
+  poll_interval_s?: number;
+  push_interval_s?: number;
+};
+export type PatchedGatewayUpdateRead = {
+  id?: number;
+  role?: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state?: LabsChoiceReferenceRead;
+  connectivity?: LabsChoiceReferenceRead;
+  config_version?: number;
+  config_version_applied?: number;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  last_seen_address?: string;
+  last_probe?: {
+    [key: string]: any;
+  };
+  last_probe_at?: string;
+  scan_requested_at?: string;
+  channel_count?: number;
+  channels?: {
+    [key: string]: any;
+  }[];
+  reported_by?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
   poll_interval_s?: number;
   push_interval_s?: number;
 };
@@ -25383,6 +25626,46 @@ export type SourceCreate = {
   install_location_type: InstallLocationTypeEnum;
   install_location_id: number;
 };
+export type SourceCreateRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  modbus?: TelemetryModbusSettingsInput | null;
+  manufacturer?: string;
+  model?: string;
+  kind: SourceCreateKindEnum;
+  /** MAC address or serial number from the label. */
+  device_uid: string;
+  /** The device's inventory asset. */
+  equipment_id: number;
+  /** Where the device physically is.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type: InstallLocationTypeEnum;
+  install_location_id: number;
+};
 export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
@@ -25404,6 +25687,41 @@ export type TelemetryModbusSettingsPatch = {
   has_shared_bus?: boolean;
 };
 export type PatchedSourceUpdate = {
+  modbus?: TelemetryModbusSettingsPatch;
+  manufacturer?: string;
+  model?: string;
+  /** Move the device.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type?: InstallLocationTypeEnum;
+  install_location_id?: number;
+};
+export type PatchedSourceUpdateRead = {
+  id?: number;
+  role?: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state?: LabsChoiceReferenceRead;
+  connectivity?: LabsChoiceReferenceRead;
+  config_version?: number;
+  config_version_applied?: number;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  last_seen_address?: string;
+  last_probe?: {
+    [key: string]: any;
+  };
+  last_probe_at?: string;
+  scan_requested_at?: string;
+  channel_count?: number;
+  channels?: {
+    [key: string]: any;
+  }[];
+  reported_by?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
   modbus?: TelemetryModbusSettingsPatch;
   manufacturer?: string;
   model?: string;
@@ -25688,6 +26006,42 @@ export type ThresholdCreate = {
   target_type?: InstallLocationTypeEnum;
   target_id?: number;
 };
+export type ThresholdCreateRead = {
+  id: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  /** Relation `{id, name, type}`. */
+  target: {
+    [key: string]: any;
+  };
+  created_at: string;
+  updated_at: string;
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+  /** Metric key, e.g. temperature_c. */
+  metric_id: string;
+  /** Omit both for the default.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  target_type?: InstallLocationTypeEnum;
+  target_id?: number;
+};
 export type TelemetryThresholdUpdateSerializersThresholdDetailResponse = {
   data: Threshold;
 };
@@ -25708,6 +26062,35 @@ export type PatchedThresholdUpdate = {
   warning_high?: string | null;
   /** In the metric's unit, or percent of power capacity when relative to it. */
   critical_high?: string | null;
+};
+export type PatchedThresholdUpdateRead = {
+  id?: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric?: {
+    [key: string]: any;
+  };
+  /** Relation `{id, name, type}`. */
+  target?: {
+    [key: string]: any;
+  };
+  created_at?: string;
+  updated_at?: string;
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+  metric_id?: string;
+  target_type?: string;
+  target_id?: number;
 };
 export type VisualModelAssetListSerializersAssetPagination = {
   count: number;
@@ -28087,7 +28470,6 @@ export const {
   useLabsLicensesPartialUpdateByLicenseIdMutation,
   useLabsLicensesDestroyByLicenseIdMutation,
   useLabsLicensesActionsAssignCreateByLicenseIdMutation,
-  useLabsLicensesActionsAssignDestroyByLicenseIdMutation,
   useLabsLicensesActionsChangeStatusCreateByLicenseIdMutation,
   useLabsLicensesActionsUnassignCreateByLicenseIdMutation,
   useLabsLicensesHistoryRetrieveByLicenseIdQuery,

@@ -10,6 +10,9 @@ import type {
   LicenseCheckWrite,
 } from '@/shared/api/generated/api';
 
+/** Runs come one page at a time: the newest run of each computer the check reached. */
+export const RUNS_PAGE_SIZE = 20;
+
 /**
  * License-check endpoints. Handwritten over the generated types so checks, runs and found
  * licenses share the `LicenseCheck` tag; changing a check also refreshes the license list.
@@ -24,9 +27,11 @@ export const licenseChecksApi = baseApi.injectEndpoints({
       query: () => ({ url: '/api/labs/license-checks/presets' }),
       transformResponse: (response: LabsLicenseChecksPresetsRetrieveApiResponse) => response.data.items,
     }),
-    getLicenseCheckRuns: build.query<LabsLicenseChecksRunsRetrieveByCheckIdApiResponse['data']['items'], number>({
-      query: (checkId) => ({ url: `/api/labs/license-checks/${checkId}/runs` }),
-      transformResponse: (response: LabsLicenseChecksRunsRetrieveByCheckIdApiResponse) => response.data.items,
+    getLicenseCheckRuns: build.query<LabsLicenseChecksRunsRetrieveByCheckIdApiResponse, { checkId: number; page?: number }>({
+      query: ({ checkId, page }) => ({
+        url: `/api/labs/license-checks/${checkId}/runs`,
+        params: { page: page ?? 1, page_size: RUNS_PAGE_SIZE },
+      }),
       providesTags: ['LicenseCheck'],
     }),
     createLicenseCheck: build.mutation<LabsLicenseChecksCreateApiResponse['data'], LicenseCheckWrite>({

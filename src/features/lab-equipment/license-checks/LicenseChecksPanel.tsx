@@ -10,6 +10,7 @@ import {
   useGetLicenseCheckRunsQuery,
   useGetLicenseChecksQuery,
   useUpdateLicenseCheckMutation,
+  RUNS_PAGE_SIZE,
 } from './api';
 import { CheckFormModal } from './CheckFormModal';
 import { probeSummary, runTone } from './presentation';
@@ -18,7 +19,18 @@ import styles from './LicenseChecks.module.css';
 const TONE_COLORS = { success: 'green', warning: 'gold', error: 'red', processing: 'blue', default: 'default' } as const;
 
 function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClose: () => void }) {
-  const { data, isFetching, isError, refetch } = useGetLicenseCheckRunsQuery(check?.id ?? 0, { skip: !check });
+  const [page, setPage] = useState(1);
+  const [checkId, setCheckId] = useState(check?.id);
+  if (check?.id !== checkId) {
+    // Another check's runs start again from their first page.
+    setCheckId(check?.id);
+    setPage(1);
+  }
+  const { data, isFetching, isError, refetch } = useGetLicenseCheckRunsQuery(
+    { checkId: check?.id ?? 0, page },
+    { skip: !check },
+  );
+  const rows = data?.data;
   return (
     <Drawer open={Boolean(check)} onClose={onClose} title={check ? `Runs of ${check.name}` : ''} width={720}>
       {isError && (
@@ -32,10 +44,17 @@ function RunsDrawer({ check, onClose }: { check: LicenseCheckRead | null; onClos
       <Table
         rowKey="id"
         size="small"
-        loading={false}
-        dataSource={data ?? []}
-        pagination={false}
-        locale={{ emptyText: isFetching && !data ? <span style={{ display: 'none' }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No computer has reported this check yet" /> }}
+        loading={isFetching}
+        dataSource={rows ?? []}
+        pagination={{
+          current: page,
+          pageSize: RUNS_PAGE_SIZE,
+          total: data?.meta.pagination.count ?? 0,
+          hideOnSinglePage: true,
+          showSizeChanger: false,
+          onChange: setPage,
+        }}
+        locale={{ emptyText: isFetching && !rows ? <span style={{ display: 'none' }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No computer has reported this check yet" /> }}
         columns={[
           { title: 'Computer', key: 'computing', render: (_, run) => run.computing.name },
           {
