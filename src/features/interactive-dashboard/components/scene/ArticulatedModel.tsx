@@ -303,9 +303,11 @@ function LoadedArticulatedModel({
           for (const state of prepared.materialStates) {
             if (state.actuatorNode !== act.node) continue;
             const baseOpacity = xray ? Math.min(state.opacity, 0.24) : state.opacity;
-            state.material.transparent = fade < 0.99 || xray || state.transparent;
-            state.material.opacity = baseOpacity * fade;
-            state.material.depthWrite = fade >= 0.99 && !xray && state.depthWrite;
+            state.material.setValues({
+              transparent: fade < 0.99 || xray || state.transparent,
+              opacity: baseOpacity * fade,
+              depthWrite: fade >= 0.99 && !xray && state.depthWrite,
+            });
           }
         }
       } else if (act.kind === "hinge") {
