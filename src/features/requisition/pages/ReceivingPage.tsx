@@ -397,14 +397,6 @@ export const ReceivingPage: React.FC = () => {
                   setPageSize(nextSize);
                 },
               }}
-              search={{
-                value: search,
-                onChange: (value) => {
-                  setSearch(value);
-                  setPage(1);
-                },
-                placeholder: 'Search by GRN or RQN no., supplier, delivery note...',
-              }}
                 itemLabel="receipt"
                 itemPlural="receipts"
               />
@@ -424,14 +416,6 @@ export const ReceivingPage: React.FC = () => {
                   setPage(nextPage);
                   setPageSize(nextSize);
                 },
-              }}
-              search={{
-                value: search,
-                onChange: (value) => {
-                  setSearch(value);
-                  setPage(1);
-                },
-                placeholder: 'Search by RQN no., supplier or line...',
               }}
                 itemLabel="line"
                 itemPlural="lines"

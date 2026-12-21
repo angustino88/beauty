@@ -171,7 +171,6 @@ export function LabSessionLogTable() {
                 setPage(nextSize === pageSize ? nextPage : 1);
               },
             }}
-            search={{ value: search, onChange: resetPage(setSearch), placeholder: "User, computer, bench or booking code" }}
             itemLabel="session"
             itemPlural="sessions"
           />

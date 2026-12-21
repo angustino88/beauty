@@ -352,3 +352,4 @@
 .filterCount { flex: 0 0 auto; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-variant-numeric: tabular-nums; }
 .filterEmpty { margin: 8px 6px; color: var(--lm-text-tertiary); }
 .filterFooter { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--lm-border); background: var(--lm-surface-subtle); }
+.scopeNote { margin: -4px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }

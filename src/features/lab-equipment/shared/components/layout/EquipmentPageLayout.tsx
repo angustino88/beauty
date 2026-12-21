@@ -300,14 +300,6 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               rowKey={(record) => record.id}
               loading={loading}
               pagination={{ page, pageSize, total: totalRecords, onChange: onPageChange, pageSizeOptions: [10, 25, 50, 100] }}
-              search={{
-                value: search,
-                onChange: (value) => {
-                  onSearchChange(value);
-                  onPageChange(1, pageSize);
-                },
-                placeholder: searchPlaceholder,
-              }}
               itemLabel={itemLabel}
               itemPlural={itemPlural}
             />

@@ -216,7 +216,6 @@ export const ExpensesPage: React.FC = () => {
                   setPageSize(nextSize);
                 },
               }}
-              search={{ value: search, onChange: setSearch, placeholder: 'Search name, resource, supplier, ref...' }}
               itemLabel="expense"
               itemPlural="expenses"
             />
