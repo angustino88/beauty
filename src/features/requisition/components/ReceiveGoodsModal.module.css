@@ -1,6 +1,6 @@
 /* Receive goods: one scrolling area (no table scroll box inside it), sticky line toolbar and table header,
    totals in the footer. */
-.modal :global(.ant-modal-body) {
+.modal :global(.lm-ui-modal-body) {
   padding: 0;
 }
 
@@ -88,7 +88,7 @@
   font-weight: var(--lm-weight-medium);
 }
 
-.lines :global(.ant-table-tbody > tr > td) {
+.lines :global(.lm-ui-table-tbody > tr > td) {
   padding-top: 6px !important;
   padding-bottom: 6px !important;
   vertical-align: middle;

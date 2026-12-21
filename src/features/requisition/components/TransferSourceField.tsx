@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Select, Tag } from 'antd';
+import { Form, Select, Tag } from '@/components/ui/controls';
 import { ApartmentOutlined, GlobalOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@/shared/icons';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetRequisitionSourcePeopleQuery, useGetRequisitionSourceUnitsQuery } from '../api';
@@ -37,7 +37,7 @@ const KIND_TAG: Record<SourceKind, string> = {
 const kindOf = (value: string): SourceKind => value.split(':', 1)[0] as SourceKind;
 
 /**
- * Where an internal transfer comes from, in one field (`source` in the surrounding antd Form): pick a
+ * Where an internal transfer comes from, in one field (`source` in the surrounding shared Form): pick a
  * department or group, pick a Lab Mango user, or type the name of a team or person outside Lab Mango.
  * `current` keeps the requisition's own source visible even when it is no longer offered (deactivated).
  */
@@ -50,7 +50,10 @@ export const TransferSourceField: React.FC<{
   const [picked, setPicked] = useState<Record<string, string>>({});
   const search = useDebouncedValue(term, 250);
   const { data: units = [], isLoading: loadingUnits } = useGetRequisitionSourceUnitsQuery();
-  const { data: people = [], isFetching: loadingPeople } = useGetRequisitionSourcePeopleQuery(search);
+  // The server searches people by name only, from two characters on.
+  const { data: people = [], isFetching: loadingPeople } = useGetRequisitionSourcePeopleQuery(search.trim(), {
+    skip: search.trim().length < 2,
+  });
 
   const typed = term.trim();
   const currentValue = current ? transferSourceValue(current) : undefined;

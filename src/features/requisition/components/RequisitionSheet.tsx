@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Button, Popconfirm, Popover, Tooltip } from 'antd';
+import { Button, Popconfirm, Popover, Tooltip } from '@/components/ui/controls';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   CheckCircleFilled,

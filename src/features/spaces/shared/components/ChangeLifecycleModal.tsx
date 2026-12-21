@@ -1,5 +1,5 @@
 import React, { useState, type ReactNode } from 'react';
-import { Form } from 'antd';
+import { Form } from '@/components/ui/controls';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   CheckCircleOutlined,

@@ -1,5 +1,5 @@
-/* Ant Design sizes the empty picture box for its own art; let the mango keep its height. */
-.empty :global(.ant-empty-image) {
+/* The empty state sizes the empty picture box for its own art; let the mango keep its height. */
+.empty :global(.lm-ui-empty-image) {
   height: auto;
   margin-bottom: 6px;
 }

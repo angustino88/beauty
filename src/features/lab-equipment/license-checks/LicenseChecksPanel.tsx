@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Tag, Tooltip } from 'antd';
+import { Badge, Button, Drawer, Empty, Input, Popconfirm, Switch, Tag, Tooltip } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { LicenseCheckRead } from '@/shared/api/generated/api';
 import {

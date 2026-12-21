@@ -14,7 +14,7 @@ import {
   Select,
   TimePicker,
   Tooltip,
-} from "antd";
+} from "@/components/ui/controls";
 import { InlineAlert } from "@/shared/notifications";
 import {
   PlusOutlined,
@@ -529,7 +529,7 @@ export default function Keys() {
                     />
                   )}
                   {slot && !key && manager && (
-                    <Form
+                    <Form<{ code: string; name: string; category: string }>
                       layout="vertical"
                       onFinish={(v) =>
                         act(

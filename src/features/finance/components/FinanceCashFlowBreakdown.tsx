@@ -1,4 +1,4 @@
-import { Card, Empty, Typography } from 'antd';
+import { Card, Empty, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import type { IFinanceExpenseTypeBreakdown } from '../types';
 import { formatMoney } from './formatMoney';

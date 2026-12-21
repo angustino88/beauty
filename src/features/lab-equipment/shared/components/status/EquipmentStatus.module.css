@@ -26,10 +26,10 @@
 .overdue { color: var(--lm-warning-fg) !important; }
 
 .form { padding-top: 20px; }
-.form :global(.ant-form-item) { margin-bottom: 16px; }
-.form :global(.ant-form-item:last-child) { margin-bottom: 0; }
-.form :global(.ant-form-item-label > label) { color: var(--lm-text-secondary); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
-.form :global(.ant-form-item-extra) { margin-top: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); line-height: 1.4; }
+.form :global(.lm-ui-form-item) { margin-bottom: 16px; }
+.form :global(.lm-ui-form-item:last-child) { margin-bottom: 0; }
+.form :global(.lm-ui-form-item-label > label) { color: var(--lm-text-secondary); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
+.form :global(.lm-ui-form-item-extra) { margin-top: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); line-height: 1.4; }
 .actionFields { padding-top: 16px; border-top: 1px solid var(--lm-border); }
 .notice { margin-bottom: 16px; }
 .fieldGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Space, Tooltip, Typography } from 'antd';
+import { Button, Space, Tooltip, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { DownloadOutlined, PaperClipOutlined, StopOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';

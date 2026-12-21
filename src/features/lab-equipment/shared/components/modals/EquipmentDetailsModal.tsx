@@ -1,5 +1,5 @@
 import { LastAuditCell } from '../../columns/sharedColumns';
-import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from 'antd';
+import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button as UiButton } from '@/components/ui/button';
@@ -389,7 +389,7 @@ export default function EquipmentDetailsModal({
 }: EquipmentDetailsModalProps) {
   const [mappingExpanded, setMappingExpanded] = useState(true);
   const [lifecycleModalOpen, setLifecycleModalOpen] = useState(false);
-  // antd overlays opened from inside this sheet (modals, drawers, dropdowns, tooltips) must be mounted
+  // shared overlays opened from inside this sheet (modals, drawers, dropdowns, tooltips) must be mounted
   // inside the sheet's DOM (so Radix's focus and pointer trap allows interacting with them) but outside
   // overflow:hidden labels, table cells, and the scrolling body so popups are never clipped.
   const overlayHost = useRef<HTMLDivElement>(null);
@@ -554,12 +554,12 @@ export default function EquipmentDetailsModal({
       <SheetContent
         className={presentation.sheet}
         onEscapeKeyDown={(event) => {
-          // Escape inside a nested antd modal or drawer closes that overlay only, not the whole sheet.
-          if ((event.target as Element | null)?.closest?.('.ant-modal-wrap, .ant-drawer')) event.preventDefault();
+          // Escape inside a nested shared modal or drawer closes that overlay only, not the whole sheet.
+          if ((event.target as Element | null)?.closest?.('.lm-ui-modal-wrap, .lm-ui-drawer')) event.preventDefault();
         }}
       >
         <header className="tw:shrink-0 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-6 tw:py-5 tw:pr-16">
-          <SheetTitle className="tw:m-0 tw:text-base tw:font-semibold">{isEquipment ? 'Equipment details' : `${displayType} summary`}</SheetTitle>
+          <SheetTitle className="tw:m-0 tw:text-xl tw:font-strong">{isEquipment ? 'Equipment details' : `${displayType} summary`}</SheetTitle>
           <SheetDescription className="tw:mt-1 tw:text-xs tw:text-muted-foreground">{name}{sku && name !== sku ? ` · ${sku}` : ''}</SheetDescription>
           <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2">
           {canManageLabOperations && normalizedSpaceType && (
@@ -577,7 +577,7 @@ export default function EquipmentDetailsModal({
           {statusType && (
             <Tag
               className={styles.detailsStatus}
-              style={{ backgroundColor: statusMeta?.bgColor ?? '#344054', borderColor: statusMeta?.bgColor ?? '#344054' }}
+              style={{ backgroundColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)', borderColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)' }}
             >
               <span className={styles.statusIndicator} aria-hidden="true" />
               {statusMeta?.label ?? humanize(statusType)}

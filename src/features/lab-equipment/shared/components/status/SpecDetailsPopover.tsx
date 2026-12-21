@@ -1,5 +1,5 @@
 import { InfoCircleOutlined } from '@/shared/icons';
-import { Button, Empty, Popover } from 'antd';
+import { Button, Empty, Popover } from '@/components/ui/controls';
 import styles from './SpecDetailsPopover.module.css';
 
 export interface SpecDetail {

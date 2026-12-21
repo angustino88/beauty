@@ -17,7 +17,13 @@ import { BenchAssembly, type Bench } from "./BenchAssembly";
 import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
 import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
-import { estimatedSizeNote, toggleActuatorSet } from "../../utils/storageLayout";
+import {
+  actuatorStopAngles,
+  estimatedSizeNote,
+  formatActuatorLabel,
+  setActuatorAngle,
+  toggleActuatorSet,
+} from "../../utils/storageLayout";
 
 import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
@@ -273,6 +279,9 @@ export function BenchInspector({
   // each tier on its compartment floor, with the doors and drawers working as in the storage inspector.
   const rackSpec = rack ? rackModel?.storageSpec : undefined;
   const [openNodes, setOpenNodes] = useState<Set<string> | null>(null);
+  const [actuatorAngles, setActuatorAngles] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [xray, setXray] = useState(false);
+  const [hoveredActuator, setHoveredActuator] = useState<string | null>(null);
   const [rackBounds, setRackBounds] = useState<ArticulatedModelBounds | null>(null);
   const [rackShelfY, setRackShelfY] = useState<number | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -284,9 +293,16 @@ export function BenchInspector({
   const tiers = [...surfaces].sort((a, b) => a.level - b.level);
   const compartmentMode = !!rackSpec?.compartments?.length
     && tiers.length > 0 && tiers.every(tier => rackSpec.compartments?.some(c => c.id === tier.compartment_id));
-  const actuators = rackSpec?.actuators ?? [];
+  const actuators = useMemo(() => rackSpec?.actuators ?? [], [rackSpec?.actuators]);
   // Open every door and drawer at first so the bench's devices are in view, as Open all does in storage.
   const open = openNodes ?? new Set(actuators.map(a => a.node));
+  const allActuatorsOpen = actuators.length > 0 && actuators.every(a => open.has(a.node));
+  const handleSetAngle = useCallback((nodeName: string, angleDeg: number) => {
+    const cur = openNodes ?? new Set(actuators.map(a => a.node));
+    const next = setActuatorAngle(cur, actuatorAngles, nodeName, angleDeg, actuators, true);
+    setOpenNodes(next.open);
+    setActuatorAngles(next.angles);
+  }, [openNodes, actuatorAngles, actuators]);
   const activeTier = tiers.find(tier => tier.level === activeLevel) ?? baseSurface;
   const items = new Map(snapshot?.items.map(item => [item.equipment_id, item]));
   const devices = snapshot
@@ -445,8 +461,10 @@ export function BenchInspector({
       compartments={rackSpec.compartments}
       actuators={actuators}
       openNodes={open}
-      xray={false}
+      actuatorAngles={actuatorAngles}
+      xray={xray}
       onToggleActuator={node => setOpenNodes(toggleActuatorSet(open, node, actuators, true))}
+      onHoverActuator={setHoveredActuator}
       onBoundsReady={setRackBounds}
       renderCompartment={comp => {
         const tier = tiers.find(t => t.compartment_id === comp.id);
@@ -539,6 +557,18 @@ export function BenchInspector({
               ))}
             </div>
             <div className="dcim-bench-viewbar-tools">
+              {compartmentMode && actuators.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={allActuatorsOpen}
+                    onClick={() => setOpenNodes(allActuatorsOpen ? new Set() : new Set(actuators.map(a => a.node)))}
+                  >
+                    {allActuatorsOpen ? "Close all" : "Open all"}
+                  </button>
+                  <button type="button" aria-pressed={xray} onClick={() => setXray(v => !v)}>X-Ray</button>
+                </>
+              )}
               <SurfaceColorPicker value={surfacePick.key} onChange={surfacePick.choose} />
               <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
               {editor.allowed && <button aria-pressed={arrange} disabled={editor.saving || (!arrange && !devices.length)}
@@ -551,6 +581,11 @@ export function BenchInspector({
             data-shelf-unit={shelf?.unit}
             data-table-legs={!unitRack && !compartmentMode && planLevel === undefined && !custom ? "true" : "false"}
           >
+            {hoveredActuator && (
+              <p className="dcim-storage-hover-pill" role="status">
+                Click to {open.has(hoveredActuator) ? "close" : "open"} {hoveredActuator.replace(/_/g, " ")}
+              </p>
+            )}
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
               <DetailLevel detail>
@@ -618,6 +653,44 @@ export function BenchInspector({
             </ul>
             {editor.allowed && tiers.length === 1 && !compartmentMode && <p>Add shelves under <strong>Edit Bench → Bench layout</strong>.</p>}
           </section>
+          {compartmentMode && actuators.length > 0 && (
+            <section aria-label="Moving parts and folding">
+              <h3>Moving parts &amp; Folding <span>{actuators.filter(a => !a.linked).length}</span></h3>
+              <ul className="dcim-actuator-strip">
+                {actuators.filter(a => !a.linked).map(act => {
+                  const isOpen = open.has(act.node);
+                  const stops = actuatorStopAngles(act);
+                  const activeAngle = isOpen ? (actuatorAngles.get(act.node) ?? act.open_angle_deg ?? 0) : 0;
+                  return (
+                    <li key={act.node} className="dcim-actuator-row">
+                      <button
+                        type="button"
+                        aria-pressed={isOpen}
+                        onClick={() => setOpenNodes(toggleActuatorSet(open, act.node, actuators, true))}
+                      >
+                        {isOpen ? "Close" : act.kind === "slide" ? "Pull" : act.kind === "detach" ? "Remove" : "Open"}{" "}
+                        {formatActuatorLabel(act)}
+                      </button>
+                      {stops.length > 1 && (
+                        <div className="dcim-snap-pills" role="group" aria-label={`${formatActuatorLabel(act)} angles`}>
+                          {stops.map(deg => (
+                            <button
+                              key={deg}
+                              type="button"
+                              aria-pressed={isOpen && Math.abs(activeAngle - deg) < 0.5}
+                              onClick={() => handleSetAngle(act.node, deg)}
+                            >
+                              {Math.abs(Math.round(deg))}°
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           <section>
             <h3>Equipment <span>{devices.length}</span></h3>
             {!devices.length && <p>No equipment assigned.</p>}

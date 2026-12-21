@@ -360,7 +360,7 @@ a.titleText:hover {
 
 /* The follow action in compact places (the calendar's booking popup): a soft tinted button across the popup's
    footer. It stands out from the details above without the weight of a filled primary button. */
-.followQuiet:global(.ant-btn) {
+.followQuiet:global(.lm-ui-btn) {
   width: 100%;
   height: 30px;
   padding: 0 10px;
@@ -372,7 +372,7 @@ a.titleText:hover {
   font-weight: var(--lm-weight-strong);
 }
 
-.followQuiet:global(.ant-btn):not(:disabled):hover {
+.followQuiet:global(.lm-ui-btn):not(:disabled):hover {
   border-color: var(--lm-primary);
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);

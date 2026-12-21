@@ -6,6 +6,7 @@ import type {
   IFinanceSummary,
   IFinanceTotals,
   IFinancialReport,
+  IFinancialReportFilterParams,
   IFinancialReportItem,
   IFinancialReportPeriodBreakdown,
   IFinancialReportRoomBreakdown,
@@ -151,45 +152,6 @@ export function mapFinancialReport(raw: unknown): IFinancialReport {
     }),
   );
 
-  const rawItems = Array.isArray(data.items) ? data.items : [];
-  const items: IFinancialReportItem[] = rawItems.map((item: Record<string, unknown>) => {
-    const expenseType = choiceValue(item.expense_type, 'other');
-    const cost = item.cost as { currency?: unknown } | undefined;
-    const resourceKind = choiceValue(item.resource_kind, 'room');
-    const resourceKindLabel =
-      item.resource_kind && typeof item.resource_kind === 'object' && typeof (item.resource_kind as { label?: unknown }).label === 'string'
-        ? String((item.resource_kind as { label?: unknown }).label)
-        : resourceKind.charAt(0).toUpperCase() + resourceKind.slice(1);
-    const rawResource = (item.resource ?? item.room) as { id?: unknown; name?: unknown } | null | undefined;
-    const resourceId = Math.round(parseNumber(rawResource?.id));
-    const resourceName =
-      typeof rawResource?.name === 'string' && rawResource.name
-        ? rawResource.name
-        : `${resourceKindLabel} #${resourceId}`;
-    const room = item.room ? roomOf(item.room) : { room_id: 0, room_name: resourceName };
-    return {
-      id: Math.round(parseNumber(item.id)),
-      name: String(item.name ?? ''),
-      expense_type: expenseType,
-      expense_type_label: getExpenseTypeLabel(expenseType),
-      amount: parseMoney(item.cost),
-      paid_amount: parseMoney(item.paid),
-      pending_amount: parseMoney(item.pending),
-      payment_status: choiceValue(item.payment_status, 'pending'),
-      currency: typeof cost?.currency === 'string' ? cost.currency : currency,
-      billing_period: choiceValue(item.billing_period, 'monthly'),
-      supplier: typeof item.supplier === 'string' ? item.supplier : undefined,
-      reference: typeof item.reference === 'string' ? item.reference : undefined,
-      valid_from: String(item.start_date ?? ''),
-      valid_until: typeof item.end_date === 'string' ? item.end_date : null,
-      resource_kind: resourceKind,
-      resource_kind_label: resourceKindLabel,
-      resource_id: resourceId,
-      resource_name: resourceName,
-      ...room,
-    };
-  });
-
   return {
     currency,
     summary,
@@ -197,7 +159,45 @@ export function mapFinancialReport(raw: unknown): IFinancialReport {
     by_room,
     by_status,
     by_billing_period,
-    items,
+    // The rows are a paged list of their own (`/expenses/report/items`); the query reads them.
+    items: [],
+  };
+}
+
+/** One row of the paged report rows list; its resource is `{id, name, type}` (REL-13). */
+export function mapFinancialReportItem(raw: unknown, currency: string): IFinancialReportItem {
+  const item = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const expenseType = choiceValue(item.expense_type, 'other');
+  const cost = item.cost as { currency?: unknown } | undefined;
+  const rawResource = (item.resource ?? item.room) as { id?: unknown; name?: unknown; type?: unknown } | null | undefined;
+  const resourceKind = typeof rawResource?.type === 'string' && rawResource.type ? rawResource.type : 'room';
+  const resourceKindLabel = resourceKind.charAt(0).toUpperCase() + resourceKind.slice(1);
+  const resourceId = Math.round(parseNumber(rawResource?.id));
+  const resourceName =
+    typeof rawResource?.name === 'string' && rawResource.name
+      ? rawResource.name
+      : `${resourceKindLabel} #${resourceId}`;
+  const room = item.room ? roomOf(item.room) : { room_id: 0, room_name: resourceName };
+  return {
+    id: Math.round(parseNumber(item.id)),
+    name: String(item.name ?? ''),
+    expense_type: expenseType,
+    expense_type_label: getExpenseTypeLabel(expenseType),
+    amount: parseMoney(item.cost),
+    paid_amount: parseMoney(item.paid),
+    pending_amount: parseMoney(item.pending),
+    payment_status: choiceValue(item.payment_status, 'pending'),
+    currency: typeof cost?.currency === 'string' ? cost.currency : currency,
+    billing_period: choiceValue(item.billing_period, 'monthly'),
+    supplier: typeof item.supplier === 'string' ? item.supplier : undefined,
+    reference: typeof item.reference === 'string' ? item.reference : undefined,
+    valid_from: String(item.start_date ?? ''),
+    valid_until: typeof item.end_date === 'string' ? item.end_date : null,
+    resource_kind: resourceKind,
+    resource_kind_label: resourceKindLabel,
+    resource_id: resourceId,
+    resource_name: resourceName,
+    ...room,
   };
 }
 
@@ -294,4 +294,25 @@ export function mapFinanceExpenseTypeBreakdown(raw: unknown): IFinanceExpenseTyp
     currency: String(data.currency ?? 'EUR'),
     items,
   };
+}
+
+export type ReportQuery = Record<string, string | number>;
+
+/**
+ * The report's filters as the API declares them: blank values are left out (they are refused). The date window
+ * is already half-open (`start_date_gte` / `start_date_lt`, see `toReportDateBounds`).
+ */
+export function reportQuery(params: IFinancialReportFilterParams, withRoom: boolean): ReportQuery {
+  const query: ReportQuery = {};
+  const put = (key: string, value: string | number | undefined | null) => {
+    if (value !== undefined && value !== null && value !== '') query[key] = value;
+  };
+  put('currency', params.currency);
+  put('billing_period', params.billing_period);
+  put('expense_type', params.expense_type);
+  put('status', params.status);
+  if (withRoom) put('room_id', params.room_id);
+  put('start_date_gte', params.start_date_gte);
+  put('start_date_lt', params.start_date_lt);
+  return query;
 }

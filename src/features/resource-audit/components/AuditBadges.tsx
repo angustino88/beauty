@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import {
   Building2,
   Cpu,

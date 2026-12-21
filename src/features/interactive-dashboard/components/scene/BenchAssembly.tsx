@@ -1,5 +1,5 @@
 import { Html } from "@react-three/drei";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { instrumentFamily } from "../../utils/instrumentFamily";
 import { TestEquipment } from "./TestEquipment";
@@ -9,6 +9,8 @@ import type { StationPosition } from "@/features/spaces/room/stationContents";
 import { LabInstrument } from "./LabInstrument";
 import { Part } from "./Part";
 import { BenchDeviceSlot } from "./BenchDeviceSlot";
+import { ArticulatedDeviceModel } from "./ArticulatedModel";
+import { toggleActuatorSet } from "../../utils/storageLayout";
 import {
   automaticPosition, clampPosition, DEFAULT_FOOTPRINT, DEFAULT_SURFACE,
   type BenchLayout, type BenchPosition, type Footprint, type Surface,
@@ -231,22 +233,37 @@ function HungDevice({ modelId, width, height, selected }: {
   ) : panel;
 }
 
-function Instrument({ device, selected, footprint, height }: {
+function Instrument({ device, selected, footprint, height, editable = false }: {
   device: Device;
   selected: boolean;
   footprint: Footprint;
   height?: number | null;
+  editable?: boolean;
 }) {
   const model = useVisualModel(device.visual_model_id);
+  const [deviceOpen, setDeviceOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const actuators = model?.storageSpec?.actuators;
   const fallback = (
     <FittedSchematic footprint={footprint} height={height} family={instrumentFamily(device.name, device.category?.name)}>
       <SchematicInstrument device={device} selected={selected} />
     </FittedSchematic>
   );
-  return model ? (
+  if (!model) return fallback;
+  if (actuators && actuators.length > 0 && !editable) {
+    return (
+      <ArticulatedDeviceModel
+        model={model}
+        dimensions={[footprint.width, height ?? footprint.width, footprint.depth]}
+        openNodes={deviceOpen}
+        onToggleActuator={(node) => setDeviceOpen((prev) => toggleActuatorSet(prev, node, actuators, false))}
+        fallback={fallback}
+      />
+    );
+  }
+  return (
     <ImportedModel model={model} dimensions={[footprint.width, height ?? footprint.width, footprint.depth]}
       fitFootprint fitHeight={!!height} fallback={fallback} />
-  ) : fallback;
+  );
 }
 
 interface Props {
@@ -268,6 +285,12 @@ interface Props {
   /** Colour of the work surface and shelves; defaults to the schematic's own colours. */
   surfaceColor?: string;
 }
+
+/**
+ * How far a tier's mat stands above the tier's own height. A rack model's shelf or tray floor sits exactly at that
+ * height, so a flush mat shares its top face and the two flicker (z-fight); 1.5 mm is invisible at any zoom.
+ */
+const SURFACE_LIFT_MM = 1.5;
 
 export function BenchAssembly({ bench, width, depth, onInspect, selected, showLabels = false, layout,
   surfaces = bench.surfaces, planLevel, footprints, heights, editable = false, onMove, surfaceColor }: Props) {
@@ -296,8 +319,8 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
     return <group position={[scale * offsetX, surfaceHeight - scale * (plan?.height_mm ?? 0), scale * offsetZ]} scale={scale}>
       {/* A carriage that holds one category (a monitor) has no floor: its device hangs on the mount. */}
       {displayedSurfaces.filter(s => !s.holds).map(s => (
-        <Part key={s.level}
-          position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6,
+        <Part key={s.level} overlay
+          position={[s.origin_x_mm + (s.width_mm - base.width_mm) / 2, s.height_mm - 6 + SURFACE_LIFT_MM,
             (base.depth_mm - s.depth_mm) / 2 - s.origin_y_mm]}
           size={[s.width_mm, 12, s.depth_mm]} color={surfaceColor ?? (plan ? "#35596a" : "#899b9d")} />
       ))}
@@ -327,7 +350,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           {hung
             ? <HungDevice modelId={surface.mount_visual_model_id} width={footprint.width}
                 height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)} selected={isSelected} />
-            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} />}
+            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} editable={editable} />}
         </BenchDeviceSlot>;
       })}
     </group>;

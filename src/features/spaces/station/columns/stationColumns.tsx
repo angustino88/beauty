@@ -1,5 +1,5 @@
 import type { Key, ReactNode } from "react";
-import type { ColumnsType } from "antd/es/table";
+import type { ColumnsType } from "@/components/ui/controls";
 import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import {
   renderImageCell,

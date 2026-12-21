@@ -1,14 +1,14 @@
-.bookingForm :global(.ant-form-item) {
+.bookingForm :global(.lm-ui-form-item) {
   margin-bottom: 10px;
 }
 
-.bookingForm :global(.ant-form-item-label > label) {
+.bookingForm :global(.lm-ui-form-item-label > label) {
   color: var(--lm-text);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
 }
 
-.bookingForm :global(.ant-form-item-required::before) {
+.bookingForm :global(.lm-ui-form-item-required::before) {
   color: var(--lm-danger-fg) !important;
 }
 
@@ -48,7 +48,7 @@
   color: var(--lm-text);
 }
 
-.durationNotice :global(.anticon) {
+.durationNotice :global(.lm-icon) {
   color: var(--lm-primary-fg);
 }
 
@@ -139,8 +139,8 @@
   background: var(--lm-primary);
 }
 
-.bookingForm :global(.ant-select),
-.bookingForm :global(.ant-picker),
+.bookingForm :global(.lm-ui-select),
+.bookingForm :global(.rc-picker),
 .reasonInput {
   width: 100%;
 }
@@ -153,7 +153,7 @@
   color: var(--lm-text);
 }
 
-.reasonOption :global(.anticon) {
+.reasonOption :global(.lm-icon) {
   flex: 0 0 auto;
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-sm);
@@ -166,7 +166,7 @@
 }
 
 @media screen and (max-width: 575px) {
-  .bookingForm :global(.ant-form-item) {
+  .bookingForm :global(.lm-ui-form-item) {
     margin-bottom: 16px;
   }
 

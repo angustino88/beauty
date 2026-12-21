@@ -1,5 +1,5 @@
 import { BellFilled, BellOutlined } from '@/shared/icons';
-import { Button, type ButtonProps, Tooltip } from 'antd';
+import { Button, type ButtonProps, Tooltip } from '@/components/ui/controls';
 import { useState } from 'react';
 import { useSlotAlert } from './useSlotAlert';
 import styles from './SlotAlerts.module.css';

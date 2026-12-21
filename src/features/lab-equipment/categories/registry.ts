@@ -66,7 +66,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   display: {
     key: 'display',
     label: 'Display',
-    singular: 'Display Monitor',
+    singular: 'Display',
     description: 'Monitors, screens, projection units, and head-mounted displays',
     icon: React.createElement(DesktopOutlined),
     extraFields: [
@@ -111,7 +111,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   power: {
     key: 'power',
     label: 'Power',
-    singular: 'Power Supply',
+    singular: 'Power Device',
     description: 'Programmable bench power supplies, loads, and battery simulators',
     icon: React.createElement(ThunderboltOutlined),
     extraFields: [
@@ -130,7 +130,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   sample: {
     key: 'sample',
     label: 'Samples',
-    singular: 'Sample / Prototype',
+    singular: 'Sample',
     description: 'Customer evaluation units, pre-series prototypes, and testing samples',
     icon: React.createElement(ExperimentOutlined),
     extraFields: [
@@ -160,7 +160,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   instrument: {
     key: 'instrument',
     label: 'Instruments',
-    singular: 'Test Instrument',
+    singular: 'Instrument',
     description: 'Oscilloscopes, multimeters, spectrum analyzers, and signal generators',
     icon: React.createElement(ToolOutlined),
     extraFields: [
@@ -174,7 +174,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   laboratory: {
     key: 'laboratory',
     label: 'Laboratory',
-    singular: 'Laboratory Machine',
+    singular: 'Laboratory Equipment',
     description: 'Climate chambers, thermal cameras, soldering stations, and fume extractors',
     icon: React.createElement(BuildOutlined),
   },

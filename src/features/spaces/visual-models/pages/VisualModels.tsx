@@ -16,7 +16,7 @@ import {
   Tag,
   Typography,
   theme,
-} from "antd";
+} from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
 import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import {
@@ -89,14 +89,14 @@ function DetailsFields() {
         label={`Facing rotation · ${rotation}°`}
         extra="Turn the model so its front faces the room."
       >
-        <Slider min={-180} max={180} step={1} tooltip={{ open: false }} />
+        <Slider min={-180} max={180} step={1} />
       </Form.Item>
       <Form.Item
         name="surface_pct"
         label={`Work surface · ${surfacePct}% of height`}
         extra="Where benches and instruments sit when stations or benches use this model, e.g. the desk top."
       >
-        <Slider min={0} max={100} step={1} tooltip={{ open: false }} />
+        <Slider min={0} max={100} step={1} />
       </Form.Item>
       <Form.Item
         name="source_url"
@@ -475,7 +475,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                     border: `1px solid ${active ? token.colorPrimary : token.colorBorderSecondary}`,
                     background: active ? token.colorPrimaryBg : token.colorFillAlter,
                     color: active ? token.colorPrimaryText : token.colorTextSecondary,
-                    fontSize: 12,
+                    fontSize: 'var(--lm-text-xs)',
                     fontWeight: active ? 600 : 500,
                     lineHeight: "18px",
                     whiteSpace: "nowrap",
@@ -504,7 +504,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                 cursor: "pointer",
                 paddingInline: 8,
                 borderRadius: 6,
-                background: item.id === asset?.id ? "var(--ant-color-primary-bg, #e6f4ff)" : undefined,
+                background: item.id === asset?.id ? "var(--lm-primary-bg, #e6f4ff)" : undefined,
               }}
             >
               <List.Item.Meta

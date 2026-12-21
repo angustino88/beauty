@@ -85,18 +85,22 @@ test.describe('data hall view', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Every station stays powered on feed B.' })).toBeVisible();
     await shot(page, '04-feed-a-failure');
   });
+});
 
-  test('searching a floor tile opens the rack on it with its feed split', async ({ page }) => {
-    // Rack A01 stands at x 4200 mm, y 3000 mm: column 7 (AH), row 5 (06).
-    await page.getByRole('searchbox', { name: /Search/ }).fill('AH06');
-    await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
-    await expect(page.locator('.dcim-sidebar').getByRole('heading', { name: 'Rack A01' })).toBeVisible();
+test('searching a floor tile waits for placement review and opens the rack', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await openDataHall(page, { placementReviewReady: promise });
+  // Rack A01 stands at x 4200 mm, y 3000 mm: column 7 (AH), row 5 (06).
+  await page.getByRole('searchbox', { name: /Search/ }).fill('AH06');
+  await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
+  resolve();
+  await expect(page.locator('.dcim-sidebar').getByRole('heading', { name: 'Rack A01' })).toBeVisible();
 
-    await page.getByRole('searchbox', { name: /Search/ }).fill('B07');
-    await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
-    await expect(page.locator('.dcim-feed-card')).toContainText('If feed A fails, feed B carries 7.6 kW (95% of 8.0 kW).');
-    await shot(page, '05-rack-feed-split');
-  });
+  await page.getByRole('searchbox', { name: /Search/ }).fill('B07');
+  await page.getByRole('searchbox', { name: /Search/ }).press('Enter');
+  await expect(page.locator('.dcim-feed-card')).toContainText('If feed A fails, feed B carries 7.6 kW (95% of 8.0 kW).');
+  await shot(page, '05-rack-feed-split');
 });
 
 test.describe('data hall with recorded walls and floor tiles', () => {

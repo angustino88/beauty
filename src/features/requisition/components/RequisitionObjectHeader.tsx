@@ -1,7 +1,7 @@
 import React from 'react';
-import { Button, Dropdown, Tag, Tooltip } from 'antd';
+import { Button, Dropdown, Tag, Tooltip } from '@/components/ui/controls';
 import { transferSourceTag } from '../transferSource';
-import type { MenuProps } from 'antd';
+import type { MenuProps } from '@/components/ui/controls';
 import {
   AuditOutlined,
   CalculatorOutlined,

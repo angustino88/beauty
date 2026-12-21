@@ -1,4 +1,4 @@
-import { Button, Col, Modal, Row } from 'antd';
+import { Button, Col, Modal, Row } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { useMemo, useState } from 'react';
 import { ExportOutlined } from '@/shared/icons';

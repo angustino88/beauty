@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { InboxOutlined } from '@/shared/icons';
-import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Upload, type UploadFile } from 'antd';
+import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Upload, type UploadFile } from '@/components/ui/controls';
 import { confirmAction, notify } from '@/shared/notifications';
-import type { RcFile } from 'antd/es/upload/interface';
-import type { FormInstance, UploadProps } from 'antd';
+import type { RcFile } from '@/components/ui/controls';
+import type { FormInstance, UploadProps } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { FieldConfig } from './EquipmentFormModal';
 import { midSentence } from '@/shared/utils/midSentence';
@@ -192,12 +192,12 @@ export default function EquipmentCreateModal({
               setImageList([]);
             }}
           >
-            <p className="ant-upload-drag-icon">
+            <p className="lm-ui-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p className="ant-upload-text">Upload Image</p>
-            <p className="ant-upload-hint">Click or drag file to this area to upload</p>
-            <p className="ant-upload-hint">Supported formats: JPG, JPEG, PNG, GIF, WEBP.</p>
+            <p className="lm-ui-upload-text">Upload Image</p>
+            <p className="lm-ui-upload-hint">Click or drag file to this area to upload</p>
+            <p className="lm-ui-upload-hint">Supported formats: JPG, JPEG, PNG, GIF, WEBP.</p>
           </Upload.Dragger>
         );
       default:

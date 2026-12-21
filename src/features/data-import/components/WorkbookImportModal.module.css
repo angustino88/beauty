@@ -98,6 +98,6 @@
 
 @media (max-width: 575px) {
   .setupRow { flex-direction: column; align-items: stretch; }
-  .setupRow :global(.ant-segmented) { width: 100%; }
-  .setupRow :global(.ant-segmented-item) { flex: 1; }
+  .setupRow :global(.lm-ui-segmented) { width: 100%; }
+  .setupRow :global(.lm-ui-segmented-item) { flex: 1; }
 }

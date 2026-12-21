@@ -2,7 +2,7 @@ import { useOwnershipFields } from '../../shared/hooks/useOwnershipFields';
 import { changedReference } from '@/shared/utils/resourceReferences';
 import { useEquipmentSearchOptions } from '../hooks/useEquipmentSearchOptions';
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Tabs } from 'antd';
+import { Badge, Tabs } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { useSearchParams } from 'react-router-dom';
 import { FoundLicensesPanel, LicenseChecksPanel, licenseChecksApi, useGetLicenseObservationsQuery } from '@/features/lab-equipment/license-checks';
@@ -306,7 +306,7 @@ function LicenseInventory() {
         </>}
         extraControls={<WorkbookImportButton />}
         showCreate={canManageLabOperations}
-        createLabel="New license"
+        createLabel="New License"
         onCreate={() => setModalOpen(true)}
         scrollX={3200}
         historyId={historyId}
@@ -319,7 +319,7 @@ function LicenseInventory() {
       <EquipmentFormModal
         open={modalOpen}
         mode="create"
-        title="New license"
+        title="New License"
         professionalForm
         initialValues={{ license_seats: 1 }}
         fields={[...ownership.fields, ...formFields]}

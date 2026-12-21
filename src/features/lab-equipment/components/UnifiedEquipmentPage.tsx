@@ -4,9 +4,9 @@ import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
 import React, { useState, useMemo, useCallback, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
-import { Tooltip, Popover, Progress } from 'antd';
+import { Tooltip, Popover, Progress } from '@/components/ui/controls';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { EquipmentPlacementModal } from './EquipmentPlacementModal';
@@ -32,7 +32,7 @@ import {
   useUpdateEquipmentImageMutation,
   useDeleteEquipmentImageMutation,
 } from '../api/equipmentApi';
-import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
+import { useLabsDepartmentsOptionsRetrieveQuery, useLabsGroupsOptionsRetrieveQuery, useLabsRoomsRetrieveQuery, useLabsStationsRetrieveQuery, useLabsBenchesOptionsRetrieveQuery, useLabsEquipmentReferenceDataRetrieveQuery, useLabsEquipmentCategoriesRetrieveByCategoryIdQuery, useLabsEquipmentPlacementUpdateByEquipmentIdMutation, useLabsEquipmentPlacementDestroyByEquipmentIdMutation, useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation, useLabsEquipmentActionsReturnCreateByEquipmentIdMutation } from '@/shared/api/generated/api';
 import { useLabsEquipmentStatusChangesRetrieveByEquipmentIdQuery } from '@/shared/api/generated/api';
 import { skipToken } from '@reduxjs/toolkit/query';
 import EquipmentPageLayout from '../shared/components/layout/EquipmentPageLayout';
@@ -53,7 +53,7 @@ import {
 import { parseFormApiError } from '../shared/utils/formApiError';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import type { IPrimaryOwner } from '../shared/types/equipment.types';
-import { facetToAntdFilters, getFacetOptions } from '../shared/facets/filterFacets';
+import { facetToTableFilters, getFacetOptions } from '../shared/facets/filterFacets';
 import { buildEquipmentFacetParams, resetDependentFilters, selectedFilterCsv } from '../shared/facets/equipmentFacetParams';
 import { equipmentFacetColumnFilter, equipmentStaticColumnFilter } from '../shared/facets/EquipmentFacetDropdown';
 import {
@@ -78,6 +78,7 @@ import { usePermission } from '@/features/auth/hooks/useCan';
 import { useVisualModelField } from '@/features/interactive-dashboard/models/useVisualModelField';
 import { FormDialog } from '@/components/ui/form-dialog';
 import RecordServiceModal from '@/features/maintenance/components/RecordServiceModal';
+import { locationPickerArgs } from '@/shared/api/locationPickers';
 import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
 import { planFields } from '@/features/maintenance/calibrationPlan';
 
@@ -141,8 +142,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     : undefined;
   const { currentData: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
   const statusLocationArgs = { q: statusLocationSearch || undefined };
-  const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
-  const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
+  const statusLocationListArgs = locationPickerArgs(statusLocationSearch);
+  const { data: statusRoomOptions, isFetching: loadingStatusRooms } = useLabsRoomsRetrieveQuery(statusLocationListArgs, { skip: !statusModalOpen });
+  const { data: statusStationOptions, isFetching: loadingStatusStations } = useLabsStationsRetrieveQuery(statusLocationListArgs, { skip: !statusModalOpen });
   const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(statusLocationArgs, { skip: !statusModalOpen });
   const normalizedFilters = useMemo(() => Object.fromEntries(
     Object.entries(filters).map(([key, values]) => [key, values?.map((value) => String(value)) ?? null]),
@@ -754,7 +756,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
                 const strokeColor = drive.percent < 75 ? 'var(--lm-success-solid)' : drive.percent > 90 ? 'var(--lm-danger-solid)' : 'var(--lm-warning-solid)';
                 return (
                   <div key={drive.name} style={{ marginBottom: 4 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 'var(--lm-text-xs)' }}>
                       <span>{drive.name} Drive</span>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {formatStorageGb(drive.freeGb)} Free / {formatStorageGb(drive.totalGb)}
@@ -876,7 +878,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         title: 'Owner',
         key: 'owner',
         width: 160,
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'owner', 'owner_id')) ?? refData?.owners?.map((o) => ({ text: userLabel(o), value: o.id }))),
         filteredValue: filters.owner ?? null,
         render: (_: unknown, record: EquipmentItem) =>
           renderOwnerCell(record.owner as unknown as IPrimaryOwner),
@@ -886,8 +888,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         key: 'status',
         width: 184,
         align: 'left' as const,
-        onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
-        ...equipmentStaticColumnFilter(facetToAntdFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
+        ...equipmentStaticColumnFilter(facetToTableFilters(getFacetOptions(facets, 'status', 'status_type')) ?? EQUIPMENT_STATUS_FILTER_OPTIONS),
         filteredValue: filters.status ?? null,
         render: (_: unknown, record: EquipmentItem) => {
           const rawStatus = record.display_status?.value;
@@ -943,7 +944,6 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
             unknownCount={categorySummary?.unknown_status_count}
             loading={summaryLoading}
             statusTone={equipmentStatusTone}
-            showAllOtherStatuses
             activeStatuses={filters.status as (string | number)[] | null | undefined}
             onStatusSelect={handleStatusOverviewSelect}
           />
@@ -978,7 +978,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           setPage(1);
         }}
         showCreate={canManageLabOperations}
-        createLabel={`New ${config.singular.toLowerCase()}`}
+        createLabel={`New ${config.singular}`}
         onCreate={handleOpenCreate}
         scrollX={columns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)}
         onEditRecord={canManageLabOperations ? handleOpenEdit : undefined}
@@ -1038,7 +1038,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         onCancel={() => calibrationOffConfirm?.(false)}
         onSubmit={() => calibrationOffConfirm?.(true)}
       >
-        <p className="tw:text-sm tw:leading-relaxed">
+        <p className="tw:text-md">
           The unit leaves the Maintenance calibration list, and an overdue calibration no longer stops it from being
           lent or set up on a bench. Its calibration history is kept.
         </p>

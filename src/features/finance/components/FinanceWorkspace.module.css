@@ -155,7 +155,7 @@
 .filterSearch { flex: 1 1 280px; min-width: min(100%, 270px); max-width: 420px; }
 .requisitionFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); align-items: center; gap: 12px; width: 100%; }
 .statusFilter { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
-.statusFilter :global(.ant-segmented) { white-space: nowrap; }
+.statusFilter :global(.lm-ui-segmented) { white-space: nowrap; }
 
 /* A status tab: its label and a small count beside it. */
 .tabLabel {
@@ -180,12 +180,12 @@
   line-height: 1;
 }
 
-.statusFilter :global(.ant-segmented-item-selected) .tabCount {
+.statusFilter :global(.lm-ui-segmented-item-selected) .tabCount {
   background: var(--lm-primary-bg);
   color: var(--lm-primary-fg);
 }
 .toolbarMeta { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); white-space: nowrap; }
-.toolbar :global(.ant-input) { min-width: 0; }
+.toolbar :global(.lm-ui-input) { min-width: 0; }
 
 .filterField {
   display: flex;
@@ -209,8 +209,8 @@
 .detailSteps { padding: 16px; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-lg); background: var(--lm-surface-subtle); margin-bottom: 18px; }
 .detailSection { margin: 20px 0 12px; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); }
 .detailTable { overflow-x: auto; }
-.detailTable :global(.ant-table-thead > tr > th) { background: var(--lm-surface-muted); color: var(--lm-text-secondary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); }
-.detailTable :global(.ant-table-tbody > tr > td) { border-bottom-color: var(--lm-border); }
+.detailTable :global(.lm-ui-table-thead > tr > th) { background: var(--lm-surface-muted); color: var(--lm-text-secondary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); }
+.detailTable :global(.lm-ui-table-tbody > tr > td) { border-bottom-color: var(--lm-border); }
 .detailStat { border-color: var(--lm-border); border-radius: var(--lm-radius-lg); height: 100%; }
 
 .filterField label {
@@ -219,10 +219,10 @@
   font-weight: var(--lm-weight-strong);
 }
 
-.toolbar :global(.ant-select-selector),
-.toolbar :global(.ant-input-affix-wrapper),
-.toolbar :global(.ant-picker),
-.toolbar :global(.ant-segmented) {
+.toolbar :global(.lm-ui-select-selector),
+.toolbar :global(.lm-ui-input-affix-wrapper),
+.toolbar :global(.rc-picker),
+.toolbar :global(.lm-ui-segmented) {
   border-radius: var(--lm-radius-md);
 }
 
@@ -230,11 +230,11 @@
   padding: 6px 18px 14px;
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-container) {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-container) {
   border: 0;
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-thead > tr > th) {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-thead > tr > th) {
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
@@ -242,15 +242,15 @@
   border-bottom: 1px solid var(--lm-border);
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr > td) {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-tbody > tr > td) {
   border-bottom-color: var(--lm-border);
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr:hover > td) {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-tbody > tr:hover > td) {
   background: var(--lm-surface-subtle);
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr > td:first-child) {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-tbody > tr > td:first-child) {
   font-weight: var(--lm-weight-strong);
 }
 
@@ -260,11 +260,11 @@
 }
 
 /* The row a link pointed to (a goods receipt opened from its requisition). */
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr).linkedRow > td {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-tbody > tr).linkedRow > td {
   background: var(--lm-primary-bg);
 }
 
-.tableWrap:global(.ant-table-wrapper) :global(.ant-table-tbody > tr).linkedRow > td:first-child {
+.tableWrap:global(.lm-ui-table-wrapper) :global(.lm-ui-table-tbody > tr).linkedRow > td:first-child {
   box-shadow: inset 3px 0 0 var(--lm-primary);
 }
 
@@ -311,7 +311,7 @@
   white-space: nowrap;
 }
 
-.tabs :global(.ant-tabs-nav) {
+.tabs :global(.lm-ui-tabs-nav) {
   margin-bottom: 16px;
 }
 
@@ -322,20 +322,20 @@
   box-shadow: 0 5px 22px rgba(31, 52, 42, .045);
 }
 
-.chartCard :global(.ant-card-head) {
+.chartCard :global(.lm-ui-card-head) {
   min-height: 64px;
   padding: 0 24px;
   border-bottom-color: var(--lm-border);
 }
 
-.chartCard :global(.ant-card-head-title) {
+.chartCard :global(.lm-ui-card-head-title) {
   padding: 17px 0;
   color: var(--lm-text);
   font-size: var(--lm-text-lg);
   font-weight: var(--lm-weight-strong);
 }
 
-.chartCard :global(.ant-card-body) {
+.chartCard :global(.lm-ui-card-body) {
   padding: 20px 20px 24px;
 }
 
@@ -360,13 +360,13 @@
   .surfaceHeading, .toolbar { padding-inline: 16px; }
   .tableWrap { padding-inline: 6px; }
   .filterField { flex: 1 1 140px; }
-  .filterField :global(.ant-select), .filterField :global(.ant-picker) { width: 100% !important; }
+  .filterField :global(.lm-ui-select), .filterField :global(.rc-picker) { width: 100% !important; }
   .filters { flex-basis: 100%; }
   .filterSearch { max-width: none; width: 100%; }
-  .toolbar > :global(.ant-btn) { width: 100%; }
+  .toolbar > :global(.lm-ui-btn) { width: 100%; }
   .formGrid { grid-template-columns: minmax(0, 1fr); }
-  .formActions :global(.ant-btn) { flex: 1; }
-  .detailSteps :global(.ant-steps-item-description) { display: none; }
+  .formActions :global(.lm-ui-btn) { flex: 1; }
+  .detailSteps :global(.lm-ui-steps-item-description) { display: none; }
 }
 
 .status {

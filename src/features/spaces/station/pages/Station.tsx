@@ -24,7 +24,7 @@ import { useStationTable } from "../hooks/useStationTable";
 import { useStationForm } from "../hooks/useStationForm";
 import { useStationTypeKindFields } from "../hooks/useStationTypeKindFields";
 import { buildStationColumns } from "../columns/stationColumns";
-import { facetToAntdFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
+import { facetToTableFilters, getFacetOptions } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { usePermission } from '@/features/auth/hooks/useCan';
 import { buildRoomSlotOptions, getRoomSlotsHint } from "../../shared/slotOptions";
 import { NO_AUTO_REFRESH_QUERY_OPTIONS, toggleStatusOverviewFilter } from "@/features/lab-equipment/shared/utils/telemetryFormatting";
@@ -95,10 +95,10 @@ export default function StationPage() {
     text: room.name,
     value: String(room.id),
   })), [dropdownData?.rooms]);
-  const roomFilters = useMemo(() => facetToAntdFilters(getFacetOptions(facets, 'room', 'room_id'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? roomFallback, [facets, roomFallback]);
+  const roomFilters = useMemo(() => facetToTableFilters(getFacetOptions(facets, 'room', 'room_id'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? roomFallback, [facets, roomFallback]);
   const { data: users } = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
   const ownerFallback = useMemo(() => (users ?? []).map((u) => ({ text: u.display_name || u.username || String(u.id), value: String(u.id) })), [users]);
-  const ownerFilters = useMemo(() => facetToAntdFilters(getFacetOptions(facets, 'owner', 'owner_id', 'primary_owner'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? ownerFallback, [facets, ownerFallback]);
+  const ownerFilters = useMemo(() => facetToTableFilters(getFacetOptions(facets, 'owner', 'owner_id', 'primary_owner'))?.map(({ text, value }) => ({ text, value: String(value) })) ?? ownerFallback, [facets, ownerFallback]);
 
   const [stationTypeSearch, setStationTypeSearch] = useState('');
   const stationTypes = useLabsStationTypesOptionsRetrieveQuery({

@@ -15,7 +15,7 @@ import {
   Switch,
   Tooltip,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DisconnectOutlined, EditOutlined, LinkOutlined, PlusOutlined, StopOutlined } from '@/shared/icons';
@@ -80,7 +80,7 @@ function MeasuresCell({ channel, sourceId }: { channel: Channel; sourceId: numbe
         content={
           <div style={{ width: 420 }}>
             <TargetPicker value={toTargetValue(channel.measures?.target)} onChange={(target) => void change(target)} />
-            <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
+            <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 'var(--lm-text-xs)' }}>
               Must be in the room where the device is installed. History stays with the previous target.
             </Typography.Paragraph>
           </div>
@@ -142,7 +142,7 @@ function ChannelsTable({ device }: { device: DeviceDetail }) {
               <span>{channel.metric.name} <Typography.Text type="secondary">({channel.unit})</Typography.Text></span>
               <Typography.Text
                 type="secondary"
-                style={{ fontSize: 12 }}
+                style={{ fontSize: 'var(--lm-text-xs)' }}
                 editable={{ onChange: (label) => label !== channel.label && void patch(channel, { label }), tooltip: 'Rename' }}
               >
                 {channel.label || 'No label'}

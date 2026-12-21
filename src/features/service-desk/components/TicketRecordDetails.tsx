@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Input, Space, Typography } from 'antd';
+import { Button, Input, Space, Typography } from '@/components/ui/controls';
 import type { PatchedTicketUpdateRequest, TicketDetailRead } from '@/shared/api/generated/api';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { TicketUserChip } from './TicketBadges';
@@ -117,7 +117,7 @@ export function TicketRecordDetails({
         ) : (
           <Typography.Text
             type={ticket.external_reference ? undefined : 'secondary'}
-            style={{ fontSize: 12.5 }}
+            style={{ fontSize: 'var(--lm-text-sm)' }}
           >
             {ticket.external_reference || 'None'}
           </Typography.Text>
@@ -132,7 +132,7 @@ export function TicketRecordDetails({
               <div className={styles.metaRow}>
                 <dt>Page</dt>
                 <dd>
-                  <Link to={ticket.page_path} style={{ fontSize: 12.5 }}>
+                  <Link to={ticket.page_path} style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.page_path}
                   </Link>
                 </dd>
@@ -148,19 +148,6 @@ export function TicketRecordDetails({
                 </div>
               ))}
           </dl>
-        </div>
-      )}
-
-      {(ticket.resource_links?.length ?? 0) > 0 && (
-        <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-          <span className={styles.fieldLabel}>Linked Lab Resources</span>
-          <Space size={6} wrap>
-            {ticket.resource_links.map((link) => (
-              <span key={link.id} className={styles.categoryChip}>
-                {link.badge || `${link.resource.type}: ${link.resource.name}`}
-              </span>
-            ))}
-          </Space>
         </div>
       )}
     </div>

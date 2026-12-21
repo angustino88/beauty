@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import type { TableProps } from 'antd';
+import type { TableProps } from '@/components/ui/controls';
 import { confirmAction, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useGetBenchBookingsQuery,

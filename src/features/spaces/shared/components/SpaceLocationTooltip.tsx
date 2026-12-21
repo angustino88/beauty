@@ -1,4 +1,4 @@
-import { Spin } from "antd";
+import { Spin } from "@/components/ui/controls";
 import { skipToken } from "@reduxjs/toolkit/query";
 import {
   useLabsBenchesRetrieveByBenchIdQuery,

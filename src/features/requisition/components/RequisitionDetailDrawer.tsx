@@ -13,7 +13,7 @@ import {
   Popconfirm,
   Segmented,
   Tooltip,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import {
@@ -194,7 +194,7 @@ const AllocatedResourcesSubTable: React.FC<{
   }
   if (resources.length === 0) {
     return (
-      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 12 }}>
+      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 'var(--lm-text-xs)' }}>
         No physical hardware allocated to this line item yet. Click "Allocate Resource" to link equipment.
       </Typography.Text>
     );
@@ -202,7 +202,7 @@ const AllocatedResourcesSubTable: React.FC<{
 
   return (
     <div style={{ margin: '6px 0', background: 'var(--lm-surface-subtle)', padding: 10, borderRadius: 6, border: '1px solid var(--lm-border-subtle)' }}>
-      <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+      <Typography.Text strong style={{ fontSize: 'var(--lm-text-xs)', display: 'block', marginBottom: 6 }}>
         Allocated Assets ({resources.length}):
       </Typography.Text>
       <Space wrap size={8}>
@@ -481,6 +481,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   // Amounts in the line table are shown without the currency code (stated once in the toolbar).
   const fmtAmount = (value: number) => formatAmount(value, order.currency, 'en-US');
   const PRIORITY_TONES: Record<string, StatusTone> = { urgent: 'danger', critical: 'danger', high: 'warning', normal: 'neutral', low: 'neutral' };
+  // A line's priority is `{id, name}`; its code comes from the priority options (the name when they aren't loaded).
+  const priorityTone = (record: IRequisitionItem): StatusTone => {
+    const code = priorities.find((p) => p.id === record.priority_id)?.code ?? record.priority_name ?? '';
+    return PRIORITY_TONES[code.toLowerCase()] ?? 'neutral';
+  };
 
   const itemColumns = [
     {
@@ -491,8 +496,8 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         <div className={detailStyles.itemCell}>
           <div className={detailStyles.itemTitle}>
             <span>{text}</span>
-            {(record.priority_name || record.priority_code) && (
-              <StatusBadge fit tone={PRIORITY_TONES[(record.priority_code || '').toLowerCase()] ?? 'neutral'} label={record.priority_name || record.priority_code} />
+            {record.priority_name && (
+              <StatusBadge fit tone={priorityTone(record)} label={record.priority_name} />
             )}
           </div>
           {record.purpose && <div className={detailStyles.itemPurpose}>{record.purpose}</div>}

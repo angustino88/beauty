@@ -1,4 +1,4 @@
-import { Skeleton } from 'antd';
+import { Skeleton } from '@/components/ui/controls';
 import type { WeeklyUsageItem } from '../../types';
 import styles from './WeeklyUsageHeatmap.module.css';
 

@@ -7,7 +7,7 @@
   font-size: inherit;
   font-weight: inherit;
 }
-.refId :global(.ant-typography-copy) { margin-inline-start: 6px; color: var(--lm-text-tertiary); opacity: 0; transition: opacity var(--lm-duration-fast) var(--lm-ease-standard); }
-.refId:hover :global(.ant-typography-copy), .refId :global(.ant-typography-copy):focus-visible { opacity: 1; }
+.refId :global(.lm-ui-typography-copy) { margin-inline-start: 6px; color: var(--lm-text-tertiary); opacity: 0; transition: opacity var(--lm-duration-fast) var(--lm-ease-standard); }
+.refId:hover :global(.lm-ui-typography-copy), .refId :global(.lm-ui-typography-copy):focus-visible { opacity: 1; }
 .labeled { display: inline-flex; align-items: baseline; gap: 6px; }
 .label { color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }

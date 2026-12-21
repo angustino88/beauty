@@ -1,6 +1,8 @@
 // src/features/dashboard/components/BenchTable.tsx
 import React, { memo, useCallback, useMemo } from "react";
-import { Button, Card, Grid } from "antd";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { phoneColumns } from "@/components/tables/phoneColumns";
 import { Table } from "@/components/tables/Table";
 import {
   ClearOutlined,
@@ -21,6 +23,20 @@ import type { DashboardBench } from "../types";
 import type { MouseEvent } from "react";
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+
+function breakpoint(minWidth: number) {
+  const query = window.matchMedia(`(min-width: ${minWidth}px)`);
+  return {
+    read: () => query.matches,
+    subscribe(listener: () => void) {
+      query.addEventListener("change", listener);
+      return () => query.removeEventListener("change", listener);
+    },
+  };
+}
+
+const large = breakpoint(992);
+const small = breakpoint(576);
 
 export interface BenchTableProps {
   data: DashboardBench[];
@@ -50,7 +66,8 @@ export const BenchTable = memo(function BenchTable({
   sampleFilters,
   licenseFilters,
 }: BenchTableProps) {
-  const { lg, sm } = Grid.useBreakpoint();
+  const lg = React.useSyncExternalStore(large.subscribe, large.read);
+  const sm = React.useSyncExternalStore(small.subscribe, small.read);
   const navigate = useNavigate();
 
   const { data: filterOptions } = useGetBenchFilterOptionsQuery();
@@ -86,7 +103,7 @@ export const BenchTable = memo(function BenchTable({
     [openModal],
   );
 
-  const columns = useMemo(
+  const desktopColumns = useMemo(
     () =>
       buildColumns({
         state,
@@ -113,16 +130,18 @@ export const BenchTable = memo(function BenchTable({
     ],
   );
 
+  const columns = useMemo(() => sm ? desktopColumns : phoneColumns(desktopColumns), [sm, desktopColumns]);
+
   return (
-    <Card className={styles.customTableStyles}>
-      <div className="toolbar">
+    <Card className={`${styles.customTableStyles} tw:p-6 tw:overflow-hidden tw:max-[576px]:p-3`}>
+      <div className="tw:mb-3 tw:flex tw:flex-wrap tw:items-center tw:gap-x-3 tw:gap-y-2.5">
         <FullTextSearch
-          className="benchSearch"
+          className="tw:flex-[1_1_320px]"
           value={state.search}
           onSearch={state.setSearch}
           placeholder="Search benches, groups, computers or users"
         />
-        <div className="toolbarActions" role="group" aria-label="Bench table actions">
+        <div className="tw:flex tw:flex-wrap tw:gap-2" role="group" aria-label="Bench table actions">
           <TooltipButton
             responsive
             aria-pressed={state.showFavoritesOnly}
@@ -166,11 +185,11 @@ export const BenchTable = memo(function BenchTable({
       <Table
         loading={false}
         onRow={onRow}
-        tableLayout="auto"
+        tableLayout="fixed"
         className={styles.customTableStyles}
         columns={columns}
         rowKey="id"
-        sticky={{ offsetHeader: 0 }}
+        sticky={false}
         dataSource={Array.isArray(data) ? data : []}
         locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : hasFilters ? (
           <TableEmpty
@@ -191,7 +210,7 @@ export const BenchTable = memo(function BenchTable({
           showSizeChanger: true,
           showTotal: (total, [from, to]) => `${from}–${to} of ${total} ${total === 1 ? "bench" : "benches"}`,
         }}
-        scroll={{ x: 1000, y: "calc(100vh - 280px)" }}
+        scroll={{ x: columns.reduce((sum, column) => sum + Number(column.width), 0) }}
       />
     </Card>
   );

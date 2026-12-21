@@ -11,6 +11,8 @@ interface RoomFloorProps {
     finish?: FloorFinish;
     /** Raised-floor tile edge from the room's floor tiles, in mm; 600 mm when not recorded. */
     tileMm?: number | null;
+    /** Translucent raised-floor X-ray revealing underfloor plenum power conduits, chilled-water pipes & pedestals. */
+    plenumXray?: boolean;
 }
 
 
@@ -22,7 +24,7 @@ const FLOOR_Z_OFFSET = 0.5;
 const FLOOR_LIGHT_BALANCE = 0.42;
 const FLOOR_TINT = new THREE.Color().setScalar(FLOOR_LIGHT_BALANCE);
 
-export function RoomFloor({ floor, shell = true, finish = floorFinish(null), tileMm }: RoomFloorProps) {
+export function RoomFloor({ floor, shell = true, finish = floorFinish(null), tileMm, plenumXray = false }: RoomFloorProps) {
     const { floorWidth, floorDepth } = floor;
 
     const HALF_W       = floorWidth  / 2;
@@ -82,6 +84,18 @@ export function RoomFloor({ floor, shell = true, finish = floorFinish(null), til
 
     useEffect(() => () => tileTexture.dispose(), [tileTexture]);
 
+    const plenumPipes = useMemo(() => {
+        const pipes: Array<{ pos: [number, number, number]; size: [number, number, number]; color: string }> = [];
+        const rows = Math.max(2, Math.round(floorDepth / 2.4));
+        for (let r = 0; r < rows; r++) {
+            const z = -HALF_D + ((r + 0.5) / rows) * floorDepth;
+            pipes.push({ pos: [0, FLOOR_Y - 0.16, z], size: [floorWidth - 0.4, 0.045, 0.045], color: '#38bdf8' }); // Feed A conduit
+            pipes.push({ pos: [0, FLOOR_Y - 0.22, z + 0.14], size: [floorWidth - 0.4, 0.045, 0.045], color: '#f59e0b' }); // Feed B conduit
+            pipes.push({ pos: [0, FLOOR_Y - 0.34, z - 0.18], size: [floorWidth - 0.4, 0.09, 0.09], color: '#0284c7' }); // Chilled water supply
+        }
+        return pipes;
+    }, [floorWidth, floorDepth, HALF_D]);
+
     return (
         <group position={[0, 0, FLOOR_Z_OFFSET]}>
             {/* Floor slab + lower structural plinth trim */}
@@ -96,12 +110,56 @@ export function RoomFloor({ floor, shell = true, finish = floorFinish(null), til
                     roughness={finish.roughness}
                     metalness={0}
                     envMapIntensity={finish.sheen}
+                    transparent={plenumXray}
+                    opacity={plenumXray ? 0.22 : 1}
+                    depthWrite={!plenumXray}
                 />
             </mesh>
             <mesh position={[0, SLAB_Y - THICKNESS / 2 - 0.03, 0]}>
                 <boxGeometry args={[floorWidth + 0.16, 0.06, floorDepth + 0.16]} />
                 <meshStandardMaterial color="#0d1827" roughness={0.85} metalness={0.35} />
             </mesh>
+
+            {/* Underfloor plenum infrastructure visible when X-Ray / Lift-Tile mode is enabled */}
+            {plenumXray && (
+                <group name="underfloor-plenum-layer">
+                    {/* Structural subfloor concrete slab */}
+                    <mesh position={[0, FLOOR_Y - 0.56, 0]}>
+                        <boxGeometry args={[floorWidth, 0.04, floorDepth]} />
+                        <meshStandardMaterial color="#0b1320" roughness={0.95} metalness={0.05} />
+                    </mesh>
+                    {/* Steel pedestal grid */}
+                    {(() => {
+                        const nx = Math.min(12, Math.max(3, Math.round(floorWidth / 1.8)));
+                        const nz = Math.min(10, Math.max(3, Math.round(floorDepth / 1.8)));
+                        return Array.from({ length: nx }, (_, ix) =>
+                            Array.from({ length: nz }, (__, iz) => {
+                                const x = -HALF_W + ((ix + 0.5) / nx) * floorWidth;
+                                const z = -HALF_D + ((iz + 0.5) / nz) * floorDepth;
+                                return (
+                                    <mesh key={`ped-${ix}-${iz}`} position={[x, FLOOR_Y - 0.28, z]}>
+                                        <cylinderGeometry args={[0.025, 0.035, 0.52, 6]} />
+                                        <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.35} />
+                                    </mesh>
+                                );
+                            }),
+                        );
+                    })()}
+                    {/* Underfloor power A/B conduits & chilled-water distribution mains */}
+                    {plenumPipes.map((pipe, idx) => (
+                        <mesh key={`pipe-${idx}`} position={pipe.pos}>
+                            <boxGeometry args={pipe.size} />
+                            <meshStandardMaterial
+                                color={pipe.color}
+                                emissive={pipe.color}
+                                emissiveIntensity={0.35}
+                                metalness={0.55}
+                                roughness={0.3}
+                            />
+                        </mesh>
+                    ))}
+                </group>
+            )}
 
             {shell && (<>
             {/* Baseboards */}

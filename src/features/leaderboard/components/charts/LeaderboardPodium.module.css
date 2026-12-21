@@ -110,7 +110,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.slotFirst .score { color: var(--lm-primary-fg); font-size: 28px; }
+.slotFirst .score { color: var(--lm-primary-fg); font-size: var(--lm-text-display); }
 
 .scoreLabel {
   color: var(--lm-text-tertiary);
@@ -133,4 +133,30 @@
   .slotFirst .name { font-size: var(--lm-text-md); }
   .score { font-size: var(--lm-text-lg); }
   .slotFirst .score { font-size: var(--lm-text-2xl); }
+}
+
+/* Reveal third through first once, without moving the surrounding table. */
+@media (prefers-reduced-motion: no-preference) {
+  .slot[data-rank="3"] { --reveal-delay: 0ms; }
+  .slot[data-rank="2"] { --reveal-delay: 110ms; }
+  .slot[data-rank="1"] { --reveal-delay: 220ms; }
+
+  .slot {
+    animation: podiumRise 420ms var(--lm-ease-standard) var(--reveal-delay, 0ms) backwards;
+  }
+
+  .slotFirst .place {
+    animation: winnerPulse 500ms ease-out 480ms;
+  }
+}
+
+@keyframes podiumRise {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes winnerPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+  35% { transform: scale(1.15); box-shadow: 0 0 0 4px var(--lm-primary-border); }
+  85% { box-shadow: 0 0 0 12px transparent; }
 }

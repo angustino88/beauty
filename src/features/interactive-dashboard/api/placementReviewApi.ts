@@ -82,4 +82,4 @@ export const placementReviewApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetRoomPlacementReviewQuery } = placementReviewApi;
+export const { useGetRoomPlacementReviewQuery, useLazyGetRoomPlacementReviewQuery } = placementReviewApi;

@@ -17,6 +17,14 @@ const asString = (value: unknown, fallback = ''): string =>
 const asNumber = (value: unknown, fallback = 0): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
+/** An enum the server sends as `{value, label}` (or `null`); a plain string is still read. */
+const choiceValue = (value: unknown): string =>
+  typeof value === 'string' ? value : asString(asRecord(value).value);
+
+/** A label relation `{id, name}`; a plain name is still read. */
+const labelName = (value: unknown): string =>
+  typeof value === 'string' ? value : asString(asRecord(value).name);
+
 export function mapServiceDeskTicket(rawItem: unknown): ServiceDeskTicket {
   const item = asRecord(rawItem);
 
@@ -82,8 +90,8 @@ export function mapServiceDeskTicket(rawItem: unknown): ServiceDeskTicket {
     subject,
     ticket_type: ticketType,
     source,
-    impact: asString(item.impact) || null,
-    urgency: asString(item.urgency) || null,
+    impact: choiceValue(item.impact) || null,
+    urgency: choiceValue(item.urgency) || null,
     category,
     priority,
     status,
@@ -97,7 +105,7 @@ export function mapServiceDeskTicket(rawItem: unknown): ServiceDeskTicket {
     last_activity_at: asString(item.last_activity_at) || null,
     due_date: asString(item.due_date) || null,
     description: asString(item.description),
-    labels: Array.isArray(item.labels) ? item.labels.filter((label): label is string => typeof label === 'string') : [],
+    labels: Array.isArray(item.labels) ? item.labels.map(labelName).filter(Boolean) : [],
     sla: Object.keys(asRecord(item.sla)).length > 0 ? asRecord(item.sla) : undefined,
     version: item.version != null ? asNumber(item.version, 1) : undefined,
   };

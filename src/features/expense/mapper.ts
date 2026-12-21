@@ -126,6 +126,13 @@ export function toExpensePaymentWriteBody(body: ICreateExpensePaymentPayload) {
   };
 }
 
+/** The kind of a polymorphic `{id, name, type}` resource reference, or '' when it is missing. */
+export function resourceType(raw: unknown): string {
+  return raw && typeof raw === 'object' && typeof (raw as Record<string, unknown>).type === 'string'
+    ? ((raw as Record<string, unknown>).type as string)
+    : '';
+}
+
 export function mapExpense(raw: unknown, defaultRoomId?: number): IExpense {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -148,10 +155,10 @@ export function mapExpense(raw: unknown, defaultRoomId?: number): IExpense {
     };
   }
 
-  // Wire shape: `expense_type` / `billing_period` / `resource_kind` are {value, label};
-  // `cost` is {amount, currency}; dates are `start_date` / `end_date`.
+  // Wire shape: `expense_type` / `billing_period` are {value, label}; `resource` is
+  // `{id, name, type}` (REL-13); `cost` is {amount, currency}; dates are `start_date` / `end_date`.
   const ex = raw as Record<string, unknown>;
-  const resourceKind = normalizeResourceKind(choiceValue(ex.resource_kind));
+  const resourceKind = normalizeResourceKind(resourceType(ex.resource));
   const resourceInfo = extractNamedRef(ex.resource ?? ex.room, defaultRoomId);
   const roomInfo = ex.room != null ? extractNamedRef(ex.room, defaultRoomId) : { id: resourceKind === 'room' ? resourceInfo.id : 0, name: resourceKind === 'room' ? resourceInfo.name : undefined };
   const expenseType = normalizeExpenseType(choiceValue(ex.expense_type));

@@ -302,6 +302,38 @@ function NodeMesh({
   );
 }
 
+const ELECTRICAL_CLEARANCE_KINDS = new Set(['ups', 'pdu', 'rpp', 'transformer', 'ats', 'transfer_switch', 'battery', 'panel', 'switchgear']);
+
+function NecClearanceZone({ width, depth }: { width: number; depth: number }) {
+  // NEC 110.26(A): minimum 914 mm (36 in) clear working depth x max(762 mm, equipment width) front clearance.
+  const clearW = Math.max(0.762, width);
+  const clearD = 0.914;
+  return (
+    <group position={[0, 0.014, depth / 2 + clearD / 2]} name="nec-110-26-clearance">
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+        <planeGeometry args={[clearW, clearD]} />
+        <meshBasicMaterial color="#facc15" transparent opacity={0.14} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <lineLoop position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <bufferGeometry
+          attach="geometry"
+          onUpdate={(geom) => {
+            const hw = clearW / 2;
+            const hd = clearD / 2;
+            geom.setFromPoints([
+              new THREE.Vector3(-hw, -hd, 0),
+              new THREE.Vector3(hw, -hd, 0),
+              new THREE.Vector3(hw, hd, 0),
+              new THREE.Vector3(-hw, hd, 0),
+            ]);
+          }}
+        />
+        <lineBasicMaterial color="#facc15" transparent opacity={0.78} />
+      </lineLoop>
+    </group>
+  );
+}
+
 export const InfrastructureLayer = memo(function InfrastructureLayer({
   nodes,
   nodesById,
@@ -311,6 +343,7 @@ export const InfrastructureLayer = memo(function InfrastructureLayer({
   showLabels,
   onSelectNode,
   hiddenKinds,
+  showClearanceZones = false,
 }: {
   nodes: DcimInfrastructureNode[];
   nodesById: Record<number, SimulatedNodeState>;
@@ -321,6 +354,8 @@ export const InfrastructureLayer = memo(function InfrastructureLayer({
   onSelectNode: (nodeId: number) => void;
   /** Node kinds switched off in the room panel's layers. */
   hiddenKinds?: ReadonlySet<string>;
+  /** Draw NEC 110.26 914×762 mm working-space clearance zones in front of electrical cabinets. */
+  showClearanceZones?: boolean;
 }) {
   const hasTrace = tracedNodeIds.size > 0;
   return (
@@ -330,17 +365,27 @@ export const InfrastructureLayer = memo(function InfrastructureLayer({
         if (!sim || hiddenKinds?.has(node.kind.value)) return null;
         const selected = selectedNodeId === node.id;
         const traced = tracedNodeIds.has(node.id);
+        const w = Math.max(0.18, node.width_mm / 1000);
+        const d = Math.max(0.18, node.depth_mm / 1000);
+        const pos = roomMmToScene(node.position_x_mm, node.position_y_mm, node.elevation_mm, floor);
+        const rotY = -((node.orientation_degrees * Math.PI) / 180);
         return (
-          <NodeMesh
-            key={node.id}
-            sim={sim}
-            floor={floor}
-            selected={selected}
-            traced={traced}
-            dimmed={hasTrace && !traced && !selected}
-            showLabels={showLabels}
-            onSelect={onSelectNode}
-          />
+          <group key={node.id}>
+            <NodeMesh
+              sim={sim}
+              floor={floor}
+              selected={selected}
+              traced={traced}
+              dimmed={hasTrace && !traced && !selected}
+              showLabels={showLabels}
+              onSelect={onSelectNode}
+            />
+            {showClearanceZones && ELECTRICAL_CLEARANCE_KINDS.has(node.kind.value) && (
+              <group position={pos} rotation={[0, rotY, 0]}>
+                <NecClearanceZone width={w} depth={d} />
+              </group>
+            )}
+          </group>
         );
       })}
     </group>

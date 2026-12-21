@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Typography, Upload } from 'antd';
+import { Button, DatePicker, Form, Input, InputNumber, Modal, Select, Typography, Upload } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
@@ -183,7 +183,7 @@ export const MultiDeliveryModal: React.FC<{
             >
               <Button icon={<UploadOutlined />}>Choose file</Button>
             </Upload>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
               Filed on each requisition in this delivery.
             </Typography.Text>
           </Form.Item>

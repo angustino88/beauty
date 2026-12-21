@@ -87,15 +87,16 @@ export function mapRequisitionDocument(raw: unknown): IRequisitionDocument {
     reference_number: str(r.reference_number),
     document_date: nullableStr(r.document_date),
     description: str(r.description),
-    original_filename: str(r.original_filename),
+    // FIL-1: name, size_bytes, checksum {algorithm, value} and status {value, label}.
+    original_filename: str(r.name),
     content_type: str(r.content_type),
-    size: num(r.size),
-    sha256: str(r.sha256),
+    size: num(r.size_bytes),
+    sha256: str(asRecord(r.checksum).value),
     receipt_id: typeof receipt.id === 'number' ? receipt.id : null,
     receipt_number: typeof receipt.name === 'string' ? receipt.name : null,
     uploaded_by: mapUserRef(r.uploaded_by),
     uploaded_at: str(r.uploaded_at),
-    is_voided: r.is_voided === true,
+    is_voided: mapChoice(r.status)?.value === 'voided',
     voided_at: nullableStr(r.voided_at),
     voided_by: mapUserRef(r.voided_by),
     void_reason: str(r.void_reason),
@@ -197,6 +198,13 @@ export function mapRequisitionAuditIntegrity(raw: unknown): IRequisitionAuditInt
 export function mapList<T>(raw: unknown, mapRow: (row: unknown) => T): T[] {
   const data = Array.isArray(raw) ? raw : asRecord(raw).data;
   return Array.isArray(data) ? data.map(mapRow) : [];
+}
+
+/** One page of a paged list, `{data: [...], meta: {pagination: {count}}}`, for `readEveryPage`. */
+export function mapPage<T>(raw: unknown, mapRow: (row: unknown) => T, page: number, pageSize: number) {
+  const rows = mapList(raw, mapRow);
+  const count = num(asRecord(asRecord(asRecord(raw).meta).pagination).count, rows.length);
+  return { rows, count, hasNext: page * pageSize < count };
 }
 
 export function unwrapData(raw: unknown): unknown {

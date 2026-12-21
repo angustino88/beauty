@@ -1,4 +1,4 @@
-import { Button, Drawer, Skeleton } from 'antd';
+import { Button, Drawer, Skeleton } from '@/components/ui/controls';
 import { Link } from 'react-router-dom';
 import { ExportOutlined } from '@/shared/icons';
 import { useLabsEquipmentRetrieveByIdQuery } from '@/shared/api/generated/api';

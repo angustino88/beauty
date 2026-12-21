@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DatePicker, Form, Input, Select } from 'antd';
+import { DatePicker, Form, Input, Select } from '@/components/ui/controls';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { FormDialog } from '@/components/ui/form-dialog';
@@ -470,7 +470,7 @@ export function UpdateEquipmentStatusModal({
   <FormDialog narrow open={confirmation !== null} title="Confirm status change" description="Review what else this changes." submitLabel="Confirm change" destructive
     onCancel={() => { confirmation?.resolve(false); setConfirmation(null); }}
     onSubmit={() => { confirmation?.resolve(true); setConfirmation(null); }}>
-    <p className="tw:text-sm tw:leading-relaxed">{confirmation?.text}</p>
+    <p className="tw:text-md">{confirmation?.text}</p>
   </FormDialog>
   </>;
 }

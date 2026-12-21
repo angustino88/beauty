@@ -1,4 +1,4 @@
-import { Select } from 'antd';
+import { Select } from '@/components/ui/controls';
 import { nameSkuLabel, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 
 export interface PickedLicense {

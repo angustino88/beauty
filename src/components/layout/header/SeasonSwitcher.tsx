@@ -1,4 +1,4 @@
-import { Popover, Switch, Tooltip } from 'antd';
+import { Popover, Switch, Tooltip } from '@/components/ui/controls';
 import { Calendar, Check, EyeOff, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import {

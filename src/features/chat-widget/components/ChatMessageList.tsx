@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircleOutlined } from '@/shared/icons';
-import { Divider, Spin } from 'antd';
+import { Divider, Spin } from '@/components/ui/controls';
 import type { ChatMessageUI, ConnectionStatus } from '../types/chat';
 import styles from '../ChatWidget.module.css';
 

@@ -1,4 +1,4 @@
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { DesktopOutlined } from '@/shared/icons';
 import { toHours, toPercent } from '../../../formatters';
 import type { RankedLabItem } from '../../../types';
@@ -11,7 +11,7 @@ type Row = RankedLabItem;
 const byNumber = (pick: (r: Row) => number | null | undefined) =>
   (a: Row, b: Row) => (pick(a) ?? -1) - (pick(b) ?? -1);
 
-function rateColumn(key: keyof Row, label: string, hint: string, width = 116): ColumnsType<Row>[number] {
+function rateColumn(key: keyof Row, label: string, hint: string, width = 136): ColumnsType<Row>[number] {
   return {
     title: <HeaderHint label={label} hint={hint} />,
     dataIndex: key as string,
@@ -29,7 +29,7 @@ export const labColumns: ColumnsType<Row> = [
     title: 'Rank',
     dataIndex: 'rank',
     key: 'rank',
-    width: 72,
+    width: 88,
     align: 'center',
     sorter: byNumber((r) => r.rank),
     render: (rank: number) => <RankBadge rank={rank} />,
@@ -50,20 +50,20 @@ export const labColumns: ColumnsType<Row> = [
     title: <HeaderHint label="Score" hint="KPI score 0–100: average attainment of Availability, Utilization, Booking Occupancy, Unused Booking Rate and Session Hours. Shown as — with under 20 available hours in the period." />,
     dataIndex: 'score',
     key: 'score',
-    width: 84,
+    width: 100,
     align: 'center',
     sorter: byNumber((r) => r.score),
     render: (score: number | null) => <ScoreValue score={score} />,
   },
   rateColumn('availability', 'Availability', 'Share of the period without recorded downtime. Target 95%.'),
   rateColumn('utilization_rate', 'Utilization', 'Share of available hours with at least one active session (8 h per weekday less downtime). Target 60%.'),
-  rateColumn('booking_fill', 'Booking occupancy', 'Share of available hours reserved by bookings. Target 50%.'),
-  rateColumn('reserved_unused_rate', 'Unused booking rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 132),
+  rateColumn('booking_fill', 'Booking occupancy', 'Share of available hours reserved by bookings. Target 50%.', 168),
+  rateColumn('reserved_unused_rate', 'Unused booking rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 176),
   {
     title: <HeaderHint label="Session hours" hint="Total session time on the bench; concurrent sessions of different members each count." />,
     dataIndex: 'session_hours',
     key: 'session_hours',
-    width: 116,
+    width: 136,
     align: 'right',
     sorter: byNumber((r) => r.session_hours),
     render: (v: number) => <Metric value={toHours(v)} />,
@@ -72,7 +72,7 @@ export const labColumns: ColumnsType<Row> = [
     title: <HeaderHint label="Active users" hint="Distinct members with sessions on the bench. Not scored." />,
     dataIndex: 'active_users',
     key: 'active_users',
-    width: 100,
+    width: 128,
     align: 'right',
     sorter: byNumber((r) => r.active_users),
     render: (v: number) => <Metric value={String(v ?? 0)} />,

@@ -124,7 +124,7 @@
 .kl-hook.orange {
   --lamp: #ffc167;
 }
-.kl-id .anticon {
+.kl-id .lm-icon {
   color: var(--lamp);
   font-size: var(--lm-text-xs);
 }

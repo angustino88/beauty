@@ -70,3 +70,20 @@ test("every move can be undone and blocked toggles change nothing", () => {
   assert.equal(open.size, 0);
   assert.equal(checkRackMotion("drawer_1", open, parts).ok, false);
 });
+
+test("rackMovingParts recognizes generalized doors and bi-fold leaf_1 without linked inner leaves", () => {
+  const bifoldRack: StorageActuator[] = [
+    { node: "rear_left_door", kind: "hinge", axis: "y", open_angle_deg: -110 },
+    { node: "left_leaf_1", kind: "hinge", axis: "y", open_angle_deg: -115 },
+    { node: "left_leaf_2", kind: "hinge", axis: "y", open_angle_deg: 115, requires: ["left_leaf_1"], linked: true },
+  ];
+  const found = rackMovingParts(bifoldRack, []);
+  assert.deepEqual(
+    found.map((p) => [p.id, p.kind, p.face]),
+    [
+      ["rear_left_door", "door", "rear"],
+      ["left_leaf_1", "door", "front"],
+    ],
+  );
+});
+

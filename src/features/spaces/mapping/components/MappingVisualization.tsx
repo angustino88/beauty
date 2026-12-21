@@ -3,7 +3,7 @@ import {
   ZoomInOutlined,
   ZoomOutOutlined,
 } from "@/shared/icons";
-import { Button, Empty, Pagination, Skeleton } from "antd";
+import { Button, Empty, Pagination, Skeleton } from "@/components/ui/controls";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";

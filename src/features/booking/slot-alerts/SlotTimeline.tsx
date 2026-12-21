@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { formatAlertTime, type SlotAvailability, timelineSegments } from '../slotWatchMapper';
 import styles from './SlotAlerts.module.css';
 

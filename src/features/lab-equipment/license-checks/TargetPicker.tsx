@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Select, Tag } from 'antd';
+import { Button, Select, Tag } from '@/components/ui/controls';
 import { skipToken } from '@reduxjs/toolkit/query';
 import {
   useLabsBenchesOptionsRetrieveQuery,
