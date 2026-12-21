@@ -22,9 +22,15 @@ export interface TourStep {
   body: string;
 }
 
+/** Icon names drawn by `components/icons.tsx` (kept as names so this file stays free of React). */
+export type GuideIcon =
+  | 'compass' | 'dashboard' | 'calendar' | 'help' | 'approve' | 'spaces' | 'equipment' | 'monitor' | 'chart'
+  | 'tickets' | 'finance' | 'admin' | 'member' | 'coordinator';
+
 export interface GuideModule {
   /** Stable key stored on the server as a finished step. Lowercase letters, digits and hyphens. */
   id: string;
+  icon: GuideIcon;
   title: string;
   summary: string;
   /** Where the module starts, shown on its card. */
@@ -35,6 +41,9 @@ export interface GuideModule {
 
 export interface GuideTrack {
   key: TrackKey;
+  icon: GuideIcon;
+  /** Who the track is for, shown above its title. */
+  audience: string;
   title: string;
   description: string;
   /** Any one of these opens the track. */
@@ -54,6 +63,8 @@ export const LAB_RULES: readonly string[] = [
 
 const member: GuideTrack = {
   key: 'member_v1',
+  icon: 'member',
+  audience: 'Lab members',
   title: 'Lab member guide',
   description: 'Find your way around, read bench status, book a bench and ask for help.',
   requires: ['dashboard.read', 'bench_booking.manage_own'],
@@ -61,6 +72,7 @@ const member: GuideTrack = {
   modules: [
     {
       id: 'workspace',
+      icon: 'compass',
       title: 'Find your way around',
       summary: 'The sidebar, page search, alerts, help and the light or dark theme.',
       pageLabel: 'Any page',
@@ -76,6 +88,7 @@ const member: GuideTrack = {
     },
     {
       id: 'dashboard',
+      icon: 'dashboard',
       title: 'Read live bench status',
       summary: 'What the status colours mean, starring benches, and opening a bench to book it.',
       pageLabel: 'Dashboard',
@@ -89,6 +102,7 @@ const member: GuideTrack = {
     },
     {
       id: 'booking',
+      icon: 'calendar',
       title: 'Book a bench',
       summary: 'The booking calendar, your bookings, booking codes and slot alerts.',
       pageLabel: 'Booking calendar',
@@ -103,6 +117,7 @@ const member: GuideTrack = {
     },
     {
       id: 'help',
+      icon: 'help',
       title: 'Your usage and getting help',
       summary: 'The leaderboard, and reporting a fault in the Service Desk.',
       pageLabel: 'Leaderboard',
@@ -117,6 +132,8 @@ const member: GuideTrack = {
 
 const coordinator: GuideTrack = {
   key: 'coord_v1',
+  icon: 'coordinator',
+  audience: 'Lab coordinators',
   title: 'Lab coordinator guide',
   description: 'Approve bookings, keep spaces and equipment in order, watch the lab and handle tickets.',
   requires: ['lab_operations.manage', 'bench_booking.approve'],
@@ -124,6 +141,7 @@ const coordinator: GuideTrack = {
   modules: [
     {
       id: 'approvals',
+      icon: 'approve',
       title: 'Approve bookings',
       summary: 'Long bookings that wait for you, and who may decide them.',
       pageLabel: 'My bookings',
@@ -135,6 +153,7 @@ const coordinator: GuideTrack = {
     },
     {
       id: 'spaces',
+      icon: 'spaces',
       title: 'Rooms, stations and benches',
       summary: 'How spaces nest, mapping benches to equipment, and downtime.',
       pageLabel: 'Mapping',
@@ -146,6 +165,7 @@ const coordinator: GuideTrack = {
     },
     {
       id: 'equipment',
+      icon: 'equipment',
       title: 'Equipment and licenses',
       summary: 'One inventory pattern for every category, lending and returns, and license expiry.',
       pageLabel: 'Computing',
@@ -158,6 +178,7 @@ const coordinator: GuideTrack = {
     },
     {
       id: 'monitoring',
+      icon: 'monitor',
       title: 'Watch the lab',
       summary: 'Sensors and gateways, and what the bench agents report.',
       pageLabel: 'Sensors & gateways',
@@ -169,6 +190,7 @@ const coordinator: GuideTrack = {
     },
     {
       id: 'insights',
+      icon: 'chart',
       title: 'Usage and maintenance',
       summary: 'How benches and equipment are used, and service records that are due.',
       pageLabel: 'Analytics',
@@ -180,6 +202,7 @@ const coordinator: GuideTrack = {
     },
     {
       id: 'tickets',
+      icon: 'tickets',
       title: 'Handle tickets',
       summary: 'Triage the queue and log the time you spend.',
       pageLabel: 'Service Desk',
@@ -194,6 +217,8 @@ const coordinator: GuideTrack = {
 
 const finance: GuideTrack = {
   key: 'finance_v1',
+  icon: 'finance',
+  audience: 'Lab finance',
   title: 'Lab finance guide',
   description: 'Expenses and the finance report.',
   requires: ['finance.manage'],
@@ -201,6 +226,7 @@ const finance: GuideTrack = {
   modules: [
     {
       id: 'finance',
+      icon: 'finance',
       title: 'Expenses and reports',
       summary: 'Record spending and read the finance report.',
       pageLabel: 'Expenses',
@@ -215,6 +241,8 @@ const finance: GuideTrack = {
 
 const admin: GuideTrack = {
   key: 'admin_v1',
+  icon: 'admin',
+  audience: 'Lab administrators',
   title: 'Lab administrator guide',
   description: 'Importing the lab workbook and approving device profiles.',
   requires: ['workbook.import', 'telemetry_profile.approve'],
@@ -222,6 +250,7 @@ const admin: GuideTrack = {
   modules: [
     {
       id: 'admin',
+      icon: 'admin',
       title: 'Lab data and device profiles',
       summary: 'Import the lab data workbook and approve new device profiles.',
       pageLabel: 'Mapping',

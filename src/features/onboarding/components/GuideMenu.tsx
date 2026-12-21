@@ -7,6 +7,7 @@ import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
 import { readHintSeen, writeHintSeen } from '../localProgress';
 import { finishedModules, isTrackDone } from '../progress';
 import { useStartTour } from '../TourContext';
+import { GuideIconTile } from './icons';
 import { moduleForPath } from '../tracks';
 
 /**
@@ -49,21 +50,35 @@ export function GuideMenu({ className }: { className?: string }) {
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="tw:flex tw:w-80 tw:flex-col tw:gap-3">
+      <PopoverContent className="tw:flex tw:w-80 tw:flex-col tw:gap-4 tw:p-4">
         <div>
-          <p className="tw:m-0 tw:text-md tw:font-strong tw:text-foreground">Get started</p>
+          <p className="tw:m-0 tw:text-md tw:font-strong tw:text-foreground">Your guides</p>
           <p className="tw:m-0 tw:mt-0.5 tw:text-sm tw:text-text-secondary">Short guided tours of the pages you use.</p>
         </div>
-        <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-1 tw:p-0">
+        <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-3 tw:p-0">
           {tracks.map((track) => {
             const progress = progressOf(track.key);
             const done = isTrackDone(track, progress);
+            const finished = finishedModules(track, progress);
             return (
-              <li key={track.key} className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:text-sm">
-                <span className="tw:text-foreground">{track.title}</span>
-                <span className={done ? 'tw:text-success-fg' : 'tw:text-muted-foreground tw:tabular-nums'}>
-                  {done ? 'Done' : `${finishedModules(track, progress)} of ${track.modules.length}`}
-                </span>
+              <li key={track.key} className="tw:flex tw:items-center tw:gap-3">
+                <GuideIconTile icon={track.icon} done={done} />
+                <div className="tw:min-w-0 tw:flex-1">
+                  <div className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:text-sm">
+                    <span className="tw:truncate tw:font-medium tw:text-foreground">{track.title}</span>
+                    <span className={done ? 'tw:text-xs tw:text-success-fg' : 'tw:text-xs tw:text-muted-foreground tw:tabular-nums'}>
+                      {done ? 'Done' : `${finished} of ${track.modules.length}`}
+                    </span>
+                  </div>
+                  <div className="tw:mt-1.5 tw:flex tw:gap-0.5" aria-hidden="true">
+                    {track.modules.map((module) => (
+                      <span
+                        key={module.id}
+                        className={progress.completedSteps.includes(module.id) ? 'tw:h-1 tw:flex-1 tw:rounded-full tw:bg-success-solid' : 'tw:h-1 tw:flex-1 tw:rounded-full tw:bg-muted'}
+                      />
+                    ))}
+                  </div>
+                </div>
               </li>
             );
           })}

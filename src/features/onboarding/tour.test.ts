@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GUIDE_TRACKS, LAB_RULES, findTrack, moduleForPath, tracksFor } from './tracks.ts';
 import { nextStep, previousStep, resolvePath, startTour, tourPosition } from './tour.ts';
-import { EMPTY_PROGRESS, applyTrackAction, finishedModules, isTrackDone, nextModuleIndex, progressFromServer } from './progress.ts';
+import { EMPTY_PROGRESS, applyTrackAction, finishedModules, isTrackDone, minutesLeft, nextModuleIndex, progressFromServer, summarize } from './progress.ts';
 import type { LabsPermission } from '../auth/permissions.ts';
 
 const member = findTrack('member_v1')!;
@@ -111,4 +111,22 @@ test('the backend payload is read defensively', () => {
     { status: 'completed', completedSteps: ['a'], rulesAcknowledgedAt: null, completedAt: '2026-12-21T08:00:00Z' },
   );
   assert.equal(progressFromServer({ status: { value: 'weird' } }).status, 'not_started');
+});
+
+test('the overview sums every track and points at the next part', () => {
+  const coordinator = findTrack('coord_v1')!;
+  const progress = {
+    member_v1: { ...EMPTY_PROGRESS, completedSteps: ['workspace', 'dashboard'] },
+    coord_v1: { ...EMPTY_PROGRESS, status: 'dismissed' as const },
+  };
+  const summary = summarize([member, coordinator], (key) => progress[key as keyof typeof progress] ?? EMPTY_PROGRESS);
+  assert.equal(summary.done, 2);
+  assert.equal(summary.total, member.modules.length + coordinator.modules.length);
+  assert.equal(summary.next?.module.id, 'booking');
+  assert.equal(minutesLeft(member, progress.member_v1), 2);
+
+  const allMember = { ...EMPTY_PROGRESS, completedSteps: member.modules.map((module) => module.id) };
+  const skippedOnly = summarize([member, coordinator], (key) => (key === 'member_v1' ? allMember : progress.coord_v1));
+  assert.equal(skippedOnly.next?.track.key, 'coord_v1');
+  assert.equal(summarize([member], () => allMember).next, null);
 });

@@ -3,9 +3,17 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { startTour, tourPosition, type TourState } from './tour';
 import type { GuideTrack } from './tracks';
 
+/** The tour that just ended at its last step, for the closing card. */
+export interface FinishedTour {
+  trackKey: TourState['trackKey'];
+  moduleIds: string[];
+}
+
 interface TourContextValue {
   tour: TourState | null;
   setTour: (tour: TourState | null) => void;
+  finished: FinishedTour | null;
+  setFinished: (finished: FinishedTour | null) => void;
 }
 
 const TourContext = createContext<TourContextValue | null>(null);
@@ -18,12 +26,17 @@ const GuidedTourOverlay = lazy(() => import('./components/GuidedTourOverlay'));
  * app shell, such as the full-screen 3D dashboard.
  */
 export function OnboardingTourProvider({ children }: { children: ReactNode }) {
-  const [tour, setTour] = useState<TourState | null>(null);
-  const value = useMemo(() => ({ tour, setTour }), [tour]);
+  const [tour, setTourState] = useState<TourState | null>(null);
+  const [finished, setFinished] = useState<FinishedTour | null>(null);
+  const setTour = useCallback((next: TourState | null) => {
+    setTourState(next);
+    if (next) setFinished(null);
+  }, []);
+  const value = useMemo(() => ({ tour, setTour, finished, setFinished }), [tour, setTour, finished]);
   return (
     <TourContext.Provider value={value}>
       {children}
-      {tour && (
+      {(tour || finished) && (
         <Suspense fallback={null}>
           <GuidedTourOverlay />
         </Suspense>

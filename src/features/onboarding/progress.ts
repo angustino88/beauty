@@ -1,4 +1,4 @@
-import type { GuideTrack, TrackKey } from './tracks.ts';
+import type { GuideModule, GuideTrack, TrackKey } from './tracks.ts';
 
 /** Progress of one track, as the backend returns it (`GET /api/users/me/onboarding`). */
 export type TrackStatus = 'not_started' | 'in_progress' | 'completed' | 'dismissed';
@@ -91,4 +91,39 @@ export function progressFromServer(track: ServerTrack | null | undefined): Track
 export function trackKeyFromServer(track: ServerTrack | null | undefined): TrackKey | null {
   const value = track?.track_key?.value;
   return value === 'member_v1' || value === 'coord_v1' || value === 'finance_v1' || value === 'admin_v1' ? value : null;
+}
+
+/** Minutes of the modules not finished yet. */
+export function minutesLeft(track: GuideTrack, progress: TrackProgress): number {
+  return track.modules
+    .filter((module) => !progress.completedSteps.includes(module.id))
+    .reduce((total, module) => total + module.minutes, 0);
+}
+
+export interface GuideSummary {
+  done: number;
+  total: number;
+  minutesLeft: number;
+  /** The first unfinished module, in track order, of a track not skipped; null when everything is done. */
+  next: { track: GuideTrack; module: GuideModule } | null;
+}
+
+/** Progress across every track the person can take, for the overview at the top of Get started. */
+export function summarize(tracks: readonly GuideTrack[], progressOf: (key: TrackKey) => TrackProgress): GuideSummary {
+  let done = 0;
+  let total = 0;
+  let left = 0;
+  let next: GuideSummary['next'] = null;
+  let skippedNext: GuideSummary['next'] = null;
+  for (const track of tracks) {
+    const progress = progressOf(track.key);
+    done += finishedModules(track, progress);
+    total += track.modules.length;
+    left += minutesLeft(track, progress);
+    const module = track.modules.find((item) => !progress.completedSteps.includes(item.id));
+    if (!module) continue;
+    if (progress.status === 'dismissed') skippedNext ??= { track, module };
+    else next ??= { track, module };
+  }
+  return { done, total, minutesLeft: left, next: next ?? skippedNext };
 }

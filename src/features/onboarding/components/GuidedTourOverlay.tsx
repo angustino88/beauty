@@ -1,32 +1,147 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { notify } from '@/shared/notifications';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
 import { useTourTarget } from '../hooks/useTourTarget';
-import { cardPosition, spotlightBox } from '../placement';
+import { cardPosition, pointerOffset, spotlightBox, type CardSide } from '../placement';
 import { nextStep, previousStep, tourPosition, type TourState } from '../tour';
-import { useTour } from '../TourContext';
+import { useStartTour, useTour, type FinishedTour } from '../TourContext';
 import { findTrack } from '../tracks';
+import { GuideIconTile } from './icons';
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+const CARD =
+  'tw:fixed tw:z-[1042] tw:flex tw:w-[min(380px,calc(100vw-24px))] tw:flex-col tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-popover tw:text-popover-foreground tw:shadow-lg tw:outline-none';
+
+/** The small square under the card's edge that points at the spotlit control. */
+function Pointer({ side, offset }: { side: CardSide; offset: number | null }) {
+  if (side === 'none' || offset === null) return null;
+  const position =
+    side === 'bottom' ? { top: -6, left: offset - 6 }
+    : side === 'top' ? { bottom: -6, left: offset - 6 }
+    : side === 'right' ? { left: -6, top: offset - 6 }
+    : { right: -6, top: offset - 6 };
+  const borders =
+    side === 'bottom' ? 'tw:border-l tw:border-t'
+    : side === 'top' ? 'tw:border-r tw:border-b'
+    : side === 'right' ? 'tw:border-l tw:border-b'
+    : 'tw:border-r tw:border-t';
+  return (
+    <span
+      aria-hidden="true"
+      className={cn('tw:absolute tw:size-3 tw:rotate-45 tw:border-0 tw:border-solid tw:border-border tw:bg-popover', borders)}
+      style={position}
+    />
+  );
+}
+
+/** Thin progress line across the top of the card: one segment per step, filled up to the current one. */
+function StepBar({ number, total }: { number: number; total: number }) {
+  return (
+    <div className="tw:flex tw:gap-1 tw:px-5 tw:pt-4" aria-hidden="true">
+      {Array.from({ length: total }, (_, index) => (
+        <span
+          key={index}
+          className={cn(
+            'tw:h-1 tw:flex-1 tw:rounded-full tw:transition-colors tw:duration-(--lm-duration-base) tw:motion-reduce:transition-none',
+            index < number ? 'tw:bg-primary' : 'tw:bg-muted',
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The card shown when a tour reaches its end: what was finished, and the next part of the track. */
+function FinishCard({ finished, onClose }: { finished: FinishedTour; onClose: () => void }) {
+  const { progressOf } = useOnboardingProgress();
+  const startTour = useStartTour();
+  const navigate = useNavigate();
+  const ref = useRef<HTMLDivElement>(null);
+  const track = findTrack(finished.trackKey);
+
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+
+  if (!track) return null;
+  const doneIds = new Set([...progressOf(track.key).completedSteps, ...finished.moduleIds]);
+  const next = track.modules.find((module) => !doneIds.has(module.id));
+  const titles = track.modules.filter((module) => finished.moduleIds.includes(module.id)).map((module) => module.title);
+  const allDone = !next;
+
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tour-finish-title"
+      tabIndex={-1}
+      className={cn(CARD, 'tw:left-1/2 tw:top-1/2 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:gap-4 tw:p-6 tw:text-center')}
+    >
+      <span className="tw:mx-auto tw:inline-flex tw:size-12 tw:items-center tw:justify-center tw:rounded-full tw:bg-success-bg tw:text-success-fg" aria-hidden="true">
+        <CheckCircle2 className="tw:size-6" />
+      </span>
+      <div className="tw:flex tw:flex-col tw:gap-1">
+        <h2 id="tour-finish-title" className="tw:m-0 tw:text-xl tw:font-strong tw:text-foreground">
+          {allDone ? `You've finished the ${track.title.toLowerCase()}` : 'Part done'}
+        </h2>
+        <p className="tw:m-0 tw:text-sm tw:text-text-secondary">
+          {titles.length === 1 ? titles[0] : `${titles.length} parts`} {allDone && track.hasRulesCheck && !progressOf(track.key).rulesAcknowledgedAt
+            ? 'is done. Confirm the lab rules on Get started to finish.'
+            : 'is done. You can replay any part from Get started.'}
+        </p>
+      </div>
+      {next && (
+        <div className="tw:flex tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-surface-subtle tw:p-3 tw:text-left">
+          <GuideIconTile icon={next.icon} />
+          <div className="tw:min-w-0 tw:flex-1">
+            <p className="tw:m-0 tw:text-xs tw:text-muted-foreground">Up next, about {next.minutes} min</p>
+            <p className="tw:m-0 tw:truncate tw:text-sm tw:font-strong tw:text-foreground">{next.title}</p>
+          </div>
+        </div>
+      )}
+      <div className="tw:flex tw:flex-wrap tw:justify-center tw:gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            onClose();
+            navigate('/get-started');
+          }}
+        >
+          Back to Get started
+        </Button>
+        {next ? (
+          <Button onClick={() => startTour(track, [next.id])}>
+            Start next part
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button onClick={onClose}>Close</Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
- * The spotlight tour: dims the page, cuts a hole around the control a step is about, and shows a small card beside
- * it with the step, Back, Next and Close. Steps on another page open that page first and wait for its control.
- * Built on the app's own kit and tokens: no tour library is needed.
+ * The spotlight tour: dims the page, cuts a hole around the control a step is about, and shows a card beside it
+ * with a pointer, the step, Back, Next and Close. Steps on another page open that page first and wait for its
+ * control. Built on the app's own kit and tokens: no tour library is needed.
  */
 export default function GuidedTourOverlay() {
-  const { tour, setTour } = useTour();
+  const { tour, setTour, finished, setFinished } = useTour();
   const { recordModule } = useOnboardingProgress();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const cardRef = useRef<HTMLDivElement>(null);
-  const [cardSize, setCardSize] = useState({ width: 360, height: 200 });
+  const [cardSize, setCardSize] = useState({ width: 380, height: 220 });
   const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
 
   const track = tour ? findTrack(tour.trackKey) : undefined;
@@ -53,9 +168,10 @@ export default function GuidedTourOverlay() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // The card's size decides where it fits; it changes with each step's text and the screen width.
-  useEffect(() => {
-    const card = cardRef.current;
+  // The card's size decides where it fits; it changes with each step's text and the screen width. A ref callback,
+  // since the card mounts again after the closing card.
+  const measureCard = useCallback((card: HTMLDivElement | null) => {
+    cardRef.current = card;
     if (!card || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.target.getBoundingClientRect();
@@ -69,20 +185,22 @@ export default function GuidedTourOverlay() {
     if (target.status !== 'waiting') cardRef.current?.focus({ preventScroll: true });
   }, [stepKey, target.status]);
 
-  const close = useCallback(() => setTour(null), [setTour]);
+  const close = useCallback(() => {
+    setTour(null);
+    setFinished(null);
+  }, [setFinished, setTour]);
 
   const goNext = useCallback(() => {
     if (!track || !tour) return;
     const advance = nextStep(track, tour);
     if (advance.finishedModuleId) {
-      const moduleTitle = track.modules.find((module) => module.id === advance.finishedModuleId)?.title;
       recordModule(track.key, advance.finishedModuleId).catch(() => {
         notify.error('Your guide progress was not saved', { description: 'The guide still works; try again later.' });
       });
-      if (!advance.tour && moduleTitle) notify.success(`Done: ${moduleTitle}`, { description: 'Open Get Started for the next part.' });
     }
+    if (!advance.tour) setFinished({ trackKey: track.key, moduleIds: tour.moduleIds });
     go(advance.tour);
-  }, [go, recordModule, track, tour]);
+  }, [go, recordModule, setFinished, track, tour]);
 
   const goBack = useCallback(() => {
     if (track && tour) go(previousStep(track, tour));
@@ -93,23 +211,37 @@ export default function GuidedTourOverlay() {
       if (event.key === 'Escape') {
         event.preventDefault();
         close();
-      } else if (!isTyping(event.target) && event.key === 'ArrowRight') {
+      } else if (tour && !isTyping(event.target) && event.key === 'ArrowRight') {
         goNext();
-      } else if (!isTyping(event.target) && event.key === 'ArrowLeft') {
+      } else if (tour && !isTyping(event.target) && event.key === 'ArrowLeft') {
         goBack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [close, goBack, goNext]);
+  }, [close, goBack, goNext, tour]);
+
+  if (!tour && finished) {
+    return createPortal(
+      <div className="lm-tour">
+        <div className="tw:fixed tw:inset-0 tw:z-[1040] tw:bg-overlay" aria-hidden="true" onClick={close} />
+        <FinishCard finished={finished} onClose={close} />
+      </div>,
+      document.body,
+    );
+  }
 
   if (!track || !tour || !position) return null;
 
   const hole = target.status === 'found' ? spotlightBox(target.box, viewport) : null;
   const waiting = target.status === 'waiting';
   const place = cardPosition(hole, cardSize, viewport);
+  const offset = pointerOffset(place, hole, cardSize);
   const titleId = `tour-title-${stepKey}`;
   const bodyId = `tour-body-${stepKey}`;
+  const partNumber = tour.moduleIndex + 1;
+  const parts = tour.moduleIds.length;
+  const showKeys = viewport.width >= 768;
 
   return createPortal(
     <div className="lm-tour">
@@ -118,7 +250,7 @@ export default function GuidedTourOverlay() {
       <div
         aria-hidden="true"
         className={cn(
-          'tw:pointer-events-none tw:fixed tw:z-[1041] tw:rounded-md tw:transition-[top,left,width,height,opacity] tw:duration-(--lm-duration-base) tw:ease-standard tw:motion-reduce:transition-none',
+          'tw:pointer-events-none tw:fixed tw:z-[1041] tw:rounded-md tw:transition-[top,left,width,height,opacity] tw:duration-(--lm-duration-slow) tw:ease-standard tw:motion-reduce:transition-none',
           waiting && 'tw:opacity-0',
         )}
         style={
@@ -128,44 +260,59 @@ export default function GuidedTourOverlay() {
                 left: hole.left,
                 width: hole.width,
                 height: hole.height,
-                boxShadow: '0 0 0 2px var(--lm-primary), 0 0 0 9999px var(--lm-overlay)',
+                boxShadow: '0 0 0 2px var(--lm-primary), 0 0 0 6px var(--lm-primary-bg), 0 0 0 9999px var(--lm-overlay)',
               }
             : { inset: 0, background: 'var(--lm-overlay)' }
         }
       />
       <div
-        ref={cardRef}
+        ref={measureCard}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={bodyId}
+        aria-roledescription="guided tour step"
         tabIndex={-1}
         className={cn(
-          'tw:fixed tw:z-[1042] tw:flex tw:w-[min(360px,calc(100vw-24px))] tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-popover tw:p-4 tw:text-popover-foreground tw:shadow-lg tw:outline-none tw:transition-[top,left,opacity] tw:duration-(--lm-duration-base) tw:ease-standard tw:motion-reduce:transition-none',
+          CARD,
+          'tw:transition-[top,left,opacity] tw:duration-(--lm-duration-base) tw:ease-standard tw:motion-reduce:transition-none',
           waiting && 'tw:opacity-0',
         )}
         style={{ top: place.top, left: place.left }}
       >
-        <div className="tw:flex tw:items-start tw:justify-between tw:gap-3">
-          <div className="tw:min-w-0">
-            <p className="tw:m-0 tw:text-xs tw:font-medium tw:text-primary-fg">{position.module.title}</p>
-            <h2 id={titleId} className="tw:m-0 tw:mt-1 tw:text-lg tw:font-strong tw:text-foreground">
-              {position.step.title}
-            </h2>
+        <Pointer side={place.side} offset={offset} />
+        <StepBar number={position.number} total={position.total} />
+        <div className="tw:flex tw:flex-col tw:gap-3 tw:px-5 tw:pb-4 tw:pt-3">
+          <div className="tw:flex tw:items-start tw:gap-3">
+            <GuideIconTile icon={position.module.icon} />
+            <div className="tw:min-w-0 tw:flex-1">
+              <p className="tw:m-0 tw:text-xs tw:font-medium tw:text-primary-fg">
+                {position.module.title}
+                {parts > 1 && <span className="tw:text-muted-foreground"> · part {partNumber} of {parts}</span>}
+              </p>
+              <h2 id={titleId} className="tw:m-0 tw:mt-0.5 tw:text-lg tw:font-strong tw:text-foreground">
+                {position.step.title}
+              </h2>
+            </div>
+            <Button variant="ghost" size="icon-sm" aria-label="Close the guide" onClick={close} className="tw:-mr-1 tw:-mt-1">
+              <X />
+            </Button>
           </div>
-          <Button variant="ghost" size="icon-sm" aria-label="Close the guide" onClick={close}>
-            <X />
-          </Button>
+          <p id={bodyId} className="tw:m-0 tw:text-sm tw:leading-relaxed tw:text-text-secondary">
+            {position.step.body}
+          </p>
         </div>
-        <p id={bodyId} className="tw:m-0 tw:text-sm tw:text-text-secondary">
-          {position.step.body}
-        </p>
-        <div className="tw:flex tw:items-center tw:justify-between tw:gap-3">
+        <div className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-b-lg tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-5 tw:py-3">
           <span className="tw:text-xs tw:text-muted-foreground tw:tabular-nums" aria-live="polite">
-            Step {position.number} of {position.total}
+            {position.number} of {position.total}
+            {showKeys && <span aria-hidden="true"> · use ← → keys</span>}
           </span>
           <div className="tw:flex tw:items-center tw:gap-2">
-            {!position.isFirst && (
+            {position.isFirst ? (
+              <Button variant="ghost" size="sm" onClick={close}>
+                Skip tour
+              </Button>
+            ) : (
               <Button variant="outline" size="sm" onClick={goBack}>
                 <ArrowLeft aria-hidden="true" />
                 Back
