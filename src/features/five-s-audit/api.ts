@@ -2,6 +2,11 @@
 import { baseApi } from '@/shared/lib/api';
 import type {
   BeginFiveSAuditRequest,
+  CreateFiveSTemplateRequest,
+  FiveSReferencePhotoRead,
+  FiveSTemplateDetailRead,
+  PatchedUpdateFiveSTemplateRequest,
+  PatchedUpdateFiveSTemplateVersionRequest,
   CancelFiveSAuditRequest,
   CreateFiveSScheduleRequest,
   FiveSScheduleRead,
@@ -124,6 +129,15 @@ function fixChanged(result: FiveSFixDetailRead | undefined, _error: unknown, { i
   ];
 }
 
+/** A changed version refreshes itself and its checklist (version list, published version). */
+function versionChanged(result: FiveSTemplateVersionRead | undefined, _error: unknown, { id }: { id: number }) {
+  return [
+    { type: 'FiveSTemplate' as const, id: `V${id}` },
+    { type: 'FiveSTemplate' as const, id: 'LIST' },
+    ...(result ? [{ type: 'FiveSTemplate' as const, id: result.template.id }] : []),
+  ];
+}
+
 const auditTag = (id: number) => [{ type: 'FiveSAudit' as const, id }, { type: 'FiveSOverview' as const, id: 'LIST' }];
 
 export const fiveSApi = baseApi.injectEndpoints({
@@ -136,9 +150,75 @@ export const fiveSApi = baseApi.injectEndpoints({
       transformResponse: (response: Paged<{ id: number; name?: string | null; sku?: string | null }>) =>
         (response.data ?? []).map((row) => ({ id: row.id, name: row.name || row.sku || `#${row.id}`, sku: row.sku ?? null })),
     }),
-    listFiveSTemplates: build.query<FiveSTemplateRead[], void>({
-      query: () => ({ url: `${BASE}/templates`, params: { page_size: PAGE_SIZE_MAX } }),
+    /** Checklists an audit can start from; managers pass ``includeInactive`` for drafts and switched-off ones. */
+    listFiveSTemplates: build.query<FiveSTemplateRead[], { includeInactive?: boolean } | void>({
+      query: (args) => ({
+        url: `${BASE}/templates`,
+        params: { page_size: PAGE_SIZE_MAX, include_inactive: args?.includeInactive ? 'true' : undefined },
+      }),
       transformResponse: (response: Paged<FiveSTemplateRead>) => response.data ?? [],
+      providesTags: [{ type: 'FiveSTemplate', id: 'LIST' }],
+    }),
+    getFiveSTemplate: build.query<FiveSTemplateDetailRead, number>({
+      query: (id) => `${BASE}/templates/${id}`,
+      transformResponse: unwrap<FiveSTemplateDetailRead>,
+      providesTags: (_result, _error, id) => [{ type: 'FiveSTemplate', id }],
+    }),
+    createFiveSTemplate: build.mutation<FiveSTemplateDetailRead, CreateFiveSTemplateRequest>({
+      query: (body) => ({ url: `${BASE}/templates`, method: 'POST', body }),
+      transformResponse: unwrap<FiveSTemplateDetailRead>,
+      invalidatesTags: [{ type: 'FiveSTemplate', id: 'LIST' }],
+    }),
+    updateFiveSTemplate: build.mutation<FiveSTemplateDetailRead, { id: number; body: PatchedUpdateFiveSTemplateRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/templates/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<FiveSTemplateDetailRead>,
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'FiveSTemplate', id }, { type: 'FiveSTemplate', id: 'LIST' }],
+    }),
+    createFiveSTemplateDraft: build.mutation<FiveSTemplateVersionRead, number>({
+      query: (templateId) => ({ url: `${BASE}/templates/${templateId}/versions`, method: 'POST', body: {} }),
+      transformResponse: unwrap<FiveSTemplateVersionRead>,
+      invalidatesTags: (_result, _error, templateId) => [{ type: 'FiveSTemplate', id: templateId }],
+    }),
+    getFiveSTemplateVersionById: build.query<FiveSTemplateVersionRead, number>({
+      query: (id) => `${BASE}/template-versions/${id}`,
+      transformResponse: unwrap<FiveSTemplateVersionRead>,
+      providesTags: (_result, _error, id) => [{ type: 'FiveSTemplate', id: `V${id}` }],
+    }),
+    updateFiveSTemplateVersion: build.mutation<FiveSTemplateVersionRead, { id: number; body: PatchedUpdateFiveSTemplateVersionRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/template-versions/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<FiveSTemplateVersionRead>,
+      invalidatesTags: versionChanged,
+    }),
+    publishFiveSTemplateVersion: build.mutation<FiveSTemplateVersionRead, { id: number }>({
+      query: ({ id }) => ({ url: `${BASE}/template-versions/${id}/actions/publish`, method: 'POST', body: {} }),
+      transformResponse: unwrap<FiveSTemplateVersionRead>,
+      invalidatesTags: versionChanged,
+    }),
+    retireFiveSTemplateVersion: build.mutation<FiveSTemplateVersionRead, { id: number }>({
+      query: ({ id }) => ({ url: `${BASE}/template-versions/${id}/actions/retire`, method: 'POST', body: {} }),
+      transformResponse: unwrap<FiveSTemplateVersionRead>,
+      invalidatesTags: versionChanged,
+    }),
+    getFiveSReferencePhoto: build.query<FiveSReferencePhotoRead | null, { targetType: FiveSTargetTypeEnum; targetId: number }>({
+      query: ({ targetType, targetId }) => `${BASE}/targets/${targetType}/${targetId}/reference-photo`,
+      transformResponse: (response: Envelope<{ reference_photo: FiveSReferencePhotoRead | null }>) => response.data.reference_photo,
+      providesTags: (_result, _error, { targetType, targetId }) => [{ type: 'FiveSReferencePhoto', id: `${targetType}-${targetId}` }],
+    }),
+    setFiveSReferencePhoto: build.mutation<
+      FiveSReferencePhotoRead,
+      { targetType: FiveSTargetTypeEnum; targetId: number; file: File; caption?: string; auditId?: number }
+    >({
+      query: ({ targetType, targetId, file, caption }) => {
+        const body = new FormData();
+        body.append('file', file);
+        if (caption) body.append('caption', caption);
+        return { url: `${BASE}/targets/${targetType}/${targetId}/reference-photo`, method: 'PUT', body };
+      },
+      transformResponse: (response: Envelope<{ reference_photo: FiveSReferencePhotoRead }>) => response.data.reference_photo,
+      invalidatesTags: (_result, _error, { targetType, targetId, auditId }) => [
+        { type: 'FiveSReferencePhoto', id: `${targetType}-${targetId}` },
+        ...(auditId ? [{ type: 'FiveSAudit' as const, id: auditId }] : []),
+      ],
     }),
     getFiveSTemplateVersion: build.query<FiveSTemplateVersionRead, { templateId: number; version: number }>({
       query: ({ templateId, version }) => `${BASE}/templates/${templateId}/versions/${version}`,
@@ -369,6 +449,11 @@ export const fiveSApi = baseApi.injectEndpoints({
       transformResponse: unwrap<FiveSFixDetailRead>,
       invalidatesTags: fixChanged,
     }),
+    raiseFiveSFixTicket: build.mutation<FiveSFixDetailRead, { id: number }>({
+      query: ({ id }) => ({ url: `${BASE}/fixes/${id}/actions/raise-ticket`, method: 'POST', body: {} }),
+      transformResponse: unwrap<FiveSFixDetailRead>,
+      invalidatesTags: fixChanged,
+    }),
     cancelFiveSFix: build.mutation<FiveSFixDetailRead, { id: number; comment: string }>({
       query: ({ id, comment }) => ({ url: `${BASE}/fixes/${id}/actions/cancel`, method: 'POST', body: { comment } }),
       transformResponse: unwrap<FiveSFixDetailRead>,
@@ -379,6 +464,17 @@ export const fiveSApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useCreateFiveSTemplateDraftMutation,
+  useCreateFiveSTemplateMutation,
+  useGetFiveSReferencePhotoQuery,
+  useGetFiveSTemplateQuery,
+  useGetFiveSTemplateVersionByIdQuery,
+  usePublishFiveSTemplateVersionMutation,
+  useRaiseFiveSFixTicketMutation,
+  useRetireFiveSTemplateVersionMutation,
+  useSetFiveSReferencePhotoMutation,
+  useUpdateFiveSTemplateMutation,
+  useUpdateFiveSTemplateVersionMutation,
   useBeginFiveSAuditMutation,
   useCreateFiveSScheduleMutation,
   useGetFiveSTrendQuery,

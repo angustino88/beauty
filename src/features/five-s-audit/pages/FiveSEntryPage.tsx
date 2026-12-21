@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/utils';
 import { AuditHeaderControls } from '../components/AuditHeaderControls';
 import { AuditPageState } from '../components/AuditPageState';
 import { AuditStatusBadge } from '../components/FiveSBadges';
+import { CheckHint } from '../components/CheckHint';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
@@ -85,6 +86,7 @@ function EntryRow({ answer, number, photos, photoThreshold, editable, missing, n
           {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Critical</span>}
         </div>
         {answer.guidance && <div className="tw:mt-0.5 tw:text-xs tw:text-text-secondary">{answer.guidance}</div>}
+        <CheckHint hint={answer.hint} hintScore={answer.hint_score} compact />
       </td>
       <td className="tw:w-20 tw:py-2 tw:pr-3">
         <input

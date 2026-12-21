@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { Camera, Check, RotateCcw, X } from 'lucide-react';
+import { Camera, Check, LifeBuoy, RotateCcw, X } from 'lucide-react';
 import { Drawer, Input, Select, Spin } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import type { FiveSPhotoRead, FiveSRedTagDecisionEnum } from '@/shared/api/generated/api';
@@ -11,6 +11,7 @@ import {
   useCancelFiveSFixMutation,
   useCompleteFiveSFixMutation,
   useGetFiveSFixQuery,
+  useRaiseFiveSFixTicketMutation,
   useReopenFiveSFixMutation,
   useVerifyFiveSFixMutation,
 } from '../api';
@@ -45,6 +46,7 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
   const [verify, verifying] = useVerifyFiveSFixMutation();
   const [reopen] = useReopenFiveSFixMutation();
   const [cancel] = useCancelFiveSFixMutation();
+  const [raiseTicket, raisingTicket] = useRaiseFiveSFixTicketMutation();
   const [note, setNote] = useState('');
   const [decision, setDecision] = useState<FiveSRedTagDecisionEnum | undefined>();
   const [commentAction, setCommentAction] = useState<CommentAction>(null);
@@ -103,6 +105,12 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
               {name(fix.raised_by)} on {formatDate(fix.created_at)} ·{' '}
               <Link to={auditPath(fix.audit_id, 'report')}>audit report</Link>
             </dd>
+            {fix.ticket_key && (
+              <>
+                <dt className="tw:text-text-secondary">Support Desk</dt>
+                <dd className="tw:m-0">Ticket {fix.ticket_key}</dd>
+              </>
+            )}
             {fix.red_tag_decision && (
               <>
                 <dt className="tw:text-text-secondary">Decision</dt>
@@ -111,6 +119,22 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
             )}
           </dl>
           {fix.description && <p className="tw:m-0 tw:whitespace-pre-line">{fix.description}</p>}
+          {caps?.can_raise_ticket && (
+            <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-md tw:border tw:border-solid tw:border-border tw:p-3">
+              <span className="tw:flex-1 tw:text-text-secondary">Needs facilities or IT? A Support Desk ticket carries the fix title, check and due date, not remarks or photos.</span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={raisingTicket.isLoading}
+                onClick={() =>
+                  void run(() => raiseTicket({ id: fix.id }).unwrap(), 'Support Desk ticket opened', 'No ticket was opened')
+                }
+              >
+                <LifeBuoy />
+                Open Support Desk ticket
+              </Button>
+            </div>
+          )}
           {fix.last_comment && fix.status.value === 'open' && fix.reopened_count > 0 && (
             <p className="tw:m-0 tw:rounded-md tw:bg-warning-bg tw:p-2 tw:text-warning-fg">Reopened: {fix.last_comment}</p>
           )}
