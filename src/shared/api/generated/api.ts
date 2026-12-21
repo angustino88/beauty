@@ -3426,6 +3426,27 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsExpensesReportItemsRetrieve: build.query<
+      LabsExpensesReportItemsRetrieveApiResponse,
+      LabsExpensesReportItemsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.roomId,
+          start_date_gte: queryArg.startDateGte,
+          start_date_lt: queryArg.startDateLt,
+          status: queryArg.status,
+        },
+      }),
+    }),
     labsGoodsReceiptsRetrieve: build.query<
       LabsGoodsReceiptsRetrieveApiResponse,
       LabsGoodsReceiptsRetrieveApiArg
@@ -4864,6 +4885,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/audit-events`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsAuditIntegrityRetrieveByRequisitionId: build.query<
@@ -4918,6 +4943,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/documents`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsDocumentsCreateByRequisitionId: build.mutation<
@@ -5052,6 +5081,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/receipts`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsReceiptsCreateByRequisitionId: build.mutation<
@@ -5424,6 +5457,27 @@ const injectedRtkApi = api.injectEndpoints({
           billing_period: queryArg.billingPeriod,
           currency: queryArg.currency,
           expense_type: queryArg.expenseType,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.queryRoomId,
+          start_date_gte: queryArg.startDateGte,
+          start_date_lt: queryArg.startDateLt,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsRoomsExpensesReportItemsRetrieveByRoomId: build.query<
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse,
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.pathRoomId}/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
           resource_id: queryArg.resourceId,
           resource_kind: queryArg.resourceKind,
           room_id: queryArg.queryRoomId,
@@ -9992,10 +10046,32 @@ export type LabsExpensesPaymentsCreateByExpenseIdApiArg = {
 export type LabsExpensesReportRetrieveApiResponse =
   /** status 200  */ FinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsExpensesReportRetrieveApiArg = {
-  billingPeriod?: string;
-  /** ISO 4217 code; defaults to the default currency. */
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
   resourceId?: number;
   /** * `room` - Room
    * `station` - Station
@@ -10008,13 +10084,71 @@ export type LabsExpensesReportRetrieveApiArg = {
   startDateGte?: string;
   /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
   startDateLt?: string;
-  status?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsExpensesReportItemsRetrieveApiResponse =
+  /** status 200  */ FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsExpensesReportItemsRetrieveApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  roomId?: number;
+  /** Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day. */
+  startDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
+  startDateLt?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
 };
 export type LabsGoodsReceiptsRetrieveApiResponse =
   /** status 200  */ GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponseRead;
 export type LabsGoodsReceiptsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
+  /** Free-text search term. */
   q?: string;
   /** `true`: only receipts the caller may receive on.
     
@@ -10833,6 +10967,7 @@ export type LabsRequisitionLinesOutstandingRetrieveApiArg = {
   overdue?: "true" | "false";
   page?: number;
   pageSize?: number;
+  /** Free-text search term. */
   q?: string;
   /** `true`: only lines the caller may receive.
     
@@ -10873,7 +11008,7 @@ export type LabsRequisitionsRetrieveApiArg = {
   overdue?: "true" | "false";
   page?: number;
   pageSize?: number;
-  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  /** Free-text search term. */
   q?: string;
   /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
   requestDateGte?: string;
@@ -10987,13 +11122,15 @@ export type LabsRequisitionsActionsUpdateReferencesCreateByRequisitionIdApiArg =
 export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiResponse =
   /** status 200  */ RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponseRead;
 export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiArg = {
-  /** Matches username, name or email. */
+  /** Free-text search term. */
   q?: string;
   requisitionId: number;
 };
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventListResponseRead;
+  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead;
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsAuditIntegrityRetrieveByRequisitionIdApiResponse =
@@ -11005,7 +11142,7 @@ export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiResp
   /** status 200  */ RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponseRead;
 export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiArg =
   {
-    /** Matches username, name or email. */
+    /** Free-text search term. */
     q?: string;
     requisitionId: number;
   };
@@ -11028,8 +11165,10 @@ export type LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiArg = {
   userId: number;
 };
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentListResponseRead;
+  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead;
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsDocumentsCreateByRequisitionIdApiResponse =
@@ -11116,8 +11255,10 @@ export type LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiArg = {
   requisitionId: number;
 };
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptListResponseRead;
+  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead;
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsReceiptsCreateByRequisitionIdApiResponse =
@@ -11168,8 +11309,8 @@ export type LabsRequisitionsTransactionsCreateByRequisitionIdApiArg = {
 export type LabsRequisitionsSourcePeopleRetrieveApiResponse =
   /** status 200  */ RequisitionSourcePeopleSummarySerializersUserReferenceListResponseRead;
 export type LabsRequisitionsSourcePeopleRetrieveApiArg = {
-  /** Name, username or email. */
-  q?: string;
+  /** Name or username, at least 2 characters (email is not searched). */
+  q: string;
 };
 export type LabsRequisitionsSourceUnitsRetrieveApiResponse =
   /** status 200  */ RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponseRead;
@@ -11181,7 +11322,7 @@ export type LabsRequisitionsSummaryRetrieveApiArg = {
   neededByDateGte?: string;
   /** Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set. */
   neededByDateLt?: string;
-  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  /** Free-text search term. */
   q?: string;
   /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
   requestDateGte?: string;
@@ -11406,10 +11547,32 @@ export type LabsRoomsExpensesCreateByRoomIdApiArg = {
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomFinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
-  billingPeriod?: string;
-  /** ISO 4217 code; defaults to the default currency. */
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
   resourceId?: number;
   /** * `room` - Room
    * `station` - Station
@@ -11423,7 +11586,65 @@ export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
   startDateGte?: string;
   /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
   startDateLt?: string;
-  status?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse =
+  /** status 200  */ RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  pathRoomId: number;
+  queryRoomId?: number;
+  /** Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day. */
+  startDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
+  startDateLt?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
 };
 export type LabsRoomsHistoryRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomHistorySerializersRoomStatusRecordPaginatedResponseRead;
@@ -19520,6 +19741,13 @@ export type ExpenseListSerializersExpensePaginationMeta = {
   pagination: ExpenseListSerializersExpensePagination;
 };
 export type Expense = {};
+export type ExpenseResourceReferenceTypeEnum =
+  "room" | "station" | "bench" | "equipment" | "license";
+export type ExpenseResourceReference = {
+  id: number;
+  name: string;
+  type: ExpenseResourceReferenceTypeEnum;
+};
 export type Money = {
   /** Decimal string; never a float. */
   amount: string;
@@ -19528,8 +19756,7 @@ export type Money = {
 };
 export type ExpenseRead = {
   id: number;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
   name: string;
   expense_type: ChoiceRead;
@@ -19683,6 +19910,40 @@ export type FinancialReportPeriodBreakdownRead = {
   cost: Money;
   paid: Money;
 };
+export type FinancialReportResponse = {
+  currency: string;
+  summary: FinancialReportSummary;
+  by_expense_type: FinancialReportTypeBreakdown[];
+  by_room: FinancialReportRoomBreakdown[];
+  by_status: FinancialReportStatusBreakdown[];
+  by_billing_period: FinancialReportPeriodBreakdown[];
+};
+export type FinancialReportResponseRead = {
+  currency: string;
+  summary: FinancialReportSummaryRead;
+  by_expense_type: FinancialReportTypeBreakdownRead[];
+  by_room: FinancialReportRoomBreakdownRead[];
+  by_status: FinancialReportStatusBreakdownRead[];
+  by_billing_period: FinancialReportPeriodBreakdownRead[];
+};
+export type FinancialReportSerializersFinancialReportResponseDetailResponse = {
+  data: FinancialReportResponse;
+};
+export type FinancialReportSerializersFinancialReportResponseDetailResponseRead =
+  {
+    data: FinancialReportResponseRead;
+  };
+export type FinancialReportItemListSerializersFinancialReportItemPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: FinancialReportItemListSerializersFinancialReportItemPagination;
+  };
 export type FinancialReportItem = {
   id: number;
   name: string;
@@ -19704,34 +19965,18 @@ export type FinancialReportItemRead = {
   reference: string;
   start_date: string;
   end_date: string | null;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
 };
-export type FinancialReportResponse = {
-  currency: string;
-  summary: FinancialReportSummary;
-  by_expense_type: FinancialReportTypeBreakdown[];
-  by_room: FinancialReportRoomBreakdown[];
-  by_status: FinancialReportStatusBreakdown[];
-  by_billing_period: FinancialReportPeriodBreakdown[];
-  items: FinancialReportItem[];
-};
-export type FinancialReportResponseRead = {
-  currency: string;
-  summary: FinancialReportSummaryRead;
-  by_expense_type: FinancialReportTypeBreakdownRead[];
-  by_room: FinancialReportRoomBreakdownRead[];
-  by_status: FinancialReportStatusBreakdownRead[];
-  by_billing_period: FinancialReportPeriodBreakdownRead[];
-  items: FinancialReportItemRead[];
-};
-export type FinancialReportSerializersFinancialReportResponseDetailResponse = {
-  data: FinancialReportResponse;
-};
-export type FinancialReportSerializersFinancialReportResponseDetailResponseRead =
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
   {
-    data: FinancialReportResponseRead;
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
+  };
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
   };
 export type GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination = {
   count: number;
@@ -21758,15 +22003,19 @@ export type RequisitionItemResourceListSerializersRequisitionItemResourcePaginat
     pagination: RequisitionItemResourceListSerializersRequisitionItemResourcePagination;
   };
 export type RequisitionItemResource = {};
+export type RequisitionItemResourceCreateResourceKindEnum =
+  "bench" | "equipment" | "license" | "station";
+export type RequisitionAllocationResource = {
+  id: number;
+  name: string;
+  type: RequisitionItemResourceCreateResourceKindEnum;
+};
 export type RequisitionItemResourceRead = {
   id: number;
   requisition_item: {
     [key: string]: number | string;
   };
-  resource: {
-    [key: string]: number | string;
-  } | null;
-  resource_kind: ChoiceRead;
+  resource: RequisitionAllocationResource | null;
   acquisition_price: {
     amount: string;
     /** Requisition currency code. */
@@ -21795,8 +22044,6 @@ export type RequisitionItemResourceSerializersRequisitionItemResourceDetailRespo
 export type RequisitionItemResourceCreate = {
   resource_id: number;
 };
-export type RequisitionItemResourceCreateResourceKindEnum =
-  "bench" | "equipment" | "license" | "station";
 export type RequisitionItemResourceCreateWrite = {
   /** Stable resource kind (bench, equipment, license, or station).
     
@@ -22166,17 +22413,14 @@ export type RequisitionSheetLineRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -22288,6 +22532,7 @@ export type DuplicateRequisitionInput = {
   request_date?: string;
 };
 export type LoanReturnInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
   returned_at: string;
   /** Documents uploaded beforehand; one must be the signed return record. */
   document_ids: number[];
@@ -22380,6 +22625,18 @@ export type RequisitionApproverCandidatesSerializersRequisitionApproverCandidate
   {
     data: RequisitionApproverCandidateRead[];
   };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta =
+  {
+    pagination: RequisitionAuditEventListSerializersRequisitionAuditEventPagination;
+  };
 export type RequisitionAuditEvent = {};
 export type RequisitionAuditEventRead = {
   id: number;
@@ -22398,12 +22655,14 @@ export type RequisitionAuditEventRead = {
   prev_hash: string;
   event_hash: string;
 };
-export type RequisitionAuditEventListSerializersRequisitionAuditEventListResponse =
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse =
   {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
     data: RequisitionAuditEvent[];
   };
-export type RequisitionAuditEventListSerializersRequisitionAuditEventListResponseRead =
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead =
   {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
     data: RequisitionAuditEventRead[];
   };
 export type RequisitionAuditIntegrity = {};
@@ -22426,7 +22685,6 @@ export type RequisitionCollaboratorCandidateRead = {
   id: number;
   name: string;
   username: string;
-  email: string;
 };
 export type RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponse =
   {
@@ -22476,7 +22734,23 @@ export type RequisitionCollaboratorRemovedEmptyResponseRead = {
     [key: string]: any;
   };
 };
+export type RequisitionDocumentListSerializersRequisitionDocumentPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta =
+  {
+    pagination: RequisitionDocumentListSerializersRequisitionDocumentPagination;
+  };
 export type RequisitionDocument = {};
+export type DocumentChecksum = {
+  /** Digest algorithm; always `sha256`. */
+  algorithm: string;
+  value: string;
+};
 export type RequisitionDocumentRead = {
   id: number;
   document_type: ChoiceRead;
@@ -22484,28 +22758,30 @@ export type RequisitionDocumentRead = {
   reference_number: string;
   document_date: string | null;
   description: string;
-  original_filename: string;
+  name: string;
   content_type: string;
-  size: number;
-  sha256: string;
+  size_bytes: number;
+  checksum: DocumentChecksum;
+  status: ChoiceRead;
   receipt: {
     id: number;
     name: string;
   } | null;
   uploaded_by: UserReferenceRead | null;
   uploaded_at: string;
-  is_voided: boolean;
   voided_at: string | null;
   voided_by: UserReferenceRead | null;
   void_reason: string;
   download_url: string;
 };
-export type RequisitionDocumentListSerializersRequisitionDocumentListResponse =
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse =
   {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
     data: RequisitionDocument[];
   };
-export type RequisitionDocumentListSerializersRequisitionDocumentListResponseRead =
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead =
   {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
     data: RequisitionDocumentRead[];
   };
 export type RequisitionDocumentSerializersRequisitionDocumentDetailResponse = {
@@ -22630,17 +22906,14 @@ export type RequisitionItemReadRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -22682,17 +22955,14 @@ export type RequisitionItemDetailRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -22771,6 +23041,16 @@ export type LineCellChangeListSerializersLineCellChangeListResponse = {
 export type LineCellChangeListSerializersLineCellChangeListResponseRead = {
   data: LineCellChangeRead[];
 };
+export type GoodsReceiptListSerializersGoodsReceiptPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type GoodsReceiptListSerializersGoodsReceiptPaginationMeta = {
+  pagination: GoodsReceiptListSerializersGoodsReceiptPagination;
+};
 export type GoodsReceipt = {};
 export type GoodsReceiptRead = {
   id: number;
@@ -22797,10 +23077,12 @@ export type GoodsReceiptRead = {
   signed_record_count: number;
   record_url: string;
 };
-export type GoodsReceiptListSerializersGoodsReceiptListResponse = {
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponse = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
   data: GoodsReceipt[];
 };
-export type GoodsReceiptListSerializersGoodsReceiptListResponseRead = {
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
   data: GoodsReceiptRead[];
 };
 export type GoodsReceiptSerializersGoodsReceiptDetailResponse = {
@@ -22837,6 +23119,7 @@ export type GoodsReceiptLineInput = {
   received_description?: string;
 };
 export type GoodsReceiptInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
   received_at: string;
   received_by_name?: string;
   carrier?: string;
@@ -22894,6 +23177,7 @@ export type RequisitionTransactionWrite = {
   transaction_type: TransactionTypeEnum;
   /** In the requisition's currency. */
   total: Money;
+  /** RFC 3339 with a UTC offset; a naive time is refused (audit E-20). */
   settled_at: string;
   /** Invoice, receipt, bank transaction, or refund reference. */
   reference?: string;
@@ -23528,6 +23812,28 @@ export type RoomFinancialReportSerializersFinancialReportResponseDetailResponse 
 export type RoomFinancialReportSerializersFinancialReportResponseDetailResponseRead =
   {
     data: FinancialReportResponseRead;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: RoomFinancialReportItemListSerializersFinancialReportItemPagination;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
   };
 export type RoomHistorySerializersRoomStatusRecordPagination = {
   count: number;
@@ -27715,6 +28021,7 @@ export const {
   useLabsExpensesPaymentsRetrieveByExpenseIdQuery,
   useLabsExpensesPaymentsCreateByExpenseIdMutation,
   useLabsExpensesReportRetrieveQuery,
+  useLabsExpensesReportItemsRetrieveQuery,
   useLabsGoodsReceiptsRetrieveQuery,
   useLabsGoodsReceiptsActionsRecordDeliveryCreateMutation,
   useLabsGroupsRetrieveQuery,
@@ -27896,6 +28203,7 @@ export const {
   useLabsRoomsExpensesRetrieveByRoomIdQuery,
   useLabsRoomsExpensesCreateByRoomIdMutation,
   useLabsRoomsExpensesReportRetrieveByRoomIdQuery,
+  useLabsRoomsExpensesReportItemsRetrieveByRoomIdQuery,
   useLabsRoomsHistoryRetrieveByRoomIdQuery,
   useLabsRoomsImageRetrieveByRoomIdQuery,
   useLabsRoomsImageUpdateByRoomIdMutation,
