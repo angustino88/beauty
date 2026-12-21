@@ -282,19 +282,11 @@ function ZeroUUnit({
   const z = isRear ? rear - 0.07 : front + 0.03;
   const h = item.rack_unit_height * layout.pitch;
   const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + h / 2;
+  const model = useVisualModel(item.visual_model_id);
+  const yaw = -side * Math.PI / 2;
   const outlets = Math.max(2, Math.floor(h / 0.09));
-  return (
-    <group
-      name={`rack-item-${item.equipment_id}`}
-      userData={{ mountType: "zero_u" }}
-      position={[x, y, z]}
-      onClick={(e) => {
-        if (e.delta < 5) {
-          e.stopPropagation();
-          onSelect(item.equipment_id);
-        }
-      }}
-    >
+  const fallback = (
+    <>
       <mesh castShadow>
         <boxGeometry args={[0.052, h, 0.055]} />
         <meshStandardMaterial
@@ -311,6 +303,39 @@ function ZeroUUnit({
           <meshStandardMaterial color="#f59e0b" emissive="#f59e0b" emissiveIntensity={0.5} toneMapped={false} />
         </mesh>
       ))}
+    </>
+  );
+
+  return (
+    <group
+      name={`rack-item-${item.equipment_id}`}
+      userData={{ mountType: "zero_u", modelled: Boolean(model) }}
+      position={[x, y, z]}
+      onClick={(e) => {
+        if (e.delta < 5) {
+          e.stopPropagation();
+          onSelect(item.equipment_id);
+        }
+      }}
+    >
+      {model ? (
+        <>
+          {/* Bottom-align the model with its assigned span and turn its outlets toward the rack interior. */}
+          <group position={[0, -h / 2, 0]} rotation={[0, yaw, 0]}>
+            <ImportedModel
+              model={model}
+              dimensions={[0.06, h, 0.06]}
+              fallback={<group position={[0, h / 2, 0]} rotation={[0, -yaw, 0]}>{fallback}</group>}
+            />
+          </group>
+          {selected && (
+            <mesh position={[-side * 0.032, 0, 0]}>
+              <boxGeometry args={[0.002, h + 0.006, 0.064]} />
+              <meshBasicMaterial color="#f59e0b" transparent opacity={0.3} depthWrite={false} />
+            </mesh>
+          )}
+        </>
+      ) : fallback}
     </group>
   );
 }
