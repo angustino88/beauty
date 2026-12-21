@@ -15,6 +15,12 @@ import {
   hasViewableResult,
   logResult,
   processResult,
+  commandOutput,
+  commandSteps,
+  commandLineSummary,
+  dueAt,
+  COMMAND_ACTIONS,
+  ACTION_GROUPS,
 } from './commandModel.ts';
 
 const status = (value: string) => ({ status: { value, label: value } });
@@ -125,4 +131,83 @@ test('formatDelay', () => {
   assert.equal(formatDelay(120), '2 min');
   assert.equal(formatDelay(90), '1 min 30 s');
   assert.equal(formatDelay(undefined), '');
+});
+
+test('run_command sends the command line exactly as typed, with a reason', () => {
+  const line = '  Get-Service | Where Status -eq Stopped\n';
+  assert.deepEqual(
+    commandRequest({ action: 'run_command', ttlSeconds: 300, shell: 'powershell', commandLine: line, timeoutSeconds: 180, reason: ' Check ', delaySeconds: 30, lines: 500 }),
+    { action: 'run_command', ttl_seconds: 300, params: { shell: 'powershell', command_line: line, timeout_seconds: 180 }, reason: 'Check' },
+  );
+  assert.deepEqual(commandRequest({ action: 'run_command', ttlSeconds: 300, commandLine: 'dir' }).params, {
+    shell: 'cmd', command_line: 'dir', timeout_seconds: 60,
+  });
+});
+
+test('every action belongs to a known group', () => {
+  const groups = new Set(ACTION_GROUPS.map((group) => group.value));
+  for (const action of COMMAND_ACTIONS) assert.ok(groups.has(action.group), action.value);
+  assert.equal(COMMAND_ACTIONS.find((action) => action.value === 'run_command')?.reasonRequired, true);
+});
+
+test('command output is parsed defensively', () => {
+  assert.equal(commandOutput(null), null);
+  assert.equal(commandOutput({ stdout: 1, stderr: '' }), null);
+  assert.deepEqual(commandOutput({ exit_code: 2, stdout: 'a', stderr: 'b', duration_ms: 40, is_truncated: true, is_timed_out: false }), {
+    exitCode: 2, stdout: 'a', stderr: 'b', durationMs: 40, isTruncated: true, isTimedOut: false,
+  });
+  assert.equal(commandOutput({ exit_code: '0', stdout: '', stderr: '' })?.exitCode, null);
+});
+
+test('a command line output is viewable on succeeded and on a timed-out failure', () => {
+  const output = { exit_code: null, stdout: '', stderr: '', is_timed_out: true };
+  const run = (value: string, result: unknown = output) => ({ status: { value, label: value }, action: { value: 'run_command', label: 'Run command' }, result });
+  assert.equal(hasViewableResult(run('succeeded')), true);
+  assert.equal(hasViewableResult(run('failed')), true);
+  assert.equal(hasViewableResult(run('failed', null)), false);
+  assert.equal(hasViewableResult(run('cancelled')), false);
+});
+
+test('command line summary keeps the first line', () => {
+  assert.equal(commandLineSummary('ipconfig /all'), 'ipconfig /all');
+  assert.equal(commandLineSummary('dir\r\nwhoami'), 'dir …');
+  assert.equal(commandLineSummary('x'.repeat(80), 10), `${'x'.repeat(9)}…`);
+});
+
+const base = {
+  action: { value: 'restart', label: 'Restart' },
+  params: { delay_seconds: 30 },
+  created_at: '2026-12-21T10:00:00Z',
+  dispatched_at: null as string | null,
+  acked_at: null as string | null,
+  completed_at: null as string | null,
+};
+const states = (command: Parameters<typeof commandSteps>[0]) => commandSteps(command).map((step) => `${step.label}:${step.state}`);
+
+test('steps follow the command from queued to its outcome', () => {
+  assert.deepEqual(states({ ...base, status: { value: 'queued', label: 'Queued' } }), [
+    'Queued:current', 'Picked up:todo', 'Warning the user:todo', 'Back online:todo',
+  ]);
+  assert.deepEqual(states({ ...base, status: { value: 'acked', label: 'Acknowledged' }, dispatched_at: 'x', acked_at: 'y' }), [
+    'Queued:done', 'Picked up:done', 'Warning the user:current', 'Back online:todo',
+  ]);
+  assert.deepEqual(states({ ...base, status: { value: 'reboot_pending', label: 'Reboot pending' } }).slice(2), [
+    'Restarting:current', 'Back online:todo',
+  ]);
+  assert.deepEqual(states({ ...base, status: { value: 'succeeded', label: 'Succeeded' } }).at(-1), 'Back online:done');
+  assert.deepEqual(states({ ...base, action: { value: 'run_command', label: 'Run command' }, params: {}, status: { value: 'acked', label: 'Acknowledged' } })[2], 'Running:current');
+});
+
+test('a failed command marks the step where it stopped', () => {
+  assert.deepEqual(states({ ...base, status: { value: 'cancelled', label: 'Cancelled' } }), [
+    'Queued:done', 'Cancelled:error', 'Warning the user:todo', 'Back online:todo',
+  ]);
+  assert.deepEqual(states({ ...base, status: { value: 'rejected_by_agent', label: 'Rejected by agent' }, dispatched_at: 'x' })[2], 'Rejected by agent:error');
+  assert.deepEqual(states({ ...base, status: { value: 'timed_out', label: 'Timed out' } }).at(-1), 'Timed out:error');
+});
+
+test('a warned action is due at acked_at plus its delay', () => {
+  assert.equal(dueAt({ acked_at: null, params: { delay_seconds: 30 } }), null);
+  assert.equal(dueAt({ acked_at: '2026-12-21T10:00:00Z', params: {} }), null);
+  assert.equal(dueAt({ acked_at: '2026-12-21T10:00:00Z', params: { delay_seconds: 30 } }), '2026-12-21T10:00:30.000Z');
 });

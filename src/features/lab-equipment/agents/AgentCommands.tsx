@@ -1,27 +1,39 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { Button, Dropdown, Input, Modal, Tooltip } from '@/components/ui/controls';
+import { Button, Input, Modal, Tabs, Tooltip } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { confirmAction, notify } from '@/shared/notifications';
 import {
   ApiOutlined,
-  DownOutlined,
+  CheckOutlined,
+  CloseOutlined,
+  ConsoleOutlined,
+  CopyOutlined,
   FileTextOutlined,
   LockOutlined,
   LogoutOutlined,
   PoweroffOutlined,
   ReloadOutlined,
+  SafetyOutlined,
   UnorderedListOutlined,
 } from '@/shared/icons';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { cn } from '@/shared/lib/utils';
 import { userLabel } from '@/shared/utils/userRef';
 import { agentApi, agentErrorMessage, useCancelAgentCommandMutation, useGetAgentCommandsQuery } from './agentApi';
+import { formatCountdown } from './agentModel';
 import {
+  ACTION_GROUPS,
   COMMAND_ACTIONS,
-  actionInfo,
+  SHELL_OPTIONS,
+  commandLineSummary,
+  commandOutput,
   commandStatus,
+  commandSteps,
+  dueAt,
   formatDelay,
+  formatDuration,
   hasViewableResult,
   isCancellable,
   logResult,
@@ -33,21 +45,24 @@ import {
   type ProcessRow,
 } from './commandModel';
 import { CommandDialog } from './CommandDialog';
+import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
 dayjs.extend(relativeTime);
 
 /** Commands have no WebSocket event yet, so the list polls while one is running. */
 const COMMAND_POLL_MS = 3000;
+const HISTORY_ROWS = 5;
 
 const ICONS: Record<CommandAction, ReactNode> = {
   restart: <ReloadOutlined />,
   shutdown: <PoweroffOutlined />,
   logoff: <LogoutOutlined />,
   lock: <LockOutlined />,
-  restart_agent: <ApiOutlined />,
-  collect_logs: <FileTextOutlined />,
+  run_command: <ConsoleOutlined />,
   list_processes: <UnorderedListOutlined />,
+  collect_logs: <FileTextOutlined />,
+  restart_agent: <ApiOutlined />,
 };
 
 /**
@@ -59,50 +74,44 @@ function useAgentCommands(agentId: number) {
   const cached = agentApi.endpoints.getAgentCommands.useQueryState(args);
   const running = openCommand(cached.data?.data ?? []);
   const query = useGetAgentCommandsQuery(args, { pollingInterval: running ? COMMAND_POLL_MS : 0 });
-  return { commands: query.data?.data ?? [], running, refetch: query.refetch };
+  return { commands: query.data?.data ?? [], running: openCommand(query.data?.data ?? []), refetch: query.refetch };
 }
 
 const Ago = ({ value }: { value: string }) => (
-  <Tooltip title={dayjs(value).format('DD MMM YYYY, HH:mm')}><span>{dayjs(value).fromNow()}</span></Tooltip>
+  <Tooltip title={dayjs(value).format('DD MMM YYYY, HH:mm:ss')}><span>{dayjs(value).fromNow()}</span></Tooltip>
 );
 
-const MenuChoice = ({ title, hint }: { title: string; hint: string }) => (
-  <span className={styles.menuChoice}><span className={styles.commandMenuTitle}>{title}</span><span className={styles.menuHint}>{hint}</span></span>
-);
-
-/** "Commands" in the agent dialog footer: the typed actions, then the dialog of the chosen one. */
-export function CommandMenuButton({ agentId, computerLabel }: { agentId: number; computerLabel: string }) {
-  const { running } = useAgentCommands(agentId);
-  const [action, setAction] = useState<CommandAction | null>(null);
-  const item = (value: CommandAction) => {
-    const info = actionInfo(value)!;
-    return { key: value, icon: ICONS[value], label: <MenuChoice title={info.label} hint={info.hint} />, onClick: () => setAction(value) };
-  };
-  const userFacing = COMMAND_ACTIONS.filter((row) => row.affectsUser).map((row) => item(row.value));
-  const quiet = COMMAND_ACTIONS.filter((row) => !row.affectsUser).map((row) => item(row.value));
+/** One line that says what a command did: its label, and the command line or the warning delay. */
+function CommandSummary({ command }: { command: AgentCommand }) {
+  if (command.action.value === 'run_command') {
+    const shell = SHELL_OPTIONS.find((row) => row.value === command.params.shell)?.label ?? 'Command Prompt';
+    return (
+      <span className={styles.summary}>
+        <span className={styles.summaryLabel}>{shell}</span>
+        <code className={styles.summaryCode} title={command.params.command_line}>{commandLineSummary(command.params.command_line)}</code>
+      </span>
+    );
+  }
+  const delay = formatDelay(command.params.delay_seconds);
   return (
-    <>
-      <Tooltip title={running ? 'A command is still running on this computer.' : undefined}>
-        <Dropdown
-          trigger={['click']}
-          placement="topLeft"
-          disabled={Boolean(running)}
-          rootClassName={styles.commandMenu}
-          menu={{ items: [...userFacing, { type: 'divider' as const }, ...quiet] }}
-        >
-          <Button disabled={Boolean(running)}>Commands <DownOutlined className={styles.caret} /></Button>
-        </Dropdown>
-      </Tooltip>
-      <CommandDialog agentId={agentId} computerLabel={computerLabel} action={action} onClose={() => setAction(null)} />
-    </>
+    <span className={styles.summary}>
+      <span className={styles.summaryLabel}>{command.action.label}</span>
+      {delay && <span className={styles.muted}>{delay} warning</span>}
+      {command.params.lines !== undefined && <span className={styles.muted}>{command.params.lines} lines</span>}
+    </span>
   );
 }
 
-/** Recent commands of the agent, newest first, with Cancel before the agent accepts one and View for results. */
-export function AgentCommandHistory({ agentId, computerLabel }: { agentId: number; computerLabel: string }) {
-  const { commands, refetch } = useAgentCommands(agentId);
-  const [cancelCommand] = useCancelAgentCommandMutation();
+/**
+ * "Remote actions" in the agent dialog: the actions grouped by what they touch, the running command as a
+ * step tracker, and recent commands. One command runs at a time (the backend allows one open per agent).
+ */
+export function RemoteActions({ agentId, computerLabel }: { agentId: number; computerLabel: string }) {
+  const { commands, running, refetch } = useAgentCommands(agentId);
+  const [cancelCommand, cancelState] = useCancelAgentCommandMutation();
+  const [action, setAction] = useState<CommandAction | null>(null);
   const [viewing, setViewing] = useState<AgentCommand | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const cancel = (command: AgentCommand) => {
     confirmAction({
@@ -125,51 +134,173 @@ export function AgentCommandHistory({ agentId, computerLabel }: { agentId: numbe
     });
   };
 
-  if (commands.length === 0) return null;
+  const finished = commands.filter((command) => command.id !== running?.id);
+  const rows = showAll ? finished : finished.slice(0, HISTORY_ROWS);
+
   return (
-    <section aria-label="Commands">
-      <h4 className={styles.sectionTitle}>Commands</h4>
-      <ul className={styles.activity}>
-        {commands.slice(0, 5).map((command) => {
-          const shown = commandStatus(command);
-          const by = userLabel(command.created_by);
-          const cancelledBy = userLabel(command.cancelled_by);
-          const delay = formatDelay(command.params.delay_seconds);
-          return (
-            <li key={command.id}>
-              <StatusBadge tone={shown.tone} label={shown.label} title={shown.hint || shown.label} fit className={styles.commandBadge} />
-              <span className={styles.activityText}>
-                {command.action.label}
-                {delay && <span className={styles.activityMeta}> · {delay} warning</span>}
-                {by && <span className={styles.activityMeta}> · by {by}</span>}
-                {cancelledBy && <span className={styles.activityMeta}> · cancelled by {cancelledBy}</span>}
-                {command.is_booking_override && (
-                  <Tooltip title={command.reason}><span className={styles.activityMeta}> · during a booking</span></Tooltip>
-                )}
-                {!command.is_booking_override && command.reason && (
-                  <Tooltip title={command.reason}><span className={styles.activityMeta}> · reason given</span></Tooltip>
-                )}
-                {(command.result_detail || command.result_code) && command.status.value !== 'succeeded' && (
-                  <span className={styles.activityMeta}> · {command.result_detail || command.result_code}</span>
-                )}
-              </span>
-              {isCancellable(command) && (
-                <Button type="link" size="small" danger className={styles.inlineAction} onClick={() => cancel(command)}>Cancel</Button>
-              )}
-              {hasViewableResult(command) && (
-                <Button type="link" size="small" className={styles.inlineAction} onClick={() => setViewing(command)}>View</Button>
-              )}
-              <span className={styles.activityTime}><Ago value={command.completed_at ?? command.created_at} /></span>
-            </li>
-          );
-        })}
-      </ul>
+    <section aria-label="Remote actions" className={styles.remote}>
+      <div className={styles.remoteHead}>
+        <h4 className={styles.sectionTitle}>Remote actions</h4>
+        <Tooltip title="Every command is signed by the server, checked by the agent and kept with who sent it.">
+          <span className={styles.remoteNote}><SafetyOutlined /> Signed and logged</span>
+        </Tooltip>
+      </div>
+
+      {running && <CommandTracker command={running} cancelling={cancelState.isLoading} onCancel={() => cancel(running)} />}
+
+      <div className={styles.actionGroups}>
+        {ACTION_GROUPS.map((group) => (
+          <div key={group.value} role="group" aria-label={group.label} className={styles.actionGroup}>
+            <div className={styles.actionGroupHead}>
+              <span>{group.label}</span>
+              <span className={styles.actionGroupHint}>{group.hint}</span>
+            </div>
+            {COMMAND_ACTIONS.filter((info) => info.group === group.value).map((info) => (
+              <button
+                key={info.value}
+                type="button"
+                aria-label={info.label}
+                title={running ? 'A command is still running on this computer.' : undefined}
+                className={cn(styles.actionTile, info.value === 'shutdown' && styles.actionTileDanger)}
+                disabled={Boolean(running)}
+                onClick={() => setAction(info.value)}
+              >
+                <span className={styles.actionIcon} aria-hidden="true">{ICONS[info.value]}</span>
+                <span className={styles.actionText}>
+                  <span className={styles.actionLabel}>{info.label}</span>
+                  <span className={styles.actionHint}>{info.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {finished.length > 0 && (
+        <div className={styles.history}>
+          <div className={styles.historyHead}>
+            <span>Recent commands</span>
+            {finished.length > HISTORY_ROWS && (
+              <Button type="link" size="small" className={styles.inlineAction} onClick={() => setShowAll((value) => !value)}>
+                {showAll ? 'Show less' : `Show all ${finished.length}`}
+              </Button>
+            )}
+          </div>
+          <Table<AgentCommand>
+            size="small"
+            rowKey="id"
+            aria-label="Recent commands"
+            className={styles.historyTable}
+            dataSource={rows}
+            pagination={false}
+            columns={[
+              {
+                title: 'Status',
+                key: 'status',
+                width: 132,
+                render: (_: unknown, command: AgentCommand) => {
+                  const shown = commandStatus(command);
+                  return <StatusBadge tone={shown.tone} label={shown.label} title={shown.hint || shown.label} fit className={styles.commandBadge} />;
+                },
+              },
+              {
+                title: 'Command',
+                key: 'command',
+                render: (_: unknown, command: AgentCommand) => (
+                  <div className={styles.historyCommand}>
+                    <CommandSummary command={command} />
+                    <HistoryMeta command={command} />
+                  </div>
+                ),
+              },
+              {
+                title: 'When',
+                key: 'when',
+                width: 112,
+                render: (_: unknown, command: AgentCommand) => <span className={styles.muted}><Ago value={command.completed_at ?? command.created_at} /></span>,
+              },
+              {
+                title: <span className="tw:sr-only">Actions</span>,
+                key: 'actions',
+                width: 64,
+                align: 'right' as const,
+                render: (_: unknown, command: AgentCommand) =>
+                  hasViewableResult(command) ? (
+                    <Button type="link" size="small" className={styles.inlineAction} onClick={() => setViewing(command)} aria-label={`View result of ${command.action.label}`}>
+                      View
+                    </Button>
+                  ) : null,
+              },
+            ]}
+          />
+        </div>
+      )}
+
+      <CommandDialog agentId={agentId} computerLabel={computerLabel} action={action} onClose={() => setAction(null)} />
       <CommandResultDialog command={viewing} computerLabel={computerLabel} onClose={() => setViewing(null)} />
     </section>
   );
 }
 
-/** The log tail or the process list a read action returned. Agent data: shown as text only. */
+function HistoryMeta({ command }: { command: AgentCommand }) {
+  const by = userLabel(command.created_by);
+  const cancelledBy = userLabel(command.cancelled_by);
+  const output = command.action.value === 'run_command' ? commandOutput(command.result) : null;
+  const problem = command.status.value !== 'succeeded' ? command.result_detail || command.result_code : '';
+  const parts: ReactNode[] = [];
+  if (by) parts.push(<span key="by">by {by}</span>);
+  if (cancelledBy) parts.push(<span key="cancelled">cancelled by {cancelledBy}</span>);
+  if (output && output.exitCode !== null) parts.push(<span key="exit">exit code {output.exitCode}</span>);
+  if (command.is_booking_override) {
+    parts.push(<Tooltip key="booking" title={command.reason}><span className={styles.metaLink}>during a booking</span></Tooltip>);
+  } else if (command.reason) {
+    parts.push(<Tooltip key="reason" title={command.reason}><span className={styles.metaLink}>reason given</span></Tooltip>);
+  }
+  if (problem && !output?.isTimedOut) parts.push(<span key="problem">{problem}</span>);
+  if (output?.isTimedOut) parts.push(<span key="timeout">stopped at the time limit</span>);
+  return <span className={styles.historyMeta}>{parts.flatMap((part, index) => (index ? [<span key={`dot${index}`} aria-hidden="true"> · </span>, part] : [part]))}</span>;
+}
+
+/** The running command as steps: Queued, Picked up, the action, the outcome. Cancel until the agent accepts it. */
+function CommandTracker({ command, cancelling, onCancel }: { command: AgentCommand; cancelling: boolean; onCancel: () => void }) {
+  const steps = commandSteps(command);
+  const due = dueAt(command);
+  const remaining = useCountdown(due ?? undefined);
+  const by = userLabel(command.created_by);
+  return (
+    <div className={styles.tracker} role="status" aria-live="polite" aria-label="Running command">
+      <div className={styles.trackerHead}>
+        <span className={styles.trackerIcon} aria-hidden="true">{ICONS[command.action.value as CommandAction]}</span>
+        <div className={styles.trackerText}>
+          <CommandSummary command={command} />
+          <span className={styles.historyMeta}>
+            {by && <>by {by} · </>}queued <Ago value={command.created_at} />
+          </span>
+        </div>
+        {isCancellable(command) && (
+          <Button size="small" danger loading={cancelling} onClick={onCancel}>Cancel</Button>
+        )}
+      </div>
+      <ol className={styles.steps}>
+        {steps.map((step) => (
+          <li key={step.key} className={cn(styles.step, styles[`step-${step.state}`])} aria-current={step.state === 'current' ? 'step' : undefined}>
+            <span className={styles.stepDot} aria-hidden="true">
+              {step.state === 'done' ? <CheckOutlined /> : step.state === 'error' ? <CloseOutlined /> : null}
+            </span>
+            <span className={styles.stepLabel}>
+              {step.label}
+              {step.key === 'acked' && step.state === 'current' && due && remaining > 0 && (
+                <span className={styles.countdown}> {formatCountdown(remaining)}</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The log tail, the process list or the command output a command returned. Agent data: shown as text only. */
 function CommandResultDialog({ command, computerLabel, onClose }: {
   command: AgentCommand | null;
   computerLabel: string;
@@ -178,6 +309,7 @@ function CommandResultDialog({ command, computerLabel, onClose }: {
   const [filter, setFilter] = useState('');
   const log = command?.action.value === 'collect_logs' ? logResult(command.result) : null;
   const processes = command?.action.value === 'list_processes' ? processResult(command.result) : null;
+  const output = command?.action.value === 'run_command' ? commandOutput(command.result) : null;
   const query = filter.trim().toLowerCase();
   const rows = useMemo(
     () => (processes?.processes ?? []).filter((row) => !query || row.name.toLowerCase().includes(query) || row.user.toLowerCase().includes(query)),
@@ -188,30 +320,34 @@ function CommandResultDialog({ command, computerLabel, onClose }: {
     [log, query],
   );
   const collected = command?.completed_at ? dayjs(command.completed_at).format('DD MMM YYYY, HH:mm') : '';
+  const close = () => { setFilter(''); onClose(); };
 
   return (
     <Modal
       open={Boolean(command)}
-      title={command ? `${command.action.label}: ${computerLabel}` : ''}
-      width={processes ? 820 : 900}
+      title={command ? `${command.action.value === 'run_command' ? 'Command output' : command.action.label}: ${computerLabel}` : ''}
+      width={output ? 860 : processes ? 820 : 900}
       footer={null}
-      onCancel={() => { setFilter(''); onClose(); }}
+      onCancel={close}
       destroyOnHidden
     >
-      <div className={styles.resultBar}>
-        <Input.Search
-          allowClear
-          placeholder={processes ? 'Filter by name or user' : 'Filter lines'}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          className={styles.resultFilter}
-        />
-        <span className={styles.muted}>
-          {processes ? `${rows.length} of ${processes.processes.length} processes` : `${lines.length} of ${log?.lines.length ?? 0} lines`}
-          {collected && ` · collected ${collected}`}
-          {(processes?.isTruncated || log?.isTruncated) && ' · shortened by the agent'}
-        </span>
-      </div>
+      {command && output && <CommandOutputView command={command} output={output} />}
+      {!output && (
+        <div className={styles.resultBar}>
+          <Input.Search
+            allowClear
+            placeholder={processes ? 'Filter by name or user' : 'Filter lines'}
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            className={styles.resultFilter}
+          />
+          <span className={styles.muted}>
+            {processes ? `${rows.length} of ${processes.processes.length} processes` : `${lines.length} of ${log?.lines.length ?? 0} lines`}
+            {collected && ` · collected ${collected}`}
+            {(processes?.isTruncated || log?.isTruncated) && ' · shortened by the agent'}
+          </span>
+        </div>
+      )}
       {log && (
         <pre className={styles.logView} aria-label="Agent log">{lines.join('\n') || 'No lines.'}</pre>
       )}
@@ -232,5 +368,59 @@ function CommandResultDialog({ command, computerLabel, onClose }: {
         />
       )}
     </Modal>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      notify.success('Copied');
+    } catch {
+      notify.error('Unable to copy');
+    }
+  };
+  return <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => void copy()} aria-label={label}>Copy</Button>;
+}
+
+function CommandOutputView({ command, output }: { command: AgentCommand; output: NonNullable<ReturnType<typeof commandOutput>> }) {
+  const shell = SHELL_OPTIONS.find((row) => row.value === command.params.shell)?.label ?? 'Command Prompt';
+  const prompt = command.params.shell === 'powershell' ? 'PS>' : '>';
+  const exit = output.isTimedOut
+    ? { tone: 'danger' as const, label: 'Stopped at time limit' }
+    : output.exitCode === 0
+      ? { tone: 'success' as const, label: 'Exit code 0' }
+      : { tone: 'danger' as const, label: `Exit code ${output.exitCode ?? '?'}` };
+  const terminal = (text: string, name: string, empty: string) => (
+    <div className={styles.terminalWrap}>
+      <div className={styles.terminalBar}><CopyButton text={text} label={`Copy ${name}`} /></div>
+      <pre className={styles.terminal} aria-label={name}>{text || empty}</pre>
+    </div>
+  );
+  return (
+    <div className={styles.output}>
+      <div className={styles.outputMeta}>
+        <StatusBadge tone={exit.tone} label={exit.label} fit />
+        <span className={styles.muted}>{shell} · as SYSTEM · {formatDuration(output.durationMs)}</span>
+        {command.completed_at && <span className={styles.muted}>· {dayjs(command.completed_at).format('DD MMM YYYY, HH:mm:ss')}</span>}
+        {output.isTruncated && <span className={styles.muted}>· shortened by the agent</span>}
+      </div>
+      <div className={styles.outputCommand}>
+        <span className={styles.prompt} aria-hidden="true">{prompt}</span>
+        <code aria-label="Command line">{command.params.command_line}</code>
+      </div>
+      {command.reason && <p className={styles.outputReason}><span className={styles.muted}>Reason:</span> {command.reason}{userLabel(command.created_by) && <span className={styles.muted}> · {userLabel(command.created_by)}</span>}</p>}
+      <Tabs
+        size="small"
+        items={[
+          { key: 'stdout', label: 'Output', children: terminal(output.stdout, 'Output', 'No output.') },
+          {
+            key: 'stderr',
+            label: output.stderr ? <span>Errors <span className={styles.errorCount}>{output.stderr.split(/\r?\n/).filter(Boolean).length}</span></span> : 'Errors',
+            children: terminal(output.stderr, 'Errors', 'No errors.'),
+          },
+        ]}
+      />
+    </div>
   );
 }

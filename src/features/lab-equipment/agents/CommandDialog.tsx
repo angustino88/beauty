@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Checkbox, Form, Input, Modal, Select } from '@/components/ui/controls';
+import { Checkbox, Form, Input, Modal, Segmented, Select } from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { agentErrorMessage, useQueueAgentCommandMutation } from './agentApi';
 import {
   DELAY_OPTIONS,
   LINE_OPTIONS,
   RESTART_LIMITS,
+  SHELL_OPTIONS,
+  TIMEOUT_OPTIONS,
   TTL_OPTIONS,
   actionInfo,
   bookingConflict,
@@ -15,6 +17,7 @@ import {
   restartErrorText,
   type BookingConflict,
   type CommandAction,
+  type CommandShell,
 } from './commandModel';
 import styles from './ComputingAgent.module.css';
 
@@ -22,6 +25,9 @@ interface CommandValues {
   delaySeconds: number;
   ttlSeconds: number;
   lines: number;
+  shell?: CommandShell;
+  commandLine?: string;
+  timeoutSeconds?: number;
   notifyMessage?: string;
   override?: boolean;
   reason?: string;
@@ -35,6 +41,7 @@ const LEAD: Record<CommandAction, string> = {
   restart_agent: 'Only the LabMango agent service restarts. The person at the computer is not affected.',
   collect_logs: 'The agent sends the last lines of its own log. Secrets are already removed from it.',
   list_processes: 'The agent sends its running processes: name, user, CPU and memory. Command lines are not sent.',
+  run_command: '',
 };
 
 const OK_TEXT: Record<CommandAction, string> = {
@@ -45,6 +52,7 @@ const OK_TEXT: Record<CommandAction, string> = {
   restart_agent: 'Restart agent',
   collect_logs: 'Get log',
   list_processes: 'List processes',
+  run_command: 'Run',
 };
 
 /**
@@ -65,7 +73,7 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
   const replay = useRef<{ body: string; key: string } | null>(null);
   const override = Form.useWatch('override', form);
   const info = action ? actionInfo(action) : undefined;
-  const destructive = Boolean(info?.affectsUser) || action === 'restart_agent';
+  const destructive = Boolean(info?.affectsUser) || action === 'restart_agent' || action === 'run_command';
 
   const close = () => {
     setBooking(null);
@@ -90,7 +98,7 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
       await queueCommand({ agentId, body, idempotencyKey: replay.current.key }).unwrap();
       notify.success(`${info?.label ?? 'Command'} queued`, {
         description: info?.returnsResult
-          ? `The result appears under Commands once ${computerLabel} has sent it.`
+          ? `The result appears under Recent commands once ${computerLabel} has sent it.`
           : `${computerLabel} carries it out after the agent picks it up.`,
       });
       close();
@@ -109,6 +117,7 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
     <Modal
       open={Boolean(action)}
       title={info ? `${info.label}: ${computerLabel}` : ''}
+      width={action === 'run_command' ? 640 : undefined}
       okText={okText}
       okButtonProps={{ danger: destructive, disabled: Boolean(booking) && !override }}
       onOk={() => void submit()}
@@ -124,10 +133,47 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
             delaySeconds: RESTART_LIMITS.defaultDelay,
             ttlSeconds: RESTART_LIMITS.defaultTtl,
             lines: RESTART_LIMITS.defaultLines,
+            shell: 'cmd',
+            timeoutSeconds: RESTART_LIMITS.defaultTimeout,
             override: false,
           }}
         >
-          <p className={styles.restartLead}>{LEAD[action]}</p>
+          {action === 'run_command' ? (
+            <>
+              <InlineAlert
+                variant="warning"
+                title="Runs as SYSTEM, with full rights on this computer"
+                description="It runs once, with no window and no input, even if someone is using the computer. The command, the reason and the output are kept. Do not type passwords."
+              />
+              <div className={styles.shellRow}>
+                <Form.Item name="shell" label="Shell" className={styles.shellItem}>
+                  <Segmented<CommandShell> options={SHELL_OPTIONS.map((row) => ({ ...row }))} />
+                </Form.Item>
+                <Form.Item name="timeoutSeconds" label="Stop after" className={styles.timeoutItem}>
+                  <Select options={TIMEOUT_OPTIONS} />
+                </Form.Item>
+              </div>
+              <Form.Item
+                name="commandLine"
+                label="Command"
+                rules={[
+                  { required: true, whitespace: true, message: 'Type the command to run.' },
+                  { max: RESTART_LIMITS.commandLine, message: `At most ${RESTART_LIMITS.commandLine} characters.` },
+                ]}
+              >
+                <Input.TextArea
+                  aria-label="Command"
+                  className={styles.commandInput}
+                  autoSize={{ minRows: 3, maxRows: 10 }}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder={'ipconfig /all'}
+                />
+              </Form.Item>
+            </>
+          ) : (
+            <p className={styles.restartLead}>{LEAD[action]}</p>
+          )}
           {info.warns && (
             <>
               <Form.Item name="delaySeconds" label="Warning before it happens">
@@ -148,9 +194,17 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
               name="reason"
               label="Reason"
               extra="Kept with the command."
-              rules={[{ required: true, whitespace: true, message: 'Say why the computer has to be shut down.' }]}
+              rules={[{
+                required: true,
+                whitespace: true,
+                message: action === 'run_command' ? 'Say why this command has to run.' : 'Say why the computer has to be shut down.',
+              }]}
             >
-              <Input.TextArea rows={2} maxLength={RESTART_LIMITS.reason} placeholder="Lab closes for the holidays." />
+              <Input.TextArea
+                rows={2}
+                maxLength={RESTART_LIMITS.reason}
+                placeholder={action === 'run_command' ? 'Network drive does not map; checking the adapter.' : 'Lab closes for the holidays.'}
+              />
             </Form.Item>
           )}
           <Form.Item

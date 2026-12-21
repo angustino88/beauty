@@ -22,7 +22,7 @@ import {
 } from './agentApi';
 import { agentStatus, currentAgent, formatCountdown, isLive, setupPhase, shortUid, type AgentTone } from './agentModel';
 import { AgentSetup, type IssuedGrant, type SetupMode } from './AgentSetup';
-import { AgentCommandHistory, CommandMenuButton } from './AgentCommands';
+import { RemoteActions } from './AgentCommands';
 import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
@@ -245,7 +245,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
         </section>
       )}
 
-      {live && state === 'active' && canManageAgents && <AgentCommandHistory agentId={live.id} computerLabel={title} />}
+      {live && state === 'active' && canManageAgents && <RemoteActions agentId={live.id} computerLabel={title} />}
 
       {activity.length > 0 && (
         <section>
@@ -306,7 +306,6 @@ export function ComputingAgentDialog({ computer, onClose }: {
         </Dropdown>
       ) : <span />}
       <span className={styles.footerRight}>
-        {live && state === 'active' && <CommandMenuButton agentId={live.id} computerLabel={title} />}
         {live && state === 'active'
           ? <Button className={styles.reenrollButton} icon={<SyncOutlined />} onClick={() => { setRecovering(true); setIssued(null); setView('setup'); }}>Re-enroll</Button>
           : <Button type="primary" disabled={!computer?.uid} onClick={() => setView('setup')}>{state === 'pending' ? 'Continue setup' : 'Set up agent'}</Button>}
@@ -318,7 +317,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
     <Modal
       open={open}
       onCancel={onClose}
-      width={resolvedView === 'setup' ? 680 : 560}
+      width={resolvedView === 'setup' ? 680 : live && state === 'active' && canManageAgents ? 760 : 560}
       destroyOnHidden
       rootClassName={styles.dialog}
       title={header}

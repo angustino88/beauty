@@ -21,7 +21,7 @@ const AGENT = {
 };
 
 const ACTION_LABELS: Record<string, string> = {
-  restart: 'Restart', shutdown: 'Shut down', collect_logs: 'Get agent log', list_processes: 'List processes',
+  restart: 'Restart', shutdown: 'Shut down', collect_logs: 'Get agent log', list_processes: 'List processes', run_command: 'Run command',
 };
 
 function command(id: string, status: string, label: string, extra: Record<string, unknown> = {}) {
@@ -114,10 +114,9 @@ async function openAgentDialog(page: Page) {
   return page.getByRole('dialog').filter({ hasText: 'Last heartbeat' });
 }
 
-/** Opens the Commands menu in the agent dialog and picks an action by its menu title. */
-async function choose(page: Page, dialog: Locator, title: string) {
-  await dialog.getByRole('button', { name: /Commands/ }).click();
-  await page.getByRole('menuitem').filter({ has: page.getByText(title, { exact: true }) }).click();
+/** Picks an action from the Remote actions panel of the agent dialog. */
+async function choose(_page: Page, dialog: Locator, title: string) {
+  await dialog.getByRole('region', { name: 'Remote actions' }).getByRole('button', { name: title, exact: true }).click();
 }
 
 const managerPermissions = [...MOCK_USER.data.effective_permissions.labs.map((row) => row.value), 'agent.manage'];
@@ -158,17 +157,21 @@ test('operator restarts a computer during a booking with a reason, then cancels 
   expect(posts[0].key).toMatch(/^[0-9a-f-]{36}$/);
   expect(posts[1].key).not.toEqual(posts[0].key);
 
-  const history = dialog.getByRole('region', { name: 'Commands' });
-  await expect(history.getByText('Queued')).toBeVisible();
-  await expect(history.getByText('during a booking')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: /Commands/ })).toBeDisabled();
+  // The running command is tracked step by step; no second command until it finishes.
+  const remote = dialog.getByRole('region', { name: 'Remote actions' });
+  const tracker = remote.getByRole('status', { name: 'Running command' });
+  await expect(tracker.locator('[aria-current="step"]')).toHaveText('Queued');
+  await expect(remote.getByRole('button', { name: 'Restart', exact: true })).toBeDisabled();
+  await expect(remote.getByRole('button', { name: 'Command prompt', exact: true })).toBeDisabled();
 
-  await history.getByRole('button', { name: 'Cancel' }).click();
+  await tracker.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Cancel command' }).click();
+  await expect(tracker).toHaveCount(0);
+  const history = remote.getByRole('table');
   await expect(history.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(history.getByText('cancelled by Alex Chen')).toBeVisible();
-  await expect(history.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-  await expect(dialog.getByRole('button', { name: /Commands/ })).toBeEnabled();
+  await expect(history.getByText('during a booking')).toBeVisible();
+  await expect(remote.getByRole('button', { name: 'Restart', exact: true })).toBeEnabled();
 });
 
 test('shutdown always needs a reason, and the reason is sent with the override', async ({ page }) => {
@@ -226,7 +229,7 @@ test('reading actions skip the booking check and their results open in a viewer'
     ],
   });
   const dialog = await openAgentDialog(page);
-  const history = dialog.getByRole('region', { name: 'Commands' });
+  const history = dialog.getByRole('region', { name: 'Remote actions' }).getByRole('table');
 
   await choose(page, dialog, 'Get agent log');
   const ask = page.getByRole('dialog').filter({ hasText: 'Get agent log: ' });
@@ -236,16 +239,15 @@ test('reading actions skip the booking check and their results open in a viewer'
   expect(writes.map((row) => row.body)).toEqual([{ action: 'collect_logs', params: { lines: 500 }, ttl_seconds: 300 }]);
 
   // The log viewer filters the lines and says the agent shortened it.
-  await history.getByRole('listitem').filter({ hasText: 'Get agent log' }).filter({ hasText: 'Succeeded' })
-    .getByRole('button', { name: 'View' }).click();
-  const log = page.getByRole('dialog').filter({ has: page.getByLabel('Agent log') });
+  await history.getByRole('button', { name: 'View result of Get agent log' }).click();
+  const log = page.getByRole('dialog').filter({ hasText: 'Get agent log: ' });
   await expect(log.getByText('3 of 3 lines')).toBeVisible();
   await expect(log.getByText(/shortened by the agent/)).toBeVisible();
   await log.getByPlaceholder('Filter lines').fill('warning');
-  await expect(log.getByLabel('Agent log')).toHaveText('10:01 WARNING slow upload');
+  await expect(log.getByLabel('Agent log', { exact: true })).toHaveText('10:01 WARNING slow upload');
   await log.getByRole('button', { name: 'Close' }).click();
 
-  await history.getByRole('listitem').filter({ hasText: 'List processes' }).getByRole('button', { name: 'View' }).click();
+  await history.getByRole('button', { name: 'View result of List processes' }).click();
   const table = page.getByRole('dialog').filter({ hasText: 'List processes: ' });
   await expect(table.getByText('3 of 3 processes')).toBeVisible();
   await table.getByPlaceholder('Filter by name or user').fill('ana');
@@ -253,6 +255,62 @@ test('reading actions skip the booking check and their results open in a viewer'
   await expect(table.getByRole('cell', { name: 'svchost.exe' })).toHaveCount(0);
   await expect(table.getByRole('cell', { name: 'matlab.exe' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('process-viewer.png') });
+});
+
+test('command prompt runs a command line with a reason and shows its output', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  const done = { status: choice('succeeded', 'Succeeded'), completed_at: '2026-12-21T09:50:00Z' };
+  const writes = await mockAgents(page, {
+    seed: [
+      command('r-1', 'succeeded', 'Succeeded', {
+        ...done,
+        action: choice('run_command', 'Run command'),
+        params: { shell: 'cmd', command_line: 'net use Z: \\\\files\\lab', timeout_seconds: 60 },
+        reason: 'Drive Z is missing',
+        result_code: 'exit_code_2',
+        result: { exit_code: 2, stdout: '', stderr: 'System error 53 has occurred.\r\nThe network path was not found.\r\n', duration_ms: 1840, is_truncated: false, is_timed_out: false },
+      }),
+    ],
+  });
+  const dialog = await openAgentDialog(page);
+
+  // Earlier output: exit code, the command, and stderr on its own tab.
+  const history = dialog.getByRole('region', { name: 'Remote actions' }).getByRole('table');
+  await expect(history.getByText('net use Z:')).toBeVisible();
+  await expect(history.getByText('exit code 2')).toBeVisible();
+  await history.getByRole('button', { name: 'View result of Run command' }).click();
+  const output = page.getByRole('dialog').filter({ hasText: 'Command output: ' });
+  await expect(output.getByText('Exit code 2')).toBeVisible();
+  await expect(output.getByLabel('Command line')).toHaveText('net use Z: \\\\files\\lab');
+  await expect(output.locator('pre[aria-label="Output"]')).toHaveText('No output.');
+  await output.getByRole('tab', { name: /Errors/ }).click();
+  await expect(output.locator('pre[aria-label="Errors"]')).toContainText('The network path was not found.');
+  await output.getByRole('button', { name: 'Close' }).click();
+
+  await choose(page, dialog, 'Command prompt');
+  const prompt = page.getByRole('dialog').filter({ hasText: 'Command prompt: ' });
+  await expect(prompt.getByText('Runs as SYSTEM, with full rights on this computer')).toBeVisible();
+  await prompt.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(prompt.getByText('Type the command to run.')).toBeVisible();
+  await expect(prompt.getByText('Say why this command has to run.')).toBeVisible();
+  expect(writes).toHaveLength(0);
+
+  await prompt.getByRole('radio', { name: 'PowerShell' }).check();
+  await prompt.getByLabel('Command', { exact: true }).fill('Get-NetAdapter\nGet-DnsClientServerAddress');
+  await prompt.getByPlaceholder(/Network drive/).fill('Drive Z is missing');
+  await prompt.getByRole('button', { name: 'Run', exact: true }).click();
+
+  await expect(page.getByText('Command prompt queued')).toBeVisible();
+  expect(writes.map((row) => row.body)).toEqual([
+    {
+      action: 'run_command',
+      params: { shell: 'powershell', command_line: 'Get-NetAdapter\nGet-DnsClientServerAddress', timeout_seconds: 60 },
+      ttl_seconds: 300,
+      reason: 'Drive Z is missing',
+    },
+  ]);
+  const tracker = dialog.getByRole('status', { name: 'Running command' });
+  await expect(tracker.getByText('Get-NetAdapter …')).toBeVisible();
 });
 
 test('without agent.manage there are no commands and no command request', async ({ page }) => {
@@ -263,6 +321,6 @@ test('without agent.manage there are no commands and no command request', async 
   const dialog = await openAgentDialog(page);
 
   await expect(dialog.getByText('Agent ID')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: /Commands/ })).toHaveCount(0);
+  await expect(dialog.getByRole('region', { name: 'Remote actions' })).toHaveCount(0);
   expect(requested).toEqual([]);
 });
