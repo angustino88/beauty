@@ -12,6 +12,7 @@ import { DocKey } from '@/shared/components/DocKey';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { notify } from '@/shared/notifications';
 import { apiErrorMessage } from '../attachments';
+import { TicketStatusBadge } from './TicketBadges';
 import { LINK_TYPE_OPTIONS, groupTicketLinks, linkedTicketKeys, splitTicketRefName } from '../ticketLinks';
 import sidebar from './ServiceDeskTickets.module.css';
 import styles from './TicketLinks.module.css';
@@ -87,8 +88,17 @@ export function TicketLinksSection({ ticketKey, links, canManage, onChanged }: T
             {group.links.map((link) => {
               const { key, subject } = splitTicketRefName(link.ticket.name);
               return (
-                <li key={link.id} className={styles.row}>
-                  <DocKey value={key} to={`/service-desk/${encodeURIComponent(key)}`} title={`Open ${key}`} />
+                <li key={link.id} className={`${styles.row} ${styles.ticketRow}`}>
+                  <span className={styles.keyCell}>
+                    <DocKey value={key} to={`/service-desk/${encodeURIComponent(key)}`} title={`Open ${key}`} />
+                  </span>
+                  <span className={styles.statusCell}>
+                    <TicketStatusBadge
+                      status={link.ticket_status}
+                      systemState={link.ticket_system_state}
+                      compact
+                    />
+                  </span>
                   <span className={styles.subject} title={subject}>
                     {subject}
                   </span>
@@ -109,7 +119,7 @@ export function TicketLinksSection({ ticketKey, links, canManage, onChanged }: T
                       />
                     </Popconfirm>
                   ) : (
-                    <span />
+                    <span className={styles.actionCell} />
                   )}
                 </li>
               );

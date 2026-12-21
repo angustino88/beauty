@@ -16,6 +16,8 @@ const link = (id: number, label: string, name: string, linkType = 'blocks'): Tic
   direction: 'outgoing',
   label,
   ticket: { id: id + 100, name },
+  ticket_status: { id: 1, name: 'Open' },
+  ticket_system_state: { value: 'open', label: 'Open' },
   created_at: '2026-12-01T10:00:00Z',
 });
 

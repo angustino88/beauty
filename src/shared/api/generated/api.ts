@@ -26154,6 +26154,10 @@ export type TicketLinkRead = {
   direction: string;
   label: string;
   ticket: TicketRefRead;
+  /** Workflow status of the linked ticket. */
+  ticket_status: RelationRead;
+  /** System state of the linked ticket's status (open, active, waiting, done). */
+  ticket_system_state: ChoiceRead;
   created_at: string;
 };
 export type TicketLinkListSerializersTicketLinkListResponse = {

@@ -39,6 +39,34 @@
   transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
+/* Ticket rows: key and status on the first line, the subject on its own line under them. */
+.ticketRow {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'key . status action'
+    'subject subject subject action';
+  row-gap: 2px;
+}
+
+.ticketRow .keyCell {
+  grid-area: key;
+  display: inline-flex;
+}
+
+.ticketRow .statusCell {
+  grid-area: status;
+  display: inline-flex;
+}
+
+.ticketRow .subject {
+  grid-area: subject;
+}
+
+.ticketRow .rowAction,
+.ticketRow .actionCell {
+  grid-area: action;
+}
+
 .row:hover,
 .row:focus-within {
   background: var(--lm-surface-subtle);

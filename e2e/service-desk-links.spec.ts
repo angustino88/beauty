@@ -82,6 +82,8 @@ async function mockServiceDesk(page: Page, seed: Partial<ReturnType<typeof ticke
         direction: 'outgoing',
         label: 'caused by',
         ticket: { id: 15, name: 'SUP-000015: Replace power supply' },
+        ticket_status: { id: 2, name: 'In Progress' },
+        ticket_system_state: choice('active', 'Active'),
         created_at: '2026-12-21T10:00:00Z',
       };
       ticket.ticket_links = [link];
@@ -148,6 +150,7 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
   await expect(linked).toBeVisible();
   await expect(linked).toHaveAttribute('href', '/service-desk/SUP-000015');
   await expect(page.getByText('Caused by', { exact: true })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ has: linked })).toContainText('In Progress');
   expect(writes).toContainEqual(
     expect.objectContaining({
       method: 'POST',
@@ -214,6 +217,8 @@ test('people without the agent permission see links but cannot change them', asy
         direction: 'incoming',
         label: 'is blocked by',
         ticket: { id: 12, name: 'SUP-000012: Order spare parts' },
+        ticket_status: { id: 3, name: 'Resolved' },
+        ticket_system_state: choice('done', 'Done'),
         created_at: '2026-12-21T10:00:00Z',
       },
     ],
@@ -235,6 +240,7 @@ test('people without the agent permission see links but cannot change them', asy
   await page.goto('/service-desk/SUP-000020');
 
   await expect(page.getByRole('group', { name: 'Is blocked by tickets' })).toContainText('SUP-000012');
+  await expect(page.getByRole('group', { name: 'Is blocked by tickets' })).toContainText('Resolved');
   await expect(page.getByRole('list', { name: 'Linked lab resources' })).toContainText('Old oscilloscope');
   await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove link to SUP-000012' })).toHaveCount(0);
