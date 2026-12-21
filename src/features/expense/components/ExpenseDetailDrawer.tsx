@@ -10,7 +10,7 @@ import {
   Statistic,
   Row,
   Col,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import {
   DollarOutlined,
@@ -136,7 +136,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
             <Tag color="cyan">{expense.billing_period_label}</Tag>
           </Descriptions.Item>
           <Descriptions.Item label="Period amount">
-            <Typography.Text strong style={{ fontSize: 16 }}>
+            <Typography.Text strong style={{ fontSize: 'var(--lm-text-lg)' }}>
               {formatMoney(parseFloat(expense.amount), expense.currency)}
             </Typography.Text>
           </Descriptions.Item>

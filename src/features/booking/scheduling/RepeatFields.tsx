@@ -1,4 +1,4 @@
-import { Checkbox, DatePicker, InputNumber, Radio, Select, Space, Switch, Typography } from 'antd';
+import { Checkbox, DatePicker, InputNumber, Radio, Select, Space, Switch, Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import {
   MAX_SERIES_OCCURRENCES,

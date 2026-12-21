@@ -1,4 +1,4 @@
-import { Popover, Skeleton } from 'antd';
+import { Popover, Skeleton } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery, type ResourceAuditItemRead } from '@/shared/api/generated/api';
@@ -11,7 +11,7 @@ dayjs.extend(relativeTime);
 
 const HISTORY_SIZE = 4;
 
-/* Inline so it always beats antd's own popover styles, whatever the stylesheet order. */
+/* Inline so it always beats the kit’s own popover styles, whatever the stylesheet order. */
 const HOVER_CARD_STYLE = {
   padding: 16,
   background: 'var(--lm-surface-popover)',
@@ -45,7 +45,7 @@ function LastAuditDetails({ uid, summary }: { uid: string; summary: LastAudit })
       {isLoading ? (
         <Skeleton active title={false} paragraph={{ rows: 3, width: ['70%', '55%', '85%'] }} />
       ) : isError || !latest ? (
-        <p className={styles.muted} style={{ margin: 0, fontSize: 12 }}>Audit details are not available.</p>
+        <p className={styles.muted} style={{ margin: 0, fontSize: 'var(--lm-text-xs)' }}>Audit details are not available.</p>
       ) : (
         <>
           <dl className={styles.facts}>

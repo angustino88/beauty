@@ -1,15 +1,4 @@
-/**
- * The app's one icon set: Lucide glyphs, exported under the Ant Design icon
- * names the code already uses, so a page only changes its import path.
- *
- * Each icon renders like an Ant icon (a `span.anticon` sized at 1em that
- * inherits the text colour), so antd components and existing `.anticon` CSS
- * size and colour it as before. `spin` and `rotate` work as they did.
- *
- * Lucide ships no brand logos, so the three operating-system marks are
- * re-exported from @ant-design/icons. antd's own components (select arrows,
- * close buttons, pagination) keep their built-in icons.
- */
+/** Lucide glyphs with shared sizing and motion. */
 import {
   Archive,
   ArrowDown,
@@ -146,7 +135,10 @@ import {
 import { createIcon } from './createIcon';
 
 export type { AppIconProps } from './createIcon';
-export { AppleOutlined, LinuxOutlined, WindowsOutlined } from '@ant-design/icons';
+import { Apple, Terminal } from 'lucide-react';
+export const AppleOutlined = createIcon(Apple, 'apple');
+export const LinuxOutlined = createIcon(Terminal, 'linux');
+export const WindowsOutlined = createIcon(PanelsTopLeft, 'windows');
 
 export const PlusOutlined = createIcon(Plus, 'plus');
 export const DeleteOutlined = createIcon(Trash2, 'delete');

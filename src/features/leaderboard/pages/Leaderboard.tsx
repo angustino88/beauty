@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Card, Empty, Segmented, Tabs } from 'antd';
+import { Card, Empty, Segmented, Tabs } from '@/components/ui/controls';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { DesktopOutlined, ExportOutlined, TeamOutlined } from '@/shared/icons';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/controls';
 import { useAppSelector } from '@/app/store';
 import { useLeaderboardState } from '../hooks/useLeaderboardState';
 import { useGetPersonaQuery, useGetLabQuery, exportLeaderboard } from '../api';

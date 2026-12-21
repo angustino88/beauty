@@ -1,4 +1,4 @@
-import { Button, Checkbox, Form, InputNumber, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Button, Checkbox, Form, InputNumber, Modal, Popconfirm, Select, Space, Tag, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { useEffect, useState } from 'react';

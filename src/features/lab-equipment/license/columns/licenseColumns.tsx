@@ -2,7 +2,7 @@ import { CarrierCell } from './CarrierCells';
 import type { EquipmentOption } from '../hooks/useEquipmentSearchOptions';
 import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import type { Key, ReactNode, UIEventHandler } from 'react';
-import { DatePicker, Input, InputNumber, Select } from 'antd';
+import { DatePicker, Input, InputNumber, Select } from '@/components/ui/controls';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   InlineImageUpload,
@@ -180,7 +180,6 @@ export const buildLicenseColumns = ({
     key: 'status',
     width: 150,
     align: 'left' as const,
-    onHeaderCell: () => ({ className: 'centeredFilterHeader' }),
     filters: statusFilters,
     filterSearch: true,
     filteredValue: filters.status ?? null,

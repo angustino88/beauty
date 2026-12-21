@@ -131,9 +131,7 @@ export function mapCollaboratorCandidates(raw: unknown): ICollaboratorCandidate[
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row): ICollaboratorCandidate[] => {
     const person = mapPersonPick(row);
-    if (!person) return [];
-    const rec = row as Record<string, unknown>;
-    return [{ ...person, email: typeof rec.email === 'string' ? rec.email : '' }];
+    return person ? [person] : [];
   });
 }
 
@@ -342,12 +340,10 @@ export function mapRequisitionItem(raw: unknown): IRequisitionItem {
   const unitPrice = readWireMoney(it.unit_price).amount;
 
   let priorityId: number | undefined;
-  let priorityCode: string | undefined;
   let priorityName: string | undefined;
   if (it.priority && typeof it.priority === 'object') {
     const pri = it.priority as Record<string, unknown>;
     priorityId = typeof pri.id === 'number' ? pri.id : undefined;
-    priorityCode = typeof pri.code === 'string' ? pri.code : undefined;
     priorityName = typeof pri.name === 'string' ? pri.name : undefined;
   }
 
@@ -368,7 +364,6 @@ export function mapRequisitionItem(raw: unknown): IRequisitionItem {
     unit_price: unitPrice,
     line_value: lineValue,
     priority_id: priorityId,
-    priority_code: priorityCode,
     priority_name: priorityName,
     purpose: typeof it.purpose === 'string' ? it.purpose : undefined,
     notes: typeof it.notes === 'string' ? it.notes : '',
@@ -379,7 +374,8 @@ export function mapRequisitionItem(raw: unknown): IRequisitionItem {
     quantity_closed: typeof it.quantity_closed === 'number' ? it.quantity_closed : undefined,
     quantity_outstanding: typeof it.quantity_outstanding === 'number' ? it.quantity_outstanding : undefined,
     allocated_count: typeof it.allocated_count === 'number' ? it.allocated_count : undefined,
-    close_reason: typeof it.close_reason === 'string' ? (it.close_reason as LineCloseReason | '') : '',
+    // A choice is `{value, label}` and an open line has none (ENU-1, NUL-1).
+    close_reason: (mapChoice(it.close_reason)?.value as LineCloseReason | undefined) ?? '',
     replaces_id: typeof it.replaces_id === 'number' ? it.replaces_id : null,
     replaced_by: Array.isArray(it.replaced_by) ? it.replaced_by.filter((id): id is number => typeof id === 'number') : [],
     created_at: typeof it.created_at === 'string' ? it.created_at : '',
@@ -505,13 +501,10 @@ export function mapRequisitionItemResource(raw: unknown): IRequisitionItemResour
   }
 
   const res = raw as Record<string, unknown>;
-  let resourceName: string | undefined;
-  if (res.resource && typeof res.resource === 'object') {
-    const rObj = res.resource as Record<string, unknown>;
-    resourceName = String(rObj.name ?? rObj.sku ?? rObj.title ?? '');
-  }
-
-  const rawKind = extractStatus(res.resource_kind).code;
+  // The resource is one polymorphic reference `{id, name, type}` (REL-13).
+  const rObj = res.resource && typeof res.resource === 'object' ? (res.resource as Record<string, unknown>) : undefined;
+  const resourceName = rObj ? String(rObj.name ?? '') : undefined;
+  const rawKind = typeof rObj?.type === 'string' ? rObj.type : '';
   const resourceKind =
     rawKind === 'bench' || rawKind === 'equipment' || rawKind === 'license' || rawKind === 'station'
       ? rawKind
@@ -529,7 +522,7 @@ export function mapRequisitionItemResource(raw: unknown): IRequisitionItemResour
     id: typeof res.id === 'number' ? res.id : Number(res.id ?? 0),
     requisition_item_id: extractIdFromObject(res.requisition_item) ?? Number(res.requisition_item_id ?? 0),
     resource_kind: resourceKind,
-    resource_id: Number(res.resource_id ?? 0),
+    resource_id: Number(rObj?.id ?? 0),
     resource_name: resourceName,
     acquisition_price: acquisitionPrice,
     created_at: typeof res.created_at === 'string' ? res.created_at : '',

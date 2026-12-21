@@ -1,19 +1,19 @@
 /* Agent dialog: CI-runner style setup and a quiet, sectioned info view. Tokens only. */
 
-.dialog :global(.ant-modal-body) { max-height: 68vh; overflow-y: auto; padding-top: 4px; }
-.dialog :global(.ant-modal-footer) { margin-top: 0; padding-top: 14px; border-top: 1px solid var(--lm-border-subtle); }
+.dialog :global(.lm-ui-modal-body) { max-height: 68vh; overflow-y: auto; padding-top: 4px; }
+.dialog :global(.lm-ui-modal-footer) { margin-top: 0; padding-top: 14px; border-top: 1px solid var(--lm-border-subtle); }
 
 /* Raised surface: a lighter panel, a visible edge and a deeper shadow so the dialog separates from the page. */
-.dialog :global(.ant-modal-content) {
+.dialog :global(.lm-ui-modal-content) {
   background: var(--lm-surface-raised);
   border: 1px solid var(--lm-border-strong);
   border-radius: var(--lm-radius-lg);
   box-shadow: var(--lm-shadow-lg);
 }
-.dialog :global(.ant-modal-header) { background: transparent; }
-html[data-theme='dark'] .dialog :global(.ant-modal-content) { background: var(--lm-surface-muted); }
+.dialog :global(.lm-ui-modal-header) { background: transparent; }
+html[data-theme='dark'] .dialog :global(.lm-ui-modal-content) { background: var(--lm-surface-muted); }
 html[data-theme='dark'] .strip { background: var(--lm-surface-raised); }
-html[data-theme='dark'] .dialog :global(.ant-modal-mask) { background: rgba(5, 4, 9, 0.72); }
+html[data-theme='dark'] .dialog :global(.lm-ui-modal-mask) { background: rgba(5, 4, 9, 0.72); }
 
 /* Header */
 .header { display: flex; align-items: center; gap: 12px; padding-right: 28px; }
@@ -48,9 +48,9 @@ html[data-theme='dark'] .dialog :global(.ant-modal-mask) { background: rgba(5, 4
 .rows > div:last-child { border-bottom: 0; }
 .rows dt { color: var(--lm-text-secondary); }
 .rows dd { margin: 0; min-width: 0; color: var(--lm-text); }
-.rows dd :global(.ant-typography) { margin: 0; color: inherit; }
-.rows dd :global(.ant-typography-copy) { margin-left: 6px; color: var(--lm-text-tertiary) !important; }
-.rows dd :global(.ant-typography-copy:hover) { color: var(--lm-primary-fg) !important; }
+.rows dd :global(.lm-ui-typography) { margin: 0; color: inherit; }
+.rows dd :global(.lm-ui-typography-copy) { margin-left: 6px; color: var(--lm-text-tertiary) !important; }
+.rows dd :global(.lm-ui-typography-copy:hover) { color: var(--lm-primary-fg) !important; }
 .keyValue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip {
   display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
@@ -119,7 +119,7 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
   color: var(--lm-danger-fg); background: transparent; border-color: var(--lm-danger-border); font-weight: var(--lm-weight-medium);
 }
 .removeButton.removeButton:hover,
-.removeButton.removeButton:global(.ant-dropdown-open) {
+.removeButton.removeButton:global(.lm-ui-dropdown-open) {
   color: var(--lm-danger-fg); background: var(--lm-danger-bg); border-color: var(--lm-danger-solid);
 }
 .caret { font-size: var(--lm-text-overline); opacity: 0.8; }
@@ -132,10 +132,10 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
 }
 
 /* Remove agent menu: two-line choices, danger tinted only on hover. */
-.removeMenu :global(.ant-dropdown-menu) { min-width: 240px; padding: 4px; border: 1px solid var(--lm-border); box-shadow: var(--lm-shadow-md); }
-.removeMenu :global(.ant-dropdown-menu-item) { align-items: flex-start !important; padding: 8px 10px !important; }
-.removeMenu :global(.ant-dropdown-menu-item-icon) { margin-top: 3px; color: var(--lm-danger-fg); font-size: var(--lm-text-md); }
-.removeMenu :global(.ant-dropdown-menu-item:hover) { background: var(--lm-danger-bg) !important; }
+.removeMenu :global(.lm-ui-dropdown-menu) { min-width: 240px; padding: 4px; border: 1px solid var(--lm-border); box-shadow: var(--lm-shadow-md); }
+.removeMenu :global(.lm-ui-dropdown-menu-item) { align-items: flex-start !important; padding: 8px 10px !important; }
+.removeMenu :global(.lm-ui-dropdown-menu-item-icon) { margin-top: 3px; color: var(--lm-danger-fg); font-size: var(--lm-text-md); }
+.removeMenu :global(.lm-ui-dropdown-menu-item:hover) { background: var(--lm-danger-bg) !important; }
 .menuChoice { display: flex; flex-direction: column; gap: 1px; line-height: 18px; }
 .menuTitle { color: var(--lm-danger-fg); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-medium); }
 .menuHint { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Avatar, Tooltip } from 'antd';
+import { Avatar, Tooltip } from '@/components/ui/controls';
 import { useGetAvatarByUsernameQuery } from '@/shared/api/userAvatarApi';
 import { getAvatarUrl } from '@/shared/utils/avatar';
 import { avatarInitials, avatarTone } from '@/shared/utils/avatarIdentity';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
+import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from '@/components/ui/controls';
 import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import type { EquipmentStatusChangeRead } from '@/shared/api/generated/api';

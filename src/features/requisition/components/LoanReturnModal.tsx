@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Checkbox, DatePicker, Form, Input, Modal, Space, Typography } from 'antd';
+import { Button, Checkbox, DatePicker, Form, Input, Modal, Space, Typography } from '@/components/ui/controls';
 import { PaperClipOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';

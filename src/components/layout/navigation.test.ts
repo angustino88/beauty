@@ -5,6 +5,7 @@ import {
   getNavigationSections,
   groupNavigationSections,
   searchNavigationPages,
+  sidebarSections,
   splitHighlightSegments,
 } from './navigation.ts';
 import {
@@ -103,11 +104,13 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
 
   const allGroups = groupNavigationSections(getNavigationSections(everything));
   assert.deepEqual(allGroups.map(({ key }) => key), [
-    'overview', 'booking', 'operations', 'finance', 'support',
+    'overview', 'booking', 'inventory', 'operations', 'finance', 'support',
   ]);
+  const inventory = allGroups.find(({ key }) => key === 'inventory');
+  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'audit']);
   const operationsGroup = allGroups.find(({ key }) => key === 'operations');
   assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
-    'spaces', 'equipment', 'telemetry', 'audit', 'maintenance', 'insights',
+    'telemetry', 'maintenance', 'insights',
   ]);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
   assert.equal(totalGroupedSections, 15);
@@ -163,4 +166,19 @@ test('clampSidebarWidth enforces min/max bounds and falls back on invalid values
   assert.equal(clampSidebarWidth(274.6), 275);
   assert.equal(clampSidebarWidth(Number.NaN), DEFAULT_SIDEBAR_WIDTH);
   assert.equal(clampSidebarWidth(Number.POSITIVE_INFINITY), DEFAULT_SIDEBAR_WIDTH);
+});
+
+test('sidebar shortcuts preserve every permitted destination exactly once', () => {
+  for (const can of [nobody, everything, holding('procurement.request'), holding('finance.manage')]) {
+    const sections = getNavigationSections(can);
+    const sidebar = sidebarSections(sections);
+    assert.deepEqual(sidebar.flatMap(s => s.pages), sections.flatMap(s => s.pages));
+    assert.ok(sidebar.every(s => s.pages.length !== 2));
+  }
+  const direct = sidebarSections(getNavigationSections(everything))
+    .filter(s => s.pages.length === 1).map(s => s.pages[0].path);
+  for (const path of ['/lab-equipment/license', '/requisitions', '/receiving', '/expenses',
+    '/finance-report', '/lab-analytics', '/lab-monitoring']) {
+    assert.ok(direct.includes(path), path);
+  }
 });

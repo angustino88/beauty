@@ -299,10 +299,16 @@ export function getTicketTypeMeta(ticketType: unknown): TicketTypeMeta {
   }
 }
 
+/** An SLA state as the server sends it: `{value, label}` (a plain string is still read). */
+type SlaStateValue = string | { value?: string; label?: string } | null;
+
 interface SlaClock {
-  state?: string;
+  state?: SlaStateValue;
   due_at?: string | null;
 }
+
+const slaStateValue = (state: SlaStateValue | undefined): string | undefined =>
+  typeof state === 'string' ? state : (state?.value ?? undefined);
 
 const fmtDue = (value: string | null | undefined) => {
   const time = value ? Date.parse(value) : Number.NaN;
@@ -310,20 +316,22 @@ const fmtDue = (value: string | null | undefined) => {
 };
 
 /**
- * Badge for the server's SLA summary: `{state, response: {state, due_at}, resolution: {state, due_at}, paused}`.
- * The server decides the state (none, ok, at_risk, breached, paused, met); this only words it.
+ * Badge for the server's SLA summary: `{state, response: {state, due_at}, resolution: {state, due_at}, is_paused}`,
+ * each `state` a `{value, label}`. The server decides the state (none, ok, at_risk, breached, paused, met); this
+ * only words it.
  */
 export function getTicketSlaMeta(sla: unknown, statusMeta?: TicketStatusMeta): TicketSlaMeta {
   if (!sla || typeof sla !== 'object') return { state: 'none', label: 'No SLA', tone: 'neutral' };
-  const rec = sla as { state?: string; response?: SlaClock; resolution?: SlaClock; paused?: boolean };
+  const rec = sla as { state?: SlaStateValue; response?: SlaClock; resolution?: SlaClock; is_paused?: boolean };
   const resolution = rec.resolution ?? {};
   const response = rec.response ?? {};
+  const state = slaStateValue(rec.state);
   // The clock that sets the overall state names it: resolution first, it is the one people track.
-  const clock = [resolution, response].find((c) => c.state === rec.state) ?? resolution;
+  const clock = [resolution, response].find((c) => slaStateValue(c.state) === state) ?? resolution;
   const which = clock === response ? 'Response' : 'Resolution';
   const due = fmtDue(clock.due_at);
 
-  switch (rec.state) {
+  switch (state) {
     case 'breached':
       return {
         state: 'breached',

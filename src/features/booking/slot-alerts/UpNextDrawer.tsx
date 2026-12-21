@@ -1,5 +1,5 @@
 import { CalendarOutlined, PlusOutlined } from '@/shared/icons';
-import { Button, Drawer, Empty, Grid, Segmented, Skeleton } from 'antd';
+import { Button, Drawer, Empty, Grid, Segmented, Skeleton } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

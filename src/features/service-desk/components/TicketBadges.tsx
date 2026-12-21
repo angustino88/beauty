@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { CloseOutlined } from '@/shared/icons';
 import type { StatusTone } from '@/shared/status/statusTone';
 import { UserAvatar } from '@/shared/components/UserAvatar';

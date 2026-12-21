@@ -1,5 +1,5 @@
-.drawer :global(.ant-drawer-body) { padding: 0; background: var(--lm-surface-subtle); }
-.drawer :global(.ant-drawer-header) { padding: 18px 24px; border-bottom: 1px solid var(--lm-border); }
+.drawer :global(.lm-ui-drawer-body) { padding: 0; background: var(--lm-surface-subtle); }
+.drawer :global(.lm-ui-drawer-header) { padding: 18px 24px; border-bottom: 1px solid var(--lm-border); }
 .header { display: flex; flex-direction: column; gap: 3px; }
 .header small { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); }
 .header strong { color: var(--lm-text); font-size: var(--lm-text-xl); font-weight: var(--lm-weight-strong); }
@@ -43,7 +43,7 @@
 /* Line items table */
 .itemCell { display: flex; flex-direction: column; gap: 3px; min-width: 200px; }
 .itemTitle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--lm-text); font-weight: var(--lm-weight-strong); }
-.itemTitle :global(.ant-tag) { margin: 0; font-size: var(--lm-text-overline); line-height: 18px; padding-inline: 6px; }
+.itemTitle :global(.lm-ui-tag) { margin: 0; font-size: var(--lm-text-overline); line-height: 18px; padding-inline: 6px; }
 .itemPurpose { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); line-height: 1.45; }
 .nowrap { white-space: nowrap; }
 .unit { color: var(--lm-text-tertiary); }
@@ -81,5 +81,5 @@
   .money + .money { border-left: 0; border-top: 1px solid var(--lm-border); }
   .money { padding: 14px 16px; }
   .tabs { padding-inline: 12px; }
-  .supplier { font-size: 21px; }
+  .supplier { font-size: var(--lm-text-xl); }
 }

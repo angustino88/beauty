@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Input, Modal } from 'antd';
+import { Form, Input, Modal } from '@/components/ui/controls';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import { getRequisitionEtag } from '../mapper';

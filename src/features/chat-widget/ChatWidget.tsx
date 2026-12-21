@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input } from 'antd';
+import { Button, Input } from '@/components/ui/controls';
 import { SendOutlined } from '@/shared/icons';
 import { useChatWebSocket } from './hooks/useChatWebSocket';
 import styles from './ChatWidget.module.css';

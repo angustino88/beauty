@@ -9,9 +9,10 @@ import {
   Space,
   Tooltip,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType } from 'antd/es/table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType } from '@/components/ui/controls';
 import {
   Check,
   CheckCircle2,
@@ -248,7 +249,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
               title={`Open session: ${row.session.name}`}
               onClick={() => onOpenSession?.(row.session!.id)}
             >
-              <FolderTree size={11} aria-hidden="true" />
+              <FolderTree size={14} aria-hidden="true" />
               <span>{row.session.name}</span>
             </button>
           )}
@@ -371,7 +372,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
             }}
           />
           {hasActiveFilters && (
-            <Button size="small" type="text" icon={<RotateCcw size={13} />} onClick={clearFilters}>
+            <Button size="small" type="text" icon={<RotateCcw size={14} />} onClick={clearFilters}>
               Reset
             </Button>
           )}
@@ -395,6 +396,26 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
               onClick={() => void refetch()}
             />
           </Tooltip>
+          <ExpandTableButton<ResourceAuditItemRead>
+            iconOnly
+            title="Audit log"
+            columns={columns}
+            rows={rows}
+            rowKey={(record) => record.id}
+            loading={isFetching}
+            pagination={{
+              page,
+              pageSize,
+              total,
+              pageSizeOptions: [20, 50, 100],
+              onChange: (nextPage, nextSize) => {
+                setPage(nextPage);
+                setPageSize(nextSize);
+              },
+            }}
+            itemLabel="record"
+            itemPlural="records"
+          />
         </div>
       </div>
 
@@ -448,7 +469,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                   {editing.resource?.name || `#${editing.resource?.id ?? ''}`}
                 </span>
               </div>
-              <span style={{ fontSize: 12, color: 'var(--lm-text-tertiary)', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-tertiary)', whiteSpace: 'nowrap' }}>
                 {dayjs(editing.audited_at).format('DD MMM YYYY, HH:mm')}
               </span>
             </div>
@@ -480,9 +501,9 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                       className={`${styles.resultButton} ${activeClass}`}
                       onClick={() => setEditResult(option.value)}
                     >
-                      {option.value === 'PASS' && <CheckCircle2 size={15} aria-hidden="true" />}
-                      {option.value === 'FAIL' && <XCircle size={15} aria-hidden="true" />}
-                      {option.value === 'NOT_ASSESSED' && <HelpCircle size={15} aria-hidden="true" />}
+                      {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
+                      {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
+                      {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
                       {option.value === 'MISSING' && <Flag size={14} aria-hidden="true" />}
                       <span>{option.label}</span>
                     </button>
@@ -501,7 +522,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                       className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
                       onClick={() => setEditRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
                     >
-                      {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+                      {active ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
                       <span>{chip}</span>
                     </button>
                   );

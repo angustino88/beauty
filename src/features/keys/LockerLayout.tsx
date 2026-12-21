@@ -1,6 +1,6 @@
 import { StatusIcon } from "./StatusIcon";
 import { useState } from "react";
-import { Select, Tooltip } from "antd";
+import { Select, Tooltip } from "@/components/ui/controls";
 import type { Slot } from "./api";
 import "./locker.css";
 

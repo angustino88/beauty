@@ -1,9 +1,9 @@
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { Link } from 'react-router-dom';
-import type { ColumnsType } from 'antd/es/table';
-import type { SortOrder } from 'antd/es/table/interface';
-import { Tooltip } from 'antd';
+import type { ColumnsType } from '@/components/ui/controls';
+import type { SortOrder } from '@/components/ui/controls';
+import { Tooltip } from '@/components/ui/controls';
 import { DocKey } from '@/shared/components/DocKey';
 import type { ServiceDeskTicket, ServiceDeskUserRef } from '../types';
 import { getTicketStatusMeta } from '../ticketPresentation';

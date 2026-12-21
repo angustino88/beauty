@@ -1,4 +1,4 @@
-import { Layout, Popover, Tooltip } from 'antd';
+import { Layout, Popover, Tooltip } from '@/components/ui/controls';
 import { upTo } from '@/shared/styles/breakpoints';
 import {
   ChevronRight,
@@ -17,6 +17,7 @@ import UserAvatarToggle from './UserAvatarToggle';
 import {
   findNavigationPage,
   groupNavigationSections,
+  sidebarSections,
   type NavigationSection,
 } from './navigation';
 import {
@@ -41,6 +42,29 @@ interface AppSideNavProps {
   onOpenPalette: () => void;
   shortcutLabel: string;
   collapseShortcutLabel: string;
+}
+
+function SidebarGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+  const id = React.useId();
+  return (
+    <div role="group" aria-label={label}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        className="tw:flex tw:w-full tw:items-center tw:gap-2 tw:rounded-md tw:border-0 tw:bg-transparent tw:px-2.5 tw:py-1.5 tw:text-xs tw:font-strong tw:text-muted-foreground tw:hover:text-primary-fg tw:focus-visible:outline-primary"
+      >
+        {label}
+        <span className="tw:h-px tw:flex-1 tw:bg-border-subtle" aria-hidden="true" />
+        <ChevronRight size={13} aria-hidden="true" className={open ? 'tw:rotate-90' : undefined} />
+      </button>
+      <div id={id} hidden={!open}>
+        <div className="tw:flex tw:flex-col tw:gap-0.5">{children}</div>
+      </div>
+    </div>
+  );
 }
 
 const AppSideNav = ({
@@ -70,10 +94,11 @@ const AppSideNav = ({
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const groups = useMemo(() => groupNavigationSections(sections), [sections]);
+  const visibleSections = useMemo(() => sidebarSections(sections), [sections]);
+  const groups = useMemo(() => groupNavigationSections(visibleSections), [visibleSections]);
   const pinnedSet = useMemo(() => new Set(pinnedPaths), [pinnedPaths]);
-  const sectionKeys = sections.map((section) => section.key).join(',');
-  const active = useMemo(() => findNavigationPage(pathname, sections), [pathname, sections]);
+  const sectionKeys = visibleSections.map((section) => section.key).join(',');
+  const active = useMemo(() => findNavigationPage(pathname, visibleSections), [pathname, visibleSections]);
   const activePath = active?.page.path ?? null;
   const activeSectionKey = active && active.section.pages.length > 1
     ? active.section.key
@@ -168,7 +193,7 @@ const AppSideNav = ({
         onTogglePin(path);
       }}
     >
-      <Pin size={12} aria-hidden="true" />
+      <Pin size={14} aria-hidden="true" />
     </button>
   );
 
@@ -220,9 +245,6 @@ const AppSideNav = ({
             {hasActiveChild && !isOpen && (
               <span className={styleCss.navActiveDot} aria-label="Contains active page" />
             )}
-            <span className={styleCss.navCount} aria-hidden="true">
-              {section.pages.length}
-            </span>
             <ChevronRight
               size={14}
               className={`${styleCss.navChevron} ${isOpen ? styleCss.navChevronOpen : ''}`}
@@ -384,7 +406,7 @@ const AppSideNav = ({
                     className={styleCss.railActionBtn}
                     onClick={() => setCollapsed(false)}
                   >
-                    <PanelLeftOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <PanelLeftOpen size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
                 <Tooltip title={`Quick jump (${shortcutLabel})`} placement="right">
@@ -394,7 +416,7 @@ const AppSideNav = ({
                     className={`${styleCss.railActionBtn} ${styleCss.railSearchBtn}`}
                     onClick={onOpenPalette}
                   >
-                    <Search size={15} strokeWidth={1.75} aria-hidden="true" />
+                    <Search size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>
@@ -406,7 +428,7 @@ const AppSideNav = ({
                   aria-label={`Quick jump to any page (${shortcutLabel})`}
                   onClick={onOpenPalette}
                 >
-                  <Search size={14} strokeWidth={1.8} className={styleCss.searchIcon} aria-hidden="true" />
+                  <Search size={14} className={styleCss.searchIcon} aria-hidden="true" />
                   <span className={styleCss.searchTriggerText}>Quick jump...</span>
                   <kbd className={styleCss.searchKbd} aria-hidden="true">
                     {shortcutLabel}
@@ -420,7 +442,7 @@ const AppSideNav = ({
                     className={styleCss.collapseBtn}
                     onClick={() => setCollapsed(true)}
                   >
-                    <PanelLeftClose size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <PanelLeftClose size={16} aria-hidden="true" />
                   </button>
                 </Tooltip>
               </>
@@ -433,14 +455,14 @@ const AppSideNav = ({
             onScroll={updateScrollEdges}
             className={`${styleCss.navScroll} ${collapsed ? styleCss.navScrollCollapsed : ''}`}
           >
-            <div className={styleCss.navGroups}>
+            <div className="tw:flex tw:flex-col tw:gap-3">
               {!collapsed && pinnedItems.length > 0 && (
-                <div className={styleCss.navGroup} role="group" aria-label="Pinned shortcuts">
+                <div className="tw:flex tw:flex-col" role="group" aria-label="Pinned shortcuts">
                   <div className={styleCss.navGroupHeaderRow}>
                     <span className={styleCss.navGroupLabel}>Pinned</span>
                     <span className={styleCss.navGroupCount}>{pinnedItems.length}</span>
                   </div>
-                  <div className={styleCss.navGroupList}>
+                  <div className="tw:flex tw:flex-col tw:gap-0.5">
                     {pinnedItems.map(({ section, page }) => {
                       const isSelected = activePath === page.path;
                       return (
@@ -470,24 +492,19 @@ const AppSideNav = ({
                 </div>
               )}
 
-              {groups.map((group, groupIndex) => (
-                <div
-                  key={group.key}
-                  className={styleCss.navGroup}
-                  role="group"
-                  aria-label={group.label}
-                >
-                  {collapsed ? (
-                    groupIndex > 0 && <div className={styleCss.railGroupDivider} aria-hidden="true" />
-                  ) : (
-                    <div className={styleCss.navGroupLabel}>{group.label}</div>
-                  )}
-                  <div className={collapsed ? styleCss.railGroupList : styleCss.navGroupList}>
-                    {group.sections.map((section) =>
-                      collapsed ? renderCollapsedSection(section) : renderExpandedSection(section),
-                    )}
-                  </div>
+              {groups.map((group, index) => collapsed ? (
+                <div key={group.key} role="group" aria-label={group.label}>
+                  {index > 0 && <div className={styleCss.railGroupDivider} aria-hidden="true" />}
+                  <div className={styleCss.railGroupList}>{group.sections.map(renderCollapsedSection)}</div>
                 </div>
+              ) : (
+                // Reveal the destination after a quick jump, including within a folded group.
+                <SidebarGroup
+                  key={active?.section.group === group.key ? group.key + pathname : group.key}
+                  label={group.label}
+                >
+                  {group.sections.map(renderExpandedSection)}
+                </SidebarGroup>
               ))}
             </div>
           </div>
@@ -528,4 +545,4 @@ const AppSideNav = ({
 export default React.memo(AppSideNav);
 
 
-
+

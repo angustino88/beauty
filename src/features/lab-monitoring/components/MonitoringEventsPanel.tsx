@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, DatePicker, Flex, Form, Tag } from "antd";
+import { Button, DatePicker, Flex, Form, Tag } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
+import { ExpandTableButton } from "@/components/tables/ExpandTableButton";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { CloseOutlined, ExportOutlined, ReloadOutlined } from "@/shared/icons";
-import type { TablePaginationConfig } from "antd/es/table";
+import type { TablePaginationConfig } from "@/components/ui/controls";
 import type { Dayjs } from "dayjs";
 import { useGetLabMonitoringListQuery, useLazyGetLabMonitoringExportQuery } from "../api";
 import type { ILabMonitoring } from "../types";
@@ -119,6 +120,25 @@ export function MonitoringEventsPanel({ benchId, computingId, computingLabel, on
           <Flex className={tableStyles.actions} gap={8} wrap={false} style={{ marginLeft: "auto" }}>
             <Button icon={<ReloadOutlined />} onClick={() => refetch()}>Refresh</Button>
             <Button icon={<CloseOutlined />} onClick={clearAllFilters}>Clear</Button>
+            <ExpandTableButton<ILabMonitoring>
+              title="Monitoring events"
+              columns={labMonitoringColumns}
+              rows={rows}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: data?.total_count ?? rows.length,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              itemLabel="event"
+              itemPlural="events"
+            />
             <Button icon={<ExportOutlined />} type="primary" onClick={() => void handleExport()} loading={exportLoading}>
               Export
             </Button>

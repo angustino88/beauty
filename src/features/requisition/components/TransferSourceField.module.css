@@ -14,14 +14,14 @@
   width: 28px;
   height: 28px;
   border-radius: var(--lm-radius-sm);
-  background: var(--ant-color-fill-tertiary, rgba(0, 0, 0, 0.04));
-  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  background: var(--lm-surface-muted, rgba(0, 0, 0, 0.04));
+  color: var(--lm-text-secondary, rgba(0, 0, 0, 0.65));
   font-size: var(--lm-text-md);
 }
 
 .iconNew {
-  background: var(--ant-color-primary-bg, #f4f0ff);
-  color: var(--ant-color-primary, #6d4aff);
+  background: var(--lm-primary-bg, #f4f0ff);
+  color: var(--lm-primary, #6d4aff);
 }
 
 .text {
@@ -39,7 +39,7 @@
 
 .hint {
   font-size: var(--lm-text-xs);
-  color: var(--ant-color-text-tertiary, rgba(0, 0, 0, 0.45));
+  color: var(--lm-text-tertiary, rgba(0, 0, 0, 0.45));
 }
 
 .selected {
@@ -53,7 +53,7 @@
 
 .selectedIcon {
   flex: none;
-  color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.65));
+  color: var(--lm-text-secondary, rgba(0, 0, 0, 0.65));
 }
 
 .selectedText {

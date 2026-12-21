@@ -1,4 +1,4 @@
-import { Button, Modal, Tooltip } from 'antd';
+import { Button, Modal, Tooltip } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import styles from './ChartCard.module.css';
 import { DownloadOutlined, ExpandOutlined } from '@/shared/icons';

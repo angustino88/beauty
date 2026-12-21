@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, type CSSProperties, type ReactElement, ty
 import { useLocation } from 'react-router-dom';
 import { findNavigationPage, navigationSections } from './navigation';
 import { navPageIcons } from './navIcons';
-import styles from './PageHeader.module.css';
+import { cn } from '@/shared/lib/utils';
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -28,7 +28,7 @@ function routeIcon(pathname: string): ReactNode {
   const match = findNavigationPage(pathname, navigationSections);
   const icon = match ? navPageIcons[match.page.icon] : undefined;
   if (!isValidElement(icon)) return null;
-  return cloneElement(icon as ReactElement<{ size?: number; strokeWidth?: number }>, { size: 20, strokeWidth: 1.75 });
+  return cloneElement(icon as ReactElement<{ size?: number }>, { size: 20 });
 }
 
 /**
@@ -50,30 +50,33 @@ export function PageHeader({
 
   return (
     <header
-      className={[
-        styles.header,
-        wrapControls ? styles.wrapControls : '',
-        sticky ? styles.sticky : '',
-      ].filter(Boolean).join(' ')}
+      className={cn(
+        'tw:flex tw:min-h-control-lg tw:items-center tw:justify-between tw:gap-4 tw:pb-1 tw:max-md:flex-wrap',
+        wrapControls && 'tw:flex-wrap',
+        sticky && 'tw:sticky tw:top-0 tw:z-10 tw:bg-background',
+      )}
     >
-      <div className={styles.copy}>
-        <div className={styles.titleRow}>
-          {tile && (
-            <span className={styles.iconTile} aria-hidden="true">
-              {tile}
-            </span>
+      <div className="tw:flex tw:min-w-0 tw:items-center tw:gap-3">
+        {tile && (
+          <span className="tw:inline-flex tw:size-control-lg tw:shrink-0 tw:items-center tw:justify-center tw:rounded-lg tw:bg-primary-bg tw:text-primary-fg" aria-hidden="true">
+            {tile}
+          </span>
+        )}
+        <div className="tw:min-w-0">
+          <h1 className="tw:heading tw:wrap-anywhere" style={style?.title}>
+            {title}
+          </h1>
+          {description && (
+            <p className="tw:m-0 tw:mt-0.5 tw:max-w-[72ch] tw:text-sm tw:text-muted-foreground">{description}</p>
           )}
-          <div className={styles.titleText}>
-            <h1 className={styles.title} style={style?.title}>
-              {title}
-            </h1>
-            {description && <p className={styles.description}>{description}</p>}
-          </div>
         </div>
       </div>
       {controls && (
         <div
-          className={`${styles.controls} ${wrapControls ? styles.controlsWrap : ''}`}
+          className={cn(
+            'tw:flex tw:min-w-0 tw:items-center tw:justify-end tw:gap-2 tw:max-md:basis-full tw:max-md:flex-wrap tw:max-md:justify-start',
+            wrapControls ? 'tw:flex-[1_1_min(480px,100%)] tw:flex-wrap' : 'tw:flex-1',
+          )}
           style={style?.controls}
         >
           {controls}

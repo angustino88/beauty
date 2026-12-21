@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Checkbox, Input, Modal, Space } from 'antd';
+import { Button, Checkbox, Input, Modal, Space } from '@/components/ui/controls';
 import { AlertTriangle, ArrowLeft, Check, Cpu, ShieldAlert, Trash2 } from 'lucide-react';
 import type { EquipmentItem } from '../../../types/equipment';
 import styles from './DeleteModal.module.css';
@@ -278,7 +278,7 @@ export const DeleteEquipmentModal: React.FC<DeleteEquipmentModalProps> = ({
         <div className={styles.identityCard}>
           <div className={styles.identityLeft}>
             <span className={styles.identityEyebrow}>
-              <Cpu size={13} />
+              <Cpu size={14} />
               <span>{singularLabel}</span>
             </span>
             <span className={styles.identityName}>{item.name || item.sku || `${singularLabel} #${item.id}`}</span>
@@ -348,7 +348,7 @@ export const DeleteEquipmentModal: React.FC<DeleteEquipmentModalProps> = ({
                 </span>
                 {tokenMatched && (
                   <span className={styles.matchBadge} role="status">
-                    <Check size={12} /> Matched
+                    <Check size={14} /> Matched
                   </span>
                 )}
               </div>

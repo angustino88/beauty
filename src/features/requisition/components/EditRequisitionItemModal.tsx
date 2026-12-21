@@ -6,7 +6,7 @@ import {
   InputNumber,
   Select,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';

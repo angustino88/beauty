@@ -1,4 +1,4 @@
-import { Button, Modal } from "antd";
+import { Button, Modal } from "@/components/ui/controls";
 import { LicenseIcon } from "@/features/lab-equipment/shared/components/EquipmentIcons";
 import {
   categoryIcon,

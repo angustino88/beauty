@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
-import { Tag, Tooltip, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import { Tag, Tooltip, Typography } from '@/components/ui/controls';
+import type { ColumnsType } from '@/components/ui/controls';
 import { TagCell } from '@/components/display/TagCell';
 import type { ILabMonitoring } from '../types';
 

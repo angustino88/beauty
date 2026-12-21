@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
-import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
+import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { LabsChoiceReferenceRead } from '@/shared/api/generated/api';
 import styles from '@/features/lab-equipment/shared/components/modals/EquipmentStatusHistoryModal.module.css';

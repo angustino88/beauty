@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Descriptions, Drawer, Empty, Select, Skeleton, Switch, Timeline, Tooltip } from 'antd';
+import { Button, Descriptions, Drawer, Empty, Select, Skeleton, Switch, Timeline, Tooltip } from '@/components/ui/controls';
 import { equipmentPagedConfig, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import dayjs from 'dayjs';

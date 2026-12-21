@@ -1,4 +1,4 @@
-import { Card, Grid, Typography, Spin } from 'antd';
+import { Card, Grid, Typography, Spin } from '@/components/ui/controls';
 import type { CSSProperties } from 'react';
 
 export interface SummaryCardProps {
@@ -16,7 +16,7 @@ export default function SummaryCard({
   title,
   value,
   backgroundColor = 'var(--lm-surface-inverse)',
-  color = '#fff',
+  color = 'var(--lm-on-primary)',
   loading = false,
   onClick,
 }: SummaryCardProps) {

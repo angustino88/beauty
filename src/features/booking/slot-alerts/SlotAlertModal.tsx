@@ -1,5 +1,5 @@
 import { BellOutlined, InfoCircleOutlined } from '@/shared/icons';
-import { DatePicker, Form, Modal, Select } from 'antd';
+import { DatePicker, Form, Modal, Select } from '@/components/ui/controls';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';

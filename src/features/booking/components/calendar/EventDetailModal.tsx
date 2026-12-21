@@ -5,7 +5,7 @@ import {
   UserOutlined,
   LockOutlined,
 } from '@/shared/icons';
-import { Space, Typography, Button, Tooltip } from 'antd';
+import { Space, Typography, Button, Tooltip } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useGetBookingBenchChoicesQuery, useLazyGetBenchBookingByIdQuery } from '../../api';
@@ -93,7 +93,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <Typography.Text strong style={{ fontSize: '14px', color: 'var(--lm-text)', margin: 0 }}>
+              <Typography.Text strong style={{ fontSize: 'var(--lm-text-md)', color: 'var(--lm-text)', margin: 0 }}>
                 {projectName}{reason ? ` - ${reason}` : ''}
               </Typography.Text>
               {hasPermission &&
@@ -111,17 +111,17 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
               )}
             </div>
             <Space direction="vertical" style={{ padding: '0px 10px 6px' }}>
-              <Typography.Text italic style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
+              <Typography.Text italic style={{ color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-xs)' }}>
                 <LockOutlined /> {hasPermission && booking.booking_code ? booking.booking_code : '••••••••••'}
               </Typography.Text>
-              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
+              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-xs)' }}>
                 <ClockCircleOutlined /> {formatBookingDuration()}
               </Typography.Text>
-              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
+              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-xs)' }}>
                 <DesktopOutlined />{' '}
                 {benchLabel}
               </Typography.Text>
-              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: '12px' }}>
+              <Typography.Text style={{ color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-xs)' }}>
                 <UserOutlined /> {booking.creator?.display_name || booking.creator?.username}{isMine && ' (you)'}
               </Typography.Text>
             </Space>

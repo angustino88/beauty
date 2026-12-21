@@ -13,7 +13,7 @@ import {
   Switch,
   Tag,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { StepIndicator } from '@/shared/components/StepIndicator';
@@ -174,7 +174,7 @@ export function AddDeviceWizard({ open, onClose, onSaved, claimDevice, initialLo
       if (step === 2 && duplicates.length) return;
       setStep((current) => current + 1);
     } catch {
-      /* antd shows the field errors */
+      /* shared shows the field errors */
     }
   };
 
@@ -256,7 +256,7 @@ export function AddDeviceWizard({ open, onClose, onSaved, claimDevice, initialLo
       maskClosable={false}
       footer={
         <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
             Lab Mango stores what is installed where; the room gateway reads the device using these settings.
           </Typography.Text>
           <Space>
@@ -469,7 +469,7 @@ export function AddDeviceWizard({ open, onClose, onSaved, claimDevice, initialLo
                         optionRender={(option) => (
                           <Space direction="vertical" size={0}>
                             <span>{option.data.label}</span>
-                            <span style={{ fontSize: 12, color: 'var(--lm-text-tertiary)' }}>{option.data.metrics.join(', ')}</span>
+                            <span style={{ fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-tertiary)' }}>{option.data.metrics.join(', ')}</span>
                           </Space>
                         )}
                       />

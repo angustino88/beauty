@@ -12,7 +12,7 @@ import {
   Space,
   Tag,
   Tooltip,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { ClockCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';

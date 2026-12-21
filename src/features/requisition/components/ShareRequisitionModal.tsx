@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Empty, List, Modal, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Button, Empty, List, Modal, Popconfirm, Select, Space, Tag, Typography } from '@/components/ui/controls';
 import { DeleteOutlined, UserAddOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';

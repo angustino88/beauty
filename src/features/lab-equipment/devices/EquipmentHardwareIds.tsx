@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Empty, Input, Popconfirm, Segmented, Select, Skeleton, Tag } from 'antd';
+import { Button, Empty, Input, Popconfirm, Segmented, Select, Skeleton, Tag } from '@/components/ui/controls';
 import { equipmentPagedConfig, usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { type EquipmentHardwareIdKindEnum } from '@/shared/api/generated/api';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';

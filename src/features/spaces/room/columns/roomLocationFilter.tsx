@@ -1,5 +1,5 @@
-import { Button, Select, Space, Spin, Typography } from 'antd';
-import type { FilterDropdownProps } from 'antd/es/table/interface';
+import { Button, Select, Space, Spin, Typography } from '@/components/ui/controls';
+import type { FilterDropdownProps } from '@/components/ui/controls';
 import type { RoomLocationOptions } from '../hooks/useRoomLocationOptions';
 
 export function roomLocationColumnFilter(label: string, field: RoomLocationOptions[keyof RoomLocationOptions]) {

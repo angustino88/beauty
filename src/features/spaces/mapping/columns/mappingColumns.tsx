@@ -1,6 +1,6 @@
 import type { Key } from "react";
-import type { ColumnsType } from "antd/es/table";
-import { Space } from "antd";
+import type { ColumnsType } from "@/components/ui/controls";
+import { Space } from "@/components/ui/controls";
 import { AppstoreAddOutlined, EnvironmentOutlined, PrinterOutlined } from "@/shared/icons";
 import { TooltipButton } from "@/components/layout/TooltipButton";
 import { resourceText } from "@/components/inputs/ResourceOption";

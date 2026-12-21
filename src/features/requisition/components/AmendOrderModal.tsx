@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Form, Input, InputNumber, Modal, Space, Typography } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';

@@ -1,4 +1,4 @@
-import { Progress, Skeleton } from 'antd';
+import { Progress, Skeleton } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@/shared/icons';
 import dayjs from 'dayjs';

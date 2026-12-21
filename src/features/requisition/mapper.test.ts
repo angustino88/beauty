@@ -110,7 +110,6 @@ test('mapRequisitionItem maps cost item line', () => {
   assert.equal(item.unit_price, '250.00');
   assert.equal(item.line_value, '500.00');
   assert.equal(item.priority_id, 2);
-  assert.equal(item.priority_code, 'high');
   assert.equal(item.priority_name, 'High');
   assert.equal(item.purpose, 'For RF calibration bench');
   assert.equal(item.notes, 'Calibrated');
@@ -176,9 +175,7 @@ test('mapRequisitionItemResource maps allocated physical resources', () => {
   const rawResource = {
     id: 1,
     requisition_item: { id: 5 },
-    resource: { id: 101, name: 'Keysight Oscilloscope DSO-X' },
-    resource_kind: 'equipment',
-    resource_id: 101,
+    resource: { id: 101, name: 'Keysight Oscilloscope DSO-X', type: 'equipment' },
     acquisition_price: '250.00',
     created_at: '2026-11-01T12:00:00Z',
   };

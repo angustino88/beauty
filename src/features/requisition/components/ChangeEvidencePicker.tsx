@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Checkbox, Space, Typography } from 'antd';
+import { Button, Checkbox, Space, Typography } from '@/components/ui/controls';
 import { PaperClipOutlined } from '@/shared/icons';
 import { notify, InlineAlert } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';

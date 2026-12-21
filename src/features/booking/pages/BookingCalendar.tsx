@@ -1,5 +1,5 @@
 import { PlusOutlined, ReloadOutlined } from '@/shared/icons';
-import { Button, Card, Form, Tooltip } from 'antd';
+import { Button, Card, Form, Tooltip } from '@/components/ui/controls';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';

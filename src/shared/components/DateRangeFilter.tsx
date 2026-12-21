@@ -1,5 +1,5 @@
 import type React from 'react';
-import { DatePicker } from 'antd';
+import { DatePicker } from '@/components/ui/controls';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { DayRange } from '@/shared/utils/dateRange';
 

@@ -1,5 +1,5 @@
 import { BellOutlined, CalendarOutlined, UpOutlined } from '@/shared/icons';
-import { Grid, Popover, Skeleton } from 'antd';
+import { Grid, Popover, Skeleton } from '@/components/ui/controls';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGetSlotWatchesQuery } from '../slotWatchApi';

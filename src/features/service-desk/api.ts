@@ -7,11 +7,13 @@ import {
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveQuery,
   type PaginationMeta,
+  type ResourceTypeEnum,
   type ServiceDeskTicketsCreateApiArg,
   type ServiceDeskTicketsCreateApiResponse,
   type ServiceDeskTicketsRetrieveApiArg,
   type TicketActivityRead,
   type TicketAttachmentRead,
+  type TicketCommentRead,
 } from '@/shared/api/generated/api';
 import type {
   ServiceDeskTicketListResponse,
@@ -54,10 +56,24 @@ export interface ServiceDeskAttachmentUpload {
   isRestricted?: boolean;
 }
 
+export interface ServiceDeskResourceUnlink {
+  key: string;
+  resourceType: ResourceTypeEnum;
+  resourceId: string;
+}
+
 interface TicketActivityPage {
   data: TicketActivityRead[];
   meta?: { pagination: PaginationMeta };
 }
+
+interface TicketCommentPage {
+  data: TicketCommentRead[];
+  meta?: { pagination?: PaginationMeta };
+}
+
+/** The conversation is read whole: pages of 100, stopping after this many as a safety limit. */
+const MAX_COMMENT_PAGES = 50;
 
 const serviceDeskApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -66,6 +82,22 @@ const serviceDeskApi = baseApi.injectEndpoints({
         url: `/api/service-desk/tickets/${encodeURIComponent(key)}/activity`,
         params: page > 1 ? { page } : undefined,
       }),
+    }),
+    getServiceDeskTicketComments: build.query<{ data: TicketCommentRead[] }, { key: string }>({
+      async queryFn({ key }, _api, _extraOptions, fetchWithBQ) {
+        const data: TicketCommentRead[] = [];
+        for (let page = 1; page <= MAX_COMMENT_PAGES; page += 1) {
+          const result = await fetchWithBQ({
+            url: `/api/service-desk/tickets/${encodeURIComponent(key)}/comments`,
+            params: { page, page_size: 100 },
+          });
+          if (result.error) return { error: result.error };
+          const body = result.data as TicketCommentPage;
+          data.push(...body.data);
+          if (!body.meta?.pagination?.next) break;
+        }
+        return { data: { data } };
+      },
     }),
     uploadServiceDeskAttachment: build.mutation<TicketAttachmentRead, ServiceDeskAttachmentUpload>({
       query: ({ key, file, commentId, isRestricted }) => {
@@ -88,11 +120,17 @@ const serviceDeskApi = baseApi.injectEndpoints({
         },
       }),
     }),
-    removeServiceDeskWatcher: build.mutation<unknown, { key: string; userId?: number }>({
+    removeServiceDeskWatcher: build.mutation<unknown, { key: string; userId: number }>({
       query: ({ key, userId }) => ({
-        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/watchers`,
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/watchers/${userId}`,
         method: 'DELETE',
-        params: userId !== undefined ? { user_id: userId } : undefined,
+      }),
+    }),
+    // The link is named by its path; a DELETE carries no body or query (MTH-1).
+    unlinkServiceDeskTicketResource: build.mutation<unknown, ServiceDeskResourceUnlink>({
+      query: ({ key, resourceType, resourceId }) => ({
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/resources/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}`,
+        method: 'DELETE',
       }),
     }),
   }),
@@ -100,9 +138,11 @@ const serviceDeskApi = baseApi.injectEndpoints({
 
 export const {
   useGetServiceDeskTicketActivityQuery,
+  useGetServiceDeskTicketCommentsQuery,
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,
+  useUnlinkServiceDeskTicketResourceMutation,
 } = serviceDeskApi;
 
 function saveBlob(blob: Blob, fileName: string) {

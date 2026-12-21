@@ -1,4 +1,4 @@
-import { Form, Modal, Radio, Typography } from 'antd';
+import { Form, Modal, Radio, Typography } from '@/components/ui/controls';
 import { useState } from 'react';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { useBindGatewayScopeMutation, useRegisterGatewayMutation } from '../api';

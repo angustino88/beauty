@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Empty, Tooltip } from 'antd';
+import { Empty, Tooltip } from '@/components/ui/controls';
 import {
   CheckOutlined,
   DeleteOutlined,
@@ -117,7 +117,7 @@ export const RequisitionAuditTrail: React.FC<{ requisitionId: number }> = ({ req
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No recorded changes" />
       ) : (
         <ol className={styles.list} aria-label="Change history, newest first">
-          {[...events].reverse().map((event) => (
+          {events.map((event) => (
             <AuditEventRow key={event.id} event={event} />
           ))}
         </ol>

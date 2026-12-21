@@ -30,7 +30,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         aria-current={isHome ? 'page' : undefined}
         className={`${styleCss.mobileDockItem} ${isHome ? styleCss.mobileDockItemActive : ''}`}
       >
-        <LayoutDashboard size={18} strokeWidth={1.75} aria-hidden="true" />
+        <LayoutDashboard size={20} aria-hidden="true" />
         <span>Home</span>
       </Link>
 
@@ -39,7 +39,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         aria-current={isBookings ? 'page' : undefined}
         className={`${styleCss.mobileDockItem} ${isBookings ? styleCss.mobileDockItemActive : ''}`}
       >
-        <CalendarDays size={18} strokeWidth={1.75} aria-hidden="true" />
+        <CalendarDays size={20} aria-hidden="true" />
         <span>Bookings</span>
       </Link>
 
@@ -49,7 +49,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         aria-label="Quick jump search"
         onClick={onOpenPalette}
       >
-        <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Search size={20} aria-hidden="true" />
         <span>Jump</span>
       </button>
 
@@ -60,7 +60,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         aria-expanded={menuOpen}
         onClick={onToggleMenu}
       >
-        <Menu size={18} strokeWidth={1.75} aria-hidden="true" />
+        <Menu size={20} aria-hidden="true" />
         <span>Menu</span>
       </button>
     </nav>

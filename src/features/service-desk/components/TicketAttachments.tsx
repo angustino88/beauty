@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from 'antd';
+import { Button, Checkbox, Empty, List, Popconfirm, Space, Tag, Tooltip, Typography, Upload } from '@/components/ui/controls';
 import { DeleteOutlined, DownloadOutlined, FileOutlined, FileImageOutlined, PaperClipOutlined } from '@/shared/icons';
 import { useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation } from '@/shared/api/generated/api';
 import { InlineAlert, notify } from '@/shared/notifications';
@@ -48,7 +48,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
 
   const downloadFile = async (attachment: ServiceDeskAttachment) => {
     try {
-      await download({ attachmentId: attachment.id, filename: attachment.filename }).unwrap();
+      await download({ attachmentId: attachment.id, filename: attachment.name }).unwrap();
     } catch (error) {
       notify.error('Unable to download attachment', {
         description: apiErrorMessage(error, 'Please try again.'),
@@ -59,7 +59,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
   const deleteFile = async (attachment: ServiceDeskAttachment) => {
     try {
       await remove({ key: ticketKey, attachmentId: attachment.id }).unwrap();
-      notify.success('Attachment removed', { description: attachment.filename });
+      notify.success('Attachment removed', { description: attachment.name });
       await onChanged();
     } catch (error) {
       notify.error('Unable to remove attachment', {
@@ -75,7 +75,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
           size="small"
           dataSource={attachments}
           renderItem={(attachment) => {
-            const scan = attachment.scan_status.value;
+            const scan = attachment.status.value;
             const canDownload = scan === 'clean';
             const canDelete = canManage || (currentUserId !== null && attachment.uploaded_by?.id === currentUserId);
             return (
@@ -85,7 +85,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
                     <Button
                       type="text"
                       icon={<DownloadOutlined />}
-                      aria-label={`Download ${attachment.filename}`}
+                      aria-label={`Download ${attachment.name}`}
                       disabled={!canDownload}
                       onClick={() => void downloadFile(attachment)}
                     />
@@ -98,7 +98,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
                       okButtonProps={{ danger: true }}
                       onConfirm={() => deleteFile(attachment)}
                     >
-                      <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Remove ${attachment.filename}`} />
+                      <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Remove ${attachment.name}`} />
                     </Popconfirm>,
                   ] : []),
                 ]}
@@ -108,14 +108,14 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
                   title={
                     <Space size={8} wrap>
                       <Typography.Link disabled={!canDownload} onClick={() => void downloadFile(attachment)}>
-                        {attachment.filename}
+                        {attachment.name}
                       </Typography.Link>
                       {attachment.is_restricted && <Tag color="purple">Staff only</Tag>}
                       {scan === 'pending' && <Tag color="gold">Scanning</Tag>}
                       {scan === 'infected' && <Tag color="red">Quarantined</Tag>}
                     </Space>
                   }
-                  description={`${formatFileSize(attachment.size)} · ${userLabel(attachment.uploaded_by) || 'User'} · ${formatDateTime(attachment.created_at)}`}
+                  description={`${formatFileSize(attachment.size_bytes)} · ${userLabel(attachment.uploaded_by) || 'User'} · ${formatDateTime(attachment.created_at)}`}
                 />
               </List.Item>
             );
@@ -144,7 +144,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
         )}
       </Space>
       <Typography.Text type="secondary">{SERVICE_DESK_ATTACHMENT_HINT}</Typography.Text>
-      {attachments.some((attachment) => attachment.scan_status.value === 'infected') && (
+      {attachments.some((attachment) => attachment.status.value === 'infected') && (
         <InlineAlert
           variant="warning"
           compact

@@ -35,7 +35,7 @@
 .kpiTotal strong,
 .kpiCard strong {
   color: var(--lm-text);
-  font-size: 26px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
@@ -293,20 +293,20 @@
 }
 
 /* ─── Table ─── */
-.mappingTable :global(.ant-table-container) {
+.mappingTable :global(.lm-ui-table-container) {
   border: 1px solid var(--lm-border);
   border-radius: var(--lm-radius-sm);
   background: var(--lm-surface);
 }
 
-.mappingTable :global(.ant-table-sticky-holder) {
+.mappingTable :global(.lm-ui-table-sticky-holder) {
   z-index: 5;
   overflow: visible;
   border-radius: 6px 6px 0 0;
   background: var(--lm-surface-subtle);
 }
 
-.mappingTable :global(.ant-table-thead > tr > th) {
+.mappingTable :global(.lm-ui-table-thead > tr > th) {
   position: relative;
   z-index: 4;
   height: 46px;
@@ -318,63 +318,63 @@
   border-bottom: 2px solid var(--lm-border-strong);
 }
 
-.mappingTable :global(.ant-table-tbody > tr > td) {
+.mappingTable :global(.lm-ui-table-tbody > tr > td) {
   position: relative;
   z-index: 0;
 }
 
-.mappingTable :global(.ant-table-thead .ant-table-cell-fix-end) {
+.mappingTable :global(.lm-ui-table-thead .lm-ui-table-cell-fix-end) {
   z-index: 6;
   background: var(--lm-surface-subtle);
 }
 
-.mappingTable :global(.ant-table-tbody .ant-table-cell-fix-end) {
+.mappingTable :global(.lm-ui-table-tbody .lm-ui-table-cell-fix-end) {
   z-index: 1;
 }
 
-.mappingTable :global(.ant-table-tbody > tr > td) {
+.mappingTable :global(.lm-ui-table-tbody > tr > td) {
   padding: 9px 10px;
   vertical-align: middle;
   background: var(--lm-surface);
   border-bottom-color: var(--lm-border);
 }
 
-.mappingTable :global(.ant-table-tbody > tr:nth-child(even) > td) {
+.mappingTable :global(.lm-ui-table-tbody > tr:nth-child(even) > td) {
   background: var(--lm-surface);
 }
 
-.mappingTable :global(.ant-table-tbody > tr:hover > td) {
+.mappingTable :global(.lm-ui-table-tbody > tr:hover > td) {
   background: var(--lm-surface-subtle);
 }
 
-.mappingTable :global(.ant-table-tbody > tr > td:first-child) {
+.mappingTable :global(.lm-ui-table-tbody > tr > td:first-child) {
   color: var(--lm-text-secondary);
   font-variant-numeric: tabular-nums;
   font-weight: var(--lm-weight-strong);
 }
 
-.mappingTable :global(.ant-table-filter-trigger) {
+.mappingTable :global(.lm-ui-table-filter-trigger) {
   border-radius: var(--lm-radius-xs);
 }
 
-.mappingTable :global(.ant-select-selector) {
+.mappingTable :global(.lm-ui-select-selector) {
   border-color: var(--lm-border-strong) !important;
   border-radius: var(--lm-radius-sm) !important;
   box-shadow: none !important;
 }
 
-.mappingTable :global(.ant-select-focused .ant-select-selector) {
+.mappingTable :global(.lm-ui-select-focused .lm-ui-select-selector) {
   border-color: var(--lm-primary) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-primary) 18%, transparent) !important;
 }
 
-.mappingTable :global(.ant-table-tbody > tr:has(.ant-select) > td) {
+.mappingTable :global(.lm-ui-table-tbody > tr:has(.lm-ui-select) > td) {
   background: var(--lm-primary-bg);
   border-top: 1px solid var(--lm-primary);
   border-bottom: 1px solid var(--lm-primary);
 }
 
-.mappingTable :global(.ant-btn) {
+.mappingTable :global(.lm-ui-btn) {
   border-radius: var(--lm-radius-xs);
   box-shadow: none;
 }

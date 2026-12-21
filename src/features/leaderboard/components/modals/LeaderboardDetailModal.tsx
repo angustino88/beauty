@@ -2,7 +2,7 @@ import {
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DesktopOutlined, FieldTimeOutlined,
   PieChartOutlined, RadarChartOutlined, SafetyCertificateOutlined, TeamOutlined, UnlockOutlined, UserOutlined,
 } from '@/shared/icons';
-import { Modal, Segmented, Skeleton, Typography } from 'antd';
+import { Modal, Segmented, Skeleton, Typography } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { UserAvatar } from '@/shared/components/UserAvatar';

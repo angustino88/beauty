@@ -4,8 +4,8 @@ import { UserChip } from '@/shared/components/UserChip';
  * Eliminates duplication of audit, image, status, info, and action columns.
  */
 /* eslint-disable react-refresh/only-export-components */
-import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from 'antd';
-import type { MenuProps } from 'antd';
+import { Button, Dropdown, Image, Popover, Space, Tag, Tooltip, Upload } from '@/components/ui/controls';
+import type { MenuProps } from '@/components/ui/controls';
 import { CheckCircleOutlined, CloseCircleOutlined, DeleteOutlined, EditOutlined, HistoryOutlined, LoadingOutlined, MoreOutlined, PlusOutlined, PrinterOutlined } from '@/shared/icons';
 import { useState, type ReactNode } from 'react';
 import { useLabsResourcesUidAuditsRetrieveByUidQuery } from '@/shared/api/generated/api';
@@ -84,7 +84,7 @@ export function renderAuditCell(audit: ILabAudit | null | undefined) {
                 padding: '5px 0',
               }}
             >
-              <span style={{ color: 'var(--lm-text-tertiary)', fontSize: 12 }}>{item.label}</span>
+              <span style={{ color: 'var(--lm-text-tertiary)', fontSize: 'var(--lm-text-xs)' }}>{item.label}</span>
               <span style={{ color: 'var(--lm-text)', fontWeight: 500, overflowWrap: 'anywhere' }}>
                 {item.value}
               </span>
@@ -121,7 +121,7 @@ export function renderImageCell(value: string | null | undefined, fallback: Reac
         aria-label="No image"
         style={{
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40,
-          borderRadius: 6, background: 'var(--lm-surface-muted)', color: 'var(--lm-text-secondary)', fontSize: 18,
+          borderRadius: 6, background: 'var(--lm-surface-muted)', color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-lg)',
         }}
       >
         {fallback}

@@ -1,4 +1,4 @@
-import type { ColumnType } from 'antd/es/table';
+import type { ColumnType } from '@/components/ui/controls';
 import { LastAuditCell } from './LastAuditCell';
 import { toLastAudit } from '../utils/lastAudit';
 

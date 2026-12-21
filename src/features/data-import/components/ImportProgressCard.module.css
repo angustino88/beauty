@@ -1,0 +1,60 @@
+/* Motion for the import progress card. Layout and colour are Tailwind utilities in the component. */
+
+.spin {
+  animation: import-progress-spin 1.4s linear infinite;
+}
+
+/* The bar grows smoothly between the 500 ms progress polls instead of jumping. */
+.fill {
+  transition: width var(--lm-duration-slow, 320ms) var(--lm-ease-standard, ease-out);
+}
+
+/* A soft highlight runs along the filled part while work is under way. */
+.sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.28) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: import-progress-sheen 2.6s linear infinite;
+}
+
+/* No known amount of work yet: a short segment slides across the track. */
+.indeterminate {
+  left: 0;
+  width: 35%;
+  animation: import-progress-slide 2.2s ease-in-out infinite;
+}
+
+@keyframes import-progress-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes import-progress-sheen {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes import-progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .sheen::after {
+    animation: none;
+  }
+
+  .fill {
+    transition: none;
+  }
+
+  /* Without motion, the waiting bar sits still at its full width at half strength. */
+  .indeterminate {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}

@@ -8,10 +8,11 @@ import {
   Segmented,
   Checkbox,
   Cascader,
-} from 'antd';
+} from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
+import type { SorterResult } from '@/components/ui/controls';
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -333,6 +334,25 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
+            <ExpandTableButton<IRequisition>
+              title="Requisitions"
+              columns={columns}
+              rows={requisitions}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              itemLabel="requisition"
+              itemPlural="requisitions"
+            />
             {(canRequest || transferOnly) && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
                 {transferOnly ? 'New internal transfer' : 'New requisition'}
@@ -423,6 +443,7 @@ export const RequisitionsPage: React.FC = () => {
             />
             {sourceUnits.length > 0 && (
               <Cascader
+                prefixCls="lm-ui-select"
                 aria-label="Transfers from"
                 placeholder="Transfers from…"
                 changeOnSelect

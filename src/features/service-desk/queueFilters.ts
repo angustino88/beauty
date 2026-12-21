@@ -2,6 +2,8 @@ import dayjs from 'dayjs';
 import { TICKET_TYPE_OPTIONS } from './ticketPresentation.ts';
 import type { ServiceDeskTicketQueryParams } from './types.ts';
 
+type TicketTypeValue = NonNullable<ServiceDeskTicketQueryParams['ticket_type']>;
+
 export type OwnershipScope = 'all' | 'mine' | 'unassigned' | 'requested_by_me';
 export type QueueSystemState = 'open' | 'active' | 'waiting' | 'done';
 
@@ -10,7 +12,7 @@ export interface ParsedQueueFilters {
   pageSize: number;
   searchInput: string;
   systemStateFilter?: QueueSystemState;
-  ticketTypeFilter?: string;
+  ticketTypeFilter?: TicketTypeValue;
   priorityIdFilter?: number;
   categoryIdFilter?: number;
   createdFrom?: string;
@@ -46,7 +48,7 @@ export function parseQueueFilters(params: URLSearchParams): ParsedQueueFilters {
       : undefined;
 
   const rawType = params.get('type') ?? params.get('request_type');
-  const ticketTypeFilter = rawType && VALID_TICKET_TYPES.has(rawType) ? rawType : undefined;
+  const ticketTypeFilter = rawType && VALID_TICKET_TYPES.has(rawType) ? (rawType as TicketTypeValue) : undefined;
 
   const priorityIdFilter = positiveInteger(params.get('priority'));
   const categoryIdFilter = positiveInteger(params.get('category'));
