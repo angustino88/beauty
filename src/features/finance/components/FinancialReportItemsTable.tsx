@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Button, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import { notify } from '@/shared/notifications';
 import type { ColumnsType } from '@/components/ui/controls';
 import { DownloadOutlined } from '@/shared/icons';
@@ -220,6 +221,16 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
         </div>
 
         <Space>
+          <ExpandTableButton<IFinancialReportItem>
+            title="Expense ledger"
+            columns={columns}
+            rows={filteredItems}
+            rowKey={(record) => record.id}
+            loading={loading}
+            search={{ value: search, onChange: setSearch, placeholder: 'Search items, room, supplier, reference...' }}
+            itemLabel="entry"
+            itemPlural="entries"
+          />
           <Button
             icon={<DownloadOutlined />}
             onClick={handleExportExcel}

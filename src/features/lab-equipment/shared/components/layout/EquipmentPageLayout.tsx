@@ -3,6 +3,7 @@ import { Button, Card, Checkbox, Col, Dropdown, Grid, Popover, Row, Tag, Tooltip
 import { phoneColumns } from '@/components/tables/phoneColumns';
 import { Table } from '@/components/tables/Table';
 import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
@@ -167,6 +168,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </span>
       ),
     } : column), [columns, enabledKeys, filters, professionalTable, spaceKind]);
+  // The spreadsheet view shows every column, not just the ones picked in View options.
+  const sheetColumns = useMemo(() => getVisibleInventoryColumns(columns, undefined, filters), [columns, filters]);
   const displayedColumns = useMemo(
     () => xs && professionalTable ? phoneColumns(desktopColumns) : desktopColumns,
     [desktopColumns, xs, professionalTable],
@@ -290,6 +293,24 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             >
               <Button icon={<SettingOutlined />} aria-label="Choose visible columns">View options <DownOutlined /></Button>
             </Popover>
+            <ExpandTableButton<T>
+              title={title}
+              columns={sheetColumns}
+              rows={clientPagination ? rows.slice((page - 1) * pageSize, page * pageSize) : rows}
+              rowKey={(record) => record.id}
+              loading={loading}
+              pagination={{ page, pageSize, total: totalRecords, onChange: onPageChange, pageSizeOptions: [10, 25, 50, 100] }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  onSearchChange(value);
+                  onPageChange(1, pageSize);
+                },
+                placeholder: searchPlaceholder,
+              }}
+              itemLabel={itemLabel}
+              itemPlural={itemPlural}
+            />
             {extraControls}
           </div>
         </div>}

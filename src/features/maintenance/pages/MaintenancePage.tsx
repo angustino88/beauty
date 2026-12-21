@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Segmented, Select, Tabs, Tag } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType, SorterResult } from '@/components/ui/controls';
 import { Wrench } from 'lucide-react';
 import {
@@ -315,6 +316,17 @@ function DuePanel({
             options={WINDOWS.map((days) => ({ value: days, label: days === 365 ? 'Next year' : `Next ${days} days` }))}
           />
         )}
+        <ExpandTableButton<ServiceRecord>
+          title={dueState === 'overdue' ? 'Overdue work' : 'Work due soon'}
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'Search name or SKU' }}
+          itemLabel="item"
+          itemPlural="items"
+        />
       </div>
       {query.isError ? (
         <InlineAlert variant="warning" title="The list could not be loaded" onRetry={() => void query.refetch()} />
@@ -494,6 +506,17 @@ function CalibrationPanel({
           }}
           options={CALIBRATION_VIEWS.map(({ value, label }) => ({ value, label }))}
         />
+        <ExpandTableButton<CalibrationUnit>
+          title="Equipment calibration"
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'Search name, SKU or serial' }}
+          itemLabel="unit"
+          itemPlural="units"
+        />
       </div>
       {query.isError ? (
         <InlineAlert variant="warning" title="Equipment could not be loaded" onRetry={() => void query.refetch()} />
@@ -586,6 +609,16 @@ function HistoryPanel({ onOpen }: { onOpen: (target: ServiceResourceTarget) => v
         <Select allowClear className={styles.filter} placeholder="All kinds of work" options={KIND_OPTIONS} value={kind} onChange={(v) => { setKind(v); setPage(1); }} />
         <Select allowClear className={styles.filter} placeholder="All resource types" options={RESOURCE_TYPE_OPTIONS} value={resourceType} onChange={(v) => { setResourceType(v); setPage(1); }} />
         <Select allowClear className={styles.filter} placeholder="Any result" options={RESULT_OPTIONS} value={result} onChange={(v) => { setResult(v); setPage(1); }} />
+        <ExpandTableButton<ServiceRecord>
+          title="Service history"
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          itemLabel="record"
+          itemPlural="records"
+        />
       </div>
       {query.isError ? (
         <InlineAlert variant="warning" title="The history could not be loaded" onRetry={() => void query.refetch()} />

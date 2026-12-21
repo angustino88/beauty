@@ -4,6 +4,7 @@ import type { TablePaginationConfig } from '@/components/ui/controls';
 import type { SorterResult } from '@/components/ui/controls';
 import { Button, Card, DatePicker, Grid, Segmented, Select, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
@@ -422,6 +423,30 @@ export default function ServiceDeskTickets() {
           </div>
 
           <div className={styles.queueUtilityActions}>
+            <ExpandTableButton<ServiceDeskTicket>
+              title="Service desk tickets"
+              columns={columns}
+              rows={rows}
+              rowKey={(record) => String(record.id ?? record.key)}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextPageSize) => updateQueue({
+                  page: nextPageSize === pageSize && nextPage > 1 ? nextPage : undefined,
+                  page_size: nextPageSize === 10 ? undefined : nextPageSize,
+                }),
+              }}
+              search={{
+                value: searchInput,
+                onChange: (value) => updateQueue({ q: value.trim() }),
+                placeholder: 'Search tickets by key, subject, description…',
+              }}
+              itemLabel="ticket"
+              itemPlural="tickets"
+            />
             <TooltipButton
               responsive
               tooltip="Reload tickets"

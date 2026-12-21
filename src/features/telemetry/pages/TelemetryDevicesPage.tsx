@@ -1,5 +1,6 @@
 import { Button, Input, Segmented, Select, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import { ApiOutlined, CloudServerOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -52,6 +53,18 @@ export default function TelemetryDevicesPage() {
     next.delete('page');
     setParams(next, { replace: true });
     setPage(1);
+  };
+
+  const changePage = (nextPage: number, nextSize: number) => {
+    const effectivePage = nextSize === pageSize ? nextPage : 1;
+    setPage(effectivePage);
+    setPageSize(nextSize);
+    const next = new URLSearchParams(params);
+    if (effectivePage > 1) next.set('page', String(effectivePage));
+    else next.delete('page');
+    if (nextSize !== 20) next.set('page_size', String(nextSize));
+    else next.delete('page_size');
+    setParams(next, { replace: true });
   };
 
   const { data, isFetching, isError, refetch } = useGetTelemetryDevicesQuery({ role, state, room_id: roomId, q, page, page_size: pageSize });
@@ -185,6 +198,24 @@ export default function TelemetryDevicesPage() {
             setFilter('q', value.trim() || undefined);
           }}
         />
+        <ExpandTableButton<Device>
+          title="Sensors and gateways"
+          columns={columns}
+          rows={data?.data ?? []}
+          rowKey={(record) => record.id}
+          loading={isFetching}
+          pagination={{ page, pageSize, total: data?.meta?.pagination?.count ?? 0, pageSizeOptions: [10, 20, 50, 100], onChange: changePage }}
+          search={{
+            value: search,
+            onChange: (value) => {
+              setSearch(value);
+              setFilter('q', value.trim() || undefined);
+            },
+            placeholder: 'MAC, model, asset or IP',
+          }}
+          itemLabel="device"
+          itemPlural="devices"
+        />
       </div>
 
       <Table<Device>
@@ -199,17 +230,7 @@ export default function TelemetryDevicesPage() {
           pageSize,
           total: data?.meta?.pagination?.count ?? 0,
           showSizeChanger: true,
-          onChange: (nextPage, nextSize) => {
-            const effectivePage = nextSize === pageSize ? nextPage : 1;
-            setPage(effectivePage);
-            setPageSize(nextSize);
-            const next = new URLSearchParams(params);
-            if (effectivePage > 1) next.set('page', String(effectivePage));
-            else next.delete('page');
-            if (nextSize !== 20) next.set('page_size', String(nextSize));
-            else next.delete('page_size');
-            setParams(next, { replace: true });
-          },
+          onChange: changePage,
         }}
         locale={{
           emptyText: (
