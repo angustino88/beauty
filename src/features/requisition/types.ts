@@ -1,3 +1,5 @@
+import type { DayRange } from '@/shared/utils/dateRange';
+
 export type TransactionType = 'payment' | 'refund';
 export type ResourceKind = 'bench' | 'equipment' | 'license' | 'station';
 
@@ -16,7 +18,6 @@ export interface IRequisitionItem {
   unit_price: string;
   line_value?: string;
   priority_id?: number;
-  priority_code?: string;
   priority_name?: string;
   purpose?: string;
   notes?: string;
@@ -202,6 +203,8 @@ export interface IOutstandingLineQuery {
   requisition_id?: number;
   /** Only lines the caller may receive. */
   receivable?: boolean;
+  /** Needed-by days, both ends included; sent as the API's half-open window. */
+  neededBy?: DayRange;
 }
 
 export interface IOutstandingLineResponse {
@@ -274,7 +277,6 @@ export interface ICollaboratorCandidate {
   id: number;
   name: string;
   username: string;
-  email: string;
 }
 
 /** Line fields editable in the requisition sheet (also the presence "editing" hint). */
@@ -457,6 +459,8 @@ export interface IGoodsReceiptRegisterQuery {
   q?: string;
   /** Only receipts the caller may receive on. */
   receivable?: boolean;
+  /** Received days, both ends included; sent as the API's half-open window. */
+  received?: DayRange;
 }
 
 export interface IGoodsReceiptRegisterResponse {
