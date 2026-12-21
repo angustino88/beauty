@@ -1049,7 +1049,12 @@
     flex: none;
     color: var(--lm-text-tertiary);
   }
-  .rc-picker-clear {
+  /* Two classes, so this beats the plain button reset (.rc-picker button)
+     that would make the clear button see-through over the calendar icon. */
+  .rc-picker .rc-picker-clear {
+    margin: 0;
+    padding: 0;
+    border: 0;
     position: absolute;
     inset-inline-end: 6px;
     top: 50%;
@@ -1066,13 +1071,13 @@
     transition: opacity var(--lm-duration-fast);
   }
   .rc-picker:hover .rc-picker-clear,
-  .rc-picker-clear:focus-visible {
+  .rc-picker .rc-picker-clear:focus-visible {
     opacity: 1;
   }
-  .rc-picker-clear:hover {
+  .rc-picker .rc-picker-clear:hover {
     color: var(--lm-text);
   }
-  .rc-picker-clear:focus-visible {
+  .rc-picker .rc-picker-clear:focus-visible {
     outline: 2px solid var(--lm-primary);
     outline-offset: -2px;
   }

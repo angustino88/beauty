@@ -502,6 +502,8 @@ const dateDefaults = {
 /** rc-picker draws an empty span for `allowClear: true`, so always pass the icon. */
 const pickerClear = (v: PickerProps<Dayjs>['allowClear']) =>
   v === false ? false : { ...dateDefaults.allowClear, ...(typeof v === 'object' ? v : null) };
+/** Dates read as "22 Dec 2026", like the rest of the app; typing 2026-12-22 still works. */
+const DATE_FORMATS = ['DD MMM YYYY', 'YYYY-MM-DD', 'DD/MM/YYYY'];
 const calendarIcon = <CalendarDays size={16} aria-hidden="true" />;
 const clockIcon = <Clock size={16} aria-hidden="true" />;
 type PickerStyle = { size?: string; status?: string; variant?: string };
@@ -513,6 +515,7 @@ export function DatePicker({ size, status, onChange, ...p }: Single) {
   return (
     <Picker
       {...dateDefaults}
+      format={!p.picker || p.picker === 'date' ? (p.showTime ? undefined : DATE_FORMATS) : undefined}
       suffixIcon={p.picker === 'time' ? clockIcon : calendarIcon}
       getPopupContainer={host}
       disabled={off}
