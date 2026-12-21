@@ -25687,7 +25687,6 @@ export type TelemetryModbusSettingsPatch = {
   has_shared_bus?: boolean;
 };
 export type PatchedSourceUpdate = {
-  /** Merge patch: only the fields sent change; the others keep their current values. */
   modbus?: TelemetryModbusSettingsPatch;
   manufacturer?: string;
   model?: string;
@@ -25723,7 +25722,6 @@ export type PatchedSourceUpdateRead = {
   reported_by?: LabsNamedReferenceRead;
   created_at?: string;
   updated_at?: string;
-  /** Merge patch: only the fields sent change; the others keep their current values. */
   modbus?: TelemetryModbusSettingsPatch;
   manufacturer?: string;
   model?: string;
