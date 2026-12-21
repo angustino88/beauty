@@ -439,11 +439,6 @@ export default function ServiceDeskTickets() {
                   page_size: nextPageSize === 10 ? undefined : nextPageSize,
                 }),
               }}
-              search={{
-                value: searchInput,
-                onChange: (value) => updateQueue({ q: value.trim() }),
-                placeholder: 'Search tickets by key, subject, description…',
-              }}
               itemLabel="ticket"
               itemPlural="tickets"
             />
