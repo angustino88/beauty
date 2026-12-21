@@ -87,9 +87,10 @@
   --lm-icon-sm: 14px;
   --lm-icon-md: 16px;
   --lm-icon-lg: 20px;
-  /* Line weight of every Lucide icon, in its 24-unit grid: 1.5 draws about 1px
-     at 16px, close to Ant Design's outlined icons. Set once, in index.css. */
-  --lm-icon-stroke: 1.5;
+  /* Line weight of every Lucide icon, in its 24-unit grid: 2 is Lucide's own
+     regular weight (about 1.33px at 16px), which reads solid instead of faint.
+     Set once, in index.css. */
+  --lm-icon-stroke: 2;
   --lm-badge-height: 24px;
 
   --lm-bg: #f6f5f9;
