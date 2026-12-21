@@ -3532,6 +3532,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/start`,
         method: "POST",
+        body: queryArg.beginFiveSAuditRequest,
       }),
     }),
     labsFiveSAuditsActionsSubmitCreateByAuditId: build.mutation<
@@ -3675,6 +3676,7 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/five-s/overview`,
         params: {
           band: queryArg.band,
+          is_overdue: queryArg.isOverdue,
           owner_id: queryArg.ownerId,
           page: queryArg.page,
           page_size: queryArg.pageSize,
@@ -3710,6 +3712,58 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    labsFiveSSchedulesRetrieve: build.query<
+      LabsFiveSSchedulesRetrieveApiResponse,
+      LabsFiveSSchedulesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules`,
+        params: {
+          is_active: queryArg.isActive,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSSchedulesCreate: build.mutation<
+      LabsFiveSSchedulesCreateApiResponse,
+      LabsFiveSSchedulesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules`,
+        method: "POST",
+        body: queryArg.createFiveSScheduleRequest,
+      }),
+    }),
+    labsFiveSSchedulesRetrieveByScheduleId: build.query<
+      LabsFiveSSchedulesRetrieveByScheduleIdApiResponse,
+      LabsFiveSSchedulesRetrieveByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+      }),
+    }),
+    labsFiveSSchedulesPartialUpdateByScheduleId: build.mutation<
+      LabsFiveSSchedulesPartialUpdateByScheduleIdApiResponse,
+      LabsFiveSSchedulesPartialUpdateByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSScheduleRequest,
+      }),
+    }),
+    labsFiveSSchedulesDestroyByScheduleId: build.mutation<
+      LabsFiveSSchedulesDestroyByScheduleIdApiResponse,
+      LabsFiveSSchedulesDestroyByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+        method: "DELETE",
+      }),
+    }),
     labsFiveSTemplatesRetrieve: build.query<
       LabsFiveSTemplatesRetrieveApiResponse,
       LabsFiveSTemplatesRetrieveApiArg
@@ -3728,6 +3782,19 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/five-s/templates/${queryArg.templateId}/versions/${queryArg.version}`,
+      }),
+    }),
+    labsFiveSTrendsRetrieve: build.query<
+      LabsFiveSTrendsRetrieveApiResponse,
+      LabsFiveSTrendsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/trends`,
+        params: {
+          limit: queryArg.limit,
+          target_id: queryArg.targetId,
+          target_type: queryArg.targetType,
+        },
       }),
     }),
     labsGoodsReceiptsRetrieve: build.query<
@@ -10487,6 +10554,7 @@ export type LabsFiveSAuditsActionsStartCreateByAuditIdApiResponse =
   /** status 200  */ FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead;
 export type LabsFiveSAuditsActionsStartCreateByAuditIdApiArg = {
   auditId: number;
+  beginFiveSAuditRequest: BeginFiveSAuditRequest;
 };
 export type LabsFiveSAuditsActionsSubmitCreateByAuditIdApiResponse =
   /** status 200  */ FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponseRead;
@@ -10586,6 +10654,8 @@ export type LabsFiveSOverviewRetrieveApiArg = {
    * `needs_work` - Needs work
    * `poor` - Poor */
   band?: "good" | "needs_work" | "poor";
+  /** Only targets whose open audit is past due. */
+  isOverdue?: boolean | null;
   ownerId?: number;
   page?: number;
   pageSize?: number;
@@ -10611,6 +10681,39 @@ export type LabsFiveSPhotosDestroyByPhotoIdApiResponse = unknown;
 export type LabsFiveSPhotosDestroyByPhotoIdApiArg = {
   photoId: number;
 };
+export type LabsFiveSSchedulesRetrieveApiResponse =
+  /** status 200  */ FiveSScheduleListSerializersFiveSSchedulePaginatedResponseRead;
+export type LabsFiveSSchedulesRetrieveApiArg = {
+  isActive?: boolean | null;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSSchedulesCreateApiResponse =
+  /** status 201  */ FiveSScheduleCreateSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesCreateApiArg = {
+  createFiveSScheduleRequest: CreateFiveSScheduleRequest;
+};
+export type LabsFiveSSchedulesRetrieveByScheduleIdApiResponse =
+  /** status 200  */ FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesRetrieveByScheduleIdApiArg = {
+  scheduleId: number;
+};
+export type LabsFiveSSchedulesPartialUpdateByScheduleIdApiResponse =
+  /** status 200  */ FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesPartialUpdateByScheduleIdApiArg = {
+  scheduleId: number;
+  patchedUpdateFiveSScheduleRequest: PatchedUpdateFiveSScheduleRequest;
+};
+export type LabsFiveSSchedulesDestroyByScheduleIdApiResponse = unknown;
+export type LabsFiveSSchedulesDestroyByScheduleIdApiArg = {
+  scheduleId: number;
+};
 export type LabsFiveSTemplatesRetrieveApiResponse =
   /** status 200  */ FiveSTemplateListSerializersFiveSTemplatePaginatedResponseRead;
 export type LabsFiveSTemplatesRetrieveApiArg = {
@@ -10622,6 +10725,16 @@ export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiResponse =
 export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiArg = {
   templateId: number;
   version: number;
+};
+export type LabsFiveSTrendsRetrieveApiResponse =
+  /** status 200  */ FiveSTrendSerializersFiveSTrendPointListResponseRead;
+export type LabsFiveSTrendsRetrieveApiArg = {
+  limit?: number;
+  targetId: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType: "room" | "station" | "bench";
 };
 export type LabsGoodsReceiptsRetrieveApiResponse =
   /** status 200  */ GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponseRead;
@@ -20709,6 +20822,13 @@ export type FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead =
   {
     data: FiveSAuditDetailRead;
   };
+export type BeginFiveSAuditRequest = {
+  /** Direct entry or paper; paper when left out.
+    
+    * `live` - Direct entry
+    * `paper` - Print and enter later */
+  entry_mode?: FiveSEntryModeEnum;
+};
 export type FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponse = {
   data: FiveSAuditDetail;
 };
@@ -21019,6 +21139,12 @@ export type FiveSOverviewRowRead = {
   open_audit_id: number | null;
   open_audit_status: ChoiceRead | null;
   open_audit_entry_mode: ChoiceRead | null;
+  /** When the open audit is due. */
+  open_audit_due_date: string | null;
+  /** The open audit is past its due date. */
+  is_audit_overdue: boolean;
+  /** The active schedule's next due date. */
+  next_due_date: string | null;
   open_fix_count: number;
   overdue_fix_count: number;
   /** Submitted or reviewed audits of the target. */
@@ -21043,6 +21169,74 @@ export type PatchedUpdateFiveSPhotoRequest = {
   kind?: FiveSPhotoUploadKindEnum;
   caption?: string;
   markup?: FiveSMarkupShape[];
+};
+export type FiveSScheduleListSerializersFiveSSchedulePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginationMeta = {
+  pagination: FiveSScheduleListSerializersFiveSSchedulePagination;
+};
+export type FiveSSchedule = {};
+export type FiveSScheduleRead = {
+  id: number;
+  target: FiveSTargetRead;
+  target_location: string;
+  template: FiveSNamedRelationRead;
+  cadence: ChoiceRead;
+  start_date: string;
+  next_due_date: string;
+  /** Days before the due date the audit appears. */
+  lead_days: number;
+  /** Auditors in turn; empty means the owner. */
+  rotation: UserReferenceRead[];
+  is_active: boolean;
+  /** Scheduled audits that expired unwalked. */
+  missed_count: number;
+  created_at: string;
+  updated_at: string;
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginatedResponse = {
+  meta: FiveSScheduleListSerializersFiveSSchedulePaginationMeta;
+  data: FiveSSchedule[];
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginatedResponseRead = {
+  meta: FiveSScheduleListSerializersFiveSSchedulePaginationMeta;
+  data: FiveSScheduleRead[];
+};
+export type FiveSScheduleCreateSerializersFiveSScheduleDetailResponse = {
+  data: FiveSSchedule;
+};
+export type FiveSScheduleCreateSerializersFiveSScheduleDetailResponseRead = {
+  data: FiveSScheduleRead;
+};
+export type FiveSCadenceEnum =
+  "weekly" | "every_2_weeks" | "monthly" | "every_2_months";
+export type CreateFiveSScheduleRequest = {
+  target_type: FiveSTargetTypeEnum;
+  target_id: number;
+  template_id: number;
+  cadence: FiveSCadenceEnum;
+  /** The first due date. */
+  start_date: string;
+  lead_days?: number;
+  rotation_user_ids?: number[];
+};
+export type FiveSScheduleDetailSerializersFiveSScheduleDetailResponse = {
+  data: FiveSSchedule;
+};
+export type FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead = {
+  data: FiveSScheduleRead;
+};
+export type PatchedUpdateFiveSScheduleRequest = {
+  cadence?: FiveSCadenceEnum;
+  lead_days?: number;
+  rotation_user_ids?: number[];
+  next_due_date?: string;
+  is_active?: boolean;
 };
 export type FiveSTemplateListSerializersFiveSTemplatePagination = {
   count: number;
@@ -21108,6 +21302,21 @@ export type FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailRespo
   {
     data: FiveSTemplateVersionRead;
   };
+export type FiveSTrendPoint = {};
+export type FiveSTrendPointRead = {
+  audit_id: number;
+  conducted_date: string | null;
+  submitted_at: string | null;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  pillar_pct: FiveSPillarPercentRead | null;
+};
+export type FiveSTrendSerializersFiveSTrendPointListResponse = {
+  data: FiveSTrendPoint[];
+};
+export type FiveSTrendSerializersFiveSTrendPointListResponseRead = {
+  data: FiveSTrendPointRead[];
+};
 export type GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination = {
   count: number;
   page: number;
@@ -29567,8 +29776,14 @@ export const {
   useLabsFiveSPhotosRetrieveByPhotoIdQuery,
   useLabsFiveSPhotosPartialUpdateByPhotoIdMutation,
   useLabsFiveSPhotosDestroyByPhotoIdMutation,
+  useLabsFiveSSchedulesRetrieveQuery,
+  useLabsFiveSSchedulesCreateMutation,
+  useLabsFiveSSchedulesRetrieveByScheduleIdQuery,
+  useLabsFiveSSchedulesPartialUpdateByScheduleIdMutation,
+  useLabsFiveSSchedulesDestroyByScheduleIdMutation,
   useLabsFiveSTemplatesRetrieveQuery,
   useLabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionQuery,
+  useLabsFiveSTrendsRetrieveQuery,
   useLabsGoodsReceiptsRetrieveQuery,
   useLabsGoodsReceiptsActionsRecordDeliveryCreateMutation,
   useLabsGroupsRetrieveQuery,

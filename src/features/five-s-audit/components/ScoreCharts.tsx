@@ -61,3 +61,63 @@ export function ScoreRadar({ current, previous, size = 200 }: { current: PillarP
     </svg>
   );
 }
+
+interface TrendPoint {
+  audit_id: number;
+  conducted_date: string | null;
+  total_pct: number | null;
+}
+
+/**
+ * The total score of one place across its audits, oldest on the left, with the good and poor lines of the
+ * checklist. The current audit's point is larger.
+ */
+export function ScoreTrend({
+  points,
+  currentId,
+  goodFrom,
+  poorBelow,
+  height = 140,
+}: {
+  points: readonly TrendPoint[];
+  currentId?: number;
+  goodFrom: number;
+  poorBelow: number;
+  height?: number;
+}) {
+  const scored = points.filter((point) => point.total_pct !== null);
+  if (scored.length < 2) return null;
+  const width = 480;
+  const pad = { top: 10, right: 12, bottom: 22, left: 32 };
+  const x = (index: number) => pad.left + (index * (width - pad.left - pad.right)) / (scored.length - 1);
+  const y = (pct: number) => pad.top + ((100 - pct) * (height - pad.top - pad.bottom)) / 100;
+  const line = scored.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index)},${y(point.total_pct!)}`).join(' ');
+  const label = (date: string | null) => (date ? new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '');
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="tw:w-full" role="img" aria-label={`Score over the last ${scored.length} audits`}>
+      {[0, 50, 100].map((pct) => (
+        <g key={pct}>
+          <line x1={pad.left} x2={width - pad.right} y1={y(pct)} y2={y(pct)} stroke="var(--lm-border)" strokeWidth={1} />
+          <text x={pad.left - 6} y={y(pct) + 4} textAnchor="end" fontSize={10} fill="var(--lm-text-tertiary)">
+            {pct}
+          </text>
+        </g>
+      ))}
+      <line x1={pad.left} x2={width - pad.right} y1={y(goodFrom)} y2={y(goodFrom)} stroke="var(--lm-success-solid)" strokeDasharray="4 3" strokeWidth={1} />
+      <line x1={pad.left} x2={width - pad.right} y1={y(poorBelow)} y2={y(poorBelow)} stroke="var(--lm-danger-solid)" strokeDasharray="4 3" strokeWidth={1} />
+      <path d={line} fill="none" stroke="var(--lm-primary)" strokeWidth={2} />
+      {scored.map((point, index) => (
+        <g key={point.audit_id}>
+          <circle cx={x(index)} cy={y(point.total_pct!)} r={point.audit_id === currentId ? 5 : 3} fill="var(--lm-primary)">
+            <title>{`${label(point.conducted_date)}: ${point.total_pct}%`}</title>
+          </circle>
+          {(index === 0 || index === scored.length - 1 || scored.length <= 8) && (
+            <text x={x(index)} y={height - 6} textAnchor="middle" fontSize={10} fill="var(--lm-text-tertiary)">
+              {label(point.conducted_date)}
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}

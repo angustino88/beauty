@@ -9,6 +9,7 @@ import type { FiveSOverviewRowRead, FiveSTargetTypeEnum } from '@/shared/api/gen
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import { useListFiveSOverviewQuery } from '../api';
 import { AuditStatusBadge, ScoreCell } from '../components/FiveSBadges';
 import { StartFiveSAuditModal } from '../components/StartFiveSAuditModal';
@@ -44,6 +45,8 @@ export default function FiveSOverviewPage() {
   const navigate = useNavigate();
   const [targetType, setTargetType] = useState('');
   const [band, setBand] = useState('');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const canManage = usePermission('five_s_audit.manage');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -51,11 +54,12 @@ export default function FiveSOverviewPage() {
   const { data, isFetching, isLoading } = useListFiveSOverviewQuery({
     targetType: (targetType || undefined) as FiveSTargetTypeEnum | undefined,
     band,
+    isOverdue: overdueOnly || undefined,
     q,
     page,
     pageSize,
   });
-  const filtered = Boolean(targetType || band || q);
+  const filtered = Boolean(targetType || band || q || overdueOnly);
 
   const columns = useMemo<ColumnsType<FiveSOverviewRowRead>>(
     () => [
@@ -87,6 +91,21 @@ export default function FiveSOverviewPage() {
       },
       { title: 'Change', key: 'trend', width: 120, render: (_, row) => <Trend latest={row.latest_total_pct} previous={row.previous_total_pct} /> },
       { title: 'Walked', key: 'walked', width: 130, render: (_, row) => formatDate(row.latest_conducted_date) },
+      {
+        title: 'Due',
+        key: 'due',
+        width: 130,
+        render: (_, row) => {
+          const due = row.open_audit_due_date ?? row.next_due_date;
+          if (!due) return <span className="tw:text-text-tertiary">Not scheduled</span>;
+          return (
+            <span className={row.is_audit_overdue ? 'tw:font-semibold tw:text-danger-fg tw:tabular-nums' : 'tw:tabular-nums'}>
+              {formatDate(due)}
+              {row.is_audit_overdue ? ' (overdue)' : ''}
+            </span>
+          );
+        },
+      },
       {
         title: 'Open audit',
         key: 'open',
@@ -130,6 +149,11 @@ export default function FiveSOverviewPage() {
             <Button variant="outline" asChild>
               <Link to="/five-s/fixes">Fixes</Link>
             </Button>
+            {canManage && (
+              <Button variant="outline" asChild>
+                <Link to="/five-s/schedules">Schedules</Link>
+              </Button>
+            )}
             <Button onClick={() => setStarting(true)}>
               <Plus />
               Start audit
@@ -140,6 +164,17 @@ export default function FiveSOverviewPage() {
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
         <Segmented options={TYPE_OPTIONS} value={targetType} onChange={(value) => { setTargetType(String(value)); setPage(1); }} />
         <Select<string> style={{ width: 160 }} value={band} options={BAND_OPTIONS} onChange={(value) => { setBand(String(value ?? '')); setPage(1); }} />
+        <Segmented<string>
+          value={overdueOnly ? 'overdue' : 'any'}
+          onChange={(value) => {
+            setOverdueOnly(value === 'overdue');
+            setPage(1);
+          }}
+          options={[
+            { value: 'any', label: 'Any due date' },
+            { value: 'overdue', label: 'Overdue' },
+          ]}
+        />
         <Input.Search
           allowClear
           style={{ width: 260 }}

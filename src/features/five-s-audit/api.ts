@@ -1,7 +1,12 @@
 /** 5S audit API calls (`/api/labs/five-s/...`). Types come from the generated OpenAPI client. */
 import { baseApi } from '@/shared/lib/api';
 import type {
+  BeginFiveSAuditRequest,
   CancelFiveSAuditRequest,
+  CreateFiveSScheduleRequest,
+  FiveSScheduleRead,
+  FiveSTrendPointRead,
+  PatchedUpdateFiveSScheduleRequest,
   CompleteFiveSFixRequest,
   FiveSFixDetailRead,
   FiveSFixKindEnum,
@@ -53,6 +58,7 @@ const unwrapPage = <T,>(response: Paged<T>): PagedRows<T> => ({
 export interface OverviewArgs {
   targetType?: FiveSTargetTypeEnum;
   band?: string;
+  isOverdue?: boolean;
   q?: string;
   page?: number;
   pageSize?: number;
@@ -139,11 +145,12 @@ export const fiveSApi = baseApi.injectEndpoints({
       transformResponse: unwrap<FiveSTemplateVersionRead>,
     }),
     listFiveSOverview: build.query<PagedRows<FiveSOverviewRowRead>, OverviewArgs>({
-      query: ({ targetType, band, q, page, pageSize }) => ({
+      query: ({ targetType, band, isOverdue, q, page, pageSize }) => ({
         url: `${BASE}/overview`,
         params: {
           target_type: targetType || undefined,
           band: band || undefined,
+          is_overdue: isOverdue ? 'true' : undefined,
           q: q?.trim() || undefined,
           page: page || undefined,
           page_size: Math.min(pageSize ?? 50, PAGE_SIZE_MAX),
@@ -276,6 +283,42 @@ export const fiveSApi = baseApi.injectEndpoints({
       transformResponse: unwrap<FiveSAuditDetailRead>,
       invalidatesTags: (_result, _error, { id }) => auditTag(id),
     }),
+    beginFiveSAudit: build.mutation<FiveSAuditDetailRead, { id: number; body: BeginFiveSAuditRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/audits/${id}/actions/start`, method: 'POST', body }),
+      transformResponse: unwrap<FiveSAuditDetailRead>,
+      invalidatesTags: (_result, _error, { id }) => auditTag(id),
+    }),
+    listFiveSSchedules: build.query<PagedRows<FiveSScheduleRead>, { isActive?: boolean; q?: string; page?: number; pageSize?: number }>({
+      query: ({ isActive, q, page, pageSize }) => ({
+        url: `${BASE}/schedules`,
+        params: {
+          is_active: isActive === undefined ? undefined : String(isActive),
+          q: q || undefined,
+          page,
+          page_size: pageSize,
+        },
+      }),
+      transformResponse: unwrapPage<FiveSScheduleRead>,
+      providesTags: [{ type: 'FiveSSchedule', id: 'LIST' }],
+    }),
+    createFiveSSchedule: build.mutation<FiveSScheduleRead, CreateFiveSScheduleRequest>({
+      query: (body) => ({ url: `${BASE}/schedules`, method: 'POST', body }),
+      transformResponse: unwrap<FiveSScheduleRead>,
+      invalidatesTags: [{ type: 'FiveSSchedule', id: 'LIST' }, { type: 'FiveSOverview', id: 'LIST' }],
+    }),
+    updateFiveSSchedule: build.mutation<FiveSScheduleRead, { id: number; body: PatchedUpdateFiveSScheduleRequest }>({
+      query: ({ id, body }) => ({ url: `${BASE}/schedules/${id}`, method: 'PATCH', body }),
+      transformResponse: unwrap<FiveSScheduleRead>,
+      invalidatesTags: [{ type: 'FiveSSchedule', id: 'LIST' }, { type: 'FiveSOverview', id: 'LIST' }],
+    }),
+    getFiveSTrend: build.query<FiveSTrendPointRead[], { targetType: FiveSTargetTypeEnum; targetId: number; limit?: number }>({
+      query: ({ targetType, targetId, limit }) => ({
+        url: `${BASE}/trends`,
+        params: { target_type: targetType, target_id: targetId, limit: limit ?? 12 },
+      }),
+      transformResponse: unwrap<FiveSTrendPointRead[]>,
+      providesTags: [{ type: 'FiveSAudit', id: 'TREND' }],
+    }),
     listFiveSFixes: build.query<PagedRows<FiveSFixRead>, FixListArgs>({
       query: ({ status, isOverdue, isMine, auditId, kind, q, page, pageSize }) => ({
         url: `${BASE}/fixes`,
@@ -336,6 +379,11 @@ export const fiveSApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useBeginFiveSAuditMutation,
+  useCreateFiveSScheduleMutation,
+  useGetFiveSTrendQuery,
+  useListFiveSSchedulesQuery,
+  useUpdateFiveSScheduleMutation,
   useCancelFiveSAuditMutation,
   useCancelFiveSFixMutation,
   useCompleteFiveSFixMutation,

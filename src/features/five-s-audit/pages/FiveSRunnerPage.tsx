@@ -13,6 +13,7 @@ import { AuditStatusBadge } from '../components/FiveSBadges';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
+import { ScheduledAuditStart } from '../components/ScheduledAuditStart';
 import { ScoreButtons } from '../components/ScoreButtons';
 import { SubmitBar } from '../components/SubmitBar';
 import { useAuditActions } from '../hooks/useAuditActions';
@@ -138,6 +139,26 @@ export default function FiveSRunnerPage() {
 
   if (!audit) return <AuditPageState isLoading={isLoading} error={error} />;
   if (audit.status.value !== 'in_progress' && audit.status.value !== 'scheduled') return <Navigate to={auditPath(audit.id, 'report')} replace />;
+
+  if (audit.status.value === 'scheduled') {
+    return (
+      <div className="tw:flex tw:flex-col tw:gap-4">
+        <PageHeader
+          title={
+            <span className="tw:inline-flex tw:items-center tw:gap-3">
+              <Link to={FIVE_S_HOME} aria-label="Back to 5S audit" className="tw:inline-flex tw:text-text-secondary">
+                <ArrowLeft />
+              </Link>
+              {audit.target.name}
+              <AuditStatusBadge status={audit.status} fit />
+            </span>
+          }
+          description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name}`}
+        />
+        <ScheduledAuditStart audit={audit} />
+      </div>
+    );
+  }
 
   const editable = audit.capabilities.can_enter;
   const needPhoto = new Set(actions.blockers?.needPhoto ?? []);

@@ -115,6 +115,9 @@ const FiveSReportPage = lazy(
 const FiveSFixesPage = lazy(
   () => import("@/features/five-s-audit/pages/FiveSFixesPage"),
 );
+const FiveSSchedulesPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSSchedulesPage"),
+);
 const FiveSSheetPage = lazy(
   () => import("@/features/five-s-audit/pages/FiveSSheetPage"),
 );
@@ -261,6 +264,14 @@ export default function AppRoutes() {
         {/* 5S workplace audit (who may start or review is checked per audit) */}
         <Route path="/five-s" element={<FiveSOverviewPage />} />
         <Route path="/five-s/fixes" element={<FiveSFixesPage />} />
+        <Route
+          path="/five-s/schedules"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSSchedulesPage />
+            </PermissionRoute>
+          }
+        />
         <Route path="/five-s/audits/:auditId" element={<FiveSRunnerPage />} />
         <Route path="/five-s/audits/:auditId/enter" element={<FiveSEntryPage />} />
         <Route path="/five-s/audits/:auditId/report" element={<FiveSReportPage />} />
