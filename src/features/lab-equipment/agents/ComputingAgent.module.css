@@ -154,3 +154,7 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
   .strip > div + div { border-left: 0; border-top: 1px solid var(--lm-border-subtle); }
   .rows > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Remote restart */
+.commandBadge { flex: 0 0 auto; }
+.restartLead { margin: 0 0 16px; color: var(--lm-text-secondary); font-size: var(--lm-text-sm); }

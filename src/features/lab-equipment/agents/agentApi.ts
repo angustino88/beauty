@@ -7,6 +7,7 @@ import type {
   EnrollmentGrantListResponseRead,
   EnrollmentGrantResponseRead,
 } from '@/shared/api/generated/api';
+import type { AgentCommandListResponse, AgentCommandResponse, RestartRequest } from './commandModel';
 
 /**
  * Operator endpoints for computing agents (`/api/agents`). Handwritten over the generated types so
@@ -77,6 +78,28 @@ export const agentApi = baseApi.injectEndpoints({
         'Monitoring',
       ],
     }),
+    /** Newest first. The dialog polls this while a command is open (no live updates for commands yet). */
+    getAgentCommands: build.query<AgentCommandListResponse, { agentId: number }>({
+      query: ({ agentId }) => ({ url: `/api/agents/${agentId}/commands`, params: { page_size: 10 } }),
+      providesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand' as const, id: agentId }],
+    }),
+    /** Queues a signed restart. The key is kept across retries of the same body, so a lost response cannot restart twice. */
+    queueAgentRestart: build.mutation<AgentCommandResponse, { agentId: number; body: RestartRequest; idempotencyKey: string }>({
+      query: ({ agentId, body, idempotencyKey }) => ({
+        url: `/api/agents/${agentId}/commands`,
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+      }),
+      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }],
+    }),
+    cancelAgentCommand: build.mutation<AgentCommandResponse, { agentId: number; commandId: string }>({
+      query: ({ agentId, commandId }) => ({
+        url: `/api/agents/${agentId}/commands/${commandId}/actions/cancel`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }],
+    }),
   }),
 });
 
@@ -87,6 +110,9 @@ export const {
   useReissueAgentGrantMutation,
   useRevokeAgentGrantMutation,
   useRetireAgentMutation,
+  useGetAgentCommandsQuery,
+  useQueueAgentRestartMutation,
+  useCancelAgentCommandMutation,
 } = agentApi;
 
 /** The backend's `{error: {message}}` envelope, or a sanitized fallback. */
