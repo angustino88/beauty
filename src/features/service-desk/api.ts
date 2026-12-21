@@ -7,6 +7,7 @@ import {
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveQuery,
   type PaginationMeta,
+  type ResourceTypeEnum,
   type ServiceDeskTicketsCreateApiArg,
   type ServiceDeskTicketsCreateApiResponse,
   type ServiceDeskTicketsRetrieveApiArg,
@@ -54,6 +55,13 @@ export interface ServiceDeskAttachmentUpload {
   isRestricted?: boolean;
 }
 
+export interface ServiceDeskResourceUnlink {
+  key: string;
+  resourceType: ResourceTypeEnum;
+  resourceId: string;
+  reason?: string;
+}
+
 interface TicketActivityPage {
   data: TicketActivityRead[];
   meta?: { pagination: PaginationMeta };
@@ -95,6 +103,14 @@ const serviceDeskApi = baseApi.injectEndpoints({
         params: userId !== undefined ? { user_id: userId } : undefined,
       }),
     }),
+    // The generated mutation drops the DELETE body; the API also reads these as query parameters.
+    unlinkServiceDeskTicketResource: build.mutation<unknown, ServiceDeskResourceUnlink>({
+      query: ({ key, resourceType, resourceId, reason }) => ({
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/resources`,
+        method: 'DELETE',
+        params: { resource_type: resourceType, resource_id: resourceId, ...(reason ? { reason } : {}) },
+      }),
+    }),
   }),
 });
 
@@ -103,6 +119,7 @@ export const {
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,
+  useUnlinkServiceDeskTicketResourceMutation,
 } = serviceDeskApi;
 
 function saveBlob(blob: Blob, fileName: string) {

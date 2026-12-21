@@ -25924,9 +25924,7 @@ export type TicketDetailRead = {
   labels: string[];
   parent: TicketRefRead | null;
   children: TicketRefRead[];
-  ticket_links: {
-    [key: string]: any;
-  }[];
+  ticket_links: TicketLinkRead[];
   watchers: WatcherRead[];
   status_system_state: ChoiceRead;
   is_status_final: boolean;
@@ -26156,6 +26154,10 @@ export type TicketLinkRead = {
   direction: string;
   label: string;
   ticket: TicketRefRead;
+  /** Workflow status of the linked ticket. */
+  ticket_status: RelationRead;
+  /** System state of the linked ticket's status (open, active, waiting, done). */
+  ticket_system_state: ChoiceRead;
   created_at: string;
 };
 export type TicketLinkListSerializersTicketLinkListResponse = {
