@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
-import { Button, Card, DatePicker, Grid, Segmented, Select, Typography } from 'antd';
+import type { TablePaginationConfig } from '@/components/ui/controls';
+import type { SorterResult } from '@/components/ui/controls';
+import { Button, Card, DatePicker, Grid, Segmented, Select, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
@@ -591,7 +591,7 @@ export default function ServiceDeskTickets() {
             style: { cursor: record.key ? 'pointer' : undefined },
             onClick: (event) => {
               const target = event.target as HTMLElement | null;
-              if (target?.closest('a, button, input, .ant-select')) return;
+              if (target?.closest('a, button, input, .lm-ui-select')) return;
               if (record.key) {
                 navigate(`/service-desk/${encodeURIComponent(record.key)}`, { state: { queueSearch } });
               }

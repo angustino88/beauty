@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Empty, Popover, Space, Spin, Tag, Typography } from "antd";
+import { Button, Empty, Popover, Space, Spin, Tag, Typography } from "@/components/ui/controls";
 import {
   DownOutlined,
   LinkOutlined,
@@ -153,7 +153,7 @@ export function BenchEquipmentCell({
           <span />
         )}
         <Link to={mappingPath} onClick={() => setOpen(false)}>
-          <Space size={4} style={{ fontSize: 12 }}>
+          <Space size={4} style={{ fontSize: 'var(--lm-text-xs)' }}>
             <LinkOutlined />
             <span>Open in Mapping</span>
           </Space>
@@ -186,7 +186,7 @@ export function BenchEquipmentCell({
           type={count > 0 ? "default" : "dashed"}
           style={{
             borderRadius: 999,
-            fontSize: 12,
+            fontSize: 'var(--lm-text-xs)',
             height: 26,
             paddingInline: 10,
             color: count > 0 ? "var(--lm-info-fg)" : undefined,

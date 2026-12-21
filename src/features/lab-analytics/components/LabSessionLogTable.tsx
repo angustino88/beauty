@@ -1,9 +1,9 @@
 import dayjs, { type Dayjs } from "dayjs";
-import { Button, DatePicker, Input, Select } from "antd";
+import { Button, DatePicker, Input, Select } from "@/components/ui/controls";
 import { Table } from "@/components/tables/Table";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
-import type { TableProps } from "antd/es/table";
+import type { TableProps } from "@/components/ui/controls";
 import { useMemo, useState } from "react";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
@@ -11,8 +11,8 @@ import { useGetLabSessionLogsQuery, useLazyGetLabSessionLogsQuery } from "../api
 import { useMonitoringReload } from "@/shared/ws/useMonitoringReload";
 import type { LabSessionLogEntry } from "../types";
 import { exportSessionLogExcel } from "../utils/export";
-import { toSessionLogBounds } from "../mapper";
 import { labSessionLogColumns } from "./LabSessionLogTable.columns";
+import { toSessionLogBounds } from "../mapper";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';

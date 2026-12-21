@@ -9,7 +9,7 @@ import {
   Select,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';
@@ -231,7 +231,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         }}
       >
         <div style={{ marginBottom: 16 }}>
-          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 'var(--lm-text-sm)' }}>
             Item Source:
           </Typography.Text>
           <Segmented

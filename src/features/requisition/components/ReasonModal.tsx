@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Input, Modal } from 'antd';
+import { Form, Input, Modal } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';
 import { CORRECTION_EVIDENCE_TYPES, CORRECTION_KINDS } from '../receivingMapper';

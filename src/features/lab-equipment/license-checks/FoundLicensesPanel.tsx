@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Empty, Input, Segmented, Select, Tag } from 'antd';
+import { Empty, Input, Segmented, Select, Tag } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { InlineAlert } from '@/shared/notifications';
 import type { LabsLicenseObservationsRetrieveApiArg } from '@/shared/api/generated/api';
@@ -100,7 +100,7 @@ export function LicenseObservedPanel({ licenseId }: { licenseId: number }) {
   if (!isFetching && rows.length === 0) return null;
   return (
     <section className={styles.panel} aria-label="Observed on lab hardware" style={{ marginTop: 16 }}>
-      <h3 style={{ margin: 0, fontSize: 14 }}>Observed on lab hardware</h3>
+      <h3 style={{ margin: 0, fontSize: 'var(--lm-text-md)' }}>Observed on lab hardware</h3>
       <Table
         rowKey="id"
         size="small"

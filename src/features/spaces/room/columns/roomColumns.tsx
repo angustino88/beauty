@@ -32,7 +32,7 @@ export {
 } from "./roomConfig";
 
 interface BuildColumnsArgs {
-  /** Active filter state passed to Ant Design Table filteredValue */
+  /** Active filter state passed to the table filteredValue */
   activeFilters: Record<string, Key[] | null>;
   locationOptions: RoomLocationOptions;
   ownerFilters?: Parameters<typeof equipmentStaticColumnFilter>[0];

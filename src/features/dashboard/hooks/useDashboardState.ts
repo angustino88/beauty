@@ -4,7 +4,7 @@
 // All filtering is done SERVER-SIDE — this hook just holds UI state and builds query params.
 // Auto-resets to page 1 whenever any filter changes.
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import type { FilterValue, TableCurrentDataSource, TablePaginationConfig } from 'antd/es/table/interface';
+import type { FilterValue, TableCurrentDataSource, TablePaginationConfig } from '@/components/ui/controls';
 import type {
   DashboardColumnFilters,
   DashboardPageParams,

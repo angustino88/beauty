@@ -1,5 +1,5 @@
 import { BellOutlined, CalendarOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@/shared/icons";
-import { Card, Col, Row } from "antd";
+import { Card, Col, Row } from "@/components/ui/controls";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";

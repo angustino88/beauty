@@ -1,5 +1,5 @@
 import { BellOutlined, CheckCircleOutlined, CloseOutlined, EyeOutlined, HourglassOutlined, TeamOutlined } from '@/shared/icons';
-import { Button, Popconfirm, Tooltip } from 'antd';
+import { Button, Popconfirm, Tooltip } from '@/components/ui/controls';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notify } from '@/shared/notifications';

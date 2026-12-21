@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Descriptions, Modal, Tag, Typography } from 'antd';
+import { Descriptions, Modal, Tag, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { useGetUsersQuery } from '../../api/dropdownApi';
 import type { IChangeLog } from '../../types/equipment.types';

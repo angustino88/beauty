@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import { Result } from 'antd';
+import { Result } from '@/components/ui/controls';
 import { ErrorBoundary } from '@/components/errors/ErrorBoundary';
 import { BuddyResultArt } from '@/features/pixel-buddy';
 import { EQUIPMENT_CATEGORIES } from '../categories/registry';

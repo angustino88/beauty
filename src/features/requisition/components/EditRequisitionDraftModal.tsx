@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from 'antd';
+import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -127,7 +127,7 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
       onCancel={onClose}
       width={680}
       destroyOnClose
-      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto', paddingRight: 4 } }}
+      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto' } }}
       footer={
         <div className={modalStyles.footer}>
           <span className={modalStyles.footerNote}>Line items are edited in the requisition's sheet.</span>

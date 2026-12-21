@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Select } from '@/components/ui/controls';
 import {
   useLabsBenchesOptionsRetrieveQuery,
   useLabsEquipmentPlacementDestroyByEquipmentIdMutation,

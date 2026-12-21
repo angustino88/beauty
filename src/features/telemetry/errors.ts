@@ -21,7 +21,7 @@ export function readApiProblem(error: unknown): ApiProblem {
 }
 
 /**
- * Map API field paths (`modbus.port`, `install_location_type`) onto antd form names.
+ * Map API field paths (`modbus.port`, `install_location_type`) onto shared form names.
  * `aliases` renames API fields to form fields; unknown fields are returned as `unmatched`.
  */
 export function toFormErrors(

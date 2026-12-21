@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Segmented, Space, Typography, Upload } from 'antd';
+import { Button, Modal, Progress, Segmented, Space, Typography, Upload } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { StepIndicator } from '@/shared/components/StepIndicator';
-import type { TableColumnsType, UploadFile } from 'antd';
+import type { TableColumnsType, UploadFile } from '@/components/ui/controls';
 import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
@@ -419,9 +419,9 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
           {progressPanel}
           <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
             disabled={checking}>
-            <p className="ant-upload-drag-icon">{checking ? <FileExcelOutlined /> : <InboxOutlined />}</p>
-            <p className="ant-upload-text">{checking ? 'Checking the workbook…' : 'Click or drop the filled workbook here'}</p>
-            <p className="ant-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
+            <p className="lm-ui-upload-drag-icon">{checking ? <FileExcelOutlined /> : <InboxOutlined />}</p>
+            <p className="lm-ui-upload-text">{checking ? 'Checking the workbook…' : 'Click or drop the filled workbook here'}</p>
+            <p className="lm-ui-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
           </Upload.Dragger>
         </Space>
       )}

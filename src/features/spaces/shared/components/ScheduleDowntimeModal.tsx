@@ -6,7 +6,7 @@ import {
   Input,
   Radio,
   Select,
-} from 'antd';
+} from '@/components/ui/controls';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { ToolOutlined, ExclamationCircleOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';

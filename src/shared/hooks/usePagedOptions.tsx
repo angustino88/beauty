@@ -38,7 +38,7 @@ interface UsePagedOptionsConfig<Row, Option extends PagedOption> {
  * item can be reached without typing; typing narrows the list on the server. A footer under the list
  * shows "50 of 120 shown · scroll down for more" until everything is loaded.
  *
- * Spread `selectProps` onto an antd `Select` (it sets search, loading, scroll and popup handlers).
+ * Spread `selectProps` onto a shared `Select` (it sets search, loading, scroll and popup handlers).
  */
 export function usePagedOptions<Row extends { id: number }, Option extends PagedOption = PagedOption>({
   path,
@@ -102,7 +102,7 @@ export function usePagedOptions<Row extends { id: number }, Option extends Paged
     <>
       {menu}
       {footer && (
-        <div style={{ padding: '6px 12px', fontSize: 12, color: 'var(--ant-color-text-secondary, rgba(0,0,0,0.45))' }}>
+        <div style={{ padding: '6px 12px', fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-secondary, rgba(0,0,0,0.45))' }}>
           {footer}
         </div>
       )}

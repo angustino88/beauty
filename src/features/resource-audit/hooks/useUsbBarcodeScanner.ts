@@ -22,7 +22,7 @@ function isUserTypingTarget(target: EventTarget | null, dedicatedInputId?: strin
     || tag === 'TEXTAREA'
     || tag === 'SELECT'
     || target.isContentEditable
-    || Boolean(target.closest('.ant-modal, .ant-drawer'))
+    || Boolean(target.closest('.lm-ui-modal, .lm-ui-drawer'))
   );
 }
 

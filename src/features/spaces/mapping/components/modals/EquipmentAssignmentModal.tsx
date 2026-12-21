@@ -14,7 +14,7 @@ import {
   Space,
   Tag,
   Typography,
-} from "antd";
+} from "@/components/ui/controls";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
 import { ResourceBadge } from "@/components/display/ResourceBadge";
@@ -118,7 +118,7 @@ export function EquipmentAssignmentModal({
       destroyOnHidden
     >
       <div style={{ marginTop: 12 }}>
-        <h4 style={{ marginBottom: 8, fontSize: 13 }}>Assigned Equipment ({row?.equipment.length ?? 0})</h4>
+        <h4 style={{ marginBottom: 8, fontSize: 'var(--lm-text-sm)' }}>Assigned Equipment ({row?.equipment.length ?? 0})</h4>
         {(!row?.equipment || row.equipment.length === 0) ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -161,7 +161,7 @@ export function EquipmentAssignmentModal({
                   <List.Item.Meta
                     title={
                       <Space wrap size={6}>
-                        {item.sku && <Typography.Text code style={{ fontSize: 12 }}>{item.sku}</Typography.Text>}
+                        {item.sku && <Typography.Text code style={{ fontSize: 'var(--lm-text-xs)' }}>{item.sku}</Typography.Text>}
                         {targetPath ? (
                           <Link to={targetPath} onClick={onClose} style={{ fontWeight: 600 }}>
                             {item.name || item.sku}

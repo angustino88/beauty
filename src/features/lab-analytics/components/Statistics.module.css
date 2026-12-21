@@ -2,7 +2,7 @@
 .kpi:hover { border-color: var(--lm-border-strong); box-shadow: var(--lm-shadow-md); transform: translateY(-1px); }
 .kpi:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
 .kpiTitle { color: var(--lm-text-secondary); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
-.kpiValue { color: var(--lm-text); font-size: 28px; font-weight: var(--lm-weight-strong); line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpiValue { color: var(--lm-text); font-size: var(--lm-text-display); font-weight: var(--lm-weight-strong); line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpiCompare { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .kpiChartRow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 12px 0 10px; }
 .kpiChartRow > :first-child { flex: 1; max-width: 62%; }

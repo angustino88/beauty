@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { DatePicker, Form, Input, Modal, Select, Upload } from 'antd';
-import type { UploadFile } from 'antd';
+import { DatePicker, Form, Input, Modal, Select, Upload } from '@/components/ui/controls';
+import type { UploadFile } from '@/components/ui/controls';
 import { UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button, Popconfirm, Select } from 'antd';
+import { Button, Popconfirm, Select } from '@/components/ui/controls';
 import { CloseOutlined } from '@/shared/icons';
 import {
   useServiceDeskTicketsLinksCreateByKeyMutation,

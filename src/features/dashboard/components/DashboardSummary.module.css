@@ -20,7 +20,7 @@
 
 .leadNumber {
   color: var(--lm-text);
-  font-size: 34px;
+  font-size: var(--lm-text-display-lg);
   font-weight: var(--lm-weight-strong);
   line-height: 1.1;
   letter-spacing: -0.02em;

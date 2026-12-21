@@ -1,5 +1,5 @@
 /**
- * The app's screen-width breakpoints, matching antd's grid (xs < 576 · sm ·
+ * The app's screen-width breakpoints, matching the kit’s grid (xs < 576 · sm ·
  * md 768 · lg 992 · xl 1200). CSS media queries can't read custom
  * properties, so modules write these numbers as `max-width: <n>px`; JS uses
  * this table. Nothing else is a breakpoint.

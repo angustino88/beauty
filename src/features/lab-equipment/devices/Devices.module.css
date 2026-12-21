@@ -88,7 +88,7 @@
 .tileWarn { border-color: var(--lm-warning-border, #f2daa8); }
 .tileDanger { border-color: var(--lm-danger-border, #f5c6c8); }
 .tileLabel { font-size: var(--lm-text-sm); color: var(--lm-text-secondary, #4d485c); }
-.tileValue { font-size: 26px; font-weight: var(--lm-weight-strong); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tileValue { font-size: var(--lm-text-display); font-weight: var(--lm-weight-strong); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .tileHint { font-size: var(--lm-text-xs); color: var(--lm-text-tertiary, #6b6679); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .missing {

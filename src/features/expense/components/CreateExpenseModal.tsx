@@ -7,7 +7,7 @@ import {
   InputNumber,
   DatePicker,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import {

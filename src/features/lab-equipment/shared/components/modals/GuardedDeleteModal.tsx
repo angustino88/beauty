@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Checkbox, Input, Modal, Space, Typography } from 'antd';
+import { Button, Checkbox, Input, Modal, Space, Typography } from '@/components/ui/controls';
 import { LinkOutlined, SettingOutlined } from '@/shared/icons';
 import {
   AlertTriangle,
@@ -75,10 +75,10 @@ interface ResourceCopy {
 }
 
 const RESOURCE_ICONS: Record<GuardedDeleteResourceKind, React.ReactNode> = {
-  room: <Building2 size={13} />,
-  station: <Server size={13} />,
-  bench: <Cpu size={13} />,
-  license: <KeyRound size={13} />,
+  room: <Building2 size={14} />,
+  station: <Server size={14} />,
+  bench: <Cpu size={14} />,
+  license: <KeyRound size={14} />,
 };
 
 const RESOURCE_COPY: Record<GuardedDeleteResourceKind, ResourceCopy> = {
@@ -705,7 +705,7 @@ export const GuardedDeleteModal: React.FC<GuardedDeleteModalProps> = ({
                 </span>
                 {tokenMatched && (
                   <span className={styles.matchBadge} role="status">
-                    <Check size={12} /> Matched
+                    <Check size={14} /> Matched
                   </span>
                 )}
               </div>

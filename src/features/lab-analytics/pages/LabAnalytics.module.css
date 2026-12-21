@@ -45,7 +45,7 @@
   background: transparent;
 }
 
-.kpiGrid :global(.ant-card) {
+.kpiGrid :global(.lm-ui-card) {
   flex: 1;
   border-color: var(--lm-border);
   border-radius: var(--lm-radius-sm);
@@ -53,22 +53,22 @@
   transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
-.kpiGrid :global(.ant-col) {
+.kpiGrid :global(.lm-ui-col) {
   display: flex;
 }
 
-.kpiGrid :global(.ant-card:hover) {
+.kpiGrid :global(.lm-ui-card:hover) {
   border-color: var(--lm-border-strong);
   box-shadow: 0 4px 12px rgba(24, 39, 30, 0.06);
 }
 
-.kpiGrid :global(.ant-statistic-title) {
+.kpiGrid :global(.lm-ui-statistic-title) {
   margin-bottom: 14px;
 }
 
-.kpiGrid :global(.ant-statistic-content) {
+.kpiGrid :global(.lm-ui-statistic-content) {
   color: var(--lm-text);
-  font-size: 30px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   line-height: 1.15;
 }
@@ -80,7 +80,7 @@
   width: 100%;
 }
 
-.chartGrid :global(.ant-card) {
+.chartGrid :global(.lm-ui-card) {
   border-color: var(--lm-border);
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
@@ -88,43 +88,43 @@
   transition: border-color var(--lm-duration-base) var(--lm-ease-standard), box-shadow var(--lm-duration-base) var(--lm-ease-standard);
 }
 
-.chartGrid :global(.ant-card:hover) {
+.chartGrid :global(.lm-ui-card:hover) {
   border-color: var(--lm-border-strong);
   box-shadow: 0 4px 12px rgba(24, 39, 30, 0.06);
 }
 
-.chartGrid :global(.ant-card-head) {
+.chartGrid :global(.lm-ui-card-head) {
   min-height: 68px;
   border-bottom-color: var(--lm-border);
   background: var(--lm-surface);
 }
 
-.chartGrid :global(.ant-card-head-title) {
+.chartGrid :global(.lm-ui-card-head-title) {
   white-space: normal;
 }
 
-.chartGrid :global(.ant-typography.ant-typography-h5) {
+.chartGrid :global(.lm-ui-typography.lm-ui-typography-h5) {
   color: var(--lm-text);
   font-size: var(--lm-text-md);
 }
 
-.chartGrid :global(.ant-card-body) {
+.chartGrid :global(.lm-ui-card-body) {
   padding: 12px 18px 18px;
 }
 
-.sessionLog :global(.ant-card) {
+.sessionLog :global(.lm-ui-card) {
   border-color: var(--lm-border);
   border-radius: var(--lm-radius-sm);
   box-shadow: none;
 }
 
-.sessionLog :global(.ant-card-head) {
+.sessionLog :global(.lm-ui-card-head) {
   min-height: 60px;
   border-bottom-color: var(--lm-border);
   background: var(--lm-surface);
 }
 
-.sessionLog :global(.ant-table-thead > tr > th) {
+.sessionLog :global(.lm-ui-table-thead > tr > th) {
   color: var(--lm-text-secondary);
   font-size: var(--lm-text-sm);
   font-weight: var(--lm-weight-strong);
@@ -150,7 +150,7 @@
     gap: 16px;
   }
 
-  .chartGrid :global(.ant-card-body) {
+  .chartGrid :global(.lm-ui-card-body) {
     padding: 12px;
   }
 }

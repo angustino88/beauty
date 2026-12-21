@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Typography } from 'antd';
-import { FileProtectOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Typography } from '@/components/ui/controls';
+import { FileProtectOutlined, PlusOutlined } from '@/shared/icons';
 import { formatDate } from '@/shared/utils/formatDate';
 import { calibrationPlanLabel } from '../calibrationPlan';
 import { calibrationStatusOf, daysUntil, dueLabel, type CalibrationStatus } from '../serviceRecords';
@@ -64,14 +64,14 @@ export function CalibrationSummary({
       style={{
         marginTop: 16,
         padding: 12,
-        border: '1px solid var(--ant-color-border-secondary, rgba(128,128,128,0.25))',
-        borderRadius: 8,
+        border: '1px solid var(--lm-border)',
+        borderRadius: 'var(--lm-radius-md)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <FileProtectOutlined />
-          <h3 style={{ margin: 0, fontSize: 14 }}>Calibration</h3>
+          <h3 style={{ margin: 0, fontSize: 'var(--lm-text-md)', fontWeight: 'var(--lm-weight-strong)' }}>Calibration</h3>
           <CalibrationStatusTag status={status} />
         </div>
         {canManage && (
@@ -83,13 +83,13 @@ export function CalibrationSummary({
       <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, margin: '12px 0 0' }}>
         {facts.map(([label, value]) => (
           <div key={label}>
-            <dt style={{ fontSize: 12, opacity: 0.65 }}>{label}</dt>
+            <dt style={{ fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-tertiary)' }}>{label}</dt>
             <dd style={{ margin: 0 }}>{value}</dd>
           </div>
         ))}
       </dl>
       {status && (
-        <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 12 }}>
+        <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0', fontSize: 'var(--lm-text-xs)' }}>
           {statusHint(status, nextDue)}
         </Typography.Paragraph>
       )}

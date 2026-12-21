@@ -1,4 +1,4 @@
-import { Empty, Segmented, Skeleton, Space, Typography } from 'antd';
+import { Empty, Segmented, Skeleton, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { useMemo, useState } from 'react';
 import { InlineAlert } from '@/shared/notifications';
@@ -70,7 +70,7 @@ function SeriesChart({ series, from, to, bucketMs, long }: { series: HistorySeri
 
   return (
     <figure style={{ margin: 0 }}>
-      <figcaption style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--lm-text-secondary)', marginBottom: 4 }}>
+      <figcaption style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-secondary)', marginBottom: 4 }}>
         <span style={{ fontWeight: 600, color: 'var(--lm-text)' }}>{seriesTitle(series)}</span>
         {last && <span>Latest {formatValue(last.value)} {series.unit}</span>}
       </figcaption>
@@ -116,7 +116,7 @@ function SeriesChart({ series, from, to, bucketMs, long }: { series: HistorySeri
               left: `${((hover.x + LEFT) / WIDTH) * 100}%`,
               transform: hover.x > (WIDTH - LEFT) / 2 ? 'translateX(calc(-100% - 8px))' : 'translateX(8px)',
               background: 'var(--lm-surface-raised)', border: '1px solid var(--lm-border)', borderRadius: 6,
-              padding: '4px 8px', fontSize: 12, color: 'var(--lm-text)', whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+              padding: '4px 8px', fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text)', whiteSpace: 'nowrap', boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
             }}
           >
             <div style={{ color: 'var(--lm-text-secondary)' }}>{formatTime(hover.t, true)}</div>

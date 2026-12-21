@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Button, Input, Popconfirm, Select, Tag, Tooltip } from 'antd';
+import { Button, Input, Popconfirm, Select, Tag, Tooltip } from '@/components/ui/controls';
 import {
   CloseOutlined,
   DesktopOutlined,

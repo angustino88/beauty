@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Tooltip } from 'antd';
+import { Button, Tooltip } from '@/components/ui/controls';
 import { ShrinkOutlined } from '@/shared/icons';
 import styles from './ExpandablePanel.module.css';
 

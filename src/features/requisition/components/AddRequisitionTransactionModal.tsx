@@ -7,7 +7,7 @@ import {
   Radio,
   DatePicker,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionTransactionPayload, TransactionType } from '../types';

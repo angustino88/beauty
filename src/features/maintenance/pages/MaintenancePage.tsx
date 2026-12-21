@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Input, Segmented, Select, Tabs, Tag } from 'antd';
+import { Button, Input, Segmented, Select, Tabs, Tag } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
+import type { ColumnsType, SorterResult } from '@/components/ui/controls';
 import { Wrench } from 'lucide-react';
 import {
   ClockCircleOutlined,
@@ -704,7 +704,7 @@ export default function MaintenancePage() {
     <div className={styles.page}>
       <PageHeader
         title="Maintenance"
-        icon={<Wrench size={18} />}
+        icon={<Wrench size={20} />}
         description="Calibrations, inspections, maintenance and safety tests of rooms, stations, benches and equipment: what is late, what is coming up, and what has been done."
       />
       <div className={styles.tiles}>

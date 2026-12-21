@@ -1,4 +1,4 @@
-import { Button, Input, Segmented, Select, Space, Typography } from 'antd';
+import { Button, Input, Segmented, Select, Space, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { ApiOutlined, CloudServerOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Tooltip } from 'antd';
+import { Button, Tooltip } from '@/components/ui/controls';
 import { CheckOutlined, CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@/shared/icons';
 import { notify } from '@/shared/notifications';
 import { sectionCommands, type ScriptSection } from './agentModel';

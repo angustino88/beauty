@@ -1,8 +1,9 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Popover, Row, Tag, Tooltip } from 'antd';
+import { Button, Card, Checkbox, Col, Dropdown, Grid, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
+import { phoneColumns } from '@/components/tables/phoneColumns';
 import { Table } from '@/components/tables/Table';
 import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
@@ -16,7 +17,6 @@ import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../.
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
 import { Card as UiCard } from '@/components/ui/card';
-import { InventorySearch } from './InventorySearch';
 
 export interface EquipmentPageLayoutProps<T extends { id: number | string }> {
   /** Page title (e.g. "Computer", "Monitor") */
@@ -140,7 +140,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'calibration', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
   const enabledKeys = visibleKeys ?? defaultVisibleColumnKeys ?? inventoryDefaultKeys;
   const fixedColumnKeys = REQUIRED_INVENTORY_COLUMN_KEYS;
-  const displayedColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
+  const { xs } = Grid.useBreakpoint();
+  const desktopColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
     .map((column) => column.key === 'name' && !spaceKind ? {
       ...column,
       render: (value: unknown, record: T, index: number) => (
@@ -166,6 +167,10 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </span>
       ),
     } : column), [columns, enabledKeys, filters, professionalTable, spaceKind]);
+  const displayedColumns = useMemo(
+    () => xs && professionalTable ? phoneColumns(desktopColumns) : desktopColumns,
+    [desktopColumns, xs, professionalTable],
+  );
   const visibleWidth = defaultVisibleColumnKeys || professionalTable
     ? displayedColumns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)
     : scrollX;
@@ -235,7 +240,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             <Tooltip title="Refresh inventory">
               <Button icon={<ReloadOutlined />} aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch} />
             </Tooltip>
-            {showCreate && onCreate && <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button>}
+            {showCreate && onCreate && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button>}
           </>
         ) : undefined}
       />
@@ -249,7 +254,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
       <Surface className={professionalTable ? `${professional.inventory} tw:overflow-clip` : styles.tableCard}>
         {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:py-4">
           <div className="tw:min-w-0 tw:flex-[1_1_320px] tw:max-w-xl">
-            <InventorySearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
+            <FullTextSearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
               onSearchChange(value);
               onPageChange(1, pageSize);
             }} />
@@ -336,7 +341,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               Refresh
             </TooltipButton>
             {professionalTable && showCreate && onCreate && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={onCreate} className={professional.createButton}>
+              <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate} className={professional.createButton}>
                 {createLabel ?? `New ${title.toLowerCase()}`}
               </Button>
             )}
@@ -345,7 +350,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
                 responsive
                 tooltip={`Add a new ${itemLabel}`}
                 type="primary"
-                icon={<PlusOutlined />}
+                icon={<PlusOutlined aria-hidden />}
                 onClick={onCreate}
               >
                 {createLabel ?? `New ${title.toLowerCase()}`}
@@ -381,7 +386,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               <TableEmpty
                 title={`No ${itemPlural} registered`}
                 description={`${title} will appear here once added.`}
-                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button> : undefined}
+                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button> : undefined}
               />
             )
           ) }}
@@ -389,9 +394,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           onRow={(record) => ({
             onClick: (event) => {
               const target = event.target as HTMLElement;
-              if (target.closest('button, a, input, textarea, select, [role="button"], .ant-select, .ant-picker')) return;
+              if (target.closest('button, a, input, textarea, select, [role="button"], .lm-ui-select, .rc-picker')) return;
               const row = event.currentTarget as HTMLElement;
-              if (row.querySelector('input, textarea, select, .ant-select, .ant-picker, .ant-upload')) return;
+              if (row.querySelector('input, textarea, select, .lm-ui-select, .rc-picker, .lm-ui-upload')) return;
               setSelectedRecord(record);
             },
             className: styles.clickableRow,

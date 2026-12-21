@@ -47,7 +47,7 @@
 }
 
 .tileValue {
-  font-size: 26px;
+  font-size: var(--lm-text-display);
   font-weight: var(--lm-weight-strong);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;

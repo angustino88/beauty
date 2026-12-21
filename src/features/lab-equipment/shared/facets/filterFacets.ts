@@ -48,7 +48,7 @@ export function getFacetOptions(
   return undefined;
 }
 
-export function facetToAntdFilters(options: FilterFacetOption[] | undefined) {
+export function facetToTableFilters(options: FilterFacetOption[] | undefined) {
   return options?.map(({ label, value }) => ({ text: label, value }));
 }
 

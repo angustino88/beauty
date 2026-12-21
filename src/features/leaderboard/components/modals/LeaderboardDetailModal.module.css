@@ -22,7 +22,7 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 30px;
+  font-size: var(--lm-text-display);
   flex-shrink: 0;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--lm-primary) 35%, transparent);
 }
@@ -144,5 +144,5 @@
   border: 1px solid var(--lm-border-subtle);
   border-radius: var(--lm-radius-md);
 }
-.viewSwitch :global(.ant-segmented-item) { min-width: 112px; }
-.viewSwitch :global(.ant-segmented-item-label) { padding: 0 16px; font-size: var(--lm-text-sm); line-height: 30px; min-height: 30px; }
+.viewSwitch :global(.lm-ui-segmented-item) { min-width: 112px; }
+.viewSwitch :global(.lm-ui-segmented-item-label) { padding: 0 16px; font-size: var(--lm-text-sm); line-height: 30px; min-height: 30px; }
