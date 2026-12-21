@@ -421,6 +421,25 @@ export const ReceivingPage: React.FC = () => {
                   ? 'Record one delivery'
                   : `Record one delivery (${current.length} line${current.length === 1 ? '' : 's'}, ${selectedRequisitions} requisition${selectedRequisitions === 1 ? '' : 's'})`}
               </Button>
+              <ExpandTableButton<IOutstandingLine>
+                title="Lines awaiting delivery"
+                columns={outstandingColumns}
+                rows={outstandingRows}
+                rowKey={(record) => record.id}
+                loading={outstanding.isFetching}
+                pagination={{
+                  page,
+                  pageSize,
+                  total: outstandingCount,
+                  pageSizeOptions: [10, 25, 50, 100],
+                  onChange: (nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextSize);
+                  },
+                }}
+                itemLabel="line"
+                itemPlural="lines"
+              />
             </Space>
           </div>
           <div className={styles.toolbar}>
@@ -454,27 +473,6 @@ export const ReceivingPage: React.FC = () => {
                 Overdue only
               </Checkbox>
               {receivableToggle}
-              <div className={styles.toolbarEnd}>
-                <ExpandTableButton<IOutstandingLine>
-                  title="Lines awaiting delivery"
-                  columns={outstandingColumns}
-                  rows={outstandingRows}
-                  rowKey={(record) => record.id}
-                  loading={outstanding.isFetching}
-                  pagination={{
-                    page,
-                    pageSize,
-                    total: outstandingCount,
-                    pageSizeOptions: [10, 25, 50, 100],
-                    onChange: (nextPage, nextSize) => {
-                      setPage(nextPage);
-                      setPageSize(nextSize);
-                    },
-                  }}
-                  itemLabel="line"
-                  itemPlural="lines"
-                />
-              </div>
             </div>
           </div>
           <Table<IOutstandingLine>
@@ -525,7 +523,28 @@ export const ReceivingPage: React.FC = () => {
               <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
               <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
             </div>
-            <span className={styles.count}>{countLabel(count, 'receipt')}</span>
+            <Space size={12}>
+              <span className={styles.count}>{countLabel(count, 'receipt')}</span>
+              <ExpandTableButton<IGoodsReceiptRegisterRow>
+                title="Goods receipt register"
+                columns={columns}
+                rows={rows}
+                rowKey={(record) => record.id}
+                loading={isFetching}
+                pagination={{
+                  page,
+                  pageSize,
+                  total: count,
+                  pageSizeOptions: [10, 25, 50, 100],
+                  onChange: (nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextSize);
+                  },
+                }}
+                itemLabel="receipt"
+                itemPlural="receipts"
+              />
+            </Space>
           </div>
           <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
             <div className={styles.toolbarRow}>
@@ -542,27 +561,6 @@ export const ReceivingPage: React.FC = () => {
                     { label: 'Active', value: 'active' },
                     { label: 'Voided', value: 'voided' },
                   ]}
-                />
-              </div>
-              <div className={styles.toolbarEnd}>
-                <ExpandTableButton<IGoodsReceiptRegisterRow>
-                  title="Goods receipt register"
-                  columns={columns}
-                  rows={rows}
-                  rowKey={(record) => record.id}
-                  loading={isFetching}
-                  pagination={{
-                    page,
-                    pageSize,
-                    total: count,
-                    pageSizeOptions: [10, 25, 50, 100],
-                    onChange: (nextPage, nextSize) => {
-                      setPage(nextPage);
-                      setPageSize(nextSize);
-                    },
-                  }}
-                  itemLabel="receipt"
-                  itemPlural="receipts"
                 />
               </div>
             </div>

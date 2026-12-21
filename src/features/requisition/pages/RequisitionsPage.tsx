@@ -372,6 +372,25 @@ export const RequisitionsPage: React.FC = () => {
               ]}
             />
             <span className={styles.count}>{countLabel(totalCount, 'requisition')}</span>
+            <ExpandTableButton<IRequisition>
+              title="Requisitions"
+              columns={columns}
+              rows={requisitions}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              itemLabel="requisition"
+              itemPlural="requisitions"
+            />
           </Space>
         </div>
         <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
@@ -395,27 +414,6 @@ export const RequisitionsPage: React.FC = () => {
                     ),
                   };
                 })}
-              />
-            </div>
-            <div className={styles.toolbarEnd}>
-              <ExpandTableButton<IRequisition>
-                title="Requisitions"
-                columns={columns}
-                rows={requisitions}
-                rowKey={(record) => record.id}
-                loading={isFetching}
-                pagination={{
-                  page,
-                  pageSize,
-                  total: totalCount,
-                  pageSizeOptions: [10, 25, 50, 100],
-                  onChange: (nextPage, nextSize) => {
-                    setPage(nextPage);
-                    setPageSize(nextSize);
-                  },
-                }}
-                itemLabel="requisition"
-                itemPlural="requisitions"
               />
             </div>
           </div>
