@@ -286,6 +286,15 @@ form state, validation, pickers and searchable lists. Use
   keep a plain table, or `virtual` to force it on. Tables that expand rows or
   replace their body stay plain. The threshold is `VIRTUAL_ROWS` in
   `src/components/ui/controls/virtual.ts`.
+- **Spreadsheet view.** `SpreadsheetDialog` (`src/components/tables`) opens a
+  table's current page in a large popup laid out like Excel: lettered columns,
+  numbered rows, gridlines, a sticky header and row gutter, an active cell moved
+  with the arrow keys (Ctrl+arrow, Home, End, Page Up/Down), a name box and value
+  bar, columns that resize by dragging their edge (double-click fits the content),
+  and Ctrl+C or Copy page for tab-separated text that pastes into Excel. It shares
+  the table's paging. Inventory pages (rooms, stations, benches, equipment,
+  licenses) open it from the Expand button in their toolbar; it shows every
+  column except row actions and thumbnails.
 - **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
   it knows the token names, so a caller's `className` replaces the default cleanly.
 - **Adding a shadcn component:** `npx shadcn@latest add <name>` reads
