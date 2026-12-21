@@ -7,6 +7,8 @@ import type { LabsPermission } from '../auth/permissions.ts';
  * guide with no code change. The backend keeps the same mapping (`core/users/features/onboarding/queries.py`
  * `TRACK_REQUIREMENTS`) and stores progress by the track and module keys below, so keep the keys stable: rename a
  * key only together with a new track version (`member_v2`), which people then see as new.
+ *
+ * To add a feature to the guide, follow `docs/get-started-guide.md`.
  */
 
 export type TrackKey = 'member_v1' | 'coord_v1' | 'finance_v1' | 'admin_v1';
@@ -46,7 +48,8 @@ export interface GuideTrack {
   audience: string;
   title: string;
   description: string;
-  /** Any one of these opens the track. */
+  /** Any one of these opens the track. Keep in step with lab-mango `TRACK_REQUIREMENTS`, which refuses to save
+   * progress on a track the person's permissions don't open. */
   requires: readonly LabsPermission[];
   /** The member track ends with a short lab rules check. */
   hasRulesCheck: boolean;
@@ -67,7 +70,7 @@ const member: GuideTrack = {
   audience: 'Lab members',
   title: 'Lab member guide',
   description: 'Find your way around, read bench status, book a bench and ask for help.',
-  requires: ['dashboard.read', 'bench_booking.manage_own'],
+  requires: ['dashboard.read'],
   hasRulesCheck: true,
   modules: [
     {
@@ -136,7 +139,7 @@ const coordinator: GuideTrack = {
   audience: 'Lab coordinators',
   title: 'Lab coordinator guide',
   description: 'Approve bookings, keep spaces and equipment in order, watch the lab and handle tickets.',
-  requires: ['lab_operations.manage', 'bench_booking.approve'],
+  requires: ['lab_operations.manage'],
   hasRulesCheck: false,
   modules: [
     {
@@ -245,7 +248,7 @@ const admin: GuideTrack = {
   audience: 'Lab administrators',
   title: 'Lab administrator guide',
   description: 'Importing the lab workbook and approving device profiles.',
-  requires: ['workbook.import', 'telemetry_profile.approve'],
+  requires: ['workbook.import'],
   hasRulesCheck: false,
   modules: [
     {

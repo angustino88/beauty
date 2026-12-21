@@ -161,7 +161,8 @@ for font sizes, weights and corners.
     control is missing still shows, as a centred card, so a renamed anchor
     degrades rather than breaks. Wrap a component that takes no `data-*` prop
     in `<div className="tw:contents" data-tour="…">`; the tour measures its
-    children.
+    children. How to add a feature to the guide:
+    `docs/get-started-guide.md`.
 
 ## Palette
 
