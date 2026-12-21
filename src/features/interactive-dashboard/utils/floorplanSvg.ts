@@ -2,6 +2,7 @@ import type { DcimContainmentZone, DcimInfrastructureNode } from "../api/dcimTop
 import type { FloorSpec, StationData } from "../types.ts";
 import { computeRoomRollup } from "./dcimMetrics.ts";
 import { roomMmToScene } from "./dcimSimulation.ts";
+import { TILE_MM, tileColumnLabel, tileCounts, tileLabelStep, tileRowLabel } from "./floorTiles.ts";
 
 function esc(text: string): string {
   return text
@@ -9,16 +10,6 @@ function esc(text: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function columnLetters(index: number): string {
-  let n = index;
-  let out = "";
-  do {
-    out = String.fromCharCode(65 + (n % 26)) + out;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return out;
 }
 
 export interface FloorplanSvgOptions {
@@ -42,7 +33,7 @@ export function roomFloorplanSvg({
   stations,
   zones = [],
   nodes = [],
-  tileMm = 600,
+  tileMm = TILE_MM,
   generatedAt = new Date().toISOString().slice(0, 10),
 }: FloorplanSvgOptions): string {
   const ppm = 64; // 64 px per metre (~1:50 drafting scale feel)
@@ -56,24 +47,26 @@ export function roomFloorplanSvg({
   const toX = (sx: number) => pad + (sx + floor.floorWidth / 2) * ppm;
   const toY = (sz: number) => pad + (sz - 0.5 + floor.floorDepth / 2) * ppm;
 
-  const tileM = Math.max(0.3, tileMm / 1000);
-  const cols = Math.ceil(floor.floorWidth / tileM);
-  const rows = Math.ceil(floor.floorDepth / tileM);
+  const tileSizeMm = tileMm > 0 && Number.isFinite(tileMm) ? tileMm : TILE_MM;
+  const tileM = tileSizeMm / 1000;
+  const { columns: cols, rows } = tileCounts(floor, tileSizeMm);
+  const columnStep = tileLabelStep(cols);
+  const rowStep = tileLabelStep(rows);
   const rollup = computeRoomRollup(stations);
 
   const gridLines: string[] = [];
   for (let c = 0; c <= cols; c++) {
     const x = pad + Math.min(floor.floorWidth, c * tileM) * ppm;
     gridLines.push(`<line x1="${x.toFixed(1)}" y1="${pad}" x2="${x.toFixed(1)}" y2="${pad + mapD}" stroke="#1e293b" stroke-width="0.7" />`);
-    if (c < cols && c % 2 === 0) {
-      gridLines.push(`<text x="${(x + tileM * ppm * 0.5).toFixed(1)}" y="${pad - 8}" fill="#64748b" font-size="9" text-anchor="middle">${columnLetters(c)}</text>`);
+    if (c < cols && c % columnStep === 0) {
+      gridLines.push(`<text x="${(x + tileM * ppm * 0.5).toFixed(1)}" y="${pad - 8}" fill="#64748b" font-size="9" text-anchor="middle">${tileColumnLabel(c)}</text>`);
     }
   }
   for (let r = 0; r <= rows; r++) {
     const y = pad + Math.min(floor.floorDepth, r * tileM) * ppm;
     gridLines.push(`<line x1="${pad}" y1="${y.toFixed(1)}" x2="${pad + mapW}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="0.7" />`);
-    if (r < rows && r % 2 === 0) {
-      gridLines.push(`<text x="${pad - 10}" y="${(y + tileM * ppm * 0.5 + 3).toFixed(1)}" fill="#64748b" font-size="9" text-anchor="end">${r + 1}</text>`);
+    if (r < rows && r % rowStep === 0) {
+      gridLines.push(`<text x="${pad - 10}" y="${(y + tileM * ppm * 0.5 + 3).toFixed(1)}" fill="#64748b" font-size="9" text-anchor="end">${tileRowLabel(r)}</text>`);
     }
   }
 
@@ -145,7 +138,7 @@ export function roomFloorplanSvg({
   <!-- Title block & KPIs -->
   <rect x="${pad}" y="${tbY}" width="${mapW}" height="62" rx="4" fill="#0d1b2d" stroke="#1e3a54" stroke-width="1.2" />
   <text x="${pad + 16}" y="${tbY + 24}" fill="#f0f9ff" font-size="14" font-weight="700">${esc(roomName)} — Scaled Floorplan</text>
-  <text x="${pad + 16}" y="${tbY + 44}" fill="#94a3b8" font-size="10">${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m · Grid ${tileMm} mm · ${rollup.stationCount} stations · ${rollup.rackCount} racks (${rollup.usedRackUnits}/${rollup.totalRackUnits}U) · ${(rollup.totalPowerAllocatedW / 1000).toFixed(1)}/${(rollup.totalPowerCapacityW / 1000).toFixed(1)} kW · ${generatedAt}</text>
+  <text x="${pad + 16}" y="${tbY + 44}" fill="#94a3b8" font-size="10">${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m · Grid ${tileSizeMm} mm · ${rollup.stationCount} stations · ${rollup.rackCount} racks (${rollup.usedRackUnits}/${rollup.totalRackUnits}U) · ${(rollup.totalPowerAllocatedW / 1000).toFixed(1)}/${(rollup.totalPowerCapacityW / 1000).toFixed(1)} kW · ${generatedAt}</text>
   <!-- Scale bar -->
   <g transform="translate(${pad + mapW - scaleM * ppm - 18}, ${tbY + 38})">
     <line x1="0" y1="0" x2="${scaleM * ppm}" y2="0" stroke="#e2f1fa" stroke-width="2" />

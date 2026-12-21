@@ -145,11 +145,7 @@ export function computeRoomRollup(stations: StationData[]): RoomRollup {
         totalDevices += 1;
       }
     }
-    if (station.storageItemsCount && !seenIds.size) {
-      totalDevices += station.storageItemsCount;
-    } else if (station.storageItemsCount && !benches.length && !station.rackItems?.length) {
-      totalDevices += station.storageItemsCount;
-    }
+    totalDevices += station.storageItemsCount ?? 0;
     if (station.temperature != null) temps.push(station.temperature);
     if (station.humidity != null) humidities.push(station.humidity);
     if (station.conditionsAt) {

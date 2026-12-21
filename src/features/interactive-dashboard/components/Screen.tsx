@@ -96,7 +96,7 @@ import { ReplayBar } from "./panel/ReplayBar";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
-import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
+import { useGetRoomPlacementReviewQuery, useLazyGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
 import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
 import { PERSPECTIVE_FOV_DEG } from "../utils/cameraFit";
 import { TourWalker } from "./scene/TourWalker";
@@ -447,7 +447,15 @@ export function Screen() {
     currentRoom && draggingStationId === null && !isEditMode ? { roomId: currentRoom.id } : skipToken,
   );
 
-  function runSearch(text: string) {
+  const [loadPlacementReview] = useLazyGetRoomPlacementReviewQuery();
+  const searchVersion = useRef(0);
+  const searchRoomId = currentRoom?.id;
+  useEffect(() => () => {
+    searchVersion.current += 1;
+  }, [searchRoomId, isEditMode]);
+
+  async function runSearch(text: string) {
+    const version = ++searchVersion.current;
     const query = text.trim().toLowerCase();
     if (!query) return;
     const byName = visibleStations.find(
@@ -455,7 +463,17 @@ export function Screen() {
     );
     const tile = parseTileLabel(query);
     const tileName = tile ? `${tileColumnLabel(tile.column)}${tileRowLabel(tile.row)}` : null;
-    const byTile = tileName ? roomReview?.stations?.find((station) => station.grid_location === tileName) : undefined;
+    let review = roomReview;
+    if (!byName && tileName && !review && searchRoomId !== undefined) {
+      try {
+        review = await loadPlacementReview({ roomId: searchRoomId }, true).unwrap();
+      } catch {
+        if (version === searchVersion.current) notify.info("Could not load floor tile locations. Try again.");
+        return;
+      }
+      if (version !== searchVersion.current) return;
+    }
+    const byTile = tileName ? review?.stations.find((station) => station.grid_location === tileName) : undefined;
     const id = byName?.id ?? byTile?.station_id;
     if (id != null) {
       setSidebarTab("inventory");
@@ -829,7 +847,7 @@ export function Screen() {
                 role="search"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  runSearch(search);
+                  void runSearch(search);
                 }}
               >
                 <input

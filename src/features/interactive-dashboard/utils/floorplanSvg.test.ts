@@ -35,7 +35,9 @@ test("roomFloorplanSvg generates scaled SVG with grid, stations, north arrow, an
 
   assert.ok(svg.startsWith('<?xml version="1.0"'));
   assert.ok(svg.includes("HIL Lab &lt;1&gt; — Scaled Floorplan"));
-  assert.ok(svg.includes("A1"));
+  assert.ok(svg.includes(">A1</text>"));
+  assert.ok(svg.includes(">AA</text>"));
+  assert.ok(svg.includes(">01</text>"));
   assert.ok(svg.includes("42U"));
   assert.ok(svg.includes("12/42U"));
   assert.ok(svg.includes("2 m"));
@@ -47,7 +49,7 @@ test("heatHex supports colorblind-safe Viridis ramp without altering classic def
   assert.notEqual(heatHex(0), heatHex(0, "viridis"));
 });
 
-test("computeRoomRollup counts rackItems alongside bench equipment and rackShelves skips 0U units", () => {
+test("computeRoomRollup counts rack items alongside bench equipment and stored devices and rackShelves skips 0U units", () => {
   const station = {
     id: 7,
     name: "Hybrid Rack",
@@ -62,10 +64,11 @@ test("computeRoomRollup counts rackItems alongside bench equipment and rackShelv
       },
     ],
     capacity: { rack_units: 42, rack_units_used: 2 },
+    storageItemsCount: 2,
   } as unknown as StationData;
 
   const rollup = computeRoomRollup([station]);
-  assert.equal(rollup.totalDevices, 3);
+  assert.equal(rollup.totalDevices, 5);
 
   const shelves = rackShelves(42, station.slots, station.rackItems);
   assert.equal(shelves.length, 1);
