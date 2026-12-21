@@ -121,6 +121,12 @@ const FiveSFixesPage = lazy(
 const FiveSSchedulesPage = lazy(
   () => import("@/features/five-s-audit/pages/FiveSSchedulesPage"),
 );
+const FiveSChecklistsPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSChecklistsPage"),
+);
+const FiveSChecklistEditorPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSChecklistEditorPage"),
+);
 const FiveSSheetPage = lazy(
   () => import("@/features/five-s-audit/pages/FiveSSheetPage"),
 );
@@ -272,6 +278,22 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="five_s_audit.manage">
               <FiveSSchedulesPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/five-s/checklists"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSChecklistsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/five-s/checklists/:templateId"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSChecklistEditorPage />
             </PermissionRoute>
           }
         />

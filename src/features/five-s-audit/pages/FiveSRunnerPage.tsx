@@ -10,6 +10,8 @@ import { cn } from '@/shared/lib/utils';
 import { AuditHeaderControls } from '../components/AuditHeaderControls';
 import { AuditPageState } from '../components/AuditPageState';
 import { AuditStatusBadge } from '../components/FiveSBadges';
+import { CheckHint } from '../components/CheckHint';
+import { ReferencePhotoPanel } from '../components/ReferencePhotoPanel';
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
@@ -79,6 +81,7 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
             {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Critical</span>}
           </h3>
           {answer.guidance && <p className="tw:m-0 tw:mt-1 tw:text-sm tw:text-text-secondary">{answer.guidance}</p>}
+          <CheckHint hint={answer.hint} hintScore={answer.hint_score} />
         </div>
       </header>
       <ScoreButtons score={answer.score} notApplicable={answer.is_not_applicable} disabled={!editable} photoThreshold={photoThreshold} onScore={onScore} onNotApplicable={onNotApplicable} />
@@ -200,6 +203,8 @@ export default function FiveSRunnerPage() {
         ))}
         <AddPhotoButton label={overview.length ? 'Add another' : 'Take overview'} disabled={!editable} onFiles={(files) => addFiles(files, { kind: 'overview' })} />
       </section>
+
+      <ReferencePhotoPanel audit={audit} />
 
       <Segmented<string>
         value={pillar}

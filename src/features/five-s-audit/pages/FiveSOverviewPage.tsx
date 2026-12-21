@@ -150,9 +150,14 @@ export default function FiveSOverviewPage() {
               <Link to="/five-s/fixes">Fixes</Link>
             </Button>
             {canManage && (
-              <Button variant="outline" asChild>
-                <Link to="/five-s/schedules">Schedules</Link>
-              </Button>
+              <>
+                <Button variant="outline" asChild>
+                  <Link to="/five-s/schedules">Schedules</Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link to="/five-s/checklists">Checklists</Link>
+                </Button>
+              </>
             )}
             <Button onClick={() => setStarting(true)}>
               <Plus />

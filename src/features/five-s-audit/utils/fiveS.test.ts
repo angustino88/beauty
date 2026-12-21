@@ -6,6 +6,7 @@ import { entryKeyAction } from './keyboardEntry.ts';
 import { blockerLines, isSubmittable, photoNeeded, submitBlockers } from './submitBlockers.ts';
 import { checkNumbers, groupByPillar, PILLARS, pillarLabel } from './pillars.ts';
 import { auditPath, openAuditPath } from './paths.ts';
+import { emptyCheck, moveWithinPillar, toInput } from './checklist.ts';
 
 const PILLAR_VALUES = PILLARS.map((p) => p.value);
 const a = (pillar: string, score: number | null, weight = 1, extra: Partial<ScoreInput> = {}): ScoreInput => ({
@@ -103,4 +104,27 @@ test('an audit opens on its entry screen until scored, then on its report', () =
   assert.equal(openAuditPath({ id: 4, status: { value: 'in_progress' }, entry_mode: { value: 'live' } }), '/five-s/audits/4');
   assert.equal(openAuditPath({ id: 4, status: { value: 'submitted' } }), auditPath(4, 'report'));
   assert.equal(openAuditPath({ id: 4, status: { value: 'scheduled' }, entry_mode: { value: 'paper' } }), '/five-s/audits/4');
+});
+
+const editRows = [
+  { ...emptyCheck('shine'), prompt: ' Floor ' },
+  { ...emptyCheck('sort'), prompt: 'Unused items' },
+  { ...emptyCheck('shine'), prompt: 'Bench top' },
+];
+
+test('checklist editor sends checks in pillar order and trims text', () => {
+  assert.deepEqual(
+    toInput(editRows).map((check) => [check.pillar, check.prompt]),
+    [
+      ['sort', 'Unused items'],
+      ['shine', 'Floor'],
+      ['shine', 'Bench top'],
+    ],
+  );
+});
+
+test('checklist editor moves a check only within its pillar', () => {
+  const moved = moveWithinPillar(editRows, editRows[2].key, -1);
+  assert.deepEqual(moved.map((check) => check.prompt), ['Bench top', 'Unused items', ' Floor ']);
+  assert.deepEqual(moveWithinPillar(editRows, editRows[1].key, -1), editRows);
 });
