@@ -1,5 +1,5 @@
 @import './shared/styles/tailwind.css';
-@import './shared/styles/antd-overrides.css';
+@import './shared/styles/controls.css';
 
 /* Inter is self-hosted (variable font, all weights) so headings and numbers
    render with real weights instead of synthesised bold. */
@@ -21,7 +21,7 @@
 
 body {
   font-family: var(--lm-font-sans);
-  font-size: 14px;
+  font-size: var(--lm-text-md);
   line-height: 1.5715;
   color: var(--lm-text);
   background-color: var(--lm-bg);
@@ -57,7 +57,15 @@ body {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* One line weight for every Lucide icon (lucide-react adds the `lucide` class),
+   whatever stroke a component passes: see --lm-icon-stroke in tokens.css. */
+@layer base {
+  svg.lucide {
+    stroke-width: var(--lm-icon-stroke);
   }
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/controls';
 import type { QuickAction } from '../constants';
 import styles from '../ChatWidget.module.css';
 

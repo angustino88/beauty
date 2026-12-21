@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Form, Input, Modal } from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { Form, Input, Modal } from '@/components/ui/controls';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { FIELD, referenceLabel } from '../labels';
@@ -113,7 +113,7 @@ export const CompanyReferencesModal: React.FC<{
       }}
       destroyOnClose
     >
-      <Alert type="info" showIcon message={copy.info} style={{ marginBottom: 16 }} />
+      <InlineAlert variant="info" title={copy.info} style={{ marginBottom: 16 }} />
       <Form
         form={form}
         layout="vertical"

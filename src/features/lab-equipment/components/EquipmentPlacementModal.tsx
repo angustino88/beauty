@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { Button, Form, Input, InputNumber, Modal, Select } from '@/components/ui/controls';
 import {
   useLabsBenchesOptionsRetrieveQuery,
   useLabsEquipmentPlacementDestroyByEquipmentIdMutation,
   useLabsEquipmentPlacementUpdateByEquipmentIdMutation,
-  useLabsRoomsOptionsRetrieveQuery,
-  useLabsStationsOptionsRetrieveQuery,
+  useLabsRoomsRetrieveQuery,
+  useLabsStationsRetrieveQuery,
   type EquipmentPlacementWrite,
 } from '@/shared/api/generated/api';
+import { locationPickerArgs } from '@/shared/api/locationPickers';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { EquipmentItem } from '../types/equipment';
 
@@ -77,12 +78,13 @@ export function EquipmentPlacementModal({
       : undefined;
 
   const queryArgs = { q: search || undefined, includeIds };
-  const { data: roomOptions, isFetching: loadingRooms } = useLabsRoomsOptionsRetrieveQuery(
-    queryArgs,
+  // Rooms and stations come from their lists, since their selectors need a typed search (OPT-11).
+  const { data: roomOptions, isFetching: loadingRooms } = useLabsRoomsRetrieveQuery(
+    locationPickerArgs(search),
     { skip: !item || placementTarget !== 'room' },
   );
-  const { data: stationOptions, isFetching: loadingStations } = useLabsStationsOptionsRetrieveQuery(
-    queryArgs,
+  const { data: stationOptions, isFetching: loadingStations } = useLabsStationsRetrieveQuery(
+    locationPickerArgs(search),
     { skip: !item || placementTarget !== 'station' },
   );
   const { data: benchOptions, isFetching: loadingBenches } = useLabsBenchesOptionsRetrieveQuery(
@@ -90,12 +92,23 @@ export function EquipmentPlacementModal({
     { skip: !item || placementTarget !== 'bench' },
   );
 
-  const placementOptions =
+  const listedOptions: Array<{ id: number; name: string; sku?: string | null }> | undefined =
     placementTarget === 'room'
       ? roomOptions?.data
       : placementTarget === 'station'
         ? stationOptions?.data
         : benchOptions?.data;
+  // A list page may not hold the current room or station, so keep it selectable by its name.
+  const currentPlacement =
+    placementTarget === 'room'
+      ? item?.placement?.room
+      : placementTarget === 'station'
+        ? item?.placement?.station
+        : null;
+  const placementOptions =
+    currentPlacement && !search && !listedOptions?.some(({ id }) => id === currentPlacement.id)
+      ? [{ id: currentPlacement.id, name: currentPlacement.name, sku: null }, ...(listedOptions ?? [])]
+      : listedOptions;
 
   const handleClear = async () => {
     if (!item) return;

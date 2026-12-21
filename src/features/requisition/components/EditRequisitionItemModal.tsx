@@ -1,15 +1,14 @@
 import React from 'react';
 import {
-  Alert,
   Modal,
   Form,
   Input,
   InputNumber,
   Select,
   Button,
-  Table,
-} from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+} from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisitionItem, IUpdateRequisitionItemPayload } from '../types';
 import { getItemEtag } from '../mapper';
 import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
@@ -171,11 +170,10 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
             : [<Button key="close" type="primary" onClick={discardMine}>Close</Button>]
         }
       >
-        <Alert
-          type="warning"
-          showIcon
+        <InlineAlert
+          variant="warning"
           style={{ marginBottom: 12 }}
-          message={
+          title={
             conflict.kind === 'changed'
               ? 'Someone saved this line after you opened it. Nothing was overwritten. Compare the values, then choose.'
               : 'Someone removed this line after you opened it. Your values are shown so you can copy them.'
@@ -223,7 +221,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
       >
         <Form.Item
           name="description"
-          label="Item Description"
+          label="Item description"
           rules={[{ required: true, message: 'Please enter item description' }]}
         >
           <Input placeholder="Item description" />
@@ -264,7 +262,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
             />
           </Form.Item>
 
-          <Form.Item name="purpose" label="Purpose / Justification">
+          <Form.Item name="purpose" label="Purpose / justification">
             <Input placeholder="e.g. Lab calibration requirement" />
           </Form.Item>
         </div>

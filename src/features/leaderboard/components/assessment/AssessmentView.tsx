@@ -1,4 +1,4 @@
-import { Progress, Skeleton } from 'antd';
+import { Progress, Skeleton } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { CheckCircleFilled, ExclamationCircleFilled, LockOutlined, WarningFilled } from '@/shared/icons';
 import dayjs from 'dayjs';
@@ -8,6 +8,7 @@ import type { LeaderboardAssessment } from '../../types';
 import { AssessmentRadar } from './AssessmentRadar';
 import { KpiBulletList } from './KpiBulletList';
 import styles from './Assessment.module.css';
+import { periodDays, periodLastInstant } from '../../period';
 
 const RATING_TONE: Record<string, StatusTone> = {
   exceeds: 'success', meets: 'info', partially_meets: 'warning', below: 'danger', insufficient_data: 'neutral',
@@ -28,7 +29,7 @@ export type AssessmentAudience = keyof typeof VISIBILITY;
 
 function period(range: { starts_at: string; ends_at: string }) {
   const start = dayjs(range.starts_at);
-  const end = dayjs(range.ends_at);
+  const end = periodLastInstant(range.ends_at);
   return start.isSame(end, 'year')
     ? `${start.format('DD MMM')} – ${end.format('DD MMM YYYY')}`
     : `${start.format('DD MMM YYYY')} – ${end.format('DD MMM YYYY')}`;
@@ -129,7 +130,7 @@ export function AssessmentReport({ assessment, loading, error, audience }: Asses
   return (
     <div className={styles.report}>
       <div className={styles.reportMeta}>
-        <span>{period(assessment.period)} · compared with the previous {dayjs(assessment.period.ends_at).diff(assessment.period.starts_at, 'day') + 1} days</span>
+        <span>{period(assessment.period)} · compared with the previous {periodDays(assessment.period)} days</span>
         <span className={styles.restricted}><LockOutlined aria-hidden="true" /> {VISIBILITY[audience]}</span>
       </div>
 

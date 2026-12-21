@@ -1,8 +1,10 @@
 import dayjs, { type Dayjs } from "dayjs";
-import { Button, DatePicker, Input, Select, Table } from "antd";
+import { Button, DatePicker, Input, Select } from "@/components/ui/controls";
+import { Table } from "@/components/tables/Table";
+import { ExpandTableButton } from "@/components/tables/ExpandTableButton";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { ExportOutlined, ReloadOutlined } from "@/shared/icons";
-import type { TableProps } from "antd/es/table";
+import type { TableProps } from "@/components/ui/controls";
 import { useMemo, useState } from "react";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
@@ -11,9 +13,11 @@ import { useMonitoringReload } from "@/shared/ws/useMonitoringReload";
 import type { LabSessionLogEntry } from "../types";
 import { exportSessionLogExcel } from "../utils/export";
 import { labSessionLogColumns } from "./LabSessionLogTable.columns";
+import { toSessionLogBounds } from "../mapper";
 import tableStyles from "@/components/tables/AppTable.module.css";
 import styles from "./LabSessionLogTable.module.css";
 import { TableEmpty } from '@/shared/components/TableEmpty';
+import { countLabel } from '@/shared/utils/countLabel';
 
 const { RangePicker } = DatePicker;
 const EXPORT_PAGE_SIZE = 100;
@@ -51,8 +55,7 @@ export function LabSessionLogTable() {
   const q = useDebouncedValue(search.trim(), 400);
 
   const filters = useMemo(() => ({
-    start_date: range[0].format("YYYY-MM-DD"),
-    end_date: range[1].format("YYYY-MM-DD"),
+    ...toSessionLogBounds(range[0].format("YYYY-MM-DD"), range[1].format("YYYY-MM-DD")),
     bench_id: benchId,
     access_type: accessType,
     q: q || undefined,
@@ -86,7 +89,7 @@ export function LabSessionLogTable() {
         rows.push(...result.results);
         if (rows.length >= result.total_count || result.results.length < EXPORT_PAGE_SIZE) break;
       }
-      await exportSessionLogExcel(rows, `Lab sessions ${filters.start_date} to ${filters.end_date}`);
+      await exportSessionLogExcel(rows, `Lab sessions ${range[0].format("YYYY-MM-DD")} to ${range[1].format("YYYY-MM-DD")}`);
       if (rows.length >= EXPORT_MAX_ROWS) {
         notify.info(`Exported the first ${EXPORT_MAX_ROWS.toLocaleString()} sessions`, {
           description: "Narrow the date range to export additional records.",
@@ -152,6 +155,25 @@ export function LabSessionLogTable() {
         />
         <div className={styles.actions}>
           <Button icon={<ReloadOutlined />} onClick={() => void refetch()} aria-label="Refresh sessions" />
+          <ExpandTableButton<LabSessionLogEntry>
+            title="Session log"
+            columns={labSessionLogColumns}
+            rows={data?.results ?? []}
+            rowKey={(record) => record.id}
+            loading={isFetching}
+            pagination={{
+              page,
+              pageSize,
+              total,
+              pageSizeOptions: [10, 25, 50, 100],
+              onChange: (nextPage, nextSize) => {
+                setPageSize(nextSize);
+                setPage(nextSize === pageSize ? nextPage : 1);
+              },
+            }}
+            itemLabel="session"
+            itemPlural="sessions"
+          />
           <Button icon={<ExportOutlined />} loading={isExporting} disabled={!total} onClick={() => void handleExport()}>
             Export
           </Button>
@@ -178,7 +200,7 @@ export function LabSessionLogTable() {
           pageSize,
           pageSizeOptions: [10, 25, 50, 100],
           showSizeChanger: true,
-          showTotal: (count, [from, to]) => `${from}–${to} of ${count}`,
+          showTotal: (count, [from, to]) => `${from}–${to} of ${countLabel(count, 'session')}`,
           onChange: (nextPage, nextPageSize) => {
             if (nextPageSize !== pageSize) {
               setPageSize(nextPageSize);

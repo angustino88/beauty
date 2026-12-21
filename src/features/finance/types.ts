@@ -122,15 +122,19 @@ export interface IFinancialReportFilterParams {
   currency?: string;
   billing_period?: string;
   expense_type?: string;
-  from_date?: string;
-  to_date?: string;
+  /** First included day (YYYY-MM-DD). */
+  start_date_gte?: string;
+  /** First excluded day (YYYY-MM-DD): the day after the last one shown. */
+  start_date_lt?: string;
   room_id?: number;
   status?: string;
 }
 
 export interface IFinanceAnalyticsParams {
   currency: string;
-  start_month: string;
-  end_month: string;
+  /** First included month (YYYY-MM). */
+  month_gte: string;
+  /** First excluded month (YYYY-MM): the month after the last one shown. */
+  month_lt: string;
   timezone?: string;
 }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Button, Checkbox, Space, Typography } from 'antd';
+import { Button, Checkbox, Space, Typography } from '@/components/ui/controls';
 import { PaperClipOutlined } from '@/shared/icons';
-import { notify } from '@/shared/notifications';
+import { notify, InlineAlert } from '@/shared/notifications';
 import type { RequisitionDocumentType } from '../types';
 import { useGetRequisitionDocumentsQuery } from '../receivingApi';
 import { ORDER_CHANGE_EVIDENCE_TYPES, isEvidenceOf, shortHash } from '../receivingMapper';
@@ -73,7 +73,7 @@ export const ChangeEvidencePicker: React.FC<{
         !isLoading && <Typography.Text type="secondary">No suitable document on this requisition yet.</Typography.Text>
       )}
       {showMissing && value.length === 0 && (
-        <Alert type="error" showIcon style={{ marginTop: 8 }} message="Attach or select the document that proves this step." />
+        <InlineAlert variant="error" style={{ marginTop: 8 }} title="Attach or select the document that proves this step." />
       )}
       <UploadRequisitionDocumentModal
         open={uploadOpen}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Select, Tag } from 'antd';
+import { Form, Select, Tag } from '@/components/ui/controls';
 import { ApartmentOutlined, GlobalOutlined, PlusOutlined, TeamOutlined, UserOutlined } from '@/shared/icons';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetRequisitionSourcePeopleQuery, useGetRequisitionSourceUnitsQuery } from '../api';
@@ -37,7 +37,7 @@ const KIND_TAG: Record<SourceKind, string> = {
 const kindOf = (value: string): SourceKind => value.split(':', 1)[0] as SourceKind;
 
 /**
- * Where an internal transfer comes from, in one field (`source` in the surrounding antd Form): pick a
+ * Where an internal transfer comes from, in one field (`source` in the surrounding shared Form): pick a
  * department or group, pick a Lab Mango user, or type the name of a team or person outside Lab Mango.
  * `current` keeps the requisition's own source visible even when it is no longer offered (deactivated).
  */

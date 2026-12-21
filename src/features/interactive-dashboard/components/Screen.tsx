@@ -14,6 +14,7 @@ import {
   Camera,
   CircleOff,
   Compass,
+  Download,
   Droplets,
   Eye,
   Flame,
@@ -25,6 +26,7 @@ import {
   RotateCcw,
   Ruler,
   Scan,
+  Search,
   Snowflake,
   Sparkles,
   Thermometer,
@@ -40,17 +42,22 @@ import { CableTracingLayer } from "./scene/CableTracingLayer";
 import { ContainmentLayer } from "./scene/ContainmentLayer";
 import { VolumetricThermalLayer } from "./scene/VolumetricThermalLayer";
 import { MeasurementLayer, type MeasurementSegment } from "./scene/MeasurementLayer";
+import { RackElevationGallery } from "./scene/RackElevationGallery";
+import { GlobalAssetSearch, type AssetSearchResult } from "./hud/GlobalAssetSearch";
 import { MiniMap } from "./hud/MiniMap";
 import { RoomTour } from "./hud/RoomTour";
-import { roomTourStops } from "../utils/roomTour";
+import { roomFloorplanSvg } from "../utils/floorplanSvg";
+import { roomTourStops, WALK_FOV_DEG } from "../utils/roomTour";
 import {
   HEAT_STOPS,
   OVERLAY_LABELS,
+  VIRIDIS_STOPS,
   formatMetric,
   normalise,
   overlayDomain,
   overlayValue,
   type Overlay,
+  type ThermalPalette,
 } from "../utils/overlays";
 import {
   computeRoomRollup,
@@ -89,9 +96,10 @@ import { ReplayBar } from "./panel/ReplayBar";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
-import { useGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
+import { useGetRoomPlacementReviewQuery, useLazyGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
 import { SEVERITY_COLOR, previewLine } from "../utils/placementReview";
 import { PERSPECTIVE_FOV_DEG } from "../utils/cameraFit";
+import { TourWalker } from "./scene/TourWalker";
 import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
@@ -268,7 +276,13 @@ export function Screen() {
   const [nearestSlotCode, setNearestSlotCode] = useState<string | null>(null);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>("none");
+  const [thermalPalette, setThermalPalette] = useState<ThermalPalette>("classic");
   const [xrayMode, setXrayMode] = useState(false);
+  const [plenumXray, setPlenumXray] = useState(false);
+  const [showClearanceZones, setShowClearanceZones] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [spotlightIds, setSpotlightIds] = useState<ReadonlySet<number> | null>(null);
   const [showAirflow, setShowAirflow] = useState(false);
   const [showPowerCables, setShowPowerCables] = useState(true);
   const [cableFilter, setCableFilter] = useState<"all" | "power" | "network" | "cooling">("all");
@@ -281,6 +295,7 @@ export function Screen() {
     power: true,
     trays: true,
     findings: true,
+    beacons: true,
   });
   const showContainment = layers.containment;
   const hasRoomWalls = floor.measured && (roomPlan?.geometry?.walls.length ?? 0) > 0;
@@ -432,7 +447,15 @@ export function Screen() {
     currentRoom && draggingStationId === null && !isEditMode ? { roomId: currentRoom.id } : skipToken,
   );
 
-  function runSearch(text: string) {
+  const [loadPlacementReview] = useLazyGetRoomPlacementReviewQuery();
+  const searchVersion = useRef(0);
+  const searchRoomId = currentRoom?.id;
+  useEffect(() => () => {
+    searchVersion.current += 1;
+  }, [searchRoomId, isEditMode]);
+
+  async function runSearch(text: string) {
+    const version = ++searchVersion.current;
     const query = text.trim().toLowerCase();
     if (!query) return;
     const byName = visibleStations.find(
@@ -440,7 +463,17 @@ export function Screen() {
     );
     const tile = parseTileLabel(query);
     const tileName = tile ? `${tileColumnLabel(tile.column)}${tileRowLabel(tile.row)}` : null;
-    const byTile = tileName ? roomReview?.stations?.find((station) => station.grid_location === tileName) : undefined;
+    let review = roomReview;
+    if (!byName && tileName && !review && searchRoomId !== undefined) {
+      try {
+        review = await loadPlacementReview({ roomId: searchRoomId }, true).unwrap();
+      } catch {
+        if (version === searchVersion.current) notify.info("Could not load floor tile locations. Try again.");
+        return;
+      }
+      if (version !== searchVersion.current) return;
+    }
+    const byTile = tileName ? review?.stations.find((station) => station.grid_location === tileName) : undefined;
     const id = byName?.id ?? byTile?.station_id;
     if (id != null) {
       setSidebarTab("inventory");
@@ -493,7 +526,7 @@ export function Screen() {
         setShowLabels((v) => !v);
       } else if (key === "x") {
         setXrayMode((v) => !v);
-      } else if (key === "a") {
+      } else if (key === "a" && !touring) {
         setShowAirflow((v) => !v);
       } else if (key === "c") {
         setShowPowerCables((v) => !v);
@@ -617,6 +650,27 @@ export function Screen() {
     handleToggleEdit();
   };
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchModalOpen((v) => !v);
+        return;
+      }
+      if (typing) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        setSearchModalOpen(true);
+      } else if (e.key.toLowerCase() === "u" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setPlenumXray((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const dashboard = (
     <div
       className="dcim-dashboard"
@@ -729,7 +783,7 @@ export function Screen() {
               <span className="dcim-eyebrow">
                 DCIM / 3D SPATIAL OPERATIONS
               </span>
-              <h1>{currentRoom?.name ?? "Room overview"}</h1>
+              <h1 title={currentRoom?.name ?? undefined}>{currentRoom?.name ?? "Room overview"}</h1>
               <p>
                 {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
                 {slotAnchors.filter(slot => slot.slotType === "station" && slot.status === "usable" && slot.occupiedStationId === null).length} open slots
@@ -780,12 +834,10 @@ export function Screen() {
                 </button>
                 <button
                   type="button"
-                  disabled={!selectedStation?.capacity?.rack_units}
-                  title={selectedStation?.capacity?.rack_units ? "Rack elevation of the selected rack" : "Select a rack to see its elevation"}
-                  onClick={() => {
-                    setSidebarOpen(true);
-                    setFocusSelected(true);
-                  }}
+                  aria-pressed={galleryOpen}
+                  disabled={!placedStations.some((s) => Boolean(s.capacity?.rack_units))}
+                  title="Open Multi-Rack Elevation Wall (all racks front & rear)"
+                  onClick={() => setGalleryOpen(true)}
                 >
                   Elevations
                 </button>
@@ -795,7 +847,7 @@ export function Screen() {
                 role="search"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  runSearch(search);
+                  void runSearch(search);
                 }}
               >
                 <input
@@ -806,6 +858,14 @@ export function Screen() {
                   aria-label="Search stations, slots and floor tiles"
                 />
               </form>
+              <button
+                type="button"
+                className="dcim-panel-toggle"
+                onClick={() => setSearchModalOpen(true)}
+                title="Global asset & device search (Ctrl+K or /)"
+              >
+                <Search size={14} /> Find
+              </button>
               <button
                 type="button"
                 className="dcim-panel-toggle"
@@ -975,7 +1035,7 @@ export function Screen() {
               <button
                 onClick={() => setShowLabels((value) => !value)}
                 aria-pressed={showLabels}
-                title="Toggle station HUD labels (L)"
+                title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay."
               >
                 <Eye size={14} />
                 Labels
@@ -1023,6 +1083,51 @@ export function Screen() {
                 FX
               </button>
               <button
+                onClick={() => setPlenumXray((v) => !v)}
+                aria-pressed={plenumXray}
+                title="Underfloor plenum X-ray / lift-tile view (U)"
+              >
+                <Layers size={14} />
+                Plenum
+              </button>
+              <button
+                onClick={() => setShowClearanceZones((v) => !v)}
+                aria-pressed={showClearanceZones}
+                title="Show NEC 110.26 914×762 mm electrical working-space clearances"
+              >
+                <AlertTriangle size={14} />
+                NEC
+              </button>
+              <button
+                onClick={() => setThermalPalette((p) => (p === "classic" ? "viridis" : "classic"))}
+                aria-pressed={thermalPalette === "viridis"}
+                title="Switch between Classic and Colorblind-safe Viridis thermal ramp"
+              >
+                {thermalPalette === "viridis" ? "Viridis" : "Classic"}
+              </button>
+              <button
+                onClick={() => {
+                  const svg = roomFloorplanSvg({
+                    roomName: currentRoom?.name ?? "Lab Room",
+                    floor,
+                    stations: placedStations,
+                    zones: topology?.containment_zones ?? [],
+                    nodes: topology?.nodes ?? [],
+                    tileMm: roomPlan?.floor_tiles?.tile_mm ?? 600,
+                  });
+                  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `${(currentRoom?.name ?? "room").replace(/[^\w.-]+/g, "_")}-floorplan.svg`;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }}
+                title="Export scaled engineering room floorplan SVG"
+              >
+                <Download size={14} />
+                SVG
+              </button>
+              <button
                 onClick={handleSnapshot}
                 title="Export 3D floorplan PNG snapshot"
               >
@@ -1052,7 +1157,7 @@ export function Screen() {
               <AlertTriangle size={15} />
               <strong>What-If Fault Simulation</strong>
               <span>
-                {failedNodeIds.size} failed · {simulation.blackoutStationIds.length} blackout ·{" "}
+                {simulatedFailedIds.size} failed · {simulation.blackoutStationIds.length} blackout ·{" "}
                 {simulation.overloadedNodeIds.length} overloaded ·{" "}
                 {simulation.failoverStationIds.length} on 2N failover ·{" "}
                 {simulation.thermalExcursionStationIds.length} ASHRAE excursion
@@ -1073,11 +1178,11 @@ export function Screen() {
           <Canvas
             frameloop={resolveDcimFrameloop({
               showAirflow: showAirflow && !isEditMode,
-              showCables: showPowerCables && !isEditMode,
+              showCables: showPowerCables && !isEditMode && (topology?.links.length ?? 0) > 0,
               showVolumetric: showVolumetricThermal && !isEditMode,
               touring,
               hasActiveFailures: simulation.hasActiveFailures,
-              covered: inspectorOpen,
+              covered: inspectorOpen || galleryOpen,
             })}
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
@@ -1113,7 +1218,7 @@ export function Screen() {
             ) : (
               <PerspectiveCamera
                 makeDefault
-                fov={PERSPECTIVE_FOV_DEG}
+                fov={touring ? WALK_FOV_DEG : PERSPECTIVE_FOV_DEG}
                 near={0.1}
                 far={500}
                 position={[14, 12, 14]}
@@ -1143,11 +1248,12 @@ export function Screen() {
                 overlay={overlay}
                 floor={floor}
                 simulatedStations={simulation.stationsById}
+                palette={thermalPalette}
               />
             )}
             {showAirflow && !isEditMode && (
               <AirflowLayer
-                stations={visibleStations}
+                stations={heatStations}
                 simulatedStations={simulation.stationsById}
                 simulatedNodes={simulation.nodesById}
                 floor={floor}
@@ -1155,13 +1261,27 @@ export function Screen() {
             )}
             {showVolumetricThermal && !isEditMode && (
               <VolumetricThermalLayer
-                stations={visibleStations}
+                stations={heatStations}
                 simulatedStations={simulation.stationsById}
                 floor={floor}
+                palette={thermalPalette}
               />
             )}
-            <RoomFloor floor={floor} shell={!hasRoomWalls} finish={floorFinish.finish} tileMm={roomPlan?.floor_tiles?.tile_mm} />
-            {layers.walls && hasRoomWalls && <RoomWallsLayer geometry={roomPlan?.geometry} floor={floor} />}
+            <RoomFloor
+              floor={floor}
+              shell={!hasRoomWalls}
+              finish={floorFinish.finish}
+              tileMm={roomPlan?.floor_tiles?.tile_mm}
+              plenumXray={plenumXray}
+            />
+            {layers.walls && hasRoomWalls && (
+              // On the walk the walls stand to the ceiling; the overview cuts them away to see over them.
+              <RoomWallsLayer
+                geometry={roomPlan?.geometry}
+                floor={floor}
+                cutawayMm={touring ? (roomPlan?.usable_height_m ?? 3) * 1000 : undefined}
+              />
+            )}
             {/* Own boundary: labels still loading their font never hold back the rest of the scene. */}
             <Suspense fallback={null}>
               {!isEditMode && <FloorZones slots={slotAnchors} today={today} />}
@@ -1173,7 +1293,12 @@ export function Screen() {
               )}
               {showLabels && <FloorRuler floor={floor} slots={slotAnchors} />}
               {showContainment && !isEditMode && topology && topology.containment_zones.length > 0 && (
-                <ContainmentLayer zones={topology.containment_zones} floor={floor} doorsOpen={layers.doorsOpen} />
+                <ContainmentLayer
+                  zones={topology.containment_zones}
+                  floor={floor}
+                  doorsOpen={layers.doorsOpen}
+                  showLabels={showLabels}
+                />
               )}
             </Suspense>
             {showPowerCables && !isEditMode && topology && (
@@ -1187,6 +1312,7 @@ export function Screen() {
                   showLabels={showLabels}
                   onSelectNode={(id) => selectNode(id)}
                   hiddenKinds={hiddenKinds}
+                  showClearanceZones={showClearanceZones}
                 />
                 <CableTracingLayer
                   links={topology.links}
@@ -1216,6 +1342,8 @@ export function Screen() {
             <Suspense fallback={null}>
               {placedStations.map((station) => {
                 const simStation = simulation.stationsById[station.id];
+                const replayStation = heatStations.find((s) => s.id === station.id) ?? station;
+                const spotlightDimmed = spotlightIds != null && !spotlightIds.has(station.id);
                 return (
                   <StationBox
                     key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
@@ -1237,12 +1365,13 @@ export function Screen() {
                     pinned={pinnedIds.includes(station.id)}
                     onTogglePin={togglePin}
                     overlayLevel={(() => {
-                      // During a What-If cooling failure the temperature overlay shows the simulated value.
+                      // During a What-If cooling failure or 24h replay, show that value.
                       const simulated = overlay === "temperature" ? simStation?.simulatedTempC : null;
-                      const value = simulated ?? overlayValue(station, overlay);
+                      const value = simulated ?? overlayValue(replayStation, overlay);
                       return value == null || isEditMode ? null : normalise(value, domain);
                     })()}
                     xrayMode={xrayMode}
+                    showBeacon={layers.beacons}
                     planRank={planRanks?.get(station.id) ?? null}
                     planMatch={
                       matchedIds
@@ -1251,7 +1380,7 @@ export function Screen() {
                           : "excluded"
                         : null
                     }
-                    dimmed={sceneSelection !== station.id && (touring ? tourStation !== null : focus !== null)}
+                    dimmed={spotlightDimmed || (!touring && sceneSelection !== station.id && focus !== null)}
                     failoverState={simStation?.failoverState}
                     simulatedDeltaC={simStation?.deltaTempC}
                     traced={circuitTrace.stationIds.has(station.id)}
@@ -1259,18 +1388,21 @@ export function Screen() {
                 );
               })}
             </Suspense>
-            {layers.findings && !isEditMode && !touring && (
+            {layers.findings && showLabels && !isEditMode && !touring && (
               <FindingMarkers review={roomReview} stations={placedStations} onSelect={selectStation} />
             )}
-            <CameraRig
-              floor={floor}
-              preset={scenePreset}
-              projection={sceneProjection}
-              resetKey={`${currentRoom?.id}-${cameraReset}`}
-              enabled={draggingStationId === null}
-              focus={isEditMode || touring ? null : focus}
-              tourStation={tourStation}
-            />
+            {touring ? (
+              <TourWalker stop={tourStation} stations={placedStations} geometry={roomPlan?.geometry} floor={floor} />
+            ) : (
+              <CameraRig
+                floor={floor}
+                preset={scenePreset}
+                projection={sceneProjection}
+                resetKey={`${currentRoom?.id}-${cameraReset}`}
+                enabled={draggingStationId === null}
+                focus={isEditMode ? null : focus}
+              />
+            )}
             <SceneEffects quality={quality} />
           </Canvas>
           </ErrorBoundary>
@@ -1289,7 +1421,7 @@ export function Screen() {
             <MiniMap
               floor={floor}
               slots={slotAnchors}
-              stations={placedStations}
+              stations={heatStations.filter((s) => s.position)}
               selectedId={sceneSelection}
               colorMode={colorMode}
               overlay={overlay}
@@ -1335,10 +1467,12 @@ export function Screen() {
                 <li><kbd>Z</kbd> <span>Toggle hot/cold containment</span></li>
                 <li><kbd>V</kbd> <span>Toggle 3D volumetric thermal plumes</span></li>
                 <li><kbd>X</kbd> <span>Toggle analytical X-Ray</span></li>
+                <li><kbd>U</kbd> <span>Toggle underfloor plenum X-Ray</span></li>
                 <li><kbd>A</kbd> <span>Toggle 3D thermal airflow</span></li>
                 <li><kbd>R</kbd> <span>Toggle 3D laser tape measure</span></li>
                 <li><kbd>L</kbd> <span>Toggle station labels</span></li>
                 <li><kbd>M</kbd> <span>Toggle 2D mini-map</span></li>
+                <li><kbd>/</kbd> · <kbd>Ctrl+K</kbd> <span>Global asset &amp; device search</span></li>
                 <li><kbd>Esc</kbd> <span>Exit tour / clear selection / exit ruler</span></li>
               </ul>
             </div>
@@ -1364,7 +1498,7 @@ export function Screen() {
                 {overlayReadings ? (
                   <>
                     <span>{formatMetric(domain[0], overlay)}</span>
-                    <i style={{ background: `linear-gradient(90deg, ${HEAT_STOPS.join(", ")})` }} />
+                    <i style={{ background: `linear-gradient(90deg, ${(thermalPalette === "viridis" ? VIRIDIS_STOPS : HEAT_STOPS).join(", ")})` }} />
                     <span>{formatMetric(domain[1], overlay)}</span>
                     <small>
                       {overlayReadings} of {visibleStations.length} stations{" "}
@@ -1399,7 +1533,9 @@ export function Screen() {
                 ? "Drag to an available slot · Save to apply"
                 : measureMode
                   ? "Laser tape active · Click any two floor points to measure (50 mm snap) · Press R or Esc to exit"
-                  : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
+                  : touring
+                    ? "Drag to look around · W A S D or arrow keys to walk · Q E to turn · Esc to leave the walk"
+                    : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
             </span>
           </div>
         </div>
@@ -1465,7 +1601,7 @@ export function Screen() {
             excludedSlotCodes={excludedSlotCodes}
             topology={topology}
             simulation={simulation}
-            failedNodeIds={failedNodeIds}
+            failedNodeIds={simulatedFailedIds}
             onToggleNodeFailure={toggleNodeFailure}
             onResetFailures={resetFailures}
             onBootstrapTopology={bootstrapTopology}
@@ -1491,6 +1627,31 @@ export function Screen() {
           />
         </Activity>
       </div>
+      {galleryOpen && (
+        <RackElevationGallery
+          roomName={currentRoom?.name ?? "Lab Room"}
+          stations={placedStations}
+          onOpenRack={(stationId) => {
+            setGalleryOpen(false);
+            selectStation(stationId);
+          }}
+          onClose={() => setGalleryOpen(false)}
+        />
+      )}
+      <GlobalAssetSearch
+        open={searchModalOpen}
+        onClose={() => setSearchModalOpen(false)}
+        stations={visibleStations}
+        nodes={topology?.nodes ?? []}
+        onHighlightStations={setSpotlightIds}
+        onPick={(result: AssetSearchResult) => {
+          if (result.nodeId != null) {
+            selectNode(result.nodeId);
+          } else if (result.stationId != null) {
+            selectStation(result.stationId);
+          }
+        }}
+      />
     </div>
   );
   return <ModelLibraryProvider roomModels={sceneModels}>{dashboard}</ModelLibraryProvider>;

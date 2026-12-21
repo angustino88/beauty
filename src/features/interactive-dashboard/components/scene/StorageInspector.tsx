@@ -27,14 +27,17 @@ import { categoryColor } from "../../utils/categoryColor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
 import {
+  actuatorStopAngles,
   estimatedSizeNote,
   autoPlaceInCompartment,
   clampPositionToCompartment,
   computeLocalStorageWarnings,
   fitsCompartment,
+  formatActuatorLabel,
   normalizeRotationDeg,
   openActuatorsForCompartment,
   resolveItemPosition,
+  setActuatorAngle,
   SNAP_MM,
   toggleActuatorSet,
   type StorageLayoutItem,
@@ -47,7 +50,7 @@ import {
   useSaveStationStorageLayoutMutation,
   useSearchPlaceableEquipmentQuery,
 } from "@/features/spaces/station/api";
-import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
+import { ArticulatedDeviceModel, ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
 
 type StorageView = "iso" | "front" | "top";
 
@@ -210,11 +213,17 @@ function StorageDeviceMesh({
   compartmentHeightMm,
   selected,
   warned,
+  editable,
+  openNodes,
+  onToggleActuator,
 }: {
   item: StorageLayoutItem;
   compartmentHeightMm: number;
   selected: boolean;
   warned: boolean;
+  editable: boolean;
+  openNodes: ReadonlySet<string>;
+  onToggleActuator: (nodeName: string) => void;
 }) {
   const model = useVisualModel(item.visual_model_id);
   const w = Math.max(0.03, item.footprint_mm.width / 1000);
@@ -231,6 +240,17 @@ function StorageDeviceMesh({
     />
   );
   if (!model) return fallback;
+  if (!editable && model.storageSpec?.actuators?.length) {
+    return (
+      <ArticulatedDeviceModel
+        model={model}
+        dimensions={[w, h, d]}
+        openNodes={openNodes}
+        onToggleActuator={onToggleActuator}
+        fallback={fallback}
+      />
+    );
+  }
   return (
     <ImportedModel model={model} dimensions={[w, h, d]} fallback={fallback} />
   );
@@ -244,7 +264,8 @@ function StorageDeviceSlot({
   selected,
   warned,
   showLabels,
-  allowSelectedLabel,
+  deviceOpenNodes,
+  onToggleDeviceActuator,
   onSelect,
   onMove,
 }: {
@@ -255,7 +276,8 @@ function StorageDeviceSlot({
   selected: boolean;
   warned: boolean;
   showLabels: boolean;
-  allowSelectedLabel: boolean;
+  deviceOpenNodes: ReadonlySet<string>;
+  onToggleDeviceActuator: (equipmentId: number, nodeName: string) => void;
   onSelect: (equipmentId: number) => void;
   onMove: (equipmentId: number, compartmentId: string, pos: StoragePosition) => void;
 }) {
@@ -376,8 +398,11 @@ function StorageDeviceSlot({
         compartmentHeightMm={compartment.height_mm}
         selected={selected}
         warned={warned}
+        editable={editable}
+        openNodes={deviceOpenNodes}
+        onToggleActuator={(nodeName) => onToggleDeviceActuator(item.equipment_id, nodeName)}
       />
-      {(showLabels || (selected && allowSelectedLabel)) && (
+      {showLabels && (
         <Html center position={[0, h + 0.05, 0]} zIndexRange={[5, 1]}>
           <button
             type="button"
@@ -406,9 +431,10 @@ function CompartmentSurfaceLayer({
   selectedEquipmentId,
   warnedIds,
   showLabels,
-  allowSelectedLabel,
   canClickToPlace,
   surfaceColor,
+  deviceOpenByEquipment,
+  onToggleDeviceActuator,
   onSelectEquipment,
   onMoveItem,
   onClickSurface,
@@ -423,8 +449,9 @@ function CompartmentSurfaceLayer({
   selectedEquipmentId: number | null;
   warnedIds: ReadonlySet<number>;
   showLabels: boolean;
-  allowSelectedLabel: boolean;
   canClickToPlace: boolean;
+  deviceOpenByEquipment: ReadonlyMap<number, ReadonlySet<string>>;
+  onToggleDeviceActuator: (equipmentId: number, nodeName: string) => void;
   onSelectEquipment: (id: number) => void;
   onMoveItem: (equipmentId: number, compartmentId: string, pos: StoragePosition) => void;
   onClickSurface?: (compartment: StorageCompartment, localX: number, localZ: number) => void;
@@ -432,6 +459,7 @@ function CompartmentSurfaceLayer({
   const w = compartment.width_mm / 1000;
   const d = compartment.depth_mm / 1000;
   const showPad = isAccessible && (isActive || arrange);
+  const emptySet = useMemo<ReadonlySet<string>>(() => new Set(), []);
 
   return (
     <group position={compartment.surface_origin_m}>
@@ -475,7 +503,8 @@ function CompartmentSurfaceLayer({
             selected={selectedEquipmentId === item.equipment_id}
             warned={warnedIds.has(item.equipment_id) || item.is_out_of_bounds}
             showLabels={showLabels}
-            allowSelectedLabel={allowSelectedLabel}
+            deviceOpenNodes={deviceOpenByEquipment.get(item.equipment_id) ?? emptySet}
+            onToggleDeviceActuator={onToggleDeviceActuator}
             onSelect={onSelectEquipment}
             onMove={onMoveItem}
           />
@@ -534,6 +563,8 @@ export function StorageInspector({
 
   const [draftState, setDraftState] = useState<{ key: string; items: StorageLayoutItem[] } | null>(null);
   const [openNodes, setOpenNodes] = useState<Set<string>>(() => new Set());
+  const [actuatorAngles, setActuatorAngles] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [deviceOpenByEquipment, setDeviceOpenByEquipment] = useState<ReadonlyMap<number, ReadonlySet<string>>>(() => new Map());
   const [selectedCompartmentId, setSelectedCompartmentId] = useState<string | null>(null);
   const [selectedEquipmentId, setSelectedEquipmentId] = useState<number | null>(null);
   const [view, setView] = useState<StorageView>("iso");
@@ -680,6 +711,37 @@ export function StorageInspector({
       });
     },
     [actuators, actuatorByNode],
+  );
+
+  const handleSetAngle = useCallback(
+    (nodeName: string, angleDeg: number) => {
+      const next = setActuatorAngle(openNodes, actuatorAngles, nodeName, angleDeg, actuators, true);
+      setOpenNodes(next.open);
+      setActuatorAngles(next.angles);
+    },
+    [openNodes, actuatorAngles, actuators],
+  );
+
+  const handleToggleDeviceActuator = useCallback(
+    (equipmentId: number, nodeName: string) => {
+      const item = draftItems.find((i) => i.equipment_id === equipmentId);
+      const devModel = item?.visual_model_id != null ? mergedLibrary.get(item.visual_model_id) : undefined;
+      const devActuators = devModel?.storageSpec?.actuators;
+      setDeviceOpenByEquipment((prev) => {
+        const next = new Map(prev);
+        const cur = next.get(equipmentId) ?? new Set<string>();
+        if (devActuators?.length) {
+          next.set(equipmentId, toggleActuatorSet(cur, nodeName, devActuators, false));
+        } else {
+          const updated = new Set(cur);
+          if (updated.has(nodeName)) updated.delete(nodeName);
+          else updated.add(nodeName);
+          next.set(equipmentId, updated);
+        }
+        return next;
+      });
+    },
+    [draftItems, mergedLibrary],
   );
 
   const handleSelectCompartment = useCallback(
@@ -1048,6 +1110,7 @@ export function StorageInspector({
                     compartments={compartments}
                     actuators={actuators}
                     openNodes={openNodes}
+                    actuatorAngles={actuatorAngles}
                     xray={xray}
                     onToggleActuator={handleToggleActuator}
                     onHoverActuator={setHoveredActuator}
@@ -1065,13 +1128,14 @@ export function StorageInspector({
                           selectedEquipmentId={selectedEquipmentId}
                           warnedIds={warnedIds}
                           showLabels={showLabels && (accessible || xray)}
-                          allowSelectedLabel={accessible || xray}
                           canClickToPlace={
                             arrange &&
                             canEdit &&
                             Boolean(selectedItem && !selectedItem.compartment_id)
                           }
                           surfaceColor={surface.color}
+                          deviceOpenByEquipment={deviceOpenByEquipment}
+                          onToggleDeviceActuator={handleToggleDeviceActuator}
                           onSelectEquipment={handleSelectEquipment}
                           onMoveItem={updateItemPlacement}
                           onClickSurface={handleClickSurface}
@@ -1246,6 +1310,56 @@ export function StorageInspector({
               })}
             </ul>
           </section>
+
+          {/* Doors, lids, detach panels, and folding actuators with snap_deg presets */}
+          {(() => {
+            const visibleActs = actuators.filter(
+              (a) => !a.linked && (a.kind === "hinge" || a.kind === "detach" || !a.compartment_id),
+            );
+            if (visibleActs.length === 0) return null;
+            return (
+              <section className="dcim-storage-section" aria-label="Doors, lids, and folding controls">
+                <h4>Doors, Lids &amp; Folding ({visibleActs.length})</h4>
+                <ul className="dcim-actuator-strip">
+                  {visibleActs.map((act) => {
+                    const isOpen = openNodes.has(act.node);
+                    const stops = actuatorStopAngles(act);
+                    const activeAngle = isOpen ? (actuatorAngles.get(act.node) ?? act.open_angle_deg ?? 0) : 0;
+                    const label = formatActuatorLabel(act, compartmentById);
+                    const verb = isOpen
+                      ? act.kind === "detach" ? "Refit" : "Close"
+                      : act.kind === "slide" ? "Pull" : act.kind === "detach" ? "Remove" : "Open";
+                    return (
+                      <li key={act.node} className="dcim-actuator-row">
+                        <button
+                          type="button"
+                          aria-pressed={isOpen}
+                          onClick={() => handleToggleActuator(act.node)}
+                        >
+                          {verb} {label}
+                        </button>
+                        {stops.length > 1 && (
+                          <div className="dcim-snap-pills" role="group" aria-label={`${label} angles`}>
+                            {stops.map((deg) => (
+                              <button
+                                key={deg}
+                                type="button"
+                                className="dcim-snap-pill"
+                                aria-pressed={isOpen && Math.abs(activeAngle - deg) < 0.5}
+                                onClick={() => handleSetAngle(act.node, deg)}
+                              >
+                                {Math.abs(Math.round(deg))}°
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })()}
 
           {/* Active compartment equipment list */}
           {activeCompartment && (

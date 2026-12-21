@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Empty, List, Space, Tooltip, Typography } from 'antd';
+import { Button, Empty, List, Space, Tooltip, Typography } from '@/components/ui/controls';
 import { FilePdfOutlined, InboxOutlined, StopOutlined, UploadOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -92,7 +92,7 @@ export const GoodsReceiptsPanel: React.FC<{
               <List.Item.Meta
                 title={
                   <Space wrap>
-                    <DocKey value={receipt.receipt_number} voided={receipt.is_voided} to={goodsReceiptLink(receipt.receipt_number)} title="Open in Receiving Management" />
+                    <DocKey value={receipt.receipt_number} voided={receipt.is_voided} to={goodsReceiptLink(receipt.receipt_number)} title="Open in Receiving management" />
                     {receipt.is_voided ? <StatusBadge fit tone="neutral" label="Voided" /> : <StatusBadge fit tone="success" label="Active" />}
                     {!receipt.is_voided && (receipt.signed_record_count > 0
                       ? <StatusBadge fit tone="success" label="Signed record on file" />

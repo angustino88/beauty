@@ -1,5 +1,5 @@
 import type { Key, ReactNode } from "react";
-import type { ColumnsType } from "antd/es/table";
+import type { ColumnsType } from "@/components/ui/controls";
 import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import {
   renderImageCell,
@@ -61,7 +61,7 @@ export const buildStationColumns = ({
     ...buildStateColumns<IStation>("station", activeFilters),
     lastAuditColumn<IStation>(),
     {
-      title: "Room & Slot",
+      title: "Room & slot",
       key: "room",
       width: 200,
       filters: roomFilters,
@@ -94,7 +94,7 @@ export const buildStationColumns = ({
       },
     },
     {
-      title: "Power Capacity (W)",
+      title: "Power capacity (W)",
       dataIndex: "power_capacity_w",
       key: "power_capacity_w",
       width: 150,
@@ -102,7 +102,7 @@ export const buildStationColumns = ({
       render: (val: number | null) => (val != null ? `${val} W` : "—"),
     },
     {
-      title: "Benches / Capacity",
+      title: "Benches / capacity",
       key: "bench_capacity",
       width: 160,
       align: "center",
@@ -111,7 +111,7 @@ export const buildStationColumns = ({
         : record.bench_count ? `${record.bench_count} benches` : '—',
     },
     {
-      title: "Power Remaining",
+      title: "Power remaining",
       key: "available_power_w",
       width: 165,
       align: "center",
@@ -126,7 +126,7 @@ export const buildStationColumns = ({
       render: (val: number | null) => (val != null ? `${val} kg` : "—"),
     },
     {
-      title: "Network Ports",
+      title: "Network ports",
       dataIndex: "network_port_capacity",
       key: "network_port_capacity",
       width: 120,
@@ -144,14 +144,14 @@ export const buildStationColumns = ({
         renderOwnerCell(record.primary_owner),
     },
     {
-      title: "Station Type",
+      title: "Station type",
       key: "type",
       width: 145,
       render: (_, record) => record.station_type?.name ?? "—",
     },
     ...ownershipColumns<IStation>(),
     ...specificationColumns<IStation>([
-      { name: "label", label: "Position Label" },
+      { name: "label", label: "Position label" },
       { name: "height_mm", label: "Height (mm)", type: "number" },
       { name: "width_mm", label: "Width (mm)", type: "number" },
       { name: "depth_mm", label: "Depth (mm)", type: "number" },

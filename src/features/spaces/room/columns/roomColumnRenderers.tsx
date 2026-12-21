@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 import { SpaceLocationEmpty, SpaceLocationRow, SpaceLocationStack } from '@/features/spaces/shared/components/SpaceLocation';
 import { SpecDetailsPopover } from '@/features/lab-equipment/shared/components/status/SpecDetailsPopover';
 import type { IRoom, IRoomRackItem } from '../types';
@@ -46,7 +46,7 @@ export const renderRoomRacksCell = (room: IRoom) => {
             ))}
             {hidden.length > 0 && (
                 <Tooltip title={hidden.map((rack) => rack.name || rack.sku).join(', ')}>
-                    <span style={{ fontSize: 12, color: 'var(--lm-text-tertiary)' }}>+{hidden.length} more</span>
+                    <span style={{ fontSize: 'var(--lm-text-xs)', color: 'var(--lm-text-tertiary)' }}>+{hidden.length} more</span>
                 </Tooltip>
             )}
         </SpaceLocationStack>

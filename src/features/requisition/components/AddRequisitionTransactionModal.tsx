@@ -7,7 +7,7 @@ import {
   Radio,
   DatePicker,
   Button,
-} from 'antd';
+} from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionTransactionPayload, TransactionType } from '../types';
@@ -85,7 +85,7 @@ export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionM
       >
         <Form.Item
           name="transaction_type"
-          label="Transaction Type"
+          label="Transaction type"
           rules={[{ required: true }]}
         >
           <Radio.Group buttonStyle="solid">
@@ -105,14 +105,14 @@ export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionM
 
           <Form.Item
             name="settled_at"
-            label="Settled Date / Time"
+            label="Settled date / time"
             rules={[{ required: true, message: 'Please select settled date and time' }]}
           >
             <DatePicker showTime style={{ width: '100%' }} />
           </Form.Item>
         </div>
 
-        <Form.Item name="reference" label="Reference / Invoice / Bank Ref">
+        <Form.Item name="reference" label="Reference / invoice / bank ref">
           <Input placeholder="e.g. WIRE-88491, INV-2026-004" />
         </Form.Item>
 

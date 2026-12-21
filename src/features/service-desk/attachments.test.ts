@@ -22,9 +22,9 @@ test('the picker accepts images and office documents', () => {
 });
 
 test('isImageAttachment uses the content type or the file name', () => {
-  assert.equal(isImageAttachment({ content_type: 'image/png', filename: 'x.bin' }), true);
-  assert.equal(isImageAttachment({ content_type: 'application/octet-stream', filename: 'photo.JPG' }), true);
-  assert.equal(isImageAttachment({ content_type: 'application/pdf', filename: 'manual.pdf' }), false);
+  assert.equal(isImageAttachment({ content_type: 'image/png', name: 'x.bin' }), true);
+  assert.equal(isImageAttachment({ content_type: 'application/octet-stream', name: 'photo.JPG' }), true);
+  assert.equal(isImageAttachment({ content_type: 'application/pdf', name: 'manual.pdf' }), false);
 });
 
 test('apiErrorMessage reads the backend error envelope first', () => {
@@ -36,7 +36,7 @@ test('apiErrorMessage reads the backend error envelope first', () => {
 });
 
 test('toServiceDeskAttachments keeps only well formed rows', () => {
-  const rows = toServiceDeskAttachments([{ id: 1, filename: 'a.png' }, { id: '2' }, null, 'x']);
+  const rows = toServiceDeskAttachments([{ id: 1, name: 'a.png' }, { id: '2' }, null, 'x']);
   assert.deepEqual(rows.map((row) => row.id), [1]);
   assert.deepEqual(toServiceDeskAttachments(undefined), []);
 });

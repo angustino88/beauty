@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, Checkbox, Segmented, Space, Table, Tooltip, Typography } from 'antd';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
+import { Button, Checkbox, Segmented, Space, Tooltip, Typography } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
 import {
   ClockCircleOutlined,
   ContainerOutlined,
@@ -236,7 +238,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, line) => (
         <div>
           <div>{line.quantity_outstanding} {line.unit || 'pcs'}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
             {line.quantity_accepted} of {line.quantity} received{line.quantity_closed ? ` · ${line.quantity_closed} closed` : ''}
           </Typography.Text>
         </div>
@@ -260,7 +262,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, line) => <StatusBadge status={line.status} label={line.status_label} />,
     },
     {
-      title: '',
+      title: 'Actions',
       key: 'action',
       width: 110,
       render: (_, line) => (
@@ -323,7 +325,7 @@ export const ReceivingPage: React.FC = () => {
       render: (_, row) => (
         <div>
           <div>{row.received_by_name || row.recorded_by?.display_name || '—'}</div>
-          {row.carrier && <Typography.Text type="secondary" style={{ fontSize: 12 }}>via {row.carrier}</Typography.Text>}
+          {row.carrier && <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>via {row.carrier}</Typography.Text>}
         </div>
       ),
     },
@@ -362,17 +364,60 @@ export const ReceivingPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Receiving"
-        title="Receiving Management"
+        title="Receiving management"
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
-            loading={view === 'receipts' ? isFetching : outstanding.isFetching}
-          >
-            Refresh
-          </Button>
+          <Space>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
+              loading={view === 'receipts' ? isFetching : outstanding.isFetching}
+            >
+              Refresh
+            </Button>
+            {view === 'receipts' ? (
+              <ExpandTableButton<IGoodsReceiptRegisterRow>
+                title="Goods receipt register"
+                columns={columns}
+                rows={rows}
+                rowKey={(record) => record.id}
+                loading={isFetching}
+                pagination={{
+                page,
+                pageSize,
+                total: count,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+                itemLabel="receipt"
+                itemPlural="receipts"
+              />
+            ) : (
+              <ExpandTableButton<IOutstandingLine>
+                title="Lines awaiting delivery"
+                columns={outstandingColumns}
+                rows={outstandingRows}
+                rowKey={(record) => record.id}
+                loading={outstanding.isFetching}
+                pagination={{
+                page,
+                pageSize,
+                total: outstandingCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+                itemLabel="line"
+                itemPlural="lines"
+              />
+            )}
+          </Space>
         }
       />
 
@@ -456,7 +501,7 @@ export const ReceivingPage: React.FC = () => {
               selectedRowKeys: current.map((line) => line.id),
               getCheckboxProps: (line) => ({ disabled: !line.can_receive }),
               onChange: (_keys, rows) =>
-                // Rows from other pages are kept by antd as undefined; keep our own copies of them.
+                // Rows from other pages are kept by shared as undefined; keep our own copies of them.
                 setSelected((prev) => {
                   const byId = new Map(prev.map((line) => [line.id, line]));
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ArrowRightOutlined, InfoCircleOutlined } from '@/shared/icons';
-import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from 'antd';
+import { Button, Descriptions, Empty, Modal, Pagination, Spin, Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { LabsChoiceReferenceRead } from '@/shared/api/generated/api';
 import styles from '@/features/lab-equipment/shared/components/modals/EquipmentStatusHistoryModal.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { toneForStatus } from '@/shared/status/statusTone';
+import { statusChangeDetailRows } from '@/shared/utils/statusChangeDetails';
 
 export interface SpaceStatusHistoryRecord {
   id: number;
@@ -26,20 +27,6 @@ interface Props {
   total: number;
   onPageChange: (page: number, pageSize: number) => void;
 }
-
-const formatKey = (key: string) => key.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-
-const formatValue = (value: unknown): string => {
-  if (value == null || value === '') return 'Not set';
-  if (typeof value === 'string') return value;
-  if (typeof value === 'object') {
-    const record = value as { display_name?: unknown; label?: unknown; name?: unknown; username?: unknown };
-    const label = record.display_name ?? record.label ?? record.name ?? record.username;
-    if (typeof label === 'string' && label.trim()) return label;
-    return JSON.stringify(value);
-  }
-  return String(value);
-};
 
 const actorName = (item: SpaceStatusHistoryRecord): string =>
   item.actor?.display_name?.trim() || item.actor?.username || 'Unknown actor';
@@ -64,11 +51,7 @@ export default function SpaceStatusHistoryModal({
   open, onClose, title, data, loading, page, pageSize, total, onPageChange,
 }: Props) {
   const [selected, setSelected] = useState<SpaceStatusHistoryRecord | null>(null);
-  const details = Object.entries(
-    selected?.metadata && typeof selected.metadata === 'object' && !Array.isArray(selected.metadata)
-      ? selected.metadata as Record<string, unknown>
-      : {},
-  );
+  const details = statusChangeDetailRows(selected?.metadata);
 
   const close = () => {
     setSelected(null);
@@ -137,8 +120,8 @@ export default function SpaceStatusHistoryModal({
             <Descriptions column={1} bordered size="small" className={styles.details}>
               <Descriptions.Item label="Changed on">{dayjs(selected.created_at).format('DD MMM YYYY, HH:mm:ss')}</Descriptions.Item>
               <Descriptions.Item label="Changed by">{actorName(selected)}</Descriptions.Item>
-              {details.map(([key, value]) => (
-                <Descriptions.Item key={key} label={formatKey(key)}>{formatValue(value)}</Descriptions.Item>
+              {details.map((row) => (
+                <Descriptions.Item key={row.key} label={row.label}>{row.value}</Descriptions.Item>
               ))}
             </Descriptions>
           </div>

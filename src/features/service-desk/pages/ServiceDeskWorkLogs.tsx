@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, DatePicker, Empty, Segmented, Select, Table, type TableProps } from 'antd';
+import { Button, DatePicker, Empty, Segmented, Select, type TableProps } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import { ArrowLeftOutlined } from '@/shared/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Link } from 'react-router-dom';
@@ -36,8 +37,8 @@ export default function ServiceDeskWorkLogs() {
   const showTeam = activeScope === 'team';
   const baseFilters = {
     scope: activeScope,
-    startedAfter: dates?.[0]?.startOf('day').toISOString(),
-    startedBefore: dates?.[1]?.add(1, 'day').startOf('day').toISOString(),
+    startedAtGte: dates?.[0]?.startOf('day').toISOString(),
+    startedAtLt: dates?.[1]?.add(1, 'day').startOf('day').toISOString(),
     teamId: showTeam ? teamId : undefined,
   };
   const filters = { ...baseFilters, authorId: showTeam ? author?.value : undefined };

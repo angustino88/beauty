@@ -1,7 +1,7 @@
-import { Button, Tooltip } from 'antd';
+import { Button, Tooltip } from '@/components/ui/controls';
 import { InfoOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import type { ColumnsType } from 'antd/es/table';
+import type { ColumnsType } from '@/components/ui/controls';
 import type { IChangeLog } from '../types/equipment.types';
 import EquipmentStatus from '../components/status/EquipmentStatus';
 import LicenseStatus from '../components/status/LicenseStatus';

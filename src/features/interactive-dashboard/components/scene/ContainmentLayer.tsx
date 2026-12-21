@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { DcimContainmentZone } from '../../api/dcimTopologyApi';
 import type { FloorSpec } from '../../types';
@@ -43,12 +43,17 @@ function usePerforatedTileTexture(color: string) {
 /** One end door: a glass leaf that slides sideways when open. */
 function EndDoor({ end, w, d, h, tint, open }: { end: -1 | 1; w: number; d: number; h: number; tint: string; open: boolean }) {
   const leaf = useRef<THREE.Group>(null);
+  const invalidate = useThree((state) => state.invalidate);
   // Starts closed; the frame loop eases the leaf to its state, so an open door slides open on first show.
   const progress = useRef(0);
+  useEffect(() => {
+    invalidate();
+  }, [open, invalidate]);
   useFrame((state, delta) => {
     const target = open ? 1 : 0;
     if (progress.current === target || !leaf.current) return;
     progress.current = easeToward(progress.current, target, delta);
+    if (Math.abs(progress.current - target) < 1e-3) progress.current = target;
     leaf.current.position.x = progress.current * d * 0.48;
     state.invalidate();
   });
@@ -73,7 +78,17 @@ function EndDoor({ end, w, d, h, tint, open }: { end: -1 | 1; w: number; d: numb
   );
 }
 
-function ContainmentBox({ zone, floor, doorsOpen }: { zone: DcimContainmentZone; floor: FloorSpec; doorsOpen: boolean }) {
+function ContainmentBox({
+  zone,
+  floor,
+  doorsOpen,
+  showLabels,
+}: {
+  zone: DcimContainmentZone;
+  floor: FloorSpec;
+  doorsOpen: boolean;
+  showLabels: boolean;
+}) {
   const style = ZONE_STYLE[zone.zone_type.value] ?? ZONE_STYLE.ambient;
   const isCold = zone.zone_type.value === 'cold_aisle';
   const w = Math.max(0.4, zone.width_mm / 1000);
@@ -85,7 +100,12 @@ function ContainmentBox({ zone, floor, doorsOpen }: { zone: DcimContainmentZone;
   );
   const perforated = usePerforatedTileTexture(style.edge);
   perforated.repeat.set(Math.max(1, Math.round(w / 0.6)), Math.max(1, Math.round(d / 0.6)));
-  const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), [w, h, d]);
+  const edges = useMemo(() => {
+    const box = new THREE.BoxGeometry(w, h, d);
+    const geom = new THREE.EdgesGeometry(box);
+    box.dispose();
+    return geom;
+  }, [w, h, d]);
   useEffect(() => () => edges.dispose(), [edges]);
 
   return (
@@ -136,29 +156,33 @@ function ContainmentBox({ zone, floor, doorsOpen }: { zone: DcimContainmentZone;
         </group>
       )}
 
-      {/* Aisle name on the floor (CA-1, HA-1), readable from above and in plan view */}
-      <SceneText
-        position={[0, 0.03, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        fontSize={Math.max(0.2, Math.min(0.42, Math.min(w, d) * 0.3))}
-        color={isCold ? '#075985' : style.edge}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {`${zone.code}${zone.is_enclosed ? ' · contained' : ''}`}
-      </SceneText>
+      {showLabels && (
+        <>
+          {/* Aisle name on the floor (CA-1, HA-1), readable from above and in plan view */}
+          <SceneText
+            position={[0, 0.03, zone.is_enclosed ? 0 : -Math.min(0.24, d * 0.22)]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            fontSize={Math.max(0.2, Math.min(0.42, Math.min(w, d) * 0.3))}
+            color={isCold ? '#075985' : style.edge}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {`${zone.code}${zone.is_enclosed ? ' · contained' : ''}`}
+          </SceneText>
 
-      {/* Aisle & ASHRAE class badge */}
-      <SceneText
-        position={[0, zone.is_enclosed ? h + 0.08 : 0.04, 0]}
-        rotation={zone.is_enclosed ? [-Math.PI / 2, 0, 0] : [-Math.PI / 2, 0, 0]}
-        fontSize={Math.max(0.16, Math.min(w, d) * 0.14)}
-        color={style.edge}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {`${zone.code} · ${style.label} · ${zone.ashrae_class.value.toUpperCase()} (${Number(zone.target_temp_min_c)}–${Number(zone.target_temp_max_c)} °C)`}
-      </SceneText>
+          {/* Aisle & ASHRAE class badge */}
+          <SceneText
+            position={[0, zone.is_enclosed ? h + 0.08 : 0.04, zone.is_enclosed ? 0 : Math.min(0.24, d * 0.22)]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            fontSize={Math.max(0.14, Math.min(w, d) * 0.13)}
+            color={style.edge}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {`${zone.code} · ${style.label} · ${zone.ashrae_class.value.toUpperCase()} (${Number(zone.target_temp_min_c)}–${Number(zone.target_temp_max_c)} °C)`}
+          </SceneText>
+        </>
+      )}
     </group>
   );
 }
@@ -167,17 +191,19 @@ export const ContainmentLayer = memo(function ContainmentLayer({
   zones,
   floor,
   doorsOpen = false,
+  showLabels = true,
 }: {
   zones: DcimContainmentZone[];
   floor: FloorSpec;
   /** End doors of enclosed aisles slide open. */
   doorsOpen?: boolean;
+  showLabels?: boolean;
 }) {
   if (!zones.length) return null;
   return (
     <group name="dcim-containment-layer">
       {zones.map((zone) => (
-        <ContainmentBox key={zone.id} zone={zone} floor={floor} doorsOpen={doorsOpen} />
+        <ContainmentBox key={zone.id} zone={zone} floor={floor} doorsOpen={doorsOpen} showLabels={showLabels} />
       ))}
     </group>
   );

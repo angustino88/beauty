@@ -1,4 +1,4 @@
-import { Button, Space, Tooltip } from 'antd';
+import { Button, Space, Tooltip } from '@/components/ui/controls';
 import { SaveOutlined, ClearOutlined, CloseOutlined } from '@/shared/icons';
 
 interface InlineEditActionsProps {

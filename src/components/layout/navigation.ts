@@ -3,6 +3,7 @@ import { PROCUREMENT_PERMISSIONS, type LabsPermission, type PermissionRequiremen
 export type NavigationGroupKey =
   | 'overview'
   | 'booking'
+  | 'inventory'
   | 'operations'
   | 'finance'
   | 'support';
@@ -30,10 +31,11 @@ export interface NavigationGroup {
 }
 
 export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: string }> = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'booking', label: 'Booking' },
-  { key: 'operations', label: 'Lab Operations' },
-  { key: 'finance', label: 'Procurement & Finance' },
+  { key: 'overview', label: 'Workspace' },
+  { key: 'booking', label: 'Reservations' },
+  { key: 'inventory', label: 'Lab inventory' },
+  { key: 'operations', label: 'Operations' },
+  { key: 'finance', label: 'Procurement & finance' },
   { key: 'support', label: 'Support' },
 ];
 
@@ -41,29 +43,29 @@ export const navigationSections: NavigationSection[] = [
   { key: 'dashboard', label: 'Dashboard', group: 'overview', pages: [
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   ] },
-  { key: '3d-dashboard', label: '3D Dashboard', group: 'overview', pages: [
-    { path: '/dashboard/3d', label: '3D Dashboard', icon: '3d-dashboard' },
+  { key: '3d-dashboard', label: '3D dashboard', group: 'overview', pages: [
+    { path: '/dashboard/3d', label: '3D dashboard', icon: '3d-dashboard' },
   ] },
   { key: 'leaderboard', label: 'Leaderboard', group: 'overview', pages: [
     { path: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   ] },
-  { key: 'booking-calendar', label: 'Booking Calendar', group: 'booking', pages: [
-    { path: '/booking-calendar', label: 'Booking Calendar', icon: 'booking-calendar' },
+  { key: 'booking-calendar', label: 'Booking calendar', group: 'booking', pages: [
+    { path: '/booking-calendar', label: 'Booking calendar', icon: 'booking-calendar' },
   ] },
-  { key: 'my-bookings', label: 'My Bookings', group: 'booking', pages: [
-    { path: '/my-bookings', label: 'My Bookings', icon: 'my-bookings' },
+  { key: 'my-bookings', label: 'My bookings', group: 'booking', pages: [
+    { path: '/my-bookings', label: 'My bookings', icon: 'my-bookings' },
   ] },
-  { key: 'keys', label: 'Key Management', group: 'booking', requires: 'key_booking.manage_own', pages: [
-    { path: '/keys', label: 'Key Management', icon: 'keys' },
+  { key: 'keys', label: 'Key management', group: 'booking', requires: 'key_booking.manage_own', pages: [
+    { path: '/keys', label: 'Key management', icon: 'keys' },
   ] },
-  { key: 'spaces', label: 'Spaces', group: 'operations', requires: 'lab_operations.manage', pages: [
+  { key: 'spaces', label: 'Spaces', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },
     { path: '/spaces/station', label: 'Stations', icon: 'stations' },
     { path: '/spaces/bench', label: 'Benches', icon: 'benches' },
     { path: '/spaces/3d-models', label: '3D models', icon: '3d-models' },
   ] },
-  { key: 'equipment', label: 'Equipment', group: 'operations', requires: 'lab_operations.manage', pages: [
+  { key: 'equipment', label: 'Equipment', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/lab-equipment/computing', label: 'Computing', icon: 'computing' },
     { path: '/lab-equipment/display', label: 'Display', icon: 'display' },
     { path: '/lab-equipment/debugging', label: 'Debugging', icon: 'debugging' },
@@ -83,19 +85,19 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'audit', label: 'Inventory Audit', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/audit', label: 'Inventory Audit', icon: 'audit' },
+  { key: 'audit', label: 'Inventory audit', group: 'inventory', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
   ] },
   { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
   ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
-    { path: '/requisitions', label: 'Requisition Management', icon: 'requisitions' },
-    { path: '/receiving', label: 'Receiving Management', icon: 'receiving' },
+    { path: '/requisitions', label: 'Requisition management', icon: 'requisitions' },
+    { path: '/receiving', label: 'Receiving management', icon: 'receiving' },
   ] },
   { key: 'finance', label: 'Finance', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
-    { path: '/finance-report', label: 'Finance Report', icon: 'finance-report' },
+    { path: '/finance-report', label: 'Finance report', icon: 'finance-report' },
   ] },
   { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
@@ -111,6 +113,24 @@ export function getNavigationSections(can: (permission: LabsPermission) => boole
     const { requires } = section;
     if (!requires) return true;
     return typeof requires === 'string' ? can(requires) : requires.some(can);
+  });
+}
+
+// Keep search and breadcrumb context while skipping short folders in the sidebar.
+export function sidebarSections(sections: NavigationSection[]): NavigationSection[] {
+  const direct = (section: NavigationSection, page: NavigationPage): NavigationSection => ({
+    ...section, key: page.path, label: page.label, pages: [page],
+  });
+  return sections.flatMap(section => {
+    if (section.pages.length === 2) return section.pages.map(page => direct(section, page));
+    if (section.key === 'equipment') {
+      const license = section.pages.find(page => page.path === '/lab-equipment/license');
+      if (license) return [
+        { ...section, pages: section.pages.filter(page => page !== license) },
+        direct(section, license),
+      ];
+    }
+    return [section];
   });
 }
 
@@ -177,4 +197,3 @@ export function splitHighlightSegments(text: string, query: string): HighlightSe
   }
   return segments;
 }
-

@@ -1,4 +1,4 @@
-import { Button, Form, Modal } from 'antd';
+import { Button, Form, Modal } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { extractBookingErrorMessage, processBookingBody } from '@/shared/utils/booking';
@@ -200,7 +200,7 @@ export const BenchBookingEdit: React.FC<BenchBookingEditProps> = ({
   return (
     <Modal
       className={styles.bookingModal}
-      title="Update Booking"
+      title="Update booking"
       open={visible}
       onCancel={onClose}
       destroyOnHidden

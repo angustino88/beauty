@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import type { FloorSpec } from "../../types";
-import { tourStationDistance, type TourStation } from "../../utils/roomTour";
 import { isometricDirection, isometricFitDistance } from "../../utils/cameraFit";
 
 export type CameraPreset = "isometric" | "top" | "front" | "rear";
@@ -35,7 +34,6 @@ export function CameraRig({
   resetKey,
   enabled,
   focus,
-  tourStation,
 }: {
   floor: FloorSpec;
   preset: CameraPreset;
@@ -44,7 +42,6 @@ export function CameraRig({
   enabled: boolean;
   /** Station position to fly to, or null to show the whole room. */
   focus?: [number, number, number] | null;
-  tourStation?: TourStation | null;
 }) {
   const controls = useRef<OrbitControlsImpl>(null);
   const size = useThree((state) => state.size);
@@ -61,23 +58,10 @@ export function CameraRig({
   }, []);
 
   const focusKey = focus ? focus.join(",") : "room";
-  const tourKey = tourStation
-    ? [tourStation.id, ...tourStation.position, ...tourStation.dimensions, tourStation.rotation].join(",")
-    : null;
   useEffect(() => {
     const { floorWidth: w, floorDepth: d } = floor;
     const span = Math.max(w, d);
     const isPersp = projection === "perspective";
-    if (tourStation) {
-      const [x, y, z] = tourStation.position;
-      const target = new Vector3(x, y - 1.4 + tourStation.dimensions[1] / 2, z);
-      const distance = tourStationDistance(tourStation.dimensions, size.width / Math.max(1, size.height));
-      const azimuth = tourStation.rotation + Math.PI / 6;
-      const offset = new Vector3(Math.sin(azimuth), 0.42, Math.cos(azimuth)).normalize().multiplyScalar(distance);
-      goal.current = { position: target.clone().add(offset), target, zoom: 30 };
-      invalidate();
-      return;
-    }
     const distance = focus
       ? isPersp
         ? 5.2
@@ -87,8 +71,8 @@ export function CameraRig({
         : span;
     let direction = presetDirection(preset, distance);
     if (!focus && isPersp && preset === "isometric") {
-      // The whole room (the Fit button and the tour's overview stop): fit the floor to the frame.
-      // The toolbars and the tour banner cover the top of the canvas: fit the room into the part left clear.
+      // The whole room (the Fit button): fit the floor to the frame.
+      // The toolbars cover the top of the canvas: fit the room into the part left clear.
       const fit = isometricFitDistance(w, d, size.width / Math.max(1, size.height), { heightShare: OVERVIEW_CLEAR_SHARE });
       direction = new Vector3(...isometricDirection()).multiplyScalar(fit);
     }
@@ -113,7 +97,7 @@ export function CameraRig({
     }
     goal.current = { position: target.clone().add(direction), target, zoom: Math.min(zoom, 220) };
     invalidate();
-  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, tourKey, size.width, size.height, invalidate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [floor.floorWidth, floor.floorDepth, preset, projection, resetKey, focusKey, size.width, size.height, invalidate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const orbit = controls.current;

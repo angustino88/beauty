@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/controls';
 import { useDispatch } from 'react-redux';
 import { useAppSelector } from '@/app/store';
 import { SystemBanner } from '@/shared/notifications';

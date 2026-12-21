@@ -60,8 +60,8 @@ export const financeApi = baseApi.injectEndpoints({
         url: '/api/labs/analytics/finance/summary',
         params: {
           currency: params.currency,
-          start_month: params.start_month,
-          end_month: params.end_month,
+          month_gte: params.month_gte,
+          month_lt: params.month_lt,
           timezone: params.timezone,
         },
       }),
@@ -77,8 +77,8 @@ export const financeApi = baseApi.injectEndpoints({
         url: '/api/labs/analytics/finance/monthly-trends',
         params: {
           currency: params.currency,
-          start_month: params.start_month,
-          end_month: params.end_month,
+          month_gte: params.month_gte,
+          month_lt: params.month_lt,
           timezone: params.timezone,
         },
       }),
@@ -94,8 +94,8 @@ export const financeApi = baseApi.injectEndpoints({
         url: '/api/labs/analytics/finance/expense-type-breakdown',
         params: {
           currency: params.currency,
-          start_month: params.start_month,
-          end_month: params.end_month,
+          month_gte: params.month_gte,
+          month_lt: params.month_lt,
           timezone: params.timezone,
         },
       }),

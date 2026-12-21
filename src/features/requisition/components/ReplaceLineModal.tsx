@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Descriptions, Form, Input, InputNumber, Modal, Select, Space } from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { Descriptions, Form, Input, InputNumber, Modal, Select, Space } from '@/components/ui/controls';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem, LineCloseReason } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useReplaceRequisitionLineMutation } from '../receivingApi';
@@ -83,11 +83,10 @@ export const ReplaceLineModal: React.FC<{
         <Descriptions.Item label="Received">{item.quantity_accepted ?? 0}</Descriptions.Item>
         <Descriptions.Item label="Will be closed">{outstanding}</Descriptions.Item>
       </Descriptions>
-      <Alert
-        type="info"
-        showIcon
+      <InlineAlert
+        variant="info"
         style={{ marginBottom: 12 }}
-        message={`The outstanding ${countLabel(outstanding, 'unit')} of this line ${outstanding === 1 ? 'is' : 'are'} closed and the replacement is added, linked to it.`}
+        title={`The outstanding ${countLabel(outstanding, 'unit')} of this line ${outstanding === 1 ? 'is' : 'are'} closed and the replacement is added, linked to it.`}
         description="What already arrived on the original line stays on record. The change is numbered as an order amendment."
       />
       <Form

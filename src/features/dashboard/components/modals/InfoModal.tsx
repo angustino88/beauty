@@ -1,4 +1,4 @@
-import { Image, Tooltip, Typography } from 'antd';
+import { Image, Tooltip, Typography } from '@/components/ui/controls';
 import {
   DesktopOutlined,
   EnvironmentOutlined,

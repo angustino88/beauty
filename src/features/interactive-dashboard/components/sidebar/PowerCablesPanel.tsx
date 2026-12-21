@@ -12,6 +12,7 @@ import type {
 import type { FloorSpec, StationData } from "../../types";
 import { displayedPue, isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 import { feedRedundancy } from "../../utils/feedRedundancy";
+import { buildCableScheduleCsv } from "../../utils/cableScheduleCsv";
 import { RoomEnergyCard } from "./RoomEnergyCard";
 
 const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
@@ -386,11 +387,35 @@ export function PowerCablesPanel({
             <span>
               <Cable size={12} /> CIRCUITS & CABLES ({filteredLinks.length})
             </span>
-            {canEdit && nodes.length > 0 && (
-              <button type="button" onClick={() => setShowAddLink((v) => !v)}>
-                <Plus size={12} /> Link
-              </button>
-            )}
+            <div style={{ display: "flex", gap: 4 }}>
+              {links.length > 0 && (
+                <button
+                  type="button"
+                  title="Export full Cable & Power Schedule as CSV"
+                  onClick={() => {
+                    const csv = buildCableScheduleCsv(
+                      roomId ? `Room ${roomId}` : "Room",
+                      links,
+                      nodes,
+                      stations,
+                    );
+                    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `room-${roomId ?? "dcim"}-cable-schedule.csv`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  CSV
+                </button>
+              )}
+              {canEdit && nodes.length > 0 && (
+                <button type="button" onClick={() => setShowAddLink((v) => !v)}>
+                  <Plus size={12} /> Link
+                </button>
+              )}
+            </div>
           </div>
 
           {showAddLink && (

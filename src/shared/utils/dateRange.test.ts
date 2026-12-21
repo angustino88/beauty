@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inDayRange, isRangeActive, nextDay, pageOf, rangeBounds, sortRows } from './dateRange.ts';
+import { inDayRange, isRangeActive, pageOf, rangeBounds, sortRows } from './dateRange.ts';
 
 test('inDayRange keeps days inside the range, ends included', () => {
   const range = { from: '2026-12-01', to: '2026-12-17' };
@@ -32,10 +32,9 @@ test('pageOf returns one page', () => {
 
 test('rangeBounds sends a half-open window that still includes the last day', () => {
   assert.deepEqual(rangeBounds({ from: '2026-12-02', to: '2026-12-08' }, 'received_at'), {
-    received_at_after: '2026-12-02',
-    received_at_before: '2026-12-09',
+    received_at_gte: '2026-12-02',
+    received_at_lt: '2026-12-09',
   });
-  assert.deepEqual(rangeBounds({ to: '2026-12-31' }, 'start_date'), { start_date_before: '2027-01-01' });
+  assert.deepEqual(rangeBounds({ to: '2026-12-31' }, 'start_date'), { start_date_lt: '2027-01-01' });
   assert.deepEqual(rangeBounds({}, 'start_date'), {});
-  assert.equal(nextDay('2028-02-28'), '2028-02-29');
 });

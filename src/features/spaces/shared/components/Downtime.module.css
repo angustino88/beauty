@@ -14,17 +14,17 @@
   border-radius: var(--lm-radius-md);
   overflow: hidden;
 }
-.table :global(.ant-table) { background: transparent; }
-.table :global(.ant-table-thead > tr > th) {
+.table :global(.lm-ui-table) { background: transparent; }
+.table :global(.lm-ui-table-thead > tr > th) {
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-medium);
   white-space: nowrap;
 }
-.table :global(.ant-table-tbody > tr > td) { vertical-align: middle; }
-.table :global(.ant-table-pagination) { padding: 0 12px; }
-.table :global(.ant-table-cell-fix-end) { background: var(--lm-surface); }
-.table :global(.ant-table-thead .ant-table-cell-fix-end) { background: var(--lm-surface-subtle); }
+.table :global(.lm-ui-table-tbody > tr > td) { vertical-align: middle; }
+.table :global(.lm-ui-table-pagination) { padding: 0 12px; }
+.table :global(.lm-ui-table-cell-fix-end) { background: var(--lm-surface); }
+.table :global(.lm-ui-table-thead .lm-ui-table-cell-fix-end) { background: var(--lm-surface-subtle); }
 
 .cellStack { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 18px; }
 .cellMain { color: var(--lm-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -200,10 +200,8 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: var(--lm-radius-xs);
-  font-size: var(--lm-text-overline);
+  font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 
 .stateCurrent {

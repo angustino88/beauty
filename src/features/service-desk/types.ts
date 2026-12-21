@@ -1,3 +1,5 @@
+import type { ServiceDeskTicketsRetrieveApiArg } from '@/shared/api/generated/api';
+
 export interface ServiceDeskUserRef {
   id?: number;
   username?: string;
@@ -60,25 +62,28 @@ export interface ServiceDeskTicketQueryParams {
   assignee_id?: number;
   requester_id?: number;
   status_id?: number;
-  system_state?: string;
-  ticket_type?: string;
+  system_state?: ServiceDeskTicketsRetrieveApiArg['systemState'];
+  ticket_type?: ServiceDeskTicketsRetrieveApiArg['ticketType'];
   team_id?: number;
-  impact?: string;
-  urgency?: string;
-  source?: string;
-  created_after?: string;
-  created_before?: string;
-  updated_after?: string;
-  updated_before?: string;
-  resolution_due_after?: string;
-  resolution_due_before?: string;
+  impact?: ServiceDeskTicketsRetrieveApiArg['impact'];
+  urgency?: ServiceDeskTicketsRetrieveApiArg['urgency'];
+  source?: ServiceDeskTicketsRetrieveApiArg['source'];
+  created_at_gte?: string;
+  /** Exclusive end instant. */
+  created_at_lt?: string;
+  updated_at_gte?: string;
+  /** Exclusive end instant. */
+  updated_at_lt?: string;
+  resolution_due_at_gte?: string;
+  /** Exclusive end instant. */
+  resolution_due_at_lt?: string;
   key?: string;
   label?: string;
   resource_type?: string;
   resource_id?: string;
   parent_key?: string;
   external_reference?: string;
-  resolution_code?: string;
+  resolution_code?: ServiceDeskTicketsRetrieveApiArg['resolutionCode'];
   unassigned?: boolean;
   /** Unfinished and past the resolution SLA or the due date. */
   overdue?: boolean;

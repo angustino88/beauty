@@ -1,3 +1,4 @@
+import { dayAfter } from '../../shared/utils/rangeBounds.ts';
 import type {
   LabsAnalyticsLabEfficiencyRetrieveApiResponse,
   LabsAnalyticsProjectUsageRetrieveApiResponse,
@@ -170,4 +171,9 @@ export function mapSessionLogResponse(response: unknown): LabSessionLogResponse 
   const meta = isRecord(outer.meta) && isRecord(outer.meta.pagination) ? outer.meta.pagination : {};
   const results = items.filter(isRecord).map((item) => mapSessionLogEntry(item));
   return { total_count: typeof meta.count === 'number' ? meta.count : results.length, results };
+}
+
+/** Session log bounds for the login days picked on screen (`lastDay` included): `login_at_lt` is the day after. */
+export function toSessionLogBounds(firstDay: string, lastDay: string): { login_at_gte: string; login_at_lt: string } {
+  return { login_at_gte: firstDay, login_at_lt: dayAfter(lastDay) };
 }

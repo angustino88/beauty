@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Spin, Tag, Typography, theme } from "antd";
+import { Alert, Spin, Tag, Typography, theme } from "@/components/ui/controls";
 import {
   fetchStubPersonas,
   mintStubIdToken,
@@ -108,12 +108,12 @@ export default function DevPersonaLogin({ stubUrl, disabled, onToken }: Props) {
                 <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {p.name}
                 </span>
-                <span style={{ fontSize: 12, color: token.colorTextSecondary }}>{p.username}</span>
+                <span style={{ fontSize: 'var(--lm-text-xs)', color: token.colorTextSecondary }}>{p.username}</span>
               </span>
               <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 4 }}>
                 {isBusy && <Spin size="small" />}
                 {note && <Tag style={{ margin: 0 }}>{note}</Tag>}
-                {p.backend !== "dept_a" && <Tag style={{ margin: 0 }}>{p.backend}</Tag>}
+                {p.backend !== "workspace_a" && <Tag style={{ margin: 0 }}>{p.backend}</Tag>}
                 <Tag color={role.color} style={{ margin: 0 }}>
                   {role.label}
                 </Tag>

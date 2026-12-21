@@ -4,7 +4,7 @@ import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { useGetRoomsQuery, useGetRoomFiltersQuery } from '../api';
 import { useGetStationsQuery } from '../../station/api';
 import { useGetUsersQuery } from '@/features/lab-equipment/shared';
-import { facetToAntdFilters, getFacetOptions } from '@/features/lab-equipment/shared/facets/filterFacets';
+import { facetToTableFilters, getFacetOptions } from '@/features/lab-equipment/shared/facets/filterFacets';
 import { NO_AUTO_REFRESH_QUERY_OPTIONS } from '@/features/lab-equipment/shared/utils/telemetryFormatting';
 import { roomFilterParams, selectedRoomLocation, updateRoomFilters, type RoomFilters } from '../roomFilters';
 import { useRoomLocationOptions } from './useRoomLocationOptions';
@@ -24,7 +24,7 @@ export function useRoomTable() {
   const locationOptions = useRoomLocationOptions(selectedRoomLocation(filters));
   const facetsQuery = useGetRoomFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const usersQuery = useGetUsersQuery(NO_AUTO_REFRESH_QUERY_OPTIONS);
-  const ownerFilters = facetToAntdFilters(getFacetOptions(facetsQuery.data, 'owner_id', 'owner', 'primary_owner'))
+  const ownerFilters = facetToTableFilters(getFacetOptions(facetsQuery.data, 'owner_id', 'owner', 'primary_owner'))
     ?? usersQuery.data?.map((user) => ({ text: user.display_name || user.username, value: user.id }));
 
   const baseRows = listQuery.currentData?.data;

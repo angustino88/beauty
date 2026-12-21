@@ -8,16 +8,13 @@ import {
   Radio,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { IAllocateResourcePayload, ResourceKind } from '../types';
 import { useCreateRequisitionItemResourceMutation } from '../api';
 import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
-import {
-  useLabsBenchesOptionsRetrieveQuery,
-  useLabsStationsOptionsRetrieveQuery,
-} from '@/shared/api/generated/api';
+import { useLabsBenchesOptionsRetrieveQuery } from '@/shared/api/generated/api';
 
 interface AllocateResourceModalProps {
   open: boolean;
@@ -36,10 +33,10 @@ interface FormValues {
 }
 
 const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
-  { label: 'Equipment Asset', value: 'equipment' },
-  { label: 'Lab Bench', value: 'bench' },
-  { label: 'Lab Station', value: 'station' },
-  { label: 'Software License', value: 'license' },
+  { label: 'Equipment asset', value: 'equipment' },
+  { label: 'Lab bench', value: 'bench' },
+  { label: 'Lab station', value: 'station' },
+  { label: 'Software license', value: 'license' },
 ];
 
 export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
@@ -62,13 +59,6 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
     useLabsBenchesOptionsRetrieveQuery(
       {},
       { skip: !open || selectedKind !== 'bench' || inputMode !== 'select' },
-    );
-
-  // 3. Stations options query
-  const { data: stationOptions, isFetching: loadingStations } =
-    useLabsStationsOptionsRetrieveQuery(
-      {},
-      { skip: !open || selectedKind !== 'station' || inputMode !== 'select' },
     );
 
   const handleFinish = async (values: FormValues) => {
@@ -114,7 +104,25 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
       value: row.id,
     }),
   });
-  const paged = selectedKind === 'equipment' ? equipmentPaged : selectedKind === 'license' ? licensePaged : null;
+  // The station selector needs a typed search or a room (OPT-11), so stations page through the list too.
+  const stationPaged = usePagedOptions({
+    path: '/api/labs/stations',
+    params: { ordering: 'name' },
+    noun: 'stations',
+    enabled: open && inputMode === 'select' && selectedKind === 'station',
+    toOption: (row: { id: number; name?: string | null; sku?: string | null }) => ({
+      label: `${row.name ?? ''}${row.sku ? ` (${row.sku})` : ''} — ID #${row.id}`,
+      value: row.id,
+    }),
+  });
+  const paged =
+    selectedKind === 'equipment'
+      ? equipmentPaged
+      : selectedKind === 'license'
+        ? licensePaged
+        : selectedKind === 'station'
+          ? stationPaged
+          : null;
 
   const getSelectOptions = () => {
     if (paged) return paged.options;
@@ -125,20 +133,12 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
         value: item.id,
       }));
     }
-    if (selectedKind === 'station') {
-      const list = stationOptions?.data ?? [];
-      return list.map((item) => ({
-        label: `${item.name}${item.sku ? ` (${item.sku})` : ''} — ID #${item.id}`,
-        value: item.id,
-      }));
-    }
     return [];
   };
 
   const isOptionsLoading =
     (paged?.loading ?? false) ||
-    (selectedKind === 'bench' && loadingBenches) ||
-    (selectedKind === 'station' && loadingStations);
+    (selectedKind === 'bench' && loadingBenches);
 
   const initialPrice = parseFloat(defaultAcquisitionPrice || '0');
   const options = getSelectOptions();
@@ -151,7 +151,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
           <Typography.Paragraph
             type="secondary"
             ellipsis
-            style={{ margin: 0, fontSize: 13, fontWeight: 'normal' }}
+            style={{ margin: 0, fontSize: 'var(--lm-text-sm)', fontWeight: 'normal' }}
           >
             Line Item: <strong>{itemDescription}</strong>
           </Typography.Paragraph>
@@ -174,7 +174,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
       >
         <Form.Item
           name="resource_kind"
-          label="Resource Kind"
+          label="Resource kind"
           rules={[{ required: true }]}
         >
           <Radio.Group
@@ -198,8 +198,8 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
             value={inputMode}
             onChange={(val) => setInputMode(val as 'select' | 'manual')}
             options={[
-              { label: 'Choose from Catalog', value: 'select' },
-              { label: 'Enter ID Directly', value: 'manual' },
+              { label: 'Choose from catalog', value: 'select' },
+              { label: 'Enter ID directly', value: 'manual' },
             ]}
           />
         </div>
@@ -212,7 +212,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
             extra={
               options.length === 0 && !isOptionsLoading ? (
                 <span style={{ color: 'var(--lm-warning-fg)' }}>
-                  No items loaded automatically. You can switch to "Enter ID Directly" above.
+                  No items loaded automatically. You can switch to "Enter ID directly" above.
                 </span>
               ) : undefined
             }

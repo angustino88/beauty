@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Input, Segmented, Select, Table, Tabs, Tag } from 'antd';
-import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
+import { Button, Input, Segmented, Select, Tabs, Tag } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType, SorterResult } from '@/components/ui/controls';
 import { Wrench } from 'lucide-react';
 import {
   ClockCircleOutlined,
@@ -36,6 +38,7 @@ import {
   useGetServiceRecordsQuery,
 } from '../serviceRecordsApi';
 import RecordServiceModal from '../components/RecordServiceModal';
+import { calibrationPlanLabel } from '../calibrationPlan';
 import { CalibrationStatusTag } from '../components/ServiceHistory';
 import { ResourceServiceDrawer, type ServiceResourceTarget } from '../components/ResourceServiceDrawer';
 import styles from './MaintenancePage.module.css';
@@ -74,6 +77,8 @@ interface RecordTarget {
   resourceId: number;
   resourceName: string;
   kind: ServiceKind;
+  /** Equipment calibration interval, to propose the next due date. */
+  intervalMonths?: number | null;
 }
 
 // Shared cells ------------------------------------------------------------------------------------
@@ -236,7 +241,7 @@ function DuePanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 150,
@@ -311,6 +316,16 @@ function DuePanel({
             options={WINDOWS.map((days) => ({ value: days, label: days === 365 ? 'Next year' : `Next ${days} days` }))}
           />
         )}
+        <ExpandTableButton<ServiceRecord>
+          title={dueState === 'overdue' ? 'Overdue work' : 'Work due soon'}
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          itemLabel="item"
+          itemPlural="items"
+        />
       </div>
       {query.isError ? (
         <InlineAlert variant="warning" title="The list could not be loaded" onRetry={() => void query.refetch()} />
@@ -402,6 +417,13 @@ function CalibrationPanel({
       render: (status: CalibrationStatus | null) => <CalibrationStatusTag status={status} />,
     },
     {
+      title: 'Plan',
+      dataIndex: 'intervalMonths',
+      key: 'intervalMonths',
+      width: 140,
+      render: (months: number | null) => calibrationPlanLabel(true, months),
+    },
+    {
       title: 'Last calibration',
       dataIndex: 'lastCalibratedAt',
       key: 'lastCalibratedAt',
@@ -432,7 +454,7 @@ function CalibrationPanel({
     ...(canManage
       ? [
           {
-            title: '',
+            title: 'Actions',
             key: 'action',
             align: 'right' as const,
             width: 170,
@@ -440,7 +462,13 @@ function CalibrationPanel({
               <Button
                 size="small"
                 onClick={() =>
-                  onRecord({ resourceType: 'equipment', resourceId: unit.id, resourceName: unit.name || unit.sku, kind: 'calibration' })
+                  onRecord({
+                    resourceType: 'equipment',
+                    resourceId: unit.id,
+                    resourceName: unit.name || unit.sku,
+                    kind: 'calibration',
+                    intervalMonths: unit.intervalMonths,
+                  })
                 }
               >
                 Record calibration
@@ -476,6 +504,16 @@ function CalibrationPanel({
             setPage(1);
           }}
           options={CALIBRATION_VIEWS.map(({ value, label }) => ({ value, label }))}
+        />
+        <ExpandTableButton<CalibrationUnit>
+          title="Equipment calibration"
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          itemLabel="unit"
+          itemPlural="units"
         />
       </div>
       {query.isError ? (
@@ -569,6 +607,16 @@ function HistoryPanel({ onOpen }: { onOpen: (target: ServiceResourceTarget) => v
         <Select allowClear className={styles.filter} placeholder="All kinds of work" options={KIND_OPTIONS} value={kind} onChange={(v) => { setKind(v); setPage(1); }} />
         <Select allowClear className={styles.filter} placeholder="All resource types" options={RESOURCE_TYPE_OPTIONS} value={resourceType} onChange={(v) => { setResourceType(v); setPage(1); }} />
         <Select allowClear className={styles.filter} placeholder="Any result" options={RESULT_OPTIONS} value={result} onChange={(v) => { setResult(v); setPage(1); }} />
+        <ExpandTableButton<ServiceRecord>
+          title="Service history"
+          columns={columns}
+          rows={rows}
+          rowKey={(record) => record.id}
+          loading={query.isFetching}
+          pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
+          itemLabel="record"
+          itemPlural="records"
+        />
       </div>
       {query.isError ? (
         <InlineAlert variant="warning" title="The history could not be loaded" onRetry={() => void query.refetch()} />
@@ -687,7 +735,7 @@ export default function MaintenancePage() {
     <div className={styles.page}>
       <PageHeader
         title="Maintenance"
-        icon={<Wrench size={18} />}
+        icon={<Wrench size={20} />}
         description="Calibrations, inspections, maintenance and safety tests of rooms, stations, benches and equipment: what is late, what is coming up, and what has been done."
       />
       <div className={styles.tiles}>
@@ -736,6 +784,7 @@ export default function MaintenancePage() {
           resourceId={target.resourceId}
           resourceName={target.resourceName}
           defaultKind={target.kind}
+          intervalMonths={target.intervalMonths}
           onClose={() => setTarget(null)}
         />
       )}

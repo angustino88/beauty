@@ -352,10 +352,16 @@ export function history(url: string) {
 }
 
 /** Opens the 3D dashboard on the mocked data hall. */
-export async function openDataHall(page: Page, { withPlan = false }: { withPlan?: boolean } = {}) {
+export async function openDataHall(
+  page: Page,
+  { withPlan = false, placementReviewReady }: { withPlan?: boolean; placementReviewReady?: Promise<void> } = {},
+) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: topology() }));
-  await page.route('**/api/labs/rooms/*/placement-review**', (route) => route.fulfill({ json: review() }));
+  await page.route('**/api/labs/rooms/*/placement-review**', async (route) => {
+    await placementReviewReady;
+    await route.fulfill({ json: review() });
+  });
   await page.route('**/api/labs/telemetry/targets/room/*/history**', (route) =>
     route.fulfill({ json: history(route.request().url()) }),
   );

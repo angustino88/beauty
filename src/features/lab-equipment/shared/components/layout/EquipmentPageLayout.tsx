@@ -1,7 +1,10 @@
 import { useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Card, Checkbox, Col, Dropdown, Row, Table, Tag, Tooltip } from 'antd';
-import { ClearOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
-import type { ColumnsType } from 'antd/es/table';
+import { Button, Card, Checkbox, Col, Dropdown, Grid, Popover, Row, Tag, Tooltip } from '@/components/ui/controls';
+import { phoneColumns } from '@/components/tables/phoneColumns';
+import { Table } from '@/components/tables/Table';
+import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, ReloadOutlined, SettingOutlined } from '@/shared/icons';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
@@ -14,13 +17,7 @@ import type { IChangeLog } from '../../types/equipment.types';
 import { getVisibleInventoryColumns, REQUIRED_INVENTORY_COLUMN_KEYS } from '../../utils/inventoryColumns';
 import styles from './EquipmentTable.module.css';
 import professional from './InventoryPresentation.module.css';
-import { ChevronDown, Plus, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
-import { Button as UiButton } from '@/components/ui/button';
 import { Card as UiCard } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Checkbox as UiCheckbox } from '@/components/ui/checkbox';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { InventorySearch } from './InventorySearch';
 
 export interface EquipmentPageLayoutProps<T extends { id: number | string }> {
   /** Page title (e.g. "Computer", "Monitor") */
@@ -141,10 +138,11 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
       ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'room', 'type', 'bench_capacity', 'available_power_w', 'owner', 'department', 'group_id', 'actions']
       : spaceKind === 'bench'
         ? ['id', 'sku', 'name', 'image', 'status', 'availability', 'last_audit', 'location', 'bench_group', 'type', 'equipment_count', 'department', 'group_id', 'actions']
-        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
+        : professionalTable ? ['id', 'sku', 'name', 'image', 'status', 'calibration', 'last_audit', 'placement', 'owner', 'kind', 'type', 'manufacturer', 'product_model', 'actions'] : undefined;
   const enabledKeys = visibleKeys ?? defaultVisibleColumnKeys ?? inventoryDefaultKeys;
   const fixedColumnKeys = REQUIRED_INVENTORY_COLUMN_KEYS;
-  const displayedColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
+  const { xs } = Grid.useBreakpoint();
+  const desktopColumns = useMemo(() => getVisibleInventoryColumns(columns, enabledKeys, filters)
     .map((column) => column.key === 'name' && !spaceKind ? {
       ...column,
       render: (value: unknown, record: T, index: number) => (
@@ -170,6 +168,12 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </span>
       ),
     } : column), [columns, enabledKeys, filters, professionalTable, spaceKind]);
+  // The spreadsheet view shows every column, not just the ones picked in View options.
+  const sheetColumns = useMemo(() => getVisibleInventoryColumns(columns, undefined, filters), [columns, filters]);
+  const displayedColumns = useMemo(
+    () => xs && professionalTable ? phoneColumns(desktopColumns) : desktopColumns,
+    [desktopColumns, xs, professionalTable],
+  );
   const visibleWidth = defaultVisibleColumnKeys || professionalTable
     ? displayedColumns.reduce((total, column) => total + (typeof column.width === 'number' ? column.width : 160), 0)
     : scrollX;
@@ -236,10 +240,10 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         description={description}
         controls={professionalTable ? (
           <>
-            <UiButton variant="outline" size="icon" title="Refresh inventory" aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch}>
-              <RotateCcw />
-            </UiButton>
-            {showCreate && onCreate && <UiButton onClick={onCreate}><Plus />{createLabel ?? `New ${title}`}</UiButton>}
+            <Tooltip title="Refresh inventory">
+              <Button icon={<ReloadOutlined />} aria-label={`Refresh ${spaceKind ? `${spaceKind}s` : 'equipment'}`} onClick={onRefetch} />
+            </Tooltip>
+            {showCreate && onCreate && <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button>}
           </>
         ) : undefined}
       />
@@ -250,47 +254,55 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
         </div>
       )}
 
-      <Surface className={professionalTable ? `${professional.inventory} tw:overflow-hidden` : styles.tableCard}>
-        {professionalTable && <div className={professional.inventoryHeading}>
-          <div>
-            <h2>{spaceKind ? title : `${title} inventory`}</h2>
-            <span>{`${totalRecords} ${totalRecords === 1 ? itemLabel : itemPlural} in this view`}</span>
-          </div>
-          <Badge>{`${totalRecords.toLocaleString()} ${totalRecords === 1 ? 'record' : 'records'}`}</Badge>
-        </div>}
-        {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:pb-4 tw:pt-3">
+      <Surface className={professionalTable ? `${professional.inventory} tw:overflow-clip` : styles.tableCard}>
+        {professionalTable && <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-5 tw:py-4">
           <div className="tw:min-w-0 tw:flex-[1_1_320px] tw:max-w-xl">
-            <InventorySearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
+            <FullTextSearch value={search} placeholder={searchPlaceholder} onSearch={(value) => {
               onSearchChange(value);
               onPageChange(1, pageSize);
             }} />
           </div>
           <div className="tw:ml-auto tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-            {activeFilterCount > 0 && <Badge>{activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}</Badge>}
-            {(activeFilterCount > 0 || search) && <UiButton variant="ghost" size="sm" onClick={handleClearAll} aria-label="Clear search and filters"><X />Clear filters</UiButton>}
-            <Popover>
-              <PopoverTrigger asChild><UiButton variant="outline" aria-label="Choose visible columns"><SlidersHorizontal />View options<ChevronDown /></UiButton></PopoverTrigger>
-              <PopoverContent aria-label="Visible columns">
-                <div className="tw:mb-3 tw:px-1">
-                  <h3 className="tw:m-0 tw:text-sm tw:font-semibold">Visible columns</h3>
-                  <p className="tw:mt-1 tw:text-xs tw:text-muted-foreground">Customize your inventory view.</p>
+            {activeFilterCount > 0 && <Tag>{activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}</Tag>}
+            {(activeFilterCount > 0 || search) && <Button type="text" icon={<CloseOutlined />} onClick={handleClearAll} aria-label="Clear search and filters">Clear filters</Button>}
+            <Popover
+              trigger="click"
+              placement="bottomRight"
+              arrow={false}
+              content={(
+                <div className={professional.columnMenu} role="group" aria-label="Visible columns">
+                  <strong className={professional.menuTitle}>Visible columns</strong>
+                  <div style={{ padding: '4px 4px 10px', borderBottom: '1px solid var(--lm-border)', marginBottom: 6 }}>
+                    <Checkbox checked={selectedColumnCount === selectableColumns.length} indeterminate={selectedColumnCount > 0 && selectedColumnCount < selectableColumns.length} onChange={(event) => {
+                      setVisibleKeys(event.target.checked ? columns.map((column) => String(column.key)) : columns.filter((column) => fixedColumnKeys.includes(String(column.key)) || filters[String(column.key)]?.length).map((column) => String(column.key)));
+                    }}>Select all</Checkbox>
+                  </div>
+                  <div style={{ maxHeight: 288, overflowY: 'auto' }}>
+                    {selectableColumns.map((column) => (
+                      <div key={String(column.key)} style={{ padding: 4 }}>
+                        <Checkbox disabled={Boolean(filters[String(column.key)]?.length)} checked={Boolean(filters[String(column.key)]?.length) || !enabledKeys || enabledKeys.includes(String(column.key))} onChange={(event) => {
+                          const current = enabledKeys ?? columns.map((item) => String(item.key));
+                          setVisibleKeys(event.target.checked ? [...current, String(column.key)] : current.filter((key) => key !== String(column.key)));
+                        }}>{typeof column.title === 'string' ? column.title : String(column.key)}</Checkbox>
+                      </div>
+                    ))}
+                  </div>
+                  <Button type="link" size="small" onClick={() => setVisibleKeys(undefined)}>Restore default columns</Button>
                 </div>
-                <label className="tw:mb-2 tw:flex tw:items-center tw:gap-2 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-1 tw:pb-3 tw:text-sm">
-                  <UiCheckbox checked={selectedColumnCount === selectableColumns.length ? true : selectedColumnCount > 0 ? 'indeterminate' : false} onCheckedChange={(checked) => {
-                    setVisibleKeys(checked === true ? columns.map((column) => String(column.key)) : columns.filter((column) => fixedColumnKeys.includes(String(column.key)) || filters[String(column.key)]?.length).map((column) => String(column.key)));
-                  }} />Select all
-                </label>
-                <div className="tw:max-h-72 tw:overflow-y-auto">
-                  {selectableColumns.map((column) => <label key={String(column.key)} className="tw:flex tw:cursor-pointer tw:items-center tw:gap-2 tw:rounded-md tw:px-1 tw:py-2 tw:text-sm tw:hover:bg-muted">
-                    <UiCheckbox disabled={Boolean(filters[String(column.key)]?.length)} checked={Boolean(filters[String(column.key)]?.length) || !enabledKeys || enabledKeys.includes(String(column.key))} onCheckedChange={(checked) => {
-                      const current = enabledKeys ?? columns.map((item) => String(item.key));
-                      setVisibleKeys(checked === true ? [...current, String(column.key)] : current.filter((key) => key !== String(column.key)));
-                    }} />{typeof column.title === 'string' ? column.title : String(column.key)}
-                  </label>)}
-                </div>
-                <UiButton variant="ghost" size="sm" className="tw:mt-2 tw:w-full" onClick={() => setVisibleKeys(undefined)}>Restore default columns</UiButton>
-              </PopoverContent>
+              )}
+            >
+              <Button icon={<SettingOutlined />} aria-label="Choose visible columns">View options <DownOutlined /></Button>
             </Popover>
+            <ExpandTableButton<T>
+              title={title}
+              columns={sheetColumns}
+              rows={clientPagination ? rows.slice((page - 1) * pageSize, page * pageSize) : rows}
+              rowKey={(record) => record.id}
+              loading={loading}
+              pagination={{ page, pageSize, total: totalRecords, onChange: onPageChange, pageSizeOptions: [10, 25, 50, 100] }}
+              itemLabel={itemLabel}
+              itemPlural={itemPlural}
+            />
             {extraControls}
           </div>
         </div>}
@@ -342,8 +354,8 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               Refresh
             </TooltipButton>
             {professionalTable && showCreate && onCreate && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={onCreate} className={professional.createButton}>
-                {createLabel ?? `New ${title}`}
+              <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate} className={professional.createButton}>
+                {createLabel ?? `New ${title.toLowerCase()}`}
               </Button>
             )}
             {!professionalTable && showCreate && onCreate && (
@@ -351,10 +363,10 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
                 responsive
                 tooltip={`Add a new ${itemLabel}`}
                 type="primary"
-                icon={<PlusOutlined />}
+                icon={<PlusOutlined aria-hidden />}
                 onClick={onCreate}
               >
-                {createLabel ?? `New ${title}`}
+                {createLabel ?? `New ${title.toLowerCase()}`}
               </TooltipButton>
             )}
             {extraControls}
@@ -374,7 +386,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           rowKey="id"
           loading={false}
           tableLayout="fixed"
-          sticky={professionalTable ? false : { offsetHeader: 60 }}
+          sticky={professionalTable ? undefined : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
           locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
             search || activeFilterCount ? (
@@ -387,7 +399,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
               <TableEmpty
                 title={`No ${itemPlural} registered`}
                 description={`${title} will appear here once added.`}
-                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>{createLabel ?? `New ${title}`}</Button> : undefined}
+                action={showCreate && onCreate ? <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onCreate}>{createLabel ?? `New ${title.toLowerCase()}`}</Button> : undefined}
               />
             )
           ) }}
@@ -395,9 +407,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           onRow={(record) => ({
             onClick: (event) => {
               const target = event.target as HTMLElement;
-              if (target.closest('button, a, input, textarea, select, [role="button"], .ant-select, .ant-picker')) return;
+              if (target.closest('button, a, input, textarea, select, [role="button"], .lm-ui-select, .rc-picker')) return;
               const row = event.currentTarget as HTMLElement;
-              if (row.querySelector('input, textarea, select, .ant-select, .ant-picker, .ant-upload')) return;
+              if (row.querySelector('input, textarea, select, .lm-ui-select, .rc-picker, .lm-ui-upload')) return;
               setSelectedRecord(record);
             },
             className: styles.clickableRow,
@@ -420,7 +432,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             },
             showTotal: (total, range) => {
               if (!total) return 'No data';
-              return `${range[0]} - ${range[1]} of ${total} items`;
+              return `${range[0]}–${range[1]} of ${total.toLocaleString()} ${total === 1 ? itemLabel : itemPlural}`;
             },
           }}
         />

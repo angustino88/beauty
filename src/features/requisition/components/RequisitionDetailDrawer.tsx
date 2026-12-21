@@ -3,20 +3,19 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import {
-  Alert,
   Avatar,
   Drawer,
   Tag,
   Tabs,
-  Table,
   Button,
   Space,
   Typography,
   Popconfirm,
   Segmented,
   Tooltip,
-} from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+} from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import {
   PlusOutlined,
   DollarOutlined,
@@ -24,6 +23,7 @@ import {
   EditOutlined,
   DeleteOutlined,
   UnorderedListOutlined,
+  ExpandOutlined,
   InboxOutlined,
   PaperClipOutlined,
   WalletOutlined,
@@ -84,6 +84,7 @@ import { AllocateResourceModal } from './AllocateResourceModal';
 import { ShareRequisitionModal } from './ShareRequisitionModal';
 import { useRequisitionLive, type EditingCell } from '../hooks/useRequisitionLive';
 import { RequisitionSheet } from './RequisitionSheet';
+import { ExpandablePanel } from '@/shared/components/ExpandablePanel';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { downloadRequisitionWorkbook } from '../workbook';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
@@ -193,7 +194,7 @@ const AllocatedResourcesSubTable: React.FC<{
   }
   if (resources.length === 0) {
     return (
-      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 12 }}>
+      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 'var(--lm-text-xs)' }}>
         No physical hardware allocated to this line item yet. Click "Allocate Resource" to link equipment.
       </Typography.Text>
     );
@@ -201,7 +202,7 @@ const AllocatedResourcesSubTable: React.FC<{
 
   return (
     <div style={{ margin: '6px 0', background: 'var(--lm-surface-subtle)', padding: 10, borderRadius: 6, border: '1px solid var(--lm-border-subtle)' }}>
-      <Typography.Text strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>
+      <Typography.Text strong style={{ fontSize: 'var(--lm-text-xs)', display: 'block', marginBottom: 6 }}>
         Allocated Assets ({resources.length}):
       </Typography.Text>
       <Space wrap size={8}>
@@ -272,6 +273,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [tabFor, setTabFor] = useState<{ id: number; key: string } | null>(null);
   const tabsRef = useRef<HTMLElement>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
+  const [sheetExpanded, setSheetExpanded] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
   const { id: currentUserId } = useAuthState();
@@ -644,7 +646,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       ),
     },
     {
-      title: 'Settled Date',
+      title: 'Settled date',
       dataIndex: 'settled_at',
       key: 'settled_at',
       render: (val: string) => (val ? dayjs(val).format('YYYY-MM-DD HH:mm') : '—'),
@@ -747,10 +749,9 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           }}
         />
         {isDraft && order.approval?.status === 'pending' && (
-          <Alert
-            type={order.approval.can_decide ? 'warning' : 'info'}
-            showIcon
-            message={pendingApprovalTitle(order.approval)}
+          <InlineAlert
+            variant={order.approval.can_decide ? 'warning' : 'info'}
+            title={pendingApprovalTitle(order.approval)}
             description={
               <>
                 <div>
@@ -764,21 +765,19 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           />
         )}
         {isDraft && order.approval?.status === 'rejected' && (
-          <Alert
-            type="error"
-            showIcon
-            message={`Approval rejected by ${order.approval.decided_by?.display_name ?? 'an approver'}`}
+          <InlineAlert
+            variant="error"
+            title={`Approval rejected by ${order.approval.decided_by?.display_name ?? 'an approver'}`}
             description={order.approval.reason}
           />
         )}
         {statusLower === 'returned' && order.returned_at && (
-          <Alert type="success" showIcon message={`Returned to the lender on ${dayjs(order.returned_at).format('DD MMM YYYY, HH:mm')}`} />
+          <InlineAlert variant="success" title={`Returned to the lender on ${dayjs(order.returned_at).format('DD MMM YYYY, HH:mm')}`} />
         )}
         {isDraft && !canEditDraft && (
-          <Alert
-            type="info"
-            showIcon
-            message={`${lockedDraftHint}.`}
+          <InlineAlert
+            variant="info"
+            title={`${lockedDraftHint}.`}
             description={order.access?.role === 'viewer' ? 'You were invited as a viewer.' : 'Ask them to invite you as an editor.'}
             action={<Button size="small" onClick={() => setIsShareOpen(true)}>See who</Button>}
           />
@@ -868,6 +867,13 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                           ]}
                         />
                       )}
+                      {showSheet && (
+                        <Tooltip title="Open the sheet in a full-screen editor">
+                          <Button size="small" icon={<ExpandOutlined />} onClick={() => setSheetExpanded(true)}>
+                            Expand
+                          </Button>
+                        </Tooltip>
+                      )}
                       {canEditDraft && !showSheet && (
                         <Button
                           type="primary"
@@ -880,24 +886,32 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                     </Space>
                   </div>
                   {showSheet ? (
-                    <RequisitionSheet
-                      key={order.id}
-                      requisitionId={order.id}
-                      currency={order.currency}
-                      lines={sheetLines}
-                      loading={sheetLoading}
-                      ready={sheetLoaded}
-                      readOnly={!canEditDraft}
-                      priorities={priorities}
-                      currentUserId={currentUserId}
-                      online={live.online}
-                      cellChanges={cellChanges}
-                      remoteEditing={live.editing}
-                      changes={live.changes}
-                      announcement={live.announcement}
-                      connected={live.connected}
-                      onEditingChange={setEditingCell}
-                    />
+                    <ExpandablePanel
+                      expanded={sheetExpanded && open}
+                      onClose={() => setSheetExpanded(false)}
+                      title={`Line items (${itemsData?.pagination?.count ?? items.length})`}
+                      subtitle={`${requestNo} · Amounts in ${order.currency}`}
+                    >
+                      <RequisitionSheet
+                        key={order.id}
+                        requisitionId={order.id}
+                        currency={order.currency}
+                        lines={sheetLines}
+                        loading={sheetLoading}
+                        ready={sheetLoaded}
+                        readOnly={!canEditDraft}
+                        priorities={priorities}
+                        currentUserId={currentUserId}
+                        online={live.online}
+                        cellChanges={cellChanges}
+                        remoteEditing={live.editing}
+                        changes={live.changes}
+                        announcement={live.announcement}
+                        connected={live.connected}
+                        onEditingChange={setEditingCell}
+                        fullHeight={sheetExpanded}
+                      />
+                    </ExpandablePanel>
                   ) : (
                   <Table
                     rowKey="id"

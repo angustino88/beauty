@@ -1,6 +1,6 @@
 import type { Key } from "react";
-import type { ColumnsType } from "antd/es/table";
-import { Space } from "antd";
+import type { ColumnsType } from "@/components/ui/controls";
+import { Space } from "@/components/ui/controls";
 import { AppstoreAddOutlined, EnvironmentOutlined, PrinterOutlined } from "@/shared/icons";
 import { TooltipButton } from "@/components/layout/TooltipButton";
 import { resourceText } from "@/components/inputs/ResourceOption";
@@ -85,9 +85,9 @@ export const buildMappingColumns = ({
     render: (_v, row) => <MappingAssetSummary row={row} kind="licenses" onOpen={() => onViewAssets(row, "licenses")} />,
   },
   {
-    title: "",
+    title: "Actions",
     key: "actions",
-    width: canEdit ? 132 : 56,
+    width: canEdit ? 132 : 84,
     fixed: pinColumns ? "right" : undefined,
     align: "center",
     render: (_v, row) => (

@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Button, Popconfirm, Popover, Tooltip } from 'antd';
+import { Button, Popconfirm, Popover, Tooltip } from '@/components/ui/controls';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   CheckCircleFilled,
@@ -143,6 +143,8 @@ interface RequisitionSheetProps {
   announcement: string;
   connected: boolean;
   onEditingChange: (cell: EditingCell | null) => void;
+  /** Fill the height of a full-screen editor instead of capping the grid's height. */
+  fullHeight?: boolean;
 }
 
 /**
@@ -168,6 +170,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   announcement,
   connected,
   onEditingChange,
+  fullHeight = false,
 }) => {
   const sync = useSheetSync({
     requisitionId,
@@ -727,7 +730,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const editingOf = (user: IUserRef) => remoteEditing.find((entry) => entry.user.id === user.id);
 
   return (
-    <div className={styles.sheet}>
+    <div className={`${styles.sheet} ${fullHeight ? styles.sheetFill : ''}`}>
       <div className={styles.bar}>
         <div className={styles.tools}>
           {!readOnly && (

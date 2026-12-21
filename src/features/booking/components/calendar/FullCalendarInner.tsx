@@ -7,7 +7,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import { cloneElement, type Dispatch, type RefObject, type SetStateAction, useState } from 'react';
 import styles from './Calendar.module.css';
 import dayjs, { type Dayjs } from 'dayjs';
-import { Popover } from 'antd';
+import { Popover } from '@/components/ui/controls';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import { EventDetailModal } from './EventDetailModal';
 import { DowntimeEventDetail, type DowntimeEventInfo } from './DowntimeEventDetail';

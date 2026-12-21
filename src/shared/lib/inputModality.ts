@@ -1,6 +1,6 @@
 /**
  * Marks <html data-input="pointer|keyboard"> with how the person last
- * interacted, so a focus ring that a dialog sets by script on open (antd
+ * interacted, so a focus ring that a dialog sets by script on open (shared
  * focuses the close button) shows only for people using the keyboard.
  */
 export type InputModality = 'pointer' | 'keyboard';

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Radio, Select } from 'antd';
+import { Button, Radio, Select } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { AppleOutlined, LinuxOutlined, WindowsOutlined } from '@/shared/icons';
 import type { AgentIdentityRead } from '@/shared/api/generated/api';

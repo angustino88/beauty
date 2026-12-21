@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { CanvasTexture } from "three";
 import type { FloorSpec, StationData } from "../../types";
-import { heatColor, normalise, overlayDomain, overlayValue, type Overlay } from "../../utils/overlays";
+import { heatColor, normalise, overlayDomain, overlayValue, type Overlay, type ThermalPalette } from "../../utils/overlays";
 import type { SimulatedStationState } from "../../utils/dcimSimulation";
 
 const FLOOR_Y = -1.395;
@@ -17,11 +17,13 @@ export function HeatmapLayer({
   overlay,
   floor,
   simulatedStations,
+  palette = "classic",
 }: {
   stations: StationData[];
   overlay: Overlay;
   floor: FloorSpec;
   simulatedStations?: Record<number, SimulatedStationState>;
+  palette?: ThermalPalette;
 }) {
   const { floorWidth, floorDepth } = floor;
   const points = useMemo(
@@ -62,7 +64,7 @@ export function HeatmapLayer({
         }
         const offset = (py * width + px) * 4;
         if (!weights) continue;
-        const [r, g, b] = heatColor(normalise(weighted / weights, domain));
+        const [r, g, b] = heatColor(normalise(weighted / weights, domain), palette);
         const presence = Math.exp(-((nearest / radius) ** 2));
         image.data[offset] = r;
         image.data[offset + 1] = g;
@@ -74,7 +76,7 @@ export function HeatmapLayer({
     const result = new CanvasTexture(canvas);
     result.needsUpdate = true;
     return result;
-  }, [points, domain, floorWidth, floorDepth]);
+  }, [points, domain, floorWidth, floorDepth, palette]);
 
   useEffect(() => () => texture.dispose(), [texture]);
 

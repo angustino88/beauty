@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Modal, Progress, Segmented, Space, Steps, Table, Typography, Upload } from 'antd';
-import type { TableColumnsType, UploadFile } from 'antd';
-import { CloudDownloadOutlined, DownloadOutlined, FileExcelOutlined, InboxOutlined } from '@/shared/icons';
+import { Button, Modal, Segmented, Space, Typography, Upload } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { StepIndicator } from '@/shared/components/StepIndicator';
+import type { TableColumnsType, UploadFile } from '@/components/ui/controls';
+import { CloudDownloadOutlined, DownloadOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
@@ -13,6 +15,7 @@ import {
 } from '../api.ts';
 import { mapApplyErrorDetail, problemsToCsv, sortProblems } from '../mapper.ts';
 import type { ApiErrorDetail, ImportMode, ImportProblem, ImportProgress, ImportReport, ImportSheetOutcome } from '../types.ts';
+import { ImportProgressCard } from './ImportProgressCard';
 import styles from './WorkbookImportModal.module.css';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -81,7 +84,7 @@ function sheetColumns(mode: ImportMode): TableColumnsType<ImportSheetOutcome> {
 
 const problemColumns: TableColumnsType<ImportProblem> = [
   {
-    title: '',
+    title: 'Severity',
     dataIndex: 'severity',
     width: 90,
     render: (value: ImportProblem['severity']) =>
@@ -133,6 +136,9 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   const applying = applyLoading || activeAction === 'apply';
   const busy = checking || applying;
   const step = applied ? 2 : report ? 1 : 0;
+  // The indicator shows the step being worked on: Check while checking, the import once the check is back, and
+  // every step done once it is applied.
+  const indicatorStep = applied ? 3 : applying || (report && !checking) ? 2 : checking || report ? 1 : 0;
   const changes = report ? report.summary.created + report.summary.updated : 0;
   const problems = useMemo(() => {
     const source = applyProblems.length ? applyProblems : report?.problems ?? [];
@@ -342,34 +348,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
   );
 
   const progressPanel = busy && (
-    <InlineAlert
-      variant="info"
-      title={
-        progress?.phase === 'waiting_lock'
-          ? 'Waiting for another import to finish…'
-          : activeAction === 'apply'
-            ? `Importing ${file?.name ?? 'workbook'}…`
-            : `Checking ${file?.name ?? 'workbook'}…`
-      }
-      description={(
-        <Space direction="vertical" size={4} style={{ width: '100%' }}>
-          <Progress percent={progress?.percent ?? 1} status="active" />
-          <Space style={{ justifyContent: 'space-between', width: '100%' }} wrap>
-            <Typography.Text type="secondary">
-              {progress?.message || (activeAction === 'apply' ? 'Starting import…' : 'Starting check…')}
-            </Typography.Text>
-            {progress && progress.totalRows > 0 && (
-              <Typography.Text type="secondary">
-                {progress.currentSheet ? `${progress.currentSheet} · ` : ''}
-                Sheet {Math.min(progress.completedSheets + (progress.currentSheet ? 1 : 0), progress.totalSheets)} / {progress.totalSheets}
-                {' · '}
-                {progress.processedRows.toLocaleString()} / {progress.totalRows.toLocaleString()} rows
-              </Typography.Text>
-            )}
-          </Space>
-        </Space>
-      )}
-    />
+    <ImportProgressCard progress={progress} action={activeAction ?? (applying ? 'apply' : 'check')} fileName={file?.name} />
   );
 
   const footer = [
@@ -388,8 +367,13 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
 
   return (
     <Modal open={open} onCancel={close} maskClosable={!busy} title="Excel import and export" width={980} footer={footer} destroyOnHidden>
-      <Steps size="small" current={step} style={{ marginBottom: 16 }}
-        items={[{ title: 'Choose file' }, { title: 'Check' }, { title: mode === 'upsert' ? 'Applied' : 'Imported' }]} />
+      <StepIndicator
+        label="Import progress"
+        current={indicatorStep}
+        busy={busy}
+        style={{ marginBottom: 20 }}
+        items={[{ title: 'Choose file' }, { title: 'Check' }, { title: mode === 'upsert' ? 'Update' : 'Import' }]}
+      />
 
       {step === 0 && (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -407,12 +391,14 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
           {setupPanel(true)}
           {importScene}
           {progressPanel}
-          <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}
-            disabled={checking}>
-            <p className="ant-upload-drag-icon">{checking ? <FileExcelOutlined /> : <InboxOutlined />}</p>
-            <p className="ant-upload-text">{checking ? 'Checking the workbook…' : 'Click or drop the filled workbook here'}</p>
-            <p className="ant-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
-          </Upload.Dragger>
+          {/* While a file is checked, the progress card takes the drop zone's place, so the state shows once. */}
+          {!checking && (
+            <Upload.Dragger accept=".xlsx" multiple={false} showUploadList={false} beforeUpload={beforeUpload}>
+              <p className="lm-ui-upload-drag-icon"><InboxOutlined /></p>
+              <p className="lm-ui-upload-text">Click or drop the filled workbook here</p>
+              <p className="lm-ui-upload-hint">.xlsx, at most 10 MB and 5,000 rows per sheet</p>
+            </Upload.Dragger>
+          )}
         </Space>
       )}
 

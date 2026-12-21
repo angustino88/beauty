@@ -1,5 +1,5 @@
 import { BellOutlined, CalendarOutlined, ClearOutlined, PlusOutlined, UndoOutlined } from "@/shared/icons";
-import { Card, Col, Row } from "antd";
+import { Card, Col, Row } from "@/components/ui/controls";
 import { useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FullTextSearch } from "@/components/inputs/FullTextSearch";
@@ -38,7 +38,7 @@ export const MyBookings = () => {
 
   return (
     <div className={tableStyles.registerPage}>
-      <PageHeader title="My Bookings" description="Your bench bookings, coming up and past." />
+      <PageHeader title="My bookings" description="Your bench bookings, coming up and past." />
       <Card className={`${tableStyles.tableCard} ${tableStyles.registerCard}`}>
         <Row className={tableStyles.toolbar}>
           <Col flex="auto">

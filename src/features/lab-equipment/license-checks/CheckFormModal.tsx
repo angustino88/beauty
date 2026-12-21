@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Input, InputNumber, Modal, Segmented, Select, Switch } from 'antd';
+import { Input, InputNumber, Modal, Segmented, Select, Switch } from '@/components/ui/controls';
 import { InlineAlert, normalizeApiError, notify } from '@/shared/notifications';
 import type { LicenseCheckRead, LicenseCheckWrite } from '@/shared/api/generated/api';
 import { useCreateLicenseCheckMutation, useGetLicenseCheckPresetsQuery, useUpdateLicenseCheckMutation } from './api';

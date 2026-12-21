@@ -37,7 +37,7 @@ export const ROOM_DETAILS = [
 ] satisfies DetailField<RoomCreate>[];
 
 export const STATION_DETAILS = [
-  { name: 'position', label: 'Map Coordinates (X, Y, Z)', type: 'json-object', readOnly: true },
+  { name: 'position', label: 'Map coordinates (X, Y, Z)', type: 'json-object', readOnly: true },
   { name: 'orientation_degrees', label: 'Orientation (degrees)', section: 'Location', type: 'number', emptyNumber: 0 },
   { name: 'max_concurrent_users', label: 'Maximum concurrent users', type: 'number' },
   { name: 'usable_surface_mm2', label: 'Usable surface (mm²)', type: 'number' },

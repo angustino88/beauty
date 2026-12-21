@@ -11,8 +11,8 @@ export function useIsOwnBooking(booking?: { id: number; benchId: number; startsA
     {
       view_side: 'my_booking',
       bench_id: booking ? [booking.benchId] : [],
-      starts_at_after: start?.subtract(1, 'minute').toISOString(),
-      starts_at_before: start?.add(1, 'minute').toISOString(),
+      ends_at_gte: start?.subtract(1, 'minute').toISOString(),
+      starts_at_lt: start?.add(1, 'minute').toISOString(),
       page: 1,
       page_size: 10,
     },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/controls/elements';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { PixelScene } from '@/features/pixel-buddy';
 import { reportClientError } from '@/shared/lib/telemetry';
@@ -82,7 +82,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <PixelScene scene="serverError" scale={3} className={styles.scene} />
           ) : (
             <div className={styles.iconBadge} aria-hidden="true">
-              <AlertTriangle size={22} />
+              <AlertTriangle size={20} />
             </div>
           )}
           <h2 className={styles.title}>{title}</h2>

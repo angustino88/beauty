@@ -14,7 +14,7 @@ const storage = new Map<string, string>();
 import { getRefreshCsrfToken } from './refreshCsrf.ts';
 
 test('reuses a stored token without fetching', async () => {
-  storage.set('lm:csrf_token', 'stored');
+  storage.set('lm:csrf_token', JSON.stringify({ base: 'https://backend.example', token: 'stored' }));
   assert.equal(await getRefreshCsrfToken('https://backend.example'), 'stored');
   storage.clear();
 });

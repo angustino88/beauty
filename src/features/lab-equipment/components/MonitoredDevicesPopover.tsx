@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Empty, Popover } from 'antd';
+import { Button, Empty, Popover } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
 import { RadarChartOutlined } from '@/shared/icons';
 import { Link } from 'react-router-dom';
@@ -117,7 +117,7 @@ export default function MonitoredDevicesPopover({ computingId, computingName }: 
       <footer className={styles.popFooter}>
         <Link to={`/lab-monitoring?tab=events&computing=${computingId}`}>Events</Link>
         <Link to={`/lab-monitoring?tab=devices&computing=${computingId}`}>
-          {total > rows.length ? `All ${total} in Lab Monitoring` : 'Open in Lab Monitoring'}
+          {total > rows.length ? `All ${total} in Lab monitoring` : 'Open in Lab monitoring'}
         </Link>
       </footer>
     </div>

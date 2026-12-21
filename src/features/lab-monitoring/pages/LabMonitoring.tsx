@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Select, Tabs } from "antd";
+import { Select, Tabs } from "@/components/ui/controls";
 import { useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useGetBenchOptionsQuery } from "@/features/booking/api";
@@ -57,7 +57,7 @@ export default function LabMonitoring() {
   return (
     <div className={`${tableStyles.registerPage} ${heading.page}`}>
       <PageHeader
-        title="Lab Monitoring"
+        title="Lab monitoring"
         description="Watch what the agent on each computing unit reports: devices plugged in, missing, or not yet matched to inventory."
       />
       <Tabs

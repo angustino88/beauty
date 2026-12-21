@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Image, Input, Spin, Tooltip } from 'antd';
+import { Button, Image, Input, Spin, Tooltip } from '@/components/ui/controls';
 import {
   AlertTriangle,
   Building2,
@@ -97,17 +97,17 @@ interface UnifiedAlert {
 function renderAlertIcon(icon: UnifiedAlert['icon']) {
   switch (icon) {
     case 'calendar':
-      return <CalendarClock size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <CalendarClock size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
     case 'loan':
-      return <UserCheck size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <UserCheck size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
     case 'users':
-      return <Users size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <Users size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
     case 'wrench':
-      return <Wrench size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <Wrench size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
     case 'fail':
-      return <XCircle size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <XCircle size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
     default:
-      return <AlertTriangle size={13} aria-hidden="true" style={{ flexShrink: 0 }} />;
+      return <AlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0 }} />;
   }
 }
 
@@ -191,7 +191,7 @@ function AuditTargetCardImpl({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
-      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
+      if (targetEl?.closest('.lm-ui-modal, .lm-ui-drawer, .lm-ui-image-preview-root')) return;
       if (isTextInput(targetEl)) return;
       event.preventDefault();
       onClearTarget();
@@ -307,7 +307,7 @@ function AuditTargetCardImpl({
       {scanToStartSetup && onStartSetupAudit && (
         <div className={styles.scanToStartBanner} data-testid="scan-to-start-banner">
           <div className={styles.scanToStartMain}>
-            <FolderTree size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <FolderTree size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
             <span>
               Audit <strong>{scanToStartSetup.containerName}</strong> setup
               {scanToStartSetup.itemCount > 1 ? ` (${scanToStartSetup.itemCount} items)` : ''}
@@ -352,7 +352,7 @@ function AuditTargetCardImpl({
                   onClick={() => void copyValue('sku', target.sku || target.uid || '')}
                 >
                   {target.sku}
-                  {copiedKey === 'sku' && <Check size={11} aria-hidden="true" />}
+                  {copiedKey === 'sku' && <Check size={14} aria-hidden="true" />}
                 </button>
               </Tooltip>
             )}
@@ -368,7 +368,7 @@ function AuditTargetCardImpl({
           <Button
             size="small"
             type="text"
-            icon={<X size={15} />}
+            icon={<X size={16} />}
             aria-label="Clear selected resource"
             onClick={onClearTarget}
           />
@@ -378,13 +378,13 @@ function AuditTargetCardImpl({
       {/* 2. Where should it be? One line; flag only when it is somewhere else. */}
       {(details.locationSegments.length > 0 || target.resourceType !== 'license') && (
         <div className={styles.calmLocation} data-testid="audit-resource-info">
-          <MapPin size={13} aria-hidden="true" className={styles.smartContextIcon} />
+          <MapPin size={14} aria-hidden="true" className={styles.smartContextIcon} />
           {details.locationSegments.length > 0 ? (
             <span className={styles.calmLocationText} title={details.location}>
               {details.locationSegments.slice(0, -1).map((seg, idx) => (
                 <Fragment key={`${seg}-${idx}`}>
                   <span className={styles.breadcrumbNode}>{seg}</span>
-                  <ChevronRight size={11} aria-hidden="true" className={styles.breadcrumbSep} />
+                  <ChevronRight size={14} aria-hidden="true" className={styles.breadcrumbSep} />
                 </Fragment>
               ))}
               <span className={styles.breadcrumbLeaf}>
@@ -477,7 +477,7 @@ function AuditTargetCardImpl({
               writeDetailsOpenPref(next);
             }}
           >
-            {detailsOpen ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+            {detailsOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
             <span>Details & history</span>
           </button>
           {latestAudit && !detailsOpen && (
@@ -500,7 +500,7 @@ function AuditTargetCardImpl({
               {details.owner && <AuditUserCell user={details.owner} size={20} />}
               {details.department && (
                 <span className={styles.smartDepartment} title={details.department}>
-                  <Building2 size={12} aria-hidden="true" className={styles.smartContextIcon} />
+                  <Building2 size={14} aria-hidden="true" className={styles.smartContextIcon} />
                   <span>{details.department}</span>
                 </span>
               )}
@@ -525,7 +525,7 @@ function AuditTargetCardImpl({
                       onClick={() => void copyValue('uid', target.uid ?? '')}
                     >
                       {target.uid.slice(0, 8)}…
-                      {copiedKey === 'uid' ? <Check size={11} aria-hidden="true" /> : <Copy size={11} aria-hidden="true" />}
+                      {copiedKey === 'uid' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                     </button>
                   </dd>
                 </div>
@@ -625,7 +625,7 @@ const VerdictForm = memo(function VerdictForm({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const targetEl = event.target instanceof HTMLElement ? event.target : null;
-      if (targetEl?.closest('.ant-modal, .ant-drawer, .ant-image-preview-root')) return;
+      if (targetEl?.closest('.lm-ui-modal, .lm-ui-drawer, .lm-ui-image-preview-root')) return;
 
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
@@ -708,7 +708,7 @@ const VerdictForm = memo(function VerdictForm({
               {option.value === 'PASS' && <CheckCircle2 size={16} aria-hidden="true" />}
               {option.value === 'FAIL' && <XCircle size={16} aria-hidden="true" />}
               {option.value === 'NOT_ASSESSED' && <HelpCircle size={16} aria-hidden="true" />}
-              {option.value === 'MISSING' && <Flag size={15} aria-hidden="true" />}
+              {option.value === 'MISSING' && <Flag size={16} aria-hidden="true" />}
               <span>{option.label}</span>
             </button>
           );
@@ -727,7 +727,7 @@ const VerdictForm = memo(function VerdictForm({
                 className={`${styles.remarkChip} ${active ? styles.remarkChipActive : ''}`}
                 onClick={() => setRemarks((cur) => toggleRemarkChip(cur, chip, 255))}
               >
-                {active ? <Check size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+                {active ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
                 <span>{chip}</span>
               </button>
             );
@@ -746,7 +746,7 @@ const VerdictForm = memo(function VerdictForm({
           maxLength={255}
           allowClear
           size="large"
-          style={{ fontSize: 13 }}
+          style={{ fontSize: 'var(--lm-text-sm)' }}
           aria-label="Audit remarks"
         />
         <Tooltip title="Ctrl + Enter">

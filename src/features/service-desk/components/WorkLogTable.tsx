@@ -1,4 +1,5 @@
-import { Empty, Table, type TableProps } from 'antd';
+import { Empty, type TableProps } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { TicketWorkLogRead, WorkLogReportEntryRead, WorkLogReportSummaryRead } from '@/shared/api/generated/api';
