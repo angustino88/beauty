@@ -101,8 +101,8 @@ export const licenseRtkApi = baseApi.injectEndpoints({
 
     releaseLicense: build.mutation<void, { licenseId: number; equipmentId: number }>({
       query: ({ licenseId, equipmentId }) => ({
-        url: `${ENDPOINTS.DETAIL(licenseId)}/actions/assign`,
-        method: 'DELETE',
+        url: `${ENDPOINTS.DETAIL(licenseId)}/actions/unassign`,
+        method: 'POST',
         body: { equipment_id: equipmentId },
       }),
       invalidatesTags: (_r, _e, { licenseId }) => [...generateItemTag(TAG, licenseId), ...invalidateList(TAG), 'Equipment', 'ResourceMapping'],
