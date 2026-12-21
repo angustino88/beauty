@@ -27,6 +27,7 @@ export const LABS_PERMISSIONS = [
   'reference_data.import',
   'agent.manage',
   'service_desk.handle',
+  'five_s_audit.conduct',
   // Lab Administrator
   'equipment_reference.manage',
   'license_check.manage',
@@ -35,6 +36,7 @@ export const LABS_PERMISSIONS = [
   'service_desk.administer',
   'directory.read',
   'procurement.view_all',
+  'five_s_audit.manage',
   // Extra roles (held by Lab Coordinators and Lab Administrators only)
   // Lab Storekeeper
   'procurement.receive',
