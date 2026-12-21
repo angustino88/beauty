@@ -1,6 +1,8 @@
 /**
  * Pure helpers for remote agent commands (`/api/agents/{id}/commands`, backend
  * `core/agents/features/commands/docs/spec.md`). No React or API imports, so it runs under `node --test`.
+ * Actions are typed: the agent runs only built-in code, chosen by name, with the parameters checked here and
+ * on the server. There is no free-form command line.
  */
 
 import type { AgentTone } from './agentModel.ts';
@@ -25,18 +27,60 @@ export interface AgentCommand {
   completed_at: string | null;
   result_code: string;
   result_detail: string;
+  /** What a succeeded read action returned. Written by the agent: parse it with the helpers below. */
+  result?: unknown;
 }
 
 export interface AgentCommandListResponse { data: AgentCommand[] }
 export interface AgentCommandResponse { data: AgentCommand }
 
-export interface RestartRequest {
-  action: 'restart';
-  params: { delay_seconds: number; notify_message?: string };
+export type CommandAction =
+  | 'restart'
+  | 'shutdown'
+  | 'logoff'
+  | 'lock'
+  | 'restart_agent'
+  | 'collect_logs'
+  | 'list_processes';
+
+export interface ActionInfo {
+  value: CommandAction;
+  label: string;
+  /** Shown in the menu under the label. */
+  hint: string;
+  /** Refused during an in-progress booking unless overridden with a reason. */
+  affectsUser: boolean;
+  reasonRequired: boolean;
+  /** Takes a warning delay and a message to the signed-in user. */
+  warns: boolean;
+  returnsResult: boolean;
+  /** "Restarting", "Shutting down": the reboot_pending status for this action. */
+  runningLabel?: string;
+}
+
+/** Same rules as the backend's `ACTION_RULES`. */
+export const COMMAND_ACTIONS: readonly ActionInfo[] = [
+  { value: 'restart', label: 'Restart', hint: 'Windows warning, then restart', affectsUser: true, reasonRequired: false, warns: true, returnsResult: false, runningLabel: 'Restarting' },
+  { value: 'shutdown', label: 'Shut down', hint: 'Power off; nobody can turn it on remotely', affectsUser: true, reasonRequired: true, warns: true, returnsResult: false, runningLabel: 'Shutting down' },
+  { value: 'logoff', label: 'Log off user', hint: 'Sign out the person at the computer', affectsUser: true, reasonRequired: false, warns: true, returnsResult: false },
+  { value: 'lock', label: 'Lock screen', hint: 'Programs keep running', affectsUser: true, reasonRequired: false, warns: false, returnsResult: false },
+  { value: 'restart_agent', label: 'Restart agent', hint: 'Only the LabMango service', affectsUser: false, reasonRequired: false, warns: false, returnsResult: false },
+  { value: 'collect_logs', label: 'Get agent log', hint: 'Last lines of the agent log', affectsUser: false, reasonRequired: false, warns: false, returnsResult: true },
+  { value: 'list_processes', label: 'List processes', hint: 'Like Task Manager', affectsUser: false, reasonRequired: false, warns: false, returnsResult: true },
+];
+
+export function actionInfo(action: string): ActionInfo | undefined {
+  return COMMAND_ACTIONS.find((row) => row.value === action);
+}
+
+export interface CommandRequest {
+  action: CommandAction;
+  params?: { delay_seconds?: number; notify_message?: string; lines?: number };
   ttl_seconds: number;
   is_booking_override?: boolean;
   reason?: string;
 }
+
 
 /** Same limits as the backend's `contracts.py`. */
 export const RESTART_LIMITS = {
@@ -44,7 +88,16 @@ export const RESTART_LIMITS = {
   defaultTtl: 300,
   notifyMessage: 200,
   reason: 500,
+  defaultLines: 500,
+  maxLines: 5000,
 } as const;
+
+export const LINE_OPTIONS = [
+  { value: 100, label: '100 lines' },
+  { value: 500, label: '500 lines' },
+  { value: 2000, label: '2,000 lines' },
+  { value: 5000, label: '5,000 lines' },
+];
 
 export const DELAY_OPTIONS = [
   { value: 10, label: '10 seconds' },
@@ -88,8 +141,17 @@ export function isCancellable(command: Pick<AgentCommand, 'status'>): boolean {
   return CANCELLABLE.has(command.status.value);
 }
 
-export function commandStatus(command: Pick<AgentCommand, 'status'>): { label: string; tone: AgentTone; hint: string } {
+export function commandStatus(
+  command: Pick<AgentCommand, 'status'> & Partial<Pick<AgentCommand, 'action' | 'result_code'>>,
+): { label: string; tone: AgentTone; hint: string } {
   const known = STATUS[command.status.value];
+  const info = command.action ? actionInfo(command.action.value) : undefined;
+  if (command.status.value === 'reboot_pending' && info?.runningLabel) {
+    return { label: info.runningLabel, tone: 'warning', hint: info.value === 'shutdown' ? 'The computer is shutting down.' : known?.hint ?? '' };
+  }
+  if (command.status.value === 'succeeded' && command.result_code === 'went_offline') {
+    return { label: command.status.label, tone: 'success', hint: 'The agent stopped sending heartbeats after the warning: the computer is off.' };
+  }
   return { label: command.status.label, tone: known?.tone ?? 'neutral', hint: known?.hint ?? '' };
 }
 
@@ -104,24 +166,32 @@ export function formatDelay(seconds: number | undefined): string {
   return seconds % 60 === 0 ? `${seconds / 60} min` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
-/** The request body for a restart, trimmed; `reason` and the override only when the operator overrides. */
-export function restartRequest(values: {
-  delaySeconds: number;
+/**
+ * The request body for one action, trimmed: only the parameters the action takes, and `reason` when the
+ * action needs one or the operator overrides a booking.
+ */
+export function commandRequest(values: {
+  action: CommandAction;
+  delaySeconds?: number;
   ttlSeconds: number;
   notifyMessage?: string;
+  lines?: number;
   override?: boolean;
   reason?: string;
-}): RestartRequest {
-  const message = values.notifyMessage?.trim() ?? '';
-  const body: RestartRequest = {
-    action: 'restart',
-    params: { delay_seconds: values.delaySeconds, ...(message ? { notify_message: message } : {}) },
-    ttl_seconds: values.ttlSeconds,
-  };
-  if (values.override) {
-    body.is_booking_override = true;
-    body.reason = values.reason?.trim() ?? '';
+}): CommandRequest {
+  const info = actionInfo(values.action);
+  const body: CommandRequest = { action: values.action, ttl_seconds: values.ttlSeconds };
+  if (info?.warns) {
+    const message = values.notifyMessage?.trim() ?? '';
+    body.params = {
+      delay_seconds: values.delaySeconds ?? RESTART_LIMITS.defaultDelay,
+      ...(message ? { notify_message: message } : {}),
+    };
   }
+  if (values.action === 'collect_logs') body.params = { lines: values.lines ?? RESTART_LIMITS.defaultLines };
+  const override = Boolean(values.override && info?.affectsUser);
+  if (override) body.is_booking_override = true;
+  if (override || info?.reasonRequired) body.reason = values.reason?.trim() ?? '';
   return body;
 }
 
@@ -171,8 +241,53 @@ export function restartErrorText(error: unknown): string | null {
     case 'feature_unavailable': return 'Remote restart is not set up on this server yet.';
     case 'agent_not_active': return 'The agent is no longer active. Re-enroll it first.';
     case 'command_already_open': return 'A command for this computer is still running. Wait for it to finish or cancel it.';
-    case 'rate_limited': return 'You have sent 20 restarts in the last 10 minutes. Try again in a few minutes.';
-    case 'not_cancellable': return 'The agent already accepted the restart, so it can no longer be cancelled.';
+    case 'rate_limited': return 'You have sent 20 commands in the last 10 minutes. Try again in a few minutes.';
+    case 'not_cancellable': return 'The agent already accepted the command, so it can no longer be cancelled.';
     default: return null;
   }
+}
+
+// --- Results of read actions (written by the agent: validated before display) ---------------------------------
+
+export interface LogResult { lines: string[]; isTruncated: boolean }
+
+export function logResult(result: unknown): LogResult | null {
+  if (!isRecord(result) || !Array.isArray(result.lines)) return null;
+  return {
+    lines: result.lines.filter((line): line is string => typeof line === 'string'),
+    isTruncated: result.is_truncated === true,
+  };
+}
+
+export interface ProcessRow {
+  pid: number;
+  name: string;
+  user: string;
+  cpuPercent: number;
+  memoryMb: number;
+  startedAt: string | null;
+}
+
+const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
+export function processResult(result: unknown): { processes: ProcessRow[]; isTruncated: boolean } | null {
+  if (!isRecord(result) || !Array.isArray(result.processes)) return null;
+  const processes = result.processes.filter(isRecord).map((row) => ({
+    pid: num(row.pid),
+    name: text(row.name),
+    user: text(row.user),
+    cpuPercent: num(row.cpu_percent),
+    memoryMb: num(row.memory_mb),
+    startedAt: typeof row.started_at === 'string' ? row.started_at : null,
+  }));
+  return { processes, isTruncated: result.is_truncated === true };
+}
+
+/** A succeeded read action whose result can be shown. */
+export function hasViewableResult(command: Pick<AgentCommand, 'status' | 'action' | 'result'>): boolean {
+  if (command.status.value !== 'succeeded') return false;
+  if (command.action.value === 'collect_logs') return logResult(command.result) !== null;
+  if (command.action.value === 'list_processes') return processResult(command.result) !== null;
+  return false;
 }

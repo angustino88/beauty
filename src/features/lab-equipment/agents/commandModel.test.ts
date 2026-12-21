@@ -10,7 +10,11 @@ import {
   openCommand,
   replayKey,
   restartErrorText,
-  restartRequest,
+  commandRequest,
+  commandStatus as statusOf,
+  hasViewableResult,
+  logResult,
+  processResult,
 } from './commandModel.ts';
 
 const status = (value: string) => ({ status: { value, label: value } });
@@ -45,19 +49,46 @@ test('openCommand picks the newest open command', () => {
   assert.equal(openCommand([rows[0]]), undefined);
 });
 
-test('restartRequest trims and only sends the override with a reason', () => {
-  assert.deepEqual(restartRequest({ delaySeconds: 30, ttlSeconds: 300, notifyMessage: '  ' }), {
+test('commandRequest sends only the parameters of the action', () => {
+  assert.deepEqual(commandRequest({ action: 'restart', delaySeconds: 30, ttlSeconds: 300, notifyMessage: '  ' }), {
     action: 'restart',
     params: { delay_seconds: 30 },
     ttl_seconds: 300,
   });
-  assert.deepEqual(restartRequest({ delaySeconds: 60, ttlSeconds: 900, notifyMessage: ' Save your work ', override: true, reason: ' Frozen ' }), {
-    action: 'restart',
-    params: { delay_seconds: 60, notify_message: 'Save your work' },
-    ttl_seconds: 900,
-    is_booking_override: true,
-    reason: 'Frozen',
+  assert.deepEqual(
+    commandRequest({ action: 'restart', delaySeconds: 60, ttlSeconds: 900, notifyMessage: ' Save your work ', override: true, reason: ' Frozen ' }),
+    { action: 'restart', params: { delay_seconds: 60, notify_message: 'Save your work' }, ttl_seconds: 900, is_booking_override: true, reason: 'Frozen' },
+  );
+  // A hidden field left over from another action is not sent.
+  assert.deepEqual(commandRequest({ action: 'lock', delaySeconds: 30, notifyMessage: 'x', lines: 10, ttlSeconds: 300 }), { action: 'lock', ttl_seconds: 300 });
+  assert.deepEqual(commandRequest({ action: 'collect_logs', ttlSeconds: 300 }), { action: 'collect_logs', params: { lines: 500 }, ttl_seconds: 300 });
+  assert.deepEqual(commandRequest({ action: 'collect_logs', lines: 2000, ttlSeconds: 300 }).params, { lines: 2000 });
+  // Shutdown always sends its reason; an override is ignored for an action that does not affect the user.
+  assert.deepEqual(commandRequest({ action: 'shutdown', ttlSeconds: 300, reason: ' Lab closed ' }), {
+    action: 'shutdown', params: { delay_seconds: 30 }, ttl_seconds: 300, reason: 'Lab closed',
   });
+  assert.deepEqual(commandRequest({ action: 'list_processes', ttlSeconds: 300, override: true, reason: 'x' }), { action: 'list_processes', ttl_seconds: 300 });
+});
+
+test('status label follows the action', () => {
+  const pending = (action: string) => ({ action: { value: action, label: action }, status: { value: 'reboot_pending', label: 'Reboot pending' } });
+  assert.equal(statusOf(pending('restart')).label, 'Restarting');
+  assert.equal(statusOf(pending('shutdown')).label, 'Shutting down');
+  const quiet = statusOf({ action: { value: 'shutdown', label: 'Shut down' }, status: { value: 'succeeded', label: 'Succeeded' }, result_code: 'went_offline' });
+  assert.match(quiet.hint, /computer is off/);
+});
+
+test('results are validated before they are shown', () => {
+  assert.deepEqual(logResult({ lines: ['a', 3, 'b'], is_truncated: true }), { lines: ['a', 'b'], isTruncated: true });
+  assert.equal(logResult({ lines: 'nope' }), null);
+  assert.equal(logResult(null), null);
+  const parsed = processResult({ processes: [{ pid: 4, name: 'System', user: '', cpu_percent: 1.5, memory_mb: 'x', started_at: null }, 'junk'] });
+  assert.deepEqual(parsed, { processes: [{ pid: 4, name: 'System', user: '', cpuPercent: 1.5, memoryMb: 0, startedAt: null }], isTruncated: false });
+  assert.equal(processResult({ lines: [] }), null);
+  const done = (action: string, result: unknown) => ({ action: { value: action, label: action }, status: { value: 'succeeded', label: 'Succeeded' }, result });
+  assert.equal(hasViewableResult(done('collect_logs', { lines: [] })), true);
+  assert.equal(hasViewableResult(done('list_processes', { lines: [] })), false);
+  assert.equal(hasViewableResult(done('lock', null)), false);
 });
 
 test('replayKey keeps the key for the same body and renews it for a new body', () => {
@@ -85,6 +116,7 @@ test('error codes map to explanations', () => {
   assert.equal(commandErrorCode('nope'), null);
   assert.match(restartErrorText(apiError('feature_unavailable')) ?? '', /not set up/);
   assert.match(restartErrorText(apiError('command_already_open')) ?? '', /still running/);
+  assert.match(restartErrorText(apiError('rate_limited')) ?? '', /20 commands/);
   assert.equal(restartErrorText(apiError('validation_failed')), null);
 });
 

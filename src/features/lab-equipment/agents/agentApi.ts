@@ -7,7 +7,7 @@ import type {
   EnrollmentGrantListResponseRead,
   EnrollmentGrantResponseRead,
 } from '@/shared/api/generated/api';
-import type { AgentCommandListResponse, AgentCommandResponse, RestartRequest } from './commandModel';
+import type { AgentCommandListResponse, AgentCommandResponse, CommandRequest } from './commandModel';
 
 /**
  * Operator endpoints for computing agents (`/api/agents`). Handwritten over the generated types so
@@ -83,8 +83,8 @@ export const agentApi = baseApi.injectEndpoints({
       query: ({ agentId }) => ({ url: `/api/agents/${agentId}/commands`, params: { page_size: 10 } }),
       providesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand' as const, id: agentId }],
     }),
-    /** Queues a signed restart. The key is kept across retries of the same body, so a lost response cannot restart twice. */
-    queueAgentRestart: build.mutation<AgentCommandResponse, { agentId: number; body: RestartRequest; idempotencyKey: string }>({
+    /** Queues a signed typed action. The key is kept across retries of the same body, so a lost response cannot run it twice. */
+    queueAgentCommand: build.mutation<AgentCommandResponse, { agentId: number; body: CommandRequest; idempotencyKey: string }>({
       query: ({ agentId, body, idempotencyKey }) => ({
         url: `/api/agents/${agentId}/commands`,
         method: 'POST',
@@ -111,7 +111,7 @@ export const {
   useRevokeAgentGrantMutation,
   useRetireAgentMutation,
   useGetAgentCommandsQuery,
-  useQueueAgentRestartMutation,
+  useQueueAgentCommandMutation,
   useCancelAgentCommandMutation,
 } = agentApi;
 

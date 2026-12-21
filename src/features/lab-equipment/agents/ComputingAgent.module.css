@@ -158,3 +158,16 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
 /* Remote restart */
 .commandBadge { flex: 0 0 auto; }
 .restartLead { margin: 0 0 16px; color: var(--lm-text-secondary); font-size: var(--lm-text-sm); }
+.commandMenu :global(.lm-ui-dropdown-menu) { min-width: 260px; padding: 4px; border: 1px solid var(--lm-border); box-shadow: var(--lm-shadow-md); }
+.commandMenu :global(.lm-ui-dropdown-menu-item) { align-items: flex-start !important; padding: 8px 10px !important; }
+.commandMenu :global(.lm-ui-dropdown-menu-item-icon) { margin-top: 3px; font-size: var(--lm-text-md); }
+.commandMenu .menuChoice { align-items: flex-start; text-align: left; padding: 4px 0; }
+.commandMenuTitle { color: var(--lm-text); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-medium); }
+.resultBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; font-size: var(--lm-text-sm); }
+.resultFilter { width: 260px; }
+.logView {
+  max-height: 60vh; margin: 0; padding: 12px; overflow: auto;
+  background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md);
+  color: var(--lm-text); font-family: var(--lm-font-mono); font-size: var(--lm-text-xs); line-height: 18px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
