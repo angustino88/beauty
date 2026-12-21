@@ -287,6 +287,7 @@ export const ReceivingPage: React.FC = () => {
 
   const receivableToggle = (
     <Checkbox
+      className={styles.checkFilter}
       checked={receivableOnly}
       onChange={(event) => {
         setReceivableOnly(event.target.checked);
@@ -372,56 +373,13 @@ export const ReceivingPage: React.FC = () => {
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={
-          <Space>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
-              loading={view === 'receipts' ? isFetching : outstanding.isFetching}
-            >
-              Refresh
-            </Button>
-            {view === 'receipts' ? (
-              <ExpandTableButton<IGoodsReceiptRegisterRow>
-                title="Goods receipt register"
-                columns={columns}
-                rows={rows}
-                rowKey={(record) => record.id}
-                loading={isFetching}
-                pagination={{
-                page,
-                pageSize,
-                total: count,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-                itemLabel="receipt"
-                itemPlural="receipts"
-              />
-            ) : (
-              <ExpandTableButton<IOutstandingLine>
-                title="Lines awaiting delivery"
-                columns={outstandingColumns}
-                rows={outstandingRows}
-                rowKey={(record) => record.id}
-                loading={outstanding.isFetching}
-                pagination={{
-                page,
-                pageSize,
-                total: outstandingCount,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-                itemLabel="line"
-                itemPlural="lines"
-              />
-            )}
-          </Space>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
+            loading={view === 'receipts' ? isFetching : outstanding.isFetching}
+          >
+            Refresh
+          </Button>
         }
       />
 
@@ -466,24 +424,17 @@ export const ReceivingPage: React.FC = () => {
             </Space>
           </div>
           <div className={styles.toolbar}>
-            <div className={styles.requisitionFilters}>
-              <FullTextSearch
-                placeholder="Search by RQN no., supplier or line..."
-                value={search}
-                onSearch={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                }}
-              />
-              <Checkbox
-                checked={overdueOnly}
-                onChange={(event) => {
-                  setOverdueOnly(event.target.checked);
-                  setPage(1);
-                }}
-              >
-                Overdue only
-              </Checkbox>
+            <div className={styles.toolbarRow}>
+              <div className={styles.filterSearch}>
+                <FullTextSearch
+                  placeholder="Search by RQN no., supplier or line..."
+                  value={search}
+                  onSearch={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
               <DateRangeFilter
                 label="Required by"
                 value={neededRange}
@@ -492,7 +443,38 @@ export const ReceivingPage: React.FC = () => {
                   setPage(1);
                 }}
               />
+              <Checkbox
+                className={styles.checkFilter}
+                checked={overdueOnly}
+                onChange={(event) => {
+                  setOverdueOnly(event.target.checked);
+                  setPage(1);
+                }}
+              >
+                Overdue only
+              </Checkbox>
               {receivableToggle}
+              <div className={styles.toolbarEnd}>
+                <ExpandTableButton<IOutstandingLine>
+                  title="Lines awaiting delivery"
+                  columns={outstandingColumns}
+                  rows={outstandingRows}
+                  rowKey={(record) => record.id}
+                  loading={outstanding.isFetching}
+                  pagination={{
+                    page,
+                    pageSize,
+                    total: outstandingCount,
+                    pageSizeOptions: [10, 25, 50, 100],
+                    onChange: (nextPage, nextSize) => {
+                      setPage(nextPage);
+                      setPageSize(nextSize);
+                    },
+                  }}
+                  itemLabel="line"
+                  itemPlural="lines"
+                />
+              </div>
             </div>
           </div>
           <Table<IOutstandingLine>
@@ -545,8 +527,8 @@ export const ReceivingPage: React.FC = () => {
             </div>
             <span className={styles.count}>{countLabel(count, 'receipt')}</span>
           </div>
-          <div className={styles.toolbar}>
-            <div className={styles.requisitionFilters}>
+          <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
+            <div className={styles.toolbarRow}>
               <div className={styles.statusFilter}>
                 <Segmented<StateFilter>
                   value={state}
@@ -562,14 +544,39 @@ export const ReceivingPage: React.FC = () => {
                   ]}
                 />
               </div>
-              <FullTextSearch
-                placeholder="Search by GRN or RQN no., supplier, delivery note..."
-                value={search}
-                onSearch={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                }}
-              />
+              <div className={styles.toolbarEnd}>
+                <ExpandTableButton<IGoodsReceiptRegisterRow>
+                  title="Goods receipt register"
+                  columns={columns}
+                  rows={rows}
+                  rowKey={(record) => record.id}
+                  loading={isFetching}
+                  pagination={{
+                    page,
+                    pageSize,
+                    total: count,
+                    pageSizeOptions: [10, 25, 50, 100],
+                    onChange: (nextPage, nextSize) => {
+                      setPage(nextPage);
+                      setPageSize(nextSize);
+                    },
+                  }}
+                  itemLabel="receipt"
+                  itemPlural="receipts"
+                />
+              </div>
+            </div>
+            <div className={styles.toolbarRow}>
+              <div className={styles.filterSearch}>
+                <FullTextSearch
+                  placeholder="Search by GRN or RQN no., supplier, delivery note..."
+                  value={search}
+                  onSearch={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
               <DateRangeFilter
                 label="Received"
                 value={receivedRange}

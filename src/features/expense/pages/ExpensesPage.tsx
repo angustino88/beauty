@@ -200,25 +200,6 @@ export const ExpensesPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={expensesLoading}>
               Refresh
             </Button>
-            <ExpandTableButton<IExpense>
-              title="Expenses"
-              columns={columns}
-              rows={filteredExpenses}
-              rowKey={(record) => record.id}
-              loading={expensesLoading}
-              pagination={{
-                page,
-                pageSize,
-                total: totalCount,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-              itemLabel="expense"
-              itemPlural="expenses"
-            />
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -340,7 +321,28 @@ export const ExpensesPage: React.FC = () => {
             </div>
           </div>
 
-          {search && <Typography.Text className={styles.toolbarMeta}>{filteredExpenses.length} matching on this page</Typography.Text>}
+          <div className={`${styles.toolbarEnd} ${styles.toolbarEndBottom}`}>
+            {search && <Typography.Text className={styles.toolbarMeta}>{filteredExpenses.length} matching on this page</Typography.Text>}
+              <ExpandTableButton<IExpense>
+                title="Expenses"
+                columns={columns}
+                rows={filteredExpenses}
+                rowKey={(record) => record.id}
+                loading={expensesLoading}
+                pagination={{
+                  page,
+                  pageSize,
+                  total: totalCount,
+                  pageSizeOptions: [10, 25, 50, 100],
+                  onChange: (nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextSize);
+                  },
+                }}
+                itemLabel="expense"
+                itemPlural="expenses"
+              />
+          </div>
         </div>
 
         <Table
