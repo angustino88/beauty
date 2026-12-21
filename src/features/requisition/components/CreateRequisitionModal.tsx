@@ -148,7 +148,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
       onCancel={onClose}
       width={760}
       destroyOnClose
-      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto', paddingRight: 4 } }}
+      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto' } }}
       footer={
         <div className={modalStyles.footer}>
           <span className={modalStyles.footerNote}>

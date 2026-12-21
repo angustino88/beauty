@@ -393,6 +393,12 @@
     position: absolute;
     inset: 0;
   }
+  .ui-field::placeholder,
+  .ui-field input::placeholder,
+  .rc-picker-input input::placeholder {
+    color: var(--lm-text-tertiary);
+    opacity: 1;
+  }
   .lm-ui-select-placeholder,
   .rc-select-placeholder {
     color: var(--lm-text-tertiary);
@@ -406,17 +412,39 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .lm-ui-select-multiple .lm-ui-select-content-item {
+    min-width: 0;
+    max-width: 100%;
+  }
   .lm-ui-select-multiple .lm-ui-select-selection-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     background: var(--lm-primary-bg);
     border-radius: var(--lm-radius-sm);
     padding-inline: 5px;
   }
+  .lm-ui-select-multiple .lm-ui-select-selection-item-content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-multiple .lm-ui-select-selection-item-remove {
+    flex: none;
+    cursor: pointer;
+  }
   .lm-ui-select-multiple .lm-ui-select-input {
+    max-width: 100%;
     width: calc(var(--select-input-width, 10) * 1px);
     min-width: 6px;
   }
+  /* The overflow prefix has zero height. Center against the whole control. */
   .lm-ui-select-multiple .lm-ui-select-placeholder {
     position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .lm-ui-select-clear {
     position: absolute;

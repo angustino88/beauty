@@ -13,6 +13,7 @@ const MOCK_USER = {
       labs: [
         { value: 'lab_operations.manage', label: 'Manage lab operations' },
         { value: 'finance.manage', label: 'Manage finance' },
+        { value: 'service_desk.handle', label: 'Handle tickets' },
       ],
     },
   },
@@ -319,4 +320,39 @@ test('only the top three enter in podium order and respect reduced motion', asyn
   await expect(slots).toHaveCount(3);
   await expect(slots.nth(1)).toContainText('Bench 1');
   await expect(slots.nth(1)).toHaveCSS('animation-name', 'none');
+});
+
+test('New ticket keeps fields inset and multi-select prompts centered on desktop and mobile', async ({ page }) => {
+  await attachApiMocks(page, 'dark');
+  await page.goto('/service-desk');
+  await page.getByRole('button', { name: /New ticket$/ }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New ticket', exact: true });
+  await expect(dialog.locator('#subject')).toBeFocused();
+  const prompts = dialog.locator('.lm-ui-select-multiple .lm-ui-select-placeholder');
+  await expect(prompts).toHaveCount(2);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    const inset = await dialog.evaluate((el) => {
+      const frame = el.getBoundingClientRect();
+      const field = el.querySelector('#subject')!.closest('.ui-field')!.getBoundingClientRect();
+      return Math.min(field.left - frame.left, frame.right - field.right);
+    });
+    expect(inset).toBeGreaterThanOrEqual(width === 390 ? 16 : 24);
+    for (const prompt of await prompts.all()) {
+      const offset = await prompt.evaluate((el) => {
+        const control = el.closest('.lm-ui-select')!.getBoundingClientRect();
+        const text = el.getBoundingClientRect();
+        return Math.abs(text.top + text.height / 2 - control.top - control.height / 2);
+      });
+      expect(offset).toBeLessThan(2);
+    }
+    await expect(dialog.getByRole('button', { name: 'Submit ticket' })).toBeInViewport();
+  }
+  await dialog.getByRole('button', { name: 'Submit ticket' }).click();
+  await expect(dialog.getByText('Please enter a ticket subject')).toBeVisible();
+  const labels = dialog.locator('#labels');
+  await labels.click();
+  await labels.pressSequentially('microscope');
+  await labels.press('Enter');
+  await expect(dialog.locator('.lm-ui-select-selection-item-content')).toContainText('microscope');
 });

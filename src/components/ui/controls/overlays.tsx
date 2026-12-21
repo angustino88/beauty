@@ -300,7 +300,7 @@ export function Modal({
     >
       {title || extra ? (
         <DialogHeader style={styles?.header}>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle variant={drawer ? undefined : 'form'}>{title}</DialogTitle>
           {extra}
         </DialogHeader>
       ) : (

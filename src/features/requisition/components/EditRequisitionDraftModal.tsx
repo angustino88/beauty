@@ -127,7 +127,7 @@ export const EditRequisitionDraftModal: React.FC<EditRequisitionDraftModalProps>
       onCancel={onClose}
       width={680}
       destroyOnClose
-      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto', paddingRight: 4 } }}
+      styles={{ body: { maxHeight: 'min(70vh, 820px)', overflowY: 'auto' } }}
       footer={
         <div className={modalStyles.footer}>
           <span className={modalStyles.footerNote}>Line items are edited in the requisition's sheet.</span>

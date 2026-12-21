@@ -49,7 +49,7 @@ export function FormDialog({ open, title, description, children, onCancel, onSub
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
       <ConfigProvider getPopupContainer={getPopupContainer}>
-        <div className="tw:min-h-0 tw:overflow-y-auto tw:px-6 tw:py-5" aria-busy={busy}>{children}</div>
+        <div className="tw:min-h-0 tw:overflow-y-auto tw:px-4 tw:py-4 tw:sm:px-6 tw:sm:py-5" aria-busy={busy}>{children}</div>
       </ConfigProvider>
       <DialogFooter>
         <Button variant="outline" disabled={busy} onClick={onCancel}>{cancelLabel}</Button>

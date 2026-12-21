@@ -78,11 +78,11 @@ export function Upload({
       />
       {showUploadList &&
         files.map((f) => (
-          <div key={f.uid} className="tw:flex tw:items-center tw:gap-2">
+          <div key={f.uid} className="tw:flex tw:items-center tw:gap-2 tw:text-left">
             {(f.thumbUrl || f.url) && listType?.startsWith('picture') && (
               <img src={f.thumbUrl || f.url} alt="" width={48} />
             )}
-            <a href={f.url} onClick={() => onPreview?.(f)}>
+            <a className="tw:min-w-0 tw:wrap-anywhere" href={f.url} onClick={() => onPreview?.(f)}>
               {f.name}
             </a>
             <Button

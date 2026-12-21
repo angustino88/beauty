@@ -80,15 +80,15 @@ function DialogContent({ className, children, closeDisabled = false, showCloseBu
 }
 
 function DialogHeader({ className, ...props }: ComponentProps<'header'>) {
-  return <header data-slot="dialog-header" className={cn('tw:flex tw:shrink-0 tw:flex-col tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-6 tw:py-5 tw:pr-14', className)} {...props} />;
+  return <header data-slot="dialog-header" className={cn('tw:flex tw:shrink-0 tw:flex-col tw:gap-1 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:px-4 tw:py-4 tw:pr-14 tw:sm:pl-6 tw:sm:py-5', className)} {...props} />;
 }
 
 function DialogBody({ className, ...props }: ComponentProps<'div'>) {
-  return <div data-slot="dialog-body" className={cn('tw:flex tw:min-h-0 tw:flex-col tw:gap-3 tw:overflow-y-auto tw:px-6 tw:py-5', className)} {...props} />;
+  return <div data-slot="dialog-body" className={cn('tw:flex tw:min-h-0 tw:flex-col tw:gap-3 tw:overflow-y-auto tw:px-4 tw:py-4 tw:sm:px-6 tw:sm:py-5', className)} {...props} />;
 }
 
 function DialogFooter({ className, ...props }: ComponentProps<'footer'>) {
-  return <footer data-slot="dialog-footer" className={cn('tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:justify-end tw:gap-2 tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-6 tw:py-4 tw:rounded-b-lg', className)} {...props} />;
+  return <footer data-slot="dialog-footer" className={cn('tw:flex tw:shrink-0 tw:flex-wrap tw:items-center tw:justify-end tw:gap-2 tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-4 tw:py-4 tw:sm:px-6 tw:rounded-b-lg', className)} {...props} />;
 }
 
 function DialogTitle({ className, variant, ...props }: ComponentProps<typeof DialogPrimitive.Title> & { variant?: 'form' }) {

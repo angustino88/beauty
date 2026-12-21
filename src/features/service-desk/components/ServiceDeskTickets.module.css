@@ -1165,28 +1165,6 @@ button.statCard[aria-pressed='true'] {
   }
 }
 
-.createForm {
-  padding-top: 8px;
-}
-
-.createForm :global(.lm-ui-form-item) {
-  min-width: 0;
-  margin-bottom: 14px;
-}
-
-.createFormRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-}
-
-@media (max-width: 575px) {
-  .createFormRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.createForm > :global(.lm-ui-form-item:last-child),
 .transitionForm :global(.lm-ui-form-item:last-child) {
   margin-bottom: 0;
 }
