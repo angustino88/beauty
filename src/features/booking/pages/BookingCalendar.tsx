@@ -194,6 +194,7 @@ const BookingCalendar = () => {
         }
       />
 
+      <div className="tw:contents" data-tour="booking-calendar-grid">
       <Calendar
         key={storageKey}
         preferenceKey={storageKey + '.display'}
@@ -206,6 +207,7 @@ const BookingCalendar = () => {
         initialDate={focus?.date}
         focusEventId={focus?.bookingId}
       />
+      </div>
 
       {isModalVisible && (
         <BenchBookingCreate

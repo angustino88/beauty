@@ -153,6 +153,15 @@ for font sizes, weights and corners.
     `@/shared/styles/breakpoints`. On phones a register table adds
     `tableStyles.stackOnPhone` and `stackOnPhone(columns)`, so each row shows
     as a card with every value under its column's label.
+20. **Guided tours** (`src/features/onboarding`) point at controls by
+    `data-tour="…"`, never by class names. `PageHeader` carries `page-header`
+    and `page-actions` on every page; the sidebar, header buttons, dashboard,
+    booking calendar and My bookings carry their own. Keep these attributes
+    when you rework a page, and check its steps in `tracks.ts`. A step whose
+    control is missing still shows, as a centred card, so a renamed anchor
+    degrades rather than breaks. Wrap a component that takes no `data-*` prop
+    in `<div className="tw:contents" data-tour="…">`; the tour measures its
+    children.
 
 ## Palette
 
