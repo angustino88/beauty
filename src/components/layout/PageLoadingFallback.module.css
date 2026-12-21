@@ -19,7 +19,7 @@
   min-width: 0;
 }
 
-.tile :global(.ant-skeleton-avatar) {
+.tile :global(.lm-ui-skeleton-avatar) {
   border-radius: var(--lm-radius-lg) !important;
 }
 

@@ -14,6 +14,17 @@ import type {
   IFinancialReportTypeBreakdown,
 } from './types';
 import { EXPENSE_TYPE_LABELS } from '../expense/mapper.ts';
+import { dayAfter, monthAfter } from '../../shared/utils/rangeBounds.ts';
+
+/** Report query bounds for the days picked on screen (`to` included): `start_date_lt` is the day after `to`. */
+export function toReportDateBounds(from: string, to: string): { start_date_gte: string; start_date_lt: string } {
+  return { start_date_gte: from, start_date_lt: dayAfter(to) };
+}
+
+/** Analytics query bounds for the months picked on screen (`last` included): `month_lt` is the month after. */
+export function toMonthBounds(first: string, last: string): { month_gte: string; month_lt: string } {
+  return { month_gte: first, month_lt: monthAfter(last) };
+}
 
 function parseNumber(val: unknown, fallback = 0): number {
   if (typeof val === 'number') return isNaN(val) ? fallback : val;

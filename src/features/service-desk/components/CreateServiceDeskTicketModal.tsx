@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { DatePicker, Form, Input, Modal, Select, Upload } from 'antd';
-import type { UploadFile } from 'antd';
+import { DatePicker, Form, Input, Select, Upload } from '@/components/ui/controls';
+import type { UploadFile } from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { InboxOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
@@ -17,7 +17,7 @@ import type { TicketCreatePayload } from '../types';
 import { TicketPriorityBadge } from './TicketBadges';
 import { ServiceDeskPeopleSelect } from './ServiceDeskPeopleSelect';
 import { TICKET_TYPE_OPTIONS, getTicketDescriptionPlaceholder } from '../ticketPresentation';
-import styles from './ServiceDeskTickets.module.css';
+import { FormDialog } from '@/components/ui/form-dialog';
 
 interface CreateServiceDeskTicketModalProps {
   open: boolean;
@@ -102,26 +102,19 @@ export function CreateServiceDeskTicketModal({
   };
 
   return (
-    <Modal
-      title="Create service desk ticket"
+    <FormDialog
+      title="New ticket"
+      description="Describe the issue or request. Fields marked with an asterisk are required."
       open={open}
       onCancel={() => {
         form.resetFields();
         setFiles([]);
         onCancel();
       }}
-      onOk={() => form.submit()}
-      confirmLoading={submitting}
-      closable={!submitting}
-      keyboard={!submitting}
-      mask={{ closable: !submitting }}
-      cancelButtonProps={{ disabled: submitting }}
-      okText="Submit ticket"
-      cancelText="Cancel"
-      destroyOnHidden
-      width={680}
-      style={{ top: 24 }}
-      styles={{ body: { maxHeight: 'calc(100dvh - 150px)', overflowY: 'auto', paddingInline: 2 } }}
+      onSubmit={() => form.submit()}
+      busy={submitting}
+      submitLabel="Submit ticket"
+      className="tw:max-w-[720px]"
     >
       {(categoriesError || prioritiesError) && (
         <InlineAlert
@@ -134,7 +127,7 @@ export function CreateServiceDeskTicketModal({
         form={form}
         layout="vertical"
         onFinish={(values) => void handleFinish(values)}
-        className={styles.createForm}
+        className="tw:grid tw:min-w-0 tw:grid-cols-1 tw:gap-4 tw:[&_.lm-ui-form-item]:mb-0"
       >
         <Form.Item
           label="Subject"
@@ -144,10 +137,10 @@ export function CreateServiceDeskTicketModal({
             { max: 200, message: 'Subject must not exceed 200 characters' },
           ]}
         >
-          <Input placeholder="Brief summary of the issue or request" maxLength={200} showCount />
+          <Input data-autofocus="" placeholder="Brief summary of the issue or request" maxLength={200} showCount />
         </Form.Item>
 
-        <div className={styles.createFormRow}>
+        <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:sm:grid-cols-2">
           <Form.Item label="Request type" name="ticket_type" initialValue="incident">
             <Select options={TICKET_TYPE_OPTIONS.map(({ value, label }) => ({ value, label }))} />
           </Form.Item>
@@ -182,7 +175,11 @@ export function CreateServiceDeskTicketModal({
           />
         </Form.Item>
 
-        <div className={styles.createFormRow}>
+        <div className="tw:flex tw:items-center tw:gap-3">
+          <h3 className="tw:m-0 tw:text-sm tw:font-strong tw:text-primary-fg">{canManage ? 'Planning and assignment' : 'Planning'}</h3>
+          <span className="tw:h-px tw:flex-1 tw:bg-border-subtle" aria-hidden="true" />
+        </div>
+        <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:sm:grid-cols-2">
           <Form.Item
             label="Priority"
             name="priority_id"
@@ -210,7 +207,7 @@ export function CreateServiceDeskTicketModal({
 
         {canManage && (
           <>
-            <div className={styles.createFormRow}>
+            <div className="tw:grid tw:grid-cols-1 tw:gap-4 tw:sm:grid-cols-2">
               <Form.Item label="Assignee" name="assignee_id">
                 <ServiceDeskPeopleSelect<number>
                   assigneesOnly
@@ -241,17 +238,20 @@ export function CreateServiceDeskTicketModal({
 
         <Form.Item label="Attachments" extra={SERVICE_DESK_ATTACHMENT_HINT}>
           <Upload.Dragger
+            className="tw:bg-surface-subtle tw:px-3 tw:py-1 tw:hover:border-primary tw:focus-within:shadow-focus"
             multiple
             accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
             fileList={files}
             beforeUpload={() => false}
             onChange={({ fileList }) => setFiles(fileList)}
           >
-            <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-            <p className="ant-upload-text">Click or drag screenshots, photos or documents here</p>
+            <span className="tw:flex tw:items-center tw:justify-center tw:gap-3 tw:py-3">
+              <InboxOutlined aria-hidden className="tw:text-xl tw:text-primary-fg" />
+              <span className="tw:text-sm tw:font-medium">Choose files or drop them here</span>
+            </span>
           </Upload.Dragger>
         </Form.Item>
       </Form>
-    </Modal>
+    </FormDialog>
   );
 }

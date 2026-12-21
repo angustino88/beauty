@@ -100,11 +100,8 @@ export function buildQueueQueryParams(
     ticket_type: filters.ticketTypeFilter,
     priority_id: filters.priorityIdFilter,
     category_id: filters.categoryIdFilter,
-    created_after: filters.createdFrom ? dayjs(filters.createdFrom).startOf('day').toISOString() : undefined,
-    // `_before` is exclusive (ADR 003), so the last chosen day ends at the start of the next one.
-    created_before: filters.createdTo
-      ? dayjs(filters.createdTo).add(1, 'day').startOf('day').toISOString()
-      : undefined,
+    created_at_gte: filters.createdFrom ? dayjs(filters.createdFrom).startOf('day').toISOString() : undefined,
+    created_at_lt: filters.createdTo ? dayjs(filters.createdTo).add(1, 'day').startOf('day').toISOString() : undefined,
     ordering: options.ordering,
     overdue: filters.overdueOnly || undefined,
   };

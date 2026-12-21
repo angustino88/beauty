@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Modal, Space } from 'antd';
+import { Button, Input, Modal, Space } from '@/components/ui/controls';
 import { CloseOutlined } from '@/shared/icons';
 
 interface FormListItem {
@@ -53,12 +53,12 @@ export default function FormListModal({ title, open, initialValues, onClose, onS
         {items.map((item, index) => (
           <Space key={index}>
             <Input
-              placeholder="Enter Object Value"
+              placeholder="Enter object value"
               value={item.value}
               onChange={(e) => handleChange(index, 'value', e.target.value)}
             />
             <Input
-              placeholder="Enter Object ID"
+              placeholder="Enter object ID"
               value={item.key}
               onChange={(e) => handleChange(index, 'key', e.target.value)}
             />

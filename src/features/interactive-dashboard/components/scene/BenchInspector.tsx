@@ -17,13 +17,19 @@ import { BenchAssembly, type Bench } from "./BenchAssembly";
 import { BenchFrame } from "./BenchFrame";
 import { Part } from "./Part";
 import { ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
-import { estimatedSizeNote, toggleActuatorSet } from "../../utils/storageLayout";
+import {
+  actuatorStopAngles,
+  estimatedSizeNote,
+  formatActuatorLabel,
+  setActuatorAngle,
+  toggleActuatorSet,
+} from "../../utils/storageLayout";
 
 import { useBenchLayoutEditor } from "../../hooks/useBenchLayoutEditor";
 import { useSurfaceColor } from "../../hooks/useSurfaceColor";
 import { categoryColor } from "../../utils/categoryColor";
 import { SurfaceColorPicker } from "./SurfaceColorPicker";
-import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, type BenchPosition } from "../../utils/benchGeometry";
+import { automaticPosition, clampPosition, DEFAULT_SURFACE, fitsSurface, positionOnTier, tierMisfit, tooTall, type BenchPosition } from "../../utils/benchGeometry";
 
 const views = { iso: "3D", top: "Top", front: "Front" } as const;
 type BenchView = keyof typeof views;
@@ -250,7 +256,10 @@ export function BenchInspector({
   onClose: () => void;
   /** The station's model, reused as the work surface when the bench has none of its own. */
   stationModelId?: number | null;
-  /** Set on a rack station: the bench is drawn as a shelf inside the rack model at its units. */
+  /**
+   * Set on a rack station: the bench is drawn in the rack model's compartments when it has them, else as a shelf
+   * at its units. A rack with no units (`units` 0) and no compartments falls back to the plain bench.
+   */
   rack?: BenchRack | null;
 }) {
   const rackModel = useVisualModel(rack ? rack.modelId : undefined);
@@ -270,6 +279,9 @@ export function BenchInspector({
   // each tier on its compartment floor, with the doors and drawers working as in the storage inspector.
   const rackSpec = rack ? rackModel?.storageSpec : undefined;
   const [openNodes, setOpenNodes] = useState<Set<string> | null>(null);
+  const [actuatorAngles, setActuatorAngles] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [xray, setXray] = useState(false);
+  const [hoveredActuator, setHoveredActuator] = useState<string | null>(null);
   const [rackBounds, setRackBounds] = useState<ArticulatedModelBounds | null>(null);
   const [rackShelfY, setRackShelfY] = useState<number | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -281,9 +293,16 @@ export function BenchInspector({
   const tiers = [...surfaces].sort((a, b) => a.level - b.level);
   const compartmentMode = !!rackSpec?.compartments?.length
     && tiers.length > 0 && tiers.every(tier => rackSpec.compartments?.some(c => c.id === tier.compartment_id));
-  const actuators = rackSpec?.actuators ?? [];
+  const actuators = useMemo(() => rackSpec?.actuators ?? [], [rackSpec?.actuators]);
   // Open every door and drawer at first so the bench's devices are in view, as Open all does in storage.
   const open = openNodes ?? new Set(actuators.map(a => a.node));
+  const allActuatorsOpen = actuators.length > 0 && actuators.every(a => open.has(a.node));
+  const handleSetAngle = useCallback((nodeName: string, angleDeg: number) => {
+    const cur = openNodes ?? new Set(actuators.map(a => a.node));
+    const next = setActuatorAngle(cur, actuatorAngles, nodeName, angleDeg, actuators, true);
+    setOpenNodes(next.open);
+    setActuatorAngles(next.angles);
+  }, [openNodes, actuatorAngles, actuators]);
   const activeTier = tiers.find(tier => tier.level === activeLevel) ?? baseSurface;
   const items = new Map(snapshot?.items.map(item => [item.equipment_id, item]));
   const devices = snapshot
@@ -309,6 +328,8 @@ export function BenchInspector({
     && (!tier.holds || tier.holds === selectedItem.category)).map(tier => ({
     tier,
     position: positionOnTier(position, surface, tier, selectedItem.footprint_mm),
+    misfit: tierMisfit(tier, selectedItem.footprint_mm, position.rotation_deg),
+    tall: tooTall(tier, selectedItem.height_mm),
   })) : [];
   const nextPlacement = destinations.find(option => option.tier.level === destination);
   const outside = snapshot?.items.filter(item => {
@@ -317,6 +338,11 @@ export function BenchInspector({
     const level = snapshot.surfaces.find(s => s.level === target.level);
     return !level || !fitsSurface(target, level, item.footprint_mm);
   });
+  const tooTallItems = snapshot?.items.filter(item => {
+    const target = positions?.[item.equipment_id];
+    const level = target && snapshot.surfaces.find(s => s.level === target.level);
+    return !!level && tooTall(level, item.height_mm);
+  });
   const scale = Math.min(3 / baseSurface.width_mm, 1.7 / baseSurface.depth_mm);
   const frameWidth = baseSurface.width_mm * scale;
   const frameDepth = baseSurface.depth_mm * scale;
@@ -324,6 +350,8 @@ export function BenchInspector({
   const planLevel = view === "top" ? activeTier.level : undefined;
   const hasSavedOverlap = id !== undefined && editor.current?.warnings
     .some(warning => warning.code === "overlap" && warning.equipment_ids.includes(id));
+  const hasSavedHeightWarning = id !== undefined && editor.current?.warnings
+    .some(warning => warning.code === "height_exceeded" && warning.equipment_ids.includes(id));
 
   function selectDevice(deviceId?: number) {
     setId(deviceId);
@@ -421,8 +449,9 @@ export function BenchInspector({
     />
   );
   // On a rack station the bench is a shelf: the rack (model or schematic) is the frame, never table legs.
-  const designedRack = rack ? (
-    <DesignedRackScene rack={rack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
+  const unitRack = rack && rack.units > 0 ? rack : null;
+  const designedRack = unitRack ? (
+    <DesignedRackScene rack={unitRack} benchId={bench.id} surfaceColor={surfacePick.color} onShelfY={setRackShelfY}>
       {assembly}
     </DesignedRackScene>
   ) : null;
@@ -432,8 +461,10 @@ export function BenchInspector({
       compartments={rackSpec.compartments}
       actuators={actuators}
       openNodes={open}
-      xray={false}
+      actuatorAngles={actuatorAngles}
+      xray={xray}
       onToggleActuator={node => setOpenNodes(toggleActuatorSet(open, node, actuators, true))}
+      onHoverActuator={setHoveredActuator}
       onBoundsReady={setRackBounds}
       renderCompartment={comp => {
         const tier = tiers.find(t => t.compartment_id === comp.id);
@@ -446,7 +477,7 @@ export function BenchInspector({
       }}
     />
   ) : null;
-  const rackScene = compartmentScene ?? (rack && planLevel === undefined ? designedRack : null);
+  const rackScene = compartmentScene ?? (unitRack && planLevel === undefined ? designedRack : null);
   const fallback = (
     <>
       <BenchAssembly
@@ -476,7 +507,7 @@ export function BenchInspector({
   // A rack shelf sits at its units; aim the camera there (the default rail span is 7 %–93 % of the height).
   const rackTargetY = rack?.shelf && rackShelfY !== null ? rackShelfY : RACK_SCENE_HEIGHT / 2;
   const targetY = planLevel === undefined
-    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : rack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
+    ? compartmentMode ? (rackBounds?.height ?? 2) / 2 : unitRack ? rackTargetY : Math.max(stationModel || custom ? 0.65 : 0, shelfRise / 2)
     : 0;
   const shelf = rack?.shelf;
   const shelfLabel = shelf
@@ -495,7 +526,7 @@ export function BenchInspector({
         <div>
           <small>{location}</small>
           <h2>{bench.name}</h2>
-          {rack ? (
+          {compartmentMode || unitRack ? (
             <small className="dcim-bench-rack-note" data-testid="bench-rack-position">
               {compartmentMode
                 ? `Rack compartments · ${tiers.length} ${tiers.length === 1 ? "tier" : "tiers"} from the rack model`
@@ -526,6 +557,18 @@ export function BenchInspector({
               ))}
             </div>
             <div className="dcim-bench-viewbar-tools">
+              {compartmentMode && actuators.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={allActuatorsOpen}
+                    onClick={() => setOpenNodes(allActuatorsOpen ? new Set() : new Set(actuators.map(a => a.node)))}
+                  >
+                    {allActuatorsOpen ? "Close all" : "Open all"}
+                  </button>
+                  <button type="button" aria-pressed={xray} onClick={() => setXray(v => !v)}>X-Ray</button>
+                </>
+              )}
               <SurfaceColorPicker value={surfacePick.key} onChange={surfacePick.choose} />
               <button aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>Device labels</button>
               {editor.allowed && <button aria-pressed={arrange} disabled={editor.saving || (!arrange && !devices.length)}
@@ -534,10 +577,15 @@ export function BenchInspector({
           </div>
           <div
             className="dcim-bench-canvas"
-            data-bench-mode={compartmentMode ? "rack-compartments" : rack ? "rack" : "table"}
+            data-bench-mode={compartmentMode ? "rack-compartments" : unitRack ? "rack" : "table"}
             data-shelf-unit={shelf?.unit}
-            data-table-legs={!rack && planLevel === undefined && !custom ? "true" : "false"}
+            data-table-legs={!unitRack && !compartmentMode && planLevel === undefined && !custom ? "true" : "false"}
           >
+            {hoveredActuator && (
+              <p className="dcim-storage-hover-pill" role="status">
+                Click to {open.has(hoveredActuator) ? "close" : "open"} {hoveredActuator.replace(/_/g, " ")}
+              </p>
+            )}
             <span className="dcim-bench-view-caption">{view === "top" ? activeTier.name : "All tiers"}</span>
             <Canvas camera={{ position: [2.8, 2.2, 3.6], fov: 42 }} shadows dpr={[1, 2]}>
               <DetailLevel detail>
@@ -568,13 +616,13 @@ export function BenchInspector({
                       </group>
                     )}
                   </ImportedModel>
-                ) : rack ? (
+                ) : unitRack ? (
                   assembly(3, 1.7)
                 ) : (
                   fallback
                 ))}
-                {planLevel === undefined && <ContactShadows position={[0, rack || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
-                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : rack ? "rack" : "side"} />
+                {planLevel === undefined && <ContactShadows position={[0, unitRack || compartmentMode || stationModel || custom ? 0.002 : -0.96, 0]} scale={6} blur={2.2} opacity={0.55} color="#020617" />}
+                <BenchCamera view={view} targetY={targetY} shelfRise={compartmentMode ? 0 : shelfRise} aim={compartmentMode ? "cabinet" : unitRack ? "rack" : "side"} />
               </DetailLevel>
             </Canvas>
           </div>
@@ -605,6 +653,44 @@ export function BenchInspector({
             </ul>
             {editor.allowed && tiers.length === 1 && !compartmentMode && <p>Add shelves under <strong>Edit Bench → Bench layout</strong>.</p>}
           </section>
+          {compartmentMode && actuators.length > 0 && (
+            <section aria-label="Moving parts and folding">
+              <h3>Moving parts &amp; Folding <span>{actuators.filter(a => !a.linked).length}</span></h3>
+              <ul className="dcim-actuator-strip">
+                {actuators.filter(a => !a.linked).map(act => {
+                  const isOpen = open.has(act.node);
+                  const stops = actuatorStopAngles(act);
+                  const activeAngle = isOpen ? (actuatorAngles.get(act.node) ?? act.open_angle_deg ?? 0) : 0;
+                  return (
+                    <li key={act.node} className="dcim-actuator-row">
+                      <button
+                        type="button"
+                        aria-pressed={isOpen}
+                        onClick={() => setOpenNodes(toggleActuatorSet(open, act.node, actuators, true))}
+                      >
+                        {isOpen ? "Close" : act.kind === "slide" ? "Pull" : act.kind === "detach" ? "Remove" : "Open"}{" "}
+                        {formatActuatorLabel(act)}
+                      </button>
+                      {stops.length > 1 && (
+                        <div className="dcim-snap-pills" role="group" aria-label={`${formatActuatorLabel(act)} angles`}>
+                          {stops.map(deg => (
+                            <button
+                              key={deg}
+                              type="button"
+                              aria-pressed={isOpen && Math.abs(activeAngle - deg) < 0.5}
+                              onClick={() => handleSetAngle(act.node, deg)}
+                            >
+                              {Math.abs(Math.round(deg))}°
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
           <section>
             <h3>Equipment <span>{devices.length}</span></h3>
             {!devices.length && <p>No equipment assigned.</p>}
@@ -640,6 +726,7 @@ export function BenchInspector({
                 <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
             </dl>}
             {!arrange && hasSavedOverlap && <p className="dcim-bench-warning">This device overlaps another saved footprint on its tier.</p>}
+            {!arrange && hasSavedHeightWarning && <p className="dcim-bench-warning">This device is taller than the clear height of its tier.</p>}
           </section>
           {arrange && device && position && <section aria-label="Position controls">
             {destinations.length > 0 && <div className="dcim-bench-transfer">
@@ -647,8 +734,8 @@ export function BenchInspector({
               <select id={destinationId} disabled={!editable} value={destination ?? ""}
                 onChange={event => setDestination(event.target.value ? Number(event.target.value) : undefined)}>
                 <option value="">Choose a destination</option>
-                {destinations.map(({tier, position}) => <option key={tier.level} value={tier.level} disabled={!position}>
-                  {tier.name}{position ? "" : " · footprint too large"}
+                {destinations.map(({tier, position, misfit, tall}) => <option key={tier.level} value={tier.level} disabled={!position}>
+                  {tier.name}{!position ? ` · ${misfit ?? "does not fit"}` : tall ? ` · taller than its ${tier.clear_height_mm} mm clear height` : ""}
                 </option>)}
               </select>
               <button disabled={!editable || !nextPlacement?.position} onClick={moveToTier}>Move device</button>
@@ -713,6 +800,13 @@ export function BenchInspector({
         {!!outside?.length && <p className="dcim-layout-row" role="status">
           Outside the configured surface: {outside.map(i => devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`).join(", ")}.
           {editable && " Move these devices or use automatic positions before saving."}
+        </p>}
+        {!!tooTallItems?.length && <p className="dcim-layout-row" role="status">
+          Taller than the clear height of their tier: {tooTallItems.map(i => {
+            const level = snapshot?.surfaces.find(s => s.level === positions?.[i.equipment_id]?.level);
+            const name = devices.find(d => d.id === i.equipment_id)?.name || `#${i.equipment_id}`;
+            return `${name} (${Math.round(i.height_mm ?? 0)} mm, ${level?.clear_height_mm} mm clear)`;
+          }).join(", ")}. It is saved with a warning; a taller compartment or the bench top fits it.
         </p>}
         {editor.problem && <p className="dcim-layout-row" role="alert">{editor.problem}</p>}
         {confirmClose && <div className="dcim-layout-row" role="alert">

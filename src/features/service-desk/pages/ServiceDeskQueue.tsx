@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import type { TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
-import { Button, Card, DatePicker, Grid, Segmented, Select, Table, Typography } from 'antd';
+import type { TablePaginationConfig } from '@/components/ui/controls';
+import type { SorterResult } from '@/components/ui/controls';
+import { Button, Card, DatePicker, Grid, Segmented, Select, Typography } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
@@ -58,7 +60,7 @@ const lifecycleOptions = [
   { label: 'Open', value: 'open' },
   { label: 'In Progress', value: 'active' },
   { label: 'Waiting', value: 'waiting' },
-  { label: 'Resolved & Closed', value: 'done' },
+  { label: 'Resolved & closed', value: 'done' },
 ];
 
 // Functions, so the ranges are computed when picked rather than when the page loaded.
@@ -421,6 +423,30 @@ export default function ServiceDeskTickets() {
           </div>
 
           <div className={styles.queueUtilityActions}>
+            <ExpandTableButton<ServiceDeskTicket>
+              title="Service desk tickets"
+              columns={columns}
+              rows={rows}
+              rowKey={(record) => String(record.id ?? record.key)}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextPageSize) => updateQueue({
+                  page: nextPageSize === pageSize && nextPage > 1 ? nextPage : undefined,
+                  page_size: nextPageSize === 10 ? undefined : nextPageSize,
+                }),
+              }}
+              search={{
+                value: searchInput,
+                onChange: (value) => updateQueue({ q: value.trim() }),
+                placeholder: 'Search tickets by key, subject, description…',
+              }}
+              itemLabel="ticket"
+              itemPlural="tickets"
+            />
             <TooltipButton
               responsive
               tooltip="Reload tickets"
@@ -590,13 +616,12 @@ export default function ServiceDeskTickets() {
             style: { cursor: record.key ? 'pointer' : undefined },
             onClick: (event) => {
               const target = event.target as HTMLElement | null;
-              if (target?.closest('a, button, input, .ant-select')) return;
+              if (target?.closest('a, button, input, .lm-ui-select')) return;
               if (record.key) {
                 navigate(`/service-desk/${encodeURIComponent(record.key)}`, { state: { queueSearch } });
               }
             },
           })}
-          sticky={{ offsetHeader: 60 }}
           pagination={{
             total,
             pageSizeOptions: [5, 10, 25, 50],

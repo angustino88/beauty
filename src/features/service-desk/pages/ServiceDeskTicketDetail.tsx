@@ -15,8 +15,8 @@ import {
   Tooltip,
   Typography,
   Upload,
-} from 'antd';
-import type { UploadFile } from 'antd';
+} from '@/components/ui/controls';
+import type { UploadFile } from '@/components/ui/controls';
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
@@ -79,6 +79,8 @@ import { createRetryKey } from '../retryKeys';
 import { TicketAttachments } from '../components/TicketAttachments';
 import { TicketActivityTab } from '../components/TicketActivityTab';
 import { TicketRecordDetails } from '../components/TicketRecordDetails';
+import { TicketLinksSection } from '../components/TicketLinksSection';
+import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
@@ -224,6 +226,8 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     useServiceDeskTicketsWatchersCreateByKeyMutation();
   const [removeWatcher, { isLoading: removingWatcher }] =
     useRemoveServiceDeskWatcherMutation();
+
+  const refreshLinks = () => Promise.all([refetchDetail(), refetchActivity()]);
 
   const refresh = async () => {
     await Promise.all([refetchDetail(), refetchComments(), refetchActivity()]);
@@ -635,7 +639,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
             </div>
           ) : (
             <>
-              <h1 className={styles.ticketTitle}>{ticket.subject}</h1>
+              <h1 className="tw:heading tw:wrap-anywhere">{ticket.subject}</h1>
               {canEditCoreFields && (
                 <Tooltip title="Edit subject">
                   <Button
@@ -670,7 +674,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               </>
             ) : null}
           </div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
             Last updated {formatDate(ticket.updated_at)}
           </Typography.Text>
         </div>
@@ -694,7 +698,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   </span>
                 </span>
                 {ticket.resolved_at && (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                     Resolved {formatDate(ticket.resolved_at)}
                     {ticket.resolved_by
                       ? ` by ${userLabel(ticket.resolved_by)}`
@@ -708,7 +712,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                 </p>
               )}
               {ticket.root_cause && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                   <strong>Root cause:</strong> {ticket.root_cause}
                 </Typography.Text>
               )}
@@ -800,7 +804,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               {/* Labels Bar */}
               <div className={styles.labelsSection}>
                 <TagOutlined
-                  style={{ color: 'var(--lm-text-tertiary)', fontSize: 13 }}
+                  style={{ color: 'var(--lm-text-tertiary)', fontSize: 'var(--lm-text-sm)' }}
                 />
                 {isEditingLabels ? (
                   <Space wrap style={{ flex: 1 }}>
@@ -854,7 +858,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     ) : (
                       <Typography.Text
                         type="secondary"
-                        style={{ fontSize: 12 }}
+                        style={{ fontSize: 'var(--lm-text-xs)' }}
                       >
                         No labels
                       </Typography.Text>
@@ -926,7 +930,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                             ) : (
                               <Typography.Text
                                 strong
-                                style={{ fontSize: 12.5 }}
+                                style={{ fontSize: 'var(--lm-text-sm)' }}
                               >
                                 Reply to the service desk
                               </Typography.Text>
@@ -1061,7 +1065,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                                         )}
                                         <Typography.Text
                                           type="secondary"
-                                          style={{ fontSize: 12 }}
+                                          style={{ fontSize: 'var(--lm-text-xs)' }}
                                         >
                                           {formatDate(entry.created_at)}
                                           {entry.edited_at ? ' (edited)' : ''}
@@ -1331,7 +1335,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     }))}
                   />
                 ) : (
-                  <Typography.Text style={{ fontSize: 13 }}>
+                  <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.team?.name || 'Unassigned'}
                   </Typography.Text>
                 )}
@@ -1387,7 +1391,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     })}
                   </div>
                 ) : (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>
                     No watchers subscribed yet.
                   </Typography.Text>
                 )}
@@ -1538,7 +1542,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       options={[...IMPACT_URGENCY_OPTIONS]}
                     />
                   ) : (
-                    <Typography.Text style={{ fontSize: 12.5 }}>
+                    <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                       {ticket.impact?.label || '–'}
                     </Typography.Text>
                   )}
@@ -1565,7 +1569,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       options={[...IMPACT_URGENCY_OPTIONS]}
                     />
                   ) : (
-                    <Typography.Text style={{ fontSize: 12.5 }}>
+                    <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                       {ticket.urgency?.label || '–'}
                     </Typography.Text>
                   )}
@@ -1594,14 +1598,31 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                     }
                   />
                 ) : (
-                  <Typography.Text style={{ fontSize: 12.5 }}>
+                  <Typography.Text style={{ fontSize: 'var(--lm-text-sm)' }}>
                     {ticket.due_date || 'None'}
                   </Typography.Text>
                 )}
               </div>
             </div>
 
-            {/* Section 3: Metadata & External Reference */}
+            {/* Section 3: Traceability links */}
+            <div className={styles.sidebarSection}>
+              <h3 className={styles.sidebarSectionTitle}>Links</h3>
+              <TicketLinksSection
+                ticketKey={ticket.key}
+                links={ticket.ticket_links ?? []}
+                canManage={canManage}
+                onChanged={refreshLinks}
+              />
+              <TicketResourceLinksSection
+                ticketKey={ticket.key}
+                links={ticket.resource_links ?? []}
+                canManage={canManage}
+                onChanged={refreshLinks}
+              />
+            </div>
+
+            {/* Section 4: Metadata & External Reference */}
             <TicketRecordDetails
               ticket={ticket}
               canEditCoreFields={canEditCoreFields}

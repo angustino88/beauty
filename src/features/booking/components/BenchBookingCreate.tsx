@@ -1,5 +1,5 @@
 import { CalendarOutlined } from '@/shared/icons';
-import { Form, Modal, Typography, type ModalProps } from 'antd';
+import { Form, Modal, Typography, type ModalProps } from '@/components/ui/controls';
 import dayjs, { Dayjs } from 'dayjs';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -209,7 +209,7 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
           notify.success(`${count} booking${count === 1 ? '' : 's'} created`, {
             description: series.skipped.length
               ? `${series.skipped.length} date${series.skipped.length === 1 ? ' was' : 's were'} not free and left out.`
-              : 'Each date has its own booking code in My Bookings.',
+              : 'Each date has its own booking code in My bookings.',
           });
           closeModal?.(Number(values.bench_id));
           refetchBooking?.();

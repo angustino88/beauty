@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { InteractionStatus } from "@azure/msal-browser";
 import { CustomerServiceOutlined, ReloadOutlined } from "@/shared/icons";
-import { Button, Card, Spin } from "antd";
+import { Button, Card, Spin } from "@/components/ui/controls";
 import { useAppDispatch, useAppSelector } from "@/app/store";
 import { LogoBosch } from "@/components/svg";
 import { resolveHelpUrl } from "@/shared/config/env";
@@ -117,7 +117,7 @@ export default function SsoLoginPage() {
         ) : authError && !isLoading ? (
           <div className={styles.restrictedContent}>
             <PixelAuthArt scene="forbidden" />
-            <h1 className={styles.restrictedTitle}>Sign-in failed</h1>
+            <h1 className="tw:heading tw:mb-3">Sign-in failed</h1>
             <p className={styles.restrictedDescription} role="alert">{authError}</p>
             <div className={styles.contentDivider} />
             <Button
@@ -144,7 +144,7 @@ export default function SsoLoginPage() {
         ) : (
           <>
             <PixelAuthArt scene={isLoading ? "signingIn" : "signIn"} />
-            <h1 className={styles.subtitle}>
+            <h1 className="tw:heading tw:mb-6 tw:text-center tw:text-balance">
               Sign in with your Bosch account to continue
             </h1>
             <div className={styles.actionArea}>

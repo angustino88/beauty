@@ -1,4 +1,7 @@
 .sheet { display: flex; flex-direction: column; gap: 8px; }
+/* In the full-screen editor the grid takes all the height left. */
+.sheetFill { flex: 1 1 auto; min-height: 0; }
+.sheetFill .scroller { flex: 1 1 auto; max-height: none; }
 
 /* Toolbar */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 32px; }
@@ -9,7 +12,7 @@
 .viewChip { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 2px 0 10px; border: 1px solid var(--lm-primary-border); border-radius: var(--lm-radius-lg); background: var(--lm-primary-bg); color: var(--lm-primary-fg); font-size: var(--lm-text-xs); }
 .status { display: inline-flex; align-items: center; gap: 6px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); white-space: nowrap; }
 .statusOk { color: var(--lm-text-tertiary); }
-.statusOk :global(.anticon) { color: var(--lm-success-fg); }
+.statusOk :global(.lm-icon) { color: var(--lm-success-fg); }
 .statusWarn { color: var(--lm-warning-fg); font-weight: var(--lm-weight-strong); }
 .statusError { color: var(--lm-danger-fg); font-weight: var(--lm-weight-strong); }
 .live { display: inline-flex; align-items: center; gap: 6px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
@@ -55,7 +58,7 @@
 .columnButton:focus-visible { box-shadow: var(--lm-focus-ring); }
 .columnButtonOn { color: var(--lm-primary-fg); }
 .columnMenu { display: flex; flex-direction: column; gap: 2px; width: 220px; }
-.columnMenu :global(.ant-btn) { justify-content: flex-start; }
+.columnMenu :global(.lm-ui-btn) { justify-content: flex-start; }
 .columnMenuDivider { height: 1px; margin: 4px 0 6px; background: var(--lm-border-subtle); }
 .columnMenuNote { margin: 6px 0 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); }
 

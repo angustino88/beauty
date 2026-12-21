@@ -1,5 +1,5 @@
 import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@/shared/icons';
-import { Typography } from 'antd';
+import { Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';
 import { formatBenchLabel } from '../../utils/benchChoiceOption';
@@ -19,7 +19,7 @@ export interface DowntimeEventInfo {
   end?: Date | null;
 }
 
-const lineStyle = { color: 'var(--lm-text-secondary)', fontSize: '12px' } as const;
+const lineStyle = { color: 'var(--lm-text-secondary)', fontSize: 'var(--lm-text-xs)' } as const;
 
 function formatWindow(start?: Date | null, end?: Date | null, openEnded?: boolean): string {
   if (!start) return '—';
@@ -58,7 +58,7 @@ export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
           borderLeft: '4px solid var(--lm-downtime-solid)',
         }}
       >
-        <Typography.Text strong style={{ fontSize: '14px', color: 'var(--lm-text)', margin: 0 }}>
+        <Typography.Text strong style={{ fontSize: 'var(--lm-text-md)', color: 'var(--lm-text)', margin: 0 }}>
           <span style={{ color: 'var(--lm-downtime-fg)', marginRight: 6 }}>
             {outOfService ? <ExclamationCircleOutlined /> : <ToolOutlined />}
           </span>

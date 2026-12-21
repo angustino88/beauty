@@ -511,7 +511,7 @@ export function buildAuditedResourceDetails(
     if (eq.computing?.ip_address) {
       candidates.push({
         key: 'ip',
-        label: 'IP Address',
+        label: 'IP address',
         value: eq.computing.ip_address,
         mono: true,
         copyable: true,
@@ -570,7 +570,7 @@ export function buildAuditedResourceDetails(
       if (dueStr) {
         candidates.push({
           key: 'calibration-due',
-          label: 'Next Cal',
+          label: 'Next cal',
           value: dueStr,
           tone: calibrationBadge?.tone === 'warning' ? 'warning' : 'info',
           priority: 80,
@@ -625,7 +625,7 @@ export function buildAuditedResourceDetails(
     if (lastCal) {
       candidates.push({
         key: 'last-calibrated',
-        label: 'Last Calibrated',
+        label: 'Last calibrated',
         value: lastCal,
         priority: 40,
       });
@@ -634,7 +634,7 @@ export function buildAuditedResourceDetails(
     if (warranty) {
       candidates.push({
         key: 'warranty',
-        label: 'Warranty Until',
+        label: 'Warranty until',
         value: warranty,
         priority: 35,
       });
@@ -670,7 +670,7 @@ export function buildAuditedResourceDetails(
       alerts,
       primaryMetric: modelLine ? { label: 'Model', value: modelLine } : null,
       secondaryMetric: eq.computing?.ip_address
-        ? { label: 'IP Address', value: eq.computing.ip_address, mono: true }
+        ? { label: 'IP address', value: eq.computing.ip_address, mono: true }
         : categoryLine
           ? { label: 'Category', value: categoryLine }
           : null,
@@ -809,7 +809,7 @@ export function buildAuditedResourceDetails(
       },
       {
         key: 'slots',
-        label: 'Free Slots',
+        label: 'Free slots',
         value: `${st.available_slot_count} / ${st.slot_count}`,
         priority: 92,
       },
@@ -826,7 +826,7 @@ export function buildAuditedResourceDetails(
     if (st.rack_units != null) {
       candidates.push({
         key: 'rack',
-        label: 'Rack Height',
+        label: 'Rack height',
         value: `${st.rack_units}U`,
         mono: true,
         priority: 80,
@@ -900,13 +900,13 @@ export function buildAuditedResourceDetails(
       candidates.push({ key: 'area', label: 'Area', value: `${rm.area_m2} m²`, priority: 100 });
     }
     if (rm.max_occupancy != null) {
-      candidates.push({ key: 'occupancy', label: 'Max Occupancy', value: `${rm.max_occupancy}`, priority: 92 });
+      candidates.push({ key: 'occupancy', label: 'Max occupancy', value: `${rm.max_occupancy}`, priority: 92 });
     }
     if (rm.slot_capacity != null) {
-      candidates.push({ key: 'slots', label: 'Slot Capacity', value: `${rm.slot_capacity}`, priority: 86 });
+      candidates.push({ key: 'slots', label: 'Slot capacity', value: `${rm.slot_capacity}`, priority: 86 });
     }
     if (rm.power_capacity_w != null) {
-      candidates.push({ key: 'power', label: 'Power Capacity', value: formatWatts(rm.power_capacity_w), priority: 78 });
+      candidates.push({ key: 'power', label: 'Power capacity', value: formatWatts(rm.power_capacity_w), priority: 78 });
     }
     if (rm.access_policy?.label) {
       candidates.push({ key: 'access', label: 'Access', value: rm.access_policy.label, priority: 60 });
@@ -933,7 +933,7 @@ export function buildAuditedResourceDetails(
       primaryMetric: rm.area_m2 ? { label: 'Area', value: `${rm.area_m2} m²` } : null,
       secondaryMetric:
         rm.slot_capacity != null
-          ? { label: 'Slot Capacity', value: `${rm.slot_capacity}` }
+          ? { label: 'Slot capacity', value: `${rm.slot_capacity}` }
           : null,
       extraSpecs,
       notes: (rm.remark || '').trim(),
@@ -1000,7 +1000,7 @@ export function buildAuditedResourceDetails(
   if (lic.max_version) {
     candidates.push({
       key: 'version',
-      label: 'Max Version',
+      label: 'Max version',
       value: lic.max_version,
       mono: true,
       priority: 86,
@@ -1019,7 +1019,7 @@ export function buildAuditedResourceDetails(
   if (lic.assigned_equipment?.length) {
     candidates.push({
       key: 'assigned-equipment',
-      label: 'Assigned Assets',
+      label: 'Assigned assets',
       value: `${lic.assigned_equipment.length} asset${lic.assigned_equipment.length === 1 ? '' : 's'}`,
       priority: 55,
     });

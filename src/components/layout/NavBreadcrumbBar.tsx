@@ -1,4 +1,4 @@
-import { Popover, Tooltip } from 'antd';
+import { Popover, Tooltip } from '@/components/ui/controls';
 import { ChevronDown, ChevronRight, Pin } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -69,14 +69,14 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
         {groupLabel && (
           <>
             <span className={styleCss.crumbSegment}>{groupLabel}</span>
-            <ChevronRight size={13} className={styleCss.crumbSeparator} aria-hidden="true" />
+            <ChevronRight size={14} className={styleCss.crumbSeparator} aria-hidden="true" />
           </>
         )}
 
         {hasSiblings && (
           <>
             <span className={styleCss.crumbSegment}>{section.label}</span>
-            <ChevronRight size={13} className={styleCss.crumbSeparator} aria-hidden="true" />
+            <ChevronRight size={14} className={styleCss.crumbSeparator} aria-hidden="true" />
           </>
         )}
 
@@ -102,7 +102,7 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
                 {navPageIcons[page.icon]}
               </span>
               <span>{page.label}</span>
-              <ChevronDown size={13} className={styleCss.crumbChevron} aria-hidden="true" />
+              <ChevronDown size={14} className={styleCss.crumbChevron} aria-hidden="true" />
             </button>
           </Popover>
         ) : (
@@ -124,7 +124,7 @@ const NavBreadcrumbBar: React.FC<NavBreadcrumbBarProps> = ({
             aria-pressed={isPinned}
             onClick={() => onTogglePin(page.path)}
           >
-            <Pin size={12} aria-hidden="true" />
+            <Pin size={14} aria-hidden="true" />
             <span>{isPinned ? 'Pinned' : 'Pin'}</span>
           </button>
         </Tooltip>

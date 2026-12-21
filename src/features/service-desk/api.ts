@@ -7,6 +7,7 @@ import {
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveQuery,
   type PaginationMeta,
+  type ResourceTypeEnum,
   type ServiceDeskTicketsCreateApiArg,
   type ServiceDeskTicketsCreateApiResponse,
   type ServiceDeskTicketsRetrieveApiArg,
@@ -57,6 +58,13 @@ export interface ServiceDeskAttachmentUpload {
   commentId?: number;
   /** Staff only: hide the file from the requester. */
   isRestricted?: boolean;
+}
+
+export interface ServiceDeskResourceUnlink {
+  key: string;
+  resourceType: ResourceTypeEnum;
+  resourceId: string;
+  reason?: string;
 }
 
 interface TicketActivityPage {
@@ -130,6 +138,14 @@ const serviceDeskApi = baseApi.injectEndpoints({
         method: 'DELETE',
       }),
     }),
+    // The generated mutation drops the DELETE body; the API also reads these as query parameters.
+    unlinkServiceDeskTicketResource: build.mutation<unknown, ServiceDeskResourceUnlink>({
+      query: ({ key, resourceType, resourceId, reason }) => ({
+        url: `/api/service-desk/tickets/${encodeURIComponent(key)}/resources`,
+        method: 'DELETE',
+        params: { resource_type: resourceType, resource_id: resourceId, ...(reason ? { reason } : {}) },
+      }),
+    }),
   }),
 });
 
@@ -139,6 +155,7 @@ export const {
   useUploadServiceDeskAttachmentMutation,
   useDownloadServiceDeskAttachmentMutation,
   useRemoveServiceDeskWatcherMutation,
+  useUnlinkServiceDeskTicketResourceMutation,
 } = serviceDeskApi;
 
 function saveBlob(blob: Blob, fileName: string) {
@@ -163,8 +180,8 @@ function toGeneratedTicketQuery(params: ServiceDeskTicketQueryParams): ServiceDe
     pageSize: params.page_size,
     assigneeId: params.assignee_id,
     categoryId: params.category_id,
-    createdAfter: params.created_after,
-    createdBefore: params.created_before,
+    createdAtGte: params.created_at_gte,
+    createdAtLt: params.created_at_lt,
     externalReference: params.external_reference,
     impact: params.impact,
     key: params.key,
@@ -175,8 +192,8 @@ function toGeneratedTicketQuery(params: ServiceDeskTicketQueryParams): ServiceDe
     priorityId: params.priority_id,
     requesterId: params.requester_id,
     resolutionCode: params.resolution_code,
-    resolutionDueAfter: params.resolution_due_after,
-    resolutionDueBefore: params.resolution_due_before,
+    resolutionDueAtGte: params.resolution_due_at_gte,
+    resolutionDueAtLt: params.resolution_due_at_lt,
     resourceId: params.resource_id,
     resourceType: params.resource_type,
     source: params.source,
@@ -187,8 +204,8 @@ function toGeneratedTicketQuery(params: ServiceDeskTicketQueryParams): ServiceDe
     ticketType: params.ticket_type,
     unassigned: params.unassigned,
     overdue: params.overdue,
-    updatedAfter: params.updated_after,
-    updatedBefore: params.updated_before,
+    updatedAtGte: params.updated_at_gte,
+    updatedAtLt: params.updated_at_lt,
     urgency: params.urgency,
     watcherId: params.watcher_id,
   };

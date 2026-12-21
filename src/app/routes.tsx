@@ -1,6 +1,5 @@
 import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { AppLayout } from "@/components/layout/AppLayout";
 import { FullscreenLayout } from "@/components/layout/FullscreenLayout";
 import PrivateRoute from "@/components/routing/PrivateRoute";
 import PermissionRoute from "@/components/routing/PermissionRoute";
@@ -16,6 +15,11 @@ const AuthRedirectPage = lazy(
 const NotFound = lazy(() => import("@/pages/errors/NotFound"));
 const ServerError = lazy(() => import("@/pages/errors/ServerError"));
 const AccessDenied = lazy(() => import("@/pages/errors/AccessDenied"));
+
+// Keep the private navigation and its controls out of the sign-in and fullscreen paths.
+const AppLayout = lazy(() =>
+  import("@/components/layout/AppLayout").then(({ AppLayout }) => ({ default: AppLayout })),
+);
 
 // Protected pages
 const Dashboard = lazy(() => import("@/features/dashboard/pages/Dashboard"));

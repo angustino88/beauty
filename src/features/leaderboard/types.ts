@@ -1,8 +1,9 @@
 export type LeaderboardRangePreset = 'weekly' | 'monthly' | 'all-time';
 
+/** Half-open day range (YYYY-MM-DD): from `date_gte` included to `date_lt` excluded. */
 export interface LeaderboardFilter {
-  start_date?: string;
-  end_date?: string;
+  date_gte?: string;
+  date_lt?: string;
 }
 
 export interface TopProjectItem {

@@ -1,0 +1,86 @@
+.host {
+  min-width: 0;
+}
+
+/* Above the drawer (1000) and below shared popups (1030 and up), so menus and confirms inside still show. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1010;
+  padding: var(--lm-space-4);
+  background: rgba(15, 17, 26, 0.45);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-lg);
+  background: var(--lm-surface);
+  box-shadow: var(--lm-shadow-lg);
+  outline: none;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lm-space-4);
+  padding: var(--lm-space-3) var(--lm-space-5);
+  border-bottom: 1px solid var(--lm-border);
+}
+
+.heading {
+  min-width: 0;
+}
+
+.heading h2 {
+  margin: 0;
+  color: var(--lm-text);
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
+}
+
+.heading p {
+  margin: 2px 0 0;
+  color: var(--lm-text-tertiary);
+  font-size: var(--lm-text-xs);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--lm-space-4) var(--lm-space-5);
+  overflow: auto;
+}
+
+/* The content fills the editor, and a scrolling area inside it may use the full height. */
+.body > .host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.body > .host > * {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media only screen and (max-width: 767px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .dialog {
+    border: 0;
+    border-radius: 0;
+  }
+}

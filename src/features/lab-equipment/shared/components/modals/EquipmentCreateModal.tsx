@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { InboxOutlined } from '@/shared/icons';
-import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Upload, type UploadFile } from 'antd';
+import { Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Upload, type UploadFile } from '@/components/ui/controls';
 import { confirmAction, notify } from '@/shared/notifications';
-import type { RcFile } from 'antd/es/upload/interface';
-import type { FormInstance, UploadProps } from 'antd';
+import type { RcFile } from '@/components/ui/controls';
+import type { FormInstance, UploadProps } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import type { FieldConfig } from './EquipmentFormModal';
+import { midSentence } from '@/shared/utils/midSentence';
 
 export interface EquipmentCreateModalProps {
   open: boolean;
@@ -147,15 +148,15 @@ export default function EquipmentCreateModal({
   const renderField = (field: FieldConfig) => {
     switch (field.type) {
       case 'text':
-        return <Input placeholder={field.placeholder ?? `Enter ${field.label}`} />;
+        return <Input placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`} />;
       case 'number':
-        return <InputNumber style={{ width: '100%' }} placeholder={field.placeholder ?? `Enter ${field.label}`} />;
+        return <InputNumber style={{ width: '100%' }} placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`} />;
       case 'select':
         return (
           <Select
             showSearch
             allowClear
-            placeholder={field.placeholder ?? `Select ${field.label}`}
+            placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
             filterOption={(input, option) => String(option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
             options={field.options}
             {...(field.creatable ? { mode: 'tags' as const, tokenSeparators: [','] } : {})}
@@ -167,7 +168,7 @@ export default function EquipmentCreateModal({
             mode="multiple"
             showSearch
             allowClear
-            placeholder={field.placeholder ?? `Select ${field.label}`}
+            placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
             filterOption={(input, option) => String(option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
             options={field.options}
           />
@@ -177,7 +178,7 @@ export default function EquipmentCreateModal({
       case 'quarter':
         return <DatePicker picker="quarter" style={{ width: '100%' }} />;
       case 'textarea':
-        return <Input.TextArea rows={3} placeholder={field.placeholder ?? `Enter ${field.label}`} />;
+        return <Input.TextArea rows={3} placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`} />;
       case 'image':
         return (
           <Upload.Dragger
@@ -191,12 +192,12 @@ export default function EquipmentCreateModal({
               setImageList([]);
             }}
           >
-            <p className="ant-upload-drag-icon">
+            <p className="lm-ui-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p className="ant-upload-text">Upload Image</p>
-            <p className="ant-upload-hint">Click or drag file to this area to upload</p>
-            <p className="ant-upload-hint">Supported formats: JPG, JPEG, PNG, GIF, WEBP.</p>
+            <p className="lm-ui-upload-text">Upload Image</p>
+            <p className="lm-ui-upload-hint">Click or drag file to this area to upload</p>
+            <p className="lm-ui-upload-hint">Supported formats: JPG, JPEG, PNG, GIF, WEBP.</p>
           </Upload.Dragger>
         );
       default:

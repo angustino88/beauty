@@ -1,4 +1,4 @@
-import { Select, Space } from 'antd';
+import { Select, Space } from '@/components/ui/controls';
 import { useMemo, useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';

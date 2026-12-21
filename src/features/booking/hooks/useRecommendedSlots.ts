@@ -28,8 +28,8 @@ export function useRecommendedSlots(
   } = useGetBenchBookingsQuery(
     {
       bench_id: benchId == null ? [] : [benchId],
-      starts_at_after: date.format(DATE_FORMAT),
-      starts_at_before: date
+      ends_at_gte: date.format(DATE_FORMAT),
+      starts_at_lt: date
         .add(durationMinutes ?? 30, 'minute')
         .add(1, 'day')
         .format(DATE_FORMAT),

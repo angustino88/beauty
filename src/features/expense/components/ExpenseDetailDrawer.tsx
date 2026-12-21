@@ -3,7 +3,6 @@ import {
   Drawer,
   Descriptions,
   Tag,
-  Table,
   Button,
   Space,
   Typography,
@@ -11,7 +10,8 @@ import {
   Statistic,
   Row,
   Col,
-} from 'antd';
+} from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import {
   DollarOutlined,
   WalletOutlined,
@@ -84,7 +84,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
       ),
     },
     {
-      title: 'Paid Date',
+      title: 'Paid date',
       dataIndex: 'paid_at',
       key: 'paid_at',
       render: (val: string) => (val ? dayjs(val).format('YYYY-MM-DD') : '—'),
@@ -118,7 +118,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
         onClose={onClose}
       >
         <Descriptions bordered size="small" column={{ xxl: 3, xl: 3, lg: 3, md: 2, sm: 1, xs: 1 }}>
-          <Descriptions.Item label="Expense Name">
+          <Descriptions.Item label="Expense name">
             <strong>{expense.name}</strong>
           </Descriptions.Item>
           <Descriptions.Item label="Resource">
@@ -127,16 +127,16 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
               <span>{expense.resource_name || `${expense.resource_kind_label} #${expense.resource_id}`}</span>
             </Space>
           </Descriptions.Item>
-          <Descriptions.Item label="Expense Type">
+          <Descriptions.Item label="Expense type">
             <Tag color={EXPENSE_TYPE_COLORS[expense.expense_type]}>
               {expense.expense_type_label}
             </Tag>
           </Descriptions.Item>
-          <Descriptions.Item label="Billing Period">
+          <Descriptions.Item label="Billing period">
             <Tag color="cyan">{expense.billing_period_label}</Tag>
           </Descriptions.Item>
-          <Descriptions.Item label="Period Amount">
-            <Typography.Text strong style={{ fontSize: 16 }}>
+          <Descriptions.Item label="Period amount">
+            <Typography.Text strong style={{ fontSize: 'var(--lm-text-lg)' }}>
               {formatMoney(parseFloat(expense.amount), expense.currency)}
             </Typography.Text>
           </Descriptions.Item>
@@ -146,7 +146,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Descriptions.Item label="Valid From">
             {expense.valid_from}
           </Descriptions.Item>
-          <Descriptions.Item label="Valid Until">
+          <Descriptions.Item label="Valid until">
             {expense.valid_until || 'Ongoing'}
           </Descriptions.Item>
           <Descriptions.Item label="Reference">
@@ -163,7 +163,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Agreed Rate"
+                title="Agreed rate"
                 value={parseFloat(expense.amount)}
                 precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
@@ -173,7 +173,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Total Paid"
+                title="Total paid"
                 value={netPaid}
                 precision={inputPrecision(expense.currency)}
                 prefix={expense.currency}
@@ -184,7 +184,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Col span={8}>
             <Card size="small">
               <Statistic
-                title="Payment Count"
+                title="Payment count"
                 value={payments.length}
                 suffix="transactions"
               />

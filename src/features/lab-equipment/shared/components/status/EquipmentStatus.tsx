@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DatePicker, Form, Input, Select } from 'antd';
+import { DatePicker, Form, Input, Select } from '@/components/ui/controls';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { FormDialog } from '@/components/ui/form-dialog';
@@ -23,6 +23,7 @@ import type {
 } from '@/shared/api/generated/api';
 import type { EquipmentItem } from '../../../types/equipment';
 import { userLabel } from '@/shared/utils/userRef';
+import { calibrationStatusOf, isCalibrationWarning } from '@/features/maintenance/serviceRecords';
 import {
   DOWNTIME_REASON_LABELS,
   parseDowntimeBookingConflicts,
@@ -174,6 +175,13 @@ export function UpdateEquipmentStatusModal({
   const serviceField = returnToServiceField(life, condition);
   const returnDamaged = action !== 'in_use' && Boolean(returnCondition) && returnCondition !== 'operational';
   const borrowBlocker = firstBorrowBlocker(statusFacts, capabilities);
+  // Owner decision D1: "needed" and "due soon" only warn; "overdue" is refused by the server.
+  const calibration = calibrationStatusOf(record);
+  const calibrationWarning = isCalibrationWarning(calibration)
+    ? calibration === 'due_soon'
+      ? `Calibration is due ${record.next_calibration_due_at ? dayjs(String(record.next_calibration_due_at)).format('DD MMM YYYY') : 'soon'}.`
+      : 'No passing calibration is on record for this unit.'
+    : undefined;
 
   const availableReason = useMemo(() => {
     if (life === 'planned' || life === 'lost' || life === 'transferred_out') return 'Return to service';
@@ -402,6 +410,7 @@ export function UpdateEquipmentStatusModal({
         {action === 'available' && life === 'lost' && <InlineAlert className={styles.notice} variant="info" compact title="Found equipment returns in Maintenance" description="Say where it is now. It is checked in Maintenance first; set it to Available once it has been inspected." />}
         {(action === 'lost' || action === 'transferred' || action === 'retired') && onBench && <InlineAlert className={styles.notice} variant="warning" compact title="This action moves the unit off its bench to the selected room, station, or location note first." />}
         {needsPreparation && onLoan && <InlineAlert className={styles.notice} variant="warning" compact title="The open loan is returned first, with the condition it came back in." />}
+        {(action === 'borrowed' || action === 'in_use') && calibrationWarning && <InlineAlert className={styles.notice} variant="warning" compact title={calibrationWarning} description="You can still continue. Check that the unit is fit for measurements that need a valid calibration." />}
         {action === 'retired' && <InlineAlert className={styles.notice} variant="warning" compact title="Retirement is final" description="You are asked to confirm before it is saved." />}
         {(action === 'maintenance' || action === 'broken') && <div className={styles.fieldGrid}>
           <Form.Item name="downtime_reason" label="Reason" rules={[{ required: true, message: 'Choose a reason' }]}><Select options={(Object.keys(DOWNTIME_REASON_LABELS) as DowntimeReason[]).map((value) => ({ value, label: DOWNTIME_REASON_LABELS[value] }))} /></Form.Item>
@@ -461,7 +470,7 @@ export function UpdateEquipmentStatusModal({
   <FormDialog narrow open={confirmation !== null} title="Confirm status change" description="Review what else this changes." submitLabel="Confirm change" destructive
     onCancel={() => { confirmation?.resolve(false); setConfirmation(null); }}
     onSubmit={() => { confirmation?.resolve(true); setConfirmation(null); }}>
-    <p className="tw:text-sm tw:leading-relaxed">{confirmation?.text}</p>
+    <p className="tw:text-md">{confirmation?.text}</p>
   </FormDialog>
   </>;
 }

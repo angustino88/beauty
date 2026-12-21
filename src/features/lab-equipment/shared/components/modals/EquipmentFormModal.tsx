@@ -5,14 +5,14 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Form, Input, InputNumber, Select,
+    Form, type FormInstance, Input, InputNumber, Select,
     DatePicker, Upload, Spin,
-} from 'antd';
+} from '@/components/ui/controls';
 import { ChevronRight } from 'lucide-react';
 import { confirmAction, getApiErrorDetails, getApiErrorMessage, notify } from '@/shared/notifications';
 import { InboxOutlined } from '@/shared/icons';
 import { FormDialog } from '@/components/ui/form-dialog';
-import type { RcFile } from 'antd/es/upload/interface';
+import type { RcFile } from '@/components/ui/controls';
 import dayjs from 'dayjs';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';
 import { isEquipmentErrorNotified } from '../../utils/equipmentNotifications';
@@ -25,7 +25,8 @@ import {
 } from '../../utils/formLayout';
 import { buildRequiredFieldRules } from '../../utils/formValidation';
 import { RESOURCE_IMAGE_ACCEPT, validateResourceImage } from '@/shared/lib/api/resourceImage';
-import styles from './EquipmentFormModal.module.css';
+import { cn } from '@/shared/lib/utils';
+import { midSentence } from '@/shared/utils/midSentence';
 
 /* ─── Types ──────────────────────────────────────────────────── */
 
@@ -105,7 +106,7 @@ const resourceSelectProps = (options?: SelectFieldOption[]) =>
 
 interface FormFieldsProps {
     fields: FieldConfig[];
-    form: ReturnType<typeof Form.useForm>[0];
+    form: FormInstance;
     mode: 'create' | 'edit';
     professionalForm: boolean;
 }
@@ -119,7 +120,8 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
             case 'text':
                 return (
                     <Input
-                        placeholder={field.placeholder ?? `Enter ${field.label}`}
+                        data-autofocus={mode === 'create' && field.name === 'sku' && !disabled ? '' : undefined}
+                        placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`}
                         disabled={disabled}
                         maxLength={field.maxLength}
                     />
@@ -138,7 +140,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                         style={{ width: '100%' }}
                         showSearch
                         allowClear
-                        placeholder={field.placeholder ?? `Select ${field.label}`}
+                        placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
                         disabled={disabled}
                         onSearch={field.onSearch}
                         filterOption={field.onSearch ? false : filterResourceOption}
@@ -156,7 +158,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                         mode="multiple"
                         showSearch
                         allowClear
-                        placeholder={field.placeholder ?? `Select ${field.label}`}
+                        placeholder={field.placeholder ?? `Select ${midSentence(field.label)}`}
                         disabled={disabled}
                         options={field.options}
                         onSearch={field.onSearch}
@@ -167,7 +169,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                         popupRender={field.popupHint ? (menu) => (
                             <>
                                 {menu}
-                                <div className={styles.popupHint}>{field.popupHint}</div>
+                                <div className="tw:mt-1 tw:border-0 tw:border-t tw:border-solid tw:border-border-subtle tw:px-3 tw:py-1.5 tw:text-xs tw:text-muted-foreground">{field.popupHint}</div>
                             </>
                         ) : undefined}
                         {...resourceSelectProps(field.options)}
@@ -185,7 +187,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
             case 'json-object':
                 return (
                     <Input.TextArea
-                        className={styles.jsonField}
+                        className="tw:font-mono tw:text-xs tw:leading-relaxed"
                         autoSize={{ minRows: professionalForm ? 2 : 4, maxRows: 6 }}
                         placeholder={field.placeholder ?? (field.type === 'json-object' ? '{"key": "value"}' : 'Enter valid JSON')}
                         disabled={disabled}
@@ -195,7 +197,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                 return (
                     <Input.TextArea
                         autoSize={{ minRows: professionalForm ? 2 : 4, maxRows: 6 }}
-                        placeholder={field.placeholder ?? `Enter ${field.label}`}
+                        placeholder={field.placeholder ?? `Enter ${midSentence(field.label)}`}
                         disabled={disabled}
                     />
                 );
@@ -205,10 +207,10 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
     };
 
     return (
-        <div className={styles.fieldGrid}>
+        <div className="tw:grid tw:grid-cols-1 tw:items-start tw:gap-x-4 tw:gap-y-3 tw:md:grid-cols-2">
             {fields.map((field) => {
                 const isFull = resolveFieldWidth(field) === 'full';
-                const itemClassName = isFull ? `${styles.fieldItem} ${styles.fieldItemFull}` : styles.fieldItem;
+                const itemClassName = cn('tw:min-w-0', isFull && 'tw:col-span-full');
                 return (
                     <div key={field.name} className={itemClassName}>
                         {field.optionsFn ? (
@@ -227,7 +229,7 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
                                                 style={{ width: '100%' }}
                                                 showSearch
                                                 allowClear
-                                                placeholder={options.length ? `Select ${field.label}` : (field.placeholder ?? 'Select a parent field first')}
+                                                placeholder={options.length ? `Select ${midSentence(field.label)}` : (field.placeholder ?? 'Select a parent field first')}
                                                 disabled={disabled}
                                                 options={options}
                                                 {...resourceSelectProps(options)}
@@ -267,10 +269,10 @@ function FormFields({ fields, form, mode, professionalForm }: FormFieldsProps) {
 
 function FormSection({ section, fields, form, mode, professionalForm }: FormFieldsProps & { section: string }) {
     return (
-        <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-                <h3 className={styles.sectionTitle}>{section}</h3>
-                <span className={styles.sectionRule} aria-hidden="true" />
+        <section className="tw:not-first:mt-4">
+            <div className="tw:mb-2 tw:flex tw:items-center tw:gap-3">
+                <h3 className="tw:m-0 tw:text-sm tw:font-strong tw:text-primary-fg">{section}</h3>
+                <span className="tw:h-px tw:flex-1 tw:bg-border-subtle" aria-hidden="true" />
             </div>
             <FormFields
                 fields={fields.filter((field) => (field.section ?? 'Identification') === section)}
@@ -551,7 +553,10 @@ export default function EquipmentFormModal({
                 form={form}
                 initialValues={mode === 'create' ? initialValues : undefined}
                 layout="vertical"
-                className={styles.form}
+                className={cn(
+                    'tw:w-full tw:[&_.lm-ui-form-item]:mb-0 tw:[&_.lm-ui-form-item-label]:text-sm',
+                    'tw:[&_.rc-picker]:w-full tw:[&_input]:tabular-nums',
+                )}
                 onValuesChange={handleFormValuesChange}
             >
                 {professionalForm ? primarySections.map((section) => (
@@ -562,23 +567,26 @@ export default function EquipmentFormModal({
                 )}
 
                 {hasAdditionalDetails && (
-                    <div className={styles.detailsBlock}>
+                    <div className="tw:mt-4">
                         <button
                             type="button"
-                            className={styles.detailsToggle}
+                            className={cn(
+                                'tw:flex tw:w-full tw:items-center tw:justify-between tw:gap-3 tw:rounded-md tw:border tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-3 tw:py-2 tw:text-left tw:text-foreground',
+                                'tw:hover:bg-muted tw:focus-visible:shadow-focus tw:focus-visible:outline-none tw:max-md:flex-col tw:max-md:items-start tw:max-md:gap-1',
+                            )}
                             aria-expanded={detailsOpen}
                             onClick={() => setDetailsOpen((current) => !current)}
                         >
-                            <span className={styles.detailsToggleLeft}>
+                            <span className="tw:inline-flex tw:shrink-0 tw:items-center tw:gap-2">
                                 <ChevronRight
-                                    className={detailsOpen ? `${styles.detailsChevron} ${styles.detailsChevronOpen}` : styles.detailsChevron}
+                                    className={cn('tw:size-4 tw:transition-transform', detailsOpen ? 'tw:rotate-90 tw:text-primary-fg' : 'tw:text-muted-foreground')}
                                     aria-hidden="true"
                                 />
-                                <span className={styles.detailsTitle}>Additional details</span>
+                                <span className="tw:text-sm tw:font-strong">Additional details</span>
                             </span>
-                            <span className={styles.detailsMeta}>{additionalSummary}</span>
+                            <span className="tw:text-xs tw:text-muted-foreground tw:max-md:pl-6 tw:md:truncate">{additionalSummary}</span>
                         </button>
-                        <div className={styles.detailsBody} hidden={!detailsOpen}>
+                        <div className="tw:pt-4" hidden={!detailsOpen}>
                             {professionalForm ? additionalSections.map((section) => (
                                 <FormSection key={section} section={section} fields={regularFields}
                                     form={form} mode={mode} professionalForm={professionalForm} />
@@ -588,9 +596,10 @@ export default function EquipmentFormModal({
                 )}
 
                 {hasImage && (
-                    <div className={styles.imageBlock}>
+                    <div className="tw:mt-4">
                         <Form.Item label="Image (optional)">
                             <Upload.Dragger
+                                className="tw:bg-surface-subtle tw:p-0 tw:hover:border-primary tw:focus-within:shadow-focus"
                                 beforeUpload={(file) => handleImageChange(file as RcFile)}
                                 multiple={false}
                                 maxCount={1}
@@ -601,9 +610,13 @@ export default function EquipmentFormModal({
                                 onRemove={() => { setImageFile(null); setImagePreview(null); setImageRemoved(hadImageRef.current); }}
                                 accept={RESOURCE_IMAGE_ACCEPT}
                             >
-                                <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-                                <p className="ant-upload-text">Choose or drop an image</p>
-                                <p className="ant-upload-hint">JPG, PNG, GIF or WEBP · Up to 5 MB</p>
+                                <span className="tw:flex tw:items-center tw:justify-center tw:gap-3 tw:px-3 tw:py-3">
+                                    <InboxOutlined className="tw:text-2xl tw:text-primary-fg" />
+                                    <span className="tw:flex tw:flex-col tw:text-left">
+                                        <span className="tw:text-sm tw:font-medium">Choose or drop an image</span>
+                                        <span className="tw:text-xs tw:text-muted-foreground">JPG, PNG, GIF or WEBP · Up to 5 MB</span>
+                                    </span>
+                                </span>
                             </Upload.Dragger>
                         </Form.Item>
                     </div>

@@ -1,4 +1,4 @@
-import { Select, Spin } from 'antd';
+import { Select, Spin } from '@/components/ui/controls';
 import type { UIEventHandler } from 'react';
 import type { EquipmentOption } from '../hooks/useEquipmentSearchOptions';
 import type { IAssignedEquipment } from '../types';
@@ -11,7 +11,7 @@ function TwoLine({ sku, name }: { sku: string; name?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.3 }}>
       <strong>{sku}</strong>
-      {name ? <span style={{ ...muted, fontSize: 12 }}>{name}</span> : null}
+      {name ? <span style={{ ...muted, fontSize: 'var(--lm-text-xs)' }}>{name}</span> : null}
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function CarrierCell({ assigned, editing, value, onChange, seats, options
         popupRender={(menu) => (
           <>
             {menu}
-            {moreHint && <div style={{ ...muted, padding: '6px 12px', fontSize: 12 }}>{moreHint}</div>}
+            {moreHint && <div style={{ ...muted, padding: '6px 12px', fontSize: 'var(--lm-text-xs)' }}>{moreHint}</div>}
           </>
         )}
         value={value}

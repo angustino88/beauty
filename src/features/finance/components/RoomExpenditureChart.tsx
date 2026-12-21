@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { Card, Empty } from 'antd';
+import { Card, Empty } from '@/components/ui/controls';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartLegend, ChartTooltip, VerticalGradient, formatCompact, useChartTheme } from '@/shared/charts';
 import type { IFinancialReportRoomBreakdown } from '../types';

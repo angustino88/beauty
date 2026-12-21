@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Modal } from 'antd';
+import { Button, Input, Modal } from '@/components/ui/controls';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -163,7 +163,7 @@ export function CompleteSessionModal({
           <>
             {hasQueuedScans && (
               <div className={`${styles.smartAlertRow} ${styles.smartAlertWarning}`} role="alert">
-                <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
                   <strong>{queuedScanCount}</strong> scan{queuedScanCount === 1 ? ' is' : 's are'} still
                   waiting in the offline queue for this session. Sync {queuedScanCount === 1 ? 'it' : 'them'}{' '}
@@ -174,7 +174,7 @@ export function CompleteSessionModal({
             )}
             {session.pending_count > 0 ? (
               <div className={`${styles.smartAlertRow} ${styles.smartAlertWarning}`}>
-                <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink: 0 }} />
+                <AlertTriangle size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
                 <span>
                   <strong>{session.pending_count}</strong> unscanned item
                   {session.pending_count === 1 ? '' : 's'} will be recorded as{' '}

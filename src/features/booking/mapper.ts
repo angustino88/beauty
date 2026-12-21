@@ -207,8 +207,8 @@ export function buildBookingListQuery(params: IBenchBookingListParams): string {
     sorts,
     orders,
     project_id,
-    starts_at_after,
-    starts_at_before,
+    ends_at_gte,
+    starts_at_lt,
     ...rest
   } = params;
   const searchParams = new URLSearchParams();
@@ -226,12 +226,12 @@ export function buildBookingListQuery(params: IBenchBookingListParams): string {
     searchParams.append('project_id', String(project_id));
   }
 
-  if (starts_at_after) {
-    searchParams.append('starts_at_after', toBookingInstant(starts_at_after));
+  if (ends_at_gte) {
+    searchParams.append('ends_at_gte', toBookingInstant(ends_at_gte));
   }
 
-  if (starts_at_before) {
-    searchParams.append('starts_at_before', toBookingInstant(starts_at_before));
+  if (starts_at_lt) {
+    searchParams.append('starts_at_lt', toBookingInstant(starts_at_lt));
   }
 
   if (sorts?.length) {
@@ -244,7 +244,7 @@ export function buildBookingListQuery(params: IBenchBookingListParams): string {
       // The API takes one value per filter and rejects repeated params, so only the first is sent.
       if (values?.length) {
         const value = String(values[0]);
-        const isInstantFilter = key === 'starts_at_after' || key === 'starts_at_before';
+        const isInstantFilter = key === 'ends_at_gte' || key === 'starts_at_lt';
         searchParams.append(key, isInstantFilter ? toBookingInstant(value) : value);
       }
     }

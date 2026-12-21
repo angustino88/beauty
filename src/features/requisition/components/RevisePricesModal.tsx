@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Form, Input, InputNumber, Modal, Table } from 'antd';
-import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { Form, Input, InputNumber, Modal } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
 import { useReviseRequisitionPricesMutation } from '../receivingApi';
 import { getRequisitionEtag } from '../mapper';
@@ -57,7 +58,7 @@ export const RevisePricesModal: React.FC<{
 
   return (
     <Modal title="Revise prices" open={open} width="min(760px, 100vw)" onCancel={onClose} onOk={() => form.submit()} okText="Save revision" okButtonProps={{ loading: isLoading }} destroyOnClose>
-      <Alert type="info" showIcon style={{ marginBottom: 16 }} message="Use this when prices become known after ordering, e.g. from the invoice. Previous and new values are kept in the audit trail." />
+      <InlineAlert variant="info" style={{ marginBottom: 16 }} title="Use this when prices become known after ordering, e.g. from the invoice. Previous and new values are kept in the audit trail." />
       <Form
         form={form}
         layout="vertical"

@@ -1,6 +1,7 @@
 import { baseApi } from '@/shared/lib/api';
 import type {
   ChartDateParams,
+  ChartDayRangeParams,
   ChartDurationParams,
   ChartStatistics,
   StatisticsChartEntry,
@@ -75,13 +76,13 @@ export const analyticsChartApi = baseApi.injectEndpoints({
       providesTags: ['Analytics'],
     }),
 
-    getLabVisits: build.query<ChartStatistics | StatisticsChartEntry[], ChartDurationParams | void>({
+    getLabVisits: build.query<ChartStatistics | StatisticsChartEntry[], ChartDayRangeParams | void>({
       query: (params) => ({ url: `${analyticsBase}/lab-visits`, params: params || undefined }),
       transformResponse: (res: LabsAnalyticsLabVisitsRetrieveApiResponse) => mapCountOrTrend(res),
       providesTags: ['Analytics'],
     }),
 
-    getBookingSummary: build.query<ChartStatistics | StatisticsChartEntry[], ChartDurationParams | void>({
+    getBookingSummary: build.query<ChartStatistics | StatisticsChartEntry[], ChartDayRangeParams | void>({
       query: (params) => ({ url: `${analyticsBase}/booking`, params: params || undefined }),
       transformResponse: (res: LabsAnalyticsBookingRetrieveApiResponse) => mapCountOrTrend(res),
       providesTags: ['Analytics'],

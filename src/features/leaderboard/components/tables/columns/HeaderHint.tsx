@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@/components/ui/controls';
 
 /** Column title with its KPI definition on hover, so short labels stay unambiguous. */
 export function HeaderHint({ label, hint }: { label: string; hint: string }) {

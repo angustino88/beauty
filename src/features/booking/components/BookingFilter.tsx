@@ -1,5 +1,5 @@
 import { CloseOutlined, SearchOutlined } from '@/shared/icons';
-import { Form, type FormInstance, Select, Spin, Tooltip } from 'antd';
+import { Form, type FormInstance, Select, Spin, Tooltip } from '@/components/ui/controls';
 import { useEffect, useMemo, useRef } from 'react';
 import { filterResourceOption } from '@/components/inputs/ResourceOption';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';

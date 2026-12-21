@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, Grid, Tooltip, type TooltipProps } from 'antd';
+import { Button, type ButtonProps, Grid, Tooltip, type TooltipProps } from '@/components/ui/controls';
 
 interface TooltipButtonProps extends ButtonProps {
   /**

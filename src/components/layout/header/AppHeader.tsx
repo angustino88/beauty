@@ -1,4 +1,4 @@
-import { Layout, Tooltip } from 'antd';
+import { Layout, Tooltip } from '@/components/ui/controls';
 import { MessageSquarePlus, Moon, Sun } from 'lucide-react';
 import React, { Suspense, lazy, useState } from 'react';
 import { NavLink } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { SeasonStage } from './SeasonStage';
 import { SeasonSwitcher } from './SeasonSwitcher';
 import styles from './AppHeader.module.css';
 
-const { Header: AntHeader } = Layout;
+const { Header } = Layout;
 const GameLauncher = lazy(() => import('@/features/games/GameLauncher'));
 const FeedbackModal = lazy(() => import('@/features/service-desk/components/FeedbackModal'));
 
@@ -29,7 +29,7 @@ const AppHeader = () => {
   const themeLabel = `Switch to ${isDark ? 'light' : 'dark'} mode`;
 
   return (
-    <AntHeader className={`${styles.header} ${season ? styles.headerInSeason : ''}`}>
+    <Header className={`${styles.header} ${season ? styles.headerInSeason : ''}`}>
       <div className={styles.brandGroup}>
         <NavLink to="/" className={styles.brand} aria-label="Lab Mango home">
           <LogoLabMango />
@@ -50,14 +50,14 @@ const AppHeader = () => {
       <div className={styles.headerActions}>
         <div className={styles.utilityRail} role="toolbar" aria-label="Header actions">
           <NotificationBell className={styles.headerIconButton} />
-          <Tooltip title="Support & Feedback">
+          <Tooltip title="Support & feedback">
             <button
               type="button"
               className={styles.headerIconButton}
               onClick={() => setShowFeedback(true)}
-              aria-label="Open Support and Feedback"
+              aria-label="Open support and feedback"
             >
-              <MessageSquarePlus size={15} />
+              <MessageSquarePlus size={16} />
             </button>
           </Tooltip>
           <span className={styles.railDivider} aria-hidden="true" />
@@ -70,7 +70,7 @@ const AppHeader = () => {
               aria-label={themeLabel}
               aria-pressed={isDark}
             >
-              {isDark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
           </Tooltip>
         </div>
@@ -93,7 +93,7 @@ const AppHeader = () => {
           />
         </Suspense>
       )}
-    </AntHeader>
+    </Header>
   );
 };
 

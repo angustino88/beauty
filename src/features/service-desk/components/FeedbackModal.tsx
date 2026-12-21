@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, Input, Modal, Tooltip } from 'antd';
+import { Button, Input, Modal, Tooltip } from '@/components/ui/controls';
 import {
   Bug,
   FileText,
@@ -60,13 +60,13 @@ interface AttachedItem {
 function TypeIcon({ pillKey }: { pillKey: FeedbackPillKey }): ReactNode {
   switch (pillKey) {
     case 'support':
-      return <LifeBuoy size={15} aria-hidden="true" />;
+      return <LifeBuoy size={16} aria-hidden="true" />;
     case 'bug':
-      return <Bug size={15} aria-hidden="true" />;
+      return <Bug size={16} aria-hidden="true" />;
     case 'feature':
-      return <Layers size={15} aria-hidden="true" />;
+      return <Layers size={16} aria-hidden="true" />;
     case 'feedback':
-      return <MessageSquare size={15} aria-hidden="true" />;
+      return <MessageSquare size={16} aria-hidden="true" />;
   }
 }
 
@@ -470,7 +470,7 @@ export default function FeedbackModal({
                   />
                 ) : (
                   <>
-                    <FileText size={18} className={styles.attachmentFileIcon} aria-hidden="true" />
+                    <FileText size={20} className={styles.attachmentFileIcon} aria-hidden="true" />
                     <span className={styles.attachmentFileName}>{item.file.name}</span>
                     <span className={styles.attachmentFileSize}>
                       {formatFileSize(item.file.size)}
@@ -485,7 +485,7 @@ export default function FeedbackModal({
                     disabled={submitting}
                     onClick={() => removeAttachment(item.id)}
                   >
-                    <X size={11} />
+                    <X size={14} />
                   </button>
                 </Tooltip>
               </div>
@@ -500,7 +500,7 @@ export default function FeedbackModal({
                   aria-label="Upload attachment"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Upload size={18} aria-hidden="true" />
+                  <Upload size={20} aria-hidden="true" />
                 </button>
               </Tooltip>
             )}
@@ -517,7 +517,7 @@ export default function FeedbackModal({
               className={`${styles.contextToggleBtn} ${includeContext ? styles.contextToggleActive : ''}`}
               onClick={() => setIncludeContext((prev) => !prev)}
             >
-              <Monitor size={13} aria-hidden="true" />
+              <Monitor size={14} aria-hidden="true" />
               <span className={styles.contextPathText}>
                 {includeContext ? pagePath || 'Diagnostics on' : 'Diagnostics off'}
               </span>
@@ -541,7 +541,7 @@ export default function FeedbackModal({
 
         {isDraggingFiles && (
           <div className={styles.dropOverlay}>
-            <Upload size={22} aria-hidden="true" />
+            <Upload size={20} aria-hidden="true" />
             <span>Drop up to {FEEDBACK_MAX_ATTACHMENTS} files to attach</span>
           </div>
         )}

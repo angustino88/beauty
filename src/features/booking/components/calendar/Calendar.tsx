@@ -1,7 +1,7 @@
 import { LeftOutlined, RightOutlined, SettingOutlined } from '@/shared/icons';
 import type FullCalendar from '@fullcalendar/react';
 import type { EventInput } from '@fullcalendar/core';
-import { Button, Checkbox, Grid, Popover, Radio } from 'antd';
+import { Button, Checkbox, Grid, Popover, Radio } from '@/components/ui/controls';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useGetBookingBenchChoicesQuery } from '../../api';

@@ -2,16 +2,17 @@ import dayjs from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Table,
   Button,
   Space,
   Typography,
   Segmented,
   Checkbox,
   Cascader,
-} from 'antd';
-import type { ColumnsType, TablePaginationConfig } from 'antd/es/table';
-import type { SorterResult } from 'antd/es/table/interface';
+} from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
+import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
+import type { ColumnsType, TablePaginationConfig } from '@/components/ui/controls';
+import type { SorterResult } from '@/components/ui/controls';
 import {
   PlusOutlined,
   ReloadOutlined,
@@ -324,7 +325,7 @@ export const RequisitionsPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Requisitions"
-        title="Requisition Management"
+        title="Requisition management"
         description="Request goods for the lab, follow each requisition to delivery and confirm what arrived."
         icon={<ShopOutlined />}
         actions={
@@ -333,6 +334,33 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
+            <ExpandTableButton<IRequisition>
+              title="Requisitions"
+              columns={columns}
+              rows={requisitions}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              search={{
+                value: search,
+                onChange: (value) => {
+                  setSearch(value);
+                  setPage(1);
+                },
+                placeholder: 'Search by requisition no., vendor, PO #, notes or item...',
+              }}
+              itemLabel="requisition"
+              itemPlural="requisitions"
+            />
             {(canRequest || transferOnly) && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
                 {transferOnly ? 'New internal transfer' : 'New requisition'}
@@ -423,6 +451,7 @@ export const RequisitionsPage: React.FC = () => {
             />
             {sourceUnits.length > 0 && (
               <Cascader
+                prefixCls="lm-ui-select"
                 aria-label="Transfers from"
                 placeholder="Transfers from…"
                 changeOnSelect

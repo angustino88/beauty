@@ -1,11 +1,11 @@
-.sheet :global(.ant-tabs-nav) { margin-bottom: 20px; }
+.sheet :global(.lm-ui-tabs-nav) { margin-bottom: 20px; }
 .detailSection { display: flex; flex-direction: column; gap: 10px; }
 .detailsDescriptions { min-width: 0; }
-.detailsDescriptions :global(.ant-descriptions-view) { border-color: var(--lm-border) !important; border-radius: var(--lm-radius-md); overflow: hidden; }
-.detailsDescriptions :global(.ant-descriptions-item-label) { width: 34%; background: var(--lm-surface-subtle) !important; color: var(--lm-text-tertiary) !important; font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }
-.detailsDescriptions :global(.ant-descriptions-item-content) { color: var(--lm-text); font-size: var(--lm-text-xs); overflow-wrap: anywhere; }
-.detailsDescriptions :global(.ant-descriptions-row > th),
-.detailsDescriptions :global(.ant-descriptions-row > td) { padding: 10px 12px !important; border-color: var(--lm-border) !important; }
+.detailsDescriptions :global(.lm-ui-descriptions-view) { border-color: var(--lm-border) !important; border-radius: var(--lm-radius-md); overflow: hidden; }
+.detailsDescriptions :global(.lm-ui-descriptions-item-label) { width: 34%; background: var(--lm-surface-subtle) !important; color: var(--lm-text-tertiary) !important; font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }
+.detailsDescriptions :global(.lm-ui-descriptions-item-content) { color: var(--lm-text); font-size: var(--lm-text-xs); overflow-wrap: anywhere; }
+.detailsDescriptions :global(.lm-ui-descriptions-row > th),
+.detailsDescriptions :global(.lm-ui-descriptions-row > td) { padding: 10px 12px !important; border-color: var(--lm-border) !important; }
 .detailsDescriptions a { color: var(--lm-primary-fg); }
 
 .heroStatus {
@@ -57,7 +57,7 @@
 	color: var(--lm-text-secondary);
 }
 
-.sectionTitle > :global(.anticon) {
+.sectionTitle > :global(.lm-icon) {
 	color: var(--lm-text-tertiary);
 	font-size: var(--lm-text-sm);
 }
@@ -131,6 +131,6 @@
 	overflow: visible !important;
 }
 
-.flushBody :global(.ant-tabs-nav) {
+.flushBody :global(.lm-ui-tabs-nav) {
 	margin-bottom: 16px;
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Spin } from 'antd';
+import { Spin } from '@/components/ui/controls';
 import { Activity, Boxes, Building2, Cpu, Gauge, Info, Lock, LockOpen, Server, Wrench } from 'lucide-react';
 import {
   Code, DetailSection, FacetGrid, LinkedEmpty, LinkedList, MeterStat, NoteBox, PropertyList, StatGrid, StatTile, StatusHero,

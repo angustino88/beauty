@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { Button, Popconfirm, Segmented, Tooltip } from 'antd';
+import { Button, Popconfirm, Segmented, Tooltip } from '@/components/ui/controls';
 import { AlertCircle, CheckCircle2, Clock, CloudCheck, Flag, Trash2 } from 'lucide-react';
 import dayjs from 'dayjs';
 import type { CatalogResource, SessionAuditEntry } from '../types';
@@ -72,7 +72,7 @@ export const AdhocChecklistPanel = memo(function AdhocChecklistPanel({
               <Button
                 size="small"
                 type="text"
-                icon={<Trash2 size={13} />}
+                icon={<Trash2 size={14} />}
                 aria-label="Reset current audit run"
                 disabled={!canReset}
               />
@@ -191,7 +191,7 @@ const PendingRow = memo(function PendingRow({
             aria-label={`Flag ${label} as missing`}
             onClick={() => onInspect(item, true)}
           >
-            <Flag size={13} aria-hidden="true" />
+            <Flag size={14} aria-hidden="true" />
           </button>
         </span>
       </div>
@@ -221,14 +221,14 @@ const ScannedRow = memo(function ScannedRow({
       <div className={styles.checklistRowRight}>
         {entry.syncStatus === 'queued' ? (
           <span title="Queued offline" className={styles.syncIconQueued}>
-            <Clock size={12} aria-label="Queued" />
+            <Clock size={14} aria-label="Queued" />
           </span>
         ) : entry.syncStatus === 'error' ? (
           <span title={entry.errorMessage || 'Sync error'} className={styles.syncIconError}>
-            <AlertCircle size={12} aria-label="Error" />
+            <AlertCircle size={14} aria-label="Error" />
           </span>
         ) : (
-          <CloudCheck size={12} className={styles.syncIconSynced} aria-hidden="true" />
+          <CloudCheck size={14} className={styles.syncIconSynced} aria-hidden="true" />
         )}
         <AuditResultBadge result={entry.result} compact />
       </div>

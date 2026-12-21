@@ -256,6 +256,18 @@ export const dcimTopologyApi = baseApi.injectEndpoints({
       transformResponse: (res: unknown) => unwrap<DcimTopologyLink>(res),
       invalidatesTags: (_res, _err, { roomId }) => [{ type: 'DcimTopology', id: roomId }],
     }),
+    updateDcimLink: build.mutation<
+      DcimTopologyLink,
+      { linkId: number; roomId: number; body: Partial<CreateDcimLinkPayload> }
+    >({
+      query: ({ linkId, body }) => ({
+        url: `/api/labs/dcim-links/${linkId}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (res: unknown) => unwrap<DcimTopologyLink>(res),
+      invalidatesTags: (_res, _err, { roomId }) => [{ type: 'DcimTopology', id: roomId }],
+    }),
     deleteDcimLink: build.mutation<void, { linkId: number; roomId: number }>({
       query: ({ linkId }) => ({
         url: `/api/labs/dcim-links/${linkId}`,
@@ -270,6 +282,18 @@ export const dcimTopologyApi = baseApi.injectEndpoints({
       query: ({ roomId, body }) => ({
         url: `/api/labs/rooms/${roomId}/dcim-containment-zones`,
         method: 'POST',
+        body,
+      }),
+      transformResponse: (res: unknown) => unwrap<DcimContainmentZone>(res),
+      invalidatesTags: (_res, _err, { roomId }) => [{ type: 'DcimTopology', id: roomId }],
+    }),
+    updateDcimContainmentZone: build.mutation<
+      DcimContainmentZone,
+      { zoneId: number; roomId: number; body: Partial<CreateDcimContainmentZonePayload> }
+    >({
+      query: ({ zoneId, body }) => ({
+        url: `/api/labs/dcim-containment-zones/${zoneId}`,
+        method: 'PATCH',
         body,
       }),
       transformResponse: (res: unknown) => unwrap<DcimContainmentZone>(res),
@@ -342,8 +366,10 @@ export const {
   useUpdateDcimNodeMutation,
   useDeleteDcimNodeMutation,
   useCreateDcimLinkMutation,
+  useUpdateDcimLinkMutation,
   useDeleteDcimLinkMutation,
   useCreateDcimContainmentZoneMutation,
+  useUpdateDcimContainmentZoneMutation,
   useDeleteDcimContainmentZoneMutation,
   useMountRackEquipmentMutation,
   useUnmountRackEquipmentMutation,

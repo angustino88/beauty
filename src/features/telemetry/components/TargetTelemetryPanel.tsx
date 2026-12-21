@@ -1,4 +1,5 @@
-import { Button, Empty, List, Skeleton, Space, Table, Typography } from 'antd';
+import { Button, Empty, List, Skeleton, Space, Typography } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import { ApiOutlined, ArrowRightOutlined, PlusOutlined } from '@/shared/icons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -64,7 +65,7 @@ export function TargetTelemetryPanel({ type, id, name }: TargetTelemetryPanelPro
               actions={[<Typography.Text key="count" type="secondary">{device.channel_count} measurement{device.channel_count === 1 ? '' : 's'}</Typography.Text>]}
             >
               <List.Item.Meta
-                avatar={<ApiOutlined style={{ fontSize: 18, color: 'var(--lm-text-secondary)' }} />}
+                avatar={<ApiOutlined style={{ fontSize: 20, color: 'var(--lm-text-secondary)' }} />}
                 title={<Space>{device.model || device.kind.label}<StatusBadge tone={DEVICE_STATE_TONE[device.state.value]} label={device.state.label} fit /></Space>}
                 description={`${device.device_uid} · ${describeModbus(device.modbus)}`}
               />

@@ -153,7 +153,6 @@
   color: var(--map-muted);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  text-transform: uppercase;
 }
 
 .columnLabels span {

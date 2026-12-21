@@ -1,6 +1,6 @@
 // src/features/dashboard/components/modals/BenchDetailModal.tsx
 import { memo } from 'react';
-import { Button, Modal } from 'antd';
+import { Button, Modal } from '@/components/ui/controls';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 import { FollowBookingButton } from '@/features/booking/slot-alerts/FollowBookingButton';

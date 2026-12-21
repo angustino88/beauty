@@ -79,8 +79,8 @@
 .steps li:first-child { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
 
 .needs { display: flex; align-items: flex-start; gap: 6px; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); }
-.needs :global(.anticon) { margin-top: 3px; color: var(--lm-warning-fg); }
-.needsNone :global(.anticon) { color: var(--lm-success-fg); }
+.needs :global(.lm-icon) { margin-top: 3px; color: var(--lm-warning-fg); }
+.needsNone :global(.lm-icon) { color: var(--lm-success-fg); }
 
 @media (max-width: 767px) {
   .channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }

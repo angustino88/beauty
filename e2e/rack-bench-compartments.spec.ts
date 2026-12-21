@@ -56,3 +56,25 @@ test('a rack bench arranges devices on the rack compartments and keeps the saved
   await page.getByRole('list', { name: 'Equipment' }).getByRole('button').first().click();
   await expect(page.locator('.dcim-bench-details')).toContainText(`${saved.x_mm}, ${saved.y_mm} mm · 90°`);
 });
+
+// A rack with no rack height (a mobile test rack with trays and no rails) still draws its bench in the model's
+// compartments, opened from the station panel since there is no 3D Rack without units.
+test('a rack bench without rack units still uses the rack compartments', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openStation(page, { rackUnits: null, shelf: true, model: true });
+  const layout = {
+    bench_id: 501, version: 1, revision: 'r1',
+    surfaces: [{
+      level: 0, name: 'Equipment bay', width_mm: 483, depth_mm: 1080, height_mm: 90, origin_x_mm: 0, origin_y_mm: 0,
+      source: 'storage_compartment', compartment_id: 'rack_bay',
+    }],
+    items: [], warnings: [], updated_at: null, updated_by: null, can_edit: false,
+  };
+  await page.route('**/api/labs/benches/501/layout', (route) => route.fulfill({ json: { data: layout } }));
+
+  await expect(page.getByRole('button', { name: '3D Rack' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Inspect', exact: true }).last().click();
+  await expect(page.locator('.dcim-bench-canvas')).toHaveAttribute('data-bench-mode', 'rack-compartments');
+  await expect(page.getByTestId('bench-rack-position')).toHaveText('Rack compartments · 1 tier from the rack model');
+  await expect(page.locator('.dcim-bench-canvas')).toHaveAttribute('data-table-legs', 'false');
+});

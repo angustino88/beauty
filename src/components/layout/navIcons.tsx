@@ -40,7 +40,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-const ICON_PROPS = { size: 15, strokeWidth: 1.75, 'aria-hidden': true as const };
+const ICON_PROPS = { size: 16, 'aria-hidden': true as const };
 
 /**
  * Unified Lucide icon set for the navigation shell (sidebar, flyouts,

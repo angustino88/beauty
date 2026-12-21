@@ -10,7 +10,7 @@ LabMango Frontend v2 is the current frontend for lab operations, built to replac
 - React 19 + TypeScript
 - Vite 8
 - Redux Toolkit + RTK Query
-- Ant Design 6
+- Tailwind CSS 4, local shadcn/ui components, Radix, Lucide and standalone React Component primitives
 - MSAL v5 (`@azure/msal-browser`, `@azure/msal-react`)
 - Three.js (`@react-three/fiber`, `@react-three/drei`) for 3D dashboard surfaces
 

@@ -1,0 +1,1728 @@
+@import '@rc-component/image/assets/index.css' layer(base);
+@import '@rc-component/slider/assets/index.css' layer(base);
+
+@layer components {
+  :where(input, button, textarea, select) {
+    font: inherit;
+    color: inherit;
+    accent-color: var(--lm-primary);
+  }
+  a {
+    color: var(--lm-primary-fg);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  button:not(:disabled),
+  select:not(:disabled),
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--lm-border);
+    margin-block: 8px;
+  }
+  .ui-bordered {
+    border: 1px solid var(--lm-border);
+  }
+  .lm-ui-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .lm-ui-list-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--lm-border-subtle);
+  }
+  .lm-ui-avatar {
+    display: inline-grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--lm-primary-bg);
+    color: var(--lm-primary-fg);
+    border-radius: 50%;
+    flex: none;
+  }
+  .lm-ui-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .lm-ui-btn svg {
+    flex: none;
+  }
+  .lm-ui-typography code {
+    padding: 2px 5px;
+    background: var(--lm-surface-muted);
+    border-radius: var(--lm-radius-xs);
+  }
+  .lm-ui-table-wrapper,
+  .lm-ui-table,
+  .lm-ui-table-container {
+    min-width: 0;
+    max-width: 100%;
+    position: relative;
+  }
+  .lm-ui-table {
+    background: var(--lm-surface);
+    color: var(--lm-text);
+  }
+  .lm-ui-table table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    text-align: left;
+  }
+  .lm-ui-table-cell {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--lm-border-subtle);
+    overflow-wrap: anywhere;
+  }
+  .ui-small .lm-ui-table-cell {
+    padding: 7px 9px;
+  }
+  .lm-ui-table-cell-ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-table-thead .lm-ui-table-cell,
+  .lm-ui-table-sticky-holder {
+    background: var(--lm-surface-muted);
+    font-weight: var(--lm-weight-strong);
+  }
+  .lm-ui-table-tbody .lm-ui-table-cell {
+    background: var(--lm-surface);
+  }
+  .lm-ui-table-row:hover > .lm-ui-table-cell {
+    background: var(--lm-surface-subtle);
+  }
+  .lm-ui-table-row-selected > .lm-ui-table-cell {
+    background: var(--lm-primary-bg);
+  }
+  .lm-ui-table-cell-fix-start,
+  .lm-ui-table-cell-fix-end {
+    position: sticky;
+    z-index: 2;
+  }
+  .lm-ui-table-sticky-holder {
+    position: sticky;
+    z-index: 3;
+  }
+  .lm-ui-table-cell-fix-start-shadow::after,
+  .lm-ui-table-cell-fix-end-shadow::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    width: 12px;
+    pointer-events: none;
+  }
+  .lm-ui-table-cell-fix-start-shadow::after {
+    left: 100%;
+  }
+  .lm-ui-table-cell-fix-end-shadow::after {
+    right: 100%;
+  }
+  /* Long tables scroll inside the body; keep that scrollbar thin and quiet
+     instead of the full system bar with arrow buttons. */
+  .lm-ui-table-body,
+  .lm-ui-table-content {
+    scrollbar-width: thin;
+    scrollbar-color: var(--lm-border-strong) transparent;
+  }
+  .lm-ui-table-measure-row td {
+    padding: 0;
+    border: 0;
+  }
+  .lm-ui-table-filter-column {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  /* A sortable header is the label with a small arrow right beside it, sized
+     to its content so the cell's text-align places it like plain text. */
+  .lm-ui-table-column-sorters {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .lm-ui-table-column-sorters-title {
+    min-width: 0;
+  }
+  .lm-ui-table-sort-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+    opacity: 0.55;
+    transition: opacity var(--lm-duration-fast) var(--lm-ease-standard), color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .lm-ui-table-column-sorters:hover .lm-ui-table-sort-icon,
+  .lm-ui-table-column-sorters:focus-visible .lm-ui-table-sort-icon {
+    opacity: 1;
+  }
+  .lm-ui-table-column-sorters-active .lm-ui-table-sort-icon {
+    color: var(--lm-primary-fg);
+    opacity: 1;
+  }
+  .lm-ui-table-column-sorters:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: 2px;
+    border-radius: var(--lm-radius-xs);
+  }
+  .lm-ui-table-filter-trigger,
+  .lm-ui-table-column-sorters,
+  .ui-clear,
+  .rc-picker button,
+  .rc-picker-dropdown button {
+    background: none;
+    border: 0;
+    color: inherit;
+  }
+  .lm-ui-table-filter-trigger {
+    padding: 4px;
+    color: var(--lm-text-tertiary);
+    display: inline-flex;
+  }
+  .lm-ui-table-filter-trigger.active,
+  .lm-ui-table-filter-trigger:hover {
+    color: var(--lm-primary-fg);
+  }
+  .ui-filter {
+    min-width: 165px;
+    display: grid;
+    gap: 8px;
+  }
+  .ui-filter label {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    align-items: center;
+  }
+  .lm-ui-table-placeholder {
+    text-align: center;
+  }
+  .lm-ui-table-sticky-scroll {
+    position: sticky;
+    z-index: 4;
+    background: var(--lm-surface-subtle);
+  }
+  .lm-ui-table-sticky-scroll-bar {
+    background: var(--lm-border-strong);
+    border-radius: var(--lm-radius-sm);
+  }
+  .lm-ui-pagination,
+  .lm-ui-pagination-options,
+  .lm-ui-pagination-options-quick-jumper {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    justify-content: flex-end;
+    list-style: none;
+  }
+  .lm-ui-pagination {
+    margin-block: 14px;
+  }
+  .lm-ui-pagination-item,
+  .lm-ui-pagination button,
+  .lm-ui-pagination input,
+  .lm-ui-pagination select {
+    border: 1px solid var(--lm-border);
+    background: var(--lm-surface);
+    border-radius: var(--lm-radius-sm);
+    min-width: 30px;
+    min-height: 30px;
+    padding: 3px 7px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .lm-ui-pagination-item-active {
+    background: var(--lm-primary-bg);
+    border-color: var(--lm-primary);
+  }
+  .lm-ui-pagination input {
+    width: 48px;
+  }
+  .lm-ui-pagination-disabled {
+    opacity: 0.5;
+  }
+  .lm-ui-pagination-jump-prev::before,
+  .lm-ui-pagination-jump-next::before {
+    content: '…';
+  }
+  .lm-ui-pagination-total-text {
+    margin-right: auto;
+    color: var(--lm-text-secondary);
+  }
+  .lm-ui-pagination-prev button:empty::before {
+    content: '‹';
+  }
+  .lm-ui-pagination-next button:empty::before {
+    content: '›';
+  }
+  .lm-ui-tooltip,
+  .lm-ui-popover,
+  .lm-ui-select-dropdown,
+  .rc-picker-dropdown,
+  .lm-ui-tabs-dropdown {
+    position: absolute;
+    z-index: 1500;
+    max-width: calc(100vw - 16px);
+  }
+  .lm-ui-tooltip-hidden,
+  .lm-ui-popover-hidden,
+  .lm-ui-select-dropdown-hidden,
+  .rc-picker-dropdown-hidden,
+  .lm-ui-tabs-dropdown-hidden,
+  .lm-ui-tabs-tabpane-hidden,
+  .lm-ui-tabs-content-hidden,
+  .lm-ui-collapse-content-hidden {
+    display: none;
+  }
+  .lm-ui-tooltip-container,
+  .lm-ui-tooltip-inner {
+    background: var(--lm-surface-inverse);
+    color: var(--lm-text-inverse);
+    max-width: 320px;
+    font-size: var(--lm-text-sm);
+    padding: 6px 10px;
+    border-radius: var(--lm-radius-sm);
+    overflow-wrap: anywhere;
+  }
+  .lm-ui-popover-container,
+  .lm-ui-popover-inner,
+  .lm-ui-select-dropdown,
+  .rc-picker-dropdown,
+  .lm-ui-tabs-dropdown {
+    border-radius: var(--lm-radius-md);
+    border: 1px solid var(--lm-border);
+    background: var(--lm-surface-raised);
+    color: var(--lm-text);
+    box-shadow: var(--lm-shadow-lg);
+    padding: 10px;
+    overflow: auto;
+    max-height: 80vh;
+  }
+  .lm-ui-popover {
+    max-width: min(95vw, 650px);
+  }
+  .ui-field,
+  .lm-ui-select,
+  .rc-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--lm-border-strong);
+    border-radius: var(--lm-radius-md);
+    background: var(--lm-surface);
+    min-height: 32px;
+    max-width: 100%;
+    padding: 4px 10px;
+    line-height: 1.5;
+  }
+  .ui-field,
+  .lm-ui-form-item .lm-ui-select {
+    width: 100%;
+  }
+  .ui-field:focus-within,
+  .lm-ui-select-focused {
+    outline: none;
+    border-color: var(--lm-primary);
+    box-shadow: var(--lm-focus-ring);
+  }
+  textarea.ui-field {
+    display: block;
+    resize: vertical;
+  }
+  .ui-small {
+    font-size: var(--lm-text-sm);
+  }
+  .ui-field.ui-small,
+  .lm-ui-select.ui-small {
+    min-height: 24px;
+    padding-block: 1px;
+  }
+  .ui-field.ui-large,
+  .lm-ui-select.ui-large {
+    min-height: 40px;
+  }
+  .lm-ui-form-item {
+    margin-bottom: 18px;
+    min-width: 0;
+  }
+  .lm-ui-form-item-label {
+    display: block;
+    font-weight: var(--lm-weight-medium);
+    margin-bottom: 5px;
+  }
+  .lm-ui-form-inline {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .lm-ui-form-item-has-error .ui-field,
+  .ui-error {
+    border-color: var(--lm-danger-solid);
+  }
+  /* A single picker puts its icons inside .rc-picker-input, so lay them out
+     beside the text instead of letting them wrap under it. */
+  .rc-picker-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ui-field input,
+  .lm-ui-select-input,
+  .rc-select-input,
+  .rc-picker-input input {
+    min-width: 0;
+    width: 100%;
+    background: none;
+    border: 0;
+    outline: 0;
+  }
+  .ui-field:disabled,
+  .lm-ui-select-disabled,
+  .lm-ui-input-number-disabled {
+    background: var(--lm-surface-muted);
+    color: var(--lm-text-disabled);
+    cursor: not-allowed;
+  }
+  .lm-ui-input-number-input-wrap,
+  .rc-picker-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .lm-ui-input-number-handler-wrap,
+  .lm-ui-input-number-actions {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .lm-ui-input-number-handler-up::before,
+  .lm-ui-input-number-action-up::before {
+    content: '▴';
+  }
+  .lm-ui-input-number-handler-down::before,
+  .lm-ui-input-number-action-down::before {
+    content: '▾';
+  }
+  .lm-ui-select-content,
+  .rc-select-content {
+    display: flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+    min-height: 21px;
+    white-space: nowrap;
+  }
+  .lm-ui-select-single .lm-ui-select-input,
+  .rc-select-single .rc-select-input {
+    position: absolute;
+    inset: 0;
+  }
+  .ui-field::placeholder,
+  .ui-field input::placeholder,
+  .rc-picker-input input::placeholder {
+    color: var(--lm-text-tertiary);
+    opacity: 1;
+  }
+  .lm-ui-select-placeholder,
+  .rc-select-placeholder {
+    color: var(--lm-text-tertiary);
+    pointer-events: none;
+  }
+  .lm-ui-select-multiple .lm-ui-select-content {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .lm-ui-select-selection-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-multiple .lm-ui-select-content-item {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .lm-ui-select-multiple .lm-ui-select-selection-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--lm-primary-bg);
+    border-radius: var(--lm-radius-sm);
+    padding-inline: 5px;
+  }
+  .lm-ui-select-multiple .lm-ui-select-selection-item-content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-multiple .lm-ui-select-selection-item-remove {
+    flex: none;
+    cursor: pointer;
+  }
+  .lm-ui-select-multiple .lm-ui-select-input {
+    max-width: 100%;
+    width: calc(var(--select-input-width, 10) * 1px);
+    min-width: 6px;
+  }
+  /* The overflow prefix has zero height. Center against the whole control. */
+  .lm-ui-select-multiple .lm-ui-select-placeholder {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-single .lm-ui-select-content {
+    display: block;
+    align-content: center;
+    text-overflow: ellipsis;
+  }
+  .lm-ui-select-single .lm-ui-select-content-value,
+  .lm-ui-select-single .lm-ui-select-placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The select can render plain option labels as text nodes. Hide the
+     selected label while the search input is showing a typed query. */
+  .lm-ui-select-single .lm-ui-select-content-has-search-value {
+    color: transparent;
+  }
+  .lm-ui-select-single .lm-ui-select-content-has-search-value .lm-ui-select-input {
+    color: var(--lm-text);
+  }
+  .lm-ui-select-suffix {
+    display: inline-flex;
+    flex: none;
+    order: 1;
+    color: var(--lm-text-tertiary);
+  }
+  .lm-ui-select-clear {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--lm-radius-xs);
+    background: transparent;
+    color: var(--lm-text-tertiary);
+    cursor: pointer;
+  }
+  .lm-ui-select-clear:hover {
+    background: var(--lm-primary-bg);
+    color: var(--lm-primary-fg);
+  }
+  .lm-ui-select-clear:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: -2px;
+  }
+  .lm-ui-select-dropdown {
+    padding: 4px;
+  }
+  .lm-ui-select-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 10px;
+    cursor: pointer;
+    border-radius: var(--lm-radius-sm);
+  }
+  .lm-ui-select-item-option-active {
+    background: var(--lm-surface-muted);
+  }
+  .lm-ui-select-item-option-selected {
+    color: var(--lm-primary-fg);
+    background: var(--lm-primary-bg);
+  }
+  .lm-ui-select-item-option-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .lm-ui-radio-group,
+  .lm-ui-checkbox-group,
+  .lm-ui-checkbox-wrapper,
+  .lm-ui-radio-wrapper {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    cursor: pointer;
+  }
+  /* Knob slides (left) instead of jumping (row-reverse), and the track keeps
+     room for an optional on/off label on the side the knob isn't. */
+  .lm-ui-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 22px;
+    min-width: 40px;
+    padding: 0 8px 0 24px;
+    border: 0;
+    border-radius: var(--lm-radius-full);
+    background: var(--lm-text-tertiary);
+    color: var(--lm-on-primary);
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: middle;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard), padding var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  .lm-ui-switch::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--lm-on-primary);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+    transition: left var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  .lm-ui-switch.ui-checked {
+    background: var(--lm-primary);
+    padding: 0 24px 0 8px;
+  }
+  .lm-ui-switch.ui-checked::before {
+    left: calc(100% - 19px);
+  }
+  .lm-ui-switch:hover:not(:disabled) {
+    background: var(--lm-text-secondary);
+  }
+  .lm-ui-switch.ui-checked:hover:not(:disabled) {
+    background: var(--lm-primary-hover);
+  }
+  .lm-ui-switch:focus-visible {
+    outline: none;
+    box-shadow: var(--lm-focus-ring);
+  }
+  .lm-ui-switch:disabled {
+    opacity: 0.5;
+  }
+  .lm-ui-switch.ui-small {
+    height: 16px;
+    min-width: 28px;
+    padding: 0 6px 0 18px;
+  }
+  .lm-ui-switch.ui-small.ui-checked {
+    padding: 0 18px 0 6px;
+  }
+  .lm-ui-switch.ui-small::before {
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+  }
+  .lm-ui-switch.ui-small.ui-checked::before {
+    left: calc(100% - 14px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lm-ui-switch,
+    .lm-ui-switch::before {
+      transition: none;
+    }
+  }
+  .lm-ui-segmented {
+    display: inline-flex;
+    background: var(--lm-surface-muted);
+    padding: 3px;
+    border-radius: var(--lm-radius-md);
+  }
+  .lm-ui-segmented-group {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    gap: 2px;
+    position: relative;
+  }
+  .lm-ui-segmented-item {
+    position: relative;
+    cursor: pointer;
+    padding: 3px 10px;
+    text-align: center;
+    flex: 1;
+    white-space: nowrap;
+    border-radius: var(--lm-radius-sm);
+  }
+  .lm-ui-segmented-item-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .lm-ui-segmented-item:focus-within {
+    outline: 2px solid var(--lm-focus);
+  }
+  .lm-ui-segmented-item-selected {
+    background: var(--lm-surface);
+    color: var(--lm-primary-fg);
+    box-shadow: var(--lm-shadow-sm);
+  }
+  .lm-ui-segmented-thumb {
+    display: none;
+  }
+  .lm-ui-upload-drag {
+    border: 1px dashed var(--lm-border-strong);
+    padding: 20px;
+    border-radius: var(--lm-radius-md);
+    text-align: center;
+    cursor: pointer;
+  }
+  .lm-ui-tabs-nav,
+  .lm-ui-tabs-nav-list,
+  .lm-ui-tabs-nav-wrap {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    position: relative;
+  }
+  .lm-ui-tabs-nav {
+    border-bottom: 1px solid var(--lm-border);
+    margin-bottom: 14px;
+  }
+  .lm-ui-tabs-nav-wrap {
+    flex: 1;
+    overflow: hidden;
+  }
+  .lm-ui-tabs-nav-list {
+    gap: 22px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .lm-ui-tabs-tab,
+  .lm-ui-collapse-header {
+    cursor: pointer;
+  }
+  .lm-ui-tabs-ink-bar {
+    position: absolute;
+    height: 2px;
+    bottom: 0;
+    background: var(--lm-primary);
+  }
+  .lm-ui-tabs-dropdown-menu {
+    list-style: none;
+  }
+  .lm-ui-collapse-header {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    gap: 8px;
+    background: var(--lm-surface-subtle);
+  }
+  .lm-ui-collapse-content-box {
+    padding: 14px;
+  }
+  .lm-ui-collapse-expand-icon::before {
+    content: '›';
+  }
+  .ui-descriptions {
+    display: grid;
+  }
+  .ui-descriptions > div {
+    padding: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ui-descriptions dt {
+    font-weight: var(--lm-weight-medium);
+    color: var(--lm-text-secondary);
+  }
+  .ui-bordered > div {
+    border: 1px solid var(--lm-border-subtle);
+  }
+  /* Date pickers. The dropdown is one raised card: optional presets on the
+     left, then the calendar panel(s), then the footer. */
+  .rc-picker-dropdown {
+    padding: 0;
+  }
+  .rc-picker-range-arrow {
+    display: none;
+  }
+  .rc-picker-panel-container {
+    border-radius: inherit;
+  }
+  .rc-picker-panel-layout {
+    display: flex;
+    align-items: stretch;
+  }
+  .rc-picker-presets {
+    flex: none;
+    min-width: 136px;
+    padding: 8px;
+    border-inline-end: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-presets ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rc-picker-presets li {
+    padding: 6px 10px;
+    border-radius: var(--lm-radius-sm);
+    color: var(--lm-text);
+    font-size: var(--lm-text-sm);
+    line-height: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .rc-picker-presets li:hover {
+    background: var(--lm-surface-muted);
+    color: var(--lm-primary-fg);
+  }
+  .rc-picker-panels,
+  .rc-picker-datetime-panel,
+  .rc-picker-time-panel .rc-picker-content,
+  .rc-picker-ranges {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rc-picker-panels {
+    gap: 0;
+  }
+  .rc-picker-panels > .rc-picker-panel + .rc-picker-panel {
+    border-inline-start: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-dropdown .rc-picker-panel {
+    padding: 8px 10px 10px;
+  }
+  .rc-picker-header {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 32px;
+    margin-bottom: 4px;
+  }
+  .rc-picker-header-view {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    font-weight: var(--lm-weight-strong);
+  }
+  .rc-picker-header-view button {
+    padding: 2px 4px;
+    border-radius: var(--lm-radius-xs);
+    font: inherit;
+    cursor: pointer;
+  }
+  .rc-picker-header-view button:hover {
+    color: var(--lm-primary-fg);
+  }
+  .rc-picker-header > button {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--lm-radius-sm);
+    color: var(--lm-text-tertiary);
+    cursor: pointer;
+  }
+  .rc-picker-header > button:hover {
+    background: var(--lm-surface-muted);
+    color: var(--lm-text);
+  }
+  .rc-picker-header > button[disabled],
+  .rc-picker-header > button[style*='hidden'] {
+    pointer-events: none;
+  }
+  /* Fixed calendar width: a table at width 100% would stretch the
+     absolutely placed dropdown to the whole page. */
+  .rc-picker-dropdown .rc-picker-content {
+    width: 252px;
+    border-collapse: separate;
+    border-spacing: 0 2px;
+    table-layout: fixed;
+  }
+  .rc-picker-content th {
+    height: 28px;
+    color: var(--lm-text-tertiary);
+    font-size: var(--lm-text-xs);
+    font-weight: var(--lm-weight-medium);
+  }
+  .rc-picker-cell {
+    padding: 0;
+    text-align: center;
+    cursor: pointer;
+  }
+  .rc-picker-cell-inner {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    border-radius: var(--lm-radius-sm);
+    font-variant-numeric: tabular-nums;
+    transition: background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .rc-picker-month-panel .rc-picker-cell-inner,
+  .rc-picker-quarter-panel .rc-picker-cell-inner,
+  .rc-picker-year-panel .rc-picker-cell-inner,
+  .rc-picker-decade-panel .rc-picker-cell-inner {
+    min-width: 60px;
+    height: 32px;
+  }
+  .rc-picker-month-panel .rc-picker-content,
+  .rc-picker-quarter-panel .rc-picker-content,
+  .rc-picker-year-panel .rc-picker-content,
+  .rc-picker-decade-panel .rc-picker-content {
+    border-spacing: 0 8px;
+  }
+  .rc-picker-cell:not(.rc-picker-cell-in-view),
+  .rc-picker-cell-disabled,
+  .rc-picker-time-panel-cell-disabled {
+    color: var(--lm-text-disabled);
+  }
+  .rc-picker-cell-disabled {
+    cursor: not-allowed;
+  }
+  .rc-picker-cell-in-view:not(.rc-picker-cell-disabled):hover .rc-picker-cell-inner,
+  .rc-picker-time-panel-cell:hover {
+    background: var(--lm-surface-muted);
+  }
+  /* Range band: a soft strip behind the days between start and end. */
+  .rc-picker-cell-in-view.rc-picker-cell-in-range,
+  .rc-picker-cell-in-view.rc-picker-cell-range-start:not(.rc-picker-cell-range-start-single),
+  .rc-picker-cell-in-view.rc-picker-cell-range-end:not(.rc-picker-cell-range-end-single) {
+    background: var(--lm-primary-bg);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-start:not(.rc-picker-cell-range-start-single) {
+    border-start-start-radius: var(--lm-radius-sm);
+    border-end-start-radius: var(--lm-radius-sm);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-end:not(.rc-picker-cell-range-end-single) {
+    border-start-end-radius: var(--lm-radius-sm);
+    border-end-end-radius: var(--lm-radius-sm);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-in-range .rc-picker-cell-inner {
+    color: var(--lm-primary-fg);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover-start .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-hover-end .rc-picker-cell-inner {
+    box-shadow: inset 0 0 0 1px var(--lm-primary-border);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-today .rc-picker-cell-inner {
+    box-shadow: inset 0 0 0 1px var(--lm-primary);
+  }
+  .rc-picker-cell-in-view.rc-picker-cell-selected .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-start .rc-picker-cell-inner,
+  .rc-picker-cell-in-view.rc-picker-cell-range-end .rc-picker-cell-inner,
+  .rc-picker-time-panel-cell-selected {
+    background: var(--lm-primary);
+    color: var(--lm-on-primary);
+    font-weight: var(--lm-weight-medium);
+  }
+  .rc-picker-datetime-panel .rc-picker-time-panel {
+    border-inline-start: 1px solid var(--lm-border-subtle);
+    padding-inline-start: 8px;
+  }
+  .rc-picker-time-panel .rc-picker-header {
+    justify-content: center;
+  }
+  .rc-picker-time-panel .rc-picker-content {
+    width: auto;
+    gap: 4px;
+  }
+  .rc-picker-time-panel-column {
+    margin: 0;
+    padding: 0 0 196px;
+    list-style: none;
+    height: 224px;
+    overflow-y: auto;
+    text-align: center;
+    width: 48px;
+    cursor: pointer;
+    scrollbar-width: none;
+  }
+  .rc-picker-time-panel-column::-webkit-scrollbar {
+    display: none;
+  }
+  .rc-picker-time-panel-cell {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    margin-block-end: 2px;
+    border-radius: var(--lm-radius-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-picker-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--lm-border-subtle);
+  }
+  .rc-picker-footer-extra {
+    color: var(--lm-text-secondary);
+    font-size: var(--lm-text-sm);
+  }
+  .rc-picker-ranges {
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .rc-picker-now {
+    margin-inline-end: auto;
+  }
+  .rc-picker-now-btn {
+    padding: 0;
+    color: var(--lm-primary-fg);
+    font-size: var(--lm-text-sm);
+    cursor: pointer;
+  }
+  .rc-picker-now-btn:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rc-picker-dropdown .rc-picker-ok button {
+    background: var(--lm-primary);
+    color: var(--lm-on-primary);
+    border-radius: var(--lm-radius-sm);
+    padding: 4px 12px;
+    font-weight: var(--lm-weight-medium);
+    cursor: pointer;
+  }
+  .rc-picker-dropdown .rc-picker-ok button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  /* The field: inputs, a separator for ranges, a calendar icon, and a clear
+     button that sits over the icon while the field is hovered. */
+  .rc-picker-range-separator {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+  }
+  .rc-picker-active-bar {
+    position: absolute;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--lm-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: left var(--lm-duration-fast) var(--lm-ease-standard), opacity var(--lm-duration-fast);
+  }
+  .rc-picker-focused .rc-picker-active-bar {
+    opacity: 1;
+  }
+  .rc-picker-suffix {
+    display: inline-flex;
+    flex: none;
+    color: var(--lm-text-tertiary);
+  }
+  /* Two classes, so this beats the plain button reset (.rc-picker button)
+     that would make the clear button see-through over the calendar icon. */
+  .rc-picker .rc-picker-clear {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    position: absolute;
+    inset-inline-end: 6px;
+    top: 50%;
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    translate: 0 -50%;
+    border-radius: var(--lm-radius-xs);
+    background: var(--lm-surface);
+    color: var(--lm-text-tertiary);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--lm-duration-fast);
+  }
+  .rc-picker:hover .rc-picker-clear,
+  .rc-picker .rc-picker-clear:focus-visible {
+    opacity: 1;
+  }
+  .rc-picker .rc-picker-clear:hover {
+    color: var(--lm-text);
+  }
+  .rc-picker .rc-picker-clear:focus-visible {
+    outline: 2px solid var(--lm-primary);
+    outline-offset: -2px;
+  }
+  @media (max-width: 600px) {
+    .ui-descriptions {
+      display: block;
+    }
+    .rc-picker-panels,
+    .rc-picker-panel-layout {
+      flex-direction: column;
+    }
+    .rc-picker-panels > .rc-picker-panel + .rc-picker-panel {
+      border-inline-start: 0;
+      border-top: 1px solid var(--lm-border-subtle);
+    }
+    .rc-picker-presets {
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--lm-border-subtle);
+    }
+    .rc-picker-presets ul {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+  }
+}
+/*
+ * App-wide look for shared Tabs and Tags, so every page uses the same tab bar
+ * (the service desk ticket style) and the same tinted badge colours as <StatusBadge>.
+ * Features should not restyle tab colours, weights or ink bars, or tag colours,
+ * locally; spacing around the tab bar (nav margin) is fine to adjust.
+ * Only theme tokens from tokens.css are used, so light and dark mode both work.
+ */
+
+/* ---------- Tabs (line style) ---------- */
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav::before {
+  border-bottom-color: var(--lm-border);
+}
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab {
+  padding-block: 14px;
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-medium);
+}
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab:hover,
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab.lm-ui-tabs-tab-active .lm-ui-tabs-tab-btn {
+  color: var(--lm-primary-fg);
+}
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab.lm-ui-tabs-tab-active .lm-ui-tabs-tab-btn {
+  font-weight: var(--lm-weight-strong);
+  text-shadow: none;
+}
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-ink-bar {
+  background: var(--lm-primary-fg);
+}
+
+.lm-ui-tabs-top:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-ink-bar,
+.lm-ui-tabs-bottom:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-ink-bar {
+  height: 3px;
+}
+
+.lm-ui-tabs:not(.lm-ui-tabs-card) > .lm-ui-tabs-nav .lm-ui-tabs-tab-btn:focus-visible {
+  outline: 2px solid var(--lm-focus);
+  outline-offset: 4px;
+  border-radius: var(--lm-radius-xs);
+}
+
+/* The tab panel takes focus when its tab is chosen; the tab itself already shows the focus ring, so the panel
+   needs no box of its own (it framed the whole panel in lavender). */
+.lm-ui-tabs .lm-ui-tabs-tabpane:focus,
+.lm-ui-tabs .lm-ui-tabs-tabpane:focus-visible {
+  outline: none;
+}
+
+/* Tab label: icon + text (+ optional count), as on the service desk ticket page. */
+.lm-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Tags ---------- */
+
+/* A compact label: 22px tall, xs text, tinted by its colour below. Neutral
+   when no colour is given. */
+.lm-ui-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 22px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--lm-border-subtle);
+  border-radius: var(--lm-radius-sm);
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-xs);
+  font-weight: var(--lm-weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.lm-ui-tag svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.lm-ui-tag > button {
+  display: inline-grid;
+  place-items: center;
+  margin: 0 -4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.lm-ui-tag > button:hover {
+  opacity: 1;
+}
+.lm-ui-table-row-expand {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lm-radius-sm);
+  background: none;
+  color: var(--lm-text-tertiary);
+  cursor: pointer;
+}
+.lm-ui-table-row-expand:hover {
+  background: var(--lm-surface-muted);
+  color: var(--lm-text);
+}
+.lm-ui-table-row-expand:focus-visible {
+  outline: 2px solid var(--lm-primary);
+  outline-offset: -2px;
+}
+.lm-ui-table-row-expand-icon {
+  transition: transform var(--lm-duration-fast) var(--lm-ease-standard);
+}
+.lm-ui-table-row-expand-open {
+  transform: rotate(90deg);
+}
+.lm-ui-table-expanded-row > td {
+  background: var(--lm-surface-subtle);
+  color: var(--lm-text-secondary);
+}
+
+/* Map named tags onto the semantic status tones in both themes. */
+html
+  body
+  .lm-ui-tag:is(.lm-ui-tag-green, .lm-ui-tag-lime, .lm-ui-tag-success):not(.lm-ui-tag-disabled):not(
+    .lm-ui-tag-solid
+  ) {
+  color: var(--lm-success-fg);
+  background: var(--lm-success-bg);
+  border-color: var(--lm-success-border);
+}
+
+html
+  body
+  .lm-ui-tag:is(.lm-ui-tag-blue, .lm-ui-tag-geekblue, .lm-ui-tag-processing):not(.lm-ui-tag-disabled):not(
+    .lm-ui-tag-solid
+  ) {
+  color: var(--lm-info-fg);
+  background: var(--lm-info-bg);
+  border-color: var(--lm-info-border);
+}
+
+html body .lm-ui-tag:is(.lm-ui-tag-cyan):not(.lm-ui-tag-disabled):not(.lm-ui-tag-solid) {
+  color: var(--lm-reserved-fg);
+  background: var(--lm-reserved-bg);
+  border-color: var(--lm-reserved-border);
+}
+
+html
+  body
+  .lm-ui-tag:is(.lm-ui-tag-orange, .lm-ui-tag-gold, .lm-ui-tag-yellow, .lm-ui-tag-warning):not(
+    .lm-ui-tag-disabled
+  ):not(.lm-ui-tag-solid) {
+  color: var(--lm-warning-fg);
+  background: var(--lm-warning-bg);
+  border-color: var(--lm-warning-border);
+}
+
+html
+  body
+  .lm-ui-tag:is(.lm-ui-tag-red, .lm-ui-tag-volcano, .lm-ui-tag-error):not(.lm-ui-tag-disabled):not(.lm-ui-tag-solid) {
+  color: var(--lm-danger-fg);
+  background: var(--lm-danger-bg);
+  border-color: var(--lm-danger-border);
+}
+
+/* Purple/magenta: brand accent tint (categorical, never a status). */
+html
+  body
+  .lm-ui-tag:is(.lm-ui-tag-purple, .lm-ui-tag-magenta, .lm-ui-tag-pink):not(.lm-ui-tag-disabled):not(
+    .lm-ui-tag-solid
+  ) {
+  color: var(--lm-primary-fg);
+  background: var(--lm-primary-bg);
+  border-color: var(--lm-primary-border);
+}
+
+/* ---------- Table headers ---------- */
+
+/* One header style for every table: 13px strong secondary text on the muted
+   surface, written as the column title is written (no forced uppercase).
+   Features may change header padding, never these colours, sizes or case. */
+html body .lm-ui-table-wrapper .lm-ui-table-thead > tr > th,
+html body .lm-ui-table-wrapper .lm-ui-table-thead > tr > td {
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  font-weight: var(--lm-weight-strong);
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--lm-surface-muted);
+}
+
+/* ---------- Segmented switches ---------- */
+
+/* One look for every switch (Create / Update, Weekly / Monthly, view
+   modes). An option you can pick reads as dark secondary text on the grey
+   track and lifts on hover; the chosen option is a white raised chip with
+   primary text and a primary edge. */
+html body .lm-ui-segmented {
+  padding: 2px;
+  background: var(--lm-surface-muted);
+  color: var(--lm-text-secondary);
+}
+html body .lm-ui-segmented .lm-ui-segmented-item:not(.lm-ui-segmented-item-disabled) {
+  color: var(--lm-text-secondary);
+  font-weight: var(--lm-weight-medium);
+  transition: color var(--lm-duration-fast) var(--lm-ease-standard);
+}
+html
+  body
+  .lm-ui-segmented
+  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected):not(.lm-ui-segmented-item-disabled):hover {
+  color: var(--lm-text);
+}
+html
+  body
+  .lm-ui-segmented
+  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected):not(.lm-ui-segmented-item-disabled):hover::after {
+  background: color-mix(in srgb, var(--lm-surface) 70%, transparent);
+}
+html body .lm-ui-segmented .lm-ui-segmented-thumb,
+html body .lm-ui-segmented .lm-ui-segmented-item-selected {
+  background: var(--lm-surface);
+  box-shadow:
+    var(--lm-shadow-sm),
+    inset 0 0 0 1px var(--lm-primary-border);
+}
+html body .lm-ui-segmented .lm-ui-segmented-item-selected:not(.lm-ui-segmented-item-disabled) {
+  color: var(--lm-primary-fg);
+  font-weight: var(--lm-weight-strong);
+}
+
+/* ---------- Dialogs ---------- */
+
+/* A dialog can focus its close button when it opens. After a click
+   that focus ring reads as a stray purple box, so it shows only when the
+   person is using the keyboard (see shared/lib/inputModality.ts). */
+html[data-input='pointer'] .lm-ui-modal .lm-ui-modal-close:focus-visible,
+html[data-input='pointer'] .lm-ui-drawer .lm-ui-drawer-close:focus-visible {
+  outline: none;
+}
+
+/* ---------- Pinned columns ---------- */
+
+/* A pinned column (Actions, for example) stays put while the other columns
+   scroll under it. Its edge is a light shade that fades in over the slow
+   motion duration once something is underneath, and fades out at either
+   end of the scroll. The shade is 14px wide and at most 7% of the text
+   colour, so the header beside it stays readable. */
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-end-shadow::after,
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-start-shadow::after {
+  width: 14px;
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity var(--lm-duration-slow) var(--lm-ease-standard);
+}
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-end-shadow::after {
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--lm-text) 7%, transparent) 0,
+    color-mix(in srgb, var(--lm-text) 3%, transparent) 40%,
+    transparent 100%
+  );
+}
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-start-shadow::after {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--lm-text) 7%, transparent) 0,
+    color-mix(in srgb, var(--lm-text) 3%, transparent) 40%,
+    transparent 100%
+  );
+}
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-end-shadow-show::after,
+html body .lm-ui-table-wrapper .lm-ui-table-cell-fix-start-shadow-show::after {
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* A header title that runs under a pinned column ends in an ellipsis
+   instead of being cut mid-word, and keeps its filter button in view. */
+html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-column-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-column,
+html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-column-sorters {
+  min-width: 0;
+}
+html body .lm-ui-table-wrapper .lm-ui-table-thead .lm-ui-table-filter-trigger {
+  flex-shrink: 0;
+}
+
+/* ---------- Icons ---------- */
+
+/* Lucide glyphs from src/shared/icons render inside span.lm-icon, sized at
+   1em and coloured by the text, like the kit’s own icons. */
+.lm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  line-height: 0;
+  text-align: center;
+  text-transform: none;
+  vertical-align: -0.125em;
+}
+.lm-icon > svg {
+  flex: none;
+}
+.lm-icon-spin > svg {
+  animation: lm-icon-spin 1s linear infinite;
+}
+@keyframes lm-icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@layer components {
+  .ui-required::before {
+    content: '* ';
+    color: var(--lm-danger-fg);
+  }
+  .ui-no-marker .ui-required {
+    display: none;
+  }
+  .lm-ui-select-menus {
+    display: flex;
+    max-width: 90vw;
+    overflow: auto;
+  }
+  .lm-ui-select-menu {
+    min-width: 140px;
+    max-height: 280px;
+    overflow: auto;
+    list-style: none;
+    padding: 4px;
+  }
+  .lm-ui-select-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: var(--lm-radius-sm);
+  }
+  .lm-ui-select-menu-item-active,
+  .lm-ui-select-menu-item:hover {
+    background: var(--lm-primary-bg);
+    color: var(--lm-primary-fg);
+  }
+}
+
+@layer components {
+  .rc-rate {
+    display: inline-flex;
+    gap: 6px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 20px;
+    color: var(--lm-border);
+  }
+  .rc-rate-star {
+    position: relative;
+  }
+  .rc-rate:not(.rc-rate-disabled) .rc-rate-star {
+    cursor: pointer;
+  }
+  .rc-rate-star-first {
+    display: none;
+  }
+  .rc-rate-star-half .rc-rate-star-first {
+    position: absolute;
+    inset-inline-start: 0;
+    display: block;
+    width: 50%;
+    overflow: hidden;
+  }
+  .rc-rate-star-half .rc-rate-star-first,
+  .rc-rate-star-full .rc-rate-star-second {
+    color: var(--lm-primary-fg);
+  }
+  .rc-rate:focus-visible .rc-rate-star-focused {
+    outline: 2px solid var(--lm-primary);
+  }
+  .rc-slider-rail,
+  .rc-slider-disabled {
+    background: var(--lm-border);
+  }
+  .rc-slider-track,
+  .rc-slider-tracks {
+    background: var(--lm-primary);
+  }
+  .rc-slider-handle,
+  .rc-slider-dot-active {
+    background: var(--lm-surface-raised);
+    border-color: var(--lm-primary);
+  }
+  .rc-slider-handle:focus-visible,
+  .rc-slider-handle-dragging,
+  .rc-slider-handle:active {
+    box-shadow: 0 0 0 4px var(--lm-primary-bg);
+  }
+}
+
+@layer components {
+  /* ---------- Dialog and drawer motion ---------- */
+
+  /* A short fade and lift on open, a quicker fade on close (Radix waits for the
+     closing animation before it unmounts). Drawers slide from their edge.
+     Content uses the `translate` property for centring, so `transform` here
+     adds to it instead of replacing it. */
+  @keyframes lm-fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes lm-fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes lm-dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  }
+  @keyframes lm-dialog-out {
+    to { opacity: 0; transform: scale(0.98); }
+  }
+  @keyframes lm-drawer-in-right {
+    from { transform: translateX(100%); }
+  }
+  @keyframes lm-drawer-out-right {
+    to { transform: translateX(100%); }
+  }
+  @keyframes lm-drawer-in-left {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes lm-drawer-out-left {
+    to { transform: translateX(-100%); }
+  }
+  [data-slot='dialog-overlay'][data-state='open'] {
+    animation: lm-fade-in var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  [data-slot='dialog-overlay'][data-state='closed'] {
+    animation: lm-fade-out var(--lm-duration-fast) var(--lm-ease-exit);
+  }
+  [data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='open'] {
+    animation: lm-dialog-in var(--lm-duration-base) var(--lm-ease-standard);
+  }
+  [data-slot='dialog-content']:not(.lm-ui-drawer)[data-state='closed'] {
+    animation: lm-dialog-out var(--lm-duration-fast) var(--lm-ease-exit);
+  }
+  [data-slot='sheet-content'][data-state='open'],
+  .lm-ui-drawer[data-state='open'] {
+    animation: lm-drawer-in-right var(--lm-duration-slow) var(--lm-ease-standard);
+  }
+  [data-slot='sheet-content'][data-state='closed'],
+  .lm-ui-drawer[data-state='closed'] {
+    animation: lm-drawer-out-right var(--lm-duration-base) var(--lm-ease-exit);
+  }
+  .lm-ui-drawer.ui-left[data-state='open'] {
+    animation-name: lm-drawer-in-left;
+  }
+  .lm-ui-drawer.ui-left[data-state='closed'] {
+    animation-name: lm-drawer-out-left;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot='dialog-overlay'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'] {
+      animation: none !important;
+    }
+  }
+
+  .lm-ui-form-item-tooltip {
+    margin-inline-start: 4px;
+    vertical-align: -2px;
+    color: var(--lm-text-tertiary);
+    cursor: help;
+  }
+
+  /* ---------- Field extras ---------- */
+
+  .lm-ui-input-affix-wrapper .ui-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border-radius: var(--lm-radius-full);
+    color: var(--lm-text-tertiary);
+    transition: color var(--lm-duration-fast) var(--lm-ease-standard), background-color var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .lm-ui-input-affix-wrapper .ui-clear:hover {
+    color: var(--lm-text);
+    background: var(--lm-surface-muted);
+  }
+  .lm-ui-input-affix-wrapper .ui-clear:focus-visible {
+    outline: none;
+    box-shadow: var(--lm-focus-ring);
+  }
+  .lm-ui-input-affix-wrapper .ui-count {
+    flex: none;
+    font-size: var(--lm-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--lm-text-tertiary);
+  }
+  .lm-ui-input-number-group {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+  }
+  .lm-ui-input-number-group > .ui-field {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    min-width: 0;
+  }
+  .lm-ui-input-number-addon {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 10px;
+    border: 1px solid var(--lm-border-strong);
+    border-inline-start: 0;
+    border-start-end-radius: var(--lm-radius-md);
+    border-end-end-radius: var(--lm-radius-md);
+    background: var(--lm-surface-subtle);
+    color: var(--lm-text-secondary);
+    font-size: var(--lm-text-sm);
+    white-space: nowrap;
+  }
+
+  /* Fields: a quiet hover before focus, and eased border changes. */
+  .ui-field,
+  .lm-ui-select {
+    transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard);
+  }
+  .ui-field:hover:not(:focus-within):not(:has(:disabled)):not(.ui-error),
+  .lm-ui-select:hover:not(.lm-ui-select-focused):not(.lm-ui-select-disabled) {
+    border-color: var(--lm-primary-border);
+  }
+  .ui-field.ui-error,
+  .ui-field[aria-invalid='true'],
+  .ui-field:has([aria-invalid='true']) {
+    border-color: var(--lm-danger-solid);
+  }
+  .ui-field.ui-error:focus-within,
+  .ui-field:has([aria-invalid='true']):focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-danger-solid) 22%, transparent);
+  }
+}
+
+/* ---------- Menus ---------- */
+
+/* Menus sit outside the layers: menu items are kit Buttons, whose Tailwind
+   utilities would otherwise win over these rules. */
+
+.lm-ui-menu {
+  padding: 2px;
+  gap: 1px;
+}
+.lm-ui-menu .lm-ui-menu-item {
+  height: var(--lm-control-md);
+  padding-inline: 8px;
+  border-radius: var(--lm-radius-sm);
+  font-weight: var(--lm-weight-regular);
+  color: var(--lm-text);
+  box-shadow: none;
+}
+.lm-ui-menu .lm-ui-menu-item svg {
+  color: var(--lm-text-tertiary);
+}
+.lm-ui-menu .lm-ui-menu-item:hover,
+.lm-ui-menu .lm-ui-menu-item:focus-visible {
+  background: var(--lm-surface-muted);
+  color: var(--lm-text);
+  box-shadow: none;
+}
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous,
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous svg {
+  color: var(--lm-danger-fg);
+}
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous:hover,
+.lm-ui-menu .lm-ui-menu-item.lm-ui-btn-dangerous:focus-visible {
+  background: var(--lm-danger-bg);
+}
+
+/* ---------- Cards ---------- */
+
+/* ---------- Virtual tables ---------- */
+
+/* Long tables render only the rows on screen. Rows are flex lines of
+   fixed-width cells (rc-table sets --virtual-width on each), so they need
+   the layout that the <table> element gave the plain table. */
+@layer components {
+  .lm-ui-table-tbody-virtual * {
+    box-sizing: border-box;
+  }
+  .lm-ui-table-tbody-virtual .lm-ui-table-row {
+    display: flex;
+    width: 100%;
+  }
+  /* Block cells keep text-align and inline content exactly as in the plain table. */
+  .lm-ui-table-tbody-virtual .lm-ui-table-cell {
+    flex: 0 0 var(--virtual-width);
+    width: var(--virtual-width);
+    min-width: 0;
+    overflow: hidden;
+  }
+  .lm-ui-table-virtual .lm-ui-table-tbody-virtual-holder {
+    scrollbar-width: thin;
+  }
+}

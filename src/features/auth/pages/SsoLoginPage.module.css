@@ -29,13 +29,6 @@
   margin: 0 -24px 20px;
 }
 
-.subtitle {
-  font-size: var(--lm-text-sm);
-  color: var(--lm-text-secondary);
-  text-align: center;
-  margin-bottom: 24px;
-}
-
 .actionArea {
   display: flex;
   align-items: center;
@@ -48,14 +41,6 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-}
-
-.restrictedTitle {
-  margin: 0 0 12px;
-  color: var(--lm-text);
-  font-size: var(--lm-text-2xl);
-  font-weight: var(--lm-weight-strong);
-  line-height: 1.25;
 }
 
 .restrictedDescription {
@@ -99,7 +84,7 @@
   font-size: var(--lm-text-xs);
 }
 
-.helpFooter :global(.anticon) {
+.helpFooter :global(.lm-icon) {
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-md);
 }

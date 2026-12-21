@@ -9,7 +9,7 @@ import {
   Select,
   Segmented,
   Typography,
-} from 'antd';
+} from '@/components/ui/controls';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ICreateRequisitionItemPayload, ResourceKind } from '../types';
@@ -20,10 +20,7 @@ import {
   useCreateRequisitionItemResourceMutation,
   useGetRequisitionPrioritiesQuery,
 } from '../api';
-import {
-  useLabsBenchesOptionsRetrieveQuery,
-  useLabsStationsOptionsRetrieveQuery,
-} from '@/shared/api/generated/api';
+import { useLabsBenchesOptionsRetrieveQuery } from '@/shared/api/generated/api';
 
 interface AddRequisitionItemModalProps {
   open: boolean;
@@ -56,9 +53,9 @@ const UNIT_OPTIONS = [
 ];
 
 const RESOURCE_KINDS: { label: string; value: ResourceKind }[] = [
-  { label: 'Equipment Asset', value: 'equipment' },
-  { label: 'Lab Bench', value: 'bench' },
-  { label: 'Lab Station', value: 'station' },
+  { label: 'Equipment asset', value: 'equipment' },
+  { label: 'Lab bench', value: 'bench' },
+  { label: 'Lab station', value: 'station' },
   { label: 'License', value: 'license' },
 ];
 
@@ -85,12 +82,6 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
       { skip: !open || mode !== 'catalog' || selectedKind !== 'bench' },
     );
 
-  const { data: stationOptions, isFetching: loadingStations } =
-    useLabsStationsOptionsRetrieveQuery(
-      {},
-      { skip: !open || mode !== 'catalog' || selectedKind !== 'station' },
-    );
-
   // Equipment and licenses are paginated lists: the first page loads when the list opens and the
   // next pages load as the user scrolls, so every item can be reached; typing searches the server.
   const equipmentPaged = usePagedOptions({
@@ -115,7 +106,27 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         sku: '',
     }),
   });
-  const paged = selectedKind === 'equipment' ? equipmentPaged : selectedKind === 'license' ? licensePaged : null;
+  // The station selector needs a typed search or a room (OPT-11), so stations page through the list too.
+  const stationPaged = usePagedOptions({
+    path: '/api/labs/stations',
+    params: { ordering: 'name' },
+    noun: 'stations',
+    enabled: open && mode === 'catalog' && selectedKind === 'station',
+    toOption: (row: { id: number; name?: string | null; sku?: string | null }) => ({
+      label: `${row.name ?? ''}${row.sku ? ` (${row.sku})` : ''} — ID #${row.id}`,
+      value: row.id,
+        name: row.name ?? '',
+        sku: row.sku ?? '',
+    }),
+  });
+  const paged =
+    selectedKind === 'equipment'
+      ? equipmentPaged
+      : selectedKind === 'license'
+        ? licensePaged
+        : selectedKind === 'station'
+          ? stationPaged
+          : null;
 
   const getSelectOptions = () => {
     if (paged) return paged.options;
@@ -128,22 +139,12 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         sku: item.sku,
       }));
     }
-    if (selectedKind === 'station') {
-      const list = stationOptions?.data ?? [];
-      return list.map((item) => ({
-        label: `${item.name}${item.sku ? ` (${item.sku})` : ''} — ID #${item.id}`,
-        value: item.id,
-        name: item.name,
-        sku: item.sku,
-      }));
-    }
     return [];
   };
 
   const isOptionsLoading =
     (paged?.loading ?? false) ||
-    (selectedKind === 'bench' && loadingBenches) ||
-    (selectedKind === 'station' && loadingStations);
+    (selectedKind === 'bench' && loadingBenches);
 
   const handleResourceSelect = (val: number) => {
     const opts = getSelectOptions();
@@ -231,7 +232,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         }}
       >
         <div style={{ marginBottom: 16 }}>
-          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 'var(--lm-text-sm)' }}>
             Item Source:
           </Typography.Text>
           <Segmented
@@ -300,7 +301,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
 
         <Form.Item
           name="description"
-          label="Item Description"
+          label="Item description"
           rules={[{ required: true, message: 'Please enter item description' }]}
         >
           <Input placeholder="e.g. Rohde & Schwarz Spectrum Analyzer FPC1500" />
@@ -342,7 +343,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
             />
           </Form.Item>
 
-          <Form.Item name="purpose" label="Purpose / Justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
+          <Form.Item name="purpose" label="Purpose / justification" rules={[{ required: true, whitespace: true, message: 'A purpose is required before the request is sent to the company' }]}>
             <Input placeholder="e.g. Lab expansion, replacing obsolete gear" />
           </Form.Item>
         </div>

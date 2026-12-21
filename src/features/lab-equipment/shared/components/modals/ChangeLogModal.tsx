@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Descriptions, Modal, Table, Tag, Typography } from 'antd';
+import { Descriptions, Modal, Tag, Typography } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import { useGetUsersQuery } from '../../api/dropdownApi';
 import type { IChangeLog } from '../../types/equipment.types';
 import { createChangeLogColumns } from '../../columns/changeLogColumns';
@@ -70,7 +71,6 @@ export default function ChangeLogModal({
           dataSource={data}
           rowKey="id"
           loading={loading}
-          sticky={{ offsetHeader: 60 }}
           scroll={{ y: 'calc(80vh - 180px)' }}
           rowClassName={(_, index) => (index % 2 === 1 ? 'stripedRow' : '')}
           pagination={{ pageSize: 10 }}

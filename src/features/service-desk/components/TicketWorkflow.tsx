@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Dropdown, Form, Input, Modal, Select } from 'antd';
+import { Button, Dropdown, Form, Input, Modal, Select } from '@/components/ui/controls';
 import { ArrowRightOutlined, DownOutlined, SwapOutlined } from '@/shared/icons';
 import { InlineAlert, notify } from '@/shared/notifications';
 import {

@@ -16,8 +16,6 @@
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-strong);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
 .grid {
@@ -199,11 +197,11 @@
   outline-offset: 2px;
 }
 
-.alertPill :global(.anticon) {
-  font-size: 13px;
+.alertPill :global(.lm-icon) {
+  font-size: var(--lm-text-sm);
 }
 
-.alertPill:hover :global(.anticon) {
+.alertPill:hover :global(.lm-icon) {
   animation: bell-ring 600ms var(--lm-ease-standard);
   transform-origin: 50% 10%;
 }
@@ -217,5 +215,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .alertPill:hover :global(.anticon) { animation: none; }
+  .alertPill:hover :global(.lm-icon) { animation: none; }
 }

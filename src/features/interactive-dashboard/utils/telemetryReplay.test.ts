@@ -56,7 +56,7 @@ test("stations take the replayed value at a bucket; power is shown in kW", () =>
 
 test("the replay window is the last 24 whole hours", () => {
   assert.deepEqual(replayWindow(new Date("2026-12-16T13:46:19Z")), {
-    from: "2026-12-15T13:00:00.000Z",
-    to: "2026-12-16T13:00:00.000Z",
+    observed_at_gte: "2026-12-15T13:00:00.000Z",
+    observed_at_lt: "2026-12-16T13:00:00.000Z",
   });
 });
