@@ -9,6 +9,7 @@ import type {
   BenchGroup,
   DashboardBench,
   DashboardComputer,
+  DashboardDetailComputer,
   DashboardBenchDetail,
   DashboardPageResponse,
   DashboardSummaryResponse,
@@ -175,6 +176,13 @@ export function mapDashboardSummaryResponse(
     return acc;
   }, {});
 
+  // Without the bench counts, the computer counts are the closest there is.
+  const benchActivityDistribution = summary.bench_activity_distribution
+    ? Object.fromEntries(
+        Object.entries(asRecord(summary.bench_activity_distribution)).map(([key, value]) => [key, asNumber(value)]),
+      )
+    : activityDistribution;
+
   return {
     total_benches: totalBenches,
     active_bookings_count: activeBookings,
@@ -184,6 +192,7 @@ export function mapDashboardSummaryResponse(
       Object.entries(asRecord(summary.condition_distribution)).map(([key, value]) => [key, asNumber(value)]),
     ),
     activity_distribution: activityDistribution,
+    bench_activity_distribution: benchActivityDistribution,
     utilization_rate: utilizationRate,
     // Compatibility fields
     total: totalBenches,
@@ -224,6 +233,19 @@ function locationRelations(location: Record<string, unknown>) {
   };
 }
 
+function mapDetailComputer(dto: unknown): DashboardDetailComputer {
+  const computer = asRecord(dto);
+  return {
+    id: asNumber(computer.id),
+    sku: asString(computer.sku),
+    name: asString(computer.name),
+    activity_status: asString(computer.activity_status),
+    last_agent_report_at: asNullableString(computer.last_agent_report_at),
+    is_stale: computer.is_stale != null ? Boolean(computer.is_stale) : null,
+    status_started_at: asNullableString(computer.status_started_at),
+  };
+}
+
 export function mapBenchDetailResponse(
   dto: LabsDashboardBenchesRetrieveByBenchIdApiResponse | RecordValue,
 ): DashboardBenchDetail {
@@ -234,13 +256,9 @@ export function mapBenchDetailResponse(
   const benchType = source.bench_type ? asRecord(source.bench_type) : null;
   const location = source.location ? asRecord(source.location) : null;
   const currentBooking = source.current_booking ? asRecord(source.current_booking) : null;
-  const computing = source.computing ? asRecord(source.computing) : null;
+  const computers = asArray(source.computers ?? (source.computing ? [source.computing] : [])).map(mapDetailComputer);
   const equipmentByCategory = asArray(source.equipment_by_category);
   const upcomingBookings = asArray(source.upcoming_bookings);
-
-
-  const activityStatus = computing ? asString(computing.activity_status) : '';
-  const statusStartedAt = computing ? asNullableString(computing.status_started_at) : null;
 
   return {
     id: asNumber(source.id),
@@ -277,17 +295,8 @@ export function mapBenchDetailResponse(
           status: asString(currentBooking.status),
         }
       : null,
-    computing: computing
-      ? {
-          id: asNumber(computing.id),
-          sku: asString(computing.sku),
-          name: asString(computing.name),
-          activity_status: activityStatus,
-          last_agent_report_at: asNullableString(computing.last_agent_report_at),
-          is_stale: computing.is_stale != null ? Boolean(computing.is_stale) : null,
-          status_started_at: statusStartedAt,
-        }
-      : null,
+    computing: computers[0] ?? null,
+    computers,
     samples: asArray(source.samples).map((s) => {
       const rec = asRecord(s);
       return { id: asNumber(rec.id), sku: asString(rec.sku), name: asString(rec.name) };

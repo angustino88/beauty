@@ -127,7 +127,10 @@ export interface DashboardOperationalSummary {
   favorited_benches_count: number;
   lifecycle_distribution: Record<string, number>;
   condition_distribution: Record<string, number>;
+  /** Computers per activity status. */
   activity_distribution: Record<string, number>;
+  /** Benches with a computer in the status: what the status chips count and filter by. */
+  bench_activity_distribution: Record<string, number>;
   utilization_rate: number;
   // Compatibility fields
   total?: number;
@@ -167,6 +170,18 @@ export function isCurrentlyBooked(
 
 // ─── Detail Types (GET /api/labs/dashboard/benches/{bench_id}) ────────────────
 
+/** A computer of the bench detail; its IP and remote session are only on the dashboard row. */
+export interface DashboardDetailComputer {
+  id: number;
+  sku?: string;
+  name?: string;
+  activity_status: string;
+  last_agent_report_at: string | null;
+  is_stale: boolean | null;
+  /** Start of the current offline or inactive spell; null for other statuses. */
+  status_started_at: string | null;
+}
+
 export interface DashboardBenchDetail {
   id: number;
   sku: string;
@@ -191,16 +206,9 @@ export interface DashboardBenchDetail {
     ends_at: string;
     status: string;
   } | null;
-  computing: {
-    id: number;
-    sku?: string;
-    name?: string;
-    activity_status: string;
-    last_agent_report_at: string | null;
-    is_stale: boolean | null;
-    /** Start of the current offline or inactive spell; null for other statuses. */
-    status_started_at: string | null;
-  } | null;
+  /** The first computer; `computers` holds them all. */
+  computing: DashboardDetailComputer | null;
+  computers: DashboardDetailComputer[];
   samples: Array<{ id: number; sku?: string; name?: string }>;
   licenses: Array<{ id: number; sku?: string; name?: string }>;
   assigned_equipment_count: number;

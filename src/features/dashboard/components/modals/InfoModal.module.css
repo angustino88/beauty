@@ -190,6 +190,11 @@
   border-bottom: 1px solid var(--lm-border);
 }
 
+.quickFacts > .wideFact {
+  grid-column: 1 / -1;
+  border-right: 0;
+}
+
 .quickFacts span,
 .quickFacts strong {
   display: block;
@@ -270,6 +275,14 @@
   color: var(--lm-text-tertiary);
   font-size: var(--lm-text-overline);
   line-height: 1.35;
+}
+
+.computerHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .headingIcon {

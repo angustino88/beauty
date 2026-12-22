@@ -1,0 +1,116 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { setupAuthenticatedSession } from './support/mocks';
+
+const computer = (id: number, name: string, ip: string, status: string, user = '') => ({
+  id,
+  sku: name,
+  name,
+  ip_address: ip,
+  os_name: 'Windows 11',
+  rdp_file_url: `/media/${name}.rdp`,
+  activity_status: status,
+  remote_user: user,
+  remote_user_display_name: user,
+  remote_computer: user && 'LT-01',
+  remote_ip: null,
+  status_started_at: status === 'offline' ? new Date(Date.now() - 3 * 3_600_000).toISOString() : null,
+});
+
+const bench = (id: number, name: string, computers: ReturnType<typeof computer>[]) => ({
+  id,
+  sku: `BN-${id}`,
+  name,
+  bench_group: { id: 1, name: 'ADAS Validation' },
+  bench_type: { id: 1, name: 'HIL' },
+  current_booking: null,
+  computing: computers[0],
+  computers,
+  samples: [],
+  licenses: [],
+});
+
+const ONE = bench(101, 'Single Bench', [computer(1, 'PC-ONE', '192.0.2.1', 'free')]);
+const TWO = bench(102, 'Double Bench', [
+  computer(2, 'PC-LEFT', '192.0.2.2', 'active', 'm.patel'),
+  computer(3, 'PC-RIGHT', '192.0.2.3', 'offline'),
+]);
+
+/** The detail endpoint leaves out remote-access data. */
+const detailOf = (row: typeof ONE) => {
+  const computers = row.computers.map(({ id, sku, name, activity_status, status_started_at }) => ({
+    id, sku, name, activity_status, status_started_at, last_agent_report_at: null, is_stale: null,
+  }));
+  return { ...row, computing: computers[0], computers, equipment_by_category: [], upcoming_bookings: [] };
+};
+
+async function openDashboard(page: Page) {
+  await setupAuthenticatedSession(page);
+  await page.route(/\/api\/labs\/dashboard\?/, (route) =>
+    route.fulfill({ json: { data: [ONE, TWO], meta: { pagination: { count: 2 } } } }));
+  await page.route('**/api/labs/dashboard/summary', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          total_benches: 2,
+          activity_distribution: { free: 7, active: 7, inactive: 7, maintaining: 7, offline: 7 },
+          bench_activity_distribution: { free: 1, active: 1, inactive: 0, maintaining: 0, offline: 1 },
+        },
+      },
+    }));
+  await page.route(/\/api\/labs\/dashboard\/benches\/\d+$/, (route) =>
+    route.fulfill({ json: { data: detailOf(route.request().url().endsWith('101') ? ONE : TWO) } }));
+  await page.goto('/dashboard');
+}
+
+test.describe('Benches with several computers', () => {
+  test('stay one row with a line per computer', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await openDashboard(page);
+
+    const double = page.getByRole('row').filter({ hasText: 'Double Bench' });
+    await expect(double).toHaveCount(1);
+    for (const [name, ip, status] of [['PC-LEFT', '192.0.2.2', 'Active'], ['PC-RIGHT', '192.0.2.3', 'Offline']]) {
+      const lines = double.getByRole('group', { name });
+      await expect(lines).toHaveCount(5); // status, name, IP, remote user, RDP
+      for (const text of [name, ip, status]) await expect(lines.filter({ hasText: text })).toHaveCount(1);
+      // The five lines sit at the same height, so they read as one line across the row.
+      const tops = await lines.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+    }
+    await expect(page.getByRole('row').filter({ hasText: 'Single Bench' }).getByRole('group')).toHaveCount(0);
+  });
+
+  test('count once per status in the chips', async ({ page }) => {
+    await openDashboard(page);
+    await expect(page.getByRole('button', { name: /^Free\s*1$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Offline\s*1$/ })).toBeVisible();
+  });
+
+  test('show every computer in the bench details', async ({ page }) => {
+    await openDashboard(page);
+    await page.getByText('Double Bench').click();
+
+    const dialog = page.getByRole('dialog');
+    const left = dialog.getByRole('region', { name: 'PC-LEFT' });
+    await expect(left).toContainText('192.0.2.2');
+    await expect(left).toContainText('Active');
+    await expect(left).toContainText('m.patel');
+    const right = dialog.getByRole('region', { name: 'PC-RIGHT' });
+    await expect(right).toContainText('192.0.2.3');
+    await expect(right).toContainText('Offline');
+    await expect(right).toContainText('3 h');
+    await expect(right).not.toContainText('m.patel');
+  });
+
+  test('leave the details of a bench with one computer as they were', async ({ page }) => {
+    await openDashboard(page);
+    await page.getByText('Single Bench').click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Live activity');
+    await expect(dialog).toContainText('PC-ONE');
+    await expect(dialog).toContainText('192.0.2.1');
+    await expect(dialog.getByRole('region', { name: 'PC-ONE' })).toHaveCount(0);
+  });
+});
