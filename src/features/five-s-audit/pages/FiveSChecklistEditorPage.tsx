@@ -49,7 +49,7 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
             {items.map((check) => (
               <li key={check.id} className="tw:rounded-md tw:border tw:border-border tw:bg-surface tw:px-3 tw:py-2 tw:text-sm">
                 <div className="tw:font-medium">{check.prompt}</div>
-                {check.guidance && <div className="tw:text-text-secondary">{check.guidance}</div>}
+                {check.guidance && <div className="tw:whitespace-pre-line tw:text-text-secondary">{check.guidance}</div>}
                 <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">
                   Weight ×{check.weight} · {optionLabel(PHOTO_RULE_OPTIONS, check.photo_rule.value)}
                   {check.auto_source.value !== 'none' ? ` · Hint: ${optionLabel(HINT_OPTIONS, check.auto_source.value)}` : ''}

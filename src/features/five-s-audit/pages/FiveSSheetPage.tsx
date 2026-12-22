@@ -43,16 +43,16 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
   const photoText = photoRuleText(answer.photo_rule.value, photoThreshold);
   return (
     <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)] tw:align-top">
-      <td className="tw:w-[7mm] tw:py-1.5 tw:tabular-nums">{number}</td>
-      <td className="tw:py-1.5 tw:pr-[4mm]">
-        <div className="tw:font-medium">
+      <td className="tw:w-[7mm] tw:py-1 tw:tabular-nums">{number}</td>
+      <td className="tw:py-1 tw:pr-[4mm]">
+        <div className="tw:text-[9.5pt] tw:leading-tight tw:font-medium">
           {answer.prompt}
           {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(safety)</span>}
         </div>
-        {answer.guidance && <div className="tw:text-[8.5pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
-        {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}
+        {answer.guidance && <div className="tw:whitespace-pre-line tw:text-[8pt] tw:leading-tight tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
+        {answer.hint && <div className="tw:text-[8pt] tw:leading-tight tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}
       </td>
-      <td className="tw:w-[49mm] tw:py-1.5">
+      <td className="tw:w-[49mm] tw:py-1">
         <div className="tw:flex tw:gap-[1.5mm]">
           {BOXES.map((box) => (
             <span key={box} className="tw:flex tw:flex-col tw:items-center tw:text-[7pt]">
@@ -63,7 +63,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
         </div>
         {photoText && <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{photoText}</div>}
       </td>
-      <td className="tw:w-[56mm] tw:py-1.5">
+      <td className="tw:w-[36mm] tw:py-1">
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
       </td>
@@ -173,15 +173,15 @@ export default function FiveSSheetPage() {
 
         {groupByPillar(audit.answers).map(({ pillar, items }) =>
           items.length ? (
-            <section key={pillar.value} className="tw:mt-4">
+            <section key={pillar.value} className="tw:mt-2">
               <h2 className="tw:m-0 tw:bg-[black] tw:[print-color-adjust:exact] tw:px-2 tw:py-0.5 tw:text-[10pt] tw:font-bold tw:text-[white]">{pillar.label}</h2>
               <table className="tw:w-full tw:border-collapse">
                 <thead>
                   <tr className="tw:text-left tw:text-[7.5pt] tw:uppercase">
-                    <th className="tw:py-1 tw:font-semibold">#</th>
-                    <th className="tw:py-1 tw:font-semibold">Check</th>
-                    <th className="tw:py-1 tw:font-semibold">Score</th>
-                    <th className="tw:py-1 tw:font-semibold">Remark</th>
+                    <th className="tw:py-0.5 tw:font-semibold">#</th>
+                    <th className="tw:py-0.5 tw:font-semibold">Check</th>
+                    <th className="tw:py-0.5 tw:font-semibold">Score</th>
+                    <th className="tw:py-0.5 tw:font-semibold">Remark</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -195,7 +195,7 @@ export default function FiveSSheetPage() {
         )}
 
         {sheet.previous_open_fixes.length > 0 && (
-          <section className="tw:mt-5">
+          <section className="tw:mt-3">
             <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-[black] tw:text-[10pt] tw:font-bold">Open fixes from the last audit: still a problem?</h2>
             <table className="tw:w-full tw:border-collapse tw:text-[9pt]">
               <tbody>
@@ -215,14 +215,14 @@ export default function FiveSSheetPage() {
           </section>
         )}
 
-        <section className="tw:mt-5">
+        <section className="tw:mt-3">
           <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-[black] tw:text-[10pt] tw:font-bold">New problems to fix (check number, what, who)</h2>
           {[0, 1, 2, 3].map((line) => (
-            <span key={line} className="tw:block tw:h-[7mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
+            <span key={line} className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
           ))}
         </section>
 
-        <footer className="tw:mt-5 tw:flex tw:justify-between tw:text-[7.5pt] tw:text-[rgb(0_0_0/0.7)]">
+        <footer className="tw:mt-3 tw:flex tw:justify-between tw:text-[7.5pt] tw:text-[rgb(0_0_0/0.7)]">
           <span>Sheet {audit.code} · printed {formatDate(new Date().toISOString())}</span>
           <span>Enter the results in Lab Mango soon after the walk.</span>
         </footer>
