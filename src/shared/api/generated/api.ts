@@ -8218,6 +8218,59 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: () => ({ url: `/api/users/me` }),
     }),
+    usersMeOnboardingRetrieve: build.query<
+      UsersMeOnboardingRetrieveApiResponse,
+      UsersMeOnboardingRetrieveApiArg
+    >({
+      query: () => ({ url: `/api/users/me/onboarding` }),
+    }),
+    usersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKey:
+      build.mutation<
+        UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiResponse,
+        UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/acknowledge-rules`,
+          method: "POST",
+        }),
+      }),
+    usersMeOnboardingTracksActionsCompleteCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/complete`,
+        method: "POST",
+      }),
+    }),
+    usersMeOnboardingTracksActionsCompleteStepCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/complete-step`,
+        method: "POST",
+        body: queryArg.onboardingStepComplete,
+      }),
+    }),
+    usersMeOnboardingTracksActionsDismissCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/dismiss`,
+        method: "POST",
+      }),
+    }),
+    usersMeOnboardingTracksActionsResetCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/reset`,
+        method: "POST",
+      }),
+    }),
     getInternalChanges: build.query<
       GetInternalChangesApiResponse,
       GetInternalChangesApiArg
@@ -14165,6 +14218,36 @@ export type UsersAvatarDestroyApiArg = void;
 export type UsersMeRetrieveApiResponse =
   /** status 200  */ CurrentUserSerializersUserWithPermissionDetailResponseRead;
 export type UsersMeRetrieveApiArg = void;
+export type UsersMeOnboardingRetrieveApiResponse =
+  /** status 200  */ OnboardingSerializersOnboardingDetailResponseRead;
+export type UsersMeOnboardingRetrieveApiArg = void;
+export type UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiArg =
+  {
+    trackKey: string;
+  };
+export type UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackCompleteSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
+export type UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiArg = {
+  trackKey: string;
+  onboardingStepComplete: OnboardingStepComplete;
+};
+export type UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackDismissSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
+export type UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackResetSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
 export type GetInternalChangesApiResponse =
   /** status 200 Change delta or reset signal */ ChangesResponse;
 export type GetInternalChangesApiArg = {
@@ -30401,6 +30484,68 @@ export type CurrentUserSerializersUserWithPermissionDetailResponse = {
 export type CurrentUserSerializersUserWithPermissionDetailResponseRead = {
   data: UserWithPermissionRead;
 };
+export type Onboarding = {};
+export type OnboardingTrack = {};
+export type OnboardingTrackRead = {
+  track_key: ChoiceRead;
+  status: ChoiceRead;
+  /** Keys of the guide's modules this person finished, in the order they finished them. */
+  completed_steps: string[];
+  rules_acknowledged_at: string | null;
+  completed_at: string | null;
+  /** Null while the person has never started this track. */
+  updated_at: string | null;
+};
+export type OnboardingRead = {
+  /** The account is new enough for the app to open the welcome on its own. */
+  is_new_user: boolean;
+  /** Every guide track this person's permissions open, in guide order. */
+  tracks: OnboardingTrackRead[];
+};
+export type OnboardingSerializersOnboardingDetailResponse = {
+  data: Onboarding;
+};
+export type OnboardingSerializersOnboardingDetailResponseRead = {
+  data: OnboardingRead;
+};
+export type OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponse =
+  {
+    data: OnboardingTrack;
+  };
+export type OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackCompleteSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackCompleteSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackSerializersOnboardingTrackDetailResponseRead = {
+  data: OnboardingTrackRead;
+};
+export type OnboardingStepComplete = {
+  /** Stable key of the finished module: lowercase letters, digits and hyphens. */
+  step_key: string;
+};
+export type OnboardingTrackDismissSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackDismissSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackResetSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackResetSerializersOnboardingTrackDetailResponseRead = {
+  data: OnboardingTrackRead;
+};
 export type ModeEnum = "delta" | "reset";
 export type OpEnum = "upsert" | "delete";
 export type ChangeItem = {
@@ -31221,6 +31366,12 @@ export const {
   useUsersAvatarCreateMutation,
   useUsersAvatarDestroyMutation,
   useUsersMeRetrieveQuery,
+  useUsersMeOnboardingRetrieveQuery,
+  useUsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsCompleteCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsDismissCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsResetCreateByTrackKeyMutation,
   useGetInternalChangesQuery,
   useGetInternalDigestQuery,
   useGetInternalInfoQuery,

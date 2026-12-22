@@ -106,6 +106,9 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
     { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
   ] },
+  { key: 'get-started', label: 'Get started', group: 'support', pages: [
+    { path: '/get-started', label: 'Get started', icon: 'get-started' },
+  ] },
   { key: 'help', label: 'Help', group: 'support', pages: [
     { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
   ] },

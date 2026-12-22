@@ -33,6 +33,7 @@ import { meActions, meFromUser } from "@/features/auth/meSlice";
 import { useAuthState } from "@/features/auth/hooks/useAuthState";
 import { resolveUserDisplayName } from "@/features/auth/utils/displayName";
 import { ChatWidget } from "@/features/chat-widget";
+import { lazy } from "react";
 import { useNotificationsWebSocket } from "@/features/notifications/hooks/useNotificationsWebSocket";
 import { useAppDispatch } from "@/app/store";
 import { NotificationBanner } from "@/features/notifications/components/NotificationBanner";
@@ -43,6 +44,8 @@ import { useLabsAnalyticsLabVisitsCreateMutation } from "@/shared/api/generated/
 import { baseApi } from "@/shared/lib/api";
 
 const { Content } = Layout;
+// The welcome for new accounts loads after the shell, so it adds nothing to the first paint.
+const OnboardingWelcome = lazy(() => import("@/features/onboarding/components/OnboardingWelcome"));
 
 const isApplePlatform = () =>
   typeof navigator !== "undefined" &&
@@ -303,6 +306,9 @@ export function AppLayout() {
         onToggleCollapsed={handleToggleCollapsed}
       />
       <ChatWidget />
+      <Suspense fallback={null}>
+        <OnboardingWelcome />
+      </Suspense>
     </Layout>
   );
 }
