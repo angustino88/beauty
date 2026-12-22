@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei';
+import { SceneHtml } from '../scene/SceneHtml';
 
 const style: React.CSSProperties = {
     background: 'rgba(15,23,42,0.82)',
@@ -13,8 +13,8 @@ const style: React.CSSProperties = {
 
 export function StationDragHint({ name }: { name: string }) {
     return (
-        <Html position={[0, 2.6, 0]} center style={{ pointerEvents: 'none' }}>
+        <SceneHtml position={[0, 2.6, 0]} center style={{ pointerEvents: 'none' }}>
             <div style={style}>Drag to move {name}</div>
-        </Html>
+        </SceneHtml>
     );
 }

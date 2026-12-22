@@ -9,7 +9,7 @@ type Bench = NonNullable<StationData["slots"]>[number]["benches"][number];
 
 const unit = (id: number, extra: Partial<StationDevice> = {}): StationDevice => ({
   id, uid: `u-${id}`, sku: `EQ-${id}`, name: `Unit ${id}`, category: null, bench_id: null, bench_assignment: null,
-  station_placement: null, footprint_mm: { width: 200, depth: 150 }, ...extra,
+  station_placement: null, footprint_mm: { width: 200, depth: 150 }, height_mm: 90, ...extra,
 });
 const stored = (id: number, compartment_id: string | null, position: { x_mm: number; y_mm: number; rotation_deg: number } | null = null) =>
   unit(id, { station_placement: { station_id: 1, compartment_id, position } });

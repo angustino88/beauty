@@ -1,3 +1,5 @@
+import { formatSize } from "@/features/lab-equipment/shared/utils/dimensions";
+import { StationSizeEditor } from "../scene/SizeEditor";
 import { BenchInspector } from "../scene/BenchInspector";
 import { RackInspector } from "../scene/RackInspector";
 import { StorageInspector } from "../scene/StorageInspector";
@@ -516,6 +518,18 @@ function StationDetail({
           </>
         )}
       </p>
+
+      <section aria-label="Station size">
+        <h4 className="dcim-section-title">Real size</h4>
+        <div className="dcim-size-row">
+          <span>
+            {formatSize({
+              width_mm: station.sizeMm?.width_mm, length_mm: station.sizeMm?.depth_mm, height_mm: station.sizeMm?.height_mm,
+            }) ?? "Not recorded · drawn at a typical size"}
+          </span>
+        </div>
+        <StationSizeEditor stationId={station.id} name={station.name} size={station.sizeMm} />
+      </section>
 
       <div className="dcim-capacity">
         <h4 className="dcim-section-title">Capacity</h4>

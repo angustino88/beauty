@@ -7,6 +7,7 @@ import { useDetailLifetime, useModelDetail } from "./modelDetail";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
 import { readRackZone, type RackZone } from "./rackZone";
 import type { StorageCompartment } from "./api";
+import { modelScale, type ExactAxes } from "./modelScale";
 
 /** How a rack model's rails map into the drawn model: its zone, vertical scale and lowest point (model metres). */
 export interface RackFit {
@@ -47,6 +48,7 @@ function LoadedModel({
   dimensions,
   fitFootprint = false,
   fitHeight = false,
+  exactAxes,
   anchor = "center",
   onLoaded,
   renderCompartment,
@@ -58,6 +60,7 @@ function LoadedModel({
   fitFootprint?: boolean;
   /** With `fitFootprint`: stretch to the given height too, when the device's real height is known. */
   fitHeight?: boolean;
+  exactAxes?: ExactAxes;
   /** `front`: the model's front face (+Z) sits at z = 0 and it reaches back into -Z, like a device on its rails. */
   anchor?: ModelAnchor;
   onLoaded?: () => void;
@@ -91,10 +94,9 @@ function LoadedModel({
       )
     )
       throw new Error("Model has invalid bounds");
-    const factor = Math.min(w / size.x, h / size.y, d / size.z) * model.scale;
     const scale: [number, number, number] = fitFootprint
       ? [w / size.x, fitHeight ? h / size.y : Math.min(w / size.x, d / size.z), d / size.z]
-      : [factor, factor, factor];
+      : modelScale([size.x, size.y, size.z], [w, h, d], model.scale, exactAxes);
     object.traverse((node) => {
       node.castShadow = true;
       node.receiveShadow = true;
@@ -115,7 +117,7 @@ function LoadedModel({
       height: size.y * scale[1],
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
     };
-  }, [scene, model.rotation, model.scale, model.storageSpec, w, h, d, fitFootprint, fitHeight]);
+  }, [scene, model.rotation, model.scale, model.storageSpec, w, h, d, fitFootprint, fitHeight, exactAxes]);
   return (
     <group
       position={fitFootprint ? [0, 0, 0] : [
@@ -147,6 +149,7 @@ export function ImportedModel({
   dimensions: [number, number, number];
   fitFootprint?: boolean;
   fitHeight?: boolean;
+  exactAxes?: ExactAxes;
   anchor?: ModelAnchor;
   onLoaded?: () => void;
   fallback: ReactNode;

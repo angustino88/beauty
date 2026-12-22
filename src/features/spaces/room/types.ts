@@ -182,6 +182,8 @@ export interface IDashboardRackItem {
   zero_u_side?: "left" | "right" | null;
   /** Depth from the mounting face, when known. */
   depth_mm?: number | null;
+  /** Recorded or manufacturer size; null when neither is known, absent from older APIs. */
+  size_mm?: { width: number | null; depth: number | null; height: number | null } | null;
   /** A unit on a shelf: how far behind the mounting face its front sits. */
   shelf_offset_mm?: number | null;
   /** The unit's 3D model (equipment, then product model, then category); its asset is in the room's visual_models. */

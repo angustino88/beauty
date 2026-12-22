@@ -49,10 +49,7 @@ const ROOM = {
 test('the room lists, finds and draws the equipment stored in its stations', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
-  page.on('pageerror', (error) => {
-    // React raises this when the selected station changes quickly; it predates stored equipment in the room.
-    if (!error.message.includes("Failed to execute 'removeChild'")) errors.push(error.message);
-  });
+  page.on('pageerror', (error) => errors.push(error.message));
   await openStation(page, { rackUnits: 24, shelf: false, select: false });
   await page.route('**/api/labs/dashboard/rooms/1/layout**', (route) => route.fulfill({ json: { data: ROOM } }));
   await page.reload();

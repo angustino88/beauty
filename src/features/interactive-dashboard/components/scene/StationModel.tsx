@@ -321,6 +321,8 @@ export function StationModel({
     () => stationInterior(station, model?.storageSpec?.compartments),
     [station, model?.storageSpec?.compartments],
   );
+  const { width_mm: width, height_mm: height, depth_mm: depth } = station.sizeMm ?? {};
+  const exactAxes = useMemo(() => [Boolean(width), Boolean(height), Boolean(depth)] as const, [width, height, depth]);
   const fallback = <SchematicStationModel station={station} color={color} />;
   if (!model) return fallback;
   return (
@@ -329,6 +331,7 @@ export function StationModel({
         <ImportedModel
           model={model}
           dimensions={station.dimensions}
+          exactAxes={exactAxes}
           renderCompartment={(compartment, frontZ) => (
             <CompartmentContents compartment={compartment} frontZ={frontZ} interior={interior} />
           )}

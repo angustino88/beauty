@@ -27,9 +27,8 @@ test.describe('close-up model files', () => {
     await page.waitForTimeout(2000);
     expect(requested).not.toContain(RACK_DETAIL_URL);
 
-    const station = page.getByRole('button', { name: /Test Station 001/ }).first();
-    await station.click();
-    await expect(station).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.dcim-station-card').filter({ hasText: 'Test Station 001' }).click();
+    await expect(page.getByRole('region', { name: 'Station size' })).toBeVisible();
     await expect.poll(() => requested, { timeout: 45_000 }).toContain(RACK_DETAIL_URL);
   });
 
