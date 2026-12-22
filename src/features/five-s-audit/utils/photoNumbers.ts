@@ -1,4 +1,4 @@
-/** Paper entry: the P-numbers auditors write on the sheet, and the order photos are numbered in. */
+/** Paper entry: the P-numbers auditors type for a check, and the order photos are numbered in. */
 
 /** "3, 4", "P3 P4", "p3;5" -> [3, 4] / [3, 5]. Unknown bits are ignored; duplicates dropped; order kept. */
 export function parsePhotoNumbers(text: string): number[] {
