@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { Group } from "three";
 import { useVisualModel } from "../../models/useVisualModel";
 import { DetailLevel } from "../../models/DetailLevel";
@@ -11,6 +11,9 @@ import { Part } from "./Part";
 import { BenchFrame } from "./BenchFrame";
 import { BenchAssembly } from "./BenchAssembly";
 import { categoryColor } from "../../utils/categoryColor";
+import type { RackShelf } from "../../utils/rackShelves";
+import type { StorageCompartment } from "../../models/api";
+import { frontTiles, stationInterior, type StationDevice, type StationInterior } from "../../utils/stationInterior";
 /** Procedural silhouettes; decorative rack panels do not represent installed equipment. */
 function SchematicStationModel({
   station,
@@ -21,6 +24,7 @@ function SchematicStationModel({
 }) {
   const [w, h, d] = station.dimensions;
   const kind = station.modelKind;
+  const interior = useMemo(() => stationInterior(station), [station]);
 
   return (
     <group position={[0, -1.4, 0]} rotation={[0, station.rotation, 0]}>
@@ -76,7 +80,7 @@ function SchematicStationModel({
           />
           {kind === "rack" &&
             (station.capacity?.rack_units ? (
-              <RackUnits station={station} width={w} height={h} depth={d} />
+              <RackUnits station={station} shelves={interior.shelves} width={w} height={h} depth={d} />
             ) : (
               Array.from({ length: 12 }, (_, i) => (
                 <Part
@@ -110,6 +114,7 @@ function SchematicStationModel({
           )}
         </>
       )}
+      <FrontTiles devices={interior.tiles} strip={hasRails(station)} width={w} height={h} depth={d} />
     </group>
   );
 }
@@ -117,12 +122,15 @@ function SchematicStationModel({
 /** Rack elevation in 3D: rails with unit marks, and each mounted unit at its real position and height. */
 function RackUnits({
   station,
+  shelves,
   width,
   height,
   depth,
   rack,
 }: {
   station: StationData;
+  /** Benches mounted in the rack, each drawn as a shelf with its devices. */
+  shelves: RackShelf[];
   width: number;
   height: number;
   depth: number;
@@ -155,7 +163,81 @@ function RackUnits({
           </group>
         );
       })}
+      {shelves.map((shelf) => {
+        const face = shelf.face === "rear" ? -1 : 1;
+        const shelfHeight = unitHeight * shelf.height * 0.94;
+        const y = bottom + unitHeight * (shelf.unit - 1);
+        return (
+          <group key={`shelf-${shelf.bench.id}`} position={[0, y, face * (depth / 2 + 0.035)]}>
+            <Part position={[0, unitHeight * 0.1, 0]} size={[width * 0.78, unitHeight * 0.2, 0.03]} color="#8a9aab" />
+            <group position={[0, unitHeight * 0.22, 0]}>
+              <DeviceTiles devices={shelf.bench.equipment} width={width * 0.74} height={shelfHeight - unitHeight * 0.22} face={face} />
+            </group>
+          </group>
+        );
+      })}
     </>
+  );
+}
+
+const hasRails = (station: StationData) => station.modelKind === "rack" && Boolean(station.capacity?.rack_units);
+
+/** What one of the model's compartments holds: devices on an open shelf, or tiles on a closed drawer or door. */
+function CompartmentContents({ compartment, frontZ, interior }: {
+  compartment: StorageCompartment;
+  frontZ: number;
+  interior: StationInterior;
+}) {
+  // Compartments are measured in millimetres and the model in metres.
+  const width = compartment.width_mm / 1000, height = compartment.height_mm / 1000, depth = compartment.depth_mm / 1000;
+  const front = interior.fronts.find((entry) => entry.compartment.id === compartment.id);
+  return <>
+    {interior.tiers.filter((tier) => tier.compartment.id === compartment.id).map((tier) => (
+      <BenchAssembly key={tier.key} bench={tier.bench} planLevel={tier.level} width={width} depth={depth} />
+    ))}
+    {front && (
+      <group position={[0, 0, frontZ + 0.02]}>
+        <DeviceTiles devices={front.devices} width={width * 0.8} height={height * 0.9} />
+      </group>
+    )}
+  </>;
+}
+
+/** Units as small device fronts with their category colour, filling an area whose bottom centre is the origin. */
+function DeviceTiles({ devices, width, height, face = 1 }: {
+  devices: readonly StationDevice[];
+  width: number;
+  height: number;
+  face?: 1 | -1;
+}) {
+  return frontTiles(devices.length, width, height).map((tile, index) => {
+    const device = devices[index];
+    return (
+      <group key={device.id} position={[tile.x, tile.y, 0]}>
+        <Part position={[0, 0, 0]} size={[tile.width, tile.height, 0.03]} color="#1e293b" />
+        <Part position={[-tile.width * 0.3, 0, face * 0.017]} size={[tile.width * 0.2, tile.height * 0.55, 0.01]}
+          color={categoryColor(device.category?.name)} glow />
+      </group>
+    );
+  });
+}
+
+/**
+ * Units in the station with no known place in it, as tiles on its front. When the front already shows contents
+ * (`strip`), the tiles stand in the space along the bottom instead of covering them.
+ */
+function FrontTiles({ devices, strip, width, height, depth }: {
+  strip: boolean;
+  devices: readonly StationDevice[];
+  width: number;
+  height: number;
+  depth: number;
+}) {
+  if (!devices.length) return null;
+  return (
+    <group position={[0, height * (strip ? 0.01 : 0.12), depth / 2 + 0.045]}>
+      <DeviceTiles devices={devices} width={width * 0.74} height={height * (strip ? 0.05 : 0.7)} />
+    </group>
   );
 }
 
@@ -235,6 +317,12 @@ export function StationModel({
   const ref = useRef<Group>(null);
   const near = useNearCamera(ref, Boolean(model?.detailUrl));
   usePreloadDetail(model, hovered);
+  const interior = useMemo(
+    () => stationInterior(station, model?.storageSpec?.compartments),
+    [station, model?.storageSpec?.compartments],
+  );
+  const { width_mm: width, height_mm: height, depth_mm: depth } = station.sizeMm ?? {};
+  const exactAxes = useMemo(() => [Boolean(width), Boolean(height), Boolean(depth)] as const, [width, height, depth]);
   const fallback = <SchematicStationModel station={station} color={color} />;
   if (!model) return fallback;
   return (
@@ -243,15 +331,22 @@ export function StationModel({
         <ImportedModel
           model={model}
           dimensions={station.dimensions}
+          exactAxes={exactAxes}
+          renderCompartment={(compartment, frontZ) => (
+            <CompartmentContents compartment={compartment} frontZ={frontZ} interior={interior} />
+          )}
           fallback={
             <group position={[0, 1.4, 0]} rotation={[0, -station.rotation, 0]}>
               {fallback}
             </group>
           }
         >
-          {(height, footprint, rack) =>
-            // Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units.
-            station.modelKind === "table" || station.modelKind === "generic" ? (
+          {(height, footprint, rack) => <>
+            <FrontTiles devices={interior.tiles} width={footprint[0]}
+              strip={hasRails(station) || interior.tiers.length > 0 || interior.fronts.length > 0}
+              height={height / (model.surface || 1)} depth={footprint[1]} />
+            {/* Like the schematic view, tables and unclassified stations carry their benches and racks show their mounted units. */}
+            {station.modelKind === "table" || station.modelKind === "generic" ? (
               <StationContents
                 station={station}
                 surfaceHeight={height + 0.01}
@@ -260,13 +355,14 @@ export function StationModel({
             ) : station.modelKind === "rack" && station.capacity?.rack_units ? (
               <RackUnits
                 station={station}
+                shelves={interior.shelves}
                 width={footprint[0]}
                 height={height}
                 depth={footprint[1]}
                 rack={rack}
               />
-            ) : null
-          }
+            ) : null}
+          </>}
         </ImportedModel>
       </group>
     </DetailLevel>

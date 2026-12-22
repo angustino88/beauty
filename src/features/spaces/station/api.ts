@@ -123,7 +123,11 @@ export const stationApi = baseApi.injectEndpoints({
       invalidatesTags: (_res, _err, { id }) => [
         ...generateItemTag(TAG, id),
         ...invalidateList(TAG),
-        { type: "Room", id: "SLOTS" },
+        { type: TAG, id: `storage-${id}` },
+        // The room layouts and mappings draw the station at its recorded size.
+        "Room",
+        "ResourceMapping",
+        "DcimTopology",
       ],
     }),
 

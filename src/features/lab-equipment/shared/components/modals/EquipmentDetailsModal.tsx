@@ -63,7 +63,7 @@ const NAME_FIELDS = ['name'];
 function TicketHistorySection({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <section className={`${styles.detailsSection} ${presentation.detailSection}`} aria-label="Tickets">
+    <section className={`${styles.detailsSection} ${presentation.detailSection} ${presentation.ticketSection}`} aria-label="Tickets">
       <div className={styles.sectionHeading}>
         <div className={presentation.sectionTitle}><InfoCircleOutlined /><h3>Tickets</h3></div>
       </div>

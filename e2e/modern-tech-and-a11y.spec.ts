@@ -350,6 +350,9 @@ test('only the top three enter in podium order and respect reduced motion', asyn
 
 test('New ticket keeps fields inset and multi-select prompts centered on desktop and mobile', async ({ page }) => {
   await attachApiMocks(page, 'dark');
+  await page.route('**/api/service-desk/labels/options**', (route) =>
+    route.fulfill({ json: { data: [{ id: 4, name: 'microscope' }] } }),
+  );
   await page.goto('/service-desk');
   await page.getByRole('button', { name: /New ticket$/ }).first().click();
   const dialog = page.getByRole('dialog', { name: 'New ticket', exact: true });
@@ -376,9 +379,10 @@ test('New ticket keeps fields inset and multi-select prompts centered on desktop
   }
   await dialog.getByRole('button', { name: 'Submit ticket' }).click();
   await expect(dialog.getByText('Please enter a ticket subject')).toBeVisible();
-  const labels = dialog.locator('#labels');
+  // Labels are picked from the ones admins manage; they are searched on the server.
+  const labels = dialog.getByRole('combobox', { name: 'Labels' });
   await labels.click();
-  await labels.pressSequentially('microscope');
-  await labels.press('Enter');
-  await expect(dialog.locator('.lm-ui-select-selection-item-content')).toContainText('microscope');
+  await labels.pressSequentially('micro');
+  await page.getByTitle('microscope').click();
+  await expect(dialog.locator('.lm-ui-select-selection-item-content').filter({ hasText: 'microscope' })).toBeVisible();
 });

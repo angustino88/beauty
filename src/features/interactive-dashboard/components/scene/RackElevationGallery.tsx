@@ -143,7 +143,7 @@ export function RackElevationGallery({
 
                 <div className="dcim-gallery-metrics">
                   <span>Power: <strong>{Math.round(feeds.perFeedW * 2)} W</strong>{rack.capacity?.power_capacity_w ? ` / ${rack.capacity.power_capacity_w} W` : ""}</span>
-                  <span>Load: <strong>{Math.round(rack.capacity?.load_installed_kg ?? 0)} kg</strong></span>
+                  <span>Load: <strong>{rack.capacity?.load_installed_kg == null ? "—" : `${Math.round(rack.capacity.load_installed_kg)} kg`}</strong></span>
                   {blankGapCount > 0 && <span className="dcim-gallery-gap">{blankGapCount}U unblanked</span>}
                 </div>
 

@@ -233,6 +233,7 @@ export function useDashboard() {
               slotRotation: floor.measured ? anchor?.rotation : undefined,
             }),
             slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
+            storedItems: layoutData.stored?.[detail.id],
             visualModelId: layoutData.station_models?.[detail.id] ?? null,
           },
           info,
@@ -248,6 +249,7 @@ export function useDashboard() {
       next.push(withStationInfo({
         ...toStationData(detail, null, null, { trueScale: floor.measured, cell, info }),
         slots: layoutData.contents?.[detail.id],
+        storedItems: layoutData.stored?.[detail.id],
         visualModelId: layoutData.station_models?.[detail.id],
       }, info));
     }
