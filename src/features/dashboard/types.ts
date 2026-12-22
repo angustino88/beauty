@@ -14,6 +14,22 @@ export interface BenchGroup {
 
 // ─── Dashboard Bench Model (GET /api/labs/dashboard) ──────────────────────────
 
+export interface DashboardComputer {
+  id: number;
+  sku?: string;
+  name?: string;
+  ip_address: string | null;
+  os_name: string;
+  rdp_file_url: string | null;
+  activity_status: string;
+  remote_user: string;
+  remote_user_display_name: string;
+  remote_computer: string | null;
+  remote_ip: string | null;
+  /** Start of the current offline or inactive spell; null for other statuses. */
+  status_started_at: string | null;
+}
+
 export interface DashboardBench {
   id: number;
   sku: string;
@@ -43,21 +59,9 @@ export interface DashboardBench {
       display_name?: string;
     } | null;
   } | null;
-  computing: {
-    id: number;
-    sku?: string;
-    name?: string;
-    ip_address: string | null;
-    os_name: string;
-    rdp_file_url: string | null;
-    activity_status: string;
-    remote_user: string;
-    remote_user_display_name: string;
-    remote_computer: string | null;
-    remote_ip: string | null;
-    /** Start of the current offline or inactive spell; null for other statuses. */
-    status_started_at: string | null;
-  } | null;
+  /** The first computer; `computers` holds them all. */
+  computing: DashboardComputer | null;
+  computers: DashboardComputer[];
   samples: Array<{ id: number; sku?: string; name?: string }>;
   licenses: Array<{ id: number; sku?: string; name?: string }>;
   assigned_equipment_count: number;
