@@ -59,7 +59,7 @@ async function openDashboard(page: Page, rows = [ONE, TWO]) {
       },
     }));
   await page.route(/\/api\/labs\/dashboard\/benches\/\d+$/, (route) =>
-    route.fulfill({ json: { data: detailOf(route.request().url().endsWith('101') ? ONE : TWO) } }));
+    route.fulfill({ json: { data: detailOf(rows.find((row) => route.request().url().endsWith(`/${row.id}`))!) } }));
   await page.goto('/dashboard');
 }
 
@@ -78,7 +78,23 @@ test.describe('Benches with several computers', () => {
       const tops = await lines.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
     }
-    await expect(page.getByRole('row').filter({ hasText: 'Single Bench' }).getByRole('group')).toHaveCount(0);
+    // Each line has its own computer's remote file and user.
+    for (const name of ['PC-LEFT', 'PC-RIGHT']) {
+      await expect(double.getByRole('group', { name }).locator('a')).toHaveAttribute('href', new RegExp(`/${name}\\.rdp$`));
+    }
+    await expect(double.getByRole('group', { name: 'PC-LEFT' }).nth(3)).not.toHaveText('–');
+    await expect(double.getByRole('group', { name: 'PC-RIGHT' }).nth(3)).toHaveText('–');
+  });
+
+  test('leave the row of a bench with one computer as it was', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await openDashboard(page, [bench(101, 'Single Bench', [computer(1, 'PC-ONE', '192.0.2.1', 'free', 'm.patel')]), TWO]);
+
+    const single = page.getByRole('row').filter({ hasText: 'Single Bench' });
+    await expect(single.getByRole('group')).toHaveCount(0);
+    for (const text of ['Free', 'PC-ONE', '192.0.2.1']) await expect(single.getByText(text, { exact: true })).toBeVisible();
+    await expect(single.getByRole('cell').nth(5)).not.toHaveText('–');
+    await expect(single.locator('a')).toHaveAttribute('href', /\/PC-ONE\.rdp$/);
   });
 
   test('cut a long computer name off instead of printing it over the next column', async ({ page }) => {
@@ -121,13 +137,17 @@ test.describe('Benches with several computers', () => {
   });
 
   test('leave the details of a bench with one computer as they were', async ({ page }) => {
-    await openDashboard(page);
+    const single = bench(101, 'Single Bench', [computer(1, 'PC-ONE', '192.0.2.1', 'offline', 'm.patel')]);
+    await openDashboard(page, [single]);
     await page.getByText('Single Bench').click();
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Live activity');
     await expect(dialog).toContainText('PC-ONE');
     await expect(dialog).toContainText('192.0.2.1');
+    await expect(dialog).toContainText('Offline');
+    await expect(dialog).toContainText('3 h');
+    await expect(dialog).toContainText('m.patel');
     await expect(dialog.getByRole('region', { name: 'PC-ONE' })).toHaveCount(0);
   });
 });
