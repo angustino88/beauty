@@ -21,7 +21,7 @@ import {
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { cn } from '@/shared/lib/utils';
 import { userLabel } from '@/shared/utils/userRef';
-import { agentApi, agentErrorMessage, useCancelAgentCommandMutation, useGetAgentCommandsQuery } from './agentApi';
+import { agentApi, agentErrorMessage, useCancelAgentCommandMutation, useGetAgentCommandQuery, useGetAgentCommandsQuery } from './agentApi';
 import { formatCountdown } from './agentModel';
 import {
   ACTION_GROUPS,
@@ -32,6 +32,7 @@ import {
   commandStatus,
   commandSteps,
   dueAt,
+  exitCodeOf,
   formatDelay,
   formatDuration,
   hasViewableResult,
@@ -237,7 +238,7 @@ export function RemoteActions({ agentId, computerLabel }: { agentId: number; com
       )}
 
       <CommandDialog agentId={agentId} computerLabel={computerLabel} action={action} onClose={() => setAction(null)} />
-      <CommandResultDialog command={viewing} computerLabel={computerLabel} onClose={() => setViewing(null)} />
+      <CommandResultDialog agentId={agentId} command={viewing} computerLabel={computerLabel} onClose={() => setViewing(null)} />
     </section>
   );
 }
@@ -245,19 +246,20 @@ export function RemoteActions({ agentId, computerLabel }: { agentId: number; com
 function HistoryMeta({ command }: { command: AgentCommand }) {
   const by = userLabel(command.created_by);
   const cancelledBy = userLabel(command.cancelled_by);
-  const output = command.action.value === 'run_command' ? commandOutput(command.result) : null;
+  const exitCode = exitCodeOf(command);
+  const isTimedOut = command.result_code === 'command_timed_out';
   const problem = command.status.value !== 'succeeded' ? command.result_detail || command.result_code : '';
   const parts: ReactNode[] = [];
   if (by) parts.push(<span key="by">by {by}</span>);
   if (cancelledBy) parts.push(<span key="cancelled">cancelled by {cancelledBy}</span>);
-  if (output && output.exitCode !== null) parts.push(<span key="exit">exit code {output.exitCode}</span>);
+  if (exitCode !== null) parts.push(<span key="exit">exit code {exitCode}</span>);
   if (command.is_booking_override) {
     parts.push(<Tooltip key="booking" title={command.reason}><span className={styles.metaLink}>during a booking</span></Tooltip>);
   } else if (command.reason) {
     parts.push(<Tooltip key="reason" title={command.reason}><span className={styles.metaLink}>reason given</span></Tooltip>);
   }
-  if (problem && !output?.isTimedOut) parts.push(<span key="problem">{problem}</span>);
-  if (output?.isTimedOut) parts.push(<span key="timeout">stopped at the time limit</span>);
+  if (problem && !isTimedOut) parts.push(<span key="problem">{problem}</span>);
+  if (isTimedOut) parts.push(<span key="timeout">stopped at the time limit</span>);
   return <span className={styles.historyMeta}>{parts.flatMap((part, index) => (index ? [<span key={`dot${index}`} aria-hidden="true"> · </span>, part] : [part]))}</span>;
 }
 
@@ -300,16 +302,23 @@ function CommandTracker({ command, cancelling, onCancel }: { command: AgentComma
   );
 }
 
-/** The log tail, the process list or the command output a command returned. Agent data: shown as text only. */
-function CommandResultDialog({ command, computerLabel, onClose }: {
+/**
+ * The log tail, the process list or the command output a command returned, fetched when opened.
+ * Agent data: shown as text only.
+ */
+function CommandResultDialog({ agentId, command, computerLabel, onClose }: {
+  agentId: number;
   command: AgentCommand | null;
   computerLabel: string;
   onClose: () => void;
 }) {
   const [filter, setFilter] = useState('');
-  const log = command?.action.value === 'collect_logs' ? logResult(command.result) : null;
-  const processes = command?.action.value === 'list_processes' ? processResult(command.result) : null;
-  const output = command?.action.value === 'run_command' ? commandOutput(command.result) : null;
+  const detail = useGetAgentCommandQuery({ agentId, commandId: command?.id ?? '' }, { skip: !command });
+  const result = detail.currentData?.data.result;
+  const action = command?.action.value;
+  const log = useMemo(() => (action === 'collect_logs' ? logResult(result) : null), [action, result]);
+  const processes = useMemo(() => (action === 'list_processes' ? processResult(result) : null), [action, result]);
+  const output = useMemo(() => (action === 'run_command' ? commandOutput(result) : null), [action, result]);
   const query = filter.trim().toLowerCase();
   const rows = useMemo(
     () => (processes?.processes ?? []).filter((row) => !query || row.name.toLowerCase().includes(query) || row.user.toLowerCase().includes(query)),
@@ -326,13 +335,20 @@ function CommandResultDialog({ command, computerLabel, onClose }: {
     <Modal
       open={Boolean(command)}
       title={command ? `${command.action.value === 'run_command' ? 'Command output' : command.action.label}: ${computerLabel}` : ''}
-      width={output ? 860 : processes ? 820 : 900}
+      width={action === 'run_command' ? 860 : action === 'list_processes' ? 820 : 900}
       footer={null}
       onCancel={close}
       destroyOnHidden
     >
       {command && output && <CommandOutputView command={command} output={output} />}
-      {!output && (
+      {!log && !processes && !output && (
+        <ResultState
+          loading={detail.isFetching}
+          error={detail.isError ? agentErrorMessage(detail.error, 'Unable to load the result.') : null}
+          onRetry={() => void detail.refetch()}
+        />
+      )}
+      {(log || processes) && (
         <div className={styles.resultBar}>
           <Input.Search
             allowClear
@@ -368,6 +384,18 @@ function CommandResultDialog({ command, computerLabel, onClose }: {
         />
       )}
     </Modal>
+  );
+}
+
+/** Before a result is shown: loading, failed to load, or cleared by the server since the list was read. */
+function ResultState({ loading, error, onRetry }: { loading: boolean; error: string | null; onRetry: () => void }) {
+  if (loading) return <p role="status" className={styles.muted}>Loading the result…</p>;
+  if (!error) return <p className={styles.muted}>This result is no longer kept.</p>;
+  return (
+    <div role="alert" className={styles.resultBar}>
+      <span>{error}</span>
+      <Button size="small" onClick={onRetry}>Try again</Button>
+    </div>
   );
 }
 

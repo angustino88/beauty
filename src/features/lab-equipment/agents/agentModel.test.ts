@@ -87,6 +87,7 @@ test('script: Windows uses PowerShell, the .exe and a zip package', () => {
   const [download, configure] = setupScript({ ...ctx, os: 'windows', arch: 'x64', downloadUrl: 'https://dl.example/v1' });
   assert.equal(download.prompt, 'PS>');
   assert.ok(sectionCommands(download).includes('labmango-agent-win-x64.zip'));
+  assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\labmango-agent"')); // users cannot write there
   assert.ok(sectionCommands(configure).startsWith('.\\labmango-agent.exe enroll `\n    --url https://lab.example `\n'));
   assert.ok(!sectionCommands(configure).includes('# '));
 });

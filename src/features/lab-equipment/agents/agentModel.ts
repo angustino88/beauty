@@ -176,8 +176,9 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
     const pkg = `${ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
     const lines = windows
       ? [
-        comment('Create a folder under the drive root'),
-        command(`mkdir C:\\${ctx.cli}; cd C:\\${ctx.cli}`),
+        comment('In PowerShell run as administrator: create a folder'),
+        // Below Program Files only administrators can change files; the service runs this program as SYSTEM.
+        command(`mkdir "$env:ProgramFiles\\${ctx.cli}"; cd "$env:ProgramFiles\\${ctx.cli}"`),
         comment('Download the latest agent package'),
         wrapped(true, 'Invoke-WebRequest', `-Uri ${base}/${pkg}`, `-OutFile ${ctx.cli}.zip`),
         comment('Extract the installer'),

@@ -83,6 +83,10 @@ export const agentApi = baseApi.injectEndpoints({
       query: ({ agentId }) => ({ url: `/api/agents/${agentId}/commands`, params: { page_size: 10 } }),
       providesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand' as const, id: agentId }],
     }),
+    /** One command with what it returned (log, processes, output); the list leaves that out. */
+    getAgentCommand: build.query<AgentCommandResponse, { agentId: number; commandId: string }>({
+      query: ({ agentId, commandId }) => ({ url: `/api/agents/${agentId}/commands/${commandId}` }),
+    }),
     /** Queues a signed typed action. The key is kept across retries of the same body, so a lost response cannot run it twice. */
     queueAgentCommand: build.mutation<AgentCommandResponse, { agentId: number; body: CommandRequest; idempotencyKey: string }>({
       query: ({ agentId, body, idempotencyKey }) => ({
@@ -111,6 +115,7 @@ export const {
   useRevokeAgentGrantMutation,
   useRetireAgentMutation,
   useGetAgentCommandsQuery,
+  useGetAgentCommandQuery,
   useQueueAgentCommandMutation,
   useCancelAgentCommandMutation,
 } = agentApi;

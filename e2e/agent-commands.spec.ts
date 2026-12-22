@@ -28,7 +28,7 @@ function command(id: string, status: string, label: string, extra: Record<string
   return {
     id,
     action: choice('restart', 'Restart'),
-    result: null,
+    result: null as unknown,
     status: choice(status, label),
     params: { delay_seconds: 30 },
     is_booking_override: false,
@@ -52,7 +52,7 @@ interface Write { path: string; body: unknown; key: string | null }
  * Agents API with one active agent. A user-facing action without `is_booking_override` is refused by a
  * booking; anything else is accepted. `seed` starts the history with finished commands.
  */
-async function mockAgents(page: Page, { manage = true, seed = [] as ReturnType<typeof command>[] } = {}) {
+async function mockAgents(page: Page, { manage = true, seed = [] as ReturnType<typeof command>[], failDetail = 0 } = {}) {
   const commands: ReturnType<typeof command>[] = [...seed];
   const writes: Write[] = [];
   let next = 1;
@@ -66,7 +66,9 @@ async function mockAgents(page: Page, { manage = true, seed = [] as ReturnType<t
     if (method === 'GET' && path === '') return route.fulfill({ json: { data: [AGENT], meta: { pagination: { count: 1 } } } });
     if (method === 'GET' && path === '/55/commands') {
       if (!manage) return route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'No.' } } });
-      return route.fulfill({ json: { data: commands, meta: { pagination: { count: commands.length } } } });
+      // Like the server: the list never carries a result, only whether there is one.
+      const rows = commands.map(({ result, ...row }) => ({ ...row, has_result: result !== null }));
+      return route.fulfill({ json: { data: rows, meta: { pagination: { count: commands.length } } } });
     }
     if (method === 'POST' && path === '/55/commands') {
       const body = request.postDataJSON() as { action: string; params?: Record<string, unknown>; is_booking_override?: boolean; reason?: string };
@@ -96,6 +98,11 @@ async function mockAgents(page: Page, { manage = true, seed = [] as ReturnType<t
       });
       commands.unshift(created);
       return route.fulfill({ status: 201, headers: { Location: `/api/agents/55/commands/${id}` }, json: { data: created } });
+    }
+    const detail = /^\/55\/commands\/([^/]+)$/.exec(path);
+    if (method === 'GET' && detail) {
+      if (failDetail-- > 0) return route.fulfill({ status: 500, json: { error: { code: 'internal_error', message: 'Broken.' } } });
+      return route.fulfill({ json: { data: { ...commands.find((row) => row.id === detail[1]), has_result: true } } });
     }
     const cancel = /^\/55\/commands\/([^/]+)\/actions\/cancel$/.exec(path);
     if (method === 'POST' && cancel) {
@@ -206,6 +213,7 @@ test('reading actions skip the booking check and their results open in a viewer'
   await setupAuthenticatedSession(page, { permissions: managerPermissions });
   const done = { status: choice('succeeded', 'Succeeded'), completed_at: '2026-12-21T09:50:00Z' };
   const writes = await mockAgents(page, {
+    failDetail: 1,
     seed: [
       command('p-1', 'succeeded', 'Succeeded', {
         ...done,
@@ -241,6 +249,8 @@ test('reading actions skip the booking check and their results open in a viewer'
   // The log viewer filters the lines and says the agent shortened it.
   await history.getByRole('button', { name: 'View result of Get agent log' }).click();
   const log = page.getByRole('dialog').filter({ hasText: 'Get agent log: ' });
+  await expect(log.getByRole('alert')).toBeVisible(); // the result is fetched on open; the first try fails
+  await log.getByRole('button', { name: 'Try again' }).click();
   await expect(log.getByText('3 of 3 lines')).toBeVisible();
   await expect(log.getByText(/shortened by the agent/)).toBeVisible();
   await log.getByPlaceholder('Filter lines').fill('warning');

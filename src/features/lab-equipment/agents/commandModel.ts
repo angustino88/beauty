@@ -11,7 +11,10 @@ import type { AgentTone } from './agentModel.ts';
 interface Choice { value: string; label: string }
 interface UserReference { id: number; username: string; display_name: string }
 
-/** One command as the operator API returns it. The envelope and signature are never sent to the web app. */
+/**
+ * One command as the command list returns it. The envelope and signature are never sent to the web app.
+ * What the command returned can be 256 KB, so the list only says whether there is something to fetch.
+ */
 export interface AgentCommand {
   id: string;
   action: Choice;
@@ -28,9 +31,11 @@ export interface AgentCommand {
   completed_at: string | null;
   result_code: string;
   result_detail: string;
-  /** What a succeeded read action returned. Written by the agent: parse it with the helpers below. */
-  result?: unknown;
+  has_result: boolean;
 }
+
+/** One command with what it returned. Written by the agent: parse `result` with the helpers below. */
+export interface AgentCommandDetail extends AgentCommand { result: unknown }
 
 export type CommandShell = 'cmd' | 'powershell';
 
@@ -44,7 +49,7 @@ export interface CommandParams {
 }
 
 export interface AgentCommandListResponse { data: AgentCommand[] }
-export interface AgentCommandResponse { data: AgentCommand }
+export interface AgentCommandResponse { data: AgentCommandDetail }
 
 export type CommandAction =
   | 'restart'
@@ -332,15 +337,16 @@ export function processResult(result: unknown): { processes: ProcessRow[]; isTru
   return { processes, isTruncated: result.is_truncated === true };
 }
 
-/** A succeeded read action whose result can be shown. */
-export function hasViewableResult(command: Pick<AgentCommand, 'status' | 'action' | 'result'>): boolean {
-  if (command.action.value === 'run_command') {
-    return (command.status.value === 'succeeded' || command.status.value === 'failed') && commandOutput(command.result) !== null;
-  }
-  if (command.status.value !== 'succeeded') return false;
-  if (command.action.value === 'collect_logs') return logResult(command.result) !== null;
-  if (command.action.value === 'list_processes') return processResult(command.result) !== null;
-  return false;
+/** The command returned something this app can show. The server clears results after its retention period. */
+export function hasViewableResult(command: Pick<AgentCommand, 'action' | 'has_result'>): boolean {
+  return command.has_result && Boolean(actionInfo(command.action.value)?.returnsResult);
+}
+
+/** The exit code of a finished command line, from `result_code` (`exit_code_<n>`); null for anything else. */
+export function exitCodeOf(command: Pick<AgentCommand, 'action' | 'result_code'>): number | null {
+  if (command.action.value !== 'run_command') return null;
+  const match = /^exit_code_(-?\d+)$/.exec(command.result_code);
+  return match ? Number(match[1]) : null;
 }
 
 export interface CommandOutput {

@@ -19,6 +19,7 @@ import {
   commandSteps,
   commandLineSummary,
   dueAt,
+  exitCodeOf,
   COMMAND_ACTIONS,
   ACTION_GROUPS,
 } from './commandModel.ts';
@@ -91,10 +92,10 @@ test('results are validated before they are shown', () => {
   const parsed = processResult({ processes: [{ pid: 4, name: 'System', user: '', cpu_percent: 1.5, memory_mb: 'x', started_at: null }, 'junk'] });
   assert.deepEqual(parsed, { processes: [{ pid: 4, name: 'System', user: '', cpuPercent: 1.5, memoryMb: 0, startedAt: null }], isTruncated: false });
   assert.equal(processResult({ lines: [] }), null);
-  const done = (action: string, result: unknown) => ({ action: { value: action, label: action }, status: { value: 'succeeded', label: 'Succeeded' }, result });
-  assert.equal(hasViewableResult(done('collect_logs', { lines: [] })), true);
-  assert.equal(hasViewableResult(done('list_processes', { lines: [] })), false);
-  assert.equal(hasViewableResult(done('lock', null)), false);
+  const row = (action: string, has_result: boolean) => ({ action: { value: action, label: action }, has_result });
+  assert.equal(hasViewableResult(row('collect_logs', true)), true);
+  assert.equal(hasViewableResult(row('collect_logs', false)), false); // cleared after the retention period
+  assert.equal(hasViewableResult(row('a_newer_action', true)), false);
 });
 
 test('replayKey keeps the key for the same body and renews it for a new body', () => {
@@ -159,13 +160,12 @@ test('command output is parsed defensively', () => {
   assert.equal(commandOutput({ exit_code: '0', stdout: '', stderr: '' })?.exitCode, null);
 });
 
-test('a command line output is viewable on succeeded and on a timed-out failure', () => {
-  const output = { exit_code: null, stdout: '', stderr: '', is_timed_out: true };
-  const run = (value: string, result: unknown = output) => ({ status: { value, label: value }, action: { value: 'run_command', label: 'Run command' }, result });
-  assert.equal(hasViewableResult(run('succeeded')), true);
-  assert.equal(hasViewableResult(run('failed')), true);
-  assert.equal(hasViewableResult(run('failed', null)), false);
-  assert.equal(hasViewableResult(run('cancelled')), false);
+test('the exit code comes from the result code, so the list needs no output', () => {
+  const run = (result_code: string, action = 'run_command') => ({ action: { value: action, label: action }, result_code });
+  assert.equal(exitCodeOf(run('exit_code_0')), 0);
+  assert.equal(exitCodeOf(run('exit_code_-1073741510')), -1073741510);
+  assert.equal(exitCodeOf(run('command_timed_out')), null);
+  assert.equal(exitCodeOf(run('exit_code_1', 'restart')), null);
 });
 
 test('command line summary keeps the first line', () => {
