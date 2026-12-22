@@ -28,24 +28,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ticket {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .subject {
   color: var(--lm-text);
   font-weight: var(--lm-weight-medium);
   overflow-wrap: anywhere;
 }
 
-.ticket:hover .subject {
+.subject:hover {
   color: var(--lm-primary-fg);
   text-decoration: underline;
-}
-
-.key {
-  color: var(--lm-text-secondary);
-  font-size: var(--lm-text-xs);
 }

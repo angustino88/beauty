@@ -3,6 +3,7 @@ import { LifeBuoy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Empty, type ColumnsType } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
+import { DocKey } from '@/shared/components/DocKey';
 import type { ResourceTypeEnum } from '@/shared/api/generated/api';
 import { InlineAlert } from '@/shared/notifications';
 import { formatDate } from '@/shared/utils/formatDate';
@@ -13,16 +14,14 @@ import styles from './ResourceTickets.module.css';
 
 const PAGE_SIZE = 5;
 
+const ticketPath = (ticket: ServiceDeskTicket) => `/service-desk/${encodeURIComponent(ticket.key)}`;
+
 const COLUMNS: ColumnsType<ServiceDeskTicket> = [
+  { title: 'Key', key: 'key', width: 130, render: (_, ticket) => <DocKey value={ticket.key} to={ticketPath(ticket)} /> },
   {
-    title: 'Ticket',
-    key: 'ticket',
-    render: (_, ticket) => (
-      <Link className={styles.ticket} to={`/service-desk/${encodeURIComponent(ticket.key)}`}>
-        <span className={styles.subject}>{ticket.subject}</span>
-        <span className={styles.key}>{ticket.key}</span>
-      </Link>
-    ),
+    title: 'Subject',
+    key: 'subject',
+    render: (_, ticket) => <Link className={styles.subject} to={ticketPath(ticket)}>{ticket.subject}</Link>,
   },
   { title: 'Status', key: 'status', width: 130, render: (_, ticket) => <TicketStatusBadge status={ticket.status} /> },
   { title: 'Priority', key: 'priority', width: 120, render: (_, ticket) => <TicketPriorityBadge priority={ticket.priority} /> },
@@ -52,7 +51,7 @@ export function ResourceTickets({ resourceType, resourceId }: { resourceType: Re
       ) : (
         <Table<ServiceDeskTicket>
           size="small"
-          scroll={{ x: 600 }}
+          scroll={{ x: 680 }}
           rowKey="key"
           columns={COLUMNS}
           dataSource={data?.tickets ?? []}

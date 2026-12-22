@@ -268,3 +268,13 @@ test('a problem is reported from the equipment drawer with the equipment already
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0].body).toMatchObject({ urgency: '1', linked_resources: [{ resource_type: 'equipment', resource_id: '201' }] });
 });
+
+test('a ticket opens from the equipment drawer', async ({ page }) => {
+  await mockServiceDesk(page);
+  await page.goto('/lab-equipment/computing');
+  await page.getByRole('row', { name: /PC-ADAS-01/ }).getByText('PC-ADAS-01').first().click();
+  await page.getByRole('region', { name: 'Tickets', exact: true }).getByRole('link', { name: /SUP-000020/ }).click();
+  await expect(page).toHaveURL(/\/service-desk\/SUP-000020/);
+  await expect(page.getByRole('region', { name: 'Approval' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
