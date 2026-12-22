@@ -109,6 +109,9 @@ export function shortUid(uid: string): string {
 export type SetupOs = 'windows' | 'linux' | 'macos';
 export type SetupArch = 'x64' | 'arm64';
 
+/** The packages the agent's release workflow builds; for the others there is nothing to download. */
+export const PACKAGED_ARCHITECTURES: Record<SetupOs, readonly SetupArch[]> = { windows: ['x64'], linux: ['x64'], macos: [] };
+
 export interface ScriptLine { kind: 'comment' | 'command'; text: string }
 export interface ScriptSection {
   key: 'download' | 'configure' | 'verify';
@@ -181,17 +184,17 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
   const root = ctx.os === 'linux' ? 'sudo ' : '';
   const sections: ScriptSection[] = [];
 
-  if (ctx.downloadUrl && isTrustedDownload(ctx.downloadUrl)) {
+  if (ctx.downloadUrl && isTrustedDownload(ctx.downloadUrl) && PACKAGED_ARCHITECTURES[ctx.os].includes(ctx.arch)) {
     const base = ctx.downloadUrl.replace(/\/+$/, '');
     // The release workflow of the agent publishes the packages under these names.
     const pkg = `${windows ? 'labmango-agent' : ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
     const lines = windows
       ? [
-        comment('In PowerShell run as administrator: create a folder'),
+        comment('Skip this step if the agent is already installed. In PowerShell run as administrator: create a folder'),
         // Below Program Files only administrators can change files; the service runs this program as SYSTEM.
         command('mkdir "$env:ProgramFiles\\LabMango"; cd "$env:ProgramFiles\\LabMango"'),
         comment('Download the latest agent package'),
-        wrapped(true, 'Invoke-WebRequest', `-Uri ${base}/${pkg}`, '-OutFile LabMango.zip'),
+        wrapped(true, 'Invoke-WebRequest -UseBasicParsing', `-Uri ${base}/${pkg}`, '-OutFile LabMango.zip'),
         comment('Extract the installer'),
         command('Expand-Archive -Path .\\LabMango.zip -DestinationPath .; Remove-Item .\\LabMango.zip'),
       ]
@@ -216,6 +219,10 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
         comment(windows
           ? 'In PowerShell run as administrator: enroll this computer. The grant works once and expires soon.'
           : 'Enroll this computer. The grant works once and expires soon.'),
+        ...(windows ? [
+          comment('Go to the folder of the agent; change the path if it is installed elsewhere'),
+          command('cd "$env:ProgramFiles\\LabMango"'),
+        ] : []),
         // The Windows program has no console of its own; called by name, PowerShell would not wait for it.
         windows
           ? wrapped(

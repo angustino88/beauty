@@ -73,9 +73,9 @@ const ctx = { serverUrl: 'https://lab.example/', agentUid: 'uid-1', cli: 'labman
 
 test('script: download only with a package URL, configure only with a grant', () => {
   assert.deepEqual(setupScript({ ...ctx, os: 'linux', arch: 'x64', grant: undefined }).map((s) => s.key), ['verify']);
-  const full = setupScript({ ...ctx, os: 'linux', arch: 'arm64', downloadUrl: 'https://dl.example/1.4.2/' });
+  const full = setupScript({ ...ctx, os: 'linux', arch: 'x64', downloadUrl: 'https://dl.example/1.4.2/' });
   assert.deepEqual(full.map((s) => s.key), ['download', 'configure', 'verify']);
-  assert.ok(sectionCommands(full[0]).includes('https://dl.example/1.4.2/labmango-agent-linux-arm64.tar.gz'));
+  assert.ok(sectionCommands(full[0]).includes('https://dl.example/1.4.2/labmango-agent-linux-x64.tar.gz'));
   assert.equal(
     sectionCommands(full[1]),
     'sudo ./labmango-agent enroll \\\n    --url https://lab.example \\\n    --agent-uid uid-1 \\\n    --grant eg_secret\n'
@@ -90,11 +90,20 @@ test('script: Windows uses PowerShell, the .exe and a zip package', () => {
   assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\LabMango"')); // users cannot write there
   assert.equal(
     sectionCommands(configure),
-    "$enroll = Start-Process .\\LabMango.exe -NoNewWindow -Wait -PassThru -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
+    'cd "$env:ProgramFiles\\LabMango"\n' // a new administrator window opens in System32
+      + "$enroll = Start-Process .\\LabMango.exe -NoNewWindow -Wait -PassThru -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
       + "if ($enroll.ExitCode -in 0, 6, 7) { .\\_internal\\setup.bat install --start --quiet }",
   );
   assert.match(configure.lines[0].text, /run as administrator/);
+  assert.match(sectionCommands(download), /-UseBasicParsing/);
   assert.ok(!sectionCommands(configure).includes('# '));
+});
+
+test('script: no download for a package that is not built', () => {
+  for (const [os, arch] of [['windows', 'arm64'], ['linux', 'arm64'], ['macos', 'x64'], ['macos', 'arm64']] as const) {
+    const sections = setupScript({ ...ctx, os, arch, downloadUrl: 'https://dl.example/v1' });
+    assert.deepEqual(sections.map((s) => s.key), ['configure', 'verify']);
+  }
 });
 
 test('script: the package is never fetched over plain HTTP', () => {
