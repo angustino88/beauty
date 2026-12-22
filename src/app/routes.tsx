@@ -103,6 +103,35 @@ const ResourceAuditPage = lazy(
   () => import("@/features/resource-audit/pages/ResourceAuditPage"),
 );
 
+// 5S workplace audit
+const FiveSOverviewPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSOverviewPage"),
+);
+const FiveSRunnerPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSRunnerPage"),
+);
+const FiveSEntryPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSEntryPage"),
+);
+const FiveSReportPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSReportPage"),
+);
+const FiveSFixesPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSFixesPage"),
+);
+const FiveSSchedulesPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSSchedulesPage"),
+);
+const FiveSChecklistsPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSChecklistsPage"),
+);
+const FiveSChecklistEditorPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSChecklistEditorPage"),
+);
+const FiveSSheetPage = lazy(
+  () => import("@/features/five-s-audit/pages/FiveSSheetPage"),
+);
+
 // Finance & Procurement
 const RequisitionsPage = lazy(
   () => import("@/features/requisition/pages/RequisitionsPage"),
@@ -241,6 +270,37 @@ export default function AppRoutes() {
             </PermissionRoute>
           }
         />
+
+        {/* 5S workplace audit (who may start or review is checked per audit) */}
+        <Route path="/five-s" element={<FiveSOverviewPage />} />
+        <Route path="/five-s/fixes" element={<FiveSFixesPage />} />
+        <Route
+          path="/five-s/schedules"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSSchedulesPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/five-s/checklists"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSChecklistsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/five-s/checklists/:templateId"
+          element={
+            <PermissionRoute permission="five_s_audit.manage">
+              <FiveSChecklistEditorPage />
+            </PermissionRoute>
+          }
+        />
+        <Route path="/five-s/audits/:auditId" element={<FiveSRunnerPage />} />
+        <Route path="/five-s/audits/:auditId/enter" element={<FiveSEntryPage />} />
+        <Route path="/five-s/audits/:auditId/report" element={<FiveSReportPage />} />
 
         {/* Maintenance (calibration, inspection and maintenance due lists) */}
         <Route
@@ -430,6 +490,7 @@ export default function AppRoutes() {
         }
       >
         <Route path="/dashboard/3d" element={<InteractiveDashboard />} />
+        <Route path="/five-s/audits/:auditId/sheet" element={<FiveSSheetPage />} />
         <Route
           path="/dashboard/3d/:roomSlug"
           element={<InteractiveDashboard />}

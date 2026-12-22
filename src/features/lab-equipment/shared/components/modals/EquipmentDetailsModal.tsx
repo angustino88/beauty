@@ -1,3 +1,4 @@
+import { useAppSelector } from '@/app/store';
 import { LastAuditCell } from '../../columns/sharedColumns';
 import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
@@ -21,6 +22,7 @@ import { EquipmentCompactSummary } from './EquipmentCompactSummary';
 import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/EquipmentHardwareIds';
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
+import { PlaceFiveSTab } from '@/features/five-s-audit/components/PlaceFiveSTab';
 import { ResourceTickets } from '@/features/service-desk/components/ResourceTickets';
 import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
 import { CalibrationSummary } from '@/features/maintenance/components/CalibrationSummary';
@@ -37,6 +39,7 @@ import { equipmentStatusValue } from '../../utils/equipmentStatus';
 import EquipmentStatus from '../status/EquipmentStatus';
 import { useGetEquipmentDetailQuery } from '../../../api/equipmentApi';
 import presentation from './EquipmentDetailsModal.module.css';
+import { toUserRef } from '@/shared/utils/userRef';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTelemetryPanel';
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -402,6 +405,8 @@ export default function EquipmentDetailsModal({
     overlayHost.current ?? trigger?.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body
   ), []);
   const canManageLabOperations = usePermission('lab_operations.manage');
+  const myId = useAppSelector((state) => state.me.id);
+  const canConductFiveS = usePermission('five_s_audit.conduct');
   const navigate = useNavigate();
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -672,6 +677,11 @@ export default function EquipmentDetailsModal({
                     canManage={canManageLabOperations}
                   />
                 ),
+              },
+              {
+                key: 'five-s',
+                label: '5S',
+                children: <PlaceFiveSTab type={normalizedSpaceType} id={recordId} name={name} canStart={canConductFiveS || (myId !== null && toUserRef(record.primary_owner ?? record.owner)?.id === myId)} />,
               },
               ...(ticketHistory ? [{ key: 'tickets', label: 'Tickets', children: ticketHistory }] : []),
               ...(canManageLabOperations && Number.isFinite(recordId)
