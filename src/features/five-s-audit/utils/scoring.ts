@@ -53,7 +53,8 @@ export function previewScore(
   if (!present.length) return { pillarPct, totalPct: null, band: null, cappedByCritical: false };
   const totalPct = roundHalfUp(present.reduce((sum, value) => sum + value, 0) / present.length);
   let band = bandFor(totalPct, goodFrom, poorBelow);
-  const capped = answers.some((a) => a.isCritical && !a.isNotApplicable && a.score !== null && a.score <= 2);
+  // Any problem on a critical (safety) check rules out "good".
+  const capped = answers.some((a) => a.isCritical && !a.isNotApplicable && a.score !== null && a.score < MAX);
   const cappedByCritical = capped && band === 'good';
   if (cappedByCritical) band = 'needs_work';
   return { pillarPct, totalPct, band, cappedByCritical };

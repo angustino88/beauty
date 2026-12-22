@@ -199,7 +199,7 @@ export function ChecklistDraftEditor({ version }: { version: FiveSTemplateVersio
                     onChange={(value) => change(row.key, { auto_source: value })}
                   />
                   <Checkbox checked={row.is_critical} onChange={(event) => change(row.key, { is_critical: event.target.checked })}>
-                    Critical (a score of 2 or less caps the band at needs work)
+                    Safety check (any problem caps the band at needs work)
                   </Checkbox>
                 </div>
               </div>

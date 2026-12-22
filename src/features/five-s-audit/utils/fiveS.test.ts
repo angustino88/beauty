@@ -35,9 +35,12 @@ test('band edges and the critical cap', () => {
   assert.equal(bandFor(60, 80, 60), 'needs_work');
   assert.equal(bandFor(80, 80, 60), 'good');
   const perfect = PILLAR_VALUES.map((p) => a(p, 5));
-  const capped = previewScore([...perfect, a('shine', 2, 3, { isCritical: true })], PILLAR_VALUES, 80, 60);
-  assert.equal(capped.band, 'needs_work');
-  assert.equal(capped.cappedByCritical, true);
+  for (const score of [2, 4]) {
+    const capped = previewScore([...perfect, a('shine', score, 1, { isCritical: true })], PILLAR_VALUES, 80, 60);
+    assert.equal(capped.band, 'needs_work');
+    assert.equal(capped.cappedByCritical, true);
+  }
+  assert.equal(previewScore([...perfect, a('shine', 5, 3, { isCritical: true })], PILLAR_VALUES, 80, 60).band, 'good');
   assert.equal(previewScore([], PILLAR_VALUES, 80, 60).totalPct, null);
 });
 

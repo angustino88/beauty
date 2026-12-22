@@ -88,7 +88,7 @@ function EntryRow({ answer, number, photos, photoThreshold, editable, missing, n
       <td className="tw:py-2 tw:pr-3">
         <div className="tw:text-sm tw:font-medium">
           {answer.prompt}
-          {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Critical</span>}
+          {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Safety</span>}
         </div>
         {answer.guidance && <div className="tw:mt-0.5 tw:text-xs tw:text-text-secondary">{answer.guidance}</div>}
         <CheckHint hint={answer.hint} hintScore={answer.hint_score} compact />

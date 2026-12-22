@@ -45,7 +45,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
       <td className="tw:py-1.5 tw:pr-[4mm]">
         <div className="tw:font-medium">
           {answer.prompt}
-          {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(critical)</span>}
+          {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(safety)</span>}
         </div>
         {answer.guidance && <div className="tw:text-[8.5pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
         {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}

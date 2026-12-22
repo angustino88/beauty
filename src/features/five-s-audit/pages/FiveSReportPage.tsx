@@ -141,7 +141,7 @@ export default function FiveSReportPage() {
           <span className="tw:text-sm tw:text-text-secondary">Score</span>
           <span className="tw:text-display-lg tw:font-semibold tw:tabular-nums">{scored ? `${audit.total_pct}%` : '–'}</span>
           <BandBadge band={audit.band} fit />
-          {audit.is_capped_by_critical && <span className="tw:text-xs tw:text-warning-fg">Capped at needs work: a critical check scored 2 or lower.</span>}
+          {audit.is_capped_by_critical && <span className="tw:text-xs tw:text-warning-fg">Capped at needs work: a safety check has a problem.</span>}
           {change !== null && (
             <span className={change >= 0 ? 'tw:text-sm tw:text-success-fg' : 'tw:text-sm tw:text-danger-fg'}>
               {change > 0 ? '+' : ''}
@@ -220,7 +220,7 @@ export default function FiveSReportPage() {
                     <div className="tw:flex tw:flex-1 tw:flex-col tw:gap-1">
                       <span className="tw:text-sm">
                         {answer.prompt}
-                        {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:text-danger-fg">Critical</span>}
+                        {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:text-danger-fg">Safety</span>}
                       </span>
                       {answer.remark && <span className="tw:text-sm tw:text-text-secondary">{answer.remark}</span>}
                       {audit.capabilities.can_raise_fix && (

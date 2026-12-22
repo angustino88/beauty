@@ -83,7 +83,7 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
         <div className="tw:flex-1">
           <h3 className="tw:m-0 tw:text-md tw:font-medium">
             {answer.prompt}
-            {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Critical</span>}
+            {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Safety</span>}
           </h3>
           {answer.guidance && <p className="tw:m-0 tw:mt-1 tw:text-sm tw:text-text-secondary">{answer.guidance}</p>}
           <CheckHint hint={answer.hint} hintScore={answer.hint_score} />

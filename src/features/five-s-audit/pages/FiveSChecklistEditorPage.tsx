@@ -53,7 +53,7 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
                 <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">
                   Weight ×{check.weight} · {optionLabel(PHOTO_RULE_OPTIONS, check.photo_rule.value)}
                   {check.auto_source.value !== 'none' ? ` · Hint: ${optionLabel(HINT_OPTIONS, check.auto_source.value)}` : ''}
-                  {check.is_critical ? ' · Critical' : ''}
+                  {check.is_critical ? ' · Safety' : ''}
                 </div>
               </li>
             ))}
