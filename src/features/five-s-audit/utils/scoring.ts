@@ -58,3 +58,11 @@ export function previewScore(
   if (cappedByCritical) band = 'needs_work';
   return { pillarPct, totalPct, band, cappedByCritical };
 }
+
+const PROBLEMS_FOUND = ['Five or more problems', 'Four problems', 'Three problems', 'Two problems', 'One problem', 'No problems'];
+
+/** What a score says about the check, e.g. "Three problems; needs a photo". */
+export function scoreMeaning(score: number, photoRule: string, photoThreshold: number): string {
+  const needsPhoto = photoRule === 'always' || (photoRule === 'on_low' && score <= photoThreshold);
+  return needsPhoto ? `${PROBLEMS_FOUND[score]}; needs a photo` : PROBLEMS_FOUND[score];
+}

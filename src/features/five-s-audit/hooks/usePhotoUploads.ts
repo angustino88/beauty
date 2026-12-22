@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FiveSPhotoUploadKindEnum } from '@/shared/api/generated/api';
-import { getApiErrorMessage } from '@/shared/notifications';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useUploadFiveSPhotoMutation } from '../api';
 import { isAcceptedPhotoFile, sortDroppedFiles } from '../utils/photoNumbers';
 
@@ -72,7 +72,12 @@ export function usePhotoUploads(auditId: number | undefined) {
       setItems((current) => [...current, ...queued.map((q) => ({ key: q.key, name: q.file.name, state: 'queued' as const, answerId: q.answerId ?? null }))]);
       queue.current.push(...queued);
       pump();
-      return Array.from(files).length - accepted.length;
+      const skipped = Array.from(files).length - accepted.length;
+      if (skipped) {
+        notify.warning(`${skipped} ${skipped === 1 ? 'file was' : 'files were'} skipped`, {
+          description: 'Only JPEG, PNG, WebP and HEIC photos can be added.',
+        });
+      }
     },
     [pump],
   );

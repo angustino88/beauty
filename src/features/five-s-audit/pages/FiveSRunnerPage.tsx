@@ -17,13 +17,17 @@ import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
 import { ScheduledAuditStart } from '../components/ScheduledAuditStart';
 import { ScoreButtons } from '../components/ScoreButtons';
+import { SentBackAlert } from '../components/SentBackAlert';
 import { SubmitBar } from '../components/SubmitBar';
+import { UploadList } from '../components/UploadList';
+import { WalkDateField } from '../components/WalkDateField';
 import { useAuditActions } from '../hooks/useAuditActions';
 import { useAuditFromRoute } from '../hooks/useAuditFromRoute';
 import { useDraft } from '../hooks/useDraft';
 import { usePhotoUploads, type UploadItem } from '../hooks/usePhotoUploads';
 import { checkNumbers, groupByPillar, pillarColor, PILLARS } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
+import { firstProblem } from '../utils/submitBlockers';
 import { targetTypeLabel } from '../utils/targets';
 
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
@@ -60,6 +64,8 @@ interface CheckCardProps {
   photoThreshold: number;
   editable: boolean;
   needsPhoto: boolean;
+  /** Submit was pressed and this check has no score yet. */
+  missing: boolean;
   onScore: (score: number) => void;
   onNotApplicable: () => void;
   onRemark: (remark: string) => void;
@@ -69,10 +75,10 @@ interface CheckCardProps {
   onRaiseFix?: () => void;
 }
 
-function CheckCard({ answer, number, photos, uploading, photoThreshold, editable, needsPhoto, onScore, onNotApplicable, onRemark, onFiles, onOpenPhoto, fixCount, onRaiseFix }: CheckCardProps) {
+function CheckCard({ answer, number, photos, uploading, photoThreshold, editable, needsPhoto, missing, onScore, onNotApplicable, onRemark, onFiles, onOpenPhoto, fixCount, onRaiseFix }: CheckCardProps) {
   const [remark, setRemark] = useDraft(answer.remark);
   return (
-    <article className={cn('tw:flex tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:bg-card tw:p-4', needsPhoto ? 'tw:border-warning-border' : 'tw:border-border')}>
+    <article className={cn('tw:flex tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:bg-card tw:p-4', needsPhoto || missing ? 'tw:border-warning-border' : 'tw:border-border')}>
       <header className="tw:flex tw:gap-3">
         <span className="tw:text-sm tw:font-semibold tw:tabular-nums tw:text-text-secondary">{number}</span>
         <div className="tw:flex-1">
@@ -84,7 +90,7 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
           <CheckHint hint={answer.hint} hintScore={answer.hint_score} />
         </div>
       </header>
-      <ScoreButtons score={answer.score} notApplicable={answer.is_not_applicable} disabled={!editable} photoThreshold={photoThreshold} onScore={onScore} onNotApplicable={onNotApplicable} />
+      <ScoreButtons score={answer.score} notApplicable={answer.is_not_applicable} disabled={!editable} photoRule={answer.photo_rule.value} photoThreshold={photoThreshold} onScore={onScore} onNotApplicable={onNotApplicable} />
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
         {photos.map((photo) => (
           <PhotoThumb key={photo.id} photo={photo} size={64} showTime={false} onClick={() => onOpenPhoto(photo)} />
@@ -92,6 +98,7 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
         <AddPhotoButton label="Add photo" disabled={!editable} onFiles={onFiles} />
         {uploading > 0 && <span className="tw:text-xs tw:text-text-secondary">Uploading {uploading}…</span>}
         {needsPhoto && <span className="tw:text-xs tw:text-warning-fg">This score needs a photo</span>}
+        {missing && <span className="tw:text-xs tw:text-warning-fg">Not scored yet</span>}
         <span className="tw:flex-1" />
         {fixCount > 0 && <span className="tw:text-xs tw:text-text-secondary">{fixCount} {fixCount === 1 ? 'fix' : 'fixes'}</span>}
         {onRaiseFix && (
@@ -127,14 +134,16 @@ export default function FiveSRunnerPage() {
   const [pillar, setPillar] = useState<string>(PILLARS[0].value);
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
   const [fixFor, setFixFor] = useState<number | null>(null);
+  const [showProblems, setShowProblems] = useState(false);
   const startedWalkDate = useRef(false);
 
   const groups = useMemo(() => groupByPillar(audit?.answers ?? []), [audit]);
   const numbers = useMemo(() => checkNumbers(audit?.answers ?? []), [audit]);
 
-  // Direct entry happens on the walk itself, so the walk date is today unless someone already set it.
+  // Direct entry happens on the walk itself, so the walk date is today unless someone already set it. A paper sheet
+  // is entered later: its walk date is only ever typed.
   useEffect(() => {
-    if (audit && audit.capabilities.can_enter && !audit.conducted_date && !startedWalkDate.current) {
+    if (audit && audit.capabilities.can_enter && audit.entry_mode.value === 'live' && !audit.conducted_date && !startedWalkDate.current) {
       startedWalkDate.current = true;
       void actions.setWalkDate(dayjs().format('YYYY-MM-DD'));
     }
@@ -172,6 +181,13 @@ export default function FiveSRunnerPage() {
   const uploadingFor = (answerId: number) => uploads.items.filter((item: UploadItem) => item.answerId === answerId && item.state !== 'failed').length;
   const addFiles = (files: File[], options: { kind?: FiveSPhotoUploadKindEnum; answerId?: number | null }) => uploads.add(files, options);
 
+  const goToProblem = () => {
+    setShowProblems(true);
+    const id = actions.blockers && firstProblem(audit.answers.map((answer) => answer.id), actions.blockers);
+    const answer = audit.answers.find((a) => a.id === id);
+    if (answer) setPillar(answer.pillar.value);
+  };
+
   const submit = async () => {
     const result = await actions.submitAudit();
     if (result) navigate(auditPath(audit.id, 'report'));
@@ -192,6 +208,8 @@ export default function FiveSRunnerPage() {
         description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name}`}
         controls={<AuditHeaderControls audit={audit} />}
       />
+      <SentBackAlert audit={audit} />
+      <WalkDateField value={audit.conducted_date} disabled={!editable} invalid={showProblems && !audit.conducted_date} onChange={(date) => void actions.setWalkDate(date)} />
 
       <section className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-surface-muted tw:p-3">
         <div className="tw:flex-1 tw:text-sm">
@@ -236,6 +254,7 @@ export default function FiveSRunnerPage() {
             photoThreshold={audit.template_rules.photo_threshold}
             editable={editable}
             needsPhoto={needPhoto.has(answer.id)}
+            missing={showProblems && unanswered.has(answer.id)}
             onScore={(score) => void actions.save(answer, { score, isNotApplicable: false })}
             onNotApplicable={() => void actions.save(answer, { isNotApplicable: !answer.is_not_applicable, score: null })}
             onRemark={(remark) => void actions.save(answer, { remark })}
@@ -258,7 +277,16 @@ export default function FiveSRunnerPage() {
         </Button>
       </div>
 
-      <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} onSubmit={submit} />
+      <UploadList uploads={uploads.items} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
+      <SubmitBar
+        blockers={actions.blockers}
+        preview={actions.preview}
+        submitting={actions.submitting}
+        canSubmit={editable}
+        uploads={uploads.items}
+        onSubmit={submit}
+        onShowProblems={goToProblem}
+      />
       <PhotoDialog photo={openPhoto ? (audit.photos.find((p) => p.id === openPhoto.id) ?? null) : null} answers={audit.answers} editable={editable} onClose={() => setOpenPhoto(null)} />
       {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={audit.answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>

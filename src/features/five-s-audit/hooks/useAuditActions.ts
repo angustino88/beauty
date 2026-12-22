@@ -1,35 +1,44 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FiveSAnswerRead, FiveSAuditDetailRead } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useSaveFiveSAnswerMutation, useSubmitFiveSAuditMutation, useUpdateFiveSAuditMutation, useUpdateFiveSPhotoMutation } from '../api';
+import { AnswerSaveQueue, type AnswerPatch } from '../utils/answerSaves';
 import { PILLARS } from '../utils/pillars';
 import { previewScore } from '../utils/scoring';
 import { submitBlockers } from '../utils/submitBlockers';
 
+/** One save queue per audit on screen; a failed save is reported here. */
+function useAnswerSaves(auditId: number | undefined) {
+  const [saveAnswer] = useSaveFiveSAnswerMutation();
+  return useMemo(
+    () =>
+      new AnswerSaveQueue(async (answerId, body) => {
+        if (!auditId) return;
+        try {
+          await saveAnswer({ auditId, answerId, body }).unwrap();
+        } catch (error) {
+          notify.error('The answer was not saved', { description: getApiErrorMessage(error, 'Please try again.') });
+          throw error;
+        }
+      }),
+    [auditId, saveAnswer],
+  );
+}
+
 /** Answer, walk-date, photo-assignment and submit actions shared by the direct entry and paper entry screens. */
 export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
-  const [saveAnswer] = useSaveFiveSAnswerMutation();
   const [updateAudit] = useUpdateFiveSAuditMutation();
   const [updatePhoto] = useUpdateFiveSPhotoMutation();
   const [submit, submitState] = useSubmitFiveSAuditMutation();
+  const [settling, setSettling] = useState(false);
   const auditId = audit?.id;
 
+  const saves = useAnswerSaves(auditId);
+
   const save = useCallback(
-    async (answer: FiveSAnswerRead, patch: { score?: number | null; isNotApplicable?: boolean; remark?: string }) => {
-      if (!auditId) return;
-      const isNotApplicable = patch.isNotApplicable ?? answer.is_not_applicable;
-      const body = {
-        score: isNotApplicable ? null : patch.score !== undefined ? patch.score : answer.score,
-        is_not_applicable: isNotApplicable,
-        remark: patch.remark ?? answer.remark,
-      };
-      try {
-        await saveAnswer({ auditId, answerId: answer.id, body }).unwrap();
-      } catch (error) {
-        notify.error('The answer was not saved', { description: getApiErrorMessage(error, 'Please try again.') });
-      }
-    },
-    [auditId, saveAnswer],
+    (answer: FiveSAnswerRead, patch: AnswerPatch) =>
+      saves.save(answer.id, { score: answer.score, is_not_applicable: answer.is_not_applicable, remark: answer.remark }, patch),
+    [saves],
   );
 
   const setWalkDate = useCallback(
@@ -59,10 +68,10 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
   );
 
   const assignPhoto = useCallback(
-    async (photoId: number, answerId: number | null, kind?: 'overview' | 'before' | 'general') => {
+    async (photoId: number, answerId: number | null) => {
       if (!auditId) return;
       try {
-        await updatePhoto({ id: photoId, auditId, body: kind ? { answer_id: answerId, kind } : { answer_id: answerId } }).unwrap();
+        await updatePhoto({ id: photoId, auditId, body: { answer_id: answerId } }).unwrap();
       } catch (error) {
         notify.error('The photo was not assigned', { description: getApiErrorMessage(error, 'Please try again.') });
       }
@@ -101,6 +110,11 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
 
   const submitAudit = useCallback(async () => {
     if (!auditId) return null;
+    setSettling(true);
+    // A remark typed just before Submit is still on its way; a failed one was reported and must not be dropped.
+    const allSaved = await saves.settled();
+    setSettling(false);
+    if (!allSaved) return null;
     try {
       const result = await submit({ id: auditId }).unwrap();
       notify.success('Audit submitted', { description: `Score ${result.total_pct}%: ${result.band?.label ?? ''}` });
@@ -109,7 +123,7 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
       notify.error('The audit was not submitted', { description: getApiErrorMessage(error, 'Check the highlighted rows and try again.') });
       return null;
     }
-  }, [auditId, submit]);
+  }, [auditId, saves, submit]);
 
-  return { save, setWalkDate, setEntryMode, assignPhoto, blockers, preview, submitAudit, submitting: submitState.isLoading };
+  return { save, setWalkDate, setEntryMode, assignPhoto, blockers, preview, submitAudit, submitting: settling || submitState.isLoading };
 }

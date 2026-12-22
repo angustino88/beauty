@@ -21087,6 +21087,8 @@ export type FiveSPillarPercentRead = {
 };
 export type FiveSAuditCapabilities = {};
 export type FiveSAuditCapabilitiesRead = {
+  /** The audit is scheduled; starting it, or printing its sheet, moves it to in progress. */
+  can_start: boolean;
   can_enter: boolean;
   can_review: boolean;
   can_cancel: boolean;
@@ -21119,7 +21121,9 @@ export type FiveSMarkupShape = {
   type: string;
   x: number;
   y: number;
+  /** Negative only for an arrow that points left. */
   w: number;
+  /** Negative only for an arrow that points up. */
   h: number;
   color?: string;
 };
@@ -21313,6 +21317,8 @@ export type FiveSFixCapabilitiesRead = {
   can_reopen: boolean;
   can_cancel: boolean;
   can_raise_ticket: boolean;
+  /** The caller may open the audit; a fix owner who is neither auditor nor owner may not. */
+  can_read_audit: boolean;
 };
 export type FiveSFixEvent = {};
 export type FiveSFixEventRead = {

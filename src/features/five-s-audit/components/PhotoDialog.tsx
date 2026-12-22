@@ -17,6 +17,8 @@ interface PhotoDialogProps {
   photo: FiveSPhotoRead | null;
   answers: readonly FiveSAnswerRead[];
   editable: boolean;
+  /** Offer Remove on a photo that is otherwise read only (an after photo of an open fix). */
+  removable?: boolean;
   onClose: () => void;
 }
 
@@ -25,7 +27,7 @@ export function PhotoDialog({ photo, ...rest }: PhotoDialogProps) {
   return photo ? <PhotoDialogBody key={photo.id} photo={photo} {...rest} /> : null;
 }
 
-function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps & { photo: FiveSPhotoRead }) {
+function PhotoDialogBody({ photo, answers, editable, removable = editable, onClose }: PhotoDialogProps & { photo: FiveSPhotoRead }) {
   const [update, updateState] = useUpdateFiveSPhotoMutation();
   const [remove] = useDeleteFiveSPhotoMutation();
   const [caption, setCaption] = useState(photo.caption);
@@ -65,12 +67,12 @@ function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps
   const onDelete = () =>
     confirmAction({
       title: `Remove ${photo.sequence ? `P${photo.sequence}` : 'this photo'}?`,
-      description: 'The other photos keep their numbers in capture order, so numbers after it move down by one.',
+      description: photo.sequence ? 'The other photos keep their numbers in capture order, so numbers after it move down by one.' : undefined,
       confirmText: 'Remove photo',
       variant: 'danger',
       onConfirm: async () => {
         try {
-          await remove({ id: photo.id, auditId: photo.audit_id }).unwrap();
+          await remove({ id: photo.id, auditId: photo.audit_id, fixId: photo.fix_id }).unwrap();
           onClose();
         } catch (error) {
           notify.error('The photo was not removed', { description: getApiErrorMessage(error, 'Please try again.') });
@@ -85,7 +87,7 @@ function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps
       title={`${photo.sequence ? `P${photo.sequence} · ` : ''}${photo.original_filename || 'Photo'}`}
       onCancel={onClose}
       footer={
-        editable ? (
+        removable ? (
           <div className="tw:flex tw:w-full tw:items-center tw:gap-2">
             <Button variant="ghost" className="tw:text-danger-fg" onClick={onDelete}>
               <Trash2 />
@@ -93,11 +95,13 @@ function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps
             </Button>
             <span className="tw:flex-1" />
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {editable ? 'Cancel' : 'Close'}
             </Button>
-            <Button disabled={updateState.isLoading} onClick={save}>
-              Save photo
-            </Button>
+            {editable && (
+              <Button disabled={updateState.isLoading} onClick={save}>
+                Save photo
+              </Button>
+            )}
           </div>
         ) : null
       }
@@ -146,6 +150,7 @@ function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps
           Taken {formatDate(photo.taken_at)} {formatTime(photo.taken_at)} ({photo.taken_at_source.label.toLowerCase()})
           {photo.is_time_mismatch && <span className="tw:text-warning-fg"> · not on the walk date</span>}
         </p>
+        {answers.length > 0 && (
         <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2">
           <label className="tw:flex tw:flex-col tw:gap-1 tw:text-sm">
             What it shows
@@ -176,6 +181,7 @@ function PhotoDialogBody({ photo, answers, editable, onClose }: PhotoDialogProps
             />
           </label>
         </div>
+        )}
         <label className="tw:flex tw:flex-col tw:gap-1 tw:text-sm">
           Caption
           <Input value={caption} maxLength={200} disabled={!editable} onChange={(event) => setCaption(event.target.value)} />

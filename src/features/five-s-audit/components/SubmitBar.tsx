@@ -1,20 +1,25 @@
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ScorePreview } from '../utils/scoring';
-import { blockerLines, isSubmittable, type SubmitBlockers } from '../utils/submitBlockers';
+import { blockerLines, isSubmittable, uploadLine, type SubmitBlockers } from '../utils/submitBlockers';
 
 interface SubmitBarProps {
   blockers: SubmitBlockers | null;
   preview: ScorePreview | null;
   submitting: boolean;
   canSubmit: boolean;
+  /** Photos still uploading, or failed and not retried or dismissed; both hold the submit back. */
+  uploads: readonly { state: string }[];
   onSubmit: () => void;
+  /** Submit was pressed while something is missing: show where. */
+  onShowProblems: () => void;
 }
 
 /** The sticky bar under the checks: the score so far, what still blocks submit, and Submit. */
-export function SubmitBar({ blockers, preview, submitting, canSubmit, onSubmit }: SubmitBarProps) {
-  const lines = blockers ? blockerLines(blockers) : [];
-  const ready = blockers ? isSubmittable(blockers) : false;
+export function SubmitBar({ blockers, preview, submitting, canSubmit, uploads, onSubmit, onShowProblems }: SubmitBarProps) {
+  const pendingUploads = uploadLine(uploads);
+  const lines = [...(blockers ? blockerLines(blockers) : []), ...(pendingUploads ? [pendingUploads] : [])];
+  const ready = blockers ? isSubmittable(blockers) && !pendingUploads : false;
   return (
     <div className="tw:sticky tw:bottom-0 tw:z-10 tw:flex tw:flex-wrap tw:items-center tw:gap-4 tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface tw:px-4 tw:py-3 tw:print:hidden">
       <div className="tw:flex tw:items-baseline tw:gap-2">
@@ -36,7 +41,7 @@ export function SubmitBar({ blockers, preview, submitting, canSubmit, onSubmit }
         )}
       </div>
       {canSubmit && (
-        <Button disabled={!ready || submitting} onClick={onSubmit}>
+        <Button disabled={submitting} onClick={ready ? onSubmit : onShowProblems}>
           {submitting ? 'Submitting…' : 'Submit audit'}
         </Button>
       )}

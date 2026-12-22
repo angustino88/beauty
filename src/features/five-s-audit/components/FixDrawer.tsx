@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { Camera, Check, LifeBuoy, RotateCcw, X } from 'lucide-react';
+import { Camera, Check, LifeBuoy, Pencil, RotateCcw, X } from 'lucide-react';
 import { Drawer, Input, Select, Spin } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import type { FiveSPhotoRead, FiveSRedTagDecisionEnum } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
+import { useAppSelector } from '@/app/store';
 import { formatDate } from '@/shared/utils/formatDate';
 import {
   useCancelFiveSFixMutation,
@@ -18,8 +19,10 @@ import {
 import { usePhotoUploads } from '../hooks/usePhotoUploads';
 import { auditPath } from '../utils/paths';
 import { FixStatusBadge } from './FiveSBadges';
+import { FixEditForm } from './FixEditForm';
 import { PhotoDialog } from './PhotoDialog';
 import { PhotoThumb } from './PhotoThumb';
+import { UploadList } from './UploadList';
 
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 const RED_TAG_DECISIONS: { value: FiveSRedTagDecisionEnum; label: string }[] = [
@@ -52,6 +55,8 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
   const [commentAction, setCommentAction] = useState<CommentAction>(null);
   const [comment, setComment] = useState('');
   const [openPhoto, setOpenPhoto] = useState<FiveSPhotoRead | null>(null);
+  const [editing, setEditing] = useState(false);
+  const myId = useAppSelector((state) => state.me.id);
   const camera = useRef<HTMLInputElement>(null);
 
   const run = async (action: () => Promise<unknown>, done: string, failed: string) => {
@@ -67,8 +72,6 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
 
   const caps = fix?.capabilities;
   const isRedTag = fix?.kind.value === 'red_tag';
-  const uploading = uploads.items.filter((item) => item.state !== 'failed').length;
-  const failed = uploads.items.filter((item) => item.state === 'failed');
 
   return (
     <Drawer open={fixId !== null} onClose={onClose} title={fix?.title ?? 'Fix'} size="large">
@@ -102,8 +105,13 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
             <dd className={fix.is_overdue ? 'tw:m-0 tw:text-danger-fg' : 'tw:m-0'}>{formatDate(fix.due_date)}</dd>
             <dt className="tw:text-text-secondary">Raised by</dt>
             <dd className="tw:m-0">
-              {name(fix.raised_by)} on {formatDate(fix.created_at)} ·{' '}
-              <Link to={auditPath(fix.audit_id, 'report')}>audit report</Link>
+              {name(fix.raised_by)} on {formatDate(fix.created_at)}
+              {caps?.can_read_audit && (
+                <>
+                  {' · '}
+                  <Link to={auditPath(fix.audit_id, 'report')}>audit report</Link>
+                </>
+              )}
             </dd>
             {fix.ticket_key && (
               <>
@@ -118,7 +126,8 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
               </>
             )}
           </dl>
-          {fix.description && <p className="tw:m-0 tw:whitespace-pre-line">{fix.description}</p>}
+          {editing && caps?.can_edit && <FixEditForm fix={fix} onClose={() => setEditing(false)} />}
+          {!editing && fix.description && <p className="tw:m-0 tw:whitespace-pre-line">{fix.description}</p>}
           {caps?.can_raise_ticket && (
             <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-md tw:border tw:border-solid tw:border-border tw:p-3">
               <span className="tw:flex-1 tw:text-text-secondary">Needs facilities or IT? A Support Desk ticket carries the fix title, check and due date, not remarks or photos.</span>
@@ -177,15 +186,7 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
                   </>
                 )}
               </div>
-              {uploading > 0 && <span className="tw:text-xs tw:text-text-secondary">Uploading {uploading}…</span>}
-              {failed.map((item) => (
-                <span key={item.key} className="tw:flex tw:items-center tw:gap-2 tw:text-xs tw:text-danger-fg">
-                  {item.name}: {item.error}
-                  <Button variant="link" size="sm" onClick={() => uploads.retry(item.key)}>
-                    Retry
-                  </Button>
-                </span>
-              ))}
+              <UploadList uploads={uploads.items} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
             </div>
           </section>
 
@@ -199,7 +200,7 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
               {!fix.after_photos.length && <span className="tw:text-xs tw:text-text-secondary">Add a photo of the fixed place first.</span>}
               <div>
                 <Button
-                  disabled={completing.isLoading || !fix.after_photos.length || (isRedTag && !decision)}
+                  disabled={completing.isLoading || uploads.busy || !fix.after_photos.length || (isRedTag && !decision)}
                   onClick={() => run(() => complete({ id: fix.id, body: { note, red_tag_decision: decision } }).unwrap(), 'Fix marked done', 'The fix was not marked done')}
                 >
                   <Check />
@@ -209,12 +210,18 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
             </section>
           )}
 
-          {(caps?.can_verify || caps?.can_reopen || caps?.can_cancel) && (
+          {(caps?.can_edit || caps?.can_verify || caps?.can_reopen || caps?.can_cancel) && (
             <div className="tw:flex tw:flex-wrap tw:gap-2">
               {caps.can_verify && (
                 <Button disabled={verifying.isLoading} onClick={() => run(() => verify({ id: fix.id }).unwrap(), 'Fix verified', 'The fix was not verified')}>
                   <Check />
                   Verify
+                </Button>
+              )}
+              {caps.can_edit && !editing && (
+                <Button variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil />
+                  Edit or reassign
                 </Button>
               )}
               {caps.can_reopen && (
@@ -267,7 +274,13 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
               ))}
             </ol>
           </section>
-          <PhotoDialog photo={openPhoto} answers={[]} editable={false} onClose={() => setOpenPhoto(null)} />
+          <PhotoDialog
+            photo={openPhoto}
+            answers={[]}
+            editable={false}
+            removable={openPhoto?.kind.value === 'after' && fix.status.value === 'open' && openPhoto.uploaded_by.id === myId}
+            onClose={() => setOpenPhoto(null)}
+          />
         </div>
       )}
     </Drawer>

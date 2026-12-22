@@ -21,6 +21,7 @@ import { EquipmentCompactSummary } from './EquipmentCompactSummary';
 import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/EquipmentHardwareIds';
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
+import { PlaceFiveSTab } from '@/features/five-s-audit/components/PlaceFiveSTab';
 import { ResourceTickets } from '@/features/service-desk/components/ResourceTickets';
 import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
 import { CalibrationSummary } from '@/features/maintenance/components/CalibrationSummary';
@@ -402,6 +403,7 @@ export default function EquipmentDetailsModal({
     overlayHost.current ?? trigger?.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body
   ), []);
   const canManageLabOperations = usePermission('lab_operations.manage');
+  const canConductFiveS = usePermission('five_s_audit.conduct');
   const navigate = useNavigate();
   const [reportOpen, setReportOpen] = useState(false);
 
@@ -672,6 +674,11 @@ export default function EquipmentDetailsModal({
                     canManage={canManageLabOperations}
                   />
                 ),
+              },
+              {
+                key: 'five-s',
+                label: '5S',
+                children: <PlaceFiveSTab type={normalizedSpaceType} id={recordId} name={name} canStart={canConductFiveS} />,
               },
               ...(ticketHistory ? [{ key: 'tickets', label: 'Tickets', children: ticketHistory }] : []),
               ...(canManageLabOperations && Number.isFinite(recordId)

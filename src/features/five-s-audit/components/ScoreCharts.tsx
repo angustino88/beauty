@@ -81,8 +81,9 @@ export function ScoreTrend({
 }: {
   points: readonly TrendPoint[];
   currentId?: number;
-  goodFrom: number;
-  poorBelow: number;
+  /** The checklist's band edges; left out when the audits may use different checklists. */
+  goodFrom?: number;
+  poorBelow?: number;
   height?: number;
 }) {
   const scored = points.filter((point) => point.total_pct !== null);
@@ -103,8 +104,8 @@ export function ScoreTrend({
           </text>
         </g>
       ))}
-      <line x1={pad.left} x2={width - pad.right} y1={y(goodFrom)} y2={y(goodFrom)} stroke="var(--lm-success-solid)" strokeDasharray="4 3" strokeWidth={1} />
-      <line x1={pad.left} x2={width - pad.right} y1={y(poorBelow)} y2={y(poorBelow)} stroke="var(--lm-danger-solid)" strokeDasharray="4 3" strokeWidth={1} />
+      {goodFrom !== undefined && <line x1={pad.left} x2={width - pad.right} y1={y(goodFrom)} y2={y(goodFrom)} stroke="var(--lm-success-solid)" strokeDasharray="4 3" strokeWidth={1} />}
+      {poorBelow !== undefined && <line x1={pad.left} x2={width - pad.right} y1={y(poorBelow)} y2={y(poorBelow)} stroke="var(--lm-danger-solid)" strokeDasharray="4 3" strokeWidth={1} />}
       <path d={line} fill="none" stroke="var(--lm-primary)" strokeWidth={2} />
       {scored.map((point, index) => (
         <g key={point.audit_id}>

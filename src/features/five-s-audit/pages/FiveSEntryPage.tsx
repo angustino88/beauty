@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import dayjs from 'dayjs';
 import { ArrowLeft, Camera, Wrench } from 'lucide-react';
-import { DatePicker, Input } from '@/components/ui/controls';
+import { Input } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSAnswerRead, FiveSPhotoRead } from '@/shared/api/generated/api';
@@ -16,7 +15,9 @@ import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
 import { PHOTO_DRAG_TYPE, PhotoTray } from '../components/PhotoTray';
+import { SentBackAlert } from '../components/SentBackAlert';
 import { SubmitBar } from '../components/SubmitBar';
+import { WalkDateField } from '../components/WalkDateField';
 import { useAuditActions } from '../hooks/useAuditActions';
 import { useAuditFromRoute } from '../hooks/useAuditFromRoute';
 import { useDraft } from '../hooks/useDraft';
@@ -24,10 +25,14 @@ import { usePhotoUploads } from '../hooks/usePhotoUploads';
 import { entryKeyAction } from '../utils/keyboardEntry';
 import { formatPhotoNumbers, parsePhotoNumbers } from '../utils/photoNumbers';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
-import { photoNeeded } from '../utils/submitBlockers';
+import { firstProblem, photoNeeded } from '../utils/submitBlockers';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
 import { targetTypeLabel } from '../utils/targets';
 
+/** The overview belongs to the whole place; moving it onto a check would leave the audit without one. */
+function warnOverview(photo: FiveSPhotoRead) {
+  notify.warning(`P${photo.sequence} is the overview photo`, { description: 'Open it and choose "A check" to use it for a check.' });
+}
 
 function scoreText(answer: FiveSAnswerRead) {
   if (answer.is_not_applicable) return 'N/A';
@@ -210,16 +215,24 @@ export default function FiveSEntryPage() {
     const bySequence = new Map(audit.photos.filter((p) => p.sequence !== null).map((p) => [p.sequence!, p]));
     const unknown = wanted.filter((n) => !bySequence.has(n));
     if (unknown.length) notify.warning(`No photo ${formatPhotoNumbers(unknown)} yet`, { description: 'Drop the photos first, or check the number on the sheet.' });
-    const keep = new Set(wanted.filter((n) => bySequence.has(n)).map((n) => bySequence.get(n)!.id));
+    const known = wanted.filter((n) => bySequence.has(n)).map((n) => bySequence.get(n)!);
+    for (const photo of known) if (photo.kind.value === 'overview') warnOverview(photo);
+    const keep = new Set(known.filter((photo) => photo.kind.value !== 'overview').map((photo) => photo.id));
     const current = photosByAnswer.get(answer.id) ?? [];
     for (const photo of current) if (!keep.has(photo.id)) await actions.assignPhoto(photo.id, null);
     for (const id of keep) {
       const photo = audit.photos.find((p) => p.id === id)!;
       if (photo.answer_id !== answer.id) {
         if (photo.answer_id !== null) notify.info(`P${photo.sequence} moved to check ${numbers.get(answer.id)}`);
-        await actions.assignPhoto(id, answer.id, photo.kind.value === 'overview' ? 'general' : undefined);
+        await actions.assignPhoto(id, answer.id);
       }
     }
+  };
+
+  const onDropPhoto = (answer: FiveSAnswerRead, photoId: number) => {
+    const photo = audit?.photos.find((p) => p.id === photoId);
+    if (photo?.kind.value === 'overview') warnOverview(photo);
+    else if (photo) void actions.assignPhoto(photoId, answer.id);
   };
 
   if (!audit) return <AuditPageState isLoading={isLoading} error={error} />;
@@ -229,8 +242,12 @@ export default function FiveSEntryPage() {
   const editable = audit.capabilities.can_enter;
   const unanswered = new Set(actions.blockers?.unanswered ?? []);
   const needPhoto = new Set(actions.blockers?.needPhoto ?? []);
-  const submit = async () => {
+  const goToProblem = () => {
     setShowProblems(true);
+    const id = actions.blockers && firstProblem(answers.map((answer) => answer.id), actions.blockers);
+    if (id) scoreInputs.current.get(id)?.focus();
+  };
+  const submit = async () => {
     const result = await actions.submitAudit();
     if (result) navigate(auditPath(audit.id, 'report'));
   };
@@ -250,19 +267,10 @@ export default function FiveSEntryPage() {
         description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name} · Sheet ${audit.code}`}
         controls={<AuditHeaderControls audit={audit} />}
       />
+      <SentBackAlert audit={audit} />
 
       <div className="tw:flex tw:flex-wrap tw:items-end tw:gap-4">
-        <label className="tw:flex tw:flex-col tw:gap-1 tw:text-sm">
-          Walked on
-          <DatePicker
-            value={audit.conducted_date ? dayjs(audit.conducted_date) : null}
-            disabled={!editable}
-            allowClear={false}
-            disabledDate={(day) => day.isAfter(dayjs(), 'day')}
-            status={showProblems && !audit.conducted_date ? 'error' : undefined}
-            onChange={(day) => day && void actions.setWalkDate(day.format('YYYY-MM-DD'))}
-          />
-        </label>
+        <WalkDateField value={audit.conducted_date} disabled={!editable} invalid={showProblems && !audit.conducted_date} onChange={(date) => void actions.setWalkDate(date)} />
         <p className="tw:m-0 tw:max-w-xl tw:text-xs tw:text-text-secondary">
           Click a score box and type 0 to 5, or N for not applicable. Enter moves to the next check. Type the P-numbers you wrote on the sheet, or drag a photo onto its check.
         </p>
@@ -303,7 +311,7 @@ export default function FiveSEntryPage() {
                           onScoreKey={onScoreKey}
                           onPhotoNumbers={onPhotoNumbers}
                           onRemark={(a, remark) => void actions.save(a, { remark })}
-                          onDropPhoto={(a, photoId) => void actions.assignPhoto(photoId, a.id, 'general')}
+                          onDropPhoto={onDropPhoto}
                           onOpenPhoto={setOpenPhoto}
                           fixCount={audit.fixes.filter((fix) => fix.answer_id === answer.id).length}
                           onRaiseFix={audit.capabilities.can_raise_fix ? (a) => setFixFor(a.id) : undefined}
@@ -336,7 +344,7 @@ export default function FiveSEntryPage() {
         </div>
       </div>
 
-      <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} onSubmit={submit} />
+      <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} uploads={uploads.items} onSubmit={submit} onShowProblems={goToProblem} />
       <PhotoDialog photo={openPhoto ? (audit.photos.find((p) => p.id === openPhoto.id) ?? null) : null} answers={answers} editable={editable} onClose={() => setOpenPhoto(null)} />
       {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>
