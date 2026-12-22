@@ -350,14 +350,6 @@ export const RequisitionsPage: React.FC = () => {
                   setPageSize(nextSize);
                 },
               }}
-              search={{
-                value: search,
-                onChange: (value) => {
-                  setSearch(value);
-                  setPage(1);
-                },
-                placeholder: 'Search by requisition no., vendor, PO #, notes or item...',
-              }}
               itemLabel="requisition"
               itemPlural="requisitions"
             />

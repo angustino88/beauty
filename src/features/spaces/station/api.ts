@@ -21,6 +21,8 @@ import {
 } from "./mapper";
 import { normalizeFilterFacets, type FilterFacets } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { resourceImageFormData, resourceImageUrl } from "@/shared/lib/api/resourceImage";
+import { fetchLocationList } from "@/shared/api/locationPickers";
+import { withPlainStorageChoices } from "../mapping/plainChoices";
 
 const ENDPOINTS = createResourceEndpoints("labs/stations");
 const TAG = "Station";
@@ -121,7 +123,11 @@ export const stationApi = baseApi.injectEndpoints({
       invalidatesTags: (_res, _err, { id }) => [
         ...generateItemTag(TAG, id),
         ...invalidateList(TAG),
-        { type: "Room", id: "SLOTS" },
+        { type: TAG, id: `storage-${id}` },
+        // The room layouts and mappings draw the station at its recorded size.
+        "Room",
+        "ResourceMapping",
+        "DcimTopology",
       ],
     }),
 
@@ -238,25 +244,13 @@ export const stationApi = baseApi.injectEndpoints({
       ],
     }),
 
-    // Reference lists come from the selector endpoints; `/stations/filters` only describes filters.
+    // Rooms come from the room list, since the room selector needs a typed search (OPT-11);
+    // `/stations/filters` only describes filters.
     getStationDropdown: build.query<IStationDropdownOptions, void>({
       async queryFn(_arg, _api, _extra, fetchWithBQ) {
-        const roomsRes = await fetchWithBQ("/api/labs/rooms/options");
-        if (roomsRes.error) return { error: roomsRes.error };
-        const list = ((roomsRes.data as { data?: unknown })?.data ?? []) as Array<Record<string, unknown>>;
-        return {
-          data: {
-            rooms: Array.isArray(list)
-              ? list.map((item) => ({
-                  id: (item.id as number) ?? 0,
-                  sku: item.sku == null ? null : String(item.sku),
-                  name: String(item.name || item.sku || item.id),
-                }))
-              : [],
-            departments: [],
-            groups: [],
-          },
-        };
+        const rooms = await fetchLocationList(fetchWithBQ, "/api/labs/rooms");
+        if (rooms.error !== undefined) return { error: rooms.error };
+        return { data: { rooms: rooms.data, departments: [], groups: [] } };
       },
       providesTags: [...invalidateList(TAG), ...invalidateList('Room')],
     }),
@@ -275,9 +269,9 @@ export const stationApi = baseApi.injectEndpoints({
         const envelope = (res ?? {}) as {
           data?: import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData;
         };
-        return (
+        return withPlainStorageChoices(
           envelope.data ??
-          (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData)
+            (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData),
         );
       },
       providesTags: (_res, _err, stationId) => [{ type: TAG, id: `storage-${stationId}` }],
@@ -308,9 +302,9 @@ export const stationApi = baseApi.injectEndpoints({
         const envelope = (res ?? {}) as {
           data?: import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData;
         };
-        return (
+        return withPlainStorageChoices(
           envelope.data ??
-          (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData)
+            (res as import("@/features/interactive-dashboard/utils/storageLayout").StationStorageLayoutData),
         );
       },
       invalidatesTags: (_res, _err, { stationId }) => [

@@ -190,6 +190,13 @@ export const baseApi = createApi({
     // Resource auditing
     'ResourceAudit',
     'AuditSession',
+    // 5S workplace audits
+    'FiveSAudit',
+    'FiveSOverview',
+    'FiveSFix',
+    'FiveSSchedule',
+    'FiveSTemplate',
+    'FiveSReferencePhoto',
   ],
   endpoints: () => ({}),
 });

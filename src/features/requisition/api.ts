@@ -127,9 +127,9 @@ export const requisitionApi = baseApi.injectEndpoints({
       keepUnusedDataFor: 300,
     }),
 
-    /** Active Lab Mango users a transfer can come from (at most 20 matches). */
+    /** Active Lab Mango users a transfer can come from, by name (two characters or more; at most 20 matches). */
     getRequisitionSourcePeople: build.query<IUserRef[], string>({
-      query: (q) => ({ url: '/api/labs/requisitions/source-people', params: q.trim() ? { q: q.trim() } : undefined }),
+      query: (q) => ({ url: '/api/labs/requisitions/source-people', params: { q: q.trim() } }),
       transformResponse: (res: unknown) => {
         const rows = (res as { data?: unknown })?.data ?? res;
         return Array.isArray(rows)

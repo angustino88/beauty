@@ -8,6 +8,7 @@ import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   AlertOutlined,
+  BarChartOutlined,
   ClearOutlined,
   ClockCircleOutlined,
   ExportOutlined,
@@ -34,6 +35,8 @@ import {
   useGetServiceDeskTicketsQuery,
 } from '../api';
 import { CreateServiceDeskTicketModal } from '../components/CreateServiceDeskTicketModal';
+import { QueueBulkBar, type SelectedTicket } from '../components/QueueBulkBar';
+import { SavedViews } from '../components/SavedViews';
 import FeedbackModal from '../components/FeedbackModal';
 import {
   buildServiceDeskTicketColumns,
@@ -94,6 +97,8 @@ export default function ServiceDeskTickets() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
+  const [selected, setSelected] = useState<SelectedTicket[]>([]);
+
   const parsedFilters = useMemo(() => parseQueueFilters(params), [params]);
   const {
     page,
@@ -121,6 +126,7 @@ export default function ServiceDeskTickets() {
       if (value === undefined || value === '') next.delete(key);
       else next.set(key, String(value));
     }
+    setSelected([]);
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
@@ -249,6 +255,16 @@ export default function ServiceDeskTickets() {
         description="Report a problem, follow your requests and work the queue."
         controls={
           <div className={styles.headerControls}>
+            {canManage && (
+              <TooltipButton
+                responsive
+                tooltip="Open service desk reports"
+                icon={<BarChartOutlined />}
+                onClick={() => navigate('/service-desk/reports')}
+              >
+                Reports
+              </TooltipButton>
+            )}
             <TooltipButton
               responsive
               tooltip="Open service desk work logs"
@@ -423,6 +439,15 @@ export default function ServiceDeskTickets() {
           </div>
 
           <div className={styles.queueUtilityActions}>
+            {canManage && (
+              <SavedViews
+                params={params}
+                onOpen={(query) => {
+                  setSelected([]);
+                  setParams(new URLSearchParams(query), { replace: true, preventScrollReset: true });
+                }}
+              />
+            )}
             <ExpandTableButton<ServiceDeskTicket>
               title="Service desk tickets"
               columns={columns}
@@ -438,11 +463,6 @@ export default function ServiceDeskTickets() {
                   page: nextPageSize === pageSize && nextPage > 1 ? nextPage : undefined,
                   page_size: nextPageSize === 10 ? undefined : nextPageSize,
                 }),
-              }}
-              search={{
-                value: searchInput,
-                onChange: (value) => updateQueue({ q: value.trim() }),
-                placeholder: 'Search tickets by key, subject, description…',
               }}
               itemLabel="ticket"
               itemPlural="tickets"
@@ -586,6 +606,18 @@ export default function ServiceDeskTickets() {
           )}
         </div>
 
+        {canManage && selected.length > 0 && (
+          <QueueBulkBar
+            selected={selected}
+            priorityOptions={priorityOptions}
+            onClear={() => setSelected([])}
+            onDone={(remaining) => {
+              setSelected(remaining);
+              handleRefresh();
+            }}
+          />
+        )}
+
         {isError && <InlineAlert variant="error" title="Unable to load the service desk queue" onRetry={() => void refetch()} />}
         {(!isError || rows.length > 0) && <Table<ServiceDeskTicket>
           className={tableStyles.table}
@@ -612,6 +644,11 @@ export default function ServiceDeskTickets() {
             ),
           }}
           onChange={handleTableChange}
+          rowSelection={canManage ? {
+            selectedRowKeys: selected.map(({ id }) => String(id)),
+            onChange: (_keys, items) => setSelected(items.map((item) => ({ id: Number(item.id), key: item.key }))),
+            columnWidth: 40,
+          } : undefined}
           onRow={(record) => ({
             style: { cursor: record.key ? 'pointer' : undefined },
             onClick: (event) => {

@@ -1,4 +1,5 @@
-import { Html, Line } from '@react-three/drei';
+import { Line } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import { memo, useState } from 'react';
 import type { FloorSpec } from '../../types';
 import { SCENE_FLOOR_Y, SCENE_FLOOR_Z_OFFSET } from '../../utils/dcimSimulation';
@@ -129,14 +130,14 @@ function DimensionSegment({
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
       {m.distM > 0.05 && (
-        <Html position={mid} center style={{ pointerEvents: 'none' }} zIndexRange={[14, 0]}>
+        <SceneHtml position={mid} center style={{ pointerEvents: 'none' }} zIndexRange={[14, 0]}>
           <div className={`dcim-measure-pill${preview ? ' is-preview' : ''}`}>
             <strong>{m.distM.toFixed(2)} m</strong>
             <span>
               {m.distMm} mm (ΔX {m.dxM.toFixed(2)} · ΔZ {m.dzM.toFixed(2)})
             </span>
           </div>
-        </Html>
+        </SceneHtml>
       )}
     </group>
   );

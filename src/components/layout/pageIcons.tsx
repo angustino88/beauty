@@ -29,7 +29,7 @@ export const pageIcons: Record<string, React.ReactNode> = {
   other: <InboxOutlined />, licenses: <FileProtectOutlined />,
   requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
-  'service-desk': <CustomerServiceOutlined />,
+  'service-desk': <CustomerServiceOutlined />, 'get-started': <ProfileOutlined />,
   'telemetry-devices': <WifiOutlined />, 'device-profiles': <ProfileOutlined />, 'telemetry-thresholds': <AlertOutlined />,
 };
 

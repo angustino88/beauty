@@ -49,3 +49,15 @@ export function stationContents(data: Partial<ResourceMappingData>) {
   for (const device of data.equipment) devices.get(device.bench_id ?? -1)?.push(device);
   return result;
 }
+
+/** Units placed directly at each station (in a cabinet, on a shelf, in a rack with no rack unit), by station id. */
+export function storedEquipment(data: Partial<ResourceMappingData>): Record<number, MappingEquipment[]> {
+  const result: Record<number, MappingEquipment[]> = {};
+  if (!Array.isArray(data.equipment)) return result;
+  for (const unit of data.equipment) {
+    // Absent from older APIs, which send only the count.
+    const stationId = unit.station_placement?.station_id;
+    if (stationId != null) (result[stationId] ??= []).push(unit);
+  }
+  return result;
+}

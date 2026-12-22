@@ -6,6 +6,7 @@ import { LogoBosch, LogoLabMango } from '@/components/svg';
 import { useSeasonController } from '@/shared/season';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { GuideMenu } from '@/features/onboarding/components/GuideMenu';
 import { SeasonBadge } from './SeasonBadge';
 import { SeasonStage } from './SeasonStage';
 import { SeasonSwitcher } from './SeasonSwitcher';
@@ -49,13 +50,17 @@ const AppHeader = () => {
 
       <div className={styles.headerActions}>
         <div className={styles.utilityRail} role="toolbar" aria-label="Header actions">
-          <NotificationBell className={styles.headerIconButton} />
+          <span className="tw:contents" data-tour="header-notifications">
+            <NotificationBell className={styles.headerIconButton} />
+          </span>
+          <GuideMenu className={styles.headerIconButton} />
           <Tooltip title="Support & feedback">
             <button
               type="button"
               className={styles.headerIconButton}
               onClick={() => setShowFeedback(true)}
               aria-label="Open support and feedback"
+              data-tour="header-support"
             >
               <MessageSquarePlus size={16} />
             </button>
@@ -69,6 +74,7 @@ const AppHeader = () => {
               onClick={toggleTheme}
               aria-label={themeLabel}
               aria-pressed={isDark}
+              data-tour="header-theme"
             >
               {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>

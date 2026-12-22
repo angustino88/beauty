@@ -21,18 +21,21 @@ test('maps a document with ENU-1 type and receipt relation', () => {
   const doc = mapRequisitionDocument({
     id: 4,
     document_type: { value: 'delivery_note', label: 'Delivery note' },
-    original_filename: 'dn.pdf',
-    size: 2048,
-    sha256: 'a'.repeat(64),
+    name: 'dn.pdf',
+    size_bytes: 2048,
+    checksum: { algorithm: 'sha256', value: 'a'.repeat(64) },
     receipt: { id: 9, name: 'GRN-000001-01' },
     uploaded_by: { id: 1, username: 'admin', display_name: 'Admin' },
-    is_voided: false,
+    status: { value: 'active', label: 'Active' },
     download_url: '/api/labs/requisitions/1/documents/4/download',
   });
   assert.equal(doc.document_type, 'delivery_note');
   assert.equal(doc.receipt_number, 'GRN-000001-01');
   assert.equal(doc.uploaded_by?.display_name, 'Admin');
   assert.equal(shortHash(doc.sha256), 'aaaaaaaaaaaa');
+  assert.equal(doc.original_filename, 'dn.pdf');
+  assert.equal(doc.size, 2048);
+  assert.equal(doc.is_voided, false);
 });
 
 test('maps receipt lines and serial numbers', () => {
@@ -78,17 +81,17 @@ test('outstanding lines and register rows say whether the caller may receive the
 
 test('order changes accept only active, unlinked supplier or company documents', () => {
   const doc = (document_type: string, extra: Record<string, unknown> = {}) =>
-    mapRequisitionDocument({ id: 1, document_type: { value: document_type, label: document_type }, sha256: 'a'.repeat(64), ...extra });
+    mapRequisitionDocument({ id: 1, document_type: { value: document_type, label: document_type }, checksum: { algorithm: 'sha256', value: 'a'.repeat(64) }, ...extra });
   assert.equal(isOrderChangeEvidence(doc('supplier_notice')), true);
   assert.equal(isOrderChangeEvidence(doc('invoice')), true);
   assert.equal(isOrderChangeEvidence(doc('delivery_note')), false);
-  assert.equal(isOrderChangeEvidence(doc('supplier_notice', { is_voided: true })), false);
+  assert.equal(isOrderChangeEvidence(doc('supplier_notice', { status: { value: 'voided', label: 'Voided' } })), false);
   assert.equal(isOrderChangeEvidence(doc('order_amendment', { receipt: { id: 3, name: 'GRN' } })), false);
 });
 
 test('the company order needs its PO; a step back needs a correction record other than the voided document', () => {
   const doc = (id: number, document_type: string) =>
-    mapRequisitionDocument({ id, document_type: { value: document_type, label: document_type }, sha256: 'a'.repeat(64) });
+    mapRequisitionDocument({ id, document_type: { value: document_type, label: document_type }, checksum: { algorithm: 'sha256', value: 'a'.repeat(64) } });
   assert.equal(isEvidenceOf(doc(1, 'purchase_order'), COMPANY_ORDER_EVIDENCE_TYPES), true);
   assert.equal(isEvidenceOf(doc(1, 'quotation'), COMPANY_ORDER_EVIDENCE_TYPES), false);
   assert.equal(isEvidenceOf(doc(1, 'correction'), CORRECTION_EVIDENCE_TYPES), true);
@@ -97,7 +100,7 @@ test('the company order needs its PO; a step back needs a correction record othe
 });
 
 test('a replaced line and its replacement name each other; the close reason reads plainly', () => {
-  const original = mapRequisitionItem({ id: 1, description: 'Probe P1', quantity: 3, quantity_closed: 2, close_reason: 'discontinued', replaced_by: [2], replaces_id: null });
+  const original = mapRequisitionItem({ id: 1, description: 'Probe P1', quantity: 3, quantity_closed: 2, close_reason: { value: 'discontinued', label: 'Discontinued' }, replaced_by: [2], replaces_id: null });
   const replacement = mapRequisitionItem({ id: 2, description: 'Probe P2', quantity: 2, replaces_id: 1, replaced_by: [] });
   const items = [original, replacement];
   assert.deepEqual(replacementNotes(original, items), { replaces: undefined, replacedBy: ['Probe P2'] });

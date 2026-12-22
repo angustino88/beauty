@@ -10,7 +10,7 @@ import { getWsBaseUrl } from "@/shared/lib/backendTarget";
 import { skipToken } from "@reduxjs/toolkit/query";
 import {
   useGetRoomDashboardLayoutQuery,
-  useGetRoomsQuery,
+  useGetAllRoomsQuery,
   useGetDashboardRoomNamesQuery,
 } from "@/features/spaces/room/api";
 import {
@@ -46,7 +46,6 @@ import type { FloorSpec, StationData, SlotAnchor } from "../types";
 
 const EMPTY_MODELS: NonNullable<import("@/features/spaces/room/types").IRoomDashboardLayout["visualModels"]> = [];
 const EMPTY_SLOTS: IRoomDashboardSlot[] = [];
-const ROOM_QUERY = { page: 1, page_size: 100, ordering: "id" } as const;
 const dashboardSocketUrl = (token: string) =>
   `${getWsBaseUrl()}/ws/monitoring/dashboard/?token=${encodeURIComponent(token)}`;
 const PINNED_KEY = "stationPinnedIds";
@@ -112,7 +111,8 @@ export function useDashboard() {
   const navigate = useNavigate();
   const { roomSlug } = useParams<{ roomSlug?: string }>();
   const operator = usePermission("lab_operations.manage");
-  const operationsRooms = useGetRoomsQuery(operator ? ROOM_QUERY : skipToken);
+  // Both lists read every page: a room past the first 100 must still be reachable by name in the URL.
+  const operationsRooms = useGetAllRoomsQuery(undefined, { skip: !operator });
   const dashboardRooms = useGetDashboardRoomNamesQuery(undefined, { skip: operator });
   const { data: roomsData, isLoading: roomsLoading } = operator ? operationsRooms : dashboardRooms;
   const dispatch = useAppDispatch();
@@ -233,6 +233,7 @@ export function useDashboard() {
               slotRotation: floor.measured ? anchor?.rotation : undefined,
             }),
             slots: layoutData.contents && (layoutData.contents[detail.id] ?? []),
+            storedItems: layoutData.stored?.[detail.id],
             visualModelId: layoutData.station_models?.[detail.id] ?? null,
           },
           info,
@@ -248,6 +249,7 @@ export function useDashboard() {
       next.push(withStationInfo({
         ...toStationData(detail, null, null, { trueScale: floor.measured, cell, info }),
         slots: layoutData.contents?.[detail.id],
+        storedItems: layoutData.stored?.[detail.id],
         visualModelId: layoutData.station_models?.[detail.id],
       }, info));
     }

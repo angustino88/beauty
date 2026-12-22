@@ -187,14 +187,6 @@ export default function MappingPage() {
                   table.setPageSize(pageSize);
                 },
               }}
-              search={{
-                value: table.search,
-                onChange: (value) => {
-                  table.setSearch(value);
-                  table.setPage(1);
-                },
-                placeholder: "Search bench, station, room or equipment (SKU or name)",
-              }}
               itemLabel="bench"
               itemPlural="benches"
             />

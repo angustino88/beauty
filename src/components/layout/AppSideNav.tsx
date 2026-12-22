@@ -206,6 +206,7 @@ const AppSideNav = ({
         <div key={section.key} className={styleCss.navItemRow}>
           <Link
             to={page.path}
+            data-tour={`nav:${page.path}`}
             aria-current={isSelected ? 'page' : undefined}
             className={`${styleCss.navLink} ${isSelected ? styleCss.navLinkActive : ''}`}
             onMouseEnter={() => prefetchRoute(page.path)}
@@ -267,6 +268,7 @@ const AppSideNav = ({
                   <div key={page.path} className={styleCss.navSubRow}>
                     <Link
                       to={page.path}
+                      data-tour={`nav:${page.path}`}
                       tabIndex={isOpen ? 0 : -1}
                       aria-current={isSelected ? 'page' : undefined}
                       className={`${styleCss.navSubLink} ${isSelected ? styleCss.navSubLinkActive : ''}`}
@@ -298,6 +300,7 @@ const AppSideNav = ({
         <Tooltip key={section.key} title={page.label} placement="right">
           <Link
             to={page.path}
+            data-tour={`nav:${page.path}`}
             aria-label={page.label}
             aria-current={isSelected ? 'page' : undefined}
             className={`${styleCss.railLink} ${isSelected ? styleCss.railLinkActive : ''}`}
@@ -390,7 +393,7 @@ const AppSideNav = ({
         width={sidebarWidth}
         className={styleCss.sidebar}
       >
-        <nav className={styleCss.sidebarInner} aria-label="Main navigation">
+        <nav className={styleCss.sidebarInner} aria-label="Main navigation" data-tour="nav-main">
           {/* Top Command Palette search trigger & rail collapse header */}
           <div
             className={`${styleCss.navHeader} ${collapsed ? styleCss.navHeaderCollapsed : ''} ${
@@ -413,6 +416,7 @@ const AppSideNav = ({
                   <button
                     type="button"
                     aria-label="Quick jump search"
+                    data-tour="nav-search"
                     className={`${styleCss.railActionBtn} ${styleCss.railSearchBtn}`}
                     onClick={onOpenPalette}
                   >
@@ -426,6 +430,7 @@ const AppSideNav = ({
                   type="button"
                   className={styleCss.searchTriggerBtn}
                   aria-label={`Quick jump to any page (${shortcutLabel})`}
+                  data-tour="nav-search"
                   onClick={onOpenPalette}
                 >
                   <Search size={14} className={styleCss.searchIcon} aria-hidden="true" />

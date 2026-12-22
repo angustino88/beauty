@@ -1,4 +1,4 @@
-import { stationContents } from './stationContents';
+import { stationContents, storedEquipment } from './stationContents';
 import { baseApi } from "@/shared/lib/api";
 import { generatedApi } from '@/shared/api/generated/api';
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -29,8 +29,10 @@ import {
   mapRoomListApiResponse,
   mapRoomWritePayload,
 } from "./mapper";
+import { fetchAllRoomPages } from "./roomPages";
 import { normalizeFilterFacets, type FilterFacets } from "@/features/lab-equipment/shared/facets/filterFacets";
 import { resourceImageFormData, resourceImageUrl } from "@/shared/lib/api/resourceImage";
+import { withPlainMappingChoices } from "../mapping/plainChoices";
 
 const ENDPOINTS = createResourceEndpoints("labs/rooms");
 const TAG = "Room";
@@ -69,7 +71,7 @@ function recorded<T>(value: unknown): T | null {
 
 function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
   const envelope = (res as Record<string, unknown>) ?? {};
-  const data = (envelope.data ?? envelope) as Record<string, unknown>;
+  const data = withPlainMappingChoices((envelope.data ?? envelope) as Record<string, unknown>);
 
   if (Array.isArray(data.rooms) || Array.isArray(data.room_slots)) {
     const rooms = (Array.isArray(data.rooms) ? data.rooms : []) as Array<Record<string, unknown>>;
@@ -148,6 +150,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
       },
       slots,
       contents: stationContents(data),
+      stored: storedEquipment(data),
       station_models: Object.fromEntries(
         stations.map((st) => [st.id as number, (st.visual_model_id as number | null | undefined) ?? null]),
       ),
@@ -332,22 +335,15 @@ export const roomRtkApi = baseApi.injectEndpoints({
       transformResponse: normalizeFilterFacets,
       providesTags: invalidateList(TAG),
     }),
+    /** Every room with its full fields, by id, for operators on the 3D dashboard. */
+    getAllRooms: build.query<IRoomListResponse, void>({
+      queryFn: (_arg, _api, _extra, fetchWithBQ) => fetchAllRoomPages(fetchWithBQ, ENDPOINTS.LIST, { ordering: "id" }),
+      providesTags: (result) => generateListTags(TAG, result),
+    }),
+    /** Every room's id and name, for everyone else on the 3D dashboard. */
     getDashboardRoomNames: build.query<IRoomListResponse, void>({
-      async queryFn(_arg, _api, _extra, fetchWithBQ) {
-        const rooms: IRoom[] = [];
-        for (let page = 1; ; page++) {
-          const response = await fetchWithBQ({
-            url: "/api/labs/dashboard/rooms",
-            params: { page, page_size: 100 },
-          });
-          if (response.error) return { error: response.error };
-          const batch = mapRoomListApiResponse(response.data);
-          rooms.push(...batch.data);
-          if (!batch.data.length || rooms.length >= batch.total_count) {
-            return { data: { total_count: batch.total_count, data: rooms } };
-          }
-        }
-      },
+      queryFn: (_arg, _api, _extra, fetchWithBQ) => fetchAllRoomPages(fetchWithBQ, "/api/labs/dashboard/rooms"),
+      providesTags: [{ type: TAG, id: "LIST" }],
     }),
     getRoomDashboardLayout: build.query<IRoomDashboardLayout, { id: number; reader: boolean }>({
       async queryFn({ id, reader }, _api, _extra, fetchWithBQ) {
@@ -400,6 +396,7 @@ export const {
   useGetRoomHistoryQuery,
   useGetRoomFiltersQuery,
   useGetRoomDashboardLayoutQuery,
+  useGetAllRoomsQuery,
   useGetDashboardRoomNamesQuery,
 } = roomRtkApi;
 

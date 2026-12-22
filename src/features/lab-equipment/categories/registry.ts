@@ -151,10 +151,6 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     icon: React.createElement(SkinOutlined),
     extraFields: [
       { name: 'material_id', label: 'Material', type: 'select', referenceKey: 'materials' },
-      { name: 'dimensions', label: 'Dimensions (JSON)', type: 'textarea', placeholder: '{"length_mm": 1200, "width_mm": 600, "height_mm": 750}' },
-    ],
-    extraColumns: [
-      { title: 'Dimensions', dataIndex: 'dimensions', width: 160 },
     ],
   },
   instrument: {
@@ -186,10 +182,6 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
     icon: React.createElement(SettingOutlined),
     extraFields: [
       { name: 'material_id', label: 'Material', type: 'select', referenceKey: 'materials' },
-      { name: 'dimensions', label: 'Dimensions (JSON)', type: 'textarea', placeholder: '{"length_mm": 100, "width_mm": 50, "height_mm": 25}' },
-    ],
-    extraColumns: [
-      { title: 'Dimensions', dataIndex: 'dimensions', width: 160, render: (value) => typeof value === 'object' && value !== null ? Object.values(value as Record<string, unknown>).join(' × ') : String(value ?? '—') },
     ],
   },
   other: {

@@ -413,14 +413,6 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
                 setPageSize(nextSize);
               },
             }}
-            search={{
-              value: search,
-              onChange: (value) => {
-                setSearch(value);
-                setPage(1);
-              },
-              placeholder: 'Search resource, auditor, note…',
-            }}
             itemLabel="record"
             itemPlural="records"
           />

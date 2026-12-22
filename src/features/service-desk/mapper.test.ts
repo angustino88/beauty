@@ -31,6 +31,20 @@ test('mapServiceDeskTicket maps native service desk ticket data correctly', () =
   assert.equal(typeof ticket.requester === 'object' ? ticket.requester?.username : ticket.requester, 'tech1');
 });
 
+test('mapServiceDeskTicket reads labeled enums and label relations', () => {
+  const ticket = mapServiceDeskTicket({
+    id: 7,
+    key: 'SUP-7',
+    impact: { value: '1', label: 'High' },
+    urgency: null,
+    labels: [{ id: 3, name: 'calibration' }, { id: 4, name: 'vendor-rma' }],
+  });
+
+  assert.equal(ticket.impact, '1');
+  assert.equal(ticket.urgency, null);
+  assert.deepEqual(ticket.labels, ['calibration', 'vendor-rma']);
+});
+
 test('mapServiceDeskTicketsResponse handles paginated response envelope', () => {
   const payload = {
     meta: {

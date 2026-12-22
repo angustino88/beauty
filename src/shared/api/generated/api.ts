@@ -3426,6 +3426,478 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsExpensesReportItemsRetrieve: build.query<
+      LabsExpensesReportItemsRetrieveApiResponse,
+      LabsExpensesReportItemsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.roomId,
+          start_date_gte: queryArg.startDateGte,
+          start_date_lt: queryArg.startDateLt,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsFiveSAuditsRetrieve: build.query<
+      LabsFiveSAuditsRetrieveApiResponse,
+      LabsFiveSAuditsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits`,
+        params: {
+          auditor_id: queryArg.auditorId,
+          band: queryArg.band,
+          bench_id: queryArg.benchId,
+          entry_mode: queryArg.entryMode,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          room_id: queryArg.roomId,
+          station_id: queryArg.stationId,
+          status: queryArg.status,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSAuditsCreate: build.mutation<
+      LabsFiveSAuditsCreateApiResponse,
+      LabsFiveSAuditsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits`,
+        method: "POST",
+        body: queryArg.startFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsRetrieveByAuditId: build.query<
+      LabsFiveSAuditsRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}`,
+      }),
+    }),
+    labsFiveSAuditsPartialUpdateByAuditId: build.mutation<
+      LabsFiveSAuditsPartialUpdateByAuditIdApiResponse,
+      LabsFiveSAuditsPartialUpdateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsCancelCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsCancelCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsCancelCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.cancelFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsMarkPrintedCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/mark-printed`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSAuditsActionsReviewCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsReviewCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsReviewCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/review`,
+        method: "POST",
+        body: queryArg.reviewFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsStartCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsStartCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsStartCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/start`,
+        method: "POST",
+        body: queryArg.beginFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsActionsSubmitCreateByAuditId: build.mutation<
+      LabsFiveSAuditsActionsSubmitCreateByAuditIdApiResponse,
+      LabsFiveSAuditsActionsSubmitCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/actions/submit`,
+        method: "POST",
+        body: queryArg.submitFiveSAuditRequest,
+      }),
+    }),
+    labsFiveSAuditsAnswersUpdateByAuditIdAnswerId: build.mutation<
+      LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiResponse,
+      LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/answers/${queryArg.answerId}`,
+        method: "PUT",
+        body: queryArg.saveFiveSAnswerRequest,
+      }),
+    }),
+    labsFiveSAuditsFixesCreateByAuditId: build.mutation<
+      LabsFiveSAuditsFixesCreateByAuditIdApiResponse,
+      LabsFiveSAuditsFixesCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/fixes`,
+        method: "POST",
+        body: queryArg.raiseFiveSFixRequest,
+      }),
+    }),
+    labsFiveSAuditsPhotosCreateByAuditId: build.mutation<
+      LabsFiveSAuditsPhotosCreateByAuditIdApiResponse,
+      LabsFiveSAuditsPhotosCreateByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/photos`,
+        method: "POST",
+        body: queryArg.uploadFiveSPhotoRequest,
+      }),
+    }),
+    labsFiveSAuditsReportRetrieveByAuditId: build.query<
+      LabsFiveSAuditsReportRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsReportRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/report`,
+      }),
+    }),
+    labsFiveSAuditsSheetRetrieveByAuditId: build.query<
+      LabsFiveSAuditsSheetRetrieveByAuditIdApiResponse,
+      LabsFiveSAuditsSheetRetrieveByAuditIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/audits/${queryArg.auditId}/sheet`,
+      }),
+    }),
+    labsFiveSFixesRetrieve: build.query<
+      LabsFiveSFixesRetrieveApiResponse,
+      LabsFiveSFixesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes`,
+        params: {
+          audit_id: queryArg.auditId,
+          is_mine: queryArg.isMine,
+          is_overdue: queryArg.isOverdue,
+          kind: queryArg.kind,
+          owner_id: queryArg.ownerId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          room_id: queryArg.roomId,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsFiveSFixesRetrieveByFixId: build.query<
+      LabsFiveSFixesRetrieveByFixIdApiResponse,
+      LabsFiveSFixesRetrieveByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}`,
+      }),
+    }),
+    labsFiveSFixesPartialUpdateByFixId: build.mutation<
+      LabsFiveSFixesPartialUpdateByFixIdApiResponse,
+      LabsFiveSFixesPartialUpdateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSFixRequest,
+      }),
+    }),
+    labsFiveSFixesActionsCancelCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsCancelCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsCancelCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.fiveSFixCommentRequest,
+      }),
+    }),
+    labsFiveSFixesActionsCompleteCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsCompleteCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsCompleteCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/complete`,
+        method: "POST",
+        body: queryArg.completeFiveSFixRequest,
+      }),
+    }),
+    labsFiveSFixesActionsRaiseTicketCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsRaiseTicketCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsRaiseTicketCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/raise-ticket`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSFixesActionsReopenCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsReopenCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsReopenCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/reopen`,
+        method: "POST",
+        body: queryArg.fiveSFixCommentRequest,
+      }),
+    }),
+    labsFiveSFixesActionsVerifyCreateByFixId: build.mutation<
+      LabsFiveSFixesActionsVerifyCreateByFixIdApiResponse,
+      LabsFiveSFixesActionsVerifyCreateByFixIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/fixes/${queryArg.fixId}/actions/verify`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSOverviewRetrieve: build.query<
+      LabsFiveSOverviewRetrieveApiResponse,
+      LabsFiveSOverviewRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/overview`,
+        params: {
+          band: queryArg.band,
+          is_overdue: queryArg.isOverdue,
+          owner_id: queryArg.ownerId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSPhotosRetrieveByPhotoId: build.query<
+      LabsFiveSPhotosRetrieveByPhotoIdApiResponse,
+      LabsFiveSPhotosRetrieveByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+      }),
+    }),
+    labsFiveSPhotosPartialUpdateByPhotoId: build.mutation<
+      LabsFiveSPhotosPartialUpdateByPhotoIdApiResponse,
+      LabsFiveSPhotosPartialUpdateByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSPhotoRequest,
+      }),
+    }),
+    labsFiveSPhotosDestroyByPhotoId: build.mutation<
+      LabsFiveSPhotosDestroyByPhotoIdApiResponse,
+      LabsFiveSPhotosDestroyByPhotoIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/photos/${queryArg.photoId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsFiveSSchedulesRetrieve: build.query<
+      LabsFiveSSchedulesRetrieveApiResponse,
+      LabsFiveSSchedulesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules`,
+        params: {
+          is_active: queryArg.isActive,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
+    labsFiveSSchedulesCreate: build.mutation<
+      LabsFiveSSchedulesCreateApiResponse,
+      LabsFiveSSchedulesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules`,
+        method: "POST",
+        body: queryArg.createFiveSScheduleRequest,
+      }),
+    }),
+    labsFiveSSchedulesRetrieveByScheduleId: build.query<
+      LabsFiveSSchedulesRetrieveByScheduleIdApiResponse,
+      LabsFiveSSchedulesRetrieveByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+      }),
+    }),
+    labsFiveSSchedulesPartialUpdateByScheduleId: build.mutation<
+      LabsFiveSSchedulesPartialUpdateByScheduleIdApiResponse,
+      LabsFiveSSchedulesPartialUpdateByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSScheduleRequest,
+      }),
+    }),
+    labsFiveSSchedulesDestroyByScheduleId: build.mutation<
+      LabsFiveSSchedulesDestroyByScheduleIdApiResponse,
+      LabsFiveSSchedulesDestroyByScheduleIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/schedules/${queryArg.scheduleId}`,
+        method: "DELETE",
+      }),
+    }),
+    labsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetId: build.query<
+      LabsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetIdApiResponse,
+      LabsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/targets/${queryArg.targetType}/${queryArg.targetId}/reference-photo`,
+      }),
+    }),
+    labsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetId: build.mutation<
+      LabsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetIdApiResponse,
+      LabsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/targets/${queryArg.targetType}/${queryArg.targetId}/reference-photo`,
+        method: "PUT",
+        body: queryArg.setFiveSReferencePhotoRequest,
+      }),
+    }),
+    labsFiveSTemplateVersionsRetrieveByVersionId: build.query<
+      LabsFiveSTemplateVersionsRetrieveByVersionIdApiResponse,
+      LabsFiveSTemplateVersionsRetrieveByVersionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/template-versions/${queryArg.versionId}`,
+      }),
+    }),
+    labsFiveSTemplateVersionsPartialUpdateByVersionId: build.mutation<
+      LabsFiveSTemplateVersionsPartialUpdateByVersionIdApiResponse,
+      LabsFiveSTemplateVersionsPartialUpdateByVersionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/template-versions/${queryArg.versionId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSTemplateVersionRequest,
+      }),
+    }),
+    labsFiveSTemplateVersionsActionsPublishCreateByVersionId: build.mutation<
+      LabsFiveSTemplateVersionsActionsPublishCreateByVersionIdApiResponse,
+      LabsFiveSTemplateVersionsActionsPublishCreateByVersionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/template-versions/${queryArg.versionId}/actions/publish`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSTemplateVersionsActionsRetireCreateByVersionId: build.mutation<
+      LabsFiveSTemplateVersionsActionsRetireCreateByVersionIdApiResponse,
+      LabsFiveSTemplateVersionsActionsRetireCreateByVersionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/template-versions/${queryArg.versionId}/actions/retire`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSTemplatesRetrieve: build.query<
+      LabsFiveSTemplatesRetrieveApiResponse,
+      LabsFiveSTemplatesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates`,
+        params: {
+          include_inactive: queryArg.includeInactive,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    labsFiveSTemplatesCreate: build.mutation<
+      LabsFiveSTemplatesCreateApiResponse,
+      LabsFiveSTemplatesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates`,
+        method: "POST",
+        body: queryArg.createFiveSTemplateRequest,
+      }),
+    }),
+    labsFiveSTemplatesRetrieveByTemplateId: build.query<
+      LabsFiveSTemplatesRetrieveByTemplateIdApiResponse,
+      LabsFiveSTemplatesRetrieveByTemplateIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates/${queryArg.templateId}`,
+      }),
+    }),
+    labsFiveSTemplatesPartialUpdateByTemplateId: build.mutation<
+      LabsFiveSTemplatesPartialUpdateByTemplateIdApiResponse,
+      LabsFiveSTemplatesPartialUpdateByTemplateIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates/${queryArg.templateId}`,
+        method: "PATCH",
+        body: queryArg.patchedUpdateFiveSTemplateRequest,
+      }),
+    }),
+    labsFiveSTemplatesVersionsCreateByTemplateId: build.mutation<
+      LabsFiveSTemplatesVersionsCreateByTemplateIdApiResponse,
+      LabsFiveSTemplatesVersionsCreateByTemplateIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates/${queryArg.templateId}/versions`,
+        method: "POST",
+      }),
+    }),
+    labsFiveSTemplatesVersionsRetrieveByTemplateIdVersion: build.query<
+      LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiResponse,
+      LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/templates/${queryArg.templateId}/versions/${queryArg.version}`,
+      }),
+    }),
+    labsFiveSTrendsRetrieve: build.query<
+      LabsFiveSTrendsRetrieveApiResponse,
+      LabsFiveSTrendsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/five-s/trends`,
+        params: {
+          limit: queryArg.limit,
+          target_id: queryArg.targetId,
+          target_type: queryArg.targetType,
+        },
+      }),
+    }),
     labsGoodsReceiptsRetrieve: build.query<
       LabsGoodsReceiptsRetrieveApiResponse,
       LabsGoodsReceiptsRetrieveApiArg
@@ -3934,6 +4406,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/license-checks/${queryArg.checkId}/runs`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsLicenseChecksPresetsRetrieve: build.query<
@@ -4160,15 +4636,6 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.licenseAssignmentRequest,
       }),
     }),
-    labsLicensesActionsAssignDestroyByLicenseId: build.mutation<
-      LabsLicensesActionsAssignDestroyByLicenseIdApiResponse,
-      LabsLicensesActionsAssignDestroyByLicenseIdApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/labs/licenses/${queryArg.licenseId}/actions/assign`,
-        method: "DELETE",
-      }),
-    }),
     labsLicensesActionsChangeStatusCreateByLicenseId: build.mutation<
       LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse,
       LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg
@@ -4177,6 +4644,16 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/licenses/${queryArg.licenseId}/actions/change-status`,
         method: "POST",
         body: queryArg.licenseStatus,
+      }),
+    }),
+    labsLicensesActionsUnassignCreateByLicenseId: build.mutation<
+      LabsLicensesActionsUnassignCreateByLicenseIdApiResponse,
+      LabsLicensesActionsUnassignCreateByLicenseIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/licenses/${queryArg.licenseId}/actions/unassign`,
+        method: "POST",
+        body: queryArg.licenseAssignmentRequest,
       }),
     }),
     labsLicensesHistoryRetrieveByLicenseId: build.query<
@@ -4854,6 +5331,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/audit-events`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsAuditIntegrityRetrieveByRequisitionId: build.query<
@@ -4908,6 +5389,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/documents`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsDocumentsCreateByRequisitionId: build.mutation<
@@ -5042,6 +5527,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/${queryArg.requisitionId}/receipts`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsRequisitionsReceiptsCreateByRequisitionId: build.mutation<
@@ -5135,7 +5624,11 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/requisitions/summary`,
         params: {
+          needed_by_date_gte: queryArg.neededByDateGte,
+          needed_by_date_lt: queryArg.neededByDateLt,
           q: queryArg.q,
+          request_date_gte: queryArg.requestDateGte,
+          request_date_lt: queryArg.requestDateLt,
           shared_with_me: queryArg.sharedWithMe,
           source_department: queryArg.sourceDepartment,
           source_group: queryArg.sourceGroup,
@@ -5410,6 +5903,27 @@ const injectedRtkApi = api.injectEndpoints({
           billing_period: queryArg.billingPeriod,
           currency: queryArg.currency,
           expense_type: queryArg.expenseType,
+          resource_id: queryArg.resourceId,
+          resource_kind: queryArg.resourceKind,
+          room_id: queryArg.queryRoomId,
+          start_date_gte: queryArg.startDateGte,
+          start_date_lt: queryArg.startDateLt,
+          status: queryArg.status,
+        },
+      }),
+    }),
+    labsRoomsExpensesReportItemsRetrieveByRoomId: build.query<
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse,
+      LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/rooms/${queryArg.pathRoomId}/expenses/report/items`,
+        params: {
+          billing_period: queryArg.billingPeriod,
+          currency: queryArg.currency,
+          expense_type: queryArg.expenseType,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
           resource_id: queryArg.resourceId,
           resource_kind: queryArg.resourceKind,
           room_id: queryArg.queryRoomId,
@@ -6586,7 +7100,13 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskAdminCannedResponsesRetrieveApiResponse,
       ServiceDeskAdminCannedResponsesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/admin/canned-responses` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/admin/canned-responses`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskAdminCannedResponsesCreate: build.mutation<
       ServiceDeskAdminCannedResponsesCreateApiResponse,
@@ -6596,6 +7116,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/admin/canned-responses`,
         method: "POST",
         body: queryArg.adminCannedResponseCreate,
+      }),
+    }),
+    serviceDeskAdminCannedResponsesRetrieveByResponseId: build.query<
+      ServiceDeskAdminCannedResponsesRetrieveByResponseIdApiResponse,
+      ServiceDeskAdminCannedResponsesRetrieveByResponseIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/admin/canned-responses/${queryArg.responseId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskAdminCannedResponsesPartialUpdateByResponseId: build.mutation<
@@ -6637,7 +7169,13 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskAdminTransitionsRetrieveApiResponse,
       ServiceDeskAdminTransitionsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/admin/transitions` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/admin/transitions`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskAdminTransitionsCreate: build.mutation<
       ServiceDeskAdminTransitionsCreateApiResponse,
@@ -6647,6 +7185,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/admin/transitions`,
         method: "POST",
         body: queryArg.adminTransitionCreate,
+      }),
+    }),
+    serviceDeskAdminTransitionsRetrieveByTransitionId: build.query<
+      ServiceDeskAdminTransitionsRetrieveByTransitionIdApiResponse,
+      ServiceDeskAdminTransitionsRetrieveByTransitionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/admin/transitions/${queryArg.transitionId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskAdminTransitionsPartialUpdateByTransitionId: build.mutation<
@@ -6680,13 +7230,26 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskCannedResponsesRetrieveApiResponse,
       ServiceDeskCannedResponsesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/canned-responses` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/canned-responses`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          ticket: queryArg.ticket,
+        },
+      }),
     }),
     serviceDeskCategoriesRetrieve: build.query<
       ServiceDeskCategoriesRetrieveApiResponse,
       ServiceDeskCategoriesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/categories` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/categories`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskCategoriesCreate: build.mutation<
       ServiceDeskCategoriesCreateApiResponse,
@@ -6696,6 +7259,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/categories`,
         method: "POST",
         body: queryArg.adminCategoryCreate,
+      }),
+    }),
+    serviceDeskCategoriesRetrieveByCategoryId: build.query<
+      ServiceDeskCategoriesRetrieveByCategoryIdApiResponse,
+      ServiceDeskCategoriesRetrieveByCategoryIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/categories/${queryArg.categoryId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskCategoriesPartialUpdateByCategoryId: build.mutation<
@@ -6733,7 +7308,13 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskLabelsRetrieveApiResponse,
       ServiceDeskLabelsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/labels` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/labels`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskLabelsCreate: build.mutation<
       ServiceDeskLabelsCreateApiResponse,
@@ -6743,6 +7324,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/labels`,
         method: "POST",
         body: queryArg.adminLabelCreate,
+      }),
+    }),
+    serviceDeskLabelsRetrieveByLabelId: build.query<
+      ServiceDeskLabelsRetrieveByLabelIdApiResponse,
+      ServiceDeskLabelsRetrieveByLabelIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/labels/${queryArg.labelId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskLabelsPartialUpdateByLabelId: build.mutation<
@@ -6793,7 +7386,13 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskPrioritiesRetrieveApiResponse,
       ServiceDeskPrioritiesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/priorities` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/priorities`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskPrioritiesCreate: build.mutation<
       ServiceDeskPrioritiesCreateApiResponse,
@@ -6803,6 +7402,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/priorities`,
         method: "POST",
         body: queryArg.adminPriorityCreate,
+      }),
+    }),
+    serviceDeskPrioritiesRetrieveByPriorityId: build.query<
+      ServiceDeskPrioritiesRetrieveByPriorityIdApiResponse,
+      ServiceDeskPrioritiesRetrieveByPriorityIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/priorities/${queryArg.priorityId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskPrioritiesPartialUpdateByPriorityId: build.mutation<
@@ -6836,6 +7447,30 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    serviceDeskReportsRetrieve: build.query<
+      ServiceDeskReportsRetrieveApiResponse,
+      ServiceDeskReportsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/reports`,
+        params: {
+          days: queryArg.days,
+          team_id: queryArg.teamId,
+        },
+      }),
+    }),
+    serviceDeskRequestTemplatesRetrieve: build.query<
+      ServiceDeskRequestTemplatesRetrieveApiResponse,
+      ServiceDeskRequestTemplatesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/request-templates`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
     serviceDeskResourcesTicketsRetrieveByResourceTypeResourceId: build.query<
       ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse,
       ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg
@@ -6844,11 +7479,56 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/resources/${queryArg.resourceType}/${queryArg.resourceId}/tickets`,
       }),
     }),
+    serviceDeskSavedViewsRetrieve: build.query<
+      ServiceDeskSavedViewsRetrieveApiResponse,
+      ServiceDeskSavedViewsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    serviceDeskSavedViewsCreate: build.mutation<
+      ServiceDeskSavedViewsCreateApiResponse,
+      ServiceDeskSavedViewsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views`,
+        method: "POST",
+        body: queryArg.savedViewCreateRequest,
+      }),
+    }),
+    serviceDeskSavedViewsRetrieveByViewId: build.query<
+      ServiceDeskSavedViewsRetrieveByViewIdApiResponse,
+      ServiceDeskSavedViewsRetrieveByViewIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views/${queryArg.viewId}`,
+      }),
+    }),
+    serviceDeskSavedViewsDestroyByViewId: build.mutation<
+      ServiceDeskSavedViewsDestroyByViewIdApiResponse,
+      ServiceDeskSavedViewsDestroyByViewIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views/${queryArg.viewId}`,
+        method: "DELETE",
+      }),
+    }),
     serviceDeskStatusesRetrieve: build.query<
       ServiceDeskStatusesRetrieveApiResponse,
       ServiceDeskStatusesRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/statuses` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/statuses`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskStatusesCreate: build.mutation<
       ServiceDeskStatusesCreateApiResponse,
@@ -6858,6 +7538,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/statuses`,
         method: "POST",
         body: queryArg.adminStatusCreate,
+      }),
+    }),
+    serviceDeskStatusesRetrieveByStatusId: build.query<
+      ServiceDeskStatusesRetrieveByStatusIdApiResponse,
+      ServiceDeskStatusesRetrieveByStatusIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/statuses/${queryArg.statusId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskStatusesPartialUpdateByStatusId: build.mutation<
@@ -6887,7 +7579,13 @@ const injectedRtkApi = api.injectEndpoints({
       ServiceDeskTeamsRetrieveApiResponse,
       ServiceDeskTeamsRetrieveApiArg
     >({
-      query: () => ({ url: `/api/service-desk/teams` }),
+      query: (queryArg) => ({
+        url: `/api/service-desk/teams`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
     }),
     serviceDeskTeamsCreate: build.mutation<
       ServiceDeskTeamsCreateApiResponse,
@@ -6897,6 +7595,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/teams`,
         method: "POST",
         body: queryArg.adminTeamCreate,
+      }),
+    }),
+    serviceDeskTeamsRetrieveByTeamId: build.query<
+      ServiceDeskTeamsRetrieveByTeamIdApiResponse,
+      ServiceDeskTeamsRetrieveByTeamIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/teams/${queryArg.teamId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTeamsPartialUpdateByTeamId: build.mutation<
@@ -7002,6 +7712,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.patchedTicketUpdateRequest,
       }),
     }),
+    serviceDeskTicketsActionsApproveCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsApproveCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsApproveCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/approve`,
+        method: "POST",
+        body: queryArg.approvalDecisionRequest,
+      }),
+    }),
     serviceDeskTicketsActionsAssignCreateByKey: build.mutation<
       ServiceDeskTicketsActionsAssignCreateByKeyApiResponse,
       ServiceDeskTicketsActionsAssignCreateByKeyApiArg
@@ -7010,6 +7730,26 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/tickets/${queryArg.key}/actions/assign`,
         method: "POST",
         body: queryArg.ticketAssignRequest,
+      }),
+    }),
+    serviceDeskTicketsActionsRejectCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsRejectCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsRejectCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/reject`,
+        method: "POST",
+        body: queryArg.approvalDecisionRequest,
+      }),
+    }),
+    serviceDeskTicketsActionsStartOutageCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsStartOutageCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsStartOutageCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/start-outage`,
+        method: "POST",
+        body: queryArg.startOutageRequest,
       }),
     }),
     serviceDeskTicketsActionsSubmitCsatCreateByKey: build.mutation<
@@ -7038,6 +7778,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/activity`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTicketsAttachmentsCreateByKey: build.mutation<
@@ -7050,6 +7794,18 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.attachmentUploadRequest,
       }),
     }),
+    serviceDeskTicketsAttachmentsRetrieveByKeyAttachmentId: build.query<
+      ServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdApiResponse,
+      ServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/attachments/${queryArg.attachmentId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
     serviceDeskTicketsAttachmentsDestroyByKeyAttachmentId: build.mutation<
       ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse,
       ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiArg
@@ -7059,12 +7815,26 @@ const injectedRtkApi = api.injectEndpoints({
         method: "DELETE",
       }),
     }),
+    serviceDeskTicketsChecklistItemsPartialUpdateByKeyItemId: build.mutation<
+      ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiResponse,
+      ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/checklist-items/${queryArg.itemId}`,
+        method: "PATCH",
+        body: queryArg.patchedChecklistItemUpdateRequest,
+      }),
+    }),
     serviceDeskTicketsCommentsRetrieveByKey: build.query<
       ServiceDeskTicketsCommentsRetrieveByKeyApiResponse,
       ServiceDeskTicketsCommentsRetrieveByKeyApiArg
     >({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/comments`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTicketsCommentsCreateByKey: build.mutation<
@@ -7075,6 +7845,18 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/tickets/${queryArg.key}/comments`,
         method: "POST",
         body: queryArg.commentCreateRequest,
+      }),
+    }),
+    serviceDeskTicketsCommentsRetrieveByKeyCommentId: build.query<
+      ServiceDeskTicketsCommentsRetrieveByKeyCommentIdApiResponse,
+      ServiceDeskTicketsCommentsRetrieveByKeyCommentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/comments/${queryArg.commentId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTicketsCommentsPartialUpdateByKeyCommentId: build.mutation<
@@ -7102,6 +7884,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/links`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTicketsLinksCreateByKey: build.mutation<
@@ -7114,6 +7900,18 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.ticketLinkRequest,
       }),
     }),
+    serviceDeskTicketsLinksRetrieveByKeyLinkId: build.query<
+      ServiceDeskTicketsLinksRetrieveByKeyLinkIdApiResponse,
+      ServiceDeskTicketsLinksRetrieveByKeyLinkIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/links/${queryArg.linkId}`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
     serviceDeskTicketsLinksDestroyByKeyLinkId: build.mutation<
       ServiceDeskTicketsLinksDestroyByKeyLinkIdApiResponse,
       ServiceDeskTicketsLinksDestroyByKeyLinkIdApiArg
@@ -7121,6 +7919,47 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/links/${queryArg.linkId}`,
         method: "DELETE",
+      }),
+    }),
+    serviceDeskTicketsOutagesActionsCancelCreateByKeyOutageId: build.mutation<
+      ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiResponse,
+      ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.cancelOutageRequest,
+      }),
+    }),
+    serviceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageId:
+      build.mutation<
+        ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiResponse,
+        ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/record-repair`,
+          method: "POST",
+          body: queryArg.recordRepairRequest,
+        }),
+      }),
+    serviceDeskTicketsOutagesActionsVerifyCreateByKeyOutageId: build.mutation<
+      ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiResponse,
+      ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/verify`,
+        method: "POST",
+        body: queryArg.verifyRepairRequest,
+      }),
+    }),
+    serviceDeskTicketsPresenceUpdateByKey: build.mutation<
+      ServiceDeskTicketsPresenceUpdateByKeyApiResponse,
+      ServiceDeskTicketsPresenceUpdateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/presence`,
+        method: "PUT",
+        body: queryArg.presenceRequest,
       }),
     }),
     serviceDeskTicketsResourcesCreateByKey: build.mutation<
@@ -7133,15 +7972,20 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.linkResourceRequest,
       }),
     }),
-    serviceDeskTicketsResourcesDestroyByKey: build.mutation<
-      ServiceDeskTicketsResourcesDestroyByKeyApiResponse,
-      ServiceDeskTicketsResourcesDestroyByKeyApiArg
-    >({
-      query: (queryArg) => ({
-        url: `/api/service-desk/tickets/${queryArg.key}/resources`,
-        method: "DELETE",
+    serviceDeskTicketsResourcesDestroyByKeyResourceTypeResourceId:
+      build.mutation<
+        ServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdApiResponse,
+        ServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/service-desk/tickets/${queryArg.key}/resources/${queryArg.resourceType}/${queryArg.resourceId}`,
+          method: "DELETE",
+          params: {
+            page: queryArg.page,
+            page_size: queryArg.pageSize,
+          },
+        }),
       }),
-    }),
     serviceDeskTicketsWatchersCreateByKey: build.mutation<
       ServiceDeskTicketsWatchersCreateByKeyApiResponse,
       ServiceDeskTicketsWatchersCreateByKeyApiArg
@@ -7152,13 +7996,17 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.watcherRequest,
       }),
     }),
-    serviceDeskTicketsWatchersDestroyByKey: build.mutation<
-      ServiceDeskTicketsWatchersDestroyByKeyApiResponse,
-      ServiceDeskTicketsWatchersDestroyByKeyApiArg
+    serviceDeskTicketsWatchersDestroyByKeyUserId: build.mutation<
+      ServiceDeskTicketsWatchersDestroyByKeyUserIdApiResponse,
+      ServiceDeskTicketsWatchersDestroyByKeyUserIdApiArg
     >({
       query: (queryArg) => ({
-        url: `/api/service-desk/tickets/${queryArg.key}/watchers`,
+        url: `/api/service-desk/tickets/${queryArg.key}/watchers/${queryArg.userId}`,
         method: "DELETE",
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     serviceDeskTicketsWorkLogsRetrieveByKey: build.query<
@@ -7217,6 +8065,16 @@ const injectedRtkApi = api.injectEndpoints({
         headers: {
           "If-Match": queryArg["If-Match"],
         },
+      }),
+    }),
+    serviceDeskTicketsBulkCreate: build.mutation<
+      ServiceDeskTicketsBulkCreateApiResponse,
+      ServiceDeskTicketsBulkCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/bulk`,
+        method: "POST",
+        body: queryArg.bulkTicketRequest,
       }),
     }),
     serviceDeskTicketsStatsRetrieve: build.query<
@@ -7359,6 +8217,59 @@ const injectedRtkApi = api.injectEndpoints({
       UsersMeRetrieveApiArg
     >({
       query: () => ({ url: `/api/users/me` }),
+    }),
+    usersMeOnboardingRetrieve: build.query<
+      UsersMeOnboardingRetrieveApiResponse,
+      UsersMeOnboardingRetrieveApiArg
+    >({
+      query: () => ({ url: `/api/users/me/onboarding` }),
+    }),
+    usersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKey:
+      build.mutation<
+        UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiResponse,
+        UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/acknowledge-rules`,
+          method: "POST",
+        }),
+      }),
+    usersMeOnboardingTracksActionsCompleteCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/complete`,
+        method: "POST",
+      }),
+    }),
+    usersMeOnboardingTracksActionsCompleteStepCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/complete-step`,
+        method: "POST",
+        body: queryArg.onboardingStepComplete,
+      }),
+    }),
+    usersMeOnboardingTracksActionsDismissCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/dismiss`,
+        method: "POST",
+      }),
+    }),
+    usersMeOnboardingTracksActionsResetCreateByTrackKey: build.mutation<
+      UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiResponse,
+      UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/users/me/onboarding/tracks/${queryArg.trackKey}/actions/reset`,
+        method: "POST",
+      }),
     }),
     getInternalChanges: build.query<
       GetInternalChangesApiResponse,
@@ -9788,10 +10699,32 @@ export type LabsExpensesPaymentsCreateByExpenseIdApiArg = {
 export type LabsExpensesReportRetrieveApiResponse =
   /** status 200  */ FinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsExpensesReportRetrieveApiArg = {
-  billingPeriod?: string;
-  /** ISO 4217 code; defaults to the default currency. */
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
   resourceId?: number;
   /** * `room` - Room
    * `station` - Station
@@ -9804,13 +10737,381 @@ export type LabsExpensesReportRetrieveApiArg = {
   startDateGte?: string;
   /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
   startDateLt?: string;
-  status?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsExpensesReportItemsRetrieveApiResponse =
+  /** status 200  */ FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsExpensesReportItemsRetrieveApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  roomId?: number;
+  /** Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day. */
+  startDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
+  startDateLt?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsFiveSAuditsRetrieveApiResponse =
+  /** status 200  */ FiveSAuditListSerializersFiveSAuditPaginatedResponseRead;
+export type LabsFiveSAuditsRetrieveApiArg = {
+  auditorId?: number;
+  /** * `good` - Good
+   * `needs_work` - Needs work
+   * `poor` - Poor */
+  band?: "good" | "needs_work" | "poor";
+  benchId?: number;
+  /** * `live` - Direct entry
+   * `paper` - Print and enter later */
+  entryMode?: "live" | "paper";
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  roomId?: number;
+  stationId?: number;
+  /** * `scheduled` - Scheduled
+   * `in_progress` - In progress
+   * `submitted` - Submitted
+   * `reviewed` - Reviewed
+   * `cancelled` - Cancelled */
+  status?: "scheduled" | "in_progress" | "submitted" | "reviewed" | "cancelled";
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSAuditsCreateApiResponse =
+  /** status 201  */ FiveSAuditCreateSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsCreateApiArg = {
+  startFiveSAuditRequest: StartFiveSAuditRequest;
+};
+export type LabsFiveSAuditsRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsPartialUpdateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsPartialUpdateByAuditIdApiArg = {
+  auditId: number;
+  patchedUpdateFiveSAuditRequest: PatchedUpdateFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsCancelCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsCancelCreateByAuditIdApiArg = {
+  auditId: number;
+  cancelFiveSAuditRequest: CancelFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsMarkPrintedCreateByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsActionsReviewCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsReviewCreateByAuditIdApiArg = {
+  auditId: number;
+  reviewFiveSAuditRequest: ReviewFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsStartCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsStartCreateByAuditIdApiArg = {
+  auditId: number;
+  beginFiveSAuditRequest: BeginFiveSAuditRequest;
+};
+export type LabsFiveSAuditsActionsSubmitCreateByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponseRead;
+export type LabsFiveSAuditsActionsSubmitCreateByAuditIdApiArg = {
+  auditId: number;
+  submitFiveSAuditRequest: SubmitFiveSAuditRequest;
+};
+export type LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiResponse =
+  /** status 200  */ FiveSAnswerDetailSerializersFiveSAnswerDetailResponseRead;
+export type LabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdApiArg = {
+  answerId: number;
+  auditId: number;
+  saveFiveSAnswerRequest: SaveFiveSAnswerRequest;
+};
+export type LabsFiveSAuditsFixesCreateByAuditIdApiResponse =
+  /** status 201  */ FiveSFixCreateSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSAuditsFixesCreateByAuditIdApiArg = {
+  auditId: number;
+  raiseFiveSFixRequest: RaiseFiveSFixRequest;
+};
+export type LabsFiveSAuditsPhotosCreateByAuditIdApiResponse =
+  /** status 201  */ FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSAuditsPhotosCreateByAuditIdApiArg = {
+  auditId: number;
+  uploadFiveSPhotoRequest: UploadFiveSPhotoRequest;
+};
+export type LabsFiveSAuditsReportRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditReportSerializersFiveSReportDetailResponseRead;
+export type LabsFiveSAuditsReportRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSAuditsSheetRetrieveByAuditIdApiResponse =
+  /** status 200  */ FiveSAuditSheetSerializersFiveSSheetDetailResponseRead;
+export type LabsFiveSAuditsSheetRetrieveByAuditIdApiArg = {
+  auditId: number;
+};
+export type LabsFiveSFixesRetrieveApiResponse =
+  /** status 200  */ FiveSFixListSerializersFiveSFixPaginatedResponseRead;
+export type LabsFiveSFixesRetrieveApiArg = {
+  auditId?: number;
+  /** Only fixes the caller owns. */
+  isMine?: boolean;
+  isOverdue?: boolean | null;
+  /** * `fix` - Fix
+   * `red_tag` - Red tag */
+  kind?: "fix" | "red_tag";
+  ownerId?: number;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  roomId?: number;
+  /** * `open` - Open
+   * `done` - Done
+   * `verified` - Verified
+   * `cancelled` - Cancelled */
+  status?: "open" | "done" | "verified" | "cancelled";
+};
+export type LabsFiveSFixesRetrieveByFixIdApiResponse =
+  /** status 200  */ FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesRetrieveByFixIdApiArg = {
+  fixId: number;
+};
+export type LabsFiveSFixesPartialUpdateByFixIdApiResponse =
+  /** status 200  */ FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesPartialUpdateByFixIdApiArg = {
+  fixId: number;
+  patchedUpdateFiveSFixRequest: PatchedUpdateFiveSFixRequest;
+};
+export type LabsFiveSFixesActionsCancelCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixCancelActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsCancelCreateByFixIdApiArg = {
+  fixId: number;
+  fiveSFixCommentRequest: FiveSFixCommentRequest;
+};
+export type LabsFiveSFixesActionsCompleteCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsCompleteCreateByFixIdApiArg = {
+  fixId: number;
+  completeFiveSFixRequest: CompleteFiveSFixRequest;
+};
+export type LabsFiveSFixesActionsRaiseTicketCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixRaiseTicketActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsRaiseTicketCreateByFixIdApiArg = {
+  fixId: number;
+};
+export type LabsFiveSFixesActionsReopenCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixReopenActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsReopenCreateByFixIdApiArg = {
+  fixId: number;
+  fiveSFixCommentRequest: FiveSFixCommentRequest;
+};
+export type LabsFiveSFixesActionsVerifyCreateByFixIdApiResponse =
+  /** status 200  */ FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponseRead;
+export type LabsFiveSFixesActionsVerifyCreateByFixIdApiArg = {
+  fixId: number;
+};
+export type LabsFiveSOverviewRetrieveApiResponse =
+  /** status 200  */ FiveSOverviewSerializersFiveSOverviewRowPaginatedResponseRead;
+export type LabsFiveSOverviewRetrieveApiArg = {
+  /** * `good` - Good
+   * `needs_work` - Needs work
+   * `poor` - Poor */
+  band?: "good" | "needs_work" | "poor";
+  /** Only targets whose open audit is past due. */
+  isOverdue?: boolean | null;
+  ownerId?: number;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSPhotosRetrieveByPhotoIdApiResponse =
+  /** status 200  */ FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSPhotosRetrieveByPhotoIdApiArg = {
+  photoId: number;
+};
+export type LabsFiveSPhotosPartialUpdateByPhotoIdApiResponse =
+  /** status 200  */ FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead;
+export type LabsFiveSPhotosPartialUpdateByPhotoIdApiArg = {
+  photoId: number;
+  patchedUpdateFiveSPhotoRequest: PatchedUpdateFiveSPhotoRequest;
+};
+export type LabsFiveSPhotosDestroyByPhotoIdApiResponse = unknown;
+export type LabsFiveSPhotosDestroyByPhotoIdApiArg = {
+  photoId: number;
+};
+export type LabsFiveSSchedulesRetrieveApiResponse =
+  /** status 200  */ FiveSScheduleListSerializersFiveSSchedulePaginatedResponseRead;
+export type LabsFiveSSchedulesRetrieveApiArg = {
+  isActive?: boolean | null;
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType?: "room" | "station" | "bench";
+};
+export type LabsFiveSSchedulesCreateApiResponse =
+  /** status 201  */ FiveSScheduleCreateSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesCreateApiArg = {
+  createFiveSScheduleRequest: CreateFiveSScheduleRequest;
+};
+export type LabsFiveSSchedulesRetrieveByScheduleIdApiResponse =
+  /** status 200  */ FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesRetrieveByScheduleIdApiArg = {
+  scheduleId: number;
+};
+export type LabsFiveSSchedulesPartialUpdateByScheduleIdApiResponse =
+  /** status 200  */ FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead;
+export type LabsFiveSSchedulesPartialUpdateByScheduleIdApiArg = {
+  scheduleId: number;
+  patchedUpdateFiveSScheduleRequest: PatchedUpdateFiveSScheduleRequest;
+};
+export type LabsFiveSSchedulesDestroyByScheduleIdApiResponse = unknown;
+export type LabsFiveSSchedulesDestroyByScheduleIdApiArg = {
+  scheduleId: number;
+};
+export type LabsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetIdApiResponse =
+  /** status 200  */ FiveSReferencePhotoSerializersFiveSReferencePhotoStateDetailResponseRead;
+export type LabsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetIdApiArg = {
+  targetId: number;
+  targetType: string;
+};
+export type LabsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetIdApiResponse =
+  /** status 200  */ FiveSReferencePhotoSerializersFiveSReferencePhotoStateDetailResponseRead;
+export type LabsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetIdApiArg = {
+  targetId: number;
+  targetType: string;
+  setFiveSReferencePhotoRequest: SetFiveSReferencePhotoRequest;
+};
+export type LabsFiveSTemplateVersionsRetrieveByVersionIdApiResponse =
+  /** status 200  */ FiveSTemplateVersionByIdSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplateVersionsRetrieveByVersionIdApiArg = {
+  versionId: number;
+};
+export type LabsFiveSTemplateVersionsPartialUpdateByVersionIdApiResponse =
+  /** status 200  */ FiveSTemplateVersionByIdSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplateVersionsPartialUpdateByVersionIdApiArg = {
+  versionId: number;
+  patchedUpdateFiveSTemplateVersionRequest: PatchedUpdateFiveSTemplateVersionRequest;
+};
+export type LabsFiveSTemplateVersionsActionsPublishCreateByVersionIdApiResponse =
+  /** status 200  */ FiveSTemplateVersionPublishActionSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplateVersionsActionsPublishCreateByVersionIdApiArg = {
+  versionId: number;
+};
+export type LabsFiveSTemplateVersionsActionsRetireCreateByVersionIdApiResponse =
+  /** status 200  */ FiveSTemplateVersionRetireActionSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplateVersionsActionsRetireCreateByVersionIdApiArg = {
+  versionId: number;
+};
+export type LabsFiveSTemplatesRetrieveApiResponse =
+  /** status 200  */ FiveSTemplateListSerializersFiveSTemplatePaginatedResponseRead;
+export type LabsFiveSTemplatesRetrieveApiArg = {
+  /** 5S managers: also list switched-off checklists and ones without a published version. */
+  includeInactive?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+export type LabsFiveSTemplatesCreateApiResponse =
+  /** status 201  */ FiveSTemplateCreateSerializersFiveSTemplateDetailDetailResponseRead;
+export type LabsFiveSTemplatesCreateApiArg = {
+  createFiveSTemplateRequest: CreateFiveSTemplateRequest;
+};
+export type LabsFiveSTemplatesRetrieveByTemplateIdApiResponse =
+  /** status 200  */ FiveSTemplateDetailSerializersFiveSTemplateDetailDetailResponseRead;
+export type LabsFiveSTemplatesRetrieveByTemplateIdApiArg = {
+  templateId: number;
+};
+export type LabsFiveSTemplatesPartialUpdateByTemplateIdApiResponse =
+  /** status 200  */ FiveSTemplateDetailSerializersFiveSTemplateDetailDetailResponseRead;
+export type LabsFiveSTemplatesPartialUpdateByTemplateIdApiArg = {
+  templateId: number;
+  patchedUpdateFiveSTemplateRequest: PatchedUpdateFiveSTemplateRequest;
+};
+export type LabsFiveSTemplatesVersionsCreateByTemplateIdApiResponse =
+  /** status 201  */ FiveSTemplateDraftCreateSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplatesVersionsCreateByTemplateIdApiArg = {
+  templateId: number;
+};
+export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiResponse =
+  /** status 200  */ FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponseRead;
+export type LabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionApiArg = {
+  templateId: number;
+  version: number;
+};
+export type LabsFiveSTrendsRetrieveApiResponse =
+  /** status 200  */ FiveSTrendSerializersFiveSTrendPointListResponseRead;
+export type LabsFiveSTrendsRetrieveApiArg = {
+  limit?: number;
+  targetId: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench */
+  targetType: "room" | "station" | "bench";
 };
 export type LabsGoodsReceiptsRetrieveApiResponse =
   /** status 200  */ GoodsReceiptRegisterSerializersGoodsReceiptRegisterPaginatedResponseRead;
 export type LabsGoodsReceiptsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
+  /** Free-text search term. */
   q?: string;
   /** `true`: only receipts the caller may receive on.
     
@@ -10159,9 +11460,11 @@ export type LabsLicenseChecksDestroyByCheckIdApiArg = {
   checkId: number;
 };
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiResponse =
-  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead;
+  /** status 200  */ LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead;
 export type LabsLicenseChecksRunsRetrieveByCheckIdApiArg = {
   checkId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsLicenseChecksPresetsRetrieveApiResponse =
   /** status 200  */ LicenseCheckPresetListSerializersLicenseCheckPresetListDetailResponse;
@@ -10321,15 +11624,17 @@ export type LabsLicensesActionsAssignCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseAssignmentRequest: LicenseAssignmentRequest;
 };
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiResponse = unknown;
-export type LabsLicensesActionsAssignDestroyByLicenseIdApiArg = {
-  licenseId: number;
-};
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiResponse =
   /** status 200  */ LicenseDetailSerializersLicenseDetailResponseRead;
 export type LabsLicensesActionsChangeStatusCreateByLicenseIdApiArg = {
   licenseId: number;
   licenseStatus: LicenseStatus;
+};
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiResponse =
+  /** status 200  */ LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponseRead;
+export type LabsLicensesActionsUnassignCreateByLicenseIdApiArg = {
+  licenseId: number;
+  licenseAssignmentRequest: LicenseAssignmentRequest;
 };
 export type LabsLicensesHistoryRetrieveByLicenseIdApiResponse =
   /** status 200  */ LicenseHistorySerializersLicenseStatusRecordPaginatedResponseRead;
@@ -10623,6 +11928,7 @@ export type LabsRequisitionLinesOutstandingRetrieveApiArg = {
   overdue?: "true" | "false";
   page?: number;
   pageSize?: number;
+  /** Free-text search term. */
   q?: string;
   /** `true`: only lines the caller may receive.
     
@@ -10663,7 +11969,7 @@ export type LabsRequisitionsRetrieveApiArg = {
   overdue?: "true" | "false";
   page?: number;
   pageSize?: number;
-  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  /** Free-text search term. */
   q?: string;
   /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
   requestDateGte?: string;
@@ -10777,13 +12083,15 @@ export type LabsRequisitionsActionsUpdateReferencesCreateByRequisitionIdApiArg =
 export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiResponse =
   /** status 200  */ RequisitionApproverCandidatesSerializersRequisitionApproverCandidateListResponseRead;
 export type LabsRequisitionsApproverCandidatesRetrieveByRequisitionIdApiArg = {
-  /** Matches username, name or email. */
+  /** Free-text search term. */
   q?: string;
   requisitionId: number;
 };
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventListResponseRead;
+  /** status 200  */ RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead;
 export type LabsRequisitionsAuditEventsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsAuditIntegrityRetrieveByRequisitionIdApiResponse =
@@ -10795,7 +12103,7 @@ export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiResp
   /** status 200  */ RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponseRead;
 export type LabsRequisitionsCollaboratorCandidatesRetrieveByRequisitionIdApiArg =
   {
-    /** Matches username, name or email. */
+    /** Free-text search term. */
     q?: string;
     requisitionId: number;
   };
@@ -10818,8 +12126,10 @@ export type LabsRequisitionsCollaboratorsDestroyByRequisitionIdUserIdApiArg = {
   userId: number;
 };
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentListResponseRead;
+  /** status 200  */ RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead;
 export type LabsRequisitionsDocumentsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsDocumentsCreateByRequisitionIdApiResponse =
@@ -10906,8 +12216,10 @@ export type LabsRequisitionsLineCellChangesRetrieveByRequisitionIdApiArg = {
   requisitionId: number;
 };
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiResponse =
-  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptListResponseRead;
+  /** status 200  */ GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead;
 export type LabsRequisitionsReceiptsRetrieveByRequisitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
   requisitionId: number;
 };
 export type LabsRequisitionsReceiptsCreateByRequisitionIdApiResponse =
@@ -10958,8 +12270,8 @@ export type LabsRequisitionsTransactionsCreateByRequisitionIdApiArg = {
 export type LabsRequisitionsSourcePeopleRetrieveApiResponse =
   /** status 200  */ RequisitionSourcePeopleSummarySerializersUserReferenceListResponseRead;
 export type LabsRequisitionsSourcePeopleRetrieveApiArg = {
-  /** Name, username or email. */
-  q?: string;
+  /** Name or username, at least 2 characters (email is not searched). */
+  q: string;
 };
 export type LabsRequisitionsSourceUnitsRetrieveApiResponse =
   /** status 200  */ RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponseRead;
@@ -10967,8 +12279,16 @@ export type LabsRequisitionsSourceUnitsRetrieveApiArg = void;
 export type LabsRequisitionsSummaryRetrieveApiResponse =
   /** status 200  */ RequisitionRegisterSummarySerializersRequisitionRegisterSummaryDetailResponseRead;
 export type LabsRequisitionsSummaryRetrieveApiArg = {
-  /** Number (RQN-000042), supplier, company request or PO number, notes or a line description. */
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day. */
+  neededByDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set. */
+  neededByDateLt?: string;
+  /** Free-text search term. */
   q?: string;
+  /** Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day. */
+  requestDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09. */
+  requestDateLt?: string;
   /** true: only requisitions the caller was invited to collaborate on.
     
     * `true` - true
@@ -11188,10 +12508,32 @@ export type LabsRoomsExpensesCreateByRoomIdApiArg = {
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomFinancialReportSerializersFinancialReportResponseDetailResponseRead;
 export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
-  billingPeriod?: string;
-  /** ISO 4217 code; defaults to the default currency. */
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
   currency?: string;
-  expenseType?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
   resourceId?: number;
   /** * `room` - Room
    * `station` - Station
@@ -11205,7 +12547,65 @@ export type LabsRoomsExpensesReportRetrieveByRoomIdApiArg = {
   startDateGte?: string;
   /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
   startDateLt?: string;
-  status?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
+};
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiResponse =
+  /** status 200  */ RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead;
+export type LabsRoomsExpensesReportItemsRetrieveByRoomIdApiArg = {
+  /** * `one_time` - One-time
+   * `monthly` - Monthly
+   * `quarterly` - Quarterly
+   * `annual` - Annual */
+  billingPeriod?: "one_time" | "monthly" | "quarterly" | "annual";
+  /** ISO 4217 code in upper case; defaults to the default currency. */
+  currency?: string;
+  /** * `rent` - Rent
+   * `utilities` - Utilities
+   * `maintenance` - Maintenance
+   * `calibration` - Calibration
+   * `repair` - Repair
+   * `service_contract` - Service contract
+   * `license_fee` - License fee
+   * `insurance` - Insurance
+   * `other` - Other */
+  expenseType?:
+    | "rent"
+    | "utilities"
+    | "maintenance"
+    | "calibration"
+    | "repair"
+    | "service_contract"
+    | "license_fee"
+    | "insurance"
+    | "other";
+  page?: number;
+  pageSize?: number;
+  resourceId?: number;
+  /** * `room` - Room
+   * `station` - Station
+   * `bench` - Bench
+   * `equipment` - Equipment
+   * `license` - License */
+  resourceKind?: "room" | "station" | "bench" | "equipment" | "license";
+  pathRoomId: number;
+  queryRoomId?: number;
+  /** Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day. */
+  startDateGte?: string;
+  /** Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01. */
+  startDateLt?: string;
+  /** Payment status.
+    
+    * `paid` - Paid
+    * `partially_paid` - Partially paid
+    * `overdue` - Overdue
+    * `unpaid` - Unpaid */
+  status?: "paid" | "partially_paid" | "overdue" | "unpaid";
 };
 export type LabsRoomsHistoryRetrieveByRoomIdApiResponse =
   /** status 200  */ RoomHistorySerializersRoomStatusRecordPaginatedResponseRead;
@@ -12065,12 +13465,22 @@ export type SendOtpCreateApiArg = {
   sendOtp: SendOtp;
 };
 export type ServiceDeskAdminCannedResponsesRetrieveApiResponse =
-  /** status 200  */ AdminCannedResponseListSerializersCannedResponseListResponseRead;
-export type ServiceDeskAdminCannedResponsesRetrieveApiArg = void;
+  /** status 200  */ AdminCannedResponseListSerializersCannedResponsePaginatedResponseRead;
+export type ServiceDeskAdminCannedResponsesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskAdminCannedResponsesCreateApiResponse =
   /** status 201  */ AdminCannedResponseCreateSerializersCannedResponseDetailResponseRead;
 export type ServiceDeskAdminCannedResponsesCreateApiArg = {
   adminCannedResponseCreate: AdminCannedResponseCreate;
+};
+export type ServiceDeskAdminCannedResponsesRetrieveByResponseIdApiResponse =
+  /** status 200  */ AdminCannedResponseDetailSerializersCannedResponseDetailResponseRead;
+export type ServiceDeskAdminCannedResponsesRetrieveByResponseIdApiArg = {
+  page?: number;
+  pageSize?: number;
+  responseId: number;
 };
 export type ServiceDeskAdminCannedResponsesPartialUpdateByResponseIdApiResponse =
   /** status 200  */ AdminCannedResponseUpdateSerializersCannedResponseDetailResponseRead;
@@ -12092,12 +13502,22 @@ export type ServiceDeskAdminSettingsPartialUpdateApiArg = {
   patchedAdminSettingsUpdate: PatchedAdminSettingsUpdate;
 };
 export type ServiceDeskAdminTransitionsRetrieveApiResponse =
-  /** status 200  */ AdminTransitionListSerializersStatusTransitionListResponseRead;
-export type ServiceDeskAdminTransitionsRetrieveApiArg = void;
+  /** status 200  */ AdminTransitionListSerializersStatusTransitionPaginatedResponseRead;
+export type ServiceDeskAdminTransitionsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskAdminTransitionsCreateApiResponse =
   /** status 201  */ AdminTransitionCreateSerializersStatusTransitionDetailResponseRead;
 export type ServiceDeskAdminTransitionsCreateApiArg = {
   adminTransitionCreate: AdminTransitionCreate;
+};
+export type ServiceDeskAdminTransitionsRetrieveByTransitionIdApiResponse =
+  /** status 200  */ AdminTransitionDetailSerializersStatusTransitionDetailResponseRead;
+export type ServiceDeskAdminTransitionsRetrieveByTransitionIdApiArg = {
+  page?: number;
+  pageSize?: number;
+  transitionId: number;
 };
 export type ServiceDeskAdminTransitionsPartialUpdateByTransitionIdApiResponse =
   /** status 200  */ AdminTransitionUpdateSerializersStatusTransitionDetailResponseRead;
@@ -12116,15 +13536,30 @@ export type ServiceDeskAttachmentsDownloadRetrieveByAttachmentIdApiArg = {
   attachmentId: number;
 };
 export type ServiceDeskCannedResponsesRetrieveApiResponse =
-  /** status 200  */ CannedResponseListSerializersCannedResponseListResponseRead;
-export type ServiceDeskCannedResponsesRetrieveApiArg = void;
+  /** status 200  */ CannedResponseListSerializersCannedResponseListItemPaginatedResponseRead;
+export type ServiceDeskCannedResponsesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+  /** Ticket key; fills each response's placeholders for that ticket. */
+  ticket?: string;
+};
 export type ServiceDeskCategoriesRetrieveApiResponse =
-  /** status 200  */ AdminCategoryListSerializersCategoryListResponseRead;
-export type ServiceDeskCategoriesRetrieveApiArg = void;
+  /** status 200  */ AdminCategoryListSerializersCategoryPaginatedResponseRead;
+export type ServiceDeskCategoriesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskCategoriesCreateApiResponse =
   /** status 201  */ AdminCategoryCreateSerializersCategoryDetailResponseRead;
 export type ServiceDeskCategoriesCreateApiArg = {
   adminCategoryCreate: AdminCategoryCreate;
+};
+export type ServiceDeskCategoriesRetrieveByCategoryIdApiResponse =
+  /** status 200  */ AdminCategoryDetailSerializersCategoryDetailResponseRead;
+export type ServiceDeskCategoriesRetrieveByCategoryIdApiArg = {
+  categoryId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskCategoriesPartialUpdateByCategoryIdApiResponse =
   /** status 200  */ AdminCategoryUpdateSerializersCategoryDetailResponseRead;
@@ -12145,12 +13580,22 @@ export type ServiceDeskCategoriesOptionsRetrieveApiArg = {
   q?: string;
 };
 export type ServiceDeskLabelsRetrieveApiResponse =
-  /** status 200  */ AdminLabelListSerializersLabelListResponseRead;
-export type ServiceDeskLabelsRetrieveApiArg = void;
+  /** status 200  */ AdminLabelListSerializersLabelPaginatedResponseRead;
+export type ServiceDeskLabelsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskLabelsCreateApiResponse =
   /** status 201  */ AdminLabelCreateSerializersLabelDetailResponseRead;
 export type ServiceDeskLabelsCreateApiArg = {
   adminLabelCreate: AdminLabelCreate;
+};
+export type ServiceDeskLabelsRetrieveByLabelIdApiResponse =
+  /** status 200  */ AdminLabelDetailSerializersLabelDetailResponseRead;
+export type ServiceDeskLabelsRetrieveByLabelIdApiArg = {
+  labelId: number;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskLabelsPartialUpdateByLabelIdApiResponse =
   /** status 200  */ AdminLabelUpdateSerializersLabelDetailResponseRead;
@@ -12180,12 +13625,22 @@ export type ServiceDeskPeopleOptionsRetrieveApiArg = {
   q?: string;
 };
 export type ServiceDeskPrioritiesRetrieveApiResponse =
-  /** status 200  */ AdminPriorityListSerializersPriorityListResponseRead;
-export type ServiceDeskPrioritiesRetrieveApiArg = void;
+  /** status 200  */ AdminPriorityListSerializersPriorityPaginatedResponseRead;
+export type ServiceDeskPrioritiesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskPrioritiesCreateApiResponse =
   /** status 201  */ AdminPriorityCreateSerializersPriorityDetailResponseRead;
 export type ServiceDeskPrioritiesCreateApiArg = {
   adminPriorityCreate: AdminPriorityCreate;
+};
+export type ServiceDeskPrioritiesRetrieveByPriorityIdApiResponse =
+  /** status 200  */ AdminPriorityDetailSerializersPriorityDetailResponseRead;
+export type ServiceDeskPrioritiesRetrieveByPriorityIdApiArg = {
+  page?: number;
+  pageSize?: number;
+  priorityId: number;
 };
 export type ServiceDeskPrioritiesPartialUpdateByPriorityIdApiResponse =
   /** status 200  */ AdminPriorityUpdateSerializersPriorityDetailResponseRead;
@@ -12205,6 +13660,18 @@ export type ServiceDeskPrioritiesOptionsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type ServiceDeskReportsRetrieveApiResponse =
+  /** status 200  */ ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponseRead;
+export type ServiceDeskReportsRetrieveApiArg = {
+  days?: number;
+  teamId?: number;
+};
+export type ServiceDeskRequestTemplatesRetrieveApiResponse =
+  /** status 200  */ RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponseRead;
+export type ServiceDeskRequestTemplatesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse =
   /** status 200  */ ResourceTicketSummarySerializersResourceTicketSummaryDetailResponseRead;
 export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg =
@@ -12212,13 +13679,43 @@ export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg =
     resourceId: string;
     resourceType: string;
   };
+export type ServiceDeskSavedViewsRetrieveApiResponse =
+  /** status 200  */ SavedViewListWorkflowSerializersSavedViewPaginatedResponseRead;
+export type ServiceDeskSavedViewsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
+export type ServiceDeskSavedViewsCreateApiResponse =
+  /** status 201  */ SavedViewCreateWorkflowSerializersSavedViewDetailResponseRead;
+export type ServiceDeskSavedViewsCreateApiArg = {
+  savedViewCreateRequest: SavedViewCreateRequest;
+};
+export type ServiceDeskSavedViewsRetrieveByViewIdApiResponse =
+  /** status 200  */ SavedViewDetailWorkflowSerializersSavedViewDetailResponseRead;
+export type ServiceDeskSavedViewsRetrieveByViewIdApiArg = {
+  viewId: number;
+};
+export type ServiceDeskSavedViewsDestroyByViewIdApiResponse = unknown;
+export type ServiceDeskSavedViewsDestroyByViewIdApiArg = {
+  viewId: number;
+};
 export type ServiceDeskStatusesRetrieveApiResponse =
-  /** status 200  */ AdminStatusListSerializersStatusListResponseRead;
-export type ServiceDeskStatusesRetrieveApiArg = void;
+  /** status 200  */ AdminStatusListSerializersStatusPaginatedResponseRead;
+export type ServiceDeskStatusesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskStatusesCreateApiResponse =
   /** status 201  */ AdminStatusCreateSerializersStatusDetailResponseRead;
 export type ServiceDeskStatusesCreateApiArg = {
   adminStatusCreate: AdminStatusCreate;
+};
+export type ServiceDeskStatusesRetrieveByStatusIdApiResponse =
+  /** status 200  */ AdminStatusDetailSerializersStatusDetailResponseRead;
+export type ServiceDeskStatusesRetrieveByStatusIdApiArg = {
+  page?: number;
+  pageSize?: number;
+  statusId: number;
 };
 export type ServiceDeskStatusesPartialUpdateByStatusIdApiResponse =
   /** status 200  */ AdminStatusUpdateSerializersStatusDetailResponseRead;
@@ -12240,12 +13737,22 @@ export type ServiceDeskStatusesOptionsRetrieveApiArg = {
   systemState?: "open" | "active" | "waiting" | "done";
 };
 export type ServiceDeskTeamsRetrieveApiResponse =
-  /** status 200  */ AdminTeamListSerializersTeamListResponseRead;
-export type ServiceDeskTeamsRetrieveApiArg = void;
+  /** status 200  */ AdminTeamListSerializersTeamPaginatedResponseRead;
+export type ServiceDeskTeamsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskTeamsCreateApiResponse =
   /** status 201  */ AdminTeamCreateSerializersTeamDetailResponseRead;
 export type ServiceDeskTeamsCreateApiArg = {
   adminTeamCreate: AdminTeamCreate;
+};
+export type ServiceDeskTeamsRetrieveByTeamIdApiResponse =
+  /** status 200  */ AdminTeamDetailSerializersTeamDetailResponseRead;
+export type ServiceDeskTeamsRetrieveByTeamIdApiArg = {
+  page?: number;
+  pageSize?: number;
+  teamId: number;
 };
 export type ServiceDeskTeamsPartialUpdateByTeamIdApiResponse =
   /** status 200  */ AdminTeamUpdateSerializersTeamDetailResponseRead;
@@ -12275,7 +13782,10 @@ export type ServiceDeskTicketsRetrieveApiArg = {
   /** Created before this instant (excluded). */
   createdAtLt?: string;
   externalReference?: string;
-  impact?: string;
+  /** * `1` - High
+   * `2` - Medium
+   * `3` - Low */
+  impact?: "1" | "2" | "3";
   key?: string;
   label?: string;
   noTeam?: boolean;
@@ -12288,25 +13798,80 @@ export type ServiceDeskTicketsRetrieveApiArg = {
   priorityId?: number;
   q?: string;
   requesterId?: number;
-  resolutionCode?: string;
+  /** * `fixed` - Fixed
+   * `workaround` - Workaround
+   * `cannot_reproduce` - Cannot Reproduce
+   * `duplicate` - Duplicate
+   * `wont_fix` - Won't Fix
+   * `user_error` - User Error
+   * `vendor` - Vendor
+   * `fulfilled` - Fulfilled
+   * `partially_fulfilled` - Partially Fulfilled
+   * `guidance_provided` - Guidance Provided
+   * `change_implemented` - Change Implemented
+   * `declined` - Declined
+   * `withdrawn` - Withdrawn */
+  resolutionCode?:
+    | "fixed"
+    | "workaround"
+    | "cannot_reproduce"
+    | "duplicate"
+    | "wont_fix"
+    | "user_error"
+    | "vendor"
+    | "fulfilled"
+    | "partially_fulfilled"
+    | "guidance_provided"
+    | "change_implemented"
+    | "declined"
+    | "withdrawn";
   /** Resolution due at or after this instant (included). */
   resolutionDueAtGte?: string;
   /** Resolution due before this instant (excluded). */
   resolutionDueAtLt?: string;
   resourceId?: string;
   resourceType?: string;
-  source?: string;
+  /** * `web` - Web
+   * `email` - Email
+   * `phone` - Phone
+   * `walk_in` - Walk In
+   * `api` - Api
+   * `system` - System */
+  source?: "web" | "email" | "phone" | "walk_in" | "api" | "system";
   status?: string;
   statusId?: number;
-  systemState?: string;
+  /** * `open` - Open
+   * `active` - Active
+   * `waiting` - Waiting
+   * `done` - Done */
+  systemState?: "open" | "active" | "waiting" | "done";
   teamId?: number;
-  ticketType?: string;
+  /** * `incident` - Incident
+   * `service_request` - Service Request
+   * `problem` - Problem
+   * `change` - Change
+   * `question` - Question
+   * `bug` - Bug
+   * `feature_request` - Feature Request
+   * `feedback` - Feedback */
+  ticketType?:
+    | "incident"
+    | "service_request"
+    | "problem"
+    | "change"
+    | "question"
+    | "bug"
+    | "feature_request"
+    | "feedback";
   unassigned?: boolean;
   /** Updated at or after this instant (included). */
   updatedAtGte?: string;
   /** Updated before this instant (excluded). */
   updatedAtLt?: string;
-  urgency?: string;
+  /** * `1` - High
+   * `2` - Medium
+   * `3` - Low */
+  urgency?: "1" | "2" | "3";
   watcherId?: number;
 };
 export type ServiceDeskTicketsCreateApiResponse =
@@ -12325,11 +13890,29 @@ export type ServiceDeskTicketsPartialUpdateByKeyApiArg = {
   key: string;
   patchedTicketUpdateRequest: PatchedTicketUpdateRequest;
 };
+export type ServiceDeskTicketsActionsApproveCreateByKeyApiResponse =
+  /** status 200  */ TicketApproveSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsApproveCreateByKeyApiArg = {
+  key: string;
+  approvalDecisionRequest: ApprovalDecisionRequest;
+};
 export type ServiceDeskTicketsActionsAssignCreateByKeyApiResponse =
   /** status 200  */ TicketAssignSerializersTicketDetailDetailResponseRead;
 export type ServiceDeskTicketsActionsAssignCreateByKeyApiArg = {
   key: string;
   ticketAssignRequest: TicketAssignRequest;
+};
+export type ServiceDeskTicketsActionsRejectCreateByKeyApiResponse =
+  /** status 200  */ TicketRejectSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsRejectCreateByKeyApiArg = {
+  key: string;
+  approvalDecisionRequest: ApprovalDecisionRequest;
+};
+export type ServiceDeskTicketsActionsStartOutageCreateByKeyApiResponse =
+  /** status 200  */ TicketStartOutageSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsStartOutageCreateByKeyApiArg = {
+  key: string;
+  startOutageRequest: StartOutageRequest;
 };
 export type ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiResponse =
   /** status 200  */ TicketCsatSerializersTicketDetailDetailResponseRead;
@@ -12344,9 +13927,11 @@ export type ServiceDeskTicketsActionsTransitionCreateByKeyApiArg = {
   ticketTransitionRequest: TicketTransitionRequest;
 };
 export type ServiceDeskTicketsActivityRetrieveByKeyApiResponse =
-  /** status 200  */ TicketActivityListSerializersTicketActivityListResponseRead;
+  /** status 200  */ TicketActivityListSerializersTicketActivityPaginatedResponseRead;
 export type ServiceDeskTicketsActivityRetrieveByKeyApiArg = {
   key: string;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskTicketsAttachmentsCreateByKeyApiResponse =
   /** status 201  */ TicketAttachmentCreateSerializersTicketAttachmentDetailResponseRead;
@@ -12354,22 +13939,47 @@ export type ServiceDeskTicketsAttachmentsCreateByKeyApiArg = {
   key: string;
   attachmentUploadRequest: AttachmentUploadRequest;
 };
+export type ServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdApiResponse =
+  /** status 200  */ TicketAttachmentDetailSerializersTicketAttachmentDetailResponseRead;
+export type ServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdApiArg = {
+  attachmentId: number;
+  key: string;
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse =
   unknown;
 export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiArg = {
   attachmentId: number;
   key: string;
 };
+export type ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiResponse =
+  /** status 200  */ TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponseRead;
+export type ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiArg = {
+  itemId: number;
+  key: string;
+  patchedChecklistItemUpdateRequest: PatchedChecklistItemUpdateRequest;
+};
 export type ServiceDeskTicketsCommentsRetrieveByKeyApiResponse =
-  /** status 200  */ TicketCommentListSerializersTicketCommentListResponseRead;
+  /** status 200  */ TicketCommentListSerializersTicketCommentPaginatedResponseRead;
 export type ServiceDeskTicketsCommentsRetrieveByKeyApiArg = {
   key: string;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskTicketsCommentsCreateByKeyApiResponse =
   /** status 201  */ TicketCommentCreateSerializersTicketCommentDetailResponseRead;
 export type ServiceDeskTicketsCommentsCreateByKeyApiArg = {
   key: string;
   commentCreateRequest: CommentCreateRequest;
+};
+export type ServiceDeskTicketsCommentsRetrieveByKeyCommentIdApiResponse =
+  /** status 200  */ TicketCommentDetailSerializersTicketCommentDetailResponseRead;
+export type ServiceDeskTicketsCommentsRetrieveByKeyCommentIdApiArg = {
+  commentId: number;
+  key: string;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdApiResponse =
   /** status 200  */ TicketCommentUpdateSerializersTicketCommentDetailResponseRead;
@@ -12385,9 +13995,11 @@ export type ServiceDeskTicketsCommentsDestroyByKeyCommentIdApiArg = {
   key: string;
 };
 export type ServiceDeskTicketsLinksRetrieveByKeyApiResponse =
-  /** status 200  */ TicketLinkListSerializersTicketLinkListResponseRead;
+  /** status 200  */ TicketLinkListSerializersTicketLinkPaginatedResponseRead;
 export type ServiceDeskTicketsLinksRetrieveByKeyApiArg = {
   key: string;
+  page?: number;
+  pageSize?: number;
 };
 export type ServiceDeskTicketsLinksCreateByKeyApiResponse =
   /** status 201  */ TicketLinkCreateSerializersTicketLinkDetailResponseRead;
@@ -12395,10 +14007,46 @@ export type ServiceDeskTicketsLinksCreateByKeyApiArg = {
   key: string;
   ticketLinkRequest: TicketLinkRequest;
 };
+export type ServiceDeskTicketsLinksRetrieveByKeyLinkIdApiResponse =
+  /** status 200  */ TicketLinkDetailSerializersTicketLinkDetailResponseRead;
+export type ServiceDeskTicketsLinksRetrieveByKeyLinkIdApiArg = {
+  key: string;
+  linkId: number;
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiResponse = unknown;
 export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiArg = {
   key: string;
   linkId: number;
+};
+export type ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageCancelSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiArg = {
+  key: string;
+  outageId: number;
+  cancelOutageRequest: CancelOutageRequest;
+};
+export type ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageRecordRepairSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiArg =
+  {
+    key: string;
+    outageId: number;
+    recordRepairRequest: RecordRepairRequest;
+  };
+export type ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageVerifySerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiArg = {
+  key: string;
+  outageId: number;
+  verifyRepairRequest: VerifyRepairRequest;
+};
+export type ServiceDeskTicketsPresenceUpdateByKeyApiResponse =
+  /** status 200  */ TicketPresenceWorkflowSerializersTicketPresenceDetailResponseRead;
+export type ServiceDeskTicketsPresenceUpdateByKeyApiArg = {
+  key: string;
+  presenceRequest: PresenceRequest;
 };
 export type ServiceDeskTicketsResourcesCreateByKeyApiResponse =
   /** status 201  */ TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponseRead;
@@ -12406,19 +14054,28 @@ export type ServiceDeskTicketsResourcesCreateByKeyApiArg = {
   key: string;
   linkResourceRequest: LinkResourceRequest;
 };
-export type ServiceDeskTicketsResourcesDestroyByKeyApiResponse = unknown;
-export type ServiceDeskTicketsResourcesDestroyByKeyApiArg = {
-  key: string;
-};
+export type ServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdApiResponse =
+  unknown;
+export type ServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdApiArg =
+  {
+    key: string;
+    page?: number;
+    pageSize?: number;
+    resourceId: string;
+    resourceType: string;
+  };
 export type ServiceDeskTicketsWatchersCreateByKeyApiResponse =
   /** status 201  */ TicketWatcherAddSerializersWatcherDetailResponseRead;
 export type ServiceDeskTicketsWatchersCreateByKeyApiArg = {
   key: string;
   watcherRequest: WatcherRequest;
 };
-export type ServiceDeskTicketsWatchersDestroyByKeyApiResponse = unknown;
-export type ServiceDeskTicketsWatchersDestroyByKeyApiArg = {
+export type ServiceDeskTicketsWatchersDestroyByKeyUserIdApiResponse = unknown;
+export type ServiceDeskTicketsWatchersDestroyByKeyUserIdApiArg = {
   key: string;
+  page?: number;
+  pageSize?: number;
+  userId: number;
 };
 export type ServiceDeskTicketsWorkLogsRetrieveByKeyApiResponse =
   /** status 200  */ TicketWorkLogListWorkLogsTicketWorkLogPaginatedResponseRead;
@@ -12457,6 +14114,11 @@ export type ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiArg = {
   "If-Match": string;
   key: string;
   workLogId: number;
+};
+export type ServiceDeskTicketsBulkCreateApiResponse =
+  /** status 200  */ TicketBulkWorkflowSerializersBulkTicketResponseDetailResponseRead;
+export type ServiceDeskTicketsBulkCreateApiArg = {
+  bulkTicketRequest: BulkTicketRequest;
 };
 export type ServiceDeskTicketsStatsRetrieveApiResponse =
   /** status 200  */ ServiceDeskQueueStatsSerializersQueueStatsDetailResponseRead;
@@ -12556,6 +14218,36 @@ export type UsersAvatarDestroyApiArg = void;
 export type UsersMeRetrieveApiResponse =
   /** status 200  */ CurrentUserSerializersUserWithPermissionDetailResponseRead;
 export type UsersMeRetrieveApiArg = void;
+export type UsersMeOnboardingRetrieveApiResponse =
+  /** status 200  */ OnboardingSerializersOnboardingDetailResponseRead;
+export type UsersMeOnboardingRetrieveApiArg = void;
+export type UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyApiArg =
+  {
+    trackKey: string;
+  };
+export type UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackCompleteSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsCompleteCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
+export type UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyApiArg = {
+  trackKey: string;
+  onboardingStepComplete: OnboardingStepComplete;
+};
+export type UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackDismissSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsDismissCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
+export type UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiResponse =
+  /** status 200  */ OnboardingTrackResetSerializersOnboardingTrackDetailResponseRead;
+export type UsersMeOnboardingTracksActionsResetCreateByTrackKeyApiArg = {
+  trackKey: string;
+};
 export type GetInternalChangesApiResponse =
   /** status 200 Change delta or reset signal */ ChangesResponse;
 export type GetInternalChangesApiArg = {
@@ -15564,10 +17256,24 @@ export type MappingRoomSlot = {
   width_mm: number | null;
   depth_mm: number | null;
   orientation_degrees: number;
-  /** station, storage, aisle, safety, utility or reserved. */
-  slot_type?: string;
-  /** usable, blocked or retired. */
-  status?: string;
+  /** Who holds the slot (team or project); empty if free. */
+  reserved_for?: string;
+  /** Last day of the reservation. */
+  reserved_until_date?: string | null;
+};
+export type MappingRoomSlotRead = {
+  id: number;
+  room_id: number;
+  row_index: number;
+  col_index: number;
+  slot_code: string;
+  x_mm: number | null;
+  y_mm: number | null;
+  width_mm: number | null;
+  depth_mm: number | null;
+  orientation_degrees: number;
+  slot_type: ChoiceRead;
+  status: ChoiceRead;
   /** Who holds the slot (team or project); empty if free. */
   reserved_for?: string;
   /** Last day of the reservation. */
@@ -15576,8 +17282,12 @@ export type MappingRoomSlot = {
 export type MappingStationType = {
   id: number;
   name: string;
-  /** rack, table, cabinet, shelf or generic. Only rack stations have rack units. */
-  kind?: string;
+  default_rack_units?: number | null;
+};
+export type MappingStationTypeRead = {
+  id: number;
+  name: string;
+  kind: ChoiceRead;
   default_rack_units?: number | null;
 };
 export type MappingStationLayout = {
@@ -15599,6 +17309,11 @@ export type MappingStationCapacity = {
   network_port_capacity: number | null;
   installed_units?: number;
 };
+export type MappingRackItemSize = {
+  width: number | null;
+  depth: number | null;
+  height: number | null;
+};
 export type MappingRackItem = {
   equipment_id: number;
   sku: string;
@@ -15607,13 +17322,30 @@ export type MappingRackItem = {
   power_draw_w: number | null;
   rack_unit: number;
   rack_unit_height: number;
-  rack_face: string;
-  /** rails, shelf, ears or zero_u. */
-  mount_type: string;
-  /** left or right for a 0U unit, else null. */
-  zero_u_side: string | null;
   /** Depth from the mounting face, when known. */
   depth_mm: number | null;
+  /** The unit's recorded or manufacturer size; null when neither is known. */
+  size_mm: MappingRackItemSize | null;
+  /** A unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm: number | null;
+  /** 3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read. */
+  visual_model_id: number | null;
+};
+export type MappingRackItemRead = {
+  equipment_id: number;
+  sku: string;
+  name: string;
+  category: string | null;
+  power_draw_w: number | null;
+  rack_unit: number;
+  rack_unit_height: number;
+  rack_face: ChoiceRead;
+  mount_type: ChoiceRead;
+  zero_u_side: ChoiceRead | null;
+  /** Depth from the mounting face, when known. */
+  depth_mm: number | null;
+  /** The unit's recorded or manufacturer size; null when neither is known. */
+  size_mm: MappingRackItemSize | null;
   /** A unit on a shelf: how far behind the mounting face its front sits. */
   shelf_offset_mm: number | null;
   /** 3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read. */
@@ -15634,6 +17366,24 @@ export type MappingStation = {
   conditions?: MappingConditions | null;
   /** Rack-mounted equipment, bottom unit first. */
   rack?: MappingRackItem[];
+  /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
+  storage_items_count?: number;
+};
+export type MappingStationRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  room_id: number | null;
+  slot_id: number | null;
+  /** 3D library model shown for this resource, after catalog defaults. */
+  visual_model_id?: number | null;
+  type?: MappingStationTypeRead | null;
+  layout?: MappingStationLayout;
+  capacity?: MappingStationCapacity;
+  conditions?: MappingConditions | null;
+  /** Rack-mounted equipment, bottom unit first. */
+  rack?: MappingRackItemRead[];
   /** Non-rack equipment currently placed in this station (cabinets, drawers, shelves). */
   storage_items_count?: number;
 };
@@ -15663,8 +17413,12 @@ export type MappingBenchRack = {
   /** Lowest unit of the shelf, 1 = bottom. */
   rack_unit: number;
   rack_unit_height: number;
-  /** front or rear. */
-  rack_face: string;
+};
+export type MappingBenchRackRead = {
+  /** Lowest unit of the shelf, 1 = bottom. */
+  rack_unit: number;
+  rack_unit_height: number;
+  rack_face: ChoiceRead;
 };
 export type MappingBench = {
   id: number;
@@ -15679,6 +17433,20 @@ export type MappingBench = {
   layout_version: number;
   /** Unit position when the bench is a shelf in a rack station; null when not set. */
   rack?: MappingBenchRack | null;
+};
+export type MappingBenchRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  setup_location_id: number | null;
+  station_slot_id: number | null;
+  /** 3D library model shown for this resource, after catalog defaults. */
+  visual_model_id?: number | null;
+  surfaces: Surface[];
+  layout_version: number;
+  /** Unit position when the bench is a shelf in a rack station; null when not set. */
+  rack?: MappingBenchRackRead | null;
 };
 export type MappingEquipmentCategory = {
   id: number;
@@ -15698,6 +17466,18 @@ export type MappingEquipmentAssignment = {
   assigned_at: string;
   layout: SurfacePosition | null;
 };
+export type MappingStoragePosition = {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+};
+export type MappingStationPlacement = {
+  station_id: number;
+  /** Storage compartment (drawer, shelf, locker, tray); null when not set. */
+  compartment_id: string | null;
+  /** Place inside the compartment from its front-left corner; null when not arranged. */
+  position: MappingStoragePosition | null;
+};
 export type EquipmentFootprint = {
   width: number;
   depth: number;
@@ -15711,9 +17491,13 @@ export type MappingEquipment = {
   product_model?: MappingEquipmentCategory | null;
   bench_id: number | null;
   bench_assignment: MappingEquipmentAssignment | null;
+  /** Set when the unit is placed directly at a station (a cabinet, a shelf, a rack) and not on a bench. Rack-mounted units of a room or station are in stations[].rack instead. */
+  station_placement: MappingStationPlacement | null;
   /** 3D library model shown for this resource, after catalog defaults. */
   visual_model_id?: number | null;
   footprint_mm: EquipmentFootprint;
+  /** Recorded or manufacturer height, else typical for the category, else null. */
+  height_mm: number | null;
 };
 export type MappingVisualModel = {
   id: number;
@@ -15764,10 +17548,10 @@ export type ResourceMappingData = {
 };
 export type ResourceMappingDataRead = {
   rooms: MappingRoom[];
-  room_slots: MappingRoomSlot[];
-  stations: MappingStation[];
+  room_slots: MappingRoomSlotRead[];
+  stations: MappingStationRead[];
   station_slots: MappingStationSlot[];
-  benches: MappingBench[];
+  benches: MappingBenchRead[];
   equipment: MappingEquipment[];
   visual_models?: MappingVisualModelRead[];
   licenses: MappingLicense[];
@@ -16390,10 +18174,10 @@ export type FloorplanData = {
 };
 export type FloorplanDataRead = {
   rooms: MappingRoom[];
-  room_slots: MappingRoomSlot[];
-  stations: MappingStation[];
+  room_slots: MappingRoomSlotRead[];
+  stations: MappingStationRead[];
   station_slots: MappingStationSlot[];
-  benches: MappingBench[];
+  benches: MappingBenchRead[];
   equipment: MappingEquipment[];
   visual_models?: MappingVisualModelRead[];
 };
@@ -17035,7 +18819,7 @@ export type EquipmentItemRead = {
   channels: number | null;
   /** Output capacity in watts (power). */
   power_rating: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
   dimensions: any;
   material: LabsNamedReferenceRead | null;
   size: EquipmentDisplaySizeReferenceRead | null;
@@ -17120,7 +18904,7 @@ export type EquipmentDetailRead = {
   channels: number | null;
   /** Output capacity in watts (power). */
   power_rating: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
   dimensions: any;
   material: LabsNamedReferenceRead | null;
   size: EquipmentDisplaySizeReferenceRead | null;
@@ -17143,6 +18927,12 @@ export type EquipmentCollectionApiViewCollectionEquipmentDetailDetailResponseRea
   };
 export type EquipmentLifecycleStateEnum =
   "planned" | "in_service" | "transferred_out" | "retired" | "lost";
+export type EquipmentDimensionsWrite = {
+  /** Depth, front to back. */
+  length_mm?: number | null;
+  width_mm?: number | null;
+  height_mm?: number | null;
+};
 export type EquipmentComputingProfileCreate = {
   hostname?: string;
 };
@@ -17161,6 +18951,8 @@ export type EquipmentCreate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   /** Changed only by the change_lifecycle command; history is in EquipmentEvent.
     
     * `planned` - Planned
@@ -17174,8 +18966,8 @@ export type EquipmentCreate = {
   channels?: number | null;
   /** Output capacity in watts (power). */
   power_rating?: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
-  dimensions?: any;
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
+  dimensions?: EquipmentDimensionsWrite;
   computing?: EquipmentComputingProfileCreate;
   kind_id: number;
   type_id?: number | null;
@@ -17189,8 +18981,6 @@ export type EquipmentCreate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -17915,13 +19705,15 @@ export type PatchedEquipmentUpdate = {
   /** Nameplate power consumption in watts. */
   power_draw_w?: number | null;
   weight_kg?: string | null;
+  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
+  calibration_interval_months?: number | null;
   mac_address?: string;
   /** Output channels (power). */
   channels?: number | null;
   /** Output capacity in watts (power). */
   power_rating?: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
-  dimensions?: any;
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
+  dimensions?: EquipmentDimensionsWrite;
   computing?: EquipmentComputingProfileUpdate;
   kind_id?: number;
   type_id?: number | null;
@@ -17935,8 +19727,6 @@ export type PatchedEquipmentUpdate = {
   warranty_end_date?: string | null;
   /** History and due dates are kept as ResourceServiceRecord (kind=calibration). */
   is_calibration_required?: boolean;
-  /** How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required. */
-  calibration_interval_months?: number | null;
   material_id?: number | null;
   size_id?: number | null;
   resolution_id?: number | null;
@@ -19063,6 +20853,13 @@ export type ExpenseListSerializersExpensePaginationMeta = {
   pagination: ExpenseListSerializersExpensePagination;
 };
 export type Expense = {};
+export type ExpenseResourceReferenceTypeEnum =
+  "room" | "station" | "bench" | "equipment" | "license";
+export type ExpenseResourceReference = {
+  id: number;
+  name: string;
+  type: ExpenseResourceReferenceTypeEnum;
+};
 export type Money = {
   /** Decimal string; never a float. */
   amount: string;
@@ -19071,8 +20868,7 @@ export type Money = {
 };
 export type ExpenseRead = {
   id: number;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
   name: string;
   expense_type: ChoiceRead;
@@ -19226,6 +21022,40 @@ export type FinancialReportPeriodBreakdownRead = {
   cost: Money;
   paid: Money;
 };
+export type FinancialReportResponse = {
+  currency: string;
+  summary: FinancialReportSummary;
+  by_expense_type: FinancialReportTypeBreakdown[];
+  by_room: FinancialReportRoomBreakdown[];
+  by_status: FinancialReportStatusBreakdown[];
+  by_billing_period: FinancialReportPeriodBreakdown[];
+};
+export type FinancialReportResponseRead = {
+  currency: string;
+  summary: FinancialReportSummaryRead;
+  by_expense_type: FinancialReportTypeBreakdownRead[];
+  by_room: FinancialReportRoomBreakdownRead[];
+  by_status: FinancialReportStatusBreakdownRead[];
+  by_billing_period: FinancialReportPeriodBreakdownRead[];
+};
+export type FinancialReportSerializersFinancialReportResponseDetailResponse = {
+  data: FinancialReportResponse;
+};
+export type FinancialReportSerializersFinancialReportResponseDetailResponseRead =
+  {
+    data: FinancialReportResponseRead;
+  };
+export type FinancialReportItemListSerializersFinancialReportItemPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: FinancialReportItemListSerializersFinancialReportItemPagination;
+  };
 export type FinancialReportItem = {
   id: number;
   name: string;
@@ -19247,35 +21077,923 @@ export type FinancialReportItemRead = {
   reference: string;
   start_date: string;
   end_date: string | null;
-  resource_kind: ChoiceRead;
-  resource: LabsNamedReferenceRead;
+  resource: ExpenseResourceReference;
   room: LabsNamedReferenceRead | null;
 };
-export type FinancialReportResponse = {
-  currency: string;
-  summary: FinancialReportSummary;
-  by_expense_type: FinancialReportTypeBreakdown[];
-  by_room: FinancialReportRoomBreakdown[];
-  by_status: FinancialReportStatusBreakdown[];
-  by_billing_period: FinancialReportPeriodBreakdown[];
-  items: FinancialReportItem[];
-};
-export type FinancialReportResponseRead = {
-  currency: string;
-  summary: FinancialReportSummaryRead;
-  by_expense_type: FinancialReportTypeBreakdownRead[];
-  by_room: FinancialReportRoomBreakdownRead[];
-  by_status: FinancialReportStatusBreakdownRead[];
-  by_billing_period: FinancialReportPeriodBreakdownRead[];
-  items: FinancialReportItemRead[];
-};
-export type FinancialReportSerializersFinancialReportResponseDetailResponse = {
-  data: FinancialReportResponse;
-};
-export type FinancialReportSerializersFinancialReportResponseDetailResponseRead =
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
   {
-    data: FinancialReportResponseRead;
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
   };
+export type FinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: FinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
+  };
+export type FiveSAuditListSerializersFiveSAuditPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSAuditListSerializersFiveSAuditPaginationMeta = {
+  pagination: FiveSAuditListSerializersFiveSAuditPagination;
+};
+export type FiveSAudit = {};
+export type FiveSTarget = {};
+export type FiveSTargetTypeEnum = "room" | "station" | "bench";
+export type FiveSTargetRead = {
+  id: number;
+  uid: string;
+  name: string;
+  type: FiveSTargetTypeEnum;
+};
+export type FiveSNamedRelation = {};
+export type FiveSNamedRelationRead = {
+  id: number;
+  name: string;
+};
+export type FiveSAuditRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type FiveSAuditListSerializersFiveSAuditPaginatedResponse = {
+  meta: FiveSAuditListSerializersFiveSAuditPaginationMeta;
+  data: FiveSAudit[];
+};
+export type FiveSAuditListSerializersFiveSAuditPaginatedResponseRead = {
+  meta: FiveSAuditListSerializersFiveSAuditPaginationMeta;
+  data: FiveSAuditRead[];
+};
+export type FiveSAuditDetail = {};
+export type FiveSPublishedVersion = {};
+export type FiveSPublishedVersionRead = {
+  id: number;
+  version: number;
+  check_count: number;
+  published_at: string;
+  /** Total percent from which the band is good. */
+  good_from: number;
+  /** Total percent below which the band is poor. */
+  poor_below: number;
+  /** Answers scoring at or below this need a photo when the rule is on_low. */
+  photo_threshold: number;
+  is_overview_photo_required: boolean;
+};
+export type FiveSPillarPercent = {};
+export type FiveSPillarPercentRead = {
+  sort: number | null;
+  set_in_order: number | null;
+  shine: number | null;
+  standardize: number | null;
+  sustain: number | null;
+};
+export type FiveSAuditCapabilities = {};
+export type FiveSAuditCapabilitiesRead = {
+  /** The audit is scheduled; starting it, or printing its sheet, moves it to in progress. */
+  can_start: boolean;
+  can_enter: boolean;
+  can_review: boolean;
+  can_cancel: boolean;
+  can_raise_fix: boolean;
+  /** The place's owner or a 5S manager may set its reference photo. */
+  can_set_reference_photo: boolean;
+};
+export type FiveSAnswer = {};
+export type FiveSAnswerRead = {
+  id: number;
+  check_id: number;
+  pillar: ChoiceRead;
+  position: number;
+  prompt: string;
+  guidance: string;
+  weight: number;
+  photo_rule: ChoiceRead;
+  is_critical: boolean;
+  score: number | null;
+  is_not_applicable: boolean;
+  remark: string;
+  hint: string;
+  hint_score: number | null;
+  answered_by: UserReferenceRead | null;
+  answered_at: string | null;
+};
+export type FiveSPhoto = {};
+export type FiveSMarkupShape = {
+  /** Shape: circle, arrow or rect. */
+  type: string;
+  x: number;
+  y: number;
+  /** Negative only for an arrow that points left. */
+  w: number;
+  /** Negative only for an arrow that points up. */
+  h: number;
+  color?: string;
+};
+export type FiveSPhotoRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  kind: ChoiceRead;
+  /** P-number on the paper sheet. */
+  sequence: number | null;
+  answer_id: number | null;
+  fix_id: number | null;
+  file_url: string | null;
+  width: number;
+  height: number;
+  size_bytes: number;
+  original_filename: string;
+  original_format: ChoiceRead;
+  taken_at: string;
+  taken_at_source: ChoiceRead;
+  is_time_mismatch: boolean;
+  caption: string;
+  markup: FiveSMarkupShape[];
+  uploaded_by: UserReferenceRead;
+  created_at: string;
+};
+export type FiveSFixSummary = {};
+export type FiveSFixSummaryRead = {
+  id: number;
+  uid: string;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  owner: UserReferenceRead;
+  due_date: string;
+};
+export type FiveSReferencePhoto = {};
+export type FiveSReferencePhotoRead = {
+  id: number;
+  uid: string;
+  file_url: string | null;
+  width: number;
+  height: number;
+  caption: string;
+  uploaded_by: UserReferenceRead;
+  created_at: string;
+};
+export type FiveSAuditDetailRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  notes: string;
+  template_rules: FiveSPublishedVersionRead;
+  pillar_pct: FiveSPillarPercentRead | null;
+  is_capped_by_critical: boolean;
+  submitted_by: UserReferenceRead | null;
+  reviewer: UserReferenceRead | null;
+  reviewed_at: string | null;
+  review_comment: string;
+  returned_count: number;
+  cancelled_at: string | null;
+  cancel_reason: string;
+  sheet_printed_at: string | null;
+  previous_audit_id: number | null;
+  capabilities: FiveSAuditCapabilitiesRead;
+  answers: FiveSAnswerRead[];
+  photos: FiveSPhotoRead[];
+  fixes: FiveSFixSummaryRead[];
+  reference_photo: FiveSReferencePhotoRead | null;
+};
+export type FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditCreateSerializersFiveSAuditDetailDetailResponseRead = {
+  data: FiveSAuditDetailRead;
+};
+export type FiveSEntryModeEnum = "live" | "paper";
+export type StartFiveSAuditRequest = {
+  template_id: number;
+  entry_mode: FiveSEntryModeEnum;
+  target_type?: FiveSTargetTypeEnum;
+  target_id?: number;
+  /** The resource uid read from its QR label. */
+  target_uid?: string;
+  notes?: string;
+};
+export type FiveSAuditDetailSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditDetailSerializersFiveSAuditDetailDetailResponseRead = {
+  data: FiveSAuditDetailRead;
+};
+export type PatchedUpdateFiveSAuditRequest = {
+  notes?: string;
+  /** The day the target was walked. */
+  conducted_date?: string;
+  entry_mode?: FiveSEntryModeEnum;
+};
+export type FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type CancelFiveSAuditRequest = {
+  reason?: string;
+};
+export type FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponse =
+  {
+    data: FiveSAuditDetail;
+  };
+export type FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type FiveSReviewDecisionEnum = "approve" | "return";
+export type ReviewFiveSAuditRequest = {
+  decision: FiveSReviewDecisionEnum;
+  comment?: string;
+};
+export type FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type BeginFiveSAuditRequest = {
+  /** Direct entry or paper; paper when left out.
+    
+    * `live` - Direct entry
+    * `paper` - Print and enter later */
+  entry_mode?: FiveSEntryModeEnum;
+};
+export type FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponse = {
+  data: FiveSAuditDetail;
+};
+export type FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponseRead =
+  {
+    data: FiveSAuditDetailRead;
+  };
+export type SubmitFiveSAuditRequest = {
+  /** Set or correct the walk date when submitting. */
+  conducted_date?: string;
+};
+export type FiveSAnswerDetailSerializersFiveSAnswerDetailResponse = {
+  data: FiveSAnswer;
+};
+export type FiveSAnswerDetailSerializersFiveSAnswerDetailResponseRead = {
+  data: FiveSAnswerRead;
+};
+export type SaveFiveSAnswerRequest = {
+  score: number | null;
+  is_not_applicable?: boolean;
+  remark?: string;
+};
+export type FiveSFixDetail = {};
+export type FiveSFixCapabilities = {};
+export type FiveSFixCapabilitiesRead = {
+  can_edit: boolean;
+  can_complete: boolean;
+  can_add_photo: boolean;
+  can_verify: boolean;
+  can_reopen: boolean;
+  can_cancel: boolean;
+  can_raise_ticket: boolean;
+  /** The caller may open the audit; a fix owner who is neither auditor nor owner may not. */
+  can_read_audit: boolean;
+};
+export type FiveSFixEvent = {};
+export type FiveSFixEventRead = {
+  id: number;
+  event: ChoiceRead;
+  actor: UserReferenceRead | null;
+  comment: string;
+  occurred_at: string;
+};
+export type FiveSFixDetailRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  is_overdue: boolean;
+  owner: UserReferenceRead;
+  due_date: string;
+  target: FiveSTargetRead;
+  target_location: string;
+  /** The check it came from. */
+  check_prompt: string;
+  red_tag_decision: ChoiceRead | null;
+  reopened_count: number;
+  /** The Support Desk ticket, when one was opened. */
+  ticket_key: string;
+  completed_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  capabilities: FiveSFixCapabilitiesRead;
+  description: string;
+  /** The latest reopen or cancel reason. */
+  last_comment: string;
+  raised_by: UserReferenceRead | null;
+  completed_by: UserReferenceRead | null;
+  verified_by: UserReferenceRead | null;
+  resource_uid: string | null;
+  before_photos: FiveSPhotoRead[];
+  after_photos: FiveSPhotoRead[];
+  events: FiveSFixEventRead[];
+};
+export type FiveSFixCreateSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCreateSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixKindEnum = "fix" | "red_tag";
+export type RaiseFiveSFixRequest = {
+  answer_id: number;
+  kind?: FiveSFixKindEnum;
+  title: string;
+  description?: string;
+  owner_id: number;
+  due_date: string;
+  /** Inventory item a red tag is about (never changed by the fix). */
+  resource_uid?: string | null;
+};
+export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponse = {
+  data: FiveSPhoto;
+};
+export type FiveSPhotoCreateSerializersFiveSPhotoDetailResponseRead = {
+  data: FiveSPhotoRead;
+};
+export type FiveSPhotoUploadKindEnum =
+  "overview" | "before" | "general" | "after";
+export type UploadFiveSPhotoRequest = {
+  /** JPEG, PNG, WebP or HEIC camera original, at most 15 MB. */
+  file: Blob;
+  kind?: FiveSPhotoUploadKindEnum;
+  /** Id of the answer this photo is evidence for. */
+  answer_id?: string;
+  /** Id of the fix an after photo shows done (kind after). */
+  fix_id?: string;
+  /** The file's last-modified time; used when the photo has no EXIF time. */
+  client_modified_at?: string | null;
+  original_filename?: string;
+  caption?: string;
+  markup?: FiveSMarkupShape[];
+};
+export type FiveSReport = {};
+export type FiveSEmbeddedAudit = {};
+export type FiveSEmbeddedAuditRead = {
+  id: number;
+  uid: string;
+  /** Short audit code printed on the sheet. */
+  code: string;
+  target: FiveSTargetRead;
+  /** Where the target is (room, station). */
+  target_location: string;
+  template_version: FiveSNamedRelationRead;
+  status: ChoiceRead;
+  entry_mode: ChoiceRead;
+  /** The day the target was walked. */
+  conducted_date: string | null;
+  due_date: string | null;
+  auditor: UserReferenceRead;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  open_fix_count: number;
+  started_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  notes: string;
+  template_rules: FiveSPublishedVersionRead;
+  pillar_pct: FiveSPillarPercentRead | null;
+  is_capped_by_critical: boolean;
+  submitted_by: UserReferenceRead | null;
+  reviewer: UserReferenceRead | null;
+  reviewed_at: string | null;
+  review_comment: string;
+  returned_count: number;
+  cancelled_at: string | null;
+  cancel_reason: string;
+  sheet_printed_at: string | null;
+  previous_audit_id: number | null;
+  capabilities: FiveSAuditCapabilitiesRead;
+  answers: FiveSAnswerRead[];
+  photos: FiveSPhotoRead[];
+  fixes: FiveSFixSummaryRead[];
+  reference_photo: FiveSReferencePhotoRead | null;
+};
+export type FiveSPreviousAudit = {};
+export type FiveSPreviousAuditRead = {
+  id: number;
+  uid: string;
+  conducted_date: string | null;
+  submitted_at: string | null;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  pillar_pct: FiveSPillarPercentRead | null;
+};
+export type FiveSBeforeAfter = {};
+export type FiveSBeforeAfterRead = {
+  fix: FiveSFixSummaryRead;
+  before_photo_ids: number[];
+  after_photo_ids: number[];
+};
+export type FiveSReportRead = {
+  audit: FiveSEmbeddedAuditRead;
+  previous_audit: FiveSPreviousAuditRead | null;
+  before_after: FiveSBeforeAfterRead[];
+};
+export type FiveSAuditReportSerializersFiveSReportDetailResponse = {
+  data: FiveSReport;
+};
+export type FiveSAuditReportSerializersFiveSReportDetailResponseRead = {
+  data: FiveSReportRead;
+};
+export type FiveSSheet = {};
+export type FiveSSheetRead = {
+  audit: FiveSEmbeddedAuditRead;
+  previous_open_fixes: FiveSFixSummaryRead[];
+  /** The lab's photo rule, printed on the sheet. */
+  photo_notice: string;
+};
+export type FiveSAuditSheetSerializersFiveSSheetDetailResponse = {
+  data: FiveSSheet;
+};
+export type FiveSAuditSheetSerializersFiveSSheetDetailResponseRead = {
+  data: FiveSSheetRead;
+};
+export type FiveSFixListSerializersFiveSFixPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSFixListSerializersFiveSFixPaginationMeta = {
+  pagination: FiveSFixListSerializersFiveSFixPagination;
+};
+export type FiveSFix = {};
+export type FiveSFixRead = {
+  id: number;
+  uid: string;
+  audit_id: number;
+  answer_id: number;
+  kind: ChoiceRead;
+  title: string;
+  status: ChoiceRead;
+  is_overdue: boolean;
+  owner: UserReferenceRead;
+  due_date: string;
+  target: FiveSTargetRead;
+  target_location: string;
+  /** The check it came from. */
+  check_prompt: string;
+  red_tag_decision: ChoiceRead | null;
+  reopened_count: number;
+  /** The Support Desk ticket, when one was opened. */
+  ticket_key: string;
+  completed_at: string | null;
+  verified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  capabilities: FiveSFixCapabilitiesRead;
+};
+export type FiveSFixListSerializersFiveSFixPaginatedResponse = {
+  meta: FiveSFixListSerializersFiveSFixPaginationMeta;
+  data: FiveSFix[];
+};
+export type FiveSFixListSerializersFiveSFixPaginatedResponseRead = {
+  meta: FiveSFixListSerializersFiveSFixPaginationMeta;
+  data: FiveSFixRead[];
+};
+export type FiveSFixDetailSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixDetailSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type PatchedUpdateFiveSFixRequest = {
+  title?: string;
+  description?: string;
+  owner_id?: number;
+  due_date?: string;
+};
+export type FiveSFixCancelActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCancelActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixCommentRequest = {
+  comment: string;
+};
+export type FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponseRead =
+  {
+    data: FiveSFixDetailRead;
+  };
+export type FiveSRedTagDecisionEnum =
+  "dispose" | "move" | "keep" | "return_to_owner";
+export type CompleteFiveSFixRequest = {
+  note?: string;
+  /** Required for a red tag (I10).
+    
+    * `dispose` - Dispose
+    * `move` - Move
+    * `keep` - Keep
+    * `return_to_owner` - Return to owner */
+  red_tag_decision?: FiveSRedTagDecisionEnum;
+};
+export type FiveSFixRaiseTicketActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixRaiseTicketActionSerializersFiveSFixDetailDetailResponseRead =
+  {
+    data: FiveSFixDetailRead;
+  };
+export type FiveSFixReopenActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixReopenActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponse = {
+  data: FiveSFixDetail;
+};
+export type FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponseRead = {
+  data: FiveSFixDetailRead;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginationMeta = {
+  pagination: FiveSOverviewSerializersFiveSOverviewRowPagination;
+};
+export type FiveSOverviewRow = {};
+export type FiveSOverviewRowRead = {
+  target: FiveSTargetRead;
+  target_location: string;
+  latest_audit_id: number | null;
+  latest_conducted_date: string | null;
+  latest_total_pct: number | null;
+  latest_band: ChoiceRead | null;
+  previous_total_pct: number | null;
+  open_audit_id: number | null;
+  open_audit_status: ChoiceRead | null;
+  open_audit_entry_mode: ChoiceRead | null;
+  /** When the open audit is due. */
+  open_audit_due_date: string | null;
+  /** The open audit is past its due date. */
+  is_audit_overdue: boolean;
+  /** The active schedule's next due date. */
+  next_due_date: string | null;
+  open_fix_count: number;
+  overdue_fix_count: number;
+  /** Submitted or reviewed audits of the target. */
+  audit_count: number;
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginatedResponse = {
+  meta: FiveSOverviewSerializersFiveSOverviewRowPaginationMeta;
+  data: FiveSOverviewRow[];
+};
+export type FiveSOverviewSerializersFiveSOverviewRowPaginatedResponseRead = {
+  meta: FiveSOverviewSerializersFiveSOverviewRowPaginationMeta;
+  data: FiveSOverviewRowRead[];
+};
+export type FiveSPhotoDetailSerializersFiveSPhotoDetailResponse = {
+  data: FiveSPhoto;
+};
+export type FiveSPhotoDetailSerializersFiveSPhotoDetailResponseRead = {
+  data: FiveSPhotoRead;
+};
+export type PatchedUpdateFiveSPhotoRequest = {
+  answer_id?: number | null;
+  kind?: FiveSPhotoUploadKindEnum;
+  caption?: string;
+  markup?: FiveSMarkupShape[];
+};
+export type FiveSScheduleListSerializersFiveSSchedulePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginationMeta = {
+  pagination: FiveSScheduleListSerializersFiveSSchedulePagination;
+};
+export type FiveSSchedule = {};
+export type FiveSScheduleRead = {
+  id: number;
+  target: FiveSTargetRead;
+  target_location: string;
+  template: FiveSNamedRelationRead;
+  cadence: ChoiceRead;
+  start_date: string;
+  next_due_date: string;
+  /** Days before the due date the audit appears. */
+  lead_days: number;
+  /** Auditors in turn; empty means the owner. */
+  rotation: UserReferenceRead[];
+  is_active: boolean;
+  /** Scheduled audits that expired unwalked. */
+  missed_count: number;
+  created_at: string;
+  updated_at: string;
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginatedResponse = {
+  meta: FiveSScheduleListSerializersFiveSSchedulePaginationMeta;
+  data: FiveSSchedule[];
+};
+export type FiveSScheduleListSerializersFiveSSchedulePaginatedResponseRead = {
+  meta: FiveSScheduleListSerializersFiveSSchedulePaginationMeta;
+  data: FiveSScheduleRead[];
+};
+export type FiveSScheduleCreateSerializersFiveSScheduleDetailResponse = {
+  data: FiveSSchedule;
+};
+export type FiveSScheduleCreateSerializersFiveSScheduleDetailResponseRead = {
+  data: FiveSScheduleRead;
+};
+export type FiveSCadenceEnum =
+  "weekly" | "every_2_weeks" | "monthly" | "every_2_months";
+export type CreateFiveSScheduleRequest = {
+  target_type: FiveSTargetTypeEnum;
+  target_id: number;
+  template_id: number;
+  cadence: FiveSCadenceEnum;
+  /** The first due date. */
+  start_date: string;
+  lead_days?: number;
+  rotation_user_ids?: number[];
+};
+export type FiveSScheduleDetailSerializersFiveSScheduleDetailResponse = {
+  data: FiveSSchedule;
+};
+export type FiveSScheduleDetailSerializersFiveSScheduleDetailResponseRead = {
+  data: FiveSScheduleRead;
+};
+export type PatchedUpdateFiveSScheduleRequest = {
+  cadence?: FiveSCadenceEnum;
+  lead_days?: number;
+  rotation_user_ids?: number[];
+  next_due_date?: string;
+  is_active?: boolean;
+};
+export type FiveSReferencePhotoState = {};
+export type FiveSReferencePhotoStateRead = {
+  reference_photo: FiveSReferencePhotoRead | null;
+};
+export type FiveSReferencePhotoSerializersFiveSReferencePhotoStateDetailResponse =
+  {
+    data: FiveSReferencePhotoState;
+  };
+export type FiveSReferencePhotoSerializersFiveSReferencePhotoStateDetailResponseRead =
+  {
+    data: FiveSReferencePhotoStateRead;
+  };
+export type SetFiveSReferencePhotoRequest = {
+  /** JPEG, PNG, WebP or HEIC photo of how the place should look, at most 15 MB. */
+  file: Blob;
+  caption?: string;
+};
+export type FiveSTemplateVersion = {};
+export type FiveSCheck = {};
+export type FiveSCheckRead = {
+  id: number;
+  pillar: ChoiceRead;
+  position: number;
+  prompt: string;
+  guidance: string;
+  weight: number;
+  photo_rule: ChoiceRead;
+  is_critical: boolean;
+  auto_source: ChoiceRead;
+};
+export type FiveSTemplateVersionRead = {
+  id: number;
+  template: FiveSNamedRelationRead;
+  version: number;
+  status: ChoiceRead;
+  published_at: string | null;
+  /** Total percent from which the band is good. */
+  good_from: number;
+  /** Total percent below which the band is poor. */
+  poor_below: number;
+  /** Answers scoring at or below this need a photo when the rule is on_low. */
+  photo_threshold: number;
+  is_overview_photo_required: boolean;
+  checks: FiveSCheckRead[];
+};
+export type FiveSTemplateVersionByIdSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateVersionByIdSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
+export type FiveSPillarEnum =
+  "sort" | "set_in_order" | "shine" | "standardize" | "sustain";
+export type FiveSPhotoRuleEnum = "never" | "on_low" | "always";
+export type FiveSAutoSourceEnum =
+  | "none"
+  | "placement"
+  | "calibration"
+  | "previous_fixes"
+  | "schedule"
+  | "trend";
+export type FiveSCheckInput = {
+  pillar: FiveSPillarEnum;
+  prompt: string;
+  guidance?: string;
+  weight?: number;
+  photo_rule?: FiveSPhotoRuleEnum;
+  is_critical?: boolean;
+  auto_source?: FiveSAutoSourceEnum;
+};
+export type PatchedUpdateFiveSTemplateVersionRequest = {
+  good_from?: number;
+  poor_below?: number;
+  photo_threshold?: number;
+  is_overview_photo_required?: boolean;
+  /** The whole list, in order within each pillar (replaces the draft's). */
+  checks?: FiveSCheckInput[];
+};
+export type FiveSTemplateVersionPublishActionSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateVersionPublishActionSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
+export type FiveSTemplateVersionRetireActionSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateVersionRetireActionSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
+export type FiveSTemplateListSerializersFiveSTemplatePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginationMeta = {
+  pagination: FiveSTemplateListSerializersFiveSTemplatePagination;
+};
+export type FiveSTemplate = {};
+export type FiveSTemplateRead = {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  target_types: ChoiceRead[];
+  is_active: boolean;
+  published_version: FiveSPublishedVersionRead | null;
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginatedResponse = {
+  meta: FiveSTemplateListSerializersFiveSTemplatePaginationMeta;
+  data: FiveSTemplate[];
+};
+export type FiveSTemplateListSerializersFiveSTemplatePaginatedResponseRead = {
+  meta: FiveSTemplateListSerializersFiveSTemplatePaginationMeta;
+  data: FiveSTemplateRead[];
+};
+export type FiveSTemplateDetail = {};
+export type FiveSTemplateVersionSummary = {};
+export type FiveSTemplateVersionSummaryRead = {
+  id: number;
+  version: number;
+  status: ChoiceRead;
+  check_count: number;
+  published_at: string | null;
+  updated_at: string;
+};
+export type FiveSTemplateDetailRead = {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  target_types: ChoiceRead[];
+  is_active: boolean;
+  published_version: FiveSPublishedVersionRead | null;
+  versions: FiveSTemplateVersionSummaryRead[];
+};
+export type FiveSTemplateCreateSerializersFiveSTemplateDetailDetailResponse = {
+  data: FiveSTemplateDetail;
+};
+export type FiveSTemplateCreateSerializersFiveSTemplateDetailDetailResponseRead =
+  {
+    data: FiveSTemplateDetailRead;
+  };
+export type CreateFiveSTemplateRequest = {
+  /** Stable key, lowercase with hyphens. */
+  code: string;
+  name: string;
+  description?: string;
+  target_types: FiveSTargetTypeEnum[];
+};
+export type FiveSTemplateDetailSerializersFiveSTemplateDetailDetailResponse = {
+  data: FiveSTemplateDetail;
+};
+export type FiveSTemplateDetailSerializersFiveSTemplateDetailDetailResponseRead =
+  {
+    data: FiveSTemplateDetailRead;
+  };
+export type PatchedUpdateFiveSTemplateRequest = {
+  name?: string;
+  description?: string;
+  target_types?: FiveSTargetTypeEnum[];
+  is_active?: boolean;
+};
+export type FiveSTemplateDraftCreateSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateDraftCreateSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
+export type FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponse =
+  {
+    data: FiveSTemplateVersion;
+  };
+export type FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponseRead =
+  {
+    data: FiveSTemplateVersionRead;
+  };
+export type FiveSTrendPoint = {};
+export type FiveSTrendPointRead = {
+  audit_id: number;
+  conducted_date: string | null;
+  submitted_at: string | null;
+  total_pct: number | null;
+  band: ChoiceRead | null;
+  pillar_pct: FiveSPillarPercentRead | null;
+};
+export type FiveSTrendSerializersFiveSTrendPointListResponse = {
+  data: FiveSTrendPoint[];
+};
+export type FiveSTrendSerializersFiveSTrendPointListResponseRead = {
+  data: FiveSTrendPointRead[];
+};
 export type GoodsReceiptRegisterSerializersGoodsReceiptRegisterPagination = {
   count: number;
   page: number;
@@ -20222,6 +22940,31 @@ export type LicenseCheckWrite = {
   /** Licenses this check should find; one no run reports is flagged missing. */
   expected_license_ids?: number[];
 };
+export type LicenseCheckWriteRead = {
+  id: number;
+  revision: number;
+  license_count: number;
+  attention_count: number;
+  created_at: string;
+  updated_at: string;
+  /** Create from this preset; probe, extract and carrier are copied. */
+  preset_key?: string;
+  key?: string;
+  name?: string;
+  vendor?: string;
+  /** Closed catalog: {type: command, executable, args, timeout_s, encoding} | {type: file, path} | {type: registry, hive: HKLM, key, values}. */
+  probe?: any;
+  /** {format: xml|json|text|values, records, fields: {product_name, product_code, max_version, expires_at, final_expires_at, carrier_id, license_serial, is_reactivatable, carrier_type}, date_formats, never_values}. */
+  extract?: any;
+  /** {type: computer|device|dongle|server|equipment|mapped, hardware_id_kind, equipment_uid, type_map, default_type}. */
+  carrier?: any;
+  interval_minutes?: number;
+  is_enabled?: boolean;
+  is_lab_wide?: boolean;
+  targets?: LicenseCheckTargetRequest[];
+  /** Licenses this check should find; one no run reports is flagged missing. */
+  expected_license_ids?: number[];
+};
 export type LicenseCheckDetailSerializersLicenseCheckDetailResponse = {
   data: LicenseCheck;
 };
@@ -20253,6 +22996,41 @@ export type PatchedLicenseCheckWrite = {
   /** Licenses this check should find; one no run reports is flagged missing. */
   expected_license_ids?: number[];
 };
+export type PatchedLicenseCheckWriteRead = {
+  id?: number;
+  revision?: number;
+  license_count?: number;
+  attention_count?: number;
+  created_at?: string;
+  updated_at?: string;
+  /** Create from this preset; probe, extract and carrier are copied. */
+  preset_key?: string;
+  key?: string;
+  name?: string;
+  vendor?: string;
+  /** Closed catalog: {type: command, executable, args, timeout_s, encoding} | {type: file, path} | {type: registry, hive: HKLM, key, values}. */
+  probe?: any;
+  /** {format: xml|json|text|values, records, fields: {product_name, product_code, max_version, expires_at, final_expires_at, carrier_id, license_serial, is_reactivatable, carrier_type}, date_formats, never_values}. */
+  extract?: any;
+  /** {type: computer|device|dongle|server|equipment|mapped, hardware_id_kind, equipment_uid, type_map, default_type}. */
+  carrier?: any;
+  interval_minutes?: number;
+  is_enabled?: boolean;
+  is_lab_wide?: boolean;
+  targets?: LicenseCheckTargetRequest[];
+  /** Licenses this check should find; one no run reports is flagged missing. */
+  expected_license_ids?: number[];
+};
+export type LicenseCheckRunListSerializersLicenseCheckRunPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta = {
+  pagination: LicenseCheckRunListSerializersLicenseCheckRunPagination;
+};
 export type LicenseCheckRun = {
   id: number;
   computing: LabsUidNamedReference;
@@ -20278,18 +23056,14 @@ export type LicenseCheckRunRead = {
   duration_ms: number;
   received_at: string;
 };
-export type LicenseCheckRunList = {
-  items: LicenseCheckRun[];
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse = {
+  meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+  data: LicenseCheckRun[];
 };
-export type LicenseCheckRunListRead = {
-  items: LicenseCheckRunRead[];
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse = {
-  data: LicenseCheckRunList;
-};
-export type LicenseCheckRunListSerializersLicenseCheckRunListDetailResponseRead =
+export type LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponseRead =
   {
-    data: LicenseCheckRunListRead;
+    meta: LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta;
+    data: LicenseCheckRunRead[];
   };
 export type LicenseCheckPreset = {
   key: string;
@@ -20622,6 +23396,34 @@ export type LicenseCreate = {
   serial_number?: string;
   expires_at?: string | null;
 };
+export type LicenseCreateRead = {
+  sku: string;
+  name?: string;
+  department_id?: number | null;
+  group_id?: number | null;
+  owner_id?: number | null;
+  remark?: string;
+  product_id: number;
+  vendor_id: number;
+  type_id: number;
+  category_id: number;
+  restriction_id?: number | null;
+  seats?: number;
+  max_version?: string;
+  serial_number?: string;
+  expires_at?: string | null;
+  id: number;
+  uid: string;
+  /** Changes through the change-status action. */
+  status: LabsChoiceReferenceRead;
+  seats_in_use: number;
+  assigned_equipment: AssignedEquipmentRead[];
+  image_url: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit: ResourceLastAuditRead | null;
+  created_at: string;
+  updated_at: string;
+};
 export type LicenseCreateWrite = {
   sku: string;
   name?: string;
@@ -20669,6 +23471,34 @@ export type PatchedLicenseUpdate = {
   serial_number?: string;
   expires_at?: string | null;
 };
+export type PatchedLicenseUpdateRead = {
+  sku?: string;
+  name?: string;
+  department_id?: number | null;
+  group_id?: number | null;
+  owner_id?: number | null;
+  remark?: string;
+  product_id?: number;
+  vendor_id?: number;
+  type_id?: number;
+  category_id?: number;
+  restriction_id?: number | null;
+  seats?: number;
+  max_version?: string;
+  serial_number?: string;
+  expires_at?: string | null;
+  id?: number;
+  uid?: string;
+  /** Changes through the change-status action. */
+  status?: LabsChoiceReferenceRead;
+  seats_in_use?: number;
+  assigned_equipment?: AssignedEquipmentRead[];
+  image_url?: string | null;
+  /** Most recent audit (date and result); null when the resource has never been audited. */
+  last_audit?: ResourceLastAuditRead | null;
+  created_at?: string;
+  updated_at?: string;
+};
 export type PatchedLicenseUpdateWrite = {
   sku?: string;
   name?: string;
@@ -20712,6 +23542,14 @@ export type LicenseStatus = {
   status: LicenseStatusEnum;
   details?: any;
 };
+export type LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse =
+  {
+    data: LicenseAssignmentResult;
+  };
+export type LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponseRead =
+  {
+    data: LicenseAssignmentResultRead;
+  };
 export type LicenseHistorySerializersLicenseStatusRecordPagination = {
   count: number;
   page: number;
@@ -21293,15 +24131,19 @@ export type RequisitionItemResourceListSerializersRequisitionItemResourcePaginat
     pagination: RequisitionItemResourceListSerializersRequisitionItemResourcePagination;
   };
 export type RequisitionItemResource = {};
+export type RequisitionItemResourceCreateResourceKindEnum =
+  "bench" | "equipment" | "license" | "station";
+export type RequisitionAllocationResource = {
+  id: number;
+  name: string;
+  type: RequisitionItemResourceCreateResourceKindEnum;
+};
 export type RequisitionItemResourceRead = {
   id: number;
   requisition_item: {
     [key: string]: number | string;
   };
-  resource: {
-    [key: string]: number | string;
-  } | null;
-  resource_kind: ChoiceRead;
+  resource: RequisitionAllocationResource | null;
   acquisition_price: {
     amount: string;
     /** Requisition currency code. */
@@ -21330,8 +24172,6 @@ export type RequisitionItemResourceSerializersRequisitionItemResourceDetailRespo
 export type RequisitionItemResourceCreate = {
   resource_id: number;
 };
-export type RequisitionItemResourceCreateResourceKindEnum =
-  "bench" | "equipment" | "license" | "station";
 export type RequisitionItemResourceCreateWrite = {
   /** Stable resource kind (bench, equipment, license, or station).
     
@@ -21701,17 +24541,14 @@ export type RequisitionSheetLineRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -21823,6 +24660,7 @@ export type DuplicateRequisitionInput = {
   request_date?: string;
 };
 export type LoanReturnInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
   returned_at: string;
   /** Documents uploaded beforehand; one must be the signed return record. */
   document_ids: number[];
@@ -21915,6 +24753,18 @@ export type RequisitionApproverCandidatesSerializersRequisitionApproverCandidate
   {
     data: RequisitionApproverCandidateRead[];
   };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta =
+  {
+    pagination: RequisitionAuditEventListSerializersRequisitionAuditEventPagination;
+  };
 export type RequisitionAuditEvent = {};
 export type RequisitionAuditEventRead = {
   id: number;
@@ -21933,12 +24783,14 @@ export type RequisitionAuditEventRead = {
   prev_hash: string;
   event_hash: string;
 };
-export type RequisitionAuditEventListSerializersRequisitionAuditEventListResponse =
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse =
   {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
     data: RequisitionAuditEvent[];
   };
-export type RequisitionAuditEventListSerializersRequisitionAuditEventListResponseRead =
+export type RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponseRead =
   {
+    meta: RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta;
     data: RequisitionAuditEventRead[];
   };
 export type RequisitionAuditIntegrity = {};
@@ -21961,7 +24813,6 @@ export type RequisitionCollaboratorCandidateRead = {
   id: number;
   name: string;
   username: string;
-  email: string;
 };
 export type RequisitionCollaboratorCandidatesSerializersRequisitionCollaboratorCandidateListResponse =
   {
@@ -22011,7 +24862,23 @@ export type RequisitionCollaboratorRemovedEmptyResponseRead = {
     [key: string]: any;
   };
 };
+export type RequisitionDocumentListSerializersRequisitionDocumentPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta =
+  {
+    pagination: RequisitionDocumentListSerializersRequisitionDocumentPagination;
+  };
 export type RequisitionDocument = {};
+export type DocumentChecksum = {
+  /** Digest algorithm; always `sha256`. */
+  algorithm: string;
+  value: string;
+};
 export type RequisitionDocumentRead = {
   id: number;
   document_type: ChoiceRead;
@@ -22019,28 +24886,30 @@ export type RequisitionDocumentRead = {
   reference_number: string;
   document_date: string | null;
   description: string;
-  original_filename: string;
+  name: string;
   content_type: string;
-  size: number;
-  sha256: string;
+  size_bytes: number;
+  checksum: DocumentChecksum;
+  status: ChoiceRead;
   receipt: {
     id: number;
     name: string;
   } | null;
   uploaded_by: UserReferenceRead | null;
   uploaded_at: string;
-  is_voided: boolean;
   voided_at: string | null;
   voided_by: UserReferenceRead | null;
   void_reason: string;
   download_url: string;
 };
-export type RequisitionDocumentListSerializersRequisitionDocumentListResponse =
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse =
   {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
     data: RequisitionDocument[];
   };
-export type RequisitionDocumentListSerializersRequisitionDocumentListResponseRead =
+export type RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponseRead =
   {
+    meta: RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta;
     data: RequisitionDocumentRead[];
   };
 export type RequisitionDocumentSerializersRequisitionDocumentDetailResponse = {
@@ -22165,17 +25034,14 @@ export type RequisitionItemReadRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -22217,17 +25083,14 @@ export type RequisitionItemDetailRead = {
     /** Requisition currency code. */
     currency: string;
   };
-  priority: {
-    [key: string]: number | string;
-  } | null;
+  priority: LabsNamedReferenceRead | null;
   purpose: string | null;
   notes: string;
   quantity_accepted: number;
   quantity_rejected: number;
   /** Units closed as never coming. */
   quantity_closed: number;
-  /** Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed. */
-  close_reason: string;
+  close_reason: ChoiceRead | null;
   /** The line of this requisition that this line replaces. */
   replaces_id: number | null;
   /** Ids of the lines added to replace this one (out of stock, no vendor, discontinued). */
@@ -22306,6 +25169,16 @@ export type LineCellChangeListSerializersLineCellChangeListResponse = {
 export type LineCellChangeListSerializersLineCellChangeListResponseRead = {
   data: LineCellChangeRead[];
 };
+export type GoodsReceiptListSerializersGoodsReceiptPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type GoodsReceiptListSerializersGoodsReceiptPaginationMeta = {
+  pagination: GoodsReceiptListSerializersGoodsReceiptPagination;
+};
 export type GoodsReceipt = {};
 export type GoodsReceiptRead = {
   id: number;
@@ -22332,10 +25205,12 @@ export type GoodsReceiptRead = {
   signed_record_count: number;
   record_url: string;
 };
-export type GoodsReceiptListSerializersGoodsReceiptListResponse = {
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponse = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
   data: GoodsReceipt[];
 };
-export type GoodsReceiptListSerializersGoodsReceiptListResponseRead = {
+export type GoodsReceiptListSerializersGoodsReceiptPaginatedResponseRead = {
+  meta: GoodsReceiptListSerializersGoodsReceiptPaginationMeta;
   data: GoodsReceiptRead[];
 };
 export type GoodsReceiptSerializersGoodsReceiptDetailResponse = {
@@ -22372,6 +25247,7 @@ export type GoodsReceiptLineInput = {
   received_description?: string;
 };
 export type GoodsReceiptInput = {
+  /** RFC 3339 with a UTC offset; a naive time is refused. */
   received_at: string;
   received_by_name?: string;
   carrier?: string;
@@ -22429,6 +25305,7 @@ export type RequisitionTransactionWrite = {
   transaction_type: TransactionTypeEnum;
   /** In the requisition's currency. */
   total: Money;
+  /** RFC 3339 with a UTC offset; a naive time is refused (audit E-20). */
   settled_at: string;
   /** Invoice, receipt, bank transaction, or refund reference. */
   reference?: string;
@@ -23064,6 +25941,28 @@ export type RoomFinancialReportSerializersFinancialReportResponseDetailResponseR
   {
     data: FinancialReportResponseRead;
   };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPagination =
+  {
+    count: number;
+    page: number;
+    page_size: number;
+    next: string | null;
+    previous: string | null;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta =
+  {
+    pagination: RoomFinancialReportItemListSerializersFinancialReportItemPagination;
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItem[];
+  };
+export type RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponseRead =
+  {
+    meta: RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta;
+    data: FinancialReportItemRead[];
+  };
 export type RoomHistorySerializersRoomStatusRecordPagination = {
   count: number;
   page: number;
@@ -23077,7 +25976,7 @@ export type RoomHistorySerializersRoomStatusRecordPaginationMeta = {
 export type RoomStatusRecord = {};
 export type RoomStatusRecordRead = {
   id: number;
-  room: number;
+  room_id: number;
   status: LabsChoiceReferenceRead;
   metadata: any;
   actor: UserReferenceRead | null;
@@ -23104,7 +26003,7 @@ export type RoomObservationListSerializersRoomObservationPaginationMeta = {
 export type RoomObservation = {};
 export type RoomObservationRead = {
   id: number;
-  room: number;
+  room_id: number;
   observed_at: string;
   source: string;
   temperature_c: string | null;
@@ -23718,7 +26617,7 @@ export type StationHistorySerializersStationStatusRecordPaginationMeta = {
 export type StationStatusRecord = {};
 export type StationStatusRecordRead = {
   id: number;
-  station: number;
+  station_id: number;
   status: LabsChoiceReferenceRead;
   metadata: any;
   actor: UserReferenceRead | null;
@@ -23846,8 +26745,19 @@ export type PatchedStationSlotUpdate = {
 };
 export type StorageCompartment = {
   id: string;
-  /** Compartment kind: drawer, shelf, locker, or tray. */
-  kind: string;
+  width_mm: number;
+  depth_mm: number;
+  height_mm: number;
+  attach_to_node: string | null;
+  surface_origin_m: number[];
+  door_nodes: string[];
+  holds?: string;
+  mount_model?: string;
+  label: string;
+};
+export type StorageCompartmentRead = {
+  id: string;
+  kind: ChoiceRead;
   width_mm: number;
   depth_mm: number;
   height_mm: number;
@@ -23860,8 +26770,16 @@ export type StorageCompartment = {
 };
 export type StorageActuator = {
   node: string;
-  /** Actuator motion kind: slide or hinge. */
-  kind: string;
+  /** Local motion axis: x, y, or z. */
+  axis: string;
+  travel_m?: number;
+  compartment_id?: string | null;
+  open_angle_deg?: number;
+  covers_compartments?: string[];
+};
+export type StorageActuatorRead = {
+  node: string;
+  kind: ChoiceRead;
   /** Local motion axis: x, y, or z. */
   axis: string;
   travel_m?: number;
@@ -23935,8 +26853,6 @@ export type StationStorageLayout = {
   version: number;
   revision: string;
   visual_model_id: number | null;
-  /** Origin of the compartment spec: visual_model or fallback. */
-  spec_source: string;
   compartments: StorageCompartment[];
   actuators: StorageActuator[];
   items: StorageLayoutItem[];
@@ -23951,10 +26867,9 @@ export type StationStorageLayoutRead = {
   version: number;
   revision: string;
   visual_model_id: number | null;
-  /** Origin of the compartment spec: visual_model or fallback. */
-  spec_source: string;
-  compartments: StorageCompartment[];
-  actuators: StorageActuator[];
+  spec_source: ChoiceRead;
+  compartments: StorageCompartmentRead[];
+  actuators: StorageActuatorRead[];
   items: StorageLayoutItemRead[];
   visual_models?: StorageVisualModelRead[];
   warnings: StorageLayoutWarning[];
@@ -24074,6 +26989,27 @@ export type PatchedChannelUpdate = {
   field_device_equipment_id?: number | null;
   label?: string;
 };
+export type PatchedChannelUpdateRead = {
+  id?: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric?: {
+    [key: string]: any;
+  };
+  unit?: string;
+  unit_id?: number;
+  profile?: LabsNamedReferenceRead;
+  /** What the channel measures now, and since when. */
+  measures?: {
+    [key: string]: any;
+  };
+  field_device?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
+  is_enabled?: boolean;
+  field_device_equipment_id?: number | null;
+  label?: string;
+  source?: LabsNamedReferenceRead;
+};
 export type TelemetryChannelBindTargetSerializersChannelDetailResponse = {
   data: Channel;
 };
@@ -24150,6 +27086,33 @@ export type TelemetryDeviceProfileCreateSerializersDeviceProfileDetailResponseRe
   };
 export type ProtocolEnum = "modbus";
 export type DeviceProfileCreate = {
+  /** Model code; an existing key gets a new version. */
+  key: string;
+  protocol: ProtocolEnum;
+  manufacturer?: string;
+  model?: string;
+  /** Per metric key, how to read it (protocol-specific). */
+  read_map: {
+    [key: string]: {
+      [key: string]: any;
+    };
+  };
+  comm_defaults?: {
+    [key: string]: any;
+  };
+  notes?: string;
+};
+export type DeviceProfileCreateRead = {
+  id: number;
+  version: number;
+  reference: string;
+  status: LabsChoiceReferenceRead;
+  approved_at: string;
+  channel_count: number;
+  created_by: UserReferenceRead;
+  updated_by: UserReferenceRead;
+  created_at: string;
+  updated_at: string;
   /** Model code; an existing key gets a new version. */
   key: string;
   protocol: ProtocolEnum;
@@ -24367,6 +27330,43 @@ export type SourceClaim = {
   install_location_type: InstallLocationTypeEnum;
   install_location_id: number;
 };
+export type SourceClaimRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  modbus?: TelemetryModbusSettingsInput | null;
+  manufacturer?: string;
+  model?: string;
+  /** The device's inventory asset. */
+  equipment_id: number;
+  /** Where the device physically is.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type: InstallLocationTypeEnum;
+  install_location_id: number;
+};
 export type TelemetryDeviceRetireSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
@@ -24386,6 +27386,33 @@ export type GatewayCreate = {
   equipment_id: number;
   kind: GatewayCreateKindEnum;
 };
+export type GatewayCreateRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  /** The gateway PC's inventory asset. */
+  equipment_id: number;
+  kind: GatewayCreateKindEnum;
+};
 export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
@@ -24393,6 +27420,32 @@ export type TelemetryGatewayUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
 export type PatchedGatewayUpdate = {
+  poll_interval_s?: number;
+  push_interval_s?: number;
+};
+export type PatchedGatewayUpdateRead = {
+  id?: number;
+  role?: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state?: LabsChoiceReferenceRead;
+  connectivity?: LabsChoiceReferenceRead;
+  config_version?: number;
+  config_version_applied?: number;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  last_seen_address?: string;
+  last_probe?: {
+    [key: string]: any;
+  };
+  last_probe_at?: string;
+  scan_requested_at?: string;
+  channel_count?: number;
+  channels?: {
+    [key: string]: any;
+  }[];
+  reported_by?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
   poll_interval_s?: number;
   push_interval_s?: number;
 };
@@ -24596,14 +27649,103 @@ export type SourceCreate = {
   install_location_type: InstallLocationTypeEnum;
   install_location_id: number;
 };
+export type SourceCreateRead = {
+  id: number;
+  role: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state: LabsChoiceReferenceRead;
+  connectivity: LabsChoiceReferenceRead;
+  config_version: number;
+  config_version_applied: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_seen_address: string;
+  last_probe: {
+    [key: string]: any;
+  };
+  last_probe_at: string;
+  scan_requested_at: string;
+  channel_count: number;
+  channels: {
+    [key: string]: any;
+  }[];
+  reported_by: LabsNamedReferenceRead;
+  created_at: string;
+  updated_at: string;
+  modbus?: TelemetryModbusSettingsInput | null;
+  manufacturer?: string;
+  model?: string;
+  kind: SourceCreateKindEnum;
+  /** MAC address or serial number from the label. */
+  device_uid: string;
+  /** The device's inventory asset. */
+  equipment_id: number;
+  /** Where the device physically is.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type: InstallLocationTypeEnum;
+  install_location_id: number;
+};
 export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponse = {
   data: DeviceDetail;
 };
 export type TelemetrySourceUpdateSerializersDeviceDetailDetailResponseRead = {
   data: DeviceDetailRead;
 };
+export type TelemetryModbusSettingsPatch = {
+  /** IP address or host name. */
+  network_host?: string;
+  port?: number;
+  framing?: FramingEnum;
+  serial_interface?: SerialInterfaceEnum | BlankEnum;
+  baud_rate?: number | null;
+  parity?: ParityEnum | BlankEnum;
+  data_bits?: number | null;
+  stop_bits?: number | null;
+  request_timeout_ms?: number;
+  /** A half-duplex bus is behind the device: one request at a time. */
+  has_shared_bus?: boolean;
+};
 export type PatchedSourceUpdate = {
-  modbus?: TelemetryModbusSettingsInput;
+  modbus?: TelemetryModbusSettingsPatch;
+  manufacturer?: string;
+  model?: string;
+  /** Move the device.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  install_location_type?: InstallLocationTypeEnum;
+  install_location_id?: number;
+};
+export type PatchedSourceUpdateRead = {
+  id?: number;
+  role?: LabsChoiceReferenceRead;
+  /** Changes through the device actions. */
+  state?: LabsChoiceReferenceRead;
+  connectivity?: LabsChoiceReferenceRead;
+  config_version?: number;
+  config_version_applied?: number;
+  first_seen_at?: string;
+  last_seen_at?: string;
+  last_seen_address?: string;
+  last_probe?: {
+    [key: string]: any;
+  };
+  last_probe_at?: string;
+  scan_requested_at?: string;
+  channel_count?: number;
+  channels?: {
+    [key: string]: any;
+  }[];
+  reported_by?: LabsNamedReferenceRead;
+  created_at?: string;
+  updated_at?: string;
+  modbus?: TelemetryModbusSettingsPatch;
   manufacturer?: string;
   model?: string;
   /** Move the device.
@@ -24887,6 +28029,42 @@ export type ThresholdCreate = {
   target_type?: InstallLocationTypeEnum;
   target_id?: number;
 };
+export type ThresholdCreateRead = {
+  id: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric: {
+    [key: string]: any;
+  };
+  /** Relation `{id, name, type}`. */
+  target: {
+    [key: string]: any;
+  };
+  created_at: string;
+  updated_at: string;
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+  /** Metric key, e.g. temperature_c. */
+  metric_id: string;
+  /** Omit both for the default.
+    
+    * `room` - Room
+    * `station` - Station
+    * `bench` - Bench
+    * `equipment` - Equipment */
+  target_type?: InstallLocationTypeEnum;
+  target_id?: number;
+};
 export type TelemetryThresholdUpdateSerializersThresholdDetailResponse = {
   data: Threshold;
 };
@@ -24907,6 +28085,35 @@ export type PatchedThresholdUpdate = {
   warning_high?: string | null;
   /** In the metric's unit, or percent of power capacity when relative to it. */
   critical_high?: string | null;
+};
+export type PatchedThresholdUpdateRead = {
+  id?: number;
+  /** Relation `{id, name}`; `id` is the metric key. */
+  metric?: {
+    [key: string]: any;
+  };
+  /** Relation `{id, name, type}`. */
+  target?: {
+    [key: string]: any;
+  };
+  created_at?: string;
+  updated_at?: string;
+  /** Empty: absolute.
+    
+    * `` - Absolute (metric unit)
+    * `power_capacity` - Percent of the target's power capacity */
+  relative_to?: RelativeToEnum | BlankEnum;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_low?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  warning_high?: string | null;
+  /** In the metric's unit, or percent of power capacity when relative to it. */
+  critical_high?: string | null;
+  metric_id?: string;
+  target_type?: string;
+  target_id?: number;
 };
 export type VisualModelAssetListSerializersAssetPagination = {
   count: number;
@@ -25234,6 +28441,16 @@ export type SendOtp = {
   username: string;
   otp: string;
 };
+export type AdminCannedResponseListSerializersCannedResponsePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminCannedResponseListSerializersCannedResponsePaginationMeta = {
+  pagination: AdminCannedResponseListSerializersCannedResponsePagination;
+};
 export type CannedResponse = {
   title: string;
   body: string;
@@ -25255,12 +28472,16 @@ export type CannedResponseRead = {
   created_at: string;
   updated_at: string;
 };
-export type AdminCannedResponseListSerializersCannedResponseListResponse = {
-  data: CannedResponse[];
-};
-export type AdminCannedResponseListSerializersCannedResponseListResponseRead = {
-  data: CannedResponseRead[];
-};
+export type AdminCannedResponseListSerializersCannedResponsePaginatedResponse =
+  {
+    meta: AdminCannedResponseListSerializersCannedResponsePaginationMeta;
+    data: CannedResponse[];
+  };
+export type AdminCannedResponseListSerializersCannedResponsePaginatedResponseRead =
+  {
+    meta: AdminCannedResponseListSerializersCannedResponsePaginationMeta;
+    data: CannedResponseRead[];
+  };
 export type AdminCannedResponseCreateSerializersCannedResponseDetailResponse = {
   data: CannedResponse;
 };
@@ -25274,6 +28495,13 @@ export type AdminCannedResponseCreate = {
   team_id?: number | null;
   is_active?: boolean;
 };
+export type AdminCannedResponseDetailSerializersCannedResponseDetailResponse = {
+  data: CannedResponse;
+};
+export type AdminCannedResponseDetailSerializersCannedResponseDetailResponseRead =
+  {
+    data: CannedResponseRead;
+  };
 export type AdminCannedResponseUpdateSerializersCannedResponseDetailResponse = {
   data: CannedResponse;
 };
@@ -25284,8 +28512,8 @@ export type AdminCannedResponseUpdateSerializersCannedResponseDetailResponseRead
 export type PatchedAdminCannedResponseUpdate = {
   title?: string;
   body?: string;
-  team_id?: number;
-  clear_team?: boolean;
+  /** Null makes the canned response available to every team. */
+  team_id?: number | null;
   is_active?: boolean;
 };
 export type ServiceDeskSettings = {
@@ -25305,6 +28533,22 @@ export type ServiceDeskSettings = {
   sla_at_risk_percent?: number;
   /** Days after resolution during which the requester can submit a satisfaction rating. */
   csat_window_days?: number;
+  /** The team lead is alerted once this percentage of an SLA window has elapsed. */
+  sla_escalation_percent?: number;
+  /** IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh. */
+  business_timezone?: string;
+};
+export type BusinessWindow = {
+  /** 0 is Monday, 6 is Sunday. */
+  weekday: number;
+  /** HH:MM */
+  open_time: string;
+  /** HH:MM; 00:00 is the end of the day. */
+  close_time: string;
+};
+export type Holiday = {
+  holiday_date: string;
+  name?: string;
 };
 export type ServiceDeskSettingsRead = {
   /** Days after resolution during which a requester may reopen a ticket. */
@@ -25327,6 +28571,14 @@ export type ServiceDeskSettingsRead = {
   /** Days after resolution during which the requester can submit a satisfaction rating. */
   csat_window_days?: number;
   default_ticket_type: ChoiceRead;
+  /** The team lead is alerted once this percentage of an SLA window has elapsed. */
+  sla_escalation_percent?: number;
+  is_business_hours_enabled: boolean;
+  /** IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh. */
+  business_timezone?: string;
+  business_hours: BusinessWindow[];
+  holidays: Holiday[];
+  is_repair_verification_required: boolean;
   updated_at: string;
 };
 export type AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse = {
@@ -25365,46 +28617,48 @@ export type PatchedAdminSettingsUpdate = {
   is_csat_enabled?: boolean;
   csat_window_days?: number;
   default_ticket_type?: TicketTypeEnum;
+  sla_escalation_percent?: number;
+  is_business_hours_enabled?: boolean;
+  business_timezone?: string;
+  business_hours?: BusinessWindow[];
+  holidays?: Holiday[];
+  is_repair_verification_required?: boolean;
 };
-export type StatusTransition = {
-  /** List of roles allowed to trigger this transition, e.g. ['agent', 'admin']. */
-  allowed_roles?: any;
+export type AdminTransitionListSerializersStatusTransitionPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
 };
+export type AdminTransitionListSerializersStatusTransitionPaginationMeta = {
+  pagination: AdminTransitionListSerializersStatusTransitionPagination;
+};
+export type StatusTransition = {};
 export type StatusTransitionRead = {
   id: number;
   from_status: RelationRead;
   to_status: RelationRead;
-  /** List of roles allowed to trigger this transition, e.g. ['agent', 'admin']. */
-  allowed_roles?: any;
+  allowed_roles: ChoiceRead[];
   is_reason_required: boolean;
   is_resolution_required: boolean;
   created_at: string;
 };
-export type StatusTransitionWrite = {
-  from_status_id: number;
-  to_status_id: number;
-  /** List of roles allowed to trigger this transition, e.g. ['agent', 'admin']. */
-  allowed_roles?: any;
-};
-export type AdminTransitionListSerializersStatusTransitionListResponse = {
+export type AdminTransitionListSerializersStatusTransitionPaginatedResponse = {
+  meta: AdminTransitionListSerializersStatusTransitionPaginationMeta;
   data: StatusTransition[];
 };
-export type AdminTransitionListSerializersStatusTransitionListResponseRead = {
-  data: StatusTransitionRead[];
-};
-export type AdminTransitionListSerializersStatusTransitionListResponseWrite = {
-  data: StatusTransitionWrite[];
-};
+export type AdminTransitionListSerializersStatusTransitionPaginatedResponseRead =
+  {
+    meta: AdminTransitionListSerializersStatusTransitionPaginationMeta;
+    data: StatusTransitionRead[];
+  };
 export type AdminTransitionCreateSerializersStatusTransitionDetailResponse = {
   data: StatusTransition;
 };
 export type AdminTransitionCreateSerializersStatusTransitionDetailResponseRead =
   {
     data: StatusTransitionRead;
-  };
-export type AdminTransitionCreateSerializersStatusTransitionDetailResponseWrite =
-  {
-    data: StatusTransitionWrite;
   };
 export type AdminTransitionCreate = {
   from_status_id: number;
@@ -25413,6 +28667,13 @@ export type AdminTransitionCreate = {
   is_reason_required?: boolean;
   is_resolution_required?: boolean;
 };
+export type AdminTransitionDetailSerializersStatusTransitionDetailResponse = {
+  data: StatusTransition;
+};
+export type AdminTransitionDetailSerializersStatusTransitionDetailResponseRead =
+  {
+    data: StatusTransitionRead;
+  };
 export type AdminTransitionUpdateSerializersStatusTransitionDetailResponse = {
   data: StatusTransition;
 };
@@ -25420,20 +28681,57 @@ export type AdminTransitionUpdateSerializersStatusTransitionDetailResponseRead =
   {
     data: StatusTransitionRead;
   };
-export type AdminTransitionUpdateSerializersStatusTransitionDetailResponseWrite =
-  {
-    data: StatusTransitionWrite;
-  };
 export type PatchedAdminTransitionUpdate = {
   allowed_roles?: string[];
   is_reason_required?: boolean;
   is_resolution_required?: boolean;
 };
-export type CannedResponseListSerializersCannedResponseListResponse = {
-  data: CannedResponse[];
+export type CannedResponseListSerializersCannedResponseListItemPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
 };
-export type CannedResponseListSerializersCannedResponseListResponseRead = {
-  data: CannedResponseRead[];
+export type CannedResponseListSerializersCannedResponseListItemPaginationMeta =
+  {
+    pagination: CannedResponseListSerializersCannedResponseListItemPagination;
+  };
+export type CannedResponseListItem = {
+  title: string;
+  body: string;
+  is_active?: boolean;
+};
+export type CannedResponseListItemRead = {
+  id: number;
+  title: string;
+  body: string;
+  team: TeamSummaryRead | null;
+  is_active?: boolean;
+  created_at: string;
+  updated_at: string;
+  /** The body with placeholders filled for the ticket in ?ticket=; null without it. */
+  rendered_body: string | null;
+};
+export type CannedResponseListSerializersCannedResponseListItemPaginatedResponse =
+  {
+    meta: CannedResponseListSerializersCannedResponseListItemPaginationMeta;
+    data: CannedResponseListItem[];
+  };
+export type CannedResponseListSerializersCannedResponseListItemPaginatedResponseRead =
+  {
+    meta: CannedResponseListSerializersCannedResponseListItemPaginationMeta;
+    data: CannedResponseListItemRead[];
+  };
+export type AdminCategoryListSerializersCategoryPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminCategoryListSerializersCategoryPaginationMeta = {
+  pagination: AdminCategoryListSerializersCategoryPagination;
 };
 export type Category = {
   name: string;
@@ -25450,14 +28748,18 @@ export type CategoryRead = {
   code?: string;
   description?: string;
   default_team: TeamSummaryRead | null;
+  /** Delegate who receives new unassigned tickets in this category before the team's strategy applies. */
+  default_assignee: UserReferenceRead | null;
   sort_order?: number;
   is_active?: boolean;
   created_at: string;
 };
-export type AdminCategoryListSerializersCategoryListResponse = {
+export type AdminCategoryListSerializersCategoryPaginatedResponse = {
+  meta: AdminCategoryListSerializersCategoryPaginationMeta;
   data: Category[];
 };
-export type AdminCategoryListSerializersCategoryListResponseRead = {
+export type AdminCategoryListSerializersCategoryPaginatedResponseRead = {
+  meta: AdminCategoryListSerializersCategoryPaginationMeta;
   data: CategoryRead[];
 };
 export type AdminCategoryCreateSerializersCategoryDetailResponse = {
@@ -25470,9 +28772,17 @@ export type AdminCategoryCreate = {
   name: string;
   code?: string;
   default_team_id?: number | null;
+  /** Delegate (an active service desk agent) who receives new unassigned tickets in this category. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
+};
+export type AdminCategoryDetailSerializersCategoryDetailResponse = {
+  data: Category;
+};
+export type AdminCategoryDetailSerializersCategoryDetailResponseRead = {
+  data: CategoryRead;
 };
 export type AdminCategoryUpdateSerializersCategoryDetailResponse = {
   data: Category;
@@ -25483,11 +28793,23 @@ export type AdminCategoryUpdateSerializersCategoryDetailResponseRead = {
 export type PatchedAdminCategoryUpdate = {
   name?: string;
   code?: string;
-  default_team_id?: number;
-  clear_default_team?: boolean;
+  /** Team new tickets in this category go to; null removes it. */
+  default_team_id?: number | null;
+  /** Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate. */
+  default_assignee_id?: number | null;
   description?: string;
   sort_order?: number;
   is_active?: boolean;
+};
+export type AdminLabelListSerializersLabelPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminLabelListSerializersLabelPaginationMeta = {
+  pagination: AdminLabelListSerializersLabelPagination;
 };
 export type Label = {
   name: string;
@@ -25500,10 +28822,12 @@ export type LabelRead = {
   /** Optional '#RRGGBB' badge colour. */
   color_hex?: string;
 };
-export type AdminLabelListSerializersLabelListResponse = {
+export type AdminLabelListSerializersLabelPaginatedResponse = {
+  meta: AdminLabelListSerializersLabelPaginationMeta;
   data: Label[];
 };
-export type AdminLabelListSerializersLabelListResponseRead = {
+export type AdminLabelListSerializersLabelPaginatedResponseRead = {
+  meta: AdminLabelListSerializersLabelPaginationMeta;
   data: LabelRead[];
 };
 export type AdminLabelCreateSerializersLabelDetailResponse = {
@@ -25516,6 +28840,12 @@ export type AdminLabelCreate = {
   name: string;
   color_hex?: string;
 };
+export type AdminLabelDetailSerializersLabelDetailResponse = {
+  data: Label;
+};
+export type AdminLabelDetailSerializersLabelDetailResponseRead = {
+  data: LabelRead;
+};
 export type AdminLabelUpdateSerializersLabelDetailResponse = {
   data: Label;
 };
@@ -25525,6 +28855,16 @@ export type AdminLabelUpdateSerializersLabelDetailResponseRead = {
 export type PatchedAdminLabelUpdate = {
   name?: string;
   color_hex?: string;
+};
+export type AdminPriorityListSerializersPriorityPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminPriorityListSerializersPriorityPaginationMeta = {
+  pagination: AdminPriorityListSerializersPriorityPagination;
 };
 export type Priority = {
   name: string;
@@ -25558,10 +28898,12 @@ export type PriorityRead = {
   is_active?: boolean;
   created_at: string;
 };
-export type AdminPriorityListSerializersPriorityListResponse = {
+export type AdminPriorityListSerializersPriorityPaginatedResponse = {
+  meta: AdminPriorityListSerializersPriorityPaginationMeta;
   data: Priority[];
 };
-export type AdminPriorityListSerializersPriorityListResponseRead = {
+export type AdminPriorityListSerializersPriorityPaginatedResponseRead = {
+  meta: AdminPriorityListSerializersPriorityPaginationMeta;
   data: PriorityRead[];
 };
 export type AdminPriorityCreateSerializersPriorityDetailResponse = {
@@ -25580,6 +28922,12 @@ export type AdminPriorityCreate = {
   is_default?: boolean;
   is_active?: boolean;
 };
+export type AdminPriorityDetailSerializersPriorityDetailResponse = {
+  data: Priority;
+};
+export type AdminPriorityDetailSerializersPriorityDetailResponseRead = {
+  data: PriorityRead;
+};
 export type AdminPriorityUpdateSerializersPriorityDetailResponse = {
   data: Priority;
 };
@@ -25591,13 +28939,145 @@ export type PatchedAdminPriorityUpdate = {
   rank?: number;
   code?: string;
   color_hex?: string;
-  response_target_minutes?: number;
-  resolution_target_minutes?: number;
-  clear_response_target?: boolean;
-  clear_resolution_target?: boolean;
+  /** Null removes the response target. */
+  response_target_minutes?: number | null;
+  /** Null removes the resolution target. */
+  resolution_target_minutes?: number | null;
   is_default?: boolean;
   is_active?: boolean;
 };
+export type ReportSla = {
+  /** Tickets answered or resolved in the window that had a target. */
+  total: number;
+  met: number;
+  breached: number;
+  /** Null when there is nothing to measure. */
+  compliance_percent: number | null;
+};
+export type ReportAgeBucket = {
+  code: string;
+  label: string;
+  count: number;
+};
+export type ReportWeek = {
+  /** Monday of the week. */
+  week_start_date: string;
+  created: number;
+  resolved: number;
+};
+export type ReportCategory = {
+  count: number;
+};
+export type ReportCategoryRead = {
+  category: RelationRead;
+  count: number;
+};
+export type ReportResource = {
+  ticket_count: number;
+  outage_count: number;
+  out_of_service_hours: number;
+};
+export type ResourceRelation = {};
+export type ResourceRelationRead = {
+  id: string;
+  name: string;
+  type: ResourceTypeEnum;
+};
+export type ReportResourceRead = {
+  resource: ResourceRelationRead;
+  ticket_count: number;
+  outage_count: number;
+  out_of_service_hours: number;
+};
+export type ServiceDeskReport = {
+  window_days: number;
+  response_sla: ReportSla;
+  resolution_sla: ReportSla;
+  resolved_count: number;
+  /** Resolved tickets that were reopened at least once. */
+  reopened_count: number;
+  reopen_rate_percent: number | null;
+  /** Unfinished tickets now. */
+  backlog_count: number;
+  backlog_age: ReportAgeBucket[];
+  weeks: ReportWeek[];
+  by_category: ReportCategory[];
+  /** Resources with the most tickets filed in the window. */
+  problem_resources: ReportResource[];
+};
+export type ServiceDeskReportRead = {
+  window_days: number;
+  response_sla: ReportSla;
+  resolution_sla: ReportSla;
+  resolved_count: number;
+  /** Resolved tickets that were reopened at least once. */
+  reopened_count: number;
+  reopen_rate_percent: number | null;
+  /** Unfinished tickets now. */
+  backlog_count: number;
+  backlog_age: ReportAgeBucket[];
+  weeks: ReportWeek[];
+  by_category: ReportCategoryRead[];
+  /** Resources with the most tickets filed in the window. */
+  problem_resources: ReportResourceRead[];
+};
+export type ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponse =
+  {
+    data: ServiceDeskReport;
+  };
+export type ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponseRead =
+  {
+    data: ServiceDeskReportRead;
+  };
+export type RequestTemplateListWorkflowSerializersRequestTemplatePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta =
+  {
+    pagination: RequestTemplateListWorkflowSerializersRequestTemplatePagination;
+  };
+export type RequestTemplate = {
+  name: string;
+  /** Stable machine-readable identifier. */
+  code: string;
+  /** Shown to requesters when they pick a request. */
+  description?: string;
+};
+export type RequestQuestion = {};
+export type RequestQuestionRead = {
+  key: string;
+  label: string;
+  type: ChoiceRead;
+  is_required: boolean;
+  help_text: string;
+  options: string[];
+};
+export type RequestTemplateRead = {
+  id: number;
+  name: string;
+  /** Stable machine-readable identifier. */
+  code: string;
+  /** Shown to requesters when they pick a request. */
+  description?: string;
+  ticket_type: ChoiceRead;
+  category: RelationRead | null;
+  questions: RequestQuestionRead[];
+  is_approval_required: boolean;
+};
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponse =
+  {
+    meta: RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta;
+    data: RequestTemplate[];
+  };
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponseRead =
+  {
+    meta: RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta;
+    data: RequestTemplateRead[];
+  };
 export type ResourceTicketDtoItem = {
   id: number;
   key: string;
@@ -25637,6 +29117,63 @@ export type ResourceTicketSummarySerializersResourceTicketSummaryDetailResponseR
   {
     data: ResourceTicketSummaryRead;
   };
+export type SavedViewListWorkflowSerializersSavedViewPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginationMeta = {
+  pagination: SavedViewListWorkflowSerializersSavedViewPagination;
+};
+export type SavedView = {
+  name: string;
+  /** Queue page query string, without the leading '?'. */
+  query: string;
+};
+export type SavedViewRead = {
+  id: number;
+  name: string;
+  /** Queue page query string, without the leading '?'. */
+  query: string;
+  created_at: string;
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginatedResponse = {
+  meta: SavedViewListWorkflowSerializersSavedViewPaginationMeta;
+  data: SavedView[];
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginatedResponseRead = {
+  meta: SavedViewListWorkflowSerializersSavedViewPaginationMeta;
+  data: SavedViewRead[];
+};
+export type SavedViewCreateWorkflowSerializersSavedViewDetailResponse = {
+  data: SavedView;
+};
+export type SavedViewCreateWorkflowSerializersSavedViewDetailResponseRead = {
+  data: SavedViewRead;
+};
+export type SavedViewCreateRequest = {
+  name: string;
+  /** Query string of the queue page, without the leading '?'. */
+  query: string;
+};
+export type SavedViewDetailWorkflowSerializersSavedViewDetailResponse = {
+  data: SavedView;
+};
+export type SavedViewDetailWorkflowSerializersSavedViewDetailResponseRead = {
+  data: SavedViewRead;
+};
+export type AdminStatusListSerializersStatusPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminStatusListSerializersStatusPaginationMeta = {
+  pagination: AdminStatusListSerializersStatusPagination;
+};
 export type Status = {
   name: string;
   /** Optional '#RRGGBB' badge colour. */
@@ -25661,10 +29198,12 @@ export type StatusRead = {
   is_active?: boolean;
   created_at: string;
 };
-export type AdminStatusListSerializersStatusListResponse = {
+export type AdminStatusListSerializersStatusPaginatedResponse = {
+  meta: AdminStatusListSerializersStatusPaginationMeta;
   data: Status[];
 };
-export type AdminStatusListSerializersStatusListResponseRead = {
+export type AdminStatusListSerializersStatusPaginatedResponseRead = {
+  meta: AdminStatusListSerializersStatusPaginationMeta;
   data: StatusRead[];
 };
 export type AdminStatusCreateSerializersStatusDetailResponse = {
@@ -25684,6 +29223,12 @@ export type AdminStatusCreate = {
   is_active?: boolean;
   sort_order?: number;
 };
+export type AdminStatusDetailSerializersStatusDetailResponse = {
+  data: Status;
+};
+export type AdminStatusDetailSerializersStatusDetailResponseRead = {
+  data: StatusRead;
+};
 export type AdminStatusUpdateSerializersStatusDetailResponse = {
   data: Status;
 };
@@ -25700,11 +29245,23 @@ export type PatchedAdminStatusUpdate = {
   is_active?: boolean;
   sort_order?: number;
 };
+export type AdminTeamListSerializersTeamPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AdminTeamListSerializersTeamPaginationMeta = {
+  pagination: AdminTeamListSerializersTeamPagination;
+};
 export type Team = {
   name: string;
   /** Stable machine-readable identifier used by the options API. */
   code: string;
   description?: string;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
 };
 export type TeamRead = {
@@ -25715,13 +29272,18 @@ export type TeamRead = {
   description?: string;
   lead: UserReferenceRead | null;
   members: UserReferenceRead[];
+  assignment_strategy: ChoiceRead;
+  /** Automatic assignment skips members who already hold this many open tickets (empty: no cap). */
+  max_open_tickets_per_member?: number | null;
   is_active?: boolean;
   created_at: string;
 };
-export type AdminTeamListSerializersTeamListResponse = {
+export type AdminTeamListSerializersTeamPaginatedResponse = {
+  meta: AdminTeamListSerializersTeamPaginationMeta;
   data: Team[];
 };
-export type AdminTeamListSerializersTeamListResponseRead = {
+export type AdminTeamListSerializersTeamPaginatedResponseRead = {
+  meta: AdminTeamListSerializersTeamPaginationMeta;
   data: TeamRead[];
 };
 export type AdminTeamCreateSerializersTeamDetailResponse = {
@@ -25730,6 +29292,7 @@ export type AdminTeamCreateSerializersTeamDetailResponse = {
 export type AdminTeamCreateSerializersTeamDetailResponseRead = {
   data: TeamRead;
 };
+export type AssignmentStrategyEnum = "manual" | "round_robin" | "load_balanced";
 export type AdminTeamCreate = {
   name: string;
   code?: string;
@@ -25737,6 +29300,20 @@ export type AdminTeamCreate = {
   lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  /** How new unassigned tickets routed to the team are given to its members.
+    
+    * `manual` - Manual
+    * `round_robin` - Round Robin
+    * `load_balanced` - Load Balanced */
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null means no cap. */
+  max_open_tickets_per_member?: number | null;
+};
+export type AdminTeamDetailSerializersTeamDetailResponse = {
+  data: Team;
+};
+export type AdminTeamDetailSerializersTeamDetailResponseRead = {
+  data: TeamRead;
 };
 export type AdminTeamUpdateSerializersTeamDetailResponse = {
   data: Team;
@@ -25748,10 +29325,13 @@ export type PatchedAdminTeamUpdate = {
   name?: string;
   code?: string;
   description?: string;
-  lead_id?: number;
-  clear_lead?: boolean;
+  /** Null removes the team lead. */
+  lead_id?: number | null;
   member_ids?: number[];
   is_active?: boolean;
+  assignment_strategy?: AssignmentStrategyEnum;
+  /** Automatic assignment skips members holding this many open tickets; null removes the cap. */
+  max_open_tickets_per_member?: number | null;
 };
 export type TicketListSerializersTicketListPagination = {
   count: number;
@@ -25763,17 +29343,27 @@ export type TicketListSerializersTicketListPagination = {
 export type TicketListSerializersTicketListPaginationMeta = {
   pagination: TicketListSerializersTicketListPagination;
 };
-export type UrgencyEnum = "1" | "2" | "3";
 export type TicketList = {
   subject: string;
-  impact?: UrgencyEnum | BlankEnum;
-  urgency?: UrgencyEnum | BlankEnum;
   /** Requester/agent-set target date, independent of the SLA. */
   due_date?: string | null;
   last_activity_at?: string;
   resolved_at?: string | null;
   closed_at?: string | null;
   version?: number;
+};
+export type SlaSummary = {};
+export type SlaWindow = {};
+export type SlaWindowRead = {
+  state: ChoiceRead;
+  due_at: string | null;
+  breached_at: string | null;
+};
+export type SlaSummaryRead = {
+  state: ChoiceRead;
+  response: SlaWindowRead;
+  resolution: SlaWindowRead;
+  is_paused: boolean;
 };
 export type TicketListRead = {
   id: number;
@@ -25782,15 +29372,15 @@ export type TicketListRead = {
   subject: string;
   ticket_type: ChoiceRead;
   source: ChoiceRead;
-  impact?: UrgencyEnum | BlankEnum;
-  urgency?: UrgencyEnum | BlankEnum;
+  impact: ChoiceRead | null;
+  urgency: ChoiceRead | null;
   category: RelationRead | null;
   priority: RelationRead | null;
   status: RelationRead;
   requester: UserReferenceRead;
   assignee: UserReferenceRead | null;
   team: TeamSummaryRead | null;
-  labels: string[];
+  labels: RelationRead[];
   /** Requester/agent-set target date, independent of the SLA. */
   due_date?: string | null;
   created_at: string;
@@ -25798,9 +29388,7 @@ export type TicketListRead = {
   last_activity_at?: string;
   resolved_at?: string | null;
   closed_at?: string | null;
-  sla: {
-    [key: string]: any;
-  };
+  sla: SlaSummaryRead;
   version?: number;
 };
 export type TicketListSerializersTicketListPaginatedResponse = {
@@ -25811,25 +29399,9 @@ export type TicketListSerializersTicketListPaginatedResponseRead = {
   meta: TicketListSerializersTicketListPaginationMeta;
   data: TicketListRead[];
 };
-export type ResolutionCodeEnum =
-  | "fixed"
-  | "workaround"
-  | "cannot_reproduce"
-  | "duplicate"
-  | "wont_fix"
-  | "user_error"
-  | "vendor"
-  | "fulfilled"
-  | "partially_fulfilled"
-  | "guidance_provided"
-  | "change_implemented"
-  | "declined"
-  | "withdrawn";
 export type TicketDetail = {
   subject: string;
   description: string;
-  impact?: UrgencyEnum | BlankEnum;
-  urgency?: UrgencyEnum | BlankEnum;
   /** Reference in an external system (vendor RMA / case number, legacy Jira key...). */
   external_reference?: string;
   /** Optional web app route path where the ticket or feedback was submitted. */
@@ -25841,7 +29413,6 @@ export type TicketDetail = {
   resolved_at?: string | null;
   closed_at?: string | null;
   reopen_count?: number;
-  resolution_code?: ResolutionCodeEnum | BlankEnum;
   resolution_summary?: string;
   root_cause?: string;
   csat_score?: number | null;
@@ -25853,6 +29424,19 @@ export type TicketRef = {};
 export type TicketRefRead = {
   id: number;
   name: string;
+};
+export type TicketLink = {};
+export type TicketLinkRead = {
+  id: number;
+  link_type: ChoiceRead;
+  direction: string;
+  label: string;
+  ticket: TicketRefRead;
+  /** Workflow status of the linked ticket. */
+  ticket_status: RelationRead;
+  /** System state of the linked ticket's status (open, active, waiting, done). */
+  ticket_system_state: ChoiceRead;
+  created_at: string;
 };
 export type Watcher = {};
 export type WatcherRead = {
@@ -25869,6 +29453,69 @@ export type AvailableTicketTransitionRead = {
   is_reason_required: boolean;
   is_resolution_required: boolean;
   is_reopen: boolean;
+};
+export type FormAnswer = {};
+export type FormAnswerRead = {
+  key: string;
+  label: string;
+  /** Answer as display text; empty when not answered. */
+  value: string;
+};
+export type TicketChecklistItem = {
+  position: number;
+  text: string;
+  done_at?: string | null;
+};
+export type TicketChecklistItemRead = {
+  id: number;
+  position: number;
+  text: string;
+  is_done: boolean;
+  done_at?: string | null;
+  done_by: UserReferenceRead | null;
+};
+export type TicketApproval = {
+  decided_at?: string | null;
+  comment?: string;
+};
+export type TicketApprovalRead = {
+  id: number;
+  status: ChoiceRead;
+  approvers: UserReferenceRead[];
+  requested_at: string;
+  decided_at?: string | null;
+  decided_by: UserReferenceRead | null;
+  comment?: string;
+  /** The caller may approve or reject this request now. */
+  can_decide: boolean;
+};
+export type TicketOutage = {
+  reason: string;
+  started_at: string;
+  repaired_at?: string | null;
+  repair_notes?: string;
+  /** Last verification, passed or failed. */
+  verified_at?: string | null;
+  verification_notes?: string;
+  ended_at?: string | null;
+};
+export type TicketOutageRead = {
+  id: number;
+  resource: ResourceRelationRead;
+  status: ChoiceRead;
+  /** The resource is still out of service. */
+  is_open: boolean;
+  reason: string;
+  started_at: string;
+  started_by: UserReferenceRead | null;
+  repaired_at?: string | null;
+  repaired_by: UserReferenceRead | null;
+  repair_notes?: string;
+  /** Last verification, passed or failed. */
+  verified_at?: string | null;
+  verified_by: UserReferenceRead | null;
+  verification_notes?: string;
+  ended_at?: string | null;
 };
 export type TicketResourceLink = {
   is_active?: boolean;
@@ -25893,7 +29540,7 @@ export type TicketResourceLinkRead = {
   unlinked_at?: string | null;
   unlinked_by: UserReferenceRead | null;
   unlink_reason?: string;
-  badge: string;
+  badge: ChoiceRead | null;
 };
 export type TicketDetailRead = {
   id: number;
@@ -25903,8 +29550,8 @@ export type TicketDetailRead = {
   description: string;
   ticket_type: ChoiceRead;
   source: ChoiceRead;
-  impact?: UrgencyEnum | BlankEnum;
-  urgency?: UrgencyEnum | BlankEnum;
+  impact: ChoiceRead | null;
+  urgency: ChoiceRead | null;
   /** Reference in an external system (vendor RMA / case number, legacy Jira key...). */
   external_reference?: string;
   /** Optional web app route path where the ticket or feedback was submitted. */
@@ -25921,7 +29568,7 @@ export type TicketDetailRead = {
   created_by: UserReferenceRead;
   assignee: UserReferenceRead | null;
   team: TeamSummaryRead | null;
-  labels: string[];
+  labels: RelationRead[];
   parent: TicketRefRead | null;
   children: TicketRefRead[];
   ticket_links: TicketLinkRead[];
@@ -25939,16 +29586,24 @@ export type TicketDetailRead = {
   closed_at?: string | null;
   resolved_by: UserReferenceRead | null;
   reopen_count?: number;
-  resolution_code?: ResolutionCodeEnum | BlankEnum;
+  resolution_code: ChoiceRead | null;
   resolution_summary?: string;
   root_cause?: string;
   csat_score?: number | null;
   csat_comment?: string;
   csat_submitted_at?: string | null;
-  sla: {
-    [key: string]: any;
-  };
+  sla: SlaSummaryRead;
   version?: number;
+  request_template: RelationRead | null;
+  form_answers: FormAnswerRead[];
+  /** Work steps; empty for callers who are not agents. */
+  checklist_items: TicketChecklistItemRead[];
+  /** Null when the request needs no approval. */
+  approval: TicketApprovalRead | null;
+  /** Resources taken out of service through this ticket. */
+  outages: TicketOutageRead[];
+  /** The caller may take linked resources out of service and verify repairs. */
+  can_manage_outages: boolean;
   resource_links: TicketResourceLinkRead[];
   comments: {
     [key: string]: any;
@@ -25966,6 +29621,7 @@ export type TicketCreateSerializersTicketDetailDetailResponse = {
 export type TicketCreateSerializersTicketDetailDetailResponseRead = {
   data: TicketDetailRead;
 };
+export type UrgencyEnum = "1" | "2" | "3";
 export type SourceEnum = "web" | "email" | "phone" | "walk_in" | "api";
 export type LinkedResourceItem = {
   resource_type: ResourceTypeEnum;
@@ -25991,13 +29647,20 @@ export type TicketCreateRequest = {
   };
   due_date?: string | null;
   team_id?: number | null;
-  labels?: string[];
+  /** Existing label ids to tag the ticket with (REL-9). */
+  label_ids?: number[];
   parent_key?: string | null;
   watcher_ids?: number[];
   linked_resources?: LinkedResourceItem[];
   assignee_id?: number | null;
   on_behalf_of_id?: number | null;
   idempotency_key?: string | null;
+  /** Request form this ticket was filed with. */
+  request_template_id?: number | null;
+  /** Answers to the template's questions by question key: text, number, true/false or YYYY-MM-DD. */
+  form_answers?: {
+    [key: string]: any | null;
+  };
 };
 export type TicketDetailSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
@@ -26023,8 +29686,18 @@ export type PatchedTicketUpdateRequest = {
   external_reference?: string;
   due_date?: string | null;
   team_id?: number | null;
-  labels?: string[];
+  /** Existing label ids; replaces the ticket's labels (REL-9). */
+  label_ids?: number[];
   parent_key?: string | null;
+};
+export type TicketApproveSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketApproveSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type ApprovalDecisionRequest = {
+  comment?: string;
 };
 export type TicketAssignSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
@@ -26035,6 +29708,26 @@ export type TicketAssignSerializersTicketDetailDetailResponseRead = {
 export type TicketAssignRequest = {
   assignee_id: number | null;
   version?: number | null;
+};
+export type TicketRejectSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketRejectSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type TicketStartOutageSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketStartOutageSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type StartOutageRequest = {
+  resource_type: InstallLocationTypeEnum;
+  /** A resource linked to the ticket. */
+  resource_id: string;
+  reason: string;
+  /** Cancel bookings that overlap the outage. Without it they are refused with 409. */
+  cancel_conflicting_bookings?: boolean;
 };
 export type TicketCsatSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
@@ -26052,6 +29745,20 @@ export type TicketTransitionSerializersTicketDetailDetailResponse = {
 export type TicketTransitionSerializersTicketDetailDetailResponseRead = {
   data: TicketDetailRead;
 };
+export type ResolutionCodeEnum =
+  | "fixed"
+  | "workaround"
+  | "cannot_reproduce"
+  | "duplicate"
+  | "wont_fix"
+  | "user_error"
+  | "vendor"
+  | "fulfilled"
+  | "partially_fulfilled"
+  | "guidance_provided"
+  | "change_implemented"
+  | "declined"
+  | "withdrawn";
 export type TicketTransitionRequest = {
   to_status_id: number;
   version: number;
@@ -26059,6 +29766,16 @@ export type TicketTransitionRequest = {
   resolution_summary?: string;
   root_cause?: string;
   resolution_code?: ResolutionCodeEnum | BlankEnum;
+};
+export type TicketActivityListSerializersTicketActivityPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type TicketActivityListSerializersTicketActivityPaginationMeta = {
+  pagination: TicketActivityListSerializersTicketActivityPagination;
 };
 export type TicketActivity = {
   actor_name: string;
@@ -26072,27 +29789,27 @@ export type TicketActivityRead = {
   payload?: any;
   correlation_key: string;
 };
-export type TicketActivityListSerializersTicketActivityListResponse = {
+export type TicketActivityListSerializersTicketActivityPaginatedResponse = {
+  meta: TicketActivityListSerializersTicketActivityPaginationMeta;
   data: TicketActivity[];
 };
-export type TicketActivityListSerializersTicketActivityListResponseRead = {
+export type TicketActivityListSerializersTicketActivityPaginatedResponseRead = {
+  meta: TicketActivityListSerializersTicketActivityPaginationMeta;
   data: TicketActivityRead[];
 };
 export type TicketAttachment = {
-  filename: string;
   content_type: string;
-  size: number;
   /** Restricted attachments are visible only to service desk agents and administrators. */
   is_restricted?: boolean;
 };
 export type TicketAttachmentRead = {
   id: number;
-  filename: string;
+  name: string;
   content_type: string;
-  size: number;
+  size_bytes: number;
+  status: ChoiceRead;
   /** Restricted attachments are visible only to service desk agents and administrators. */
   is_restricted?: boolean;
-  scan_status: ChoiceRead;
   created_at: string;
   uploaded_by: UserReferenceRead;
   download_url: string;
@@ -26109,6 +29826,34 @@ export type AttachmentUploadRequest = {
   comment_id?: number | null;
   is_restricted?: boolean;
 };
+export type TicketAttachmentDetailSerializersTicketAttachmentDetailResponse = {
+  data: TicketAttachment;
+};
+export type TicketAttachmentDetailSerializersTicketAttachmentDetailResponseRead =
+  {
+    data: TicketAttachmentRead;
+  };
+export type TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponse =
+  {
+    data: TicketChecklistItem;
+  };
+export type TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponseRead =
+  {
+    data: TicketChecklistItemRead;
+  };
+export type PatchedChecklistItemUpdateRequest = {
+  is_done?: boolean;
+};
+export type TicketCommentListSerializersTicketCommentPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type TicketCommentListSerializersTicketCommentPaginationMeta = {
+  pagination: TicketCommentListSerializersTicketCommentPagination;
+};
 export type TicketComment = {
   body: string;
   edited_at?: string | null;
@@ -26121,10 +29866,12 @@ export type TicketCommentRead = {
   created_at: string;
   edited_at?: string | null;
 };
-export type TicketCommentListSerializersTicketCommentListResponse = {
+export type TicketCommentListSerializersTicketCommentPaginatedResponse = {
+  meta: TicketCommentListSerializersTicketCommentPaginationMeta;
   data: TicketComment[];
 };
-export type TicketCommentListSerializersTicketCommentListResponseRead = {
+export type TicketCommentListSerializersTicketCommentPaginatedResponseRead = {
+  meta: TicketCommentListSerializersTicketCommentPaginationMeta;
   data: TicketCommentRead[];
 };
 export type TicketCommentCreateSerializersTicketCommentDetailResponse = {
@@ -26138,6 +29885,12 @@ export type CommentCreateRequest = {
   body: string;
   visibility?: VisibilityEnum;
 };
+export type TicketCommentDetailSerializersTicketCommentDetailResponse = {
+  data: TicketComment;
+};
+export type TicketCommentDetailSerializersTicketCommentDetailResponseRead = {
+  data: TicketCommentRead;
+};
 export type TicketCommentUpdateSerializersTicketCommentDetailResponse = {
   data: TicketComment;
 };
@@ -26147,23 +29900,22 @@ export type TicketCommentUpdateSerializersTicketCommentDetailResponseRead = {
 export type PatchedCommentUpdateRequest = {
   body?: string;
 };
-export type TicketLink = {};
-export type TicketLinkRead = {
-  id: number;
-  link_type: ChoiceRead;
-  direction: string;
-  label: string;
-  ticket: TicketRefRead;
-  /** Workflow status of the linked ticket. */
-  ticket_status: RelationRead;
-  /** System state of the linked ticket's status (open, active, waiting, done). */
-  ticket_system_state: ChoiceRead;
-  created_at: string;
+export type TicketLinkListSerializersTicketLinkPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
 };
-export type TicketLinkListSerializersTicketLinkListResponse = {
+export type TicketLinkListSerializersTicketLinkPaginationMeta = {
+  pagination: TicketLinkListSerializersTicketLinkPagination;
+};
+export type TicketLinkListSerializersTicketLinkPaginatedResponse = {
+  meta: TicketLinkListSerializersTicketLinkPaginationMeta;
   data: TicketLink[];
 };
-export type TicketLinkListSerializersTicketLinkListResponseRead = {
+export type TicketLinkListSerializersTicketLinkPaginatedResponseRead = {
+  meta: TicketLinkListSerializersTicketLinkPaginationMeta;
   data: TicketLinkRead[];
 };
 export type TicketLinkCreateSerializersTicketLinkDetailResponse = {
@@ -26176,6 +29928,72 @@ export type LinkTypeEnum = "relates_to" | "duplicates" | "blocks" | "caused_by";
 export type TicketLinkRequest = {
   target_key: string;
   link_type: LinkTypeEnum;
+};
+export type TicketLinkDetailSerializersTicketLinkDetailResponse = {
+  data: TicketLink;
+};
+export type TicketLinkDetailSerializersTicketLinkDetailResponseRead = {
+  data: TicketLinkRead;
+};
+export type TicketOutageCancelSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageCancelSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type CancelOutageRequest = {
+  reason: string;
+};
+export type TicketOutageRecordRepairSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageRecordRepairSerializersTicketDetailDetailResponseRead =
+  {
+    data: TicketDetailRead;
+  };
+export type RecordRepairRequest = {
+  notes: string;
+};
+export type TicketOutageVerifySerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageVerifySerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type VerifyRepairRequest = {
+  is_passed: boolean;
+  notes?: string;
+  /** Kind of the service record written when the check passed.
+    
+    * `calibration` - Calibration
+    * `inspection` - Inspection
+    * `maintenance` - Maintenance
+    * `safety_test` - Safety test */
+  service_kind?: ServiceRecordCreateKindEnum;
+  /** Next service of this kind; the current due date is kept when omitted. */
+  next_due_at?: string | null;
+  certificate_no?: string;
+};
+export type TicketPresence = {};
+export type PresenceViewer = {};
+export type PresenceViewerRead = {
+  user: UserReferenceRead;
+  is_replying: boolean;
+  seen_at: string;
+};
+export type TicketPresenceRead = {
+  /** Other agents on the ticket right now. */
+  viewers: PresenceViewerRead[];
+};
+export type TicketPresenceWorkflowSerializersTicketPresenceDetailResponse = {
+  data: TicketPresence;
+};
+export type TicketPresenceWorkflowSerializersTicketPresenceDetailResponseRead =
+  {
+    data: TicketPresenceRead;
+  };
+export type PresenceRequest = {
+  is_replying?: boolean;
 };
 export type TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponse =
   {
@@ -26260,6 +30078,55 @@ export type PatchedWorkLogRequest = {
   time_spent_minutes?: number;
   started_at?: string;
   description?: string;
+};
+export type BulkTicketResponse = {};
+export type BulkTicketResult = {};
+export type BulkError = {};
+export type BulkErrorRead = {
+  code: string;
+  message: string;
+};
+export type BulkTicketResultRead = {
+  id: number;
+  is_applied: boolean;
+  error: BulkErrorRead | null;
+};
+export type BulkTicketResponseRead = {
+  applied_count: number;
+  failed_count: number;
+  results: BulkTicketResultRead[];
+};
+export type TicketBulkWorkflowSerializersBulkTicketResponseDetailResponse = {
+  data: BulkTicketResponse;
+};
+export type TicketBulkWorkflowSerializersBulkTicketResponseDetailResponseRead =
+  {
+    data: BulkTicketResponseRead;
+  };
+export type BulkTicketRequestModeEnum = "atomic" | "partial";
+export type BulkTicketOperationActionEnum = "update" | "assign" | "transition";
+export type BulkTicketData = {
+  priority_id?: number;
+  category_id?: number;
+  team_id?: number | null;
+  assignee_id?: number | null;
+  to_status_id?: number;
+  reason?: string;
+  resolution_summary?: string;
+  resolution_code?: ResolutionCodeEnum;
+};
+export type BulkTicketOperation = {
+  action: BulkTicketOperationActionEnum;
+  id: number;
+  data: BulkTicketData;
+};
+export type BulkTicketRequest = {
+  /** atomic: all or nothing. partial: each operation on its own, with a result per operation.
+    
+    * `atomic` - Atomic
+    * `partial` - Partial */
+  mode?: BulkTicketRequestModeEnum;
+  operations: BulkTicketOperation[];
 };
 export type QueueStatsPriorityItem = {
   /** Rank of the priority for ordering. */
@@ -26616,6 +30483,68 @@ export type CurrentUserSerializersUserWithPermissionDetailResponse = {
 };
 export type CurrentUserSerializersUserWithPermissionDetailResponseRead = {
   data: UserWithPermissionRead;
+};
+export type Onboarding = {};
+export type OnboardingTrack = {};
+export type OnboardingTrackRead = {
+  track_key: ChoiceRead;
+  status: ChoiceRead;
+  /** Keys of the guide's modules this person finished, in the order they finished them. */
+  completed_steps: string[];
+  rules_acknowledged_at: string | null;
+  completed_at: string | null;
+  /** Null while the person has never started this track. */
+  updated_at: string | null;
+};
+export type OnboardingRead = {
+  /** The account is new enough for the app to open the welcome on its own. */
+  is_new_user: boolean;
+  /** Every guide track this person's permissions open, in guide order. */
+  tracks: OnboardingTrackRead[];
+};
+export type OnboardingSerializersOnboardingDetailResponse = {
+  data: Onboarding;
+};
+export type OnboardingSerializersOnboardingDetailResponseRead = {
+  data: OnboardingRead;
+};
+export type OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponse =
+  {
+    data: OnboardingTrack;
+  };
+export type OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackCompleteSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackCompleteSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackSerializersOnboardingTrackDetailResponseRead = {
+  data: OnboardingTrackRead;
+};
+export type OnboardingStepComplete = {
+  /** Stable key of the finished module: lowercase letters, digits and hyphens. */
+  step_key: string;
+};
+export type OnboardingTrackDismissSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackDismissSerializersOnboardingTrackDetailResponseRead =
+  {
+    data: OnboardingTrackRead;
+  };
+export type OnboardingTrackResetSerializersOnboardingTrackDetailResponse = {
+  data: OnboardingTrack;
+};
+export type OnboardingTrackResetSerializersOnboardingTrackDetailResponseRead = {
+  data: OnboardingTrackRead;
 };
 export type ModeEnum = "delta" | "reset";
 export type OpEnum = "upsert" | "delete";
@@ -26997,6 +30926,51 @@ export const {
   useLabsExpensesPaymentsRetrieveByExpenseIdQuery,
   useLabsExpensesPaymentsCreateByExpenseIdMutation,
   useLabsExpensesReportRetrieveQuery,
+  useLabsExpensesReportItemsRetrieveQuery,
+  useLabsFiveSAuditsRetrieveQuery,
+  useLabsFiveSAuditsCreateMutation,
+  useLabsFiveSAuditsRetrieveByAuditIdQuery,
+  useLabsFiveSAuditsPartialUpdateByAuditIdMutation,
+  useLabsFiveSAuditsActionsCancelCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsMarkPrintedCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsReviewCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsStartCreateByAuditIdMutation,
+  useLabsFiveSAuditsActionsSubmitCreateByAuditIdMutation,
+  useLabsFiveSAuditsAnswersUpdateByAuditIdAnswerIdMutation,
+  useLabsFiveSAuditsFixesCreateByAuditIdMutation,
+  useLabsFiveSAuditsPhotosCreateByAuditIdMutation,
+  useLabsFiveSAuditsReportRetrieveByAuditIdQuery,
+  useLabsFiveSAuditsSheetRetrieveByAuditIdQuery,
+  useLabsFiveSFixesRetrieveQuery,
+  useLabsFiveSFixesRetrieveByFixIdQuery,
+  useLabsFiveSFixesPartialUpdateByFixIdMutation,
+  useLabsFiveSFixesActionsCancelCreateByFixIdMutation,
+  useLabsFiveSFixesActionsCompleteCreateByFixIdMutation,
+  useLabsFiveSFixesActionsRaiseTicketCreateByFixIdMutation,
+  useLabsFiveSFixesActionsReopenCreateByFixIdMutation,
+  useLabsFiveSFixesActionsVerifyCreateByFixIdMutation,
+  useLabsFiveSOverviewRetrieveQuery,
+  useLabsFiveSPhotosRetrieveByPhotoIdQuery,
+  useLabsFiveSPhotosPartialUpdateByPhotoIdMutation,
+  useLabsFiveSPhotosDestroyByPhotoIdMutation,
+  useLabsFiveSSchedulesRetrieveQuery,
+  useLabsFiveSSchedulesCreateMutation,
+  useLabsFiveSSchedulesRetrieveByScheduleIdQuery,
+  useLabsFiveSSchedulesPartialUpdateByScheduleIdMutation,
+  useLabsFiveSSchedulesDestroyByScheduleIdMutation,
+  useLabsFiveSTargetsReferencePhotoRetrieveByTargetTypeTargetIdQuery,
+  useLabsFiveSTargetsReferencePhotoUpdateByTargetTypeTargetIdMutation,
+  useLabsFiveSTemplateVersionsRetrieveByVersionIdQuery,
+  useLabsFiveSTemplateVersionsPartialUpdateByVersionIdMutation,
+  useLabsFiveSTemplateVersionsActionsPublishCreateByVersionIdMutation,
+  useLabsFiveSTemplateVersionsActionsRetireCreateByVersionIdMutation,
+  useLabsFiveSTemplatesRetrieveQuery,
+  useLabsFiveSTemplatesCreateMutation,
+  useLabsFiveSTemplatesRetrieveByTemplateIdQuery,
+  useLabsFiveSTemplatesPartialUpdateByTemplateIdMutation,
+  useLabsFiveSTemplatesVersionsCreateByTemplateIdMutation,
+  useLabsFiveSTemplatesVersionsRetrieveByTemplateIdVersionQuery,
+  useLabsFiveSTrendsRetrieveQuery,
   useLabsGoodsReceiptsRetrieveQuery,
   useLabsGoodsReceiptsActionsRecordDeliveryCreateMutation,
   useLabsGroupsRetrieveQuery,
@@ -27062,8 +31036,8 @@ export const {
   useLabsLicensesPartialUpdateByLicenseIdMutation,
   useLabsLicensesDestroyByLicenseIdMutation,
   useLabsLicensesActionsAssignCreateByLicenseIdMutation,
-  useLabsLicensesActionsAssignDestroyByLicenseIdMutation,
   useLabsLicensesActionsChangeStatusCreateByLicenseIdMutation,
+  useLabsLicensesActionsUnassignCreateByLicenseIdMutation,
   useLabsLicensesHistoryRetrieveByLicenseIdQuery,
   useLabsLicensesImageRetrieveByLicenseIdQuery,
   useLabsLicensesImageUpdateByLicenseIdMutation,
@@ -27177,6 +31151,7 @@ export const {
   useLabsRoomsExpensesRetrieveByRoomIdQuery,
   useLabsRoomsExpensesCreateByRoomIdMutation,
   useLabsRoomsExpensesReportRetrieveByRoomIdQuery,
+  useLabsRoomsExpensesReportItemsRetrieveByRoomIdQuery,
   useLabsRoomsHistoryRetrieveByRoomIdQuery,
   useLabsRoomsImageRetrieveByRoomIdQuery,
   useLabsRoomsImageUpdateByRoomIdMutation,
@@ -27291,39 +31266,52 @@ export const {
   useSendOtpCreateMutation,
   useServiceDeskAdminCannedResponsesRetrieveQuery,
   useServiceDeskAdminCannedResponsesCreateMutation,
+  useServiceDeskAdminCannedResponsesRetrieveByResponseIdQuery,
   useServiceDeskAdminCannedResponsesPartialUpdateByResponseIdMutation,
   useServiceDeskAdminCannedResponsesDestroyByResponseIdMutation,
   useServiceDeskAdminSettingsRetrieveQuery,
   useServiceDeskAdminSettingsPartialUpdateMutation,
   useServiceDeskAdminTransitionsRetrieveQuery,
   useServiceDeskAdminTransitionsCreateMutation,
+  useServiceDeskAdminTransitionsRetrieveByTransitionIdQuery,
   useServiceDeskAdminTransitionsPartialUpdateByTransitionIdMutation,
   useServiceDeskAdminTransitionsDestroyByTransitionIdMutation,
   useServiceDeskAttachmentsDownloadRetrieveByAttachmentIdQuery,
   useServiceDeskCannedResponsesRetrieveQuery,
   useServiceDeskCategoriesRetrieveQuery,
   useServiceDeskCategoriesCreateMutation,
+  useServiceDeskCategoriesRetrieveByCategoryIdQuery,
   useServiceDeskCategoriesPartialUpdateByCategoryIdMutation,
   useServiceDeskCategoriesDestroyByCategoryIdMutation,
   useServiceDeskCategoriesOptionsRetrieveQuery,
   useServiceDeskLabelsRetrieveQuery,
   useServiceDeskLabelsCreateMutation,
+  useServiceDeskLabelsRetrieveByLabelIdQuery,
   useServiceDeskLabelsPartialUpdateByLabelIdMutation,
   useServiceDeskLabelsDestroyByLabelIdMutation,
   useServiceDeskLabelsOptionsRetrieveQuery,
   useServiceDeskPeopleOptionsRetrieveQuery,
   useServiceDeskPrioritiesRetrieveQuery,
   useServiceDeskPrioritiesCreateMutation,
+  useServiceDeskPrioritiesRetrieveByPriorityIdQuery,
   useServiceDeskPrioritiesPartialUpdateByPriorityIdMutation,
   useServiceDeskPrioritiesDestroyByPriorityIdMutation,
   useServiceDeskPrioritiesOptionsRetrieveQuery,
+  useServiceDeskReportsRetrieveQuery,
+  useServiceDeskRequestTemplatesRetrieveQuery,
   useServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdQuery,
+  useServiceDeskSavedViewsRetrieveQuery,
+  useServiceDeskSavedViewsCreateMutation,
+  useServiceDeskSavedViewsRetrieveByViewIdQuery,
+  useServiceDeskSavedViewsDestroyByViewIdMutation,
   useServiceDeskStatusesRetrieveQuery,
   useServiceDeskStatusesCreateMutation,
+  useServiceDeskStatusesRetrieveByStatusIdQuery,
   useServiceDeskStatusesPartialUpdateByStatusIdMutation,
   useServiceDeskStatusesOptionsRetrieveQuery,
   useServiceDeskTeamsRetrieveQuery,
   useServiceDeskTeamsCreateMutation,
+  useServiceDeskTeamsRetrieveByTeamIdQuery,
   useServiceDeskTeamsPartialUpdateByTeamIdMutation,
   useServiceDeskTeamsDestroyByTeamIdMutation,
   useServiceDeskTeamsOptionsRetrieveQuery,
@@ -27331,28 +31319,40 @@ export const {
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveByKeyQuery,
   useServiceDeskTicketsPartialUpdateByKeyMutation,
+  useServiceDeskTicketsActionsApproveCreateByKeyMutation,
   useServiceDeskTicketsActionsAssignCreateByKeyMutation,
+  useServiceDeskTicketsActionsRejectCreateByKeyMutation,
+  useServiceDeskTicketsActionsStartOutageCreateByKeyMutation,
   useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation,
   useServiceDeskTicketsActionsTransitionCreateByKeyMutation,
   useServiceDeskTicketsActivityRetrieveByKeyQuery,
   useServiceDeskTicketsAttachmentsCreateByKeyMutation,
+  useServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdQuery,
   useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation,
+  useServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdMutation,
   useServiceDeskTicketsCommentsRetrieveByKeyQuery,
   useServiceDeskTicketsCommentsCreateByKeyMutation,
+  useServiceDeskTicketsCommentsRetrieveByKeyCommentIdQuery,
   useServiceDeskTicketsCommentsPartialUpdateByKeyCommentIdMutation,
   useServiceDeskTicketsCommentsDestroyByKeyCommentIdMutation,
   useServiceDeskTicketsLinksRetrieveByKeyQuery,
   useServiceDeskTicketsLinksCreateByKeyMutation,
+  useServiceDeskTicketsLinksRetrieveByKeyLinkIdQuery,
   useServiceDeskTicketsLinksDestroyByKeyLinkIdMutation,
+  useServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsPresenceUpdateByKeyMutation,
   useServiceDeskTicketsResourcesCreateByKeyMutation,
-  useServiceDeskTicketsResourcesDestroyByKeyMutation,
+  useServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdMutation,
   useServiceDeskTicketsWatchersCreateByKeyMutation,
-  useServiceDeskTicketsWatchersDestroyByKeyMutation,
+  useServiceDeskTicketsWatchersDestroyByKeyUserIdMutation,
   useServiceDeskTicketsWorkLogsRetrieveByKeyQuery,
   useServiceDeskTicketsWorkLogsCreateByKeyMutation,
   useServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdQuery,
   useServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
   useServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
+  useServiceDeskTicketsBulkCreateMutation,
   useServiceDeskTicketsStatsRetrieveQuery,
   useServiceDeskWorkLogsRetrieveQuery,
   useServiceDeskWorkLogsContributorsRetrieveQuery,
@@ -27366,6 +31366,12 @@ export const {
   useUsersAvatarCreateMutation,
   useUsersAvatarDestroyMutation,
   useUsersMeRetrieveQuery,
+  useUsersMeOnboardingRetrieveQuery,
+  useUsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsCompleteCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsDismissCreateByTrackKeyMutation,
+  useUsersMeOnboardingTracksActionsResetCreateByTrackKeyMutation,
   useGetInternalChangesQuery,
   useGetInternalDigestQuery,
   useGetInternalInfoQuery,

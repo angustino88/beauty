@@ -88,6 +88,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'audit', label: 'Inventory audit', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/audit', label: 'Inventory audit', icon: 'audit' },
   ] },
+  { key: 'five-s', label: '5S audit', group: 'inventory', requires: 'five_s_audit.conduct', pages: [
+    { path: '/five-s', label: '5S audit', icon: 'five-s' },
+  ] },
   { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
   ] },
@@ -102,6 +105,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
     { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
     { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
+  ] },
+  { key: 'get-started', label: 'Get started', group: 'support', pages: [
+    { path: '/get-started', label: 'Get started', icon: 'get-started' },
   ] },
   { key: 'help', label: 'Help', group: 'support', pages: [
     { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },

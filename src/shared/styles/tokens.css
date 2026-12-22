@@ -202,6 +202,12 @@
   --lm-chart-6: #5a9e2f;
   --lm-chart-7: #ec7a2c;
   --lm-chart-8: #7f7a8f;
+  /* 5S pillars (design-system "5S pillars"): chart hues, one per pillar, same order everywhere. */
+  --lm-5s-sort: var(--lm-chart-1);
+  --lm-5s-set: var(--lm-chart-5);
+  --lm-5s-shine: var(--lm-chart-2);
+  --lm-5s-standardize: var(--lm-chart-4);
+  --lm-5s-sustain: var(--lm-chart-3);
   --lm-chart-grid: #ebe8f1;
   --lm-chart-axis: #8a8698;
 

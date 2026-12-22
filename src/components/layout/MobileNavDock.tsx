@@ -47,6 +47,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         type="button"
         className={styleCss.mobileDockItem}
         aria-label="Quick jump search"
+        data-tour="dock-search"
         onClick={onOpenPalette}
       >
         <Search size={20} aria-hidden="true" />
@@ -58,6 +59,7 @@ const MobileNavDock: React.FC<MobileNavDockProps> = ({
         className={`${styleCss.mobileDockItem} ${menuOpen ? styleCss.mobileDockItemActive : ''}`}
         aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={menuOpen}
+        data-tour="dock-menu"
         onClick={onToggleMenu}
       >
         <Menu size={20} aria-hidden="true" />

@@ -153,6 +153,16 @@ for font sizes, weights and corners.
     `@/shared/styles/breakpoints`. On phones a register table adds
     `tableStyles.stackOnPhone` and `stackOnPhone(columns)`, so each row shows
     as a card with every value under its column's label.
+20. **Guided tours** (`src/features/onboarding`) point at controls by
+    `data-tour="…"`, never by class names. `PageHeader` carries `page-header`
+    and `page-actions` on every page; the sidebar, header buttons, dashboard,
+    booking calendar and My bookings carry their own. Keep these attributes
+    when you rework a page, and check its steps in `tracks.ts`. A step whose
+    control is missing still shows, as a centred card, so a renamed anchor
+    degrades rather than breaks. Wrap a component that takes no `data-*` prop
+    in `<div className="tw:contents" data-tour="…">`; the tour measures its
+    children. How to add a feature to the guide:
+    `docs/get-started-guide.md`.
 
 ## Palette
 
@@ -174,6 +184,14 @@ colours are slightly less saturated in dark mode so badges do not glare. Text on
 dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
+
+## 5S pillars
+
+The 5S audit colours its five pillars with chart hues, the same order everywhere (bars, the radar, sheet dots):
+`--lm-5s-sort` (violet, `--lm-chart-1`), `--lm-5s-set` (blue, `chart-5`), `--lm-5s-shine` (teal, `chart-2`),
+`--lm-5s-standardize` (amber, `chart-4`) and `--lm-5s-sustain` (rose, `chart-3`). They mark a pillar, never a state:
+the band of a score uses the status tones (good success, needs work warning, poor danger). The printed sheet is
+black on white and does not rely on them.
 
 ## Tabs and tags
 
@@ -291,18 +309,22 @@ form state, validation, pickers and searchable lists. Use
   like Excel: lettered columns, numbered rows, gridlines, a sticky header and row
   gutter, an active cell moved with the arrow keys (Ctrl+arrow, Home, End, Page
   Up/Down), a name box and value bar, and column totals (sum, average, min, max)
-  in the status bar. Its toolbar has search (Ctrl+F; Enter and Shift+Enter step
-  through matches, which are highlighted), sort by clicking a header (the rows on
-  screen), Freeze first column, Wrap text, full screen and Copy rows, which copies
-  the rows shown as tab-separated text that pastes into Excel. Columns resize by
-  dragging their edge; double-click fits the content. Pass `pagination` to share
-  the table's server paging and `search` to drive the page's own search (results
-  then cover every page); without them the popup pages the rows itself and its
-  search filters them. Row actions and thumbnails are left out. It is on the
-  inventory pages (rooms, stations, benches, equipment, licenses), Mapping,
-  Monitoring, the session log, Requisitions, Receiving, Expenses, the expense
-  ledger, Maintenance, the audit log, the service desk queue and Sensors &
-  gateways.
+  in the status bar. Its toolbar has full-text search over every column of the
+  rows in the popup (Ctrl+F; matches are highlighted, rows without one are
+  hidden, Enter and Shift+Enter step through them), sort by clicking a header, a
+  funnel in each header that filters the column like Excel's AutoFilter (sort A
+  to Z or Z to A, search the values, tick the ones to keep, Clear filter), Freeze
+  first column, Wrap text, full screen and Copy rows, which copies the rows shown
+  as tab-separated text that pastes into Excel. Columns resize by dragging their
+  edge; double-click fits the content. Pass `pagination` to share the table's
+  server paging; search and filters then cover the page in the popup, and a note
+  says so. Without it the popup pages the rows itself. Row actions and
+  thumbnails are left out. The body is drawn once per page or sort; search,
+  filters and the active cell only change attributes on it, so typing stays
+  smooth. It is on the inventory pages (rooms, stations, benches, equipment,
+  licenses), Mapping, Monitoring, the session log, Requisitions, Receiving,
+  Expenses, the expense ledger, Maintenance, the audit log, the service desk
+  queue and Sensors & gateways.
 - **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
   it knows the token names, so a caller's `className` replaces the default cleanly.
 - **Adding a shadcn component:** `npx shadcn@latest add <name>` reads

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createTicketWriteQueue, SkippedTicketWrite } from './ticketWriteQueue.ts';
+import { createTicketWriteQueue, isTicketVersionConflict, SkippedTicketWrite } from './ticketWriteQueue.ts';
 
 test('rapid edits send successive acknowledged versions and keep both field updates', async () => {
   const save = createTicketWriteQueue<{ version: number; priority: string; assignee: string }>();
@@ -46,4 +46,12 @@ test('a real version conflict stops queued edits until a new save with refreshed
     return { version: 10 };
   });
   assert.equal(next.version, 10);
+});
+
+test('isTicketVersionConflict is a 409 version_conflict, not another 409', () => {
+  const conflict = (code?: string) => ({ status: 409, data: { error: code ? { code } : {} } });
+  assert.equal(isTicketVersionConflict(conflict('version_conflict')), true);
+  assert.equal(isTicketVersionConflict(conflict()), true);
+  assert.equal(isTicketVersionConflict(conflict('invalid_state_transition')), false);
+  assert.equal(isTicketVersionConflict({ status: 422, data: {} }), false);
 });

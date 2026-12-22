@@ -50,6 +50,7 @@ export function PageHeader({
 
   return (
     <header
+      data-tour="page-header"
       className={cn(
         'tw:flex tw:min-h-control-lg tw:items-center tw:justify-between tw:gap-4 tw:pb-1 tw:max-md:flex-wrap',
         wrapControls && 'tw:flex-wrap',
@@ -73,6 +74,7 @@ export function PageHeader({
       </div>
       {controls && (
         <div
+          data-tour="page-actions"
           className={cn(
             'tw:flex tw:min-w-0 tw:items-center tw:justify-end tw:gap-2 tw:max-md:basis-full tw:max-md:flex-wrap tw:max-md:justify-start',
             wrapControls ? 'tw:flex-[1_1_min(480px,100%)] tw:flex-wrap' : 'tw:flex-1',

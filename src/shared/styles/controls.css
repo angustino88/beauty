@@ -682,7 +682,9 @@
   .lm-ui-segmented-item:focus-within {
     outline: 2px solid var(--lm-focus);
   }
-  .lm-ui-segmented-item-selected {
+  /* -selected-text, not -selected: the control drops -selected until its thumb animation ends, and with the thumb
+     hidden below it never ends. */
+  .lm-ui-segmented-item-selected-text {
     background: var(--lm-surface);
     color: var(--lm-primary-fg);
     box-shadow: var(--lm-shadow-sm);
@@ -1326,23 +1328,23 @@ html body .lm-ui-segmented .lm-ui-segmented-item:not(.lm-ui-segmented-item-disab
 html
   body
   .lm-ui-segmented
-  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected):not(.lm-ui-segmented-item-disabled):hover {
+  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected-text):not(.lm-ui-segmented-item-disabled):hover {
   color: var(--lm-text);
 }
 html
   body
   .lm-ui-segmented
-  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected):not(.lm-ui-segmented-item-disabled):hover::after {
+  .lm-ui-segmented-item:not(.lm-ui-segmented-item-selected-text):not(.lm-ui-segmented-item-disabled):hover::after {
   background: color-mix(in srgb, var(--lm-surface) 70%, transparent);
 }
 html body .lm-ui-segmented .lm-ui-segmented-thumb,
-html body .lm-ui-segmented .lm-ui-segmented-item-selected {
+html body .lm-ui-segmented .lm-ui-segmented-item-selected-text {
   background: var(--lm-surface);
   box-shadow:
     var(--lm-shadow-sm),
     inset 0 0 0 1px var(--lm-primary-border);
 }
-html body .lm-ui-segmented .lm-ui-segmented-item-selected:not(.lm-ui-segmented-item-disabled) {
+html body .lm-ui-segmented .lm-ui-segmented-item-selected-text:not(.lm-ui-segmented-item-disabled) {
   color: var(--lm-primary-fg);
   font-weight: var(--lm-weight-strong);
 }

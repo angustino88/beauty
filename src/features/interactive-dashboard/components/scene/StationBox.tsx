@@ -1,4 +1,4 @@
-import { Html } from "@react-three/drei";
+import { SceneHtml } from "./SceneHtml";
 import { memo, Suspense, useEffect, useRef, useState } from "react";
 import { StationBeacon } from "./StationBeacon";
 import { MetricColumn } from "./MetricColumn";
@@ -214,7 +214,7 @@ function StationBoxComponent({
       {isEditMode && !isDragging && !isDeleteMode && <StationDragHint name={station.name} />}
 
       {isDeleteMode && (
-        <Html position={[0, 1.8, 0]} center style={{ pointerEvents: "all" }}>
+        <SceneHtml position={[0, 1.8, 0]} center style={{ pointerEvents: "all" }}>
           <button
             type="button"
             onClick={() => onDelete(station.id)}
@@ -224,14 +224,14 @@ function StationBoxComponent({
           >
             ✕
           </button>
-        </Html>
+        </SceneHtml>
       )}
 
       {!isEditMode &&
         // Labels off hides every label but a pinned one and an alarm (blackout, failover).
         (showLabels || pinned || isBlackout || isFailover) &&
         !effectiveDimmed && (
-          <Html position={[0, station.dimensions[1] - 1.1, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
+          <SceneHtml position={[0, station.dimensions[1] - 1.1, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
             <StationLabel
               name={station.name}
               temperature={station.temperature != null ? station.temperature + simulatedDeltaC : null}
@@ -249,7 +249,7 @@ function StationBoxComponent({
               }
               planRank={planRank}
             />
-          </Html>
+          </SceneHtml>
         )}
     </group>
   );

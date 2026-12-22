@@ -39,6 +39,8 @@ export interface StationData {
   rackItems?: import('../spaces/room/types').IDashboardRackItem[];
   /** Non-rack equipment stored directly in this station (drawers, shelves, lockers). */
   storageItemsCount?: number;
+  /** Those units, when the API lists them (older versions send only the count). */
+  storedItems?: import('@/shared/api/generated/api').MappingEquipment[];
   /** When the newest live reading was taken, and how many channels report. */
   conditionsAt?: string | null;
   sensorCount?: number;

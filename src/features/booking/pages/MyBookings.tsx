@@ -66,6 +66,7 @@ export const MyBookings = () => {
             >
               Refresh
             </TooltipButton>
+            <span className="tw:contents" data-tour="my-bookings-slot-alerts">
             <TooltipButton
               responsive
               tooltip="Get notified when a busy bench frees up"
@@ -74,6 +75,7 @@ export const MyBookings = () => {
             >
               Slot alerts
             </TooltipButton>
+            </span>
             <TooltipButton
               responsive
               tooltip="See your bookings in Outlook or another calendar"
@@ -94,7 +96,9 @@ export const MyBookings = () => {
           </Col>
         </Row>
 
-        <MyBookingTable ref={tableRef} search={debouncedSearch} />
+        <div className="tw:contents" data-tour="my-bookings-table">
+          <MyBookingTable ref={tableRef} search={debouncedSearch} />
+        </div>
 
         <CalendarFeedModal open={isCalendarOpen} onClose={() => setIsCalendarOpen(false)} />
 

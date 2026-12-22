@@ -1,3 +1,4 @@
+import { sizeFromDimensions } from './dimensions';
 import type { EquipmentCategoryConfig } from '../../categories/registry';
 import type { EquipmentItem } from '../../types/equipment';
 import type { FieldConfig } from '../components/modals/EquipmentFormModal';
@@ -41,6 +42,9 @@ export function buildEquipmentFormFields({
     { name: 'owner_id', label: 'Owner', type: 'select', placeholder: 'Search by name or username', options: refData?.owners?.map(toUserOption) ?? [] },
     { name: 'power_draw_w', label: 'Power draw (W)', type: 'number' },
     { name: 'weight_kg', label: 'Weight (kg)', type: 'number' },
+    { name: 'size_width_mm', apiField: 'dimensions.width_mm', label: 'Width (mm)', type: 'number', placeholder: 'Side to side' },
+    { name: 'size_depth_mm', apiField: 'dimensions.length_mm', label: 'Depth (mm)', type: 'number', placeholder: 'Front to back' },
+    { name: 'size_height_mm', apiField: 'dimensions.height_mm', label: 'Height (mm)', type: 'number', help: 'Real size of the unit. The lab map and bench layouts draw it at this size; leave empty to use the product model or a typical size.' },
     { name: 'warranty_end_date', label: 'Warranty until', type: 'date', placeholder: 'Select warranty expiration date' },
     { name: 'replacement_date', label: 'Replacement date', type: 'date', placeholder: 'Select replacement date' },
     { name: 'image', label: 'Image', type: 'image' },
@@ -111,6 +115,7 @@ export function buildEquipmentFormFields({
 
 export function equipmentFormInitialValues(editingItem: EquipmentItem | null, config: EquipmentCategoryConfig) {
   if (!editingItem) return undefined;
+  const size = sizeFromDimensions(editingItem.dimensions);
   const extraValues: Record<string, unknown> = {};
   for (const field of config.extraFields ?? []) {
     const relationKey = field.name.endsWith('_id') ? field.name.slice(0, -3) : field.name.endsWith('_ids') ? field.name.slice(0, -4) : undefined;
@@ -123,11 +128,9 @@ export function equipmentFormInitialValues(editingItem: EquipmentItem | null, co
     };
     const displayValue = field.name.endsWith('_ids')
       ? relationIds(relationValue ?? editingItem[field.name])
-      : field.name === 'dimensions'
-        ? editingItem[field.name]
-        : relationKey && relationValue && typeof relationValue === 'object'
-          ? (relationValue as { id?: unknown }).id
-          : editingItem[field.name];
+      : relationKey && relationValue && typeof relationValue === 'object'
+        ? (relationValue as { id?: unknown }).id
+        : editingItem[field.name];
     extraValues[field.name] = field.type === 'textarea' && displayValue && typeof displayValue !== 'string'
       ? JSON.stringify(displayValue, null, 2)
       : displayValue;
@@ -144,6 +147,7 @@ export function equipmentFormInitialValues(editingItem: EquipmentItem | null, co
     warranty_end_date: editingItem.warranty_end_date, replacement_date: editingItem.replacement_date,
     firmware_version: editingItem.firmware_version, power_draw_w: editingItem.power_draw_w,
     weight_kg: editingItem.weight_kg == null ? null : Number(editingItem.weight_kg),
+    size_width_mm: size.width, size_depth_mm: size.depth, size_height_mm: size.height,
     calibration_plan: planValueOf(editingItem.is_calibration_required, editingItem.calibration_interval_months),
     technical_user_id: editingItem.technical_user?.id,
     details: editingItem.details, ...extraValues,

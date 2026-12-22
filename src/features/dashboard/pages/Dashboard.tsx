@@ -131,14 +131,19 @@ export default function Dashboard() {
         />
       )}
 
-      <DashboardSummary
-        stats={derivedStats}
-        activeSummary={state.summaryStatus}
-        onSummaryClick={state.handleSummaryClick}
-      />
+      <div className="tw:contents" data-tour="dashboard-summary">
+        <DashboardSummary
+          stats={derivedStats}
+          activeSummary={state.summaryStatus}
+          onSummaryClick={state.handleSummaryClick}
+        />
+      </div>
 
-      <UpNextTiles />
+      <div className="tw:contents" data-tour="dashboard-up-next">
+        <UpNextTiles />
+      </div>
 
+      <div className="tw:contents" data-tour="dashboard-benches">
       <BenchTable
         data={tableData}
         totalCount={totalCount}
@@ -150,6 +155,7 @@ export default function Dashboard() {
         sampleFilters={pageFilterOptions.samples}
         licenseFilters={pageFilterOptions.licenses}
       />
+      </div>
 
       <BenchDetailModal
         modalBenchId={modalBenchId}
