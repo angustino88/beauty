@@ -116,6 +116,7 @@
 /* Every line has the height of the tallest control in it (the RDP button), so the lines of all cells align. */
 .customTableStyles :global(.computerLines) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
@@ -125,6 +126,11 @@
   justify-content: inherit;
   height: var(--lm-control-md);
   white-space: nowrap;
+}
+
+.customTableStyles :global(.computerText) {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .customTableStyles :global(td[style*='center'] .computerLines) > div {

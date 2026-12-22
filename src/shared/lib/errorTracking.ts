@@ -43,6 +43,7 @@ type EarlyError = { error: unknown; boundary?: string };
 const MAX_EARLY_ERRORS = 20;
 
 let started = false;
+let loading = false;
 let sdk: Sdk | null = null;
 let earlyErrors: EarlyError[] = [];
 
@@ -59,6 +60,14 @@ function report(target: Sdk, { error, boundary }: EarlyError): void {
   });
 }
 
+/**
+ * Whether a "file failed to load" message is about the SDK: its own chunk or the vendor chunk it imports. Safari
+ * names no file, so there a failure while the SDK is loading counts as the SDK's.
+ */
+export function isErrorTrackingLoadFailure(message: string): boolean {
+  return /errorTrackingSdk|vendor-errors/.test(message) || (loading && !/\.(js|css)\b/.test(message));
+}
+
 /** Resolves to whether error tracking is on. A failed download leaves it off; the app must not depend on it. */
 export async function initErrorTracking(
   config: ErrorTrackingEnvConfig | null = resolveErrorTrackingConfig(),
@@ -66,6 +75,7 @@ export async function initErrorTracking(
 ): Promise<boolean> {
   if (started || !config) return false;
   started = true;
+  loading = true;
   globalThis.addEventListener?.('error', onError);
   globalThis.addEventListener?.('unhandledrejection', onRejection);
   try {
@@ -78,6 +88,7 @@ export async function initErrorTracking(
     started = false;
     return false;
   } finally {
+    loading = false;
     // From here the SDK's own global handlers listen.
     globalThis.removeEventListener?.('error', onError);
     globalThis.removeEventListener?.('unhandledrejection', onRejection);
@@ -96,6 +107,7 @@ export function captureBoundaryError(error: unknown, source?: string): void {
 /** Test hook: forget a previous `initErrorTracking` call. */
 export function resetErrorTrackingForTests(): void {
   started = false;
+  loading = false;
   sdk = null;
   earlyErrors = [];
 }

@@ -44,10 +44,10 @@ const detailOf = (row: typeof ONE) => {
   return { ...row, computing: computers[0], computers, equipment_by_category: [], upcoming_bookings: [] };
 };
 
-async function openDashboard(page: Page) {
+async function openDashboard(page: Page, rows = [ONE, TWO]) {
   await setupAuthenticatedSession(page);
   await page.route(/\/api\/labs\/dashboard\?/, (route) =>
-    route.fulfill({ json: { data: [ONE, TWO], meta: { pagination: { count: 2 } } } }));
+    route.fulfill({ json: { data: rows, meta: { pagination: { count: rows.length } } } }));
   await page.route('**/api/labs/dashboard/summary', (route) =>
     route.fulfill({
       json: {
@@ -79,6 +79,23 @@ test.describe('Benches with several computers', () => {
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
     }
     await expect(page.getByRole('row').filter({ hasText: 'Single Bench' }).getByRole('group')).toHaveCount(0);
+  });
+
+  test('cut a long computer name off instead of printing it over the next column', async ({ page }) => {
+    const name = 'HIL-ADAS-VALIDATION-COMPUTER-02-LEFT';
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openDashboard(page, [bench(103, 'Long Names', [
+      computer(4, name, '2001:db8:85a3:8d3:1319:8a2e:370:7348', 'free'),
+      computer(5, 'PC-SHORT', '192.0.2.5', 'free'),
+    ])]);
+
+    for (const text of [name, '2001:db8:85a3:8d3:1319:8a2e:370:7348']) {
+      const value = page.getByTitle(text, { exact: true });
+      await expect(value).toBeVisible();
+      const overflow = await value.evaluate((el) =>
+        el.getBoundingClientRect().right - el.closest('td')!.getBoundingClientRect().right);
+      expect(overflow).toBeLessThanOrEqual(0);
+    }
   });
 
   test('count once per status in the chips', async ({ page }) => {

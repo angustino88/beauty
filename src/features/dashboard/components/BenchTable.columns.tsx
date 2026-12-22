@@ -45,6 +45,15 @@ function perComputer(bench: DashboardBench, render: (computer: DashboardComputer
   );
 }
 
+/** `perComputer` for plain text: a line can't wrap, so a long value is cut off and shown in full on hover. */
+function textPerComputer(bench: DashboardBench, pick: (computer: DashboardComputer | null) => string | null | undefined) {
+  return perComputer(bench, (computer) => {
+    const text = pick(computer);
+    if (!text) return EMPTY;
+    return bench.computers.length < 2 ? text : <span className="computerText" title={text}>{text}</span>;
+  });
+}
+
 export interface BuildColumnsParams {
   state: DashboardState;
   filterOptions?: BenchFilterOptions;
@@ -138,7 +147,7 @@ export function buildColumns({
       align: 'left' as const,
       width: 150,
       render: (_: unknown, record: DashboardBench) =>
-        perComputer(record, (computer) => computer?.name || EMPTY),
+        textPerComputer(record, (computer) => computer?.name),
     },
     {
       title: 'Computer IP',
@@ -146,7 +155,7 @@ export function buildColumns({
       align: 'left' as const,
       width: 130,
       render: (_: unknown, record: DashboardBench) =>
-        perComputer(record, (computer) => computer?.ip_address || EMPTY),
+        textPerComputer(record, (computer) => computer?.ip_address),
     },
     {
       title: 'Remote user',
@@ -222,7 +231,7 @@ export function buildColumns({
             : `${import.meta.env.VITE_APP_URL || ''}${rdpFilePath.startsWith('/') ? rdpFilePath.slice(1) : rdpFilePath}`
           : undefined;
 
-        const computerName = computer?.name;
+        const computerName = computer?.name || computer?.sku;
         return (
           <TooltipButton
             tooltip={`Download the remote desktop (.rdp) file for ${computerName || benchLabel(record)}`}

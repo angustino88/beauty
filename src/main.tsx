@@ -7,7 +7,7 @@ import { store } from "./app/store";
 import { msalInstance } from "./features/auth/msalConfig";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { installClientTelemetry, reportClientError } from "@/shared/lib/telemetry";
-import { initErrorTracking } from "@/shared/lib/errorTracking";
+import { initErrorTracking, isErrorTrackingLoadFailure } from "@/shared/lib/errorTracking";
 import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
 import { installInputModality } from "@/shared/lib/inputModality";
 import App from "./App.tsx";
@@ -42,7 +42,7 @@ function reloadForMissingChunk(error: unknown, source: string) {
 
 window.addEventListener("vite:preloadError", (event) => {
   // Error tracking is optional (and often blocked by browser extensions): the app runs without it.
-  if (event.payload?.message.includes("vendor-errors")) return;
+  if (isErrorTrackingLoadFailure(event.payload?.message ?? "")) return;
   event.preventDefault();
   reloadForMissingChunk(event.payload ?? "Vite preload error", "vite:preloadError");
 });

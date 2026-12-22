@@ -8,6 +8,7 @@ import {
   captureBoundaryError,
   errorTrackingOptions,
   initErrorTracking,
+  isErrorTrackingLoadFailure,
   resetErrorTrackingForTests,
 } from './errorTracking.ts';
 
@@ -127,4 +128,23 @@ test('a failed download leaves error tracking off', async () => {
   resetErrorTrackingForTests();
   assert.equal(await initErrorTracking(config, () => Promise.reject(new Error('blocked'))), false);
   captureBoundaryError(new Error('ignored'));
+});
+
+test('only a failure to load the SDK itself is ignored, not a missing page file', async () => {
+  resetErrorTrackingForTests();
+  const chrome = (file: string) => `Failed to fetch dynamically imported module: https://lab.example.com/assets/${file}`;
+  const safari = 'Importing a module script failed.';
+
+  assert.equal(isErrorTrackingLoadFailure(chrome('errorTrackingSdk-Dsg1A4QD.js')), true);
+  assert.equal(isErrorTrackingLoadFailure(chrome('vendor-errors-B1.js')), true);
+  assert.equal(isErrorTrackingLoadFailure(chrome('Dashboard-A1.js')), false);
+  assert.equal(isErrorTrackingLoadFailure(safari), false);
+
+  let fail: (reason: Error) => void = () => undefined;
+  const ready = initErrorTracking(config, () => new Promise((_resolve, reject) => { fail = reject; }));
+  assert.equal(isErrorTrackingLoadFailure(safari), true);
+  assert.equal(isErrorTrackingLoadFailure(chrome('Dashboard-A1.js')), false);
+  fail(new Error('blocked'));
+  await ready;
+  assert.equal(isErrorTrackingLoadFailure(safari), false);
 });

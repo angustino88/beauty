@@ -190,7 +190,7 @@
   border-bottom: 1px solid var(--lm-border);
 }
 
-.quickFacts > .wideFact {
+.quickFacts > .wideFact:nth-child(odd) {
   grid-column: 1 / -1;
   border-right: 0;
 }
