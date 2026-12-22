@@ -32,6 +32,13 @@ test("a rack change in a station on screen refreshes the room layout and topolog
   assert.deepEqual(dashboardInvalidations(event("rack_layout_updated", { station_id: null, equipment_id: 5 }), context), expected);
 });
 
+test("a storage change in a station on screen refreshes the room layout", () => {
+  const change = (data: unknown) => dashboardInvalidations(event("station_storage_layout_updated", data), context);
+  assert.deepEqual(change({ station_id: 12, equipment_id: 5 }), [{ type: "Room", id: "layout-7" }]);
+  assert.deepEqual(change({ station_id: 12, version: 3 }), [{ type: "Room", id: "layout-7" }]);
+  assert.deepEqual(change({ station_id: 99, equipment_id: 5 }), []);
+});
+
 test("a rack change elsewhere, or with no room on screen, refreshes nothing", () => {
   assert.deepEqual(dashboardInvalidations(event("rack_layout_updated", { station_id: 99 }), context), []);
   assert.deepEqual(

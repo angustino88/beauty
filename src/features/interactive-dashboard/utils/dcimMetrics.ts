@@ -2,6 +2,7 @@ import type { StationData } from "../types.ts";
 import { STATION_THRESHOLDS } from "../config/stationThresholds.ts";
 import { capacityUse } from "./overlays.ts";
 import { rackShelves, shelfOccupancy } from "./rackShelves.ts";
+import { stationDeviceCount } from "./stationInterior.ts";
 
 export interface FreeURange {
   startU: number;
@@ -130,22 +131,7 @@ export function computeRoomRollup(stations: StationData[]): RoomRollup {
     const benches = (station.slots ?? []).flatMap((slot) => slot.benches);
     totalBenches += station.benchCount ?? benches.length;
     totalBenchCapacity += station.benchCapacity ?? 0;
-    const seenIds = new Set<number>();
-    for (const bench of benches) {
-      for (const eq of bench.equipment) {
-        if (!seenIds.has(eq.id)) {
-          seenIds.add(eq.id);
-          totalDevices += 1;
-        }
-      }
-    }
-    for (const item of station.rackItems ?? []) {
-      if (!seenIds.has(item.equipment_id)) {
-        seenIds.add(item.equipment_id);
-        totalDevices += 1;
-      }
-    }
-    totalDevices += station.storageItemsCount ?? 0;
+    totalDevices += stationDeviceCount(station);
     if (station.temperature != null) temps.push(station.temperature);
     if (station.humidity != null) humidities.push(station.humidity);
     if (station.conditionsAt) {

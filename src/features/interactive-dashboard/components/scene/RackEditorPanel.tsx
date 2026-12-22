@@ -1,5 +1,6 @@
 import { useMemo, useState, type DragEvent } from "react";
 import { useLabsEquipmentRetrieveByIdQuery } from "@/shared/api/generated/api";
+import { sizeFromDimensions } from "@/features/lab-equipment/shared/utils/dimensions";
 import type { IDashboardRackItem, RackMountType } from "../../../spaces/room/types";
 import type { EquipmentOptionItem } from "../../api/dcimTopologyApi";
 import { checkPlacement, itemPlacement, type PlacementCheck, type RackPlacement, type RackState } from "../../utils/rackPlacement";
@@ -76,12 +77,18 @@ export function RackEditorPanel({
     depth: string;
     shelfOffset: string;
   }>(() => ({ unit: 1, height: 1, face: "front", mountType: "rails", zeroUSide: null, depth: "", shelfOffset: "" }));
-  const [formFor, setFormFor] = useState<number | null>(null);
-  // Start from a mounted unit's own placement when it is chosen.
+  const [formFor, setFormFor] = useState<string | null>(null);
+  const [depthFor, setDepthFor] = useState<number | null>(null);
+  // Start from a mounted unit's own placement when it is chosen; a new unit never inherits another unit's depth.
   const subjectKey = subject ? `${subject.kind}:${subjectId(subject)}` : null;
-  if (subject?.kind === "item" && formFor !== subject.item.equipment_id) {
+  if (subject?.kind === "candidate" && formFor !== subjectKey) {
+    setFormFor(subjectKey);
+    setDepthFor(null);
+    setForm((current) => ({ ...current, depth: "" }));
+  }
+  if (subject?.kind === "item" && formFor !== subjectKey) {
     const placed = itemPlacement(subject.item);
-    setFormFor(subject.item.equipment_id);
+    setFormFor(subjectKey);
     setForm({
       unit: placed.unit,
       height: placed.height,
@@ -100,6 +107,14 @@ export function RackEditorPanel({
   );
   const candidatePower = detail?.data.power_draw_w ?? null;
   const candidateWeight = detail?.data.weight_kg != null ? Number(detail.data.weight_kg) : null;
+  // Start a new unit's depth from its recorded size; it can still be changed for this mount.
+  const loadedCandidate = candidate && detail?.data.id === candidate.id ? candidate.id : null;
+  if (loadedCandidate != null && formFor === subjectKey && depthFor !== loadedCandidate) {
+    const recorded = sizeFromDimensions(detail?.data.dimensions).depth;
+    setDepthFor(loadedCandidate);
+    // A depth typed while the record was loading wins.
+    if (recorded != null) setForm((current) => (current.depth ? current : { ...current, depth: String(Math.ceil(recorded)) }));
+  }
 
   const placement: RackPlacement = {
     unit: form.unit,
@@ -126,7 +141,9 @@ export function RackEditorPanel({
     // The row dropped on is the unit's bottom U, as in the form. The ladder holds rack units only, so a 0U choice
     // in the form becomes rails here.
     const mountType = own?.mountType ?? (form.mountType === "zero_u" ? "rails" : form.mountType);
-    return { ...(own ?? placement), unit, height: own?.height ?? form.height, face, mountType, zeroUSide: null };
+    // The depth in the form belongs to the unit chosen there; a chip dragged past it has not had its own loaded.
+    const depthMm = subject && subjectId(subject) === subjectId(thing) ? placement.depthMm : null;
+    return { ...(own ?? { ...placement, depthMm }), unit, height: own?.height ?? form.height, face, mountType, zeroUSide: null };
   };
   const onDragOver = (event: DragEvent, unit: number, face: "front" | "rear") => {
     if (!dragged) return;

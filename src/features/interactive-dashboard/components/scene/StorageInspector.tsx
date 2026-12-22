@@ -1,7 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { DetailLevel } from "../../models/DetailLevel";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { SceneHtml } from "./SceneHtml";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import {
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import type { StorageCompartment } from "../../models/api";
 import { ImportedModel } from "../../models/ImportedModel";
+import { EquipmentSizeEditor } from "./SizeEditor";
 import { resolveAsset } from "../../models/resolve";
 import { LibraryContext, useVisualModel } from "../../models/useVisualModel";
 import type { StationData } from "../../types";
@@ -403,7 +405,7 @@ function StorageDeviceSlot({
         onToggleActuator={(nodeName) => onToggleDeviceActuator(item.equipment_id, nodeName)}
       />
       {showLabels && (
-        <Html center position={[0, h + 0.05, 0]} zIndexRange={[5, 1]}>
+        <SceneHtml center position={[0, h + 0.05, 0]} zIndexRange={[5, 1]}>
           <button
             type="button"
             className="dcim-device-tag"
@@ -416,7 +418,7 @@ function StorageDeviceSlot({
           >
             {item.name || item.sku}
           </button>
-        </Html>
+        </SceneHtml>
       )}
     </group>
   );
@@ -1411,7 +1413,7 @@ export function StorageInspector({
                   {selectedItem.dimensions_source?.value === "product_model" ? " · manufacturer size" : ""}
                 </small>
                 {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category) && (
-                  <small className="dcim-size-estimated" title="Record width, length and height on the equipment, or the published size on its product model, to use its real size.">
+                  <small className="dcim-size-estimated" title="Record its real size here or on the equipment page, or the published size on its product model.">
                     {estimatedSizeNote(selectedItem.dimensions_source, selectedItem.category)}
                   </small>
                 )}
@@ -1422,6 +1424,13 @@ export function StorageInspector({
                   </small>
                 )}
               </div>
+              <EquipmentSizeEditor
+                key={selectedItem.equipment_id}
+                equipmentId={selectedItem.equipment_id}
+                name={selectedItem.name || selectedItem.sku}
+                disabled={dirty}
+                drawn={{ ...selectedItem.footprint_mm, height: selectedItem.height_mm }}
+              />
 
               {canEdit && (
                 <div className="dcim-storage-controls-stack">

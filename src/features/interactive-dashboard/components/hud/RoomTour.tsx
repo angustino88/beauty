@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import type { TourStation } from "../../utils/roomTour";
+import { stationDeviceCount } from "../../utils/stationInterior";
 import { STATUS_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 
 const statusLabels = {
@@ -21,7 +22,7 @@ export function RoomTour({
   onExit: () => void;
 }) {
   const benches = station?.slots?.flatMap(slot => slot.benches);
-  const equipment = benches?.reduce((total, bench) => total + bench.equipment.length, 0);
+  const equipment = station ? stationDeviceCount(station) : 0;
   const last = index === count;
   const nextButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { nextButton.current?.focus(); }, []);

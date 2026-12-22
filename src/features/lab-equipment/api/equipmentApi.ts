@@ -1,3 +1,4 @@
+import type { EquipmentDimensions } from '../shared/utils/dimensions';
 import { baseApi } from '@/shared/lib/api';
 import { generatedApi } from '@/shared/api/generated/api';
 import { resourceImageFormData, resourceImageUrl } from '@/shared/lib/api/resourceImage';
@@ -15,6 +16,9 @@ import type {
   EquipmentCatalogOptionList,
 } from '../types/equipment';
 import { normalizeFilterFacets, type FilterFacets } from '../shared/facets/filterFacets';
+
+/** Everything that draws or places a unit at its size: bench, station and room layouts. */
+const DRAWN_SIZE_TAGS = ['Equipment', 'Bench', 'Station', 'Room', 'ResourceMapping'] as const;
 
 export const equipmentApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -214,7 +218,15 @@ export const equipmentApi = baseApi.injectEndpoints({
         };
       },
       transformResponse: (response: { data: EquipmentDetailRead }) => mapEquipmentRead(response.data),
-      invalidatesTags: ['Equipment'],
+      invalidatesTags: (_result, _error, { body }) =>
+        (body as Record<string, unknown>).dimensions === undefined ? ['Equipment'] : [...DRAWN_SIZE_TAGS],
+    }),
+
+    // PATCH /api/labs/equipment/{id} — the unit's real size only; `{}` clears it.
+    updateEquipmentSize: build.mutation<void, { id: number; dimensions: EquipmentDimensions }>({
+      query: ({ id, dimensions }) => ({ url: `/api/labs/equipment/${id}`, method: 'PATCH', body: { dimensions } }),
+      transformResponse: () => undefined,
+      invalidatesTags: [...DRAWN_SIZE_TAGS],
     }),
 
     // DELETE /api/labs/equipment/{id}
@@ -308,6 +320,7 @@ export const {
   useGetEquipmentCatalogOptionsQuery,
   useCreateEquipmentMutation,
   useUpdateEquipmentMutation,
+  useUpdateEquipmentSizeMutation,
   useDeleteEquipmentMutation,
   useForceDeleteEquipmentMutation,
   useChangeEquipmentConditionMutation,
