@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { ClipboardList, Printer } from 'lucide-react';
 import { Modal, Segmented, Select } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
+import { usePermission } from '@/features/auth/hooks/useCan';
 import type { FiveSEntryModeEnum, FiveSTargetTypeEnum } from '@/shared/api/generated/api';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import { useListFiveSTargetOptionsQuery, useListFiveSTemplatesQuery, useStartFiveSAuditMutation } from '../api';
 import { auditPath } from '../utils/paths';
+import type { ScannedPlace } from '../utils/scannedPlace';
+import { ScanPlaceField } from './ScanPlaceField';
 
 const LAST_MODE_KEY = 'lm.fiveS.lastEntryMode';
 const TARGET_TYPES: { value: FiveSTargetTypeEnum; label: string }[] = [
@@ -37,8 +40,10 @@ function readLastMode(): FiveSEntryModeEnum | null {
  */
 export function StartFiveSAuditModal({ open, onClose, initialTarget }: StartFiveSAuditModalProps) {
   const navigate = useNavigate();
+  const canLookUp = usePermission('lab_operations.manage'); // who may use the label lookup
   const [targetType, setTargetType] = useState<FiveSTargetTypeEnum>(initialTarget?.type ?? 'room');
   const [targetId, setTargetId] = useState<number | undefined>(initialTarget?.id);
+  const [scanned, setScanned] = useState<ScannedPlace | null>(null);
   const [search, setSearch] = useState('');
   const [pickedTemplateId, setTemplateId] = useState<number | undefined>();
   const [openAuditId, setOpenAuditId] = useState<number | null>(null);
@@ -79,9 +84,13 @@ export function StartFiveSAuditModal({ open, onClose, initialTarget }: StartFive
     }
   };
 
+  // The list holds one page of names, so a scanned place may not be on it yet.
+  const listed = targets.data ?? [];
+  const missing = scanned && scanned.type === targetType && !listed.some((t) => t.id === scanned.id) ? scanned : null;
   const targetOptions = initialTarget
     ? [{ value: initialTarget.id, label: initialTarget.name }]
-    : (targets.data ?? []).map((t) => ({ value: t.id, label: t.sku && t.sku !== t.name ? `${t.name} (${t.sku})` : t.name }));
+    : listed.map((t) => ({ value: t.id, label: t.sku && t.sku !== t.name ? `${t.name} (${t.sku})` : t.name }));
+  if (missing) targetOptions.unshift({ value: missing.id, label: missing.name });
   const ready = Boolean(targetId && templateId) && !isLoading;
 
   return (
@@ -91,6 +100,17 @@ export function StartFiveSAuditModal({ open, onClose, initialTarget }: StartFive
           Audit one room, station or bench against a checklist. Enter results on a company computer or tablet in
           the room, or print the sheet, walk the room and enter it later.
         </p>
+        {!initialTarget && canLookUp && (
+          <ScanPlaceField
+            onScanned={(place) => {
+              setScanned(place);
+              setTargetId(place?.id);
+              if (place) setTargetType(place.type);
+              setSearch('');
+              setOpenAuditId(null);
+            }}
+          />
+        )}
         {!initialTarget && (
           <label className="tw:flex tw:flex-col tw:gap-1.5">
             <span className="tw:text-xs tw:font-medium tw:text-text-secondary">What to audit</span>

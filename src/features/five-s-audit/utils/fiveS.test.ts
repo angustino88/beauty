@@ -7,6 +7,7 @@ import { entryKeyAction } from './keyboardEntry.ts';
 import { blockerLines, firstProblem, isSubmittable, photoNeeded, submitBlockers, uploadLine } from './submitBlockers.ts';
 import { checkNumbers, groupByPillar, PILLARS, pillarLabel } from './pillars.ts';
 import { auditPath, openAuditPath } from './paths.ts';
+import { placeFromLookup } from './scannedPlace.ts';
 import { emptyCheck, moveWithinPillar, toInput } from './checklist.ts';
 
 const PILLAR_VALUES = PILLARS.map((p) => p.value);
@@ -212,4 +213,17 @@ test('score meanings follow the scoring rule on the sheet', () => {
   assert.equal(scoreMeaning(2, 'on_low', 2), 'Three problems; needs a photo');
   assert.equal(scoreMeaning(0, 'never', 2), 'Five or more problems');
   assert.equal(scoreMeaning(5, 'always', 2), 'No problems; needs a photo');
+});
+
+test('a scanned label opens exactly one place, never a near match', () => {
+  const match = (type: string, id: number, kind: string, name = `Place ${id}`) =>
+    ({ type: { value: type, label: type }, match: { value: kind, label: kind }, resource: { id, uid: `u${id}`, name }, sku: `SKU-${id}`, context: '' });
+
+  assert.deepEqual(placeFromLookup([match('room', 1, 'prefix'), match('bench', 2, 'sku_exact')], 'SKU-2'), { place: { type: 'bench', id: 2, name: 'Place 2' } });
+  assert.deepEqual(placeFromLookup([match('station', 3, 'uid_exact', '')], 'u3'), { place: { type: 'station', id: 3, name: 'SKU-3' } });
+  // The SKU printed on the label wins over another place that happens to be named the same.
+  assert.deepEqual(placeFromLookup([match('room', 4, 'name_exact'), match('bench', 5, 'sku_exact')], 'X'), { place: { type: 'bench', id: 5, name: 'Place 5' } });
+  assert.match((placeFromLookup([match('room', 6, 'sku_exact'), match('bench', 7, 'sku_exact')], 'X') as { message: string }).message, /2 places/);
+  assert.match((placeFromLookup([match('room', 8, 'contains')], 'X') as { message: string }).message, /No room, station or bench/);
+  assert.match((placeFromLookup([], 'X') as { message: string }).message, /No room, station or bench/);
 });

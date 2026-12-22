@@ -11,6 +11,8 @@ import styles from '../pages/ResourceAuditPage.module.css';
 interface CameraQrModalProps {
   open: boolean;
   rapidPassMode?: boolean;
+  /** Footer line for a page that does something else with the label. */
+  hint?: string;
   onClose: () => void;
   onDetected: (rawValue: string) => Promise<'queued' | 'recorded' | undefined>;
 }
@@ -21,6 +23,7 @@ const CONTINUOUS_DUPLICATE_COOLDOWN_MS = 1600;
 export function CameraQrModal({
   open,
   rapidPassMode = false,
+  hint = 'Review the resource before saving.',
   onClose,
   onDetected,
 }: CameraQrModalProps) {
@@ -259,7 +262,7 @@ export function CameraQrModal({
           <span>
             {supported && !errorMessage && (rapidPassMode
               ? 'Rapid-Pass automatically passes eligible matches.'
-              : 'Review the resource before saving.')}
+              : hint)}
           </span>
           <Button size="large" onClick={onClose}>
             {!supported || errorMessage ? 'Back to search' : capturedCount ? 'Done' : 'Close'}
