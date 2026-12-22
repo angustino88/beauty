@@ -35,8 +35,8 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
       <p className="tw:text-sm tw:text-text-secondary">
-        Good from {version.good_from}%, poor below {version.poor_below}%. A photo is needed at or below score {version.photo_threshold}
-        {version.is_overview_photo_required ? ', and an overview photo is required.' : '.'}
+        Good from {version.good_from}%, poor below {version.poor_below}%. A low score is {version.photo_threshold} or less
+        {version.is_overview_photo_required ? '. An overview photo is required.' : '. The overview photo is optional.'}
       </p>
       {groupByPillar(version.checks).map(({ pillar, items }) => (
         <section key={pillar.value} className="tw:flex tw:flex-col tw:gap-2">
@@ -49,11 +49,11 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
             {items.map((check) => (
               <li key={check.id} className="tw:rounded-md tw:border tw:border-border tw:bg-surface tw:px-3 tw:py-2 tw:text-sm">
                 <div className="tw:font-medium">{check.prompt}</div>
-                {check.guidance && <div className="tw:text-text-secondary">{check.guidance}</div>}
+                {check.guidance && <div className="tw:whitespace-pre-line tw:text-text-secondary">{check.guidance}</div>}
                 <div className="tw:mt-1 tw:text-xs tw:text-text-secondary">
                   Weight ×{check.weight} · {optionLabel(PHOTO_RULE_OPTIONS, check.photo_rule.value)}
                   {check.auto_source.value !== 'none' ? ` · Hint: ${optionLabel(HINT_OPTIONS, check.auto_source.value)}` : ''}
-                  {check.is_critical ? ' · Critical' : ''}
+                  {check.is_critical ? ' · Safety' : ''}
                 </div>
               </li>
             ))}

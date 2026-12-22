@@ -34,7 +34,7 @@ export function SubmitBar({ blockers, preview, submitting, canSubmit, uploads, o
       <div className="tw:flex tw:items-baseline tw:gap-2">
         <span className="tw:text-xs tw:text-text-secondary">Score so far</span>
         <span className="tw:text-xl tw:font-semibold tw:tabular-nums">{preview?.totalPct ?? '–'}%</span>
-        {preview?.cappedByCritical && <span className="tw:text-xs tw:text-warning-fg">Capped by a critical check</span>}
+        {preview?.cappedByCritical && <span className="tw:text-xs tw:text-warning-fg">Capped by a safety check</span>}
       </div>
       <div className="tw:flex tw:flex-1 tw:flex-wrap tw:items-center tw:gap-3 tw:text-sm" aria-live="polite">
         {ready ? (

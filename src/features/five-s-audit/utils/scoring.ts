@@ -53,13 +53,25 @@ export function previewScore(
   if (!present.length) return { pillarPct, totalPct: null, band: null, cappedByCritical: false };
   const totalPct = roundHalfUp(present.reduce((sum, value) => sum + value, 0) / present.length);
   let band = bandFor(totalPct, goodFrom, poorBelow);
-  const capped = answers.some((a) => a.isCritical && !a.isNotApplicable && a.score !== null && a.score <= 2);
+  // Any problem on a critical (safety) check rules out "good".
+  const capped = answers.some((a) => a.isCritical && !a.isNotApplicable && a.score !== null && a.score < MAX);
   const cappedByCritical = capped && band === 'good';
   if (cappedByCritical) band = 'needs_work';
   return { pillarPct, totalPct, band, cappedByCritical };
 }
 
 const PROBLEMS_FOUND = ['Five or more problems', 'Four problems', 'Three problems', 'Two problems', 'One problem', 'No problems'];
+
+/** A score at or below this is shown in the warning colour, whatever the photo rule. */
+export const LOW_SCORE = 2;
+
+/** When a check needs a photo, as printed on the sheet; empty when a photo is optional. */
+export function photoRuleText(photoRule: string, photoThreshold: number): string {
+  if (photoRule === 'never') return '';
+  if (photoRule === 'always' || photoThreshold >= MAX) return 'Photo always needed';
+  if (photoThreshold === MAX - 1) return 'Photo needed if there is a problem';
+  return photoThreshold === 0 ? 'Photo needed if score is 0' : `Photo needed if score is ${photoThreshold} or less`;
+}
 
 /** What a score says about the check, e.g. "Three problems; needs a photo". */
 export function scoreMeaning(score: number, photoRule: string, photoThreshold: number): string {

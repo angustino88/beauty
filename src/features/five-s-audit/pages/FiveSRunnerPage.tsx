@@ -83,9 +83,9 @@ function CheckCard({ answer, number, photos, uploading, photoThreshold, editable
         <div className="tw:flex-1">
           <h3 className="tw:m-0 tw:text-md tw:font-medium">
             {answer.prompt}
-            {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Critical</span>}
+            {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:font-normal tw:text-danger-fg">Safety</span>}
           </h3>
-          {answer.guidance && <p className="tw:m-0 tw:mt-1 tw:text-sm tw:text-text-secondary">{answer.guidance}</p>}
+          {answer.guidance && <p className="tw:whitespace-pre-line tw:m-0 tw:mt-1 tw:text-sm tw:text-text-secondary">{answer.guidance}</p>}
           <CheckHint hint={answer.hint} hintScore={answer.hint_score} />
         </div>
       </header>
@@ -216,7 +216,7 @@ export default function FiveSRunnerPage() {
       <section className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-surface-muted tw:p-3">
         <div className="tw:flex-1 tw:text-sm">
           <div className="tw:font-medium">Overview photo</div>
-          <div className="tw:text-text-secondary">One photo of the whole {targetTypeLabel(audit.target.type).toLowerCase()} from the door.</div>
+          <div className="tw:text-text-secondary">One photo of the whole {targetTypeLabel(audit.target.type).toLowerCase()} from the door{audit.template_rules.is_overview_photo_required ? '.' : ' (optional).'}</div>
         </div>
         {overview.map((photo) => (
           <PhotoThumb key={photo.id} photo={photo} size={64} showTime={false} onClick={() => setOpenPhoto(photo)} />
