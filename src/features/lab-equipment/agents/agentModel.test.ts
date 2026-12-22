@@ -88,8 +88,20 @@ test('script: Windows uses PowerShell, the .exe and a zip package', () => {
   assert.equal(download.prompt, 'PS>');
   assert.ok(sectionCommands(download).includes('labmango-agent-win-x64.zip'));
   assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\labmango-agent"')); // users cannot write there
-  assert.ok(sectionCommands(configure).startsWith('.\\labmango-agent.exe enroll `\n    --url https://lab.example `\n'));
+  assert.equal(
+    sectionCommands(configure),
+    "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
+      + "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'service install --start'",
+  );
+  assert.match(configure.lines[0].text, /run as administrator/);
   assert.ok(!sectionCommands(configure).includes('# '));
+});
+
+test('script: the package is never fetched over plain HTTP', () => {
+  const keys = (downloadUrl: string) => setupScript({ ...ctx, os: 'windows', arch: 'x64', downloadUrl }).map((s) => s.key);
+  assert.deepEqual(keys('http://dl.example/v1'), ['configure', 'verify']);
+  assert.deepEqual(keys('http://localhost.evil.example/v1'), ['configure', 'verify']);
+  assert.deepEqual(keys('http://localhost:9000/v1'), ['download', 'configure', 'verify']);
 });
 
 test('production enrolls at the configured Nginx/Router URL, never a build-time API URL', () => {

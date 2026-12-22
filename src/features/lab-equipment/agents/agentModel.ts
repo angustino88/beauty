@@ -148,7 +148,7 @@ export interface SetupContext {
   agentUid: string;
   /** Agent executable name (`VITE_AGENT_CLI`). */
   cli: string;
-  /** Folder that holds one release's packages (`VITE_AGENT_DOWNLOAD_URL`); no download step without it. */
+  /** Folder that holds one release's packages (`VITE_AGENT_DOWNLOAD_URL`); no download step without it or over plain HTTP. */
   downloadUrl?: string;
   /** The one-time grant; the configure step is left out until one is issued. */
   grant?: string;
@@ -159,6 +159,11 @@ const command = (text: string): ScriptLine => ({ kind: 'command', text });
 /** One command over several lines with the shell's continuation (backtick in PowerShell). */
 const wrapped = (windows: boolean, ...parts: string[]): ScriptLine =>
   command(parts.join(windows ? ' `\n    ' : ' \\\n    '));
+
+/** The package runs as SYSTEM or root, so it is only fetched over HTTPS (or from this computer in development). */
+export function isTrustedDownload(url: string): boolean {
+  return /^https:\/\//i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(url);
+}
 
 /** Download → Configure → Verify, in the shape of self-hosted CI runner setup pages. */
 export function setupScript(ctx: SetupContext): ScriptSection[] {
@@ -171,7 +176,7 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
   const svc = windows ? '' : 'sudo ';
   const sections: ScriptSection[] = [];
 
-  if (ctx.downloadUrl) {
+  if (ctx.downloadUrl && isTrustedDownload(ctx.downloadUrl)) {
     const base = ctx.downloadUrl.replace(/\/+$/, '');
     const pkg = `${ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
     const lines = windows
@@ -202,16 +207,27 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
       shell,
       prompt,
       lines: [
-        comment('Enroll this computer. The grant works once and expires soon.'),
-        wrapped(
-          windows,
-          `${root}${exe} enroll`,
-          `--url ${url}`,
-          `--agent-uid ${ctx.agentUid}`,
-          `--grant ${ctx.grant}`,
-        ),
+        comment(windows
+          ? 'In PowerShell run as administrator: enroll this computer. The grant works once and expires soon.'
+          : 'Enroll this computer. The grant works once and expires soon.'),
+        // The Windows program has no console of its own; called by name, PowerShell would not wait for it.
+        windows
+          ? wrapped(
+            true,
+            `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList`,
+            `'enroll --url ${url} --agent-uid ${ctx.agentUid} --grant ${ctx.grant}'`,
+          )
+          : wrapped(
+            false,
+            `${root}${exe} enroll`,
+            `--url ${url}`,
+            `--agent-uid ${ctx.agentUid}`,
+            `--grant ${ctx.grant}`,
+          ),
         comment('Install and start the background service'),
-        command(`${svc}${exe} service install --start`),
+        command(windows
+          ? `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'service install --start'`
+          : `${svc}${exe} service install --start`),
       ],
     });
   }
