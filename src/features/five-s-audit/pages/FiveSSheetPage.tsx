@@ -161,7 +161,6 @@ export default function FiveSSheetPage() {
           <div className="tw:flex tw:w-[30mm] tw:flex-col tw:items-center tw:gap-1 tw:text-center">
             {qr ? <img src={qr} alt="QR code to the entry screen" className="tw:size-[26mm]" /> : <span className="tw:block tw:size-[26mm] tw:border tw:border-dashed tw:border-[rgb(0_0_0/0.4)]" />}
             <span className="tw:font-mono tw:text-[11pt] tw:font-bold">{audit.code}</span>
-            <span className="tw:text-[7pt]">Scan on a company computer to enter results</span>
           </div>
         </header>
 
