@@ -11,6 +11,7 @@ import { publishCrossTabEvent, subscribeCrossTabEvents } from "@/shared/lib/cros
 import { runViewTransition } from "@/shared/routing/viewTransition";
 import { ThemeContext } from "@/shared/theme/ThemeContext";
 import { ToastViewport } from "@/shared/notifications";
+import { OnboardingTourProvider } from "@/features/onboarding/TourContext";
 import "./App.css";
 
 const THEME_STORAGE_KEY = "labmango:theme";
@@ -73,6 +74,7 @@ export default function App() {
 
   return (
     <ThemeContext.Provider value={themeContextValue}>
+      <OnboardingTourProvider>
       <ToastViewport />
       <Suspense fallback={<FullscreenLoading />}>
         {bootstrapStatus === "loading" && !isRedirectRoute ? (
@@ -81,6 +83,7 @@ export default function App() {
           <AppRoutes />
         )}
       </Suspense>
+      </OnboardingTourProvider>
     </ThemeContext.Provider>
   );
 }

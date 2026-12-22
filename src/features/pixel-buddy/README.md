@@ -15,9 +15,10 @@ and small containers.
 | --- | --- |
 | 404, 403 and 500 pages, and "category not found" (`BuddyResultArt`) | Empty tables, lists, drawers and cards: use `<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />` |
 | Offline and back-online banners (`PixelConnectionCard` in the banner action slot, from `OfflineNotification`) | Route and data loading: use `Spin` (a mascot that flashes on every navigation looks unserious) |
-| Sign-in card: the closed door, then the badge opens it after Log In; sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts |
+| Sign-in card: the closed door, then the badge opens it after Log In; sign-in failed (`PixelAuthArt`) | Inside forms, modals, tooltips or toasts (the Get Started guide below is the one exception) |
 | Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
 | Workbook import, while checking and saving, and once saved (`import`, `imported`) | |
+| The Get Started guide (`src/features/onboarding`, asked for by the product owner on 21 Dec 2026): Mango hosts each tour step (waves on the first, points at the spotlit control, looks on beside a plain card), cheers on the closing card, waves in the new-account welcome, and stands in Get started's overview while no tour runs | |
 | | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
