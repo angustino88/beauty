@@ -1,51 +1,49 @@
-import { baseApi } from '@/shared/lib/api';
+import { generatedApi } from '@/shared/api/generated/api';
+import { useCallback } from 'react';
 import type { TrackAction } from './progress';
 import type { TrackKey } from './tracks';
 
-/** `GET /api/users/me/onboarding` payload (`data`). Read with `progressFromServer`. */
-export interface OnboardingPayload {
-  is_new_user?: boolean;
-  tracks?: Array<{
-    track_key?: { value?: string } | null;
-    status?: { value?: string } | null;
-    completed_steps?: string[];
-    rules_acknowledged_at?: string | null;
-    completed_at?: string | null;
-  }>;
-}
-
-const ACTION_PATH: Record<TrackAction['type'], string> = {
-  'complete-step': 'complete-step',
-  complete: 'complete',
-  dismiss: 'dismiss',
-  reset: 'reset',
-  'acknowledge-rules': 'acknowledge-rules',
-};
-
-const unwrap = (response: unknown): OnboardingPayload =>
-  (typeof response === 'object' && response !== null && 'data' in response
-    ? (response as { data: OnboardingPayload }).data
-    : {}) ?? {};
-
-// Written by hand until the generated client is regenerated from the backend schema that adds these routes
-// (lab-mango `core/users/features/onboarding`); the shapes match `openapi/users-onboarding.yml`.
-const onboardingApi = baseApi.enhanceEndpoints({ addTagTypes: ['Onboarding'] }).injectEndpoints({
-  endpoints: (build) => ({
-    getOnboarding: build.query<OnboardingPayload, void>({
-      query: () => ({ url: '/api/users/me/onboarding' }),
-      transformResponse: unwrap,
-      providesTags: ['Onboarding'],
-    }),
-    updateOnboardingTrack: build.mutation<unknown, { trackKey: TrackKey; action: TrackAction }>({
-      query: ({ trackKey, action }) => ({
-        url: `/api/users/me/onboarding/tracks/${trackKey}/actions/${ACTION_PATH[action.type]}`,
-        method: 'POST',
-        body: action.type === 'complete-step' ? { step_key: action.stepKey } : {},
-      }),
-      invalidatesTags: ['Onboarding'],
-    }),
-  }),
-  overrideExisting: false,
+const onboardingApi = generatedApi.enhanceEndpoints({
+  addTagTypes: ['Onboarding'],
+  endpoints: {
+    usersMeOnboardingRetrieve: { providesTags: ['Onboarding'] },
+    usersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKey: { invalidatesTags: ['Onboarding'] },
+    usersMeOnboardingTracksActionsCompleteCreateByTrackKey: { invalidatesTags: ['Onboarding'] },
+    usersMeOnboardingTracksActionsCompleteStepCreateByTrackKey: { invalidatesTags: ['Onboarding'] },
+    usersMeOnboardingTracksActionsDismissCreateByTrackKey: { invalidatesTags: ['Onboarding'] },
+    usersMeOnboardingTracksActionsResetCreateByTrackKey: { invalidatesTags: ['Onboarding'] },
+  },
 });
 
-export const { useGetOnboardingQuery, useUpdateOnboardingTrackMutation } = onboardingApi;
+export const useGetOnboardingQuery = onboardingApi.useUsersMeOnboardingRetrieveQuery;
+
+/** One function for the five track actions; it rejects when the server refuses. */
+export function useUpdateOnboardingTrack(): (trackKey: TrackKey, action: TrackAction) => Promise<void> {
+  const [acknowledgeRules] = onboardingApi.useUsersMeOnboardingTracksActionsAcknowledgeRulesCreateByTrackKeyMutation();
+  const [complete] = onboardingApi.useUsersMeOnboardingTracksActionsCompleteCreateByTrackKeyMutation();
+  const [completeStep] = onboardingApi.useUsersMeOnboardingTracksActionsCompleteStepCreateByTrackKeyMutation();
+  const [dismiss] = onboardingApi.useUsersMeOnboardingTracksActionsDismissCreateByTrackKeyMutation();
+  const [reset] = onboardingApi.useUsersMeOnboardingTracksActionsResetCreateByTrackKeyMutation();
+
+  return useCallback(
+    async (trackKey, action) => {
+      switch (action.type) {
+        case 'complete-step':
+          await completeStep({ trackKey, onboardingStepComplete: { step_key: action.stepKey } }).unwrap();
+          return;
+        case 'acknowledge-rules':
+          await acknowledgeRules({ trackKey }).unwrap();
+          return;
+        case 'complete':
+          await complete({ trackKey }).unwrap();
+          return;
+        case 'dismiss':
+          await dismiss({ trackKey }).unwrap();
+          return;
+        case 'reset':
+          await reset({ trackKey }).unwrap();
+      }
+    },
+    [acknowledgeRules, complete, completeStep, dismiss, reset],
+  );
+}

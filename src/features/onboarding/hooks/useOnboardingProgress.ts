@@ -2,7 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useAppSelector } from '@/app/store';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { useCan } from '@/features/auth/hooks/useCan';
-import { useGetOnboardingQuery, useUpdateOnboardingTrackMutation } from '../api';
+import { useGetOnboardingQuery, useUpdateOnboardingTrack } from '../api';
 import { localProgressSnapshot, subscribeLocalProgress, writeLocalProgress } from '../localProgress';
 import {
   EMPTY_PROGRESS,
@@ -39,7 +39,7 @@ export function useOnboardingProgress(): OnboardingProgress {
   const { isLoggedIn } = useAuthState();
   const userId = useAppSelector((state) => state.me.id);
   const query = useGetOnboardingQuery(undefined, { skip: !isLoggedIn });
-  const [update] = useUpdateOnboardingTrackMutation();
+  const update = useUpdateOnboardingTrack();
   const local = useSyncExternalStore(subscribeLocalProgress, () => localProgressSnapshot(userId));
 
   const missingEndpoint = query.isError && (statusOf(query.error) === 404 || statusOf(query.error) === 405);
@@ -48,7 +48,7 @@ export function useOnboardingProgress(): OnboardingProgress {
 
   const serverProgress = useMemo(() => {
     const byKey: Partial<Record<TrackKey, TrackProgress>> = {};
-    for (const track of query.data?.tracks ?? []) {
+    for (const track of query.data?.data?.tracks ?? []) {
       const key = trackKeyFromServer(track);
       if (key) byKey[key] = progressFromServer(track);
     }
@@ -66,7 +66,7 @@ export function useOnboardingProgress(): OnboardingProgress {
         writeLocalProgress(userId, key, action);
         return;
       }
-      await update({ trackKey: key, action }).unwrap();
+      await update(key, action);
     },
     [source, update, userId],
   );
@@ -101,7 +101,7 @@ export function useOnboardingProgress(): OnboardingProgress {
   return {
     tracks,
     progressOf,
-    isNewUser: source === 'server' && Boolean(query.data?.is_new_user),
+    isNewUser: source === 'server' && Boolean(query.data?.data?.is_new_user),
     isLoading: query.isLoading,
     loadFailed: source === 'server' && query.isError && !query.data,
     retry: query.refetch,
