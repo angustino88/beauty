@@ -200,25 +200,6 @@ export const ExpensesPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={expensesLoading}>
               Refresh
             </Button>
-            <ExpandTableButton<IExpense>
-              title="Expenses"
-              columns={columns}
-              rows={filteredExpenses}
-              rowKey={(record) => record.id}
-              loading={expensesLoading}
-              pagination={{
-                page,
-                pageSize,
-                total: totalCount,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-              itemLabel="expense"
-              itemPlural="expenses"
-            />
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -240,7 +221,28 @@ export const ExpensesPage: React.FC = () => {
       <section className={styles.surface} aria-label="Facility expense register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Expense register</h2><p className={styles.surfaceDescription}>Filter by resource type, room, category or billing cycle to find an obligation.</p></div>
-          <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>
+          <Space size={12}>
+            <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>
+            <ExpandTableButton<IExpense>
+              title="Expenses"
+              columns={columns}
+              rows={filteredExpenses}
+              rowKey={(record) => record.id}
+              loading={expensesLoading}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              itemLabel="expense"
+              itemPlural="expenses"
+            />
+          </Space>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.filters}>

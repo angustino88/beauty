@@ -153,8 +153,34 @@
 }
 
 .filterSearch { flex: 1 1 280px; min-width: min(100%, 270px); max-width: 420px; }
-.requisitionFilters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 330px); align-items: center; gap: 12px; width: 100%; }
 .statusFilter { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+
+/* A register's toolbar: one or two rows of filters, all one height. The table's
+   own actions, such as Expand, sit in its heading, top right. */
+.toolbarStack { flex-direction: column; align-items: stretch; gap: 12px; }
+.toolbarRow { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.toolbarRow > .statusFilter { flex: 0 1 auto; }
+.toolbarRow > .filterSearch { flex: 1 1 300px; max-width: 440px; }
+
+/* A yes-or-no filter, drawn as a chip the same height as the fields beside it. */
+.checkFilter:global(.lm-ui-checkbox-wrapper) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--lm-control-md);
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--lm-border-strong);
+  border-radius: var(--lm-radius-md);
+  background: var(--lm-surface);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .12s, background .12s, color .12s;
+}
+.checkFilter:global(.lm-ui-checkbox-wrapper):hover { border-color: var(--lm-primary-border); color: var(--lm-text); }
+.checkFilter:global(.lm-ui-checkbox-wrapper.ui-checked) { border-color: var(--lm-primary-border); background: var(--lm-primary-bg); color: var(--lm-primary-fg); }
 .statusFilter :global(.lm-ui-segmented) { white-space: nowrap; }
 
 /* A status tab: its label and a small count beside it. */
@@ -348,8 +374,7 @@
 
 @media (max-width: 1199px) {
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .requisitionFilters { grid-template-columns: minmax(0, 1fr); }
-  .requisitionFilters .filterSearch { max-width: 100%; width: 100%; }
+  .toolbarRow > .filterSearch { flex-basis: 100%; max-width: none; }
 }
 
 @media (max-width: 575px) {
