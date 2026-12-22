@@ -41,7 +41,7 @@
 .dcim-map-overlay {
   container: dcim-overlay / inline-size;
   position: absolute;
-  z-index: 12;
+  z-index: 15; /* Above the labels and findings drawn over the scene (up to 14). */
   top: 20px;
   left: 20px;
   right: 20px;
@@ -3884,4 +3884,24 @@
   gap: 8px;
   padding: 48px;
   color: #94a3b8;
+}
+
+/* Phone: the tools share one row that scrolls sideways, so the map stays in view. */
+@media (max-width: 767px) {
+  .dcim-map-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
+  }
+  .dcim-map-toolbar > div:not([hidden]) {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .dcim-map-toolbar button {
+    white-space: nowrap;
+  }
+  .dcim-shortcut-hint {
+    display: none;
+  }
 }

@@ -256,6 +256,25 @@ function columnKey<T>(c: ColumnType<T>, i: number) {
 }
 // rc-table's export types VirtualTable with the plain table props; its real props add listItemHeight.
 const Virtual = VirtualTable as unknown as <U>(props: VirtualTableProps<U> & R.RefAttributes<Reference>) => R.ReactElement;
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+/** A table wider than its box scrolls sideways: without a link or button inside, the keyboard could not reach it. */
+function useKeyboardScroll(root: R.RefObject<HTMLDivElement | null>) {
+  R.useEffect(() => {
+    const box = root.current?.querySelector<HTMLElement>('.lm-ui-table-body, .lm-ui-table-content');
+    if (!box) return;
+    const update = () => {
+      const reachable = [...box.querySelectorAll(FOCUSABLE)].some((el) => !el.closest('[inert]'));
+      if (box.scrollWidth > box.clientWidth && !reachable) box.tabIndex = 0;
+      else box.removeAttribute('tabindex');
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    return () => observer.disconnect();
+  });
+}
+
 export function DataGrid<T extends object>({
   dataSource = [],
   columns = [],
@@ -274,6 +293,8 @@ export function DataGrid<T extends object>({
   virtual,
   ...p
 }: TableProps<T> & { ref?: R.Ref<Reference> }) {
+  const root = R.useRef<HTMLDivElement>(null);
+  useKeyboardScroll(root);
   const [localFilters, filter] = R.useState<Filters>({});
   const [localSort, sort] = R.useState<SorterResult<T>[]>(() =>
     columns
@@ -452,6 +473,7 @@ export function DataGrid<T extends object>({
     : undefined;
   return (
     <div
+      ref={root}
       className={cn('lm-ui-table-wrapper', className, bordered && 'ui-bordered', size && 'ui-' + size)}
       aria-busy={!!busy}
     >

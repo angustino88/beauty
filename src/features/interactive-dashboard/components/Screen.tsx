@@ -105,7 +105,6 @@ import { TopBar } from "./topbar/TopBar";
 import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
 import type { StationStatus } from "../config/stationThresholds";
-import { theme } from "../theme";
 import { ensureAnimations } from "../animations";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
@@ -269,7 +268,8 @@ export function Screen() {
   const [showLabels, setShowLabels] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [colorMode, setColorMode] = useState<"status" | "type">("status");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // On a phone the panel covers the map, so it starts closed there.
+  const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("inventory");
   const [statusFilter, setStatusFilter] = useState<StationStatus | null>(null);
   const [capacityPlan, setCapacityPlan] = useState<CapacityRequirement>(INITIAL_PLAN);
@@ -1537,7 +1537,8 @@ export function Screen() {
                 </span>
               ))}
             </div>
-            <span>
+            {/* Mouse and keyboard hints: no use on a phone. */}
+            <span className={isEditMode || measureMode || touring ? undefined : "dcim-shortcut-hint"}>
               {isEditMode
                 ? "Drag to an available slot · Save to apply"
                 : measureMode
@@ -1553,6 +1554,7 @@ export function Screen() {
           <button
             onClick={() => setSidebarOpen(true)}
             title="Show sidebar"
+            aria-label="Show sidebar"
             style={{
               position: "absolute",
               top: "10px",
@@ -1560,16 +1562,15 @@ export function Screen() {
               zIndex: 20,
               width: "28px",
               height: "28px",
-              background: theme.bg,
-              border: `1px solid ${theme.border}`,
-              borderRadius: "3px",
+              // The scene is dark in both themes.
+              background: "#0f1c2e",
+              border: "1px solid #2b3c53",
+              borderRadius: "8px",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontFamily: theme.font,
-              fontSize: "14px",
-              color: theme.text,
+              color: "#e2ecf7",
             }}
           >
             <PanelRightOpen size={17} />

@@ -13,15 +13,31 @@ import {
 
 const DSN = 'https://public@glitchtip.example.com/2';
 
-test('error tracking is off without a valid DSN', () => {
+/** Stands in for the SDK: records what would be sent. */
+function fakeSdk() {
+  const calls: BrowserOptions[] = [];
+  const sent: { error: unknown; tag?: string }[] = [];
+  let tag: string | undefined;
+  const sdk = {
+    init: (options: BrowserOptions) => { calls.push(options); },
+    withScope: (run: (scope: { setTag: (key: string, value: string) => void }) => void) => {
+      tag = undefined;
+      run({ setTag: (_key, value) => { tag = value; } });
+    },
+    captureException: (error: unknown) => { sent.push({ error, tag }); return ''; },
+  };
+  return { calls, sent, sdk: sdk as unknown as Awaited<ReturnType<NonNullable<Parameters<typeof initErrorTracking>[1]>>> };
+}
+
+test('error tracking is off without a valid DSN', async () => {
   assert.equal(resolveErrorTrackingConfig({}), null);
   assert.equal(resolveErrorTrackingConfig({ VITE_SENTRY_DSN: 'not a url' }), null);
   assert.equal(resolveErrorTrackingConfig({ VITE_SENTRY_DSN: 'javascript:alert(1)' }), null);
 
   resetErrorTrackingForTests();
-  let called = false;
-  assert.equal(initErrorTracking(null, () => { called = true; }), false);
-  assert.equal(called, false);
+  let loaded = false;
+  assert.equal(await initErrorTracking(null, async () => { loaded = true; return fakeSdk().sdk; }), false);
+  assert.equal(loaded, false);
   captureBoundaryError(new Error('ignored while off'));
 });
 
@@ -57,14 +73,58 @@ test('options collect no personal data and drop console and session integrations
   assert.ok(names.includes('Breadcrumbs'));
 });
 
-test('init runs once with the built options', () => {
-  resetErrorTrackingForTests();
-  const calls: BrowserOptions[] = [];
-  const config = { dsn: DSN, environment: 'production', release: undefined };
+const config = { dsn: DSN, environment: 'production', release: undefined };
 
-  assert.equal(initErrorTracking(config, (options) => calls.push(options)), true);
-  assert.equal(initErrorTracking(config, (options) => calls.push(options)), false);
+test('init runs once with the built options', async () => {
+  resetErrorTrackingForTests();
+  const { calls, sdk } = fakeSdk();
+
+  assert.equal(await initErrorTracking(config, async () => sdk), true);
+  assert.equal(await initErrorTracking(config, async () => sdk), false);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].dsn, DSN);
   resetErrorTrackingForTests();
+});
+
+test('errors caught while the SDK loads are reported once it is ready', async () => {
+  resetErrorTrackingForTests();
+  const { sent, sdk } = fakeSdk();
+  const early = new Error('during start-up');
+  const later = new Error('later');
+
+  const ready = initErrorTracking(config, async () => sdk);
+  captureBoundaryError(early, 'Root');
+  assert.deepEqual(sent, []);
+  await ready;
+  captureBoundaryError(later);
+
+  assert.deepEqual(sent, [{ error: early, tag: 'Root' }, { error: later, tag: 'unknown' }]);
+  resetErrorTrackingForTests();
+});
+
+test('window errors are kept only while the SDK loads', async () => {
+  resetErrorTrackingForTests();
+  const { sent, sdk } = fakeSdk();
+  const listeners = new Map<string, (event: unknown) => void>();
+  const target = globalThis as unknown as Record<string, unknown>;
+  const before = [target.addEventListener, target.removeEventListener];
+  target.addEventListener = (type: string, run: (event: unknown) => void) => listeners.set(type, run);
+  target.removeEventListener = (type: string) => listeners.delete(type);
+  try {
+    const ready = initErrorTracking(config, async () => sdk);
+    listeners.get('error')?.({ error: 'broken' });
+    listeners.get('unhandledrejection')?.({ reason: 'rejected' });
+    await ready;
+    assert.deepEqual(sent.map((item) => item.error), ['broken', 'rejected']);
+    assert.equal(listeners.size, 0);
+  } finally {
+    [target.addEventListener, target.removeEventListener] = before;
+    resetErrorTrackingForTests();
+  }
+});
+
+test('a failed download leaves error tracking off', async () => {
+  resetErrorTrackingForTests();
+  assert.equal(await initErrorTracking(config, () => Promise.reject(new Error('blocked'))), false);
+  captureBoundaryError(new Error('ignored'));
 });

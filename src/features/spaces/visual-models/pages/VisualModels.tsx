@@ -89,14 +89,14 @@ function DetailsFields() {
         label={`Facing rotation · ${rotation}°`}
         extra="Turn the model so its front faces the room."
       >
-        <Slider min={-180} max={180} step={1} />
+        <Slider min={-180} max={180} step={1} ariaLabelForHandle="Facing rotation in degrees" />
       </Form.Item>
       <Form.Item
         name="surface_pct"
         label={`Work surface · ${surfacePct}% of height`}
         extra="Where benches and instruments sit when stations or benches use this model, e.g. the desk top."
       >
-        <Slider min={0} max={100} step={1} />
+        <Slider min={0} max={100} step={1} ariaLabelForHandle="Work surface in percent of height" />
       </Form.Item>
       <Form.Item
         name="source_url"
@@ -484,7 +484,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
                   }}
                 >
                   <span>{label}</span>
-                  <span style={{ opacity: active ? 0.9 : 0.65, fontSize: 'var(--lm-text-xs)' }}>
+                  <span style={{ fontWeight: 400, fontSize: 'var(--lm-text-xs)' }}>
                     {counts[value]}
                   </span>
                 </button>
@@ -508,7 +508,16 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
               }}
             >
               <List.Item.Meta
-                title={item.name}
+                title={
+                  // The row's click handler does the work; the button makes it reachable by keyboard.
+                  <button
+                    type="button"
+                    aria-current={item.id === asset?.id || undefined}
+                    style={{ padding: 0, border: 0, background: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}
+                  >
+                    {item.name}
+                  </button>
+                }
                 description={`${size(item.size)} · used by ${item.usage_count}`}
               />
             </List.Item>
