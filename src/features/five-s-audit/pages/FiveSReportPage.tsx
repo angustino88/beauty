@@ -17,6 +17,7 @@ import { RaiseFixModal } from '../components/RaiseFixModal';
 import { SentBackAlert } from '../components/SentBackAlert';
 import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
+import { PrintArea } from '../components/PrintArea';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
 import { auditSubtitle } from '../utils/targets';
 
@@ -91,7 +92,7 @@ export default function FiveSReportPage() {
   const numbers = checkNumbers(audit.answers);
 
   return (
-    <div className="tw:flex tw:flex-col tw:gap-5">
+    <PrintArea footer={`5S audit ${audit.code} · ${audit.target.name}`} className="tw:flex tw:flex-col tw:gap-5">
       <PageHeader
         title={
           <span className="tw:inline-flex tw:items-center tw:gap-3">
@@ -289,6 +290,6 @@ export default function FiveSReportPage() {
       <ReviewDialog auditId={audit.id} decision={decision} onClose={() => setDecision(null)} />
       <PhotoDialog photo={openPhoto} answers={audit.answers} editable={false} onClose={() => setOpenPhoto(null)} />
       {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={audit.answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
-    </div>
+    </PrintArea>
   );
 }

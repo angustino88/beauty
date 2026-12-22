@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { Input, Segmented, Select, type ColumnsType } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
-import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSFixRead } from '@/shared/api/generated/api';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
 import { useListFiveSFixesQuery } from '../api';
+import { FiveSHeader } from '../components/FiveSHeader';
 import { FixStatusBadge } from '../components/FiveSBadges';
 import { FixDrawer } from '../components/FixDrawer';
-import { FIVE_S_HOME } from '../utils/paths';
 
 type Scope = 'mine' | 'all';
 const STATUS_OPTIONS = [
@@ -85,15 +83,7 @@ export default function FiveSFixesPage() {
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
-      <PageHeader
-        title={
-          <span className="tw:inline-flex tw:items-center tw:gap-3">
-            <Link to={FIVE_S_HOME} aria-label="Back to 5S audit" className="tw:inline-flex tw:text-text-secondary">
-              <ArrowLeft />
-            </Link>
-            5S fixes
-          </span>
-        }
+      <FiveSHeader
         description="What audits found to put right: who does it, by when, and the photo that shows it done."
       />
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
@@ -138,6 +128,7 @@ export default function FiveSFixesPage() {
           columns={columns}
           dataSource={data?.rows ?? []}
           loading={isFetching}
+          scroll={{ x: 720 }}
           onRow={(fix) => ({ onClick: () => setOpen(fix.id), className: 'tw:cursor-pointer' })}
           locale={{ emptyText: <TableEmpty title={scope === 'mine' ? 'No fixes for you' : 'No fixes match'} description="Fixes are raised from a check during or after an audit." /> }}
           pagination={{ current: page, pageSize: 25, total: data?.count ?? 0, onChange: setPage }}

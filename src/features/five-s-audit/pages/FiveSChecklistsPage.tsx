@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ColumnsType } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
-import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSTemplateRead } from '@/shared/api/generated/api';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { useListFiveSTemplatesQuery } from '../api';
+import { FiveSHeader } from '../components/FiveSHeader';
 import { CreateChecklistModal } from '../components/CreateChecklistModal';
-import { FIVE_S_HOME, checklistPath } from '../utils/paths';
+import { checklistPath } from '../utils/paths';
 
 /** 5S checklists (managers): what each audit asks, which places it fits and which version is live. */
 export default function FiveSChecklistsPage() {
@@ -73,15 +73,7 @@ export default function FiveSChecklistsPage() {
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
-      <PageHeader
-        title={
-          <span className="tw:inline-flex tw:items-center tw:gap-3">
-            <Link to={FIVE_S_HOME} aria-label="Back to 5S audit" className="tw:inline-flex tw:text-text-secondary">
-              <ArrowLeft />
-            </Link>
-            5S checklists
-          </span>
-        }
+      <FiveSHeader
         description="What each audit asks. Changes go into a draft and reach new audits when you publish it; past audits keep the checks they were walked with."
         controls={
           <Button onClick={() => setAdding(true)}>
@@ -94,6 +86,7 @@ export default function FiveSChecklistsPage() {
         <TableSkeleton />
       ) : (
         <Table<FiveSTemplateRead>
+          scroll={{ x: 640 }}
           rowKey="id"
           columns={columns}
           dataSource={data ?? []}

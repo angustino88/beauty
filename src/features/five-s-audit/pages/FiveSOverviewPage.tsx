@@ -4,14 +4,13 @@ import { Plus } from 'lucide-react';
 import { Input, Segmented, Select, type ColumnsType } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
-import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSOverviewRowRead, FiveSTargetTypeEnum } from '@/shared/api/generated/api';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
-import { usePermission } from '@/features/auth/hooks/useCan';
 import { useListFiveSOverviewQuery } from '../api';
 import { AuditStatusBadge, ScoreCell } from '../components/FiveSBadges';
+import { FiveSHeader } from '../components/FiveSHeader';
 import { StartFiveSAuditModal } from '../components/StartFiveSAuditModal';
 import { auditPath } from '../utils/paths';
 
@@ -46,7 +45,6 @@ export default function FiveSOverviewPage() {
   const [targetType, setTargetType] = useState('');
   const [band, setBand] = useState('');
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const canManage = usePermission('five_s_audit.manage');
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -65,7 +63,7 @@ export default function FiveSOverviewPage() {
   const columns = useMemo<ColumnsType<FiveSOverviewRowRead>>(
     () => [
       {
-        title: 'Target',
+        title: 'Place',
         key: 'target',
         render: (_, row) => (
           <div className="tw:flex tw:flex-col">
@@ -80,7 +78,7 @@ export default function FiveSOverviewPage() {
       {
         title: 'Latest score',
         key: 'score',
-        width: 200,
+        width: 150,
         render: (_, row) =>
           row.latest_audit_id ? (
             <Link to={auditPath(row.latest_audit_id, 'report')}>
@@ -90,12 +88,12 @@ export default function FiveSOverviewPage() {
             <ScoreCell pct={null} />
           ),
       },
-      { title: 'Change', key: 'trend', width: 120, render: (_, row) => <Trend latest={row.latest_total_pct} previous={row.previous_total_pct} /> },
-      { title: 'Walked', key: 'walked', width: 130, render: (_, row) => formatDate(row.latest_conducted_date) },
+      { title: 'Change', key: 'trend', width: 100, render: (_, row) => <Trend latest={row.latest_total_pct} previous={row.previous_total_pct} /> },
+      { title: 'Walked', key: 'walked', width: 115, render: (_, row) => formatDate(row.latest_conducted_date) },
       {
         title: 'Due',
         key: 'due',
-        width: 130,
+        width: 120,
         render: (_, row) => {
           const due = row.open_audit_due_date ?? row.next_due_date;
           if (!due) return <span className="tw:text-text-tertiary">Not scheduled</span>;
@@ -110,12 +108,12 @@ export default function FiveSOverviewPage() {
       {
         title: 'Open audit',
         key: 'open',
-        width: 180,
+        width: 150,
         render: (_, row) =>
           row.open_audit_id ? (
             <Link
               to={auditPath(row.open_audit_id, row.open_audit_entry_mode?.value === 'paper' ? 'enter' : 'run')}
-              className="tw:inline-flex tw:items-center tw:gap-2"
+              className="tw:inline-flex tw:flex-col tw:items-start tw:gap-1"
             >
               <AuditStatusBadge status={row.open_audit_status} fit />
               <span className="tw:text-xs tw:text-text-secondary">{row.open_audit_entry_mode?.label}</span>
@@ -127,7 +125,7 @@ export default function FiveSOverviewPage() {
       {
         title: 'Open fixes',
         key: 'fixes',
-        width: 110,
+        width: 95,
         render: (_, row) => (
           <span className={row.overdue_fix_count ? 'tw:font-semibold tw:text-danger-fg' : 'tw:tabular-nums'}>
             {row.open_fix_count}
@@ -135,36 +133,20 @@ export default function FiveSOverviewPage() {
           </span>
         ),
       },
-      { title: 'Audits', dataIndex: 'audit_count', width: 90 },
+      { title: 'Audits', dataIndex: 'audit_count', width: 85 },
     ],
     [],
   );
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
-      <PageHeader
-        title="5S audit"
+      <FiveSHeader
         description="How tidy, clean, labelled and safe each room, station and bench is, and whether it stays that way."
         controls={
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/five-s/fixes">Fixes</Link>
-            </Button>
-            {canManage && (
-              <>
-                <Button variant="outline" asChild>
-                  <Link to="/five-s/schedules">Schedules</Link>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link to="/five-s/checklists">Checklists</Link>
-                </Button>
-              </>
-            )}
-            <Button onClick={() => setStarting(true)}>
-              <Plus />
-              Start audit
-            </Button>
-          </>
+          <Button onClick={() => setStarting(true)}>
+            <Plus />
+            Start audit
+          </Button>
         }
       />
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
@@ -195,14 +177,14 @@ export default function FiveSOverviewPage() {
         columns={columns}
         dataSource={data?.rows ?? []}
         loading={isFetching && !isLoading}
-        scroll={{ x: 900 }}
+        scroll={{ x: 960 }}
         onRow={(row) => ({ onDoubleClick: () => row.latest_audit_id && navigate(auditPath(row.latest_audit_id, 'report')) })}
         locale={{
           emptyText: isLoading ? (
             <TableSkeleton rows={6} />
           ) : filtered ? (
             <TableEmpty
-              title="No matching targets"
+              title="No matching places"
               description="Change or clear the filters to see more."
               action={<Button variant="outline" onClick={() => { setTargetType(''); setBand(''); setOverdueOnly(false); setQ(''); setSearch(''); setPage(1); }}>Clear filters</Button>}
             />

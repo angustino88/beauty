@@ -2,6 +2,8 @@
 export type AuditView = 'run' | 'enter' | 'sheet' | 'report';
 
 export const FIVE_S_HOME = '/five-s';
+export const FIVE_S_FIXES = '/five-s/fixes';
+export const FIVE_S_SCHEDULES = '/five-s/schedules';
 export const FIVE_S_CHECKLISTS = '/five-s/checklists';
 
 export function checklistPath(templateId: number): string {
