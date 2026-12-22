@@ -7,6 +7,7 @@ import { markModelLoaded, pickModelFile, type ModelFile, type VisualModel } from
 import { useDetailLifetime, useModelDetail } from "../../models/modelDetail";
 import { DRACO_DECODER_PATH, withKtx2 } from "../../models/decoders";
 import type { RackFit } from "../../models/ImportedModel";
+import { modelScale, type ExactAxes } from "../../models/modelScale";
 import { readRackZone } from "../../models/rackZone";
 
 export interface ArticulatedModelBounds {
@@ -641,6 +642,7 @@ const renderNoDeviceCompartment = () => null;
 export function ArticulatedDeviceModel({
   model,
   dimensions,
+  exactAxes,
   anchor = "bottom",
   openNodes,
   onToggleActuator,
@@ -648,6 +650,8 @@ export function ArticulatedDeviceModel({
 }: {
   model: VisualModel;
   dimensions: [number, number, number];
+  /** The axes whose size is recorded: matched exactly instead of fitted. */
+  exactAxes?: ExactAxes;
   anchor?: "bottom" | "front";
   openNodes: ReadonlySet<string>;
   onToggleActuator: (nodeName: string) => void;
@@ -660,15 +664,12 @@ export function ArticulatedDeviceModel({
     () => (bounds: ArticulatedModelBounds) => {
       const g = groupRef.current;
       if (!g) return;
-      const scale = Math.min(
-        dimW / Math.max(bounds.width, 1e-4),
-        dimH / Math.max(bounds.height, 1e-4),
-        dimD / Math.max(bounds.depth, 1e-4),
-      );
-      g.scale.setScalar(scale);
-      g.position.set(0, 0, anchor === "front" ? (-bounds.depth / 2) * scale : 0);
+      const size = [bounds.width, bounds.height, bounds.depth].map((value) => Math.max(value, 1e-4)) as [number, number, number];
+      const scale = modelScale(size, [dimW, dimH, dimD], 1, exactAxes);
+      g.scale.set(...scale);
+      g.position.set(0, 0, anchor === "front" ? (-bounds.depth / 2) * scale[2] : 0);
     },
-    [dimW, dimH, dimD, anchor],
+    [dimW, dimH, dimD, exactAxes, anchor],
   );
   return (
     <group ref={groupRef}>

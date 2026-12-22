@@ -52,6 +52,13 @@ export function dashboardInvalidations(event: DashboardEvent, context: Dashboard
       if (stationId != null && !stationIds.has(stationId)) return [];
       return [{ type: "Room", id: `layout-${roomId}` }, { type: "DcimTopology", id: roomId }];
     }
+    case "station_storage_layout_updated": {
+      // Equipment was put in, moved in or taken out of a station without a rack unit. As above, the event does
+      // not name the station the equipment left when it moved to another one.
+      if (roomId == null) return [];
+      const stationId = numberField(event.data, "station_id");
+      return stationId != null && !stationIds.has(stationId) ? [] : [{ type: "Room", id: `layout-${roomId}` }];
+    }
     default:
       return [];
   }

@@ -104,18 +104,18 @@ async function mockServiceDesk(page: Page, seed: Partial<ReturnType<typeof ticke
         unlinked_at: null,
         unlinked_by: null,
         unlink_reason: '',
-        badge: 'Equipment: Zeiss Microscope',
+        badge: null,
       };
       ticket.resource_links = [link];
       return route.fulfill({ status: 201, json: { data: link } });
     }
-    if (method === 'DELETE' && path === '/tickets/SUP-000020/resources') {
+    if (method === 'DELETE' && path === '/tickets/SUP-000020/resources/equipment/42') {
       ticket.resource_links = ticket.resource_links.map((link) => ({
         ...link,
         is_active: false,
         unlinked_at: '2026-12-21T10:10:00Z',
         unlinked_by: agent,
-        unlink_reason: url.searchParams.get('reason') ?? '',
+        unlink_reason: '',
       }));
       return route.fulfill({ status: 204, body: '' });
     }
@@ -193,18 +193,15 @@ test('agent links a ticket and a lab resource, then removes both', async ({ page
   await expect(page.getByText('No linked tickets yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Unlink Zeiss Microscope' }).click();
-  await page.getByRole('textbox', { name: 'Reason for unlinking' }).fill('Wrong unit');
   await page.getByRole('button', { name: 'Unlink', exact: true }).click();
   await expect(page.getByText('No linked resources yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Show unlinked (1)' }).click();
   const unlinked = page.getByRole('list', { name: 'Unlinked resources' });
   await expect(unlinked).toContainText('Zeiss Microscope');
-  await expect(unlinked).toContainText(/Unlinked .*Alex Chen · “Wrong unit”/);
+  await expect(unlinked).toContainText(/Unlinked .*Alex Chen/);
 
-  const unlink = writes.find((w) => w.method === 'DELETE' && w.path === '/tickets/SUP-000020/resources');
-  expect(new URLSearchParams(unlink?.query).get('resource_type')).toBe('equipment');
-  expect(new URLSearchParams(unlink?.query).get('resource_id')).toBe('42');
-  expect(new URLSearchParams(unlink?.query).get('reason')).toBe('Wrong unit');
+  // The path names the link; a DELETE carries no query or body.
+  expect(writes).toContainEqual({ method: 'DELETE', path: '/tickets/SUP-000020/resources/equipment/42', query: '', body: null });
 });
 
 test('people without the agent permission see links but cannot change them', async ({ page }) => {
@@ -233,7 +230,7 @@ test('people without the agent permission see links but cannot change them', asy
         unlinked_at: null,
         unlinked_by: null,
         unlink_reason: '',
-        badge: 'deleted',
+        badge: choice('deleted', 'Deleted'),
       },
     ],
   });

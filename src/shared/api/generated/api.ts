@@ -16221,6 +16221,11 @@ export type MappingStationCapacity = {
   network_port_capacity: number | null;
   installed_units?: number;
 };
+export type MappingRackItemSize = {
+  width: number | null;
+  depth: number | null;
+  height: number | null;
+};
 export type MappingRackItem = {
   equipment_id: number;
   sku: string;
@@ -16231,6 +16236,8 @@ export type MappingRackItem = {
   rack_unit_height: number;
   /** Depth from the mounting face, when known. */
   depth_mm: number | null;
+  /** The unit's recorded or manufacturer size; null when neither is known. */
+  size_mm: MappingRackItemSize | null;
   /** A unit on a shelf: how far behind the mounting face its front sits. */
   shelf_offset_mm: number | null;
   /** 3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read. */
@@ -16249,6 +16256,8 @@ export type MappingRackItemRead = {
   zero_u_side: ChoiceRead | null;
   /** Depth from the mounting face, when known. */
   depth_mm: number | null;
+  /** The unit's recorded or manufacturer size; null when neither is known. */
+  size_mm: MappingRackItemSize | null;
   /** A unit on a shelf: how far behind the mounting face its front sits. */
   shelf_offset_mm: number | null;
   /** 3D library model of the unit (equipment, then product model, then category). Its asset is in visual_models on a room read. */
@@ -16369,6 +16378,18 @@ export type MappingEquipmentAssignment = {
   assigned_at: string;
   layout: SurfacePosition | null;
 };
+export type MappingStoragePosition = {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+};
+export type MappingStationPlacement = {
+  station_id: number;
+  /** Storage compartment (drawer, shelf, locker, tray); null when not set. */
+  compartment_id: string | null;
+  /** Place inside the compartment from its front-left corner; null when not arranged. */
+  position: MappingStoragePosition | null;
+};
 export type EquipmentFootprint = {
   width: number;
   depth: number;
@@ -16382,9 +16403,13 @@ export type MappingEquipment = {
   product_model?: MappingEquipmentCategory | null;
   bench_id: number | null;
   bench_assignment: MappingEquipmentAssignment | null;
+  /** Set when the unit is placed directly at a station (a cabinet, a shelf, a rack) and not on a bench. Rack-mounted units of a room or station are in stations[].rack instead. */
+  station_placement: MappingStationPlacement | null;
   /** 3D library model shown for this resource, after catalog defaults. */
   visual_model_id?: number | null;
   footprint_mm: EquipmentFootprint;
+  /** Recorded or manufacturer height, else typical for the category, else null. */
+  height_mm: number | null;
 };
 export type MappingVisualModel = {
   id: number;
@@ -17706,7 +17731,7 @@ export type EquipmentItemRead = {
   channels: number | null;
   /** Output capacity in watts (power). */
   power_rating: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
   dimensions: any;
   material: LabsNamedReferenceRead | null;
   size: EquipmentDisplaySizeReferenceRead | null;
@@ -17791,7 +17816,7 @@ export type EquipmentDetailRead = {
   channels: number | null;
   /** Output capacity in watts (power). */
   power_rating: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
   dimensions: any;
   material: LabsNamedReferenceRead | null;
   size: EquipmentDisplaySizeReferenceRead | null;
@@ -17814,6 +17839,12 @@ export type EquipmentCollectionApiViewCollectionEquipmentDetailDetailResponseRea
   };
 export type EquipmentLifecycleStateEnum =
   "planned" | "in_service" | "transferred_out" | "retired" | "lost";
+export type EquipmentDimensionsWrite = {
+  /** Depth, front to back. */
+  length_mm?: number | null;
+  width_mm?: number | null;
+  height_mm?: number | null;
+};
 export type EquipmentComputingProfileCreate = {
   hostname?: string;
 };
@@ -17847,8 +17878,8 @@ export type EquipmentCreate = {
   channels?: number | null;
   /** Output capacity in watts (power). */
   power_rating?: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
-  dimensions?: any;
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
+  dimensions?: EquipmentDimensionsWrite;
   computing?: EquipmentComputingProfileCreate;
   kind_id: number;
   type_id?: number | null;
@@ -18593,8 +18624,8 @@ export type PatchedEquipmentUpdate = {
   channels?: number | null;
   /** Output capacity in watts (power). */
   power_rating?: number | null;
-  /** Keys length_mm, width_mm, height_mm (mechanical, furniture). */
-  dimensions?: any;
+  /** Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used. */
+  dimensions?: EquipmentDimensionsWrite;
   computing?: EquipmentComputingProfileUpdate;
   kind_id?: number;
   type_id?: number | null;

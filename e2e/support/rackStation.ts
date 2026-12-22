@@ -31,7 +31,7 @@ export interface StationOptions {
   /** Labs permissions of the signed-in user (default read only). */
   permissions?: string[];
   /** Equipment that can be mounted, and their records. */
-  candidates?: { id: number; name: string; sku: string; power_draw_w: number | null; weight_kg: number | null }[];
+  candidates?: { id: number; name: string; sku: string; power_draw_w: number | null; weight_kg: number | null; dimensions?: Record<string, number> }[];
 }
 
 type RackItem = Record<string, unknown> & { equipment_id: number };
@@ -215,6 +215,6 @@ export async function openStation(page: Page, options: StationOptions): Promise<
     return route.fulfill({ contentType: 'model/gltf-binary', body: readFileSync(new URL(name, MODELS)) });
   });
   await page.goto('/dashboard/3d');
-  if (options.select !== false) await page.getByRole('button', { name: /Test Station 001/ }).first().click();
+  if (options.select !== false) await page.locator('.dcim-station-card').filter({ hasText: STATION.name }).click();
   return backend;
 }

@@ -1,4 +1,4 @@
-import { Html } from '@react-three/drei';
+import { SceneHtml } from './SceneHtml';
 import { useFrame } from '@react-three/fiber';
 import { memo, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -281,7 +281,7 @@ function NodeMesh({
       )}
 
       {(showLabels || sim.state === 'failed' || sim.state === 'overloaded') && !dimmed && (
-        <Html position={[0, h + 0.26, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[11, 0]}>
+        <SceneHtml position={[0, h + 0.26, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[11, 0]}>
           <div className={`dcim-infra-badge is-${sim.state}`} style={{ borderLeftColor: accent }}>
             <strong>{node.code}</strong>
             <span>
@@ -296,7 +296,7 @@ function NodeMesh({
                       : node.kind.label}
             </span>
           </div>
-        </Html>
+        </SceneHtml>
       )}
     </group>
   );
