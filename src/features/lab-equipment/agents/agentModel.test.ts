@@ -87,11 +87,11 @@ test('script: Windows uses PowerShell, the .exe and a zip package', () => {
   const [download, configure] = setupScript({ ...ctx, os: 'windows', arch: 'x64', downloadUrl: 'https://dl.example/v1' });
   assert.equal(download.prompt, 'PS>');
   assert.ok(sectionCommands(download).includes('labmango-agent-win-x64.zip'));
-  assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\labmango-agent"')); // users cannot write there
+  assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\LabMango"')); // users cannot write there
   assert.equal(
     sectionCommands(configure),
-    "$enroll = Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -PassThru -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
-      + "if ($enroll.ExitCode -in 0, 6, 7) { Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'service install --start' }",
+    "$enroll = Start-Process .\\LabMango.exe -NoNewWindow -Wait -PassThru -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
+      + "if ($enroll.ExitCode -in 0, 6, 7) { .\\_internal\\setup.bat install --start --quiet }",
   );
   assert.match(configure.lines[0].text, /run as administrator/);
   assert.ok(!sectionCommands(configure).includes('# '));
@@ -110,7 +110,7 @@ test('script: the package is never fetched over plain HTTP', () => {
 test('script: a quote in a value stays inside the PowerShell string', () => {
   const sections = setupScript({ ...ctx, os: 'windows', arch: 'x64', serverUrl: "https://lab.example/o'neil" });
   assert.ok(sectionCommands(sections[0]).includes("--url https://lab.example/o''neil "));
-  assert.equal(sectionCommands(sections[1]), "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'status'");
+  assert.equal(sectionCommands(sections[1]), "Start-Process .\\LabMango.exe -NoNewWindow -Wait -ArgumentList 'status'");
 });
 
 test('production enrolls at the configured Nginx/Router URL, never a build-time API URL', () => {

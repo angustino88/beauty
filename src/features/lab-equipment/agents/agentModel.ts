@@ -146,7 +146,7 @@ export interface SetupContext {
   /** `--url` for enroll (see {@link agentServerUrl}); a placeholder is shown when it is not configured. */
   serverUrl?: string;
   agentUid: string;
-  /** Agent executable name (`VITE_AGENT_CLI`). */
+  /** Agent executable name on Linux and macOS (`VITE_AGENT_CLI`); on Windows it is always `LabMango.exe`. */
   cli: string;
   /** Folder that holds one release's packages (`VITE_AGENT_DOWNLOAD_URL`); no download step without it or over plain HTTP. */
   downloadUrl?: string;
@@ -177,23 +177,23 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
   const windows = ctx.os === 'windows';
   const shell = windows ? 'PowerShell' : 'Shell';
   const prompt = windows ? 'PS>' : '$';
-  const exe = windows ? `.\\${ctx.cli}.exe` : `./${ctx.cli}`;
+  const exe = windows ? '.\\LabMango.exe' : `./${ctx.cli}`;
   const root = ctx.os === 'linux' ? 'sudo ' : '';
-  const svc = windows ? '' : 'sudo ';
   const sections: ScriptSection[] = [];
 
   if (ctx.downloadUrl && isTrustedDownload(ctx.downloadUrl)) {
     const base = ctx.downloadUrl.replace(/\/+$/, '');
-    const pkg = `${ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
+    // The release workflow of the agent publishes the packages under these names.
+    const pkg = `${windows ? 'labmango-agent' : ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
     const lines = windows
       ? [
         comment('In PowerShell run as administrator: create a folder'),
         // Below Program Files only administrators can change files; the service runs this program as SYSTEM.
-        command(`mkdir "$env:ProgramFiles\\${ctx.cli}"; cd "$env:ProgramFiles\\${ctx.cli}"`),
+        command('mkdir "$env:ProgramFiles\\LabMango"; cd "$env:ProgramFiles\\LabMango"'),
         comment('Download the latest agent package'),
-        wrapped(true, 'Invoke-WebRequest', `-Uri ${base}/${pkg}`, `-OutFile ${ctx.cli}.zip`),
+        wrapped(true, 'Invoke-WebRequest', `-Uri ${base}/${pkg}`, '-OutFile LabMango.zip'),
         comment('Extract the installer'),
-        command(`Expand-Archive -Path .\\${ctx.cli}.zip -DestinationPath .`),
+        command('Expand-Archive -Path .\\LabMango.zip -DestinationPath .; Remove-Item .\\LabMango.zip'),
       ]
       : [
         comment('Create a folder'),
@@ -230,11 +230,13 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
             `--agent-uid ${ctx.agentUid}`,
             `--grant ${ctx.grant}`,
           ),
-        comment('Install and start the background service'),
+        comment(windows
+          ? 'Install and start the background service and the desktop app'
+          : 'Install and start the background service'),
         command(windows
           // 6: already enrolled; 7: enrolled, but the desktop app still needs "service connect-app".
-          ? `if ($enroll.ExitCode -in 0, 6, 7) { Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'service install --start' }`
-          : `${svc}${exe} service install --start`),
+          ? 'if ($enroll.ExitCode -in 0, 6, 7) { .\\_internal\\setup.bat install --start --quiet }'
+          : `sudo ${exe} service install --start`),
       ],
     });
   }
