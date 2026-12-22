@@ -1,4 +1,4 @@
-import { Html } from "@react-three/drei";
+import { SceneHtml } from "./SceneHtml";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { instrumentFamily } from "../../utils/instrumentFamily";
@@ -305,7 +305,8 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
     const surface = surfaces?.find(s => s.level === manual?.level) ?? base;
     const footprint = footprints?.[device.id] ?? device.footprint_mm ?? DEFAULT_FOOTPRINT;
     const position = clampPosition(manual ?? automaticPosition(index, devices.length, base), surface, footprint);
-    return { device, surface, footprint, position };
+    const height = heights?.[device.id] ?? device.height_mm;
+    return { device, surface, footprint, height, position };
   });
 
   function devicesOnSurface(surfaceHeight: number, available: [number, number]) {
@@ -325,7 +326,7 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           size={[s.width_mm, 12, s.depth_mm]} color={surfaceColor ?? (plan ? "#35596a" : "#899b9d")} />
       ))}
       {visible.map(item => {
-        const { device, surface } = item;
+        const { device, surface, height } = item;
         const isSelected = selected === device.id;
         // On a carriage the monitor hangs flat against the mount at the back of the tier, not on a stand.
         const hung = !!surface.holds;
@@ -339,18 +340,18 @@ export function BenchAssembly({ bench, width, depth, onInspect, selected, showLa
           onSelect={onInspect ? () => onInspect(device.id) : undefined}
           onMove={onMove ? next => onMove(device.id, next) : undefined}>
           {onInspect && showLabels && (
-            <Html center position={[0, (heights?.[device.id] ?? Math.max(footprint.width, footprint.depth) * 0.85) + 40,
+            <SceneHtml center position={[0, (height ?? Math.max(footprint.width, footprint.depth) * 0.85) + 40,
               footprint.depth / 2 + 40]} zIndexRange={[4, 1]}>
               <button type="button" className="dcim-device-tag" aria-pressed={isSelected}
                 title={device.name || device.sku} onClick={() => onInspect(device.id)}>
                 {device.name || device.sku}
               </button>
-            </Html>
+            </SceneHtml>
           )}
           {hung
             ? <HungDevice modelId={surface.mount_visual_model_id} width={footprint.width}
-                height={heights?.[device.id] ?? Math.round(footprint.width * 0.68)} selected={isSelected} />
-            : <Instrument device={device} selected={isSelected} footprint={footprint} height={heights?.[device.id]} editable={editable} />}
+                height={height ?? Math.round(footprint.width * 0.68)} selected={isSelected} />
+            : <Instrument device={device} selected={isSelected} footprint={footprint} height={height} editable={editable} />}
         </BenchDeviceSlot>;
       })}
     </group>;

@@ -1,4 +1,4 @@
-import { Html } from "@react-three/drei";
+import { SceneHtml } from "./SceneHtml";
 import { memo } from "react";
 import type { RoomPlacementReview } from "../../api/placementReviewApi";
 import type { StationData } from "../../types";
@@ -31,7 +31,7 @@ export const FindingMarkers = memo(function FindingMarkers({
         const [first] = findings;
         const height = station.dimensions[1];
         return (
-          <Html
+          <SceneHtml
             key={entry.station_id}
             position={[station.position[0], SCENE_FLOOR_Y + height + 0.55, station.position[2]]}
             center
@@ -49,7 +49,7 @@ export const FindingMarkers = memo(function FindingMarkers({
               {findingLabel(first.code)}
               {findings.length > 1 ? ` +${findings.length - 1}` : ""}
             </button>
-          </Html>
+          </SceneHtml>
         );
       })}
     </group>

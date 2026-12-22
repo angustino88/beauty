@@ -1,4 +1,5 @@
 import { ImportedModel } from "../../models/ImportedModel";
+import { EquipmentSizeEditor } from "./SizeEditor";
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { DetailLevel } from "../../models/DetailLevel";
 import { rackLayout, type RackLayout } from "../../models/rackZone";
@@ -718,13 +719,16 @@ export function BenchInspector({
                   {selectedItem.height_mm != null ? ` × ${selectedItem.height_mm}` : ""} mm
                   {selectedItem.dimensions_source?.value === "product_model" ? " · manufacturer size" : ""}</dd></div>}
               {selectedItem && estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null) && (
-                <p className="dcim-size-estimated" title="Record width, length and height on the equipment, or the published size on its product model, to use its real size.">
+                <p className="dcim-size-estimated" title="Record its real size here or on the equipment page, or the published size on its product model.">
                   {estimatedSizeNote(selectedItem.dimensions_source, device.category?.name ?? null)}
                 </p>
               )}
               {position && <div><dt>Position</dt>
                 <dd>{stored ? `${position.x_mm}, ${position.y_mm} mm · ${position.rotation_deg}°` : "Automatic"}</dd></div>}
             </dl>}
+            {device && <EquipmentSizeEditor key={device.id} equipmentId={device.id} name={device.name || device.sku}
+              disabled={editor.dirty || editor.saving}
+              drawn={selectedItem ? { width: selectedItem.footprint_mm.width, depth: selectedItem.footprint_mm.depth, height: selectedItem.height_mm ?? null } : undefined} />}
             {!arrange && hasSavedOverlap && <p className="dcim-bench-warning">This device overlaps another saved footprint on its tier.</p>}
             {!arrange && hasSavedHeightWarning && <p className="dcim-bench-warning">This device is taller than the clear height of its tier.</p>}
           </section>

@@ -11,7 +11,7 @@ async function shot(page: Page, name: string) {
 }
 
 const CANDIDATES = [
-  { id: 950, name: 'Storage Array 02', sku: 'STO-02', power_draw_w: 600, weight_kg: 28 },
+  { id: 950, name: 'Storage Array 02', sku: 'STO-02', power_draw_w: 600, weight_kg: 28, dimensions: { width_mm: 480, length_mm: 710.5, height_mm: 88 } },
   { id: 951, name: 'Metered PDU 03', sku: 'PDU-03', power_draw_w: null, weight_kg: 4 },
 ];
 
@@ -74,6 +74,20 @@ test.describe('rack editor', () => {
     await undo.click();
     await expect.poll(() => backend.calls.at(-1)?.method).toBe('DELETE');
     await expect(editor.locator('td[data-u="31"][data-face="front"]')).not.toContainText('Storage Array 02');
+  });
+
+  test('starts from the recorded depth of each unit and never carries it to the next', async ({ page }) => {
+    const { editor } = await openEditor(page);
+    const unit = editor.getByLabel('Unit to place');
+    const depth = editor.getByLabel('Depth in millimetres');
+
+    await unit.selectOption({ label: 'Storage Array 02' });
+    await expect(depth).toHaveValue('711');
+    // This one has no recorded size.
+    await unit.selectOption({ label: 'Metered PDU 03' });
+    await expect(depth).toHaveValue('');
+    await unit.selectOption({ label: 'Storage Array 02' });
+    await expect(depth).toHaveValue('711');
   });
 
   test('mounts a 0U unit in a side channel without taking rack units', async ({ page }) => {

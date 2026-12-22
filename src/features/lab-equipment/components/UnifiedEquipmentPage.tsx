@@ -61,6 +61,7 @@ import {
   sortRowsByIdAsc,
 } from '../shared/utils/parity';
 import { printDeviceLabel } from '../shared/utils/printLabel';
+import { dimensionsFromSize, equipmentSizeProblem, formatSize, sameSize, sizeFromDimensions } from '../shared/utils/dimensions';
 import { buildEquipmentFormFields, equipmentFormInitialValues } from '../shared/utils/formFields';
 import { notifyEquipmentCreated, notifyEquipmentDeleted, notifyEquipmentUpdated } from '../shared/utils/equipmentNotifications';
 import { equipmentStatusTone, equipmentStatusValue } from '../shared/utils/equipmentStatus';
@@ -81,6 +82,9 @@ import RecordServiceModal from '@/features/maintenance/components/RecordServiceM
 import { locationPickerArgs } from '@/shared/api/locationPickers';
 import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
 import { planFields } from '@/features/maintenance/calibrationPlan';
+
+/** A number field's value: empty means no size recorded. */
+const toMillimetres = (value: unknown): number | null => (value == null || value === '' ? null : Number(value));
 
 export interface UnifiedEquipmentPageProps {
   config: EquipmentCategoryConfig;
@@ -445,22 +449,19 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           }
         }
 
-        if (typeof payload.dimensions === 'string' && payload.dimensions.trim()) {
-          try {
-            const parsed: unknown = JSON.parse(payload.dimensions);
-            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !['length_mm', 'width_mm', 'height_mm'].every((key) => typeof (parsed as Record<string, unknown>)[key] === 'number')) {
-              throw new Error('Dimensions must contain numeric length_mm, width_mm, and height_mm values.');
-            }
-            payload.dimensions = parsed;
-          } catch (error) {
-            notify.warning('Invalid dimensions format', {
-              description:
-                error instanceof SyntaxError
-                  ? 'Enter valid JSON with numeric length_mm, width_mm, and height_mm fields.'
-                  : (error as Error).message,
-            });
+        const size = {
+          width: toMillimetres(values.size_width_mm),
+          depth: toMillimetres(values.size_depth_mm),
+          height: toMillimetres(values.size_height_mm),
+        };
+        delete payload.dimensions;
+        if (!sameSize(size, sizeFromDimensions(editingItem?.dimensions))) {
+          const problem = equipmentSizeProblem(size);
+          if (problem) {
+            notify.warning('Check the size', { description: problem });
             return;
           }
+          payload.dimensions = dimensionsFromSize(size);
         }
 
         for (const field of config.extraFields ?? []) {
@@ -714,6 +715,13 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       { name: 'weight_kg', label: 'Weight (kg)', type: 'number' },
       { name: 'metadata', label: 'Metadata', type: 'json' },
     ]));
+    cols.push({
+      title: 'Size (W × D × H)',
+      dataIndex: 'dimensions',
+      key: 'dimensions',
+      width: 190,
+      render: (value: unknown) => formatSize(value) ?? '—',
+    });
     if (calibratable) {
       cols.push({
         title: 'Calibration',

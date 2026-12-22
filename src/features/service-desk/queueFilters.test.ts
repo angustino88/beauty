@@ -5,6 +5,7 @@ import {
   buildQueueQueryParams,
   countActiveQueueFilters,
   parseQueueFilters,
+  savedViewQuery,
 } from './queueFilters.ts';
 
 test('parseQueueFilters reads valid request type, ownership, date, and overdue params', () => {
@@ -76,4 +77,9 @@ test('buildQueueQueryParams sends the midnight after the last created day as the
   const query = buildQueueQueryParams(parsed, { ordering: '-created_at', currentUserId: 42 });
   assert.equal(query.created_at_gte, dayjs('2026-01-01T00:00:00').toISOString());
   assert.equal(query.created_at_lt, dayjs('2026-02-01T00:00:00').toISOString());
+});
+
+test('savedViewQuery drops the page and ignores parameter order', () => {
+  assert.equal(savedViewQuery(new URLSearchParams('state=open&page=3&owner=mine')), 'owner=mine&state=open');
+  assert.equal(savedViewQuery(new URLSearchParams('page=2')), '');
 });

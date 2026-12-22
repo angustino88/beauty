@@ -31,6 +31,7 @@ import { rackMovingParts, railPartId, toggleRackPart } from "../../utils/rackMot
 import { actuatorStopAngles, setActuatorAngle, toggleActuatorSet } from "../../utils/storageLayout";
 import { ArticulatedDeviceModel, ArticulatedModel, type ArticulatedModelBounds } from "./ArticulatedModel";
 import { ImportedModel } from "../../models/ImportedModel";
+import { EquipmentSizeEditor } from "./SizeEditor";
 import { RackEditorPanel } from "./RackEditorPanel";
 import type { SimulatedStationState } from "../../utils/dcimSimulation";
 import type { IDashboardRackItem, RackMountType } from "../../../spaces/room/types";
@@ -111,6 +112,7 @@ const DEFAULT_UNIT_DEPTH_M = 0.7;
 function UnitBox({
   item,
   h,
+  width = RACK_DEVICE_WIDTH_M,
   depth,
   faceSign,
   isRear,
@@ -119,13 +121,16 @@ function UnitBox({
 }: {
   item: RackItems[number];
   h: number;
+  width?: number;
   depth: number;
   faceSign: number;
   isRear: boolean;
   selected: boolean;
   thermalColor: string | null;
 }) {
-  const bodyW = RACK_DEVICE_WIDTH_M - 0.034;
+  // A narrow unit on a shelf keeps its ports and lights on its own front.
+  const k = width / RACK_DEVICE_WIDTH_M;
+  const bodyW = (RACK_DEVICE_WIDTH_M - 0.034) * k;
   const accent = categoryColor(item.category);
   const isSwitch = /switch|network|patch|router/i.test(`${item.category ?? ""} ${item.name}`);
   return (
@@ -142,17 +147,17 @@ function UnitBox({
       </mesh>
       {/* Front panel with ears across the full 482.6 mm. */}
       <mesh position={[0, 0, faceSign * 0.004]}>
-        <boxGeometry args={[RACK_DEVICE_WIDTH_M, h, 0.008]} />
+        <boxGeometry args={[width, h, 0.008]} />
         <meshStandardMaterial color="#0f1b2b" metalness={0.5} roughness={0.45} />
       </mesh>
       {(isSwitch ? Array.from({ length: 8 }, (_, idx) => idx) : Array.from({ length: 4 }, (_, idx) => idx)).map((idx) => (
         <mesh
           key={idx}
           position={
-            isSwitch ? [-0.14 + idx * 0.04, -h * 0.12, faceSign * 0.01] : [-0.15 + idx * 0.095, -h * 0.16, faceSign * 0.01]
+            isSwitch ? [(-0.14 + idx * 0.04) * k, -h * 0.12, faceSign * 0.01] : [(-0.15 + idx * 0.095) * k, -h * 0.16, faceSign * 0.01]
           }
         >
-          <boxGeometry args={isSwitch ? [0.026, Math.min(0.016, h * 0.34), 0.006] : [0.08, Math.min(0.018, h * 0.26), 0.005]} />
+          <boxGeometry args={isSwitch ? [0.026 * k, Math.min(0.016, h * 0.34), 0.006] : [0.08 * k, Math.min(0.018, h * 0.26), 0.005]} />
           <meshStandardMaterial
             color={isSwitch ? "#38bdf8" : "#24384e"}
             emissive={isSwitch ? "#38bdf8" : "#000000"}
@@ -162,18 +167,18 @@ function UnitBox({
           />
         </mesh>
       ))}
-      <mesh position={[-bodyW / 2 + 0.03, 0, faceSign * 0.011]}>
-        <boxGeometry args={[0.018, h * 0.72, 0.006]} />
+      <mesh position={[-bodyW / 2 + 0.03 * k, 0, faceSign * 0.011]}>
+        <boxGeometry args={[0.018 * k, h * 0.72, 0.006]} />
         <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.2} toneMapped={false} />
       </mesh>
-      <mesh position={[bodyW / 2 - 0.03, 0, faceSign * 0.011]}>
-        <boxGeometry args={[0.014, Math.min(0.014, h * 0.35), 0.006]} />
+      <mesh position={[bodyW / 2 - 0.03 * k, 0, faceSign * 0.011]}>
+        <boxGeometry args={[0.014 * k, Math.min(0.014, h * 0.35), 0.006]} />
         <meshStandardMaterial color="#34d399" emissive="#34d399" emissiveIntensity={1.6} toneMapped={false} />
       </mesh>
       <SceneText
         position={[0, h * 0.12, faceSign * 0.013]}
         rotation={[0, isRear ? Math.PI : 0, 0]}
-        fontSize={Math.min(0.029, h * 0.38)}
+        fontSize={Math.min(0.029, h * 0.38) * k}
         color={selected ? "#e0f2fe" : "#cbd5e1"}
         anchorX="center"
         anchorY="middle"
@@ -216,9 +221,21 @@ function MountedUnit({
   const mountType = item.mount_type ?? "rails";
   const offset = mountType === "shelf" ? (item.shelf_offset_mm ?? 0) / 1000 : 0;
   const earZ = (isRear ? rear : front) - faceSign * offset;
-  const h = Math.max(0.01, item.rack_unit_height * layout.pitch - 0.0008);
-  const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + (item.rack_unit_height * layout.pitch) / 2;
-  const depth = Math.min(item.depth_mm ? item.depth_mm / 1000 : Math.min(railDepth * 0.9, DEFAULT_UNIT_DEPTH_M), railDepth);
+  const slotHeight = Math.max(0.01, item.rack_unit_height * layout.pitch - 0.0008);
+  // Anything on rails or ears fills its units; a unit standing on a shelf keeps its own width and height.
+  const real = item.size_mm;
+  const onShelf = mountType === "shelf" ? real : null;
+  const width = onShelf?.width ? Math.min(onShelf.width / 1000, RACK_DEVICE_WIDTH_M) : RACK_DEVICE_WIDTH_M;
+  const h = onShelf?.height ? Math.min(onShelf.height / 1000, slotHeight) : slotHeight;
+  const y = layout.bottom + (item.rack_unit - 1) * layout.pitch + (item.rack_unit_height * layout.pitch - (slotHeight - h)) / 2;
+  const knownDepth = item.depth_mm ?? real?.depth ?? null;
+  const depth = Math.min(knownDepth ? knownDepth / 1000 : Math.min(railDepth * 0.9, DEFAULT_UNIT_DEPTH_M), railDepth);
+  const exactAxes = useMemo(
+    () => [Boolean(onShelf?.width), Boolean(onShelf?.height), Boolean(knownDepth)] as const,
+    [onShelf, knownDepth],
+  );
+  // With no known depth a deep limit leaves the depth to the model's own proportions.
+  const modelSize: [number, number, number] = [width, h, knownDepth ? depth : 3];
   const travel = Math.min(depth * 0.75, 0.6);
   const model = useVisualModel(item.visual_model_id);
   const hasDeviceActuators = Boolean(model?.storageSpec?.actuators?.length);
@@ -229,7 +246,7 @@ function MountedUnit({
     if (node) node.position.z = easeToward(node.position.z, target, delta);
   });
   const box = (
-    <UnitBox item={item} h={h} depth={depth} faceSign={faceSign} isRear={isRear} selected={selected} thermalColor={thermalColor} />
+    <UnitBox item={item} h={h} width={width} depth={depth} faceSign={faceSign} isRear={isRear} selected={selected} thermalColor={thermalColor} />
   );
   const fallbackWrapped = (
     <group rotation={[0, isRear ? Math.PI : 0, 0]} position={[0, h / 2, 0]}>
@@ -257,19 +274,19 @@ function MountedUnit({
                 <ArticulatedDeviceModel
                   model={model}
                   anchor="front"
-                  dimensions={[RACK_DEVICE_WIDTH_M, h, 3]}
+                  dimensions={modelSize}
+                  exactAxes={exactAxes}
                   openNodes={deviceOpen}
                   onToggleActuator={(nodeName) => onToggleDeviceActuator(item.equipment_id, nodeName)}
                   fallback={fallbackWrapped}
                 />
               ) : (
-                /* A deep box limit: the width and height fit the units, the depth stays the model's own. */
-                <ImportedModel model={model} anchor="front" dimensions={[RACK_DEVICE_WIDTH_M, h, 3]} fallback={fallbackWrapped} />
+                <ImportedModel model={model} anchor="front" dimensions={modelSize} exactAxes={exactAxes} fallback={fallbackWrapped} />
               )}
             </group>
             {(selected || thermalColor) && (
               <mesh position={[0, 0, faceSign * 0.006]}>
-                <boxGeometry args={[RACK_DEVICE_WIDTH_M + 0.01, h + 0.006, 0.004]} />
+                <boxGeometry args={[width + 0.01, h + 0.006, 0.004]} />
                 <meshBasicMaterial color={selected ? "#38bdf8" : (thermalColor ?? "#38bdf8")} transparent opacity={0.35} depthWrite={false} />
               </mesh>
             )}
@@ -1113,6 +1130,9 @@ export function RackInspector({
               · {MOUNT_LABELS[selectedItem.mount_type ?? "rails"]}
               {selectedItem.mount_type === "zero_u" && selectedItem.zero_u_side ? ` (${selectedItem.zero_u_side})` : ""}
               {selectedItem.depth_mm != null ? ` · ${selectedItem.depth_mm} mm deep` : ""}
+              {selectedItem.depth_mm != null && selectedItem.size_mm?.depth != null && selectedItem.size_mm.depth !== selectedItem.depth_mm
+                ? ` (set for this mount; real depth ${selectedItem.size_mm.depth} mm)`
+                : ""}
               {selectedItem.mount_type === "shelf" && selectedItem.shelf_offset_mm != null
                 ? ` · ${selectedItem.shelf_offset_mm} mm back`
                 : ""}{" "}
@@ -1127,6 +1147,13 @@ export function RackInspector({
             </span>
           ) : (
             <span>Click any chassis in 3D to inspect specs.</span>
+          )}
+          {selectedItem && (
+            <EquipmentSizeEditor
+              key={selectedItem.equipment_id}
+              equipmentId={selectedItem.equipment_id}
+              name={selectedItem.name || selectedItem.sku}
+            />
           )}
           <small>
             Max contiguous free ({faceFilter}): <strong>{maxFreeU}U</strong>

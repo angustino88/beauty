@@ -255,8 +255,8 @@ export function autoPlaceInCompartment(
  * Compute deterministic fallback position for items assigned to a compartment without saved (x_mm, y_mm).
  */
 export function resolveItemPosition(
-  item: StorageLayoutItem,
-  compartmentItems: readonly StorageLayoutItem[],
+  item: Pick<StorageLayoutItem, "equipment_id" | "footprint_mm" | "position">,
+  compartmentItems: readonly Pick<StorageLayoutItem, "equipment_id" | "position">[],
   compartment: StorageCompartment,
 ): StoragePosition {
   if (item.position) return item.position;
