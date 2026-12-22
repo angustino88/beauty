@@ -334,25 +334,6 @@ export const RequisitionsPage: React.FC = () => {
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
-            <ExpandTableButton<IRequisition>
-              title="Requisitions"
-              columns={columns}
-              rows={requisitions}
-              rowKey={(record) => record.id}
-              loading={isFetching}
-              pagination={{
-                page,
-                pageSize,
-                total: totalCount,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-              itemLabel="requisition"
-              itemPlural="requisitions"
-            />
             {(canRequest || transferOnly) && (
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
                 {transferOnly ? 'New internal transfer' : 'New requisition'}
@@ -391,10 +372,29 @@ export const RequisitionsPage: React.FC = () => {
               ]}
             />
             <span className={styles.count}>{countLabel(totalCount, 'requisition')}</span>
+            <ExpandTableButton<IRequisition>
+              title="Requisitions"
+              columns={columns}
+              rows={requisitions}
+              rowKey={(record) => record.id}
+              loading={isFetching}
+              pagination={{
+                page,
+                pageSize,
+                total: totalCount,
+                pageSizeOptions: [10, 25, 50, 100],
+                onChange: (nextPage, nextSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextSize);
+                },
+              }}
+              itemLabel="requisition"
+              itemPlural="requisitions"
+            />
           </Space>
         </div>
-        <div className={styles.toolbar}>
-          <div className={styles.requisitionFilters}>
+        <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
+          <div className={styles.toolbarRow}>
             <div className={styles.statusFilter}>
               <Segmented
                 value={statusFilter}
@@ -416,15 +416,18 @@ export const RequisitionsPage: React.FC = () => {
                 })}
               />
             </div>
-            <Checkbox
-              checked={overdueOnly}
-              onChange={(event) => {
-                setOverdueOnly(event.target.checked);
-                setPage(1);
-              }}
-            >
-              Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
-            </Checkbox>
+          </div>
+          <div className={styles.toolbarRow}>
+            <div className={styles.filterSearch}>
+              <FullTextSearch
+                placeholder="Search by requisition no., vendor, PO #, notes or item..."
+                value={search}
+                onSearch={(val) => {
+                  setSearch(val);
+                  setPage(1);
+                }}
+              />
+            </div>
             <DateRangeFilter
               label="Requested"
               value={requestRange}
@@ -462,14 +465,16 @@ export const RequisitionsPage: React.FC = () => {
                 }}
               />
             )}
-            <FullTextSearch
-              placeholder="Search by requisition no., vendor, PO #, notes or item..."
-              value={search}
-              onSearch={(val) => {
-                setSearch(val);
+            <Checkbox
+              className={styles.checkFilter}
+              checked={overdueOnly}
+              onChange={(event) => {
+                setOverdueOnly(event.target.checked);
                 setPage(1);
               }}
-            />
+            >
+              Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
+            </Checkbox>
           </div>
           {debouncedSearch && (
             <Typography.Text type="secondary" className={styles.filterSummary}>
