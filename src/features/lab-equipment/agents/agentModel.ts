@@ -162,8 +162,14 @@ const wrapped = (windows: boolean, ...parts: string[]): ScriptLine =>
 
 /** The package runs as SYSTEM or root, so it is only fetched over HTTPS (or from this computer in development). */
 export function isTrustedDownload(url: string): boolean {
-  return /^https:\/\//i.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)([:/]|$)/i.test(url);
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname, username, password } = new URL(url);
+  if (username || password) return false; // "http://localhost:x@other.example" names another host
+  return protocol === 'https:' || (protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname));
 }
+
+/** A single-quoted PowerShell string. */
+const quoted = (text: string): string => `'${text.replace(/'/g, "''")}'`;
 
 /** Download → Configure → Verify, in the shape of self-hosted CI runner setup pages. */
 export function setupScript(ctx: SetupContext): ScriptSection[] {
@@ -214,8 +220,8 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
         windows
           ? wrapped(
             true,
-            `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList`,
-            `'enroll --url ${url} --agent-uid ${ctx.agentUid} --grant ${ctx.grant}'`,
+            `$enroll = Start-Process ${exe} -NoNewWindow -Wait -PassThru -ArgumentList`,
+            quoted(`enroll --url ${url} --agent-uid ${ctx.agentUid} --grant ${ctx.grant}`),
           )
           : wrapped(
             false,
@@ -226,7 +232,8 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
           ),
         comment('Install and start the background service'),
         command(windows
-          ? `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'service install --start'`
+          // 6: already enrolled; 7: enrolled, but the desktop app still needs "service connect-app".
+          ? `if ($enroll.ExitCode -in 0, 6, 7) { Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'service install --start' }`
           : `${svc}${exe} service install --start`),
       ],
     });
@@ -237,7 +244,9 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
     title: 'Verify',
     shell,
     prompt,
-    lines: [comment('Show enrollment, service and heartbeat status'), command(`${root}${exe} status`)],
+    lines: [comment('Show enrollment, service and heartbeat status'), command(windows
+      ? `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'status'`
+      : `${root}${exe} status`)],
   });
   return sections;
 }

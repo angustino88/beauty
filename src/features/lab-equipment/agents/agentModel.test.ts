@@ -90,8 +90,8 @@ test('script: Windows uses PowerShell, the .exe and a zip package', () => {
   assert.ok(sectionCommands(download).includes('cd "$env:ProgramFiles\\labmango-agent"')); // users cannot write there
   assert.equal(
     sectionCommands(configure),
-    "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
-      + "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'service install --start'",
+    "$enroll = Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -PassThru -ArgumentList `\n    'enroll --url https://lab.example --agent-uid uid-1 --grant eg_secret'\n"
+      + "if ($enroll.ExitCode -in 0, 6, 7) { Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'service install --start' }",
   );
   assert.match(configure.lines[0].text, /run as administrator/);
   assert.ok(!sectionCommands(configure).includes('# '));
@@ -101,7 +101,16 @@ test('script: the package is never fetched over plain HTTP', () => {
   const keys = (downloadUrl: string) => setupScript({ ...ctx, os: 'windows', arch: 'x64', downloadUrl }).map((s) => s.key);
   assert.deepEqual(keys('http://dl.example/v1'), ['configure', 'verify']);
   assert.deepEqual(keys('http://localhost.evil.example/v1'), ['configure', 'verify']);
+  assert.deepEqual(keys('http://localhost:x@evil.example/v1'), ['configure', 'verify']);
+  assert.deepEqual(keys('https://dl.example@evil.example/v1'), ['configure', 'verify']);
+  assert.deepEqual(keys('not a url'), ['configure', 'verify']);
   assert.deepEqual(keys('http://localhost:9000/v1'), ['download', 'configure', 'verify']);
+});
+
+test('script: a quote in a value stays inside the PowerShell string', () => {
+  const sections = setupScript({ ...ctx, os: 'windows', arch: 'x64', serverUrl: "https://lab.example/o'neil" });
+  assert.ok(sectionCommands(sections[0]).includes("--url https://lab.example/o''neil "));
+  assert.equal(sectionCommands(sections[1]), "Start-Process .\\labmango-agent.exe -NoNewWindow -Wait -ArgumentList 'status'");
 });
 
 test('production enrolls at the configured Nginx/Router URL, never a build-time API URL', () => {
