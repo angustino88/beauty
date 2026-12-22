@@ -1,6 +1,6 @@
-type EnvRecord = Record<string, string | boolean | undefined>;
+export type EnvRecord = Record<string, string | boolean | undefined>;
 
-function readViteEnv(): EnvRecord {
+export function readViteEnv(): EnvRecord {
   return ((import.meta as unknown as { env?: EnvRecord }).env ?? {}) as EnvRecord;
 }
 

@@ -36,12 +36,21 @@
   flex: 1;
   min-width: 0;
 }
-.dcim-map-header {
+/* Title, view bar and tools stack from the top of the scene, so a bar that wraps pushes the next one down. The
+   empty space between them must not take clicks meant for the labels behind it. */
+.dcim-map-overlay {
+  container: dcim-overlay / inline-size;
   position: absolute;
   z-index: 12;
-  top: 24px;
-  left: 28px;
-  right: 28px;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.dcim-map-header {
   display: flex;
   justify-content: space-between;
   pointer-events: none;
@@ -75,22 +84,19 @@
   padding: 6px 9px;
 }
 .dcim-map-toolbar {
-  position: absolute;
-  top: 122px;
-  left: 28px;
-  right: 28px;
-  z-index: 12;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  /* The bar spans the scene; its empty space must not take clicks meant for the labels behind it. */
-  pointer-events: none;
 }
 .dcim-map-toolbar > * {
   pointer-events: auto;
 }
-.dcim-map-toolbar > div {
+.dcim-map-toolbar > div[hidden] {
+  display: none;
+}
+.dcim-map-toolbar > div:not([hidden]) {
   display: flex;
+  flex-wrap: wrap;
   padding: 3px;
   gap: 2px;
   background: #142237ee;
@@ -189,11 +195,7 @@
   color: #93a8c0;
 }
 @media (max-width: 991px) {
-  .dcim-map-toolbar {
-    left: 16px;
-    right: 16px;
-  }
-  .dcim-map-header {
+  .dcim-map-overlay {
     left: 16px;
     right: 16px;
   }
@@ -202,9 +204,6 @@
   }
 }
 @media (max-width: 767px) {
-  .dcim-map-toolbar {
-    top: 115px;
-  }
   .dcim-map-footer {
     left: 16px;
     right: 16px;
@@ -1710,17 +1709,11 @@
 .dcim-bench-dialog .dcim-layout-save { background: #276078; border-color: #5396ac; }
 
 .dcim-map.is-touring { display: flex; flex-direction: column; }
-.dcim-map.is-touring .dcim-map-header {
+.dcim-map.is-touring .dcim-map-overlay {
   position: relative;
   inset: auto;
   flex-shrink: 0;
   padding: 16px 18px 10px;
-}
-.dcim-map.is-touring .dcim-map-toolbar {
-  position: relative;
-  inset: auto;
-  flex-shrink: 0;
-  margin: 0 18px 10px;
 }
 .dcim-room-tour {
   flex: 1 0 100%;
@@ -1781,10 +1774,8 @@
   white-space: nowrap;
 }
 .dcim-sim-banner {
-  position: absolute;
-  top: 216px;
-  left: 28px;
-  z-index: 16;
+  align-self: flex-start;
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -3331,6 +3322,24 @@
   flex-shrink: 0;
   align-self: start;
 }
+/* Beside both panels there is no room for the title: the top bar already names the room, and the panels hold
+   its size and capacity. It stays for screen readers. */
+@container dcim-overlay (max-width: 1080px) {
+  .dcim-map-header > div:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .dcim-schematic.is-mode {
+    display: none;
+  }
+  .dcim-view-bar {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
+}
 .dcim-view-tabs button,
 .dcim-panel-toggle {
   white-space: nowrap;
@@ -3575,7 +3584,8 @@
 .dcim-size-actions { display: flex; gap: 8px; margin-top: 10px; }
 
 /* Room wall editor */
-.dcim-layer-edit { margin: 2px 0 6px 40px; padding: 3px 9px; font-size: 11px; }
+.dcim-layer-edit { margin: 2px 0 6px 40px; padding: 4px 10px; border: 1px solid #2e475d; border-radius: 5px; background: #13243a; color: #e2edf9; font-size: 11px; }
+.dcim-layer-edit:hover { background: #1e3a5f; }
 .dcim-wall-editor { width: min(1240px, 96vw); }
 .dcim-wall-stage svg { display: block; width: 100%; height: clamp(320px, 60dvh, 620px); background: #0b1523; touch-action: none; }
 .dcim-wall-stage svg[data-tool="wall"], .dcim-wall-stage svg[data-tool="column"] { cursor: crosshair; }

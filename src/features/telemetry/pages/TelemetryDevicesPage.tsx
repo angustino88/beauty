@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { InlineAlert } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { useGetTargetOptionsQuery, useGetTelemetryDevicesQuery } from '../api';
+import { useGetLocationListQuery } from '@/shared/api/locationListApi';
+import { useGetTelemetryDevicesQuery } from '../api';
 import { AddDeviceWizard } from '../components/AddDeviceWizard';
 import { DeviceDrawer } from '../components/DeviceDrawer';
 import { GatewayModal } from '../components/GatewayModal';
@@ -72,7 +73,7 @@ export default function TelemetryDevicesPage() {
   const gateways = useGetTelemetryDevicesQuery({ ...scope, role: 'gateway' });
   const inUse = useGetTelemetryDevicesQuery({ ...scope, role: 'source', state: 'claimed' });
   const awaiting = useGetTelemetryDevicesQuery({ ...scope, state: 'discovered' });
-  const { data: rooms } = useGetTargetOptionsQuery({ type: 'room' });
+  const { data: rooms } = useGetLocationListQuery('rooms');
   const count = (result: typeof gateways) => result.data?.meta?.pagination?.count;
 
   const columns = useMemo(() => [
@@ -171,6 +172,7 @@ export default function TelemetryDevicesPage() {
         />
         <Select
           allowClear
+          aria-label="State"
           placeholder="Any state"
           style={{ width: 150 }}
           value={state}
@@ -179,6 +181,7 @@ export default function TelemetryDevicesPage() {
         />
         <Select
           allowClear
+          aria-label="Room"
           showSearch={{ optionFilterProp: 'label' }}
           placeholder="All rooms"
           style={{ width: 200 }}

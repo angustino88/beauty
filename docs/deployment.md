@@ -45,6 +45,7 @@ more than one workspace".
 |---|---|---|
 | `VITE_API_MODE` | build and nginx | `direct` or `router` |
 | `VITE_API_URL`, `VITE_ROUTER_URL` | build | empty = same origin |
+| `VITE_COMPANY_NAME`, `VITE_COMPANY_EMAIL_DOMAIN` | build | company shown in the app and on printed labels (default Bosch), and the domain that completes usernames into email addresses |
 | `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI`, `VITE_APP_URL` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
 | `BACKEND_UPSTREAM` | nginx | backend URL for direct mode, e.g. `https://host.docker.internal:8443` |
 | `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com`; on the same server `https://host.docker.internal:9443` (the Router's `ROUTER_HTTPS_PORT`; it cannot also use 443) |

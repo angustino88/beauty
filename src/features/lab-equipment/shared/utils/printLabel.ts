@@ -1,4 +1,4 @@
-import boschLogoUrl from '../../../../assets/logo.png';
+import { COMPANY } from '@/shared/config/company';
 
 type LabelRecord = {
   sku?: string | null;
@@ -124,16 +124,18 @@ const createField = (label: string, value: string, icon: LabelIcon): HTMLDivElem
   return field;
 };
 
-const createBoschLogo = (width: number): HTMLImageElement => {
-  const logo = document.createElement('img');
-  logo.src = boschLogoUrl;
-  logo.alt = 'Bosch';
-  logo.style.display = 'block';
-  logo.style.width = `${width}px`;
-  logo.style.height = `${Math.round(width / 4.25)}px`;
-  logo.style.objectFit = 'contain';
-  logo.style.filter = 'grayscale(1) brightness(0)';
-  return logo;
+const createCompanyMark = (maxWidth: string): HTMLElement => {
+  const mark = createText(COMPANY.name);
+  mark.style.maxWidth = maxWidth;
+  mark.style.minWidth = '0';
+  mark.style.overflow = 'hidden';
+  mark.style.textOverflow = 'ellipsis';
+  mark.style.whiteSpace = 'nowrap';
+  mark.style.color = '#000000';
+  mark.style.fontSize = '15px';
+  mark.style.fontWeight = '700';
+  mark.style.lineHeight = '18px';
+  return mark;
 };
 
 const createLabelCard = async (hardware: DeviceLabelMap, QRCode: QRCodeModule): Promise<HTMLDivElement> => {
@@ -176,15 +178,14 @@ const createLabelCard = async (hardware: DeviceLabelMap, QRCode: QRCodeModule): 
   header.style.justifyContent = 'space-between';
   header.style.borderBottom = '1px solid #000000';
 
-  const headerLogo = createBoschLogo(76);
-  const tagline = createText('Invented for life');
+  header.appendChild(createCompanyMark('100%'));
+  const tagline = createText(COMPANY.tagline);
   tagline.style.paddingTop = '3px';
   tagline.style.fontSize = '9px';
   tagline.style.fontWeight = '700';
   tagline.style.lineHeight = '11px';
   tagline.style.color = '#000000';
   tagline.style.whiteSpace = 'nowrap';
-  header.appendChild(headerLogo);
   header.appendChild(tagline);
   leftColumn.appendChild(header);
 
@@ -275,7 +276,7 @@ const createLabelCard = async (hardware: DeviceLabelMap, QRCode: QRCodeModule): 
   scanZone.style.borderLeft = '2px solid #000000';
   scanZone.style.backgroundColor = '#ffffff';
 
-  const scanBrand = createBoschLogo(68);
+  const scanBrand = createCompanyMark('84px');
   scanBrand.style.marginBottom = '5px';
   scanZone.appendChild(scanBrand);
 

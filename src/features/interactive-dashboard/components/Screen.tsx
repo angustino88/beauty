@@ -27,6 +27,7 @@ import {
   Ruler,
   Scan,
   Search,
+  SlidersHorizontal,
   Snowflake,
   Sparkles,
   Thermometer,
@@ -307,6 +308,7 @@ export function Screen() {
   const [search, setSearch] = useState("");
   const [showVolumetricThermal, setShowVolumetricThermal] = useState(false);
   const [measureMode, setMeasureMode] = useState(false);
+  const [moreTools, setMoreTools] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   // Camera follows the selected station until Fit or a view change shows the whole room again.
@@ -778,11 +780,9 @@ export function Screen() {
         )}
 
         <div className={touring ? "dcim-map is-touring" : "dcim-map"} ref={canvasHostRef}>
+          <div className="dcim-map-overlay">
           <div className="dcim-map-header">
             <div>
-              <span className="dcim-eyebrow">
-                DCIM / 3D SPATIAL OPERATIONS
-              </span>
               <h1 title={currentRoom?.name ?? undefined}>{currentRoom?.name ?? "Room overview"}</h1>
               <p>
                 {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
@@ -882,7 +882,7 @@ export function Screen() {
                   Planner: {matchedIds.size} fit
                 </span>
               )}
-              <span className="dcim-schematic">
+              <span className="dcim-schematic is-mode">
                 {sceneProjection === "perspective" ? "Perspective" : "Orthographic"} ·{" "}
                 {quality === "high" ? "Enhanced" : "Standard"}
               </span>
@@ -991,22 +991,6 @@ export function Screen() {
                 Containment
               </button>
               <button
-                onClick={() => setShowVolumetricThermal((v) => !v)}
-                aria-pressed={showVolumetricThermal}
-                title="3D height-stratified volumetric thermal plumes (V)"
-              >
-                <Flame size={14} />
-                3D Plumes
-              </button>
-              <button
-                onClick={() => setXrayMode((v) => !v)}
-                aria-pressed={xrayMode}
-                title="Analytical thermal/capacity X-Ray shells (X)"
-              >
-                <Layers size={14} />
-                X-Ray
-              </button>
-              <button
                 onClick={() => setShowAirflow((v) => !v)}
                 aria-pressed={showAirflow}
                 title="3D cold intake / hot exhaust airflow (A)"
@@ -1015,24 +999,6 @@ export function Screen() {
                 Airflow
               </button>
               <button
-                onClick={() => setMeasureMode((v) => !v)}
-                aria-pressed={measureMode}
-                disabled={isEditMode}
-                title="3D laser tape measure on floor (R)"
-              >
-                <Ruler size={14} />
-                Ruler
-              </button>
-              {measurements.length > 0 && (
-                <button
-                  onClick={clearMeasurements}
-                  title="Clear pinned 3D laser measurements"
-                  aria-label="Clear measurements"
-                >
-                  <Trash2 size={13} />
-                </button>
-              )}
-              <button
                 onClick={() => setShowLabels((value) => !value)}
                 aria-pressed={showLabels}
                 title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay."
@@ -1040,19 +1006,6 @@ export function Screen() {
                 <Eye size={14} />
                 Labels
               </button>
-              <button
-                onClick={() =>
-                  setColorMode((mode) =>
-                    mode === "status" ? "type" : "status",
-                  )
-                }
-                title="Toggle color coding"
-              >
-                Color: {colorMode}
-              </button>
-            </div>
-
-            <div>
               <button
                 onClick={() => setShowMiniMap((v) => !v)}
                 aria-pressed={showMiniMap}
@@ -1075,12 +1028,49 @@ export function Screen() {
                 Room tour
               </button>
               <button
-                onClick={() => changeQuality(quality === "high" ? "standard" : "high")}
-                aria-pressed={quality === "high"}
-                title="Ambient occlusion, glow and anti-aliasing"
+                onClick={() => setMoreTools((open) => !open)}
+                aria-expanded={moreTools}
+                aria-controls="dcim-more-tools"
               >
-                <Sparkles size={14} />
-                FX
+                <SlidersHorizontal size={14} />
+                {moreTools ? "Fewer tools" : "More tools"}
+              </button>
+            </div>
+
+            <div id="dcim-more-tools" hidden={!moreTools}>
+              <button
+                onClick={() => setMeasureMode((v) => !v)}
+                aria-pressed={measureMode}
+                disabled={isEditMode}
+                title="3D laser tape measure on floor (R)"
+              >
+                <Ruler size={14} />
+                Ruler
+              </button>
+              {measurements.length > 0 && (
+                <button
+                  onClick={clearMeasurements}
+                  title="Clear pinned 3D laser measurements"
+                  aria-label="Clear measurements"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+              <button
+                onClick={() => setShowVolumetricThermal((v) => !v)}
+                aria-pressed={showVolumetricThermal}
+                title="3D height-stratified volumetric thermal plumes (V)"
+              >
+                <Flame size={14} />
+                3D Plumes
+              </button>
+              <button
+                onClick={() => setXrayMode((v) => !v)}
+                aria-pressed={xrayMode}
+                title="Analytical thermal/capacity X-Ray shells (X)"
+              >
+                <Layers size={14} />
+                X-Ray
               </button>
               <button
                 onClick={() => setPlenumXray((v) => !v)}
@@ -1099,11 +1089,29 @@ export function Screen() {
                 NEC
               </button>
               <button
+                onClick={() =>
+                  setColorMode((mode) =>
+                    mode === "status" ? "type" : "status",
+                  )
+                }
+                title="Toggle color coding"
+              >
+                Color: {colorMode}
+              </button>
+              <button
                 onClick={() => setThermalPalette((p) => (p === "classic" ? "viridis" : "classic"))}
                 aria-pressed={thermalPalette === "viridis"}
                 title="Switch between Classic and Colorblind-safe Viridis thermal ramp"
               >
                 {thermalPalette === "viridis" ? "Viridis" : "Classic"}
+              </button>
+              <button
+                onClick={() => changeQuality(quality === "high" ? "standard" : "high")}
+                aria-pressed={quality === "high"}
+                title="Ambient occlusion, glow and anti-aliasing"
+              >
+                <Sparkles size={14} />
+                FX
               </button>
               <button
                 onClick={() => {
@@ -1167,6 +1175,7 @@ export function Screen() {
               </button>
             </div>
           )}
+          </div>
 
           <ErrorBoundary variant="canvas" source="InteractiveDashboardCanvas" resetKey={currentRoom?.id ?? 0}>
           {webglContextLost && (

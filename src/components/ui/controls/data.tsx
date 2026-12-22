@@ -482,6 +482,7 @@ export function DataGrid<T extends object>({
           data={visible}
           emptyText={locale?.emptyText ?? <Empty />}
           rowClassName={rowClassName}
+          measureRowRender={inertMeasureRow}
         />
       )}
       </Spin>
@@ -500,6 +501,11 @@ export function DataGrid<T extends object>({
       )}
     </div>
   );
+}
+
+/** The hidden row that measures widths repeats every header, filter buttons included: keep it out of the tab order. */
+function inertMeasureRow(row: R.ReactNode) {
+  return R.isValidElement<R.HTMLAttributes<HTMLElement>>(row) ? R.cloneElement(row, { inert: true }) : row;
 }
 
 function ExpandIcon<T>({ expanded, expandable, record, onExpand }: RenderExpandIconProps<T>) {
