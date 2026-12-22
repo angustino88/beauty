@@ -50,7 +50,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
         {answer.guidance && <div className="tw:text-[8.5pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
         {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}
       </td>
-      <td className="tw:w-[46mm] tw:py-1.5">
+      <td className="tw:w-[49mm] tw:py-1.5">
         <div className="tw:flex tw:gap-[1.5mm]">
           {BOXES.map((box) => (
             <span key={box} className="tw:flex tw:flex-col tw:items-center tw:text-[7pt]">
@@ -63,10 +63,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
           <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
         )}
       </td>
-      <td className="tw:w-[18mm] tw:py-1.5 tw:pr-[3mm]">
-        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" aria-label="Photo numbers" />
-      </td>
-      <td className="tw:w-[44mm] tw:py-1.5">
+      <td className="tw:w-[56mm] tw:py-1.5">
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
       </td>
@@ -75,9 +72,8 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
 }
 
 /**
- * The printable audit sheet (decision D1): boxes for 0–5 and N/A, a column for the P-numbers of the photos taken
- * at each check, lines for remarks, the open fixes from the last audit and space for new ones. The QR code opens
- * the entry screen for this audit on a company computer.
+ * The printable audit sheet (decision D1): boxes for 0–5 and N/A, lines for remarks, the open fixes from the last
+ * audit and space for new ones. The QR code opens the entry screen for this audit on a company computer.
  */
 export default function FiveSSheetPage() {
   const { auditId } = useParams();
@@ -170,8 +166,7 @@ export default function FiveSSheetPage() {
             Tick N/A only when the check does not apply here.
           </div>
           <div className="tw:border tw:border-solid tw:border-[black] tw:p-2">
-            <strong>Photos.</strong> {sheet.photo_notice || 'Take one overview photo from the door, and a photo of each problem.'} Write the photo
-            number (P1, P2, in the order you took them) in the Photo column.
+            <strong>Photos.</strong> {sheet.photo_notice || 'Take one overview photo from the door, and a photo of each problem.'}
           </div>
         </section>
 
@@ -185,7 +180,6 @@ export default function FiveSSheetPage() {
                     <th className="tw:py-1 tw:font-semibold">#</th>
                     <th className="tw:py-1 tw:font-semibold">Check</th>
                     <th className="tw:py-1 tw:font-semibold">Score</th>
-                    <th className="tw:py-1 tw:font-semibold">Photo</th>
                     <th className="tw:py-1 tw:font-semibold">Remark</th>
                   </tr>
                 </thead>

@@ -57,7 +57,7 @@ interface EntryRowProps {
   onRaiseFix?: (answer: FiveSAnswerRead) => void;
 }
 
-/** One check on the paper entry table: score typed from the sheet, the P-numbers written next to it, the remark. */
+/** One check on the paper entry table: score typed from the sheet, the P-numbers of its photos, the remark. */
 function EntryRow({ answer, number, photos, photoThreshold, editable, missing, needsPhoto, registerScore, onScoreKey, onPhotoNumbers, onRemark, onDropPhoto, onOpenPhoto, fixCount, onRaiseFix }: EntryRowProps) {
   const numbers = formatPhotoNumbers(photos.map((p) => p.sequence).filter((n): n is number => n !== null));
   const [photoText, setPhotoText] = useDraft(numbers);
@@ -157,7 +157,7 @@ function EntryRow({ answer, number, photos, photoThreshold, editable, missing, n
 
 /**
  * Paper entry (decision D1): the auditor walked with the printed sheet and a camera, and now types the scores,
- * drops the photos and matches them to checks by the P-numbers written on the sheet. Keyboard first: 0-5 or N,
+ * drops the photos and drags them onto checks or types their P-numbers. Keyboard first: 0-5 or N,
  * then Enter moves to the next check.
  */
 export default function FiveSEntryPage() {
@@ -273,7 +273,7 @@ export default function FiveSEntryPage() {
       <div className="tw:flex tw:flex-wrap tw:items-end tw:gap-4">
         <WalkDateField value={audit.conducted_date} disabled={!editable} invalid={showProblems && !audit.conducted_date} onChange={(date) => void actions.setWalkDate(date)} />
         <p className="tw:m-0 tw:max-w-xl tw:text-xs tw:text-text-secondary">
-          Click a score box and type 0 to 5, or N for not applicable. Enter moves to the next check. Type the P-numbers you wrote on the sheet, or drag a photo onto its check.
+          Click a score box and type 0 to 5, or N for not applicable. Enter moves to the next check. Drag each photo onto its check, or type its number (P1, P2) in that row.
         </p>
       </div>
 
