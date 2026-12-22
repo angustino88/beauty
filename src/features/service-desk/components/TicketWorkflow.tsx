@@ -10,6 +10,7 @@ import {
 } from '@/shared/api/generated/api';
 import { apiErrorMessage } from '../attachments';
 import { getResolutionOptions, getWorkflowAction } from '../ticketPresentation';
+import { unfinishedWork } from '../ticketWorkflowView';
 import { isTicketVersionConflict, type RunTicketWrite } from '../ticketWriteQueue';
 import { TicketStatusBadge } from './TicketBadges';
 import styles from './ServiceDeskTickets.module.css';
@@ -138,6 +139,9 @@ export function TicketWorkflow({ ticket, runTicketWrite, isSaving }: {
             {draft.target.is_sla_paused && <p className={styles.workflowHint}>This status pauses any active SLA clocks.</p>}
             {currentState === 'open' && draft.target.system_state.value === 'active' && !ticket.assignee && (
               <p className={styles.workflowHint}>Service desk staff who start work on an unassigned ticket become its assignee.</p>
+            )}
+            {draft.target.is_resolution_required && unfinishedWork(ticket).length > 0 && (
+              <InlineAlert variant="warning" title="Some work is not finished" description={unfinishedWork(ticket).join(' ')} />
             )}
             {error && <InlineAlert variant="error" title="Could not change status" description={error} />}
             <Form layout="vertical" className={styles.transitionForm} disabled={isSaving}>

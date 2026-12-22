@@ -21,10 +21,11 @@ interface TicketAttachmentsProps {
   currentUserId: number | null;
   /** Service desk agents and administrators: may restrict files and delete any file. */
   canManage: boolean;
+  canUpload: boolean;
   onChanged: () => Promise<unknown> | void;
 }
 
-export function TicketAttachments({ ticketKey, attachments, currentUserId, canManage, onChanged }: TicketAttachmentsProps) {
+export function TicketAttachments({ ticketKey, attachments, currentUserId, canManage, canUpload, onChanged }: TicketAttachmentsProps) {
   const [restricted, setRestricted] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [upload] = useUploadServiceDeskAttachmentMutation();
@@ -125,7 +126,7 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No attachments yet" />
       )}
 
-      <Space wrap>
+      {canUpload && <Space wrap>
         <Upload
           multiple
           accept={SERVICE_DESK_ATTACHMENT_ACCEPT}
@@ -142,8 +143,8 @@ export function TicketAttachments({ ticketKey, attachments, currentUserId, canMa
             Staff only (hidden from the requester)
           </Checkbox>
         )}
-      </Space>
-      <Typography.Text type="secondary">{SERVICE_DESK_ATTACHMENT_HINT}</Typography.Text>
+      </Space>}
+      {canUpload && <Typography.Text type="secondary">{SERVICE_DESK_ATTACHMENT_HINT}</Typography.Text>}
       {attachments.some((attachment) => attachment.status.value === 'infected') && (
         <InlineAlert
           variant="warning"
