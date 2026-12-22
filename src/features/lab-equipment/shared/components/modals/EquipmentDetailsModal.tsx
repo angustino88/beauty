@@ -6,7 +6,7 @@ import { Button as UiButton } from '@/components/ui/button';
 import { LifeBuoy, Pencil, Settings2 } from 'lucide-react';
 import { AppstoreOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import { Suspense, lazy, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   useGetBenchMappingQuery,
@@ -58,19 +58,6 @@ interface EquipmentDetailsModalProps {
 }
 
 const NAME_FIELDS = ['name'];
-
-/** The tickets block under an equipment or license record; spaces show it as a tab. */
-function TicketHistorySection({ children }: { children: ReactNode }) {
-  if (!children) return null;
-  return (
-    <section className={`${styles.detailsSection} ${presentation.detailSection} ${presentation.ticketSection}`} aria-label="Tickets">
-      <div className={styles.sectionHeading}>
-        <div className={presentation.sectionTitle}><InfoCircleOutlined /><h3>Tickets</h3></div>
-      </div>
-      {children}
-    </section>
-  );
-}
 
 type SummaryGroup = { title: string; fields: string[] };
 
@@ -515,7 +502,7 @@ export default function EquipmentDetailsModal({
   const ticketResourceType = isEquipment ? 'equipment' as const : summaryType === 'license' ? 'license' as const : normalizedSpaceType;
   const canReport = ticketResourceType !== null && Number.isFinite(recordId);
   const ticketHistory = canReport && (
-    <ResourceTickets resourceType={ticketResourceType} resourceId={String(recordId)} onReport={() => setReportOpen(true)} />
+    <ResourceTickets resourceType={ticketResourceType} resourceId={String(recordId)} />
   );
   const name = firstText(record, NAME_FIELDS) ?? `${displayType} equipment`;
   const sku = firstText(record, ['sku', 'asset_tag', 'serial_number']);
@@ -744,7 +731,7 @@ export default function EquipmentDetailsModal({
                 }
               />
             )}
-            <TicketHistorySection>{ticketHistory}</TicketHistorySection>
+            {ticketHistory}
           </>
         ) : (
           <>
@@ -827,7 +814,7 @@ export default function EquipmentDetailsModal({
                 </Descriptions>
               </section>
             ))}
-            <TicketHistorySection>{ticketHistory}</TicketHistorySection>
+            {ticketHistory}
           </>
         )}
       </div>

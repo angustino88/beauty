@@ -1,6 +1,5 @@
 .sheet :global(.lm-ui-tabs-nav) { margin-bottom: 20px; }
 .detailSection { display: flex; flex-direction: column; gap: 10px; }
-.ticketSection { margin-top: 20px; }
 .detailsDescriptions { min-width: 0; }
 .detailsDescriptions :global(.lm-ui-descriptions-view) { border-color: var(--lm-border) !important; border-radius: var(--lm-radius-md); overflow: hidden; }
 .detailsDescriptions :global(.lm-ui-descriptions-item-label) { width: 34%; background: var(--lm-surface-subtle) !important; color: var(--lm-text-tertiary) !important; font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }

@@ -255,8 +255,8 @@ test('a problem is reported from the equipment drawer with the equipment already
   const writes = await mockServiceDesk(page);
   await page.goto('/lab-equipment/computing');
   await page.getByRole('row', { name: /PC-ADAS-01/ }).getByText('PC-ADAS-01').first().click();
-  await expect(page.getByRole('list', { name: 'Tickets for this resource' })).toContainText('Printer jam');
-  await page.getByRole('button', { name: 'Report a problem' }).first().click();
+  await expect(page.getByRole('region', { name: 'Tickets', exact: true })).toContainText('Printer jam');
+  await page.getByRole('button', { name: 'Report a problem' }).click();
   const dialog = page.getByRole('dialog', { name: 'Report a problem with PC-ADAS-01' });
   await dialog.getByRole('textbox', { name: 'Subject' }).fill('No signal');
   await dialog.getByRole('combobox', { name: 'Category' }).click();

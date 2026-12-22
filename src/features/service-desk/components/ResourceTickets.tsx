@@ -1,51 +1,66 @@
-import { Button } from '@/components/ui/controls';
+import { useState } from 'react';
+import { LifeBuoy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Empty, type ColumnsType } from '@/components/ui/controls';
+import { Table } from '@/components/tables/Table';
 import type { ResourceTypeEnum } from '@/shared/api/generated/api';
-import { ContentLoader } from '@/shared/components/ContentLoader';
 import { InlineAlert } from '@/shared/notifications';
-import { formatDateTime } from '@/shared/utils/formatDate';
+import { formatDate } from '@/shared/utils/formatDate';
 import { useGetServiceDeskTicketsQuery } from '../api';
-import { TicketStatusBadge } from './TicketBadges';
-import styles from './TicketWork.module.css';
+import type { ServiceDeskTicket } from '../types';
+import { TicketPriorityBadge, TicketStatusBadge } from './TicketBadges';
+import styles from './ResourceTickets.module.css';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 5;
+
+const COLUMNS: ColumnsType<ServiceDeskTicket> = [
+  {
+    title: 'Ticket',
+    key: 'ticket',
+    render: (_, ticket) => (
+      <Link className={styles.ticket} to={`/service-desk/${encodeURIComponent(ticket.key)}`}>
+        <span className={styles.subject}>{ticket.subject}</span>
+        <span className={styles.key}>{ticket.key}</span>
+      </Link>
+    ),
+  },
+  { title: 'Status', key: 'status', width: 130, render: (_, ticket) => <TicketStatusBadge status={ticket.status} /> },
+  { title: 'Priority', key: 'priority', width: 120, render: (_, ticket) => <TicketPriorityBadge priority={ticket.priority} /> },
+  { title: 'Reported on', key: 'created', width: 120, render: (_, ticket) => formatDate(ticket.created_at) },
+];
 
 /** Tickets about one lab resource that the signed-in user may see, newest first. */
-export function ResourceTickets({ resourceType, resourceId, onReport }: {
-  resourceType: ResourceTypeEnum;
-  resourceId: string;
-  onReport: () => void;
-}) {
-  const { data, isLoading, isError, refetch } = useGetServiceDeskTicketsQuery({
+export function ResourceTickets({ resourceType, resourceId }: { resourceType: ResourceTypeEnum; resourceId: string }) {
+  const [page, setPage] = useState(1);
+  const { data, isFetching, isError, refetch } = useGetServiceDeskTicketsQuery({
     resource_type: resourceType,
     resource_id: resourceId,
     ordering: '-created_at',
+    page,
     page_size: PAGE_SIZE,
   });
-  if (isLoading) return <ContentLoader rows={3} label="Loading tickets" />;
-  if (isError) return <InlineAlert variant="error" title="Unable to load tickets" onRetry={() => void refetch()} />;
-  const tickets = data?.tickets ?? [];
-  const total = data?.total ?? tickets.length;
+  const total = data?.total ?? 0;
   return (
-    <div className={styles.body}>
-      {!tickets.length && <p className={styles.meta}>No tickets that you can see are linked to this resource.</p>}
-      {tickets.length > 0 && (
-        <ul className={styles.list} aria-label="Tickets for this resource">
-          {tickets.map((ticket) => (
-            <li key={ticket.key} className={styles.step}>
-              <span>
-                <Link to={`/service-desk/${encodeURIComponent(ticket.key)}`}>{ticket.key}</Link> {ticket.subject}
-                <span className={styles.meta} style={{ display: 'block' }}>
-                  {ticket.created_at ? formatDateTime(ticket.created_at) : ''}
-                </span>
-              </span>
-              <TicketStatusBadge status={ticket.status} />
-            </li>
-          ))}
-        </ul>
+    <section aria-label="Tickets" className={styles.section}>
+      <div className={styles.heading}>
+        <LifeBuoy aria-hidden="true" />
+        <h3>Tickets</h3>
+        {total > 0 && <span className={styles.count}>{total}</span>}
+      </div>
+      {isError ? (
+        <InlineAlert variant="error" title="Unable to load tickets" onRetry={() => void refetch()} />
+      ) : (
+        <Table<ServiceDeskTicket>
+          size="small"
+          scroll={{ x: 600 }}
+          rowKey="key"
+          columns={COLUMNS}
+          dataSource={data?.tickets ?? []}
+          loading={isFetching}
+          locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No tickets for this resource" /> }}
+          pagination={total > PAGE_SIZE ? { current: page, pageSize: PAGE_SIZE, total, onChange: setPage, size: 'small' } : false}
+        />
       )}
-      {total > tickets.length && <p className={styles.meta}>Showing the newest {tickets.length} of {total} tickets.</p>}
-      <div className={styles.actions}><Button onClick={onReport}>Report a problem</Button></div>
-    </div>
+    </section>
   );
 }
