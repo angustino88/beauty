@@ -8,7 +8,9 @@ import { notify } from '@/shared/notifications';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
 import { useTourTarget } from '../hooks/useTourTarget';
 import { cardPosition, pointerOffset, spotlightBox, type CardSide } from '../placement';
-import { nextStep, previousStep, tourPosition, type TourState } from '../tour';
+import { tourKeyAction, wrapFocusIndex } from '../keys';
+import { nextStep, previousStep, stepFor, tourPosition, type TourState } from '../tour';
+import { upTo } from '@/shared/styles/breakpoints';
 import { useStartTour, useTour, type FinishedTour } from '../TourContext';
 import { findTrack } from '../tracks';
 import { GuideIconTile } from './icons';
@@ -17,6 +19,9 @@ import { stepAnim } from '../mascot';
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+/** How long a step may wait for its page before its card shows anyway, centred, so the screen is never blank. */
+const REVEAL_MS = 600;
 
 const CARD =
   'tw:fixed tw:z-[1042] tw:flex tw:w-[min(380px,calc(100vw-24px))] tw:flex-col tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-popover tw:text-popover-foreground tw:shadow-lg tw:outline-none';
@@ -152,11 +157,27 @@ export default function GuidedTourOverlay() {
 
   const track = tour ? findTrack(tour.trackKey) : undefined;
   const position = track && tour ? tourPosition(track, tour) : null;
+  const phone = window.matchMedia(upTo('tablet')).matches;
+  const step = position ? stepFor(position.step, phone) : null;
   // Off the step's page (the page redirected, say for want of a permission, or the person left it), the step
   // shows as a centred card rather than waiting for a control that is not there.
   const onPage = !position?.path || pathname === position.path;
   const stepKey = tour && position ? `${tour.trackKey}/${position.module.id}/${position.step.id}` : '';
-  const target = useTourTarget(onPage ? position?.step.target : undefined, Boolean(position), `${stepKey}@${pathname}`);
+  const target = useTourTarget(onPage ? step?.target : undefined, Boolean(position), `${stepKey}@${pathname}`);
+
+  const [revealed, setRevealed] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRevealed(stepKey), REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [stepKey]);
+
+  // Give focus back to whatever opened the tour, if it is still on screen.
+  useEffect(() => {
+    const opener = document.activeElement;
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
 
   /** Moves to `next` and opens its page when it is on another one. */
   const go = (next: TourState | null) => {
@@ -211,12 +232,19 @@ export default function GuidedTourOverlay() {
 
   // Reads the latest step on each key press without re-subscribing on every render.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    const action = tourKeyAction(event, isTyping(event.target));
+    if (action === 'close') {
       event.preventDefault();
       close();
-    } else if (tour && !isTyping(event.target) && event.key === 'ArrowRight') {
+    } else if (action === 'trap') {
+      const dialog = document.querySelector<HTMLElement>('.lm-tour [role="dialog"]');
+      const controls = Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]') ?? []);
+      if (controls.length === 0) return;
+      event.preventDefault();
+      controls[wrapFocusIndex(controls.indexOf(document.activeElement as HTMLElement), controls.length, event.shiftKey)].focus();
+    } else if (tour && action === 'next') {
       goNext();
-    } else if (tour && !isTyping(event.target) && event.key === 'ArrowLeft') {
+    } else if (tour && action === 'back') {
       goBack();
     }
   });
@@ -237,10 +265,11 @@ export default function GuidedTourOverlay() {
     );
   }
 
-  if (!track || !tour || !position) return null;
+  if (!track || !tour || !position || !step) return null;
 
   const hole = target.status === 'found' ? spotlightBox(target.box, viewport) : null;
   const waiting = target.status === 'waiting';
+  const cardHidden = waiting && revealed !== stepKey;
   const place = cardPosition(hole, cardSize, viewport);
   const offset = pointerOffset(place, hole, cardSize);
   const titleId = `tour-title-${stepKey}`;
@@ -259,7 +288,6 @@ export default function GuidedTourOverlay() {
         aria-hidden="true"
         className={cn(
           'tw:pointer-events-none tw:fixed tw:z-[1041] tw:rounded-md tw:transition-[top,left,width,height,opacity] tw:duration-(--lm-duration-slow) tw:ease-standard tw:motion-reduce:transition-none',
-          waiting && 'tw:opacity-0',
         )}
         style={
           hole
@@ -284,7 +312,7 @@ export default function GuidedTourOverlay() {
         className={cn(
           CARD,
           'tw:transition-[top,left,opacity] tw:duration-(--lm-duration-base) tw:ease-standard tw:motion-reduce:transition-none',
-          waiting && 'tw:opacity-0',
+          cardHidden && 'tw:opacity-0',
         )}
         style={{ top: place.top, left: place.left }}
       >
@@ -307,7 +335,7 @@ export default function GuidedTourOverlay() {
                 {parts > 1 && <span className="tw:text-muted-foreground"> · part {partNumber} of {parts}</span>}
               </p>
               <h2 id={titleId} className="tw:m-0 tw:mt-0.5 tw:text-lg tw:font-strong tw:text-foreground">
-                {position.step.title}
+                {step.title}
               </h2>
             </div>
             <Button variant="ghost" size="icon-sm" aria-label="Close the guide" onClick={close} className="tw:-mr-1 tw:-mt-1">
@@ -315,7 +343,7 @@ export default function GuidedTourOverlay() {
             </Button>
           </div>
           <p id={bodyId} className="tw:m-0 tw:text-sm tw:leading-relaxed tw:text-text-secondary">
-            {position.step.body}
+            {step.body}
           </p>
         </div>
         <div className="tw:flex tw:items-center tw:justify-between tw:gap-3 tw:rounded-b-lg tw:border-0 tw:border-t tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-5 tw:py-3">

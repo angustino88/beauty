@@ -12,9 +12,11 @@ import { GuideMascot } from './GuideMascot';
 
 const SESSION_KEY = 'labmango:onboarding:welcome-closed';
 
-const closedThisSession = () => {
+const sessionKey = (userId: number | null) => `${SESSION_KEY}:${userId ?? 'anonymous'}`;
+
+const closedThisSession = (userId: number | null) => {
   try {
-    return window.sessionStorage.getItem(SESSION_KEY) === '1';
+    return window.sessionStorage.getItem(sessionKey(userId)) === '1';
   } catch {
     return false;
   }
@@ -30,7 +32,9 @@ export default function OnboardingWelcome() {
   const startTour = useStartTour();
   const navigate = useNavigate();
   const displayName = useAppSelector((state) => state.me.displayName);
-  const [closed, setClosed] = useState(closedThisSession);
+  const userId = useAppSelector((state) => state.me.id);
+  const [closedBy, setClosedBy] = useState<number | null>(null);
+  const closed = (userId !== null && closedBy === userId) || closedThisSession(userId);
 
   const track = tracks[0];
   const open = !closed && !isLoading && isNewUser && Boolean(track) && progressOf(track.key).status === 'not_started';
@@ -39,11 +43,11 @@ export default function OnboardingWelcome() {
   const firstName = displayName.trim().split(/\s+/)[0];
   const close = () => {
     try {
-      window.sessionStorage.setItem(SESSION_KEY, '1');
+      window.sessionStorage.setItem(sessionKey(userId), '1');
     } catch {
       // The welcome may then open again on the next page load.
     }
-    setClosed(true);
+    setClosedBy(userId);
   };
 
   return (

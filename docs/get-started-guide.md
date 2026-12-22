@@ -69,6 +69,8 @@ In `tracks.ts`, inside the right track:
 
 - The first step of a part needs a `path`. Later steps on the same page leave it out; a step on another page sets
   its own `path`, and the tour opens it.
+- Phones have no sidebar. A step that points at it needs a `phone` variant (`{ target, title, body }`) that
+  points at the bottom dock (`dock-menu`, `dock-search`) and reads accordingly.
 - A step with no `target` shows as a centred card. Use that for a rule or an idea, not to avoid adding an anchor.
 - Keep a part to 2 to 6 steps and about a minute. Split a longer workflow into two parts.
 - Write like the rest of the app (`docs/design-system.md`): sentence case, plain words, what the person does and

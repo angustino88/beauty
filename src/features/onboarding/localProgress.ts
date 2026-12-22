@@ -19,6 +19,17 @@ export function readLocalProgress(userId: number | null): Stored {
   }
 }
 
+/** Drops the browser copy once the server holds it. */
+export function clearLocalProgress(userId: number | null): void {
+  try {
+    window.localStorage.removeItem(keyFor(userId));
+  } catch {
+    // Storage can be blocked; there is then nothing to drop.
+  }
+  cache.delete(keyFor(userId));
+  listeners.forEach((listener) => listener());
+}
+
 const listeners = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; value: Stored }>();
 
@@ -67,17 +78,17 @@ export function writeLocalProgress(userId: number | null, trackKey: TrackKey, ac
 const HINT_KEY = 'labmango:onboarding:hint-seen';
 
 /** Whether the "new guide" dot on the header's guide button was already seen in this browser. */
-export function readHintSeen(): boolean {
+export function readHintSeen(userId: number | null): boolean {
   try {
-    return window.localStorage.getItem(HINT_KEY) === '1';
+    return window.localStorage.getItem(`${HINT_KEY}:${userId ?? 'anonymous'}`) === '1';
   } catch {
     return true;
   }
 }
 
-export function writeHintSeen(): void {
+export function writeHintSeen(userId: number | null): void {
   try {
-    window.localStorage.setItem(HINT_KEY, '1');
+    window.localStorage.setItem(`${HINT_KEY}:${userId ?? 'anonymous'}`, '1');
   } catch {
     // Nothing to do: the dot shows again next time.
   }

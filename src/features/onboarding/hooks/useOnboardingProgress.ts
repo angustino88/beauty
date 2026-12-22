@@ -21,6 +21,9 @@ export interface OnboardingProgress {
   /** The account is new: the welcome opens on its own. False while loading or in browser-only mode. */
   isNewUser: boolean;
   isLoading: boolean;
+  /** The server could not give the saved progress, so it is unknown (not "not started"). */
+  loadFailed: boolean;
+  retry: () => void;
   /** `server` once the backend endpoint answers; `browser` while it does not exist yet. */
   source: 'server' | 'browser';
   /** Record one finished module, and finish the track when that was the last thing left. */
@@ -100,6 +103,8 @@ export function useOnboardingProgress(): OnboardingProgress {
     progressOf,
     isNewUser: source === 'server' && Boolean(query.data?.is_new_user),
     isLoading: query.isLoading,
+    loadFailed: source === 'server' && query.isError && !query.data,
+    retry: query.refetch,
     source,
     recordModule,
     act,

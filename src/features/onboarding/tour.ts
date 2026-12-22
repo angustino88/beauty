@@ -34,6 +34,11 @@ function modulesOf(track: GuideTrack, tour: TourState): GuideModule[] {
     .filter((module): module is GuideModule => Boolean(module));
 }
 
+/** The step as shown on this screen: phones have no sidebar, so some steps point and read differently there. */
+export function stepFor(step: TourStep, phone: boolean): TourStep {
+  return phone && step.phone ? { ...step, ...step.phone } : step;
+}
+
 export function resolvePath(module: GuideModule, stepIndex: number): string | undefined {
   for (let index = stepIndex; index >= 0; index -= 1) {
     const path = module.steps[index]?.path;

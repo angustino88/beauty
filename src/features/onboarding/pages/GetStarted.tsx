@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAppSelector } from '@/app/store';
 import { InlineAlert, notify } from '@/shared/notifications';
@@ -342,7 +343,8 @@ function HelpCard() {
  * person between computers (saved on the server).
  */
 export default function GetStarted() {
-  const { tracks, progressOf, act, source, isLoading } = useOnboardingProgress();
+  const { tracks, progressOf, act, source, isLoading, loadFailed, retry } = useOnboardingProgress();
+  const ready = !isLoading && !loadFailed;
 
   return (
     <div className="tw:mx-auto tw:flex tw:w-full tw:max-w-[1040px] tw:flex-col tw:gap-4">
@@ -361,8 +363,17 @@ export default function GetStarted() {
       {!isLoading && tracks.length === 0 && (
         <InlineAlert variant="info" title="No guide for your account yet" description="Your access doesn't include any guided pages yet. Ask a lab coordinator if that looks wrong." />
       )}
-      <Overview />
-      {tracks.map((track) => (
+      {loadFailed && (
+        <InlineAlert
+          variant="error"
+          title="Your guide progress could not be loaded"
+          description="Nothing is lost. Try again in a moment."
+          onRetry={retry}
+        />
+      )}
+      {isLoading && <Skeleton className="tw:h-32 tw:w-full" aria-label="Loading your guides" />}
+      {ready && <Overview />}
+      {ready && tracks.map((track) => (
         <TrackCard key={track.key} track={track} progress={progressOf(track.key)} act={(action) => act(track.key, action)} />
       ))}
       {tracks.length > 0 && <HelpCard />}

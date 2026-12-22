@@ -22,6 +22,8 @@ export interface TourStep {
   target?: string;
   title: string;
   body: string;
+  /** What changes on a phone, where the sidebar is replaced by the bottom dock. */
+  phone?: { target?: string; title?: string; body?: string };
 }
 
 /** Icon names drawn by `components/icons.tsx` (kept as names so this file stays free of React). */
@@ -81,8 +83,8 @@ const member: GuideTrack = {
       pageLabel: 'Any page',
       minutes: 1,
       steps: [
-        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, reservations, inventory and support. Pin a page you use often to keep it on top.' },
-        { id: 'search', target: 'nav-search', title: 'Jump to any page', body: 'Search for a page by name. Ctrl K (⌘K on a Mac) opens it from anywhere.' },
+        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, reservations, inventory and support. Pin a page you use often to keep it on top.', phone: { target: 'dock-menu', title: 'Every page lives in Menu', body: 'Menu at the bottom opens all pages, grouped by what you do. Home and Bookings are one tap away.' } },
+        { id: 'search', target: 'nav-search', title: 'Jump to any page', body: 'Search for a page by name. Ctrl K (⌘K on a Mac) opens it from anywhere.', phone: { target: 'dock-search', body: 'Tap Jump and type the name of the page you want.' } },
         { id: 'bell', target: 'header-notifications', title: 'Alerts and reminders', body: 'Booking reminders and other notices arrive here, with a count of what you have not read yet.' },
         { id: 'support', target: 'header-support', title: 'Ask for help or share feedback', body: 'Send feedback or report a problem from any page.' },
         { id: 'theme', target: 'header-theme', title: 'Light or dark', body: 'Switch the theme here. Your choice follows you to every open tab.' },
@@ -97,10 +99,10 @@ const member: GuideTrack = {
       pageLabel: 'Dashboard',
       minutes: 1,
       steps: [
-        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green, benches in use in blue, maintenance and out of service in their own colours. Click a chip to show only those benches.' },
+        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green and active ones in blue. Inactive, maintenance and offline have their own colours. Click a chip to show only those benches.' },
         { id: 'up-next', target: 'dashboard-up-next', title: 'Up next for you', body: 'Your coming bookings and your slot alerts. Click a tile to open it.' },
         { id: 'benches', target: 'dashboard-benches', title: 'Every bench, live', body: 'Star a bench to keep it near the top. Click a row to see its hardware and book it straight away.' },
-        { id: '3d', target: 'nav:/dashboard/3d', title: 'The lab in 3D', body: 'The 3D dashboard shows the same benches on a floor plan, rack by rack. Its own button brings you back here.' },
+        { id: '3d', target: 'nav:/dashboard/3d', title: 'The lab in 3D', body: 'The 3D dashboard shows the same benches on a floor plan, rack by rack. Its own button brings you back here.', phone: { target: 'dock-menu', body: 'Open Menu and choose 3D dashboard to see the same benches on a floor plan, rack by rack.' } },
       ],
     },
     {
@@ -259,7 +261,7 @@ const admin: GuideTrack = {
       pageLabel: 'Mapping',
       minutes: 1,
       steps: [
-        { id: 'import', path: '/spaces/mapping', target: 'page-actions', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
+        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
         { id: 'profiles', path: '/telemetry/profiles', target: 'page-header', title: 'Approve device profiles', body: 'A profile says how to read a sensor model. Approve one after a bench test confirms it; until then sensors can\'t use it.' },
       ],
     },

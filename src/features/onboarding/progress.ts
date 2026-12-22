@@ -127,3 +127,17 @@ export function summarize(tracks: readonly GuideTrack[], progressOf: (key: Track
   }
   return { done, total, minutesLeft: left, next: next ?? skippedNext };
 }
+
+/**
+ * The actions that add progress kept in this browser (before the server had the endpoint) to the server copy.
+ * Only adds: nothing the server already has is undone.
+ */
+export function actionsToSync(local: TrackProgress, server: TrackProgress): TrackAction[] {
+  const actions: TrackAction[] = local.completedSteps
+    .filter((step) => !server.completedSteps.includes(step))
+    .map((stepKey) => ({ type: 'complete-step', stepKey }));
+  if (local.rulesAcknowledgedAt && !server.rulesAcknowledgedAt) actions.push({ type: 'acknowledge-rules' });
+  if (local.status === 'completed' && server.status !== 'completed') actions.push({ type: 'complete' });
+  if (local.status === 'dismissed' && server.status === 'not_started') actions.push({ type: 'dismiss' });
+  return actions;
+}

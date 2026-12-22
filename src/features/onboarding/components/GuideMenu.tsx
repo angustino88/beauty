@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Compass, MapPin, PlayCircle } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAppSelector } from '@/app/store';
+import { useSyncLocalProgress } from '../hooks/useSyncLocalProgress';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useOnboardingProgress } from '../hooks/useOnboardingProgress';
@@ -15,24 +17,28 @@ import { moduleForPath } from '../tracks';
  * People whose account predates the guide see a small dot on it once, instead of a welcome that interrupts them.
  */
 export function GuideMenu({ className }: { className?: string }) {
-  const { tracks, progressOf, isNewUser, isLoading } = useOnboardingProgress();
+  const { tracks, progressOf, isNewUser, isLoading, loadFailed, retry } = useOnboardingProgress();
+  useSyncLocalProgress();
+  const userId = useAppSelector((state) => state.me.id);
   const startTour = useStartTour();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [hintSeen, setHintSeen] = useState(readHintSeen);
+  // Remembered per person, so one person on a shared bench PC does not hide the dot for the next.
+  const [seenBy, setSeenBy] = useState<number | null>(null);
+  const hintSeen = userId === null || seenBy === userId || readHintSeen(userId);
 
   if (tracks.length === 0) return null;
 
   const firstTrack = tracks[0];
-  const showHint = !isLoading && !hintSeen && !isNewUser && progressOf(firstTrack.key).status === 'not_started';
+  const showHint = !isLoading && !loadFailed && !hintSeen && !isNewUser && progressOf(firstTrack.key).status === 'not_started';
   const here = moduleForPath(tracks, pathname);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (next && !hintSeen) {
-      writeHintSeen();
-      setHintSeen(true);
+      writeHintSeen(userId);
+      setSeenBy(userId);
     }
   };
 
@@ -56,7 +62,13 @@ export function GuideMenu({ className }: { className?: string }) {
           <p className="tw:m-0 tw:mt-0.5 tw:text-sm tw:text-text-secondary">Short guided tours of the pages you use.</p>
         </div>
         <ul className="tw:m-0 tw:flex tw:list-none tw:flex-col tw:gap-3 tw:p-0">
-          {tracks.map((track) => {
+          {loadFailed && (
+            <li className="tw:flex tw:items-center tw:justify-between tw:gap-2 tw:text-sm tw:text-text-secondary">
+              Progress could not be loaded.
+              <Button variant="ghost" size="sm" onClick={retry}>Retry</Button>
+            </li>
+          )}
+          {!loadFailed && !isLoading && tracks.map((track) => {
             const progress = progressOf(track.key);
             const done = isTrackDone(track, progress);
             const finished = finishedModules(track, progress);

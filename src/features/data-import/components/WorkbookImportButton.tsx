@@ -13,12 +13,14 @@ export default function WorkbookImportButton({ variant = 'professional' }: { var
   if (!canImport) return null;
   return (
     <>
+      <span className="tw:contents" data-tour="workbook-import">
       {variant === 'shared' ? (
         <ImportButton icon={<UploadOutlined />} onClick={() => setOpen(true)}>Excel import / export</ImportButton>
       ) : (
         // Same control as the neighbouring "View options" button (outline, 36px high).
         <Button variant="outline" onClick={() => setOpen(true)}><FileSpreadsheet />Excel import / export</Button>
       )}
+      </span>
       {open && <WorkbookImportModal open={open} onClose={() => setOpen(false)} />}
     </>
   );

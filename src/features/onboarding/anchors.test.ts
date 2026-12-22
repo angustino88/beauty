@@ -29,10 +29,12 @@ test('every guide step points at a control that exists in the app', () => {
   for (const track of GUIDE_TRACKS) {
     for (const module of track.modules) {
       for (const step of module.steps) {
-        if (!step.target) continue;
-        // Sidebar links carry `nav:<path>` for every page in navigation.ts.
-        const ok = step.target.startsWith('nav:') ? navPaths.has(step.target.slice(4)) : anchors.has(step.target);
-        if (!ok) missing.push(`${track.key}/${module.id}/${step.id} -> data-tour="${step.target}"`);
+        for (const target of [step.target, step.phone?.target]) {
+          if (!target) continue;
+          // Sidebar links carry `nav:<path>` for every page in navigation.ts.
+          const ok = target.startsWith('nav:') ? navPaths.has(target.slice(4)) : anchors.has(target);
+          if (!ok) missing.push(`${track.key}/${module.id}/${step.id} -> data-tour="${target}"`);
+        }
       }
     }
   }
@@ -40,7 +42,7 @@ test('every guide step points at a control that exists in the app', () => {
 });
 
 test('every guide step opens a page that exists in the navigation or the guide itself', () => {
-  const navPaths = new Set([...navigationSections.flatMap((section) => section.pages.map((page) => page.path))]);
+  const navPaths = new Set(navigationSections.flatMap((section) => section.pages.map((page) => page.path)));
   const bad = GUIDE_TRACKS.flatMap((track) =>
     track.modules.flatMap((module) =>
       module.steps.filter((step) => step.path && !navPaths.has(step.path)).map((step) => `${track.key}/${module.id}/${step.id} -> ${step.path}`),

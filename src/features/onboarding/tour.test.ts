@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GUIDE_TRACKS, LAB_RULES, findTrack, moduleForPath, tracksFor } from './tracks.ts';
-import { nextStep, previousStep, resolvePath, startTour, tourPosition } from './tour.ts';
-import { EMPTY_PROGRESS, applyTrackAction, finishedModules, isTrackDone, minutesLeft, nextModuleIndex, progressFromServer, summarize } from './progress.ts';
+import { nextStep, previousStep, resolvePath, startTour, tourPosition, stepFor } from './tour.ts';
+import { EMPTY_PROGRESS, applyTrackAction, finishedModules, isTrackDone, minutesLeft, nextModuleIndex, progressFromServer, summarize, actionsToSync } from './progress.ts';
 import type { LabsPermission } from '../auth/permissions.ts';
 import { stepAnim } from './mascot.ts';
 
@@ -136,4 +136,17 @@ test('the mascot waves first, points at controls and looks on beside plain cards
   assert.equal(stepAnim({ isFirst: true, hasTarget: true }), 'wave');
   assert.equal(stepAnim({ isFirst: false, hasTarget: true }), 'point');
   assert.equal(stepAnim({ isFirst: false, hasTarget: false }), 'idle');
+});
+
+test('a phone shows the dock variant of a sidebar step', () => {
+  const step = { id: 'nav', target: 'nav-main', title: 'Sidebar', body: 'Wide', phone: { target: 'dock-menu', body: 'Narrow' } };
+  assert.equal(stepFor(step, false).target, 'nav-main');
+  assert.deepEqual([stepFor(step, true).target, stepFor(step, true).title, stepFor(step, true).body], ['dock-menu', 'Sidebar', 'Narrow']);
+});
+
+test('browser progress is added to the server copy without undoing anything', () => {
+  const server = { ...EMPTY_PROGRESS, status: 'in_progress' as const, completedSteps: ['workspace'] };
+  const local = { ...EMPTY_PROGRESS, status: 'dismissed' as const, completedSteps: ['workspace', 'booking'] };
+  assert.deepEqual(actionsToSync(local, server), [{ type: 'complete-step', stepKey: 'booking' }]);
+  assert.deepEqual(actionsToSync(EMPTY_PROGRESS, server), []);
 });
