@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Segmented, type ColumnsType } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
-import { PageHeader } from '@/components/layout/PageHeader';
 import type { FiveSScheduleRead } from '@/shared/api/generated/api';
 import { confirmAction, getApiErrorMessage, notify } from '@/shared/notifications';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
 import { useListFiveSSchedulesQuery, useUpdateFiveSScheduleMutation } from '../api';
+import { FiveSHeader } from '../components/FiveSHeader';
 import { ScheduleModal } from '../components/ScheduleModal';
-import { FIVE_S_HOME } from '../utils/paths';
 import { targetTypeLabel } from '../utils/targets';
 
 const PAGE_SIZE = 50;
@@ -101,15 +99,7 @@ export default function FiveSSchedulesPage() {
 
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
-      <PageHeader
-        title={
-          <span className="tw:inline-flex tw:items-center tw:gap-3">
-            <Link to={FIVE_S_HOME} aria-label="Back to 5S audit" className="tw:inline-flex tw:text-text-secondary">
-              <ArrowLeft />
-            </Link>
-            5S schedules
-          </span>
-        }
+      <FiveSHeader
         description="Places audited on a regular rhythm. Each audit appears a few days before it is due and goes to the next auditor in turn."
         controls={
           <Button onClick={() => setEditing(null)}>
@@ -119,6 +109,7 @@ export default function FiveSSchedulesPage() {
         }
       />
       <Segmented<'active' | 'off'>
+        className="tw:self-start"
         value={active}
         onChange={(value) => {
           setActive(value);
@@ -133,6 +124,7 @@ export default function FiveSSchedulesPage() {
         <TableSkeleton />
       ) : (
         <Table<FiveSScheduleRead>
+          scroll={{ x: 900 }}
           rowKey="id"
           columns={columns}
           dataSource={data?.rows ?? []}

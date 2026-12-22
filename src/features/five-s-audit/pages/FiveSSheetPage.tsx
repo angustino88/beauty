@@ -8,20 +8,18 @@ import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { formatDate } from '@/shared/utils/formatDate';
 import { useGetFiveSSheetQuery, useMarkFiveSSheetPrintedMutation } from '../api';
 import { AuditPageState } from '../components/AuditPageState';
+import { PrintArea } from '../components/PrintArea';
 import { checkNumbers, groupByPillar } from '../utils/pillars';
 import { auditPath } from '../utils/paths';
 import { targetTypeLabel } from '../utils/targets';
 
 const BOXES = ['0', '1', '2', '3', '4', '5', 'N/A'];
 
-/** A4 portrait, with room for the browser's own header and footer turned off. */
 const PRINT_CSS = `
-@page { size: A4 portrait; margin: 12mm; }
 @media print {
-  html, body { background: #fff !important; }
   .five-s-sheet { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: auto !important; }
   .five-s-sheet tr { break-inside: avoid; }
-  .five-s-sheet section { break-inside: avoid-page; }
+  .five-s-sheet h2 { break-after: avoid; }
 }
 `;
 
@@ -43,16 +41,16 @@ function useQrCode(text: string | null) {
 function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead; number: number; photoThreshold: number }) {
   return (
     <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)] tw:align-top">
-      <td className="tw:w-7 tw:py-1.5 tw:pr-1 tw:text-right tw:tabular-nums">{number}</td>
-      <td className="tw:py-1.5 tw:pr-2">
+      <td className="tw:w-[7mm] tw:py-1.5 tw:tabular-nums">{number}</td>
+      <td className="tw:py-1.5 tw:pr-[4mm]">
         <div className="tw:font-medium">
           {answer.prompt}
           {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(critical)</span>}
         </div>
-        {answer.guidance && <div className="tw:text-[9pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
+        {answer.guidance && <div className="tw:text-[8.5pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
         {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}
       </td>
-      <td className="tw:w-[54mm] tw:py-1.5">
+      <td className="tw:w-[46mm] tw:py-1.5">
         <div className="tw:flex tw:gap-[1.5mm]">
           {BOXES.map((box) => (
             <span key={box} className="tw:flex tw:flex-col tw:items-center tw:text-[7pt]">
@@ -65,10 +63,10 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
           <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
         )}
       </td>
-      <td className="tw:w-[18mm] tw:py-1.5">
+      <td className="tw:w-[18mm] tw:py-1.5 tw:pr-[3mm]">
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" aria-label="Photo numbers" />
       </td>
-      <td className="tw:w-[46mm] tw:py-1.5">
+      <td className="tw:w-[44mm] tw:py-1.5">
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
       </td>
@@ -141,7 +139,7 @@ export default function FiveSSheetPage() {
         </Button>
       </div>
 
-      <div className="five-s-sheet tw:mx-auto tw:my-6 tw:w-[210mm] tw:bg-[white] tw:p-[12mm] tw:font-sans tw:text-[10pt] tw:leading-snug tw:text-[black] tw:shadow-lg">
+      <PrintArea footer={`5S audit sheet ${audit.code}`} className="five-s-sheet tw:mx-auto tw:my-6 tw:w-[210mm] tw:bg-[white] tw:p-[12mm] tw:font-sans tw:text-[10pt] tw:leading-snug tw:text-[black] tw:shadow-lg">
         <header className="tw:flex tw:gap-4 tw:border-0 tw:border-b-2 tw:border-solid tw:border-[black] tw:pb-3">
           <div className="tw:flex-1">
             <div className="tw:text-[8pt] tw:uppercase tw:tracking-wide">5S audit sheet · {audit.template_version.name}</div>
@@ -211,7 +209,7 @@ export default function FiveSSheetPage() {
                   <tr key={fix.id} className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)]">
                     <td className="tw:py-1">{fix.title}</td>
                     <td className="tw:w-[36mm] tw:py-1">{fix.owner.display_name || fix.owner.username}</td>
-                    <td className="tw:w-[24mm] tw:py-1">Due {formatDate(fix.due_date)}</td>
+                    <td className="tw:w-[30mm] tw:whitespace-nowrap tw:py-1">Due {formatDate(fix.due_date)}</td>
                     <td className="tw:w-[30mm] tw:py-1">
                       <span className="tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-[black] tw:align-middle" /> Fixed
                       <span className="tw:ml-2 tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-[black] tw:align-middle" /> Not
@@ -234,7 +232,7 @@ export default function FiveSSheetPage() {
           <span>Sheet {audit.code} · printed {formatDate(new Date().toISOString())}</span>
           <span>Enter the results in Lab Mango soon after the walk.</span>
         </footer>
-      </div>
+      </PrintArea>
     </div>
   );
 }
