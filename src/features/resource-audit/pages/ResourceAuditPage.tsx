@@ -93,7 +93,7 @@ import {
   buildSessionMissingCsv,
   buildSessionReportCsv,
 } from '../utils/auditTree';
-import { isNativeCameraScannerSupported } from '../utils/cameraSupport';
+import { isCameraScannerSupported } from '../utils/cameraSupport';
 import {
   buildSessionAuditCsv,
   matchCatalogResources,
@@ -1010,7 +1010,7 @@ export default function ResourceAuditPage() {
   }, [activeSession, activeTarget, scopeLocation]);
 
   const activeTargetId = activeTarget ? targetKey(activeTarget) : null;
-  const cameraSupported = isNativeCameraScannerSupported();
+  const cameraSupported = isCameraScannerSupported();
 
   // Metrics for top bar (Session mode vs Ad-hoc mode)
   const sessionStats = activeSessionSummary ?? activeSession;

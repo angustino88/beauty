@@ -3,8 +3,11 @@ import { Button, Modal, Select, Space, Switch, Tooltip } from '@/components/ui/c
 import { Camera, CheckCircle2, Flashlight, FlashlightOff, RefreshCw, ScanLine } from 'lucide-react';
 import { InlineAlert } from '@/shared/notifications';
 import {
-  getBarcodeDetectorCtor,
-  isNativeCameraScannerSupported,
+  FALLBACK_FORMATS,
+  getNativeBarcodeDetector,
+  isCameraScannerSupported,
+  loadBarcodeDetector,
+  NATIVE_FORMATS,
 } from '../utils/cameraSupport';
 import styles from '../pages/ResourceAuditPage.module.css';
 
@@ -17,7 +20,6 @@ interface CameraQrModalProps {
   onDetected: (rawValue: string) => Promise<'queued' | 'recorded' | undefined>;
 }
 
-const SUPPORTED_FORMATS = ['QR Code', 'Code 128', 'Code 39', 'Data Matrix', 'EAN-13'] as const;
 const CONTINUOUS_DUPLICATE_COOLDOWN_MS = 1600;
 
 export function CameraQrModal({
@@ -60,10 +62,7 @@ export function CameraQrModal({
   useEffect(() => {
     if (!open) return () => undefined;
 
-    const Detector = getBarcodeDetectorCtor();
-    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      return () => undefined;
-    }
+    if (!isCameraScannerSupported()) return () => undefined;
 
     let cancelled = false;
     let rafId: number | null = null;
@@ -96,6 +95,8 @@ export function CameraQrModal({
         setTorchSupported(false);
         setDetectedFlash(false);
         setStatusText('Requesting camera permission…');
+        const Detector = await loadBarcodeDetector();
+        if (cancelled) return;
 
         const constraints: MediaStreamConstraints = {
           audio: false,
@@ -238,7 +239,8 @@ export function CameraQrModal({
     }
   };
 
-  const supported = isNativeCameraScannerSupported();
+  const supported = isCameraScannerSupported();
+  const formats = getNativeBarcodeDetector() ? NATIVE_FORMATS : FALLBACK_FORMATS;
 
   return (
     <Modal
@@ -276,7 +278,7 @@ export function CameraQrModal({
         <InlineAlert
           variant="info"
           title="Camera scanning is unavailable"
-          description="Use a USB scanner or search by SKU, serial number or name. Camera scanning requires a secure connection and a browser with barcode detection."
+          description="Use a USB scanner or search by SKU, serial number or name. The camera works only on a secure (https) connection."
         />
       ) : (
         <div className={styles.cameraContainer}>
@@ -385,7 +387,7 @@ export function CameraQrModal({
               <div className={styles.cameraFormatStrip}>
                 <span>Formats</span>
                 <div className={styles.formatChips}>
-                  {SUPPORTED_FORMATS.map((fmt) => (
+                  {formats.map((fmt) => (
                     <span key={fmt} className={styles.formatChip}>
                       {fmt}
                     </span>
