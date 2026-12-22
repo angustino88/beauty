@@ -44,10 +44,10 @@ export const FinanceReportPage: React.FC = () => {
   const [selectedRoomId, setSelectedRoomId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState('trends');
 
-  // Default to 6-month window
+  // Default to a 6-month window that ends today: the picker takes no future dates.
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([
     dayjs().subtract(5, 'month').startOf('month'),
-    dayjs().endOf('month'),
+    dayjs(),
   ]);
 
   const { data: rooms = [] } = useGetExpenseRoomsQuery();

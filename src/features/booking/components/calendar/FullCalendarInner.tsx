@@ -1,5 +1,5 @@
 import FullCalendar from '@fullcalendar/react';
-import type { EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
+import type { DayCellMountArg, EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -17,6 +17,11 @@ import type { BenchBookingItem } from '../../types';
 
 // One 24-hour time format for the time axis and its events ("13:00"), as in the rest of the app.
 const CALENDAR_TIME_FORMAT: FormatterInput = { hour: '2-digit', minute: '2-digit', hour12: false };
+
+/** The hours scroll inside the calendar: a focusable first day lets the keyboard scroll them without bookings too. */
+const focusableFirstDay = ({ el, date, view }: DayCellMountArg) => {
+  if (el.classList.contains('fc-timegrid-col') && date.getTime() === view.activeStart.getTime()) el.tabIndex = 0;
+};
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -203,6 +208,7 @@ const CustomizedFullCalendar = ({
       slotLabelFormat={CALENDAR_TIME_FORMAT}
       eventTimeFormat={CALENDAR_TIME_FORMAT}
       timeZone="local"
+      dayCellDidMount={focusableFirstDay}
       datesSet={(info) => {
         setTitle(info.view.title);
         onDatesSet?.({

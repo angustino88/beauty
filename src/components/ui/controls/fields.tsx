@@ -526,6 +526,12 @@ export function DatePicker({ size, status, onChange, ...p }: Single) {
     />
   );
 }
+/** A range has two inputs but at most one <label>: name the ones a label or placeholder doesn't. */
+function RangeInput({ ref, ...p }: R.ComponentProps<'input'> & { 'date-range'?: string }) {
+  const name = p.id ? undefined : p.placeholder || (p['date-range'] === 'end' ? 'End' : 'Start');
+  return <input {...p} ref={ref} aria-label={p['aria-label'] ?? name} />;
+}
+const rangeComponents = { input: RangeInput };
 function Range({
   size,
   status,
@@ -536,6 +542,7 @@ function Range({
   return (
     <RangePicker
       {...dateDefaults}
+      components={rangeComponents}
       suffixIcon={p.picker === 'time' ? clockIcon : calendarIcon}
       separator={<ArrowRight size={14} aria-hidden="true" />}
       disabled={off}

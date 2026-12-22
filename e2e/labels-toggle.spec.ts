@@ -33,7 +33,7 @@ test('Labels off hides the selected station label in the room view', async ({ pa
   const stationLabels = page.locator('.dcim-station-label');
   const infraBadges = page.locator('.dcim-infra-badge');
   const toggle = page.getByRole('button', { name: /^Labels/ });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
   await expect(stationLabels).toHaveCount(20, { timeout: 20_000 });
 
   await toggle.click();

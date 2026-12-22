@@ -37,7 +37,7 @@ export default function Dashboard() {
   const derivedStats = useMemo<DerivedDashboardStats>(() => {
     if (!summaryData) return EMPTY_STATS;
     const total = summaryData.total_benches ?? summaryData.total ?? 0;
-    const dist = summaryData.activity_distribution ?? summaryData.status ?? {};
+    const dist = summaryData.bench_activity_distribution;
     return {
       totalCount: total,
       freeCount: dist["free"] ?? 0,

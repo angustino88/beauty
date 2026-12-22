@@ -7,7 +7,7 @@ import {
 } from '@/shared/icons';
 import type { ColumnsType } from '@/components/ui/controls';
 import type { NavigateFunction } from 'react-router-dom';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import dayjs from 'dayjs';
 import { AvatarRenderer } from '@/components/display/AvatarRenderer';
 import { LabStatus } from '@/components/display/LabStatus';
@@ -17,7 +17,7 @@ import { isCurrentlyBooked } from '../types';
 import { BENCH_ACTIVITY_META } from '@/shared/status/statusTone';
 import type { DashboardState } from '../hooks/useDashboardState';
 import { SUMMARY_STATUS_VALUES } from '../types';
-import type { DashboardBench, BenchFilterOptions } from '../types';
+import type { DashboardBench, DashboardComputer, BenchFilterOptions } from '../types';
 
 const STATUS_FILTER_OPTIONS = SUMMARY_STATUS_VALUES.map((s) => ({
   value: s,
@@ -27,6 +27,32 @@ const STATUS_FILTER_OPTIONS = SUMMARY_STATUS_VALUES.map((s) => ({
 /** One look for "nothing here" in every cell. */
 const EMPTY = <span style={{ color: 'var(--lm-text-tertiary)' }} aria-label="None">–</span>;
 const benchLabel = (bench: DashboardBench) => bench.name || bench.sku || `bench #${bench.id}`;
+
+/**
+ * A cell about the computers on a bench: one line each, in the same order in every such cell, so the lines read
+ * across the row. A bench with one computer (or none) keeps the plain cell.
+ */
+function perComputer(bench: DashboardBench, render: (computer: DashboardComputer | null) => ReactNode) {
+  if (bench.computers.length < 2) return render(bench.computing);
+  return (
+    <div className="computerLines">
+      {bench.computers.map((computer) => (
+        <div key={computer.id} role="group" aria-label={computer.name || computer.sku}>
+          {render(computer)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** `perComputer` for plain text: a line can't wrap, so a long value is cut off and shown in full on hover. */
+function textPerComputer(bench: DashboardBench, pick: (computer: DashboardComputer | null) => string | null | undefined) {
+  return perComputer(bench, (computer) => {
+    const text = pick(computer);
+    if (!text) return EMPTY;
+    return bench.computers.length < 2 ? text : <span className="computerText" title={text}>{text}</span>;
+  });
+}
 
 export interface BuildColumnsParams {
   state: DashboardState;
@@ -90,7 +116,6 @@ export function buildColumns({
       filterOnClose: false,
       filterDropdownProps: { onOpenChange: filterHandlers['status'] },
       render: (_: unknown, record: DashboardBench) => {
-        const status = record.computing?.activity_status || 'unknown';
         const isBooked = isCurrentlyBooked(record.current_booking);
         const booking = record.current_booking;
         const bookingDetail = isBooked && booking
@@ -99,7 +124,9 @@ export function buildColumns({
               booking.user?.display_name || booking.user?.username || '',
             ].filter(Boolean).join(' · ')
           : undefined;
-        return <LabStatus labStatus={status} isBooked={isBooked} bookingDetail={bookingDetail} />;
+        return perComputer(record, (computer) => (
+          <LabStatus labStatus={computer?.activity_status || 'unknown'} isBooked={isBooked} bookingDetail={bookingDetail} />
+        ));
       },
     },
     {
@@ -120,7 +147,7 @@ export function buildColumns({
       align: 'left' as const,
       width: 150,
       render: (_: unknown, record: DashboardBench) =>
-        record.computing?.name || EMPTY,
+        textPerComputer(record, (computer) => computer?.name),
     },
     {
       title: 'Computer IP',
@@ -128,20 +155,20 @@ export function buildColumns({
       align: 'left' as const,
       width: 130,
       render: (_: unknown, record: DashboardBench) =>
-        record.computing?.ip_address || EMPTY,
+        textPerComputer(record, (computer) => computer?.ip_address),
     },
     {
       title: 'Remote user',
       key: 'remote_user',
       align: 'center' as const,
       width: 118,
-      render: (_: unknown, record: DashboardBench) => {
-        const username = record.computing?.remote_user;
-        const displayName = record.computing?.remote_user_display_name || username;
+      render: (_: unknown, record: DashboardBench) => perComputer(record, (computer) => {
+        const username = computer?.remote_user;
+        const displayName = computer?.remote_user_display_name || username;
         return username ? (
           <AvatarRenderer username={username} displayname={displayName} />
         ) : EMPTY;
-      },
+      }),
     },
     {
       title: 'Sample',
@@ -196,15 +223,15 @@ export function buildColumns({
       key: 'rdpFile',
       align: 'center' as const,
       width: 80,
-      render: (_: unknown, record: DashboardBench) => {
-        const rdpFilePath = record.computing?.rdp_file_url;
+      render: (_: unknown, record: DashboardBench) => perComputer(record, (computer) => {
+        const rdpFilePath = computer?.rdp_file_url;
         const href = rdpFilePath
           ? /^https?:\/\//i.test(rdpFilePath)
             ? rdpFilePath
             : `${import.meta.env.VITE_APP_URL || ''}${rdpFilePath.startsWith('/') ? rdpFilePath.slice(1) : rdpFilePath}`
           : undefined;
 
-        const computerName = record.computing?.name;
+        const computerName = computer?.name || computer?.sku;
         return (
           <TooltipButton
             tooltip={`Download the remote desktop (.rdp) file for ${computerName || benchLabel(record)}`}
@@ -217,7 +244,7 @@ export function buildColumns({
             disabled={!rdpFilePath}
           />
         );
-      },
+      }),
     },
     {
       title: 'Actions',

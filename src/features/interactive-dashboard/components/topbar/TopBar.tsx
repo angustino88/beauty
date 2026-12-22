@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import logoUrl from '../../../../assets/logo.png';
+import { COMPANY } from '@/shared/config/company';
 import { theme } from '../../theme';
 import { ensureAnimations } from '../../animations';
 import { StatBlock } from './StatBlock';
@@ -58,7 +58,7 @@ export function TopBar({
                     onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.opacity = '1'; }}
                     style={{ display: 'flex', alignItems: 'center', gap: '8px', marginRight: '10px', cursor: onBack ? 'pointer' : 'default' }}
                 >
-                    <img src={logoUrl} alt="logo" style={{ height: '30px', width: 'auto', objectFit: 'contain' }} />
+                    <span title={COMPANY.name} style={{ fontFamily: theme.font, fontSize: '16px', fontWeight: 600, color: '#edf5ff', whiteSpace: 'nowrap', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{COMPANY.name}</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
                         <span style={{ fontFamily: theme.font, fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: theme.accent }}>
                             DCIM Spatial

@@ -7,17 +7,11 @@ import { MEMBER_KEYS, mockKeyApi, setupAuthenticatedSession, type KeyMock } from
 const OUT = 'docs/screenshots';
 const themes = ['light', 'dark'] as const;
 
-const AVATAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cbd5e1"/></svg>';
-
 async function shoot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400); // let entrance animations settle
   await page.screenshot({ path: `${OUT}/${name}.png`, animations: 'disabled' });
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.route(/dicebear\.com/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: AVATAR }));
-});
 
 for (const theme of themes) {
   test(`dashboard (${theme})`, async ({ page }) => {

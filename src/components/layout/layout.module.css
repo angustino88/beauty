@@ -1546,7 +1546,7 @@
 }
 
 .userAvatar :global(.lm-ui-avatar) {
-  display: block;
+  display: grid;
   transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
@@ -1632,7 +1632,7 @@
 }
 
 .accountMenuAvatar :global(.lm-ui-avatar) {
-  display: block;
+  display: grid;
 }
 
 .accountStatusDot {

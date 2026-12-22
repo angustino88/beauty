@@ -126,8 +126,8 @@ export interface AuditUserLike {
 
 /**
  * Renders a user's avatar + display name for the Auditor column, Owner field, and Prior Audits.
- * Fetches the user's avatar via /api/users?username=..., falls back to Lab Mango's Bottts avatar,
- * and falls back cleanly to theme-token initials when offline or image loading fails.
+ * Fetches the user's avatar via /api/users?username=..., and falls back to theme-token initials when there is
+ * none or it fails to load.
  */
 export function AuditUserCell({
   user,

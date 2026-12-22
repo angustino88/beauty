@@ -1,5 +1,6 @@
 import { useVisualModelField } from "@/features/interactive-dashboard/models/useVisualModelField";
-import { useLabsBenchTypesOptionsRetrieveQuery, useLabsStationsOptionsRetrieveQuery, useLabsStationsSlotsRetrieveByStationIdQuery } from "@/shared/api/generated/api";
+import { useLabsBenchTypesOptionsRetrieveQuery, useLabsStationsSlotsRetrieveByStationIdQuery } from "@/shared/api/generated/api";
+import { useGetLocationListQuery } from "@/shared/api/locationListApi";
 import { WorkbookImportButton } from "@/features/data-import";
 import { useGetUsersQuery } from "@/features/lab-equipment/shared";
 import { toResourceOption } from "@/components/inputs/ResourceOption";
@@ -53,12 +54,10 @@ export default function BenchPage() {
   const { data: benchGroups } = useGetBenchGroupsQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const { data: facets } = useGetBenchFiltersQuery(undefined, NO_AUTO_REFRESH_QUERY_OPTIONS);
 
-  const { data: stationOptionsData } = useLabsStationsOptionsRetrieveQuery({
-    includeIds: filteredParentId ? [filteredParentId] : undefined,
-  }, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: stations } = useGetLocationListQuery("stations", NO_AUTO_REFRESH_QUERY_OPTIONS);
   const stationOptions = useMemo(
-    () => (stationOptionsData?.data ?? []).map((station) => toResourceOption(station)),
-    [stationOptionsData],
+    () => (stations ?? []).map((station) => toResourceOption(station)),
+    [stations],
   );
 
   // The slot list follows the station chosen in whichever form is open.

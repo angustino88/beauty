@@ -18002,7 +18002,10 @@ export type DashboardBench = {
   location: DashboardLocation | null;
   is_favorite?: boolean;
   current_booking: DashboardBooking | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputing | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputing[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18020,7 +18023,10 @@ export type DashboardBenchRead = {
   location: DashboardLocationRead | null;
   is_favorite?: boolean;
   current_booking: DashboardBooking | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputing | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputing[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18102,7 +18108,10 @@ export type DashboardBenchDetail = {
   location: DashboardLocation | null;
   is_favorite?: boolean;
   current_booking: DashboardBookingDetail | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputingDetail | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputingDetail[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18125,7 +18134,10 @@ export type DashboardBenchDetailRead = {
   location: DashboardLocationRead | null;
   is_favorite?: boolean;
   current_booking: DashboardBookingDetail | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputingDetail | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputingDetail[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18217,6 +18229,10 @@ export type DashboardOperationalSummary = {
   };
   /** Breakdown of computing equipment counts by operational activity status. */
   activity_distribution: {
+    [key: string]: number;
+  };
+  /** For each activity status, the number of benches with at least one computer in it: what the activity_status filter lists. A bench whose computers differ counts under each of their statuses, so the values can add up to more than total_benches. */
+  bench_activity_distribution: {
     [key: string]: number;
   };
   /** Percentage of benches currently reserved or in-progress. */

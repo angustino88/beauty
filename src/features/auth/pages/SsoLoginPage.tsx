@@ -5,7 +5,8 @@ import { InteractionStatus } from "@azure/msal-browser";
 import { CustomerServiceOutlined, ReloadOutlined } from "@/shared/icons";
 import { Button, Card, Spin } from "@/components/ui/controls";
 import { useAppDispatch, useAppSelector } from "@/app/store";
-import { LogoBosch } from "@/components/svg";
+import { CompanyMark } from "@/components/svg";
+import { COMPANY } from "@/shared/config/company";
 import { resolveHelpUrl } from "@/shared/config/env";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { authActions } from "../authSlice";
@@ -103,7 +104,7 @@ export default function SsoLoginPage() {
     <main className={styles.page}>
       <Card className={`${styles.card} ${choosingWorkspace ? styles.cardWide : ""}`}>
         <div className={styles.logoBrand}>
-          <LogoBosch />
+          <CompanyMark />
         </div>
 
         <div className={styles.divider} />
@@ -145,7 +146,7 @@ export default function SsoLoginPage() {
           <>
             <PixelAuthArt scene={isLoading ? "signingIn" : "signIn"} />
             <h1 className="tw:heading tw:mb-6 tw:text-center tw:text-balance">
-              Sign in with your Bosch account to continue
+              Sign in with your {COMPANY.name} account to continue
             </h1>
             <div className={styles.actionArea}>
               {isLoading ? (

@@ -13,6 +13,8 @@ services:
     build:
       context: .
       args:
+        VITE_COMPANY_NAME: ${VITE_COMPANY_NAME:-}
+        VITE_COMPANY_EMAIL_DOMAIN: ${VITE_COMPANY_EMAIL_DOMAIN:-}
         VITE_API_MODE: ${VITE_API_MODE:-direct}
         VITE_API_URL: ${VITE_API_URL:-}
         VITE_ROUTER_URL: ${VITE_ROUTER_URL:-}
