@@ -41,7 +41,7 @@ export function PhotoThumb({ photo, size = 96, selected, draggable, onClick, sho
           </span>
         ) : null}
         {photo.kind.value === 'overview' && (
-          <span className="tw:absolute tw:right-1 tw:top-1 tw:rounded-sm tw:bg-primary-bg tw:px-1.5 tw:text-xs tw:font-medium tw:text-primary-fg">
+          <span className="tw:absolute tw:bottom-1 tw:right-1 tw:rounded-sm tw:bg-primary-bg tw:px-1.5 tw:text-xs tw:font-medium tw:text-primary-fg">
             Overview
           </span>
         )}

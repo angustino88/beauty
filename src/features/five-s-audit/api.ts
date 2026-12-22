@@ -294,9 +294,12 @@ export const fiveSApi = baseApi.injectEndpoints({
     updateFiveSAudit: build.mutation<FiveSAuditDetailRead, { id: number; body: PatchedUpdateFiveSAuditRequest }>({
       query: ({ id, body }) => ({ url: `${BASE}/audits/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap<FiveSAuditDetailRead>,
-      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ id }, { dispatch, getState, queryFulfilled }) {
         const data = await savedData(queryFulfilled);
-        if (data) dispatch(fiveSApi.util.updateQueryData('getFiveSAudit', id, () => data));
+        if (!data) return;
+        // Answers are saved on their own and may be newer than the ones in this response.
+        dispatch(fiveSApi.util.updateQueryData('getFiveSAudit', id, (audit) => ({ ...data, answers: audit.answers })));
+        if (auditIsLoading(getState(), id)) dispatch(rereadAudit(id));
       },
       invalidatesTags: [{ type: 'FiveSOverview', id: 'LIST' }],
     }),
@@ -317,10 +320,7 @@ export const fiveSApi = baseApi.injectEndpoints({
             if (index >= 0) audit.answers[index] = data;
           }),
         );
-        // A refetch already on its way (a photo was added) may have read the audit before this save: read it again.
-        if (fiveSApi.endpoints.getFiveSAudit.select(auditId)(getState()).isLoading) {
-          dispatch(fiveSApi.util.invalidateTags([{ type: 'FiveSAudit', id: auditId }]));
-        }
+        if (auditIsLoading(getState(), auditId)) dispatch(rereadAudit(auditId));
       },
     }),
     uploadFiveSPhoto: build.mutation<FiveSPhotoRead, UploadPhotoArgs>({
@@ -343,7 +343,7 @@ export const fiveSApi = baseApi.injectEndpoints({
     updateFiveSPhoto: build.mutation<FiveSPhotoRead, { id: number; auditId: number; body: PatchedUpdateFiveSPhotoRequest }>({
       query: ({ id, body }) => ({ url: `${BASE}/photos/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap<FiveSPhotoRead>,
-      async onQueryStarted({ auditId }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ auditId }, { dispatch, getState, queryFulfilled }) {
         const data = await savedData(queryFulfilled);
         if (!data) return;
         dispatch(
@@ -352,6 +352,7 @@ export const fiveSApi = baseApi.injectEndpoints({
             if (index >= 0) audit.photos[index] = data;
           }),
         );
+        if (auditIsLoading(getState(), auditId)) dispatch(rereadAudit(auditId));
       },
     }),
     deleteFiveSPhoto: build.mutation<void, { id: number; auditId: number; fixId?: number | null }>({
@@ -480,6 +481,17 @@ export const fiveSApi = baseApi.injectEndpoints({
   }),
   overrideExisting: false,
 });
+
+type ApiState = Parameters<ReturnType<typeof fiveSApi.endpoints.getFiveSAudit.select>>[0];
+
+/** A refetch on its way (a photo was added) may have read the audit before the save that just finished. */
+function auditIsLoading(state: unknown, id: number): boolean {
+  return fiveSApi.endpoints.getFiveSAudit.select(id)(state as ApiState).isLoading;
+}
+
+function rereadAudit(id: number) {
+  return fiveSApi.util.invalidateTags([{ type: 'FiveSAudit', id }]);
+}
 
 export const {
   useCreateFiveSTemplateDraftMutation,

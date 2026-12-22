@@ -51,7 +51,15 @@ export function usePhotoUploads(auditId: number | undefined) {
         setState(next.key, { state: 'uploading', error: undefined });
         upload({ auditId, file: next.file, kind: next.kind, answerId: next.answerId, fixId: next.fixId })
           .unwrap()
-          .then(() => setState(next.key, null))
+          .then((photo) => {
+            setState(next.key, null);
+            // The server keeps one copy of a file per audit: say so, or this check keeps asking for a photo.
+            if ((next.answerId && photo.answer_id !== next.answerId) || (next.kind === 'overview' && photo.kind.value !== 'overview')) {
+              notify.warning(`${next.file.name} is already in this audit`, {
+                description: `It is ${photo.sequence ? `P${photo.sequence}` : 'on another check'}. Take another photo, or open that one and move it.`,
+              });
+            }
+          })
           .catch((error) => {
             retries.current.set(next.key, next);
             setState(next.key, { state: 'failed', error: getApiErrorMessage(error, 'Upload failed') });

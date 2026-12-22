@@ -3,18 +3,13 @@ import { ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { FiveSPhotoRead } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
-import type { UploadItem } from '../hooks/usePhotoUploads';
 import { PhotoThumb } from './PhotoThumb';
-import { UploadList } from './UploadList';
 
 interface PhotoTrayProps {
   photos: readonly FiveSPhotoRead[];
-  uploads: readonly UploadItem[];
   disabled?: boolean;
   selectedId: number | null;
   onFiles: (files: File[]) => void;
-  onRetry: (key: string) => void;
-  onDismiss: (key: string) => void;
   onSelect: (photo: FiveSPhotoRead) => void;
   /** A photo dragged back onto the tray loses its check. */
   onUnassign: (photoId: number) => void;
@@ -26,7 +21,7 @@ export const PHOTO_DRAG_TYPE = 'application/x-five-s-photo';
  * The photos of one walk: drop the whole batch here, they are numbered P1, P2 by capture time. Photos not yet on a
  * check are listed first; drag one onto a check, or type its P-number on that row.
  */
-export function PhotoTray({ photos, uploads, disabled, selectedId, onFiles, onRetry, onDismiss, onSelect, onUnassign }: PhotoTrayProps) {
+export function PhotoTray({ photos, disabled, selectedId, onFiles, onSelect, onUnassign }: PhotoTrayProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const unassigned = photos.filter((photo) => photo.answer_id === null);
@@ -76,8 +71,6 @@ export function PhotoTray({ photos, uploads, disabled, selectedId, onFiles, onRe
           }}
         />
       </div>
-
-      <UploadList uploads={uploads} onRetry={onRetry} onDismiss={onDismiss} />
 
       {mismatched > 0 && (
         <p className="tw:m-0 tw:text-xs tw:text-warning-fg">
