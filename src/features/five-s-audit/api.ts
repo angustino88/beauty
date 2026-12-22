@@ -120,6 +120,15 @@ const TARGET_LIST_URL: Record<FiveSTargetTypeEnum, string> = {
   bench: '/api/labs/benches',
 };
 
+/** The saved row, or null when the request failed (the caller of the mutation reports that). */
+async function savedData<T>(queryFulfilled: Promise<{ data: T }>): Promise<T | null> {
+  try {
+    return (await queryFulfilled).data;
+  } catch {
+    return null;
+  }
+}
+
 /** A changed fix refreshes itself, the fix list and its audit (report, fix counts). */
 function fixChanged(result: FiveSFixDetailRead | undefined, _error: unknown, { id }: { id: number }) {
   return [
@@ -177,7 +186,7 @@ export const fiveSApi = baseApi.injectEndpoints({
     createFiveSTemplateDraft: build.mutation<FiveSTemplateVersionRead, number>({
       query: (templateId) => ({ url: `${BASE}/templates/${templateId}/versions`, method: 'POST', body: {} }),
       transformResponse: unwrap<FiveSTemplateVersionRead>,
-      invalidatesTags: (_result, _error, templateId) => [{ type: 'FiveSTemplate', id: templateId }],
+      invalidatesTags: (_result, _error, templateId) => [{ type: 'FiveSTemplate', id: templateId }, { type: 'FiveSTemplate', id: 'LIST' }],
     }),
     getFiveSTemplateVersionById: build.query<FiveSTemplateVersionRead, number>({
       query: (id) => `${BASE}/template-versions/${id}`,
@@ -286,8 +295,8 @@ export const fiveSApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `${BASE}/audits/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap<FiveSAuditDetailRead>,
       async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
-        const { data } = await queryFulfilled;
-        dispatch(fiveSApi.util.updateQueryData('getFiveSAudit', id, () => data));
+        const data = await savedData(queryFulfilled);
+        if (data) dispatch(fiveSApi.util.updateQueryData('getFiveSAudit', id, () => data));
       },
       invalidatesTags: [{ type: 'FiveSOverview', id: 'LIST' }],
     }),
@@ -299,14 +308,19 @@ export const fiveSApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrap<FiveSAnswerRead>,
       // Patch the cached audit in place: no refetch per keystroke while entering 25 rows.
-      async onQueryStarted({ auditId }, { dispatch, queryFulfilled }) {
-        const { data } = await queryFulfilled;
+      async onQueryStarted({ auditId }, { dispatch, getState, queryFulfilled }) {
+        const data = await savedData(queryFulfilled);
+        if (!data) return;
         dispatch(
           fiveSApi.util.updateQueryData('getFiveSAudit', auditId, (audit) => {
             const index = audit.answers.findIndex((answer) => answer.id === data.id);
             if (index >= 0) audit.answers[index] = data;
           }),
         );
+        // A refetch already on its way (a photo was added) may have read the audit before this save: read it again.
+        if (fiveSApi.endpoints.getFiveSAudit.select(auditId)(getState()).isLoading) {
+          dispatch(fiveSApi.util.invalidateTags([{ type: 'FiveSAudit', id: auditId }]));
+        }
       },
     }),
     uploadFiveSPhoto: build.mutation<FiveSPhotoRead, UploadPhotoArgs>({
@@ -330,7 +344,8 @@ export const fiveSApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `${BASE}/photos/${id}`, method: 'PATCH', body }),
       transformResponse: unwrap<FiveSPhotoRead>,
       async onQueryStarted({ auditId }, { dispatch, queryFulfilled }) {
-        const { data } = await queryFulfilled;
+        const data = await savedData(queryFulfilled);
+        if (!data) return;
         dispatch(
           fiveSApi.util.updateQueryData('getFiveSAudit', auditId, (audit) => {
             const index = audit.photos.findIndex((photo) => photo.id === data.id);
@@ -339,9 +354,12 @@ export const fiveSApi = baseApi.injectEndpoints({
         );
       },
     }),
-    deleteFiveSPhoto: build.mutation<void, { id: number; auditId: number }>({
+    deleteFiveSPhoto: build.mutation<void, { id: number; auditId: number; fixId?: number | null }>({
       query: ({ id }) => ({ url: `${BASE}/photos/${id}`, method: 'DELETE' }),
-      invalidatesTags: (_result, _error, { auditId }) => [{ type: 'FiveSAudit', id: auditId }],
+      invalidatesTags: (_result, _error, { auditId, fixId }) => [
+        { type: 'FiveSAudit', id: auditId },
+        ...(fixId ? [{ type: 'FiveSFix' as const, id: fixId }] : []),
+      ],
     }),
     markFiveSSheetPrinted: build.mutation<FiveSAuditDetailRead, number>({
       query: (id) => ({ url: `${BASE}/audits/${id}/actions/mark-printed`, method: 'POST', body: {} }),
@@ -397,7 +415,7 @@ export const fiveSApi = baseApi.injectEndpoints({
         params: { target_type: targetType, target_id: targetId, limit: limit ?? 12 },
       }),
       transformResponse: unwrap<FiveSTrendPointRead[]>,
-      providesTags: [{ type: 'FiveSAudit', id: 'TREND' }],
+      providesTags: [{ type: 'FiveSOverview', id: 'LIST' }],
     }),
     listFiveSFixes: build.query<PagedRows<FiveSFixRead>, FixListArgs>({
       query: ({ status, isOverdue, isMine, auditId, kind, q, page, pageSize }) => ({

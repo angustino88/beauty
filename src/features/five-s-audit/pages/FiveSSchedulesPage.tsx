@@ -15,12 +15,15 @@ import { ScheduleModal } from '../components/ScheduleModal';
 import { FIVE_S_HOME } from '../utils/paths';
 import { targetTypeLabel } from '../utils/targets';
 
+const PAGE_SIZE = 50;
+
 /** 5S schedules (managers): which places are audited how often, by whom in turn, and how many were missed. */
 export default function FiveSSchedulesPage() {
   const [active, setActive] = useState<'active' | 'off'>('active');
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<FiveSScheduleRead | null | undefined>(undefined);
   const [update] = useUpdateFiveSScheduleMutation();
-  const { data, isLoading, isFetching } = useListFiveSSchedulesQuery({ isActive: active === 'active', pageSize: 100 });
+  const { data, isLoading, isFetching } = useListFiveSSchedulesQuery({ isActive: active === 'active', page, pageSize: PAGE_SIZE });
 
   const columns = useMemo<ColumnsType<FiveSScheduleRead>>(() => {
     const toggle = (schedule: FiveSScheduleRead) => {
@@ -117,7 +120,10 @@ export default function FiveSSchedulesPage() {
       />
       <Segmented<'active' | 'off'>
         value={active}
-        onChange={setActive}
+        onChange={(value) => {
+          setActive(value);
+          setPage(1);
+        }}
         options={[
           { value: 'active', label: 'Active' },
           { value: 'off', label: 'Switched off' },
@@ -131,7 +137,7 @@ export default function FiveSSchedulesPage() {
           columns={columns}
           dataSource={data?.rows ?? []}
           loading={isFetching}
-          pagination={false}
+          pagination={{ current: page, pageSize: PAGE_SIZE, total: data?.count ?? 0, hideOnSinglePage: true, onChange: setPage }}
           locale={{
             emptyText: (
               <TableEmpty

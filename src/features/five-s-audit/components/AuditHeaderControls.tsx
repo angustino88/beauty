@@ -33,7 +33,7 @@ export function AuditHeaderControls({ audit }: { audit: FiveSAuditDetailRead }) 
     } else if (key === 'cancel') {
       confirmAction({
         title: 'Cancel this audit?',
-        description: 'Answers and photos are kept for the record, and the target can be audited again.',
+        description: 'Answers and photos are kept for the record, its open fixes are cancelled too, and the target can be audited again.',
         confirmText: 'Cancel audit',
         variant: 'danger',
         onConfirm: async () => {

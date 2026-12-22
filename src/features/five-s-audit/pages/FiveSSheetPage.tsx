@@ -40,7 +40,7 @@ function useQrCode(text: string | null) {
   return dataUrl;
 }
 
-function SheetRow({ answer, number }: { answer: FiveSAnswerRead; number: number }) {
+function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead; number: number; photoThreshold: number }) {
   return (
     <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-black/40 tw:align-top">
       <td className="tw:w-7 tw:py-1.5 tw:pr-1 tw:text-right tw:tabular-nums">{number}</td>
@@ -50,6 +50,7 @@ function SheetRow({ answer, number }: { answer: FiveSAnswerRead; number: number 
           {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(critical)</span>}
         </div>
         {answer.guidance && <div className="tw:text-[9pt] tw:leading-snug tw:text-black/70">{answer.guidance}</div>}
+        {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-black/70">From the system: {answer.hint}</div>}
       </td>
       <td className="tw:w-[54mm] tw:py-1.5">
         <div className="tw:flex tw:gap-[1.5mm]">
@@ -61,7 +62,7 @@ function SheetRow({ answer, number }: { answer: FiveSAnswerRead; number: number 
           ))}
         </div>
         {answer.photo_rule.value !== 'never' && (
-          <div className="tw:mt-0.5 tw:text-[7pt] tw:text-black/70">{answer.photo_rule.value === 'always' ? 'Photo always' : 'Photo if 0–2'}</div>
+          <div className="tw:mt-0.5 tw:text-[7pt] tw:text-black/70">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
         )}
       </td>
       <td className="tw:w-[18mm] tw:py-1.5">
@@ -83,7 +84,7 @@ function SheetRow({ answer, number }: { answer: FiveSAnswerRead; number: number 
 export default function FiveSSheetPage() {
   const { auditId } = useParams();
   const id = auditId && /^\d+$/.test(auditId) ? Number(auditId) : undefined;
-  const { data: sheet, isLoading, error } = useGetFiveSSheetQuery(id ?? skipToken);
+  const { data: sheet, isLoading, error, refetch } = useGetFiveSSheetQuery(id ?? skipToken);
   const [markPrinted] = useMarkFiveSSheetPrintedMutation();
   const entryUrl = id ? `${window.location.origin}${auditPath(id, 'enter')}` : null;
   const qr = useQrCode(entryUrl);
@@ -101,9 +102,11 @@ export default function FiveSSheetPage() {
   const { audit } = sheet;
 
   const print = async () => {
-    if (audit.capabilities.can_enter) {
+    if (audit.capabilities.can_start || audit.capabilities.can_enter) {
       try {
+        // Recording the print starts a scheduled audit and refreshes the hints: print the sheet as it is after that.
         await markPrinted(id).unwrap();
+        await refetch();
       } catch (err) {
         notify.error('Could not record the print', { description: getApiErrorMessage(err, 'The sheet still prints.') });
       }
@@ -181,7 +184,7 @@ export default function FiveSSheetPage() {
                 </thead>
                 <tbody>
                   {items.map((answer) => (
-                    <SheetRow key={answer.id} answer={answer} number={numbers.get(answer.id) ?? 0} />
+                    <SheetRow key={answer.id} answer={answer} number={numbers.get(answer.id) ?? 0} photoThreshold={audit.template_rules.photo_threshold} />
                   ))}
                 </tbody>
               </table>

@@ -14,6 +14,7 @@ import { AuditStatusBadge, BandBadge, FixStatusBadge } from '../components/FiveS
 import { PhotoDialog } from '../components/PhotoDialog';
 import { PhotoThumb } from '../components/PhotoThumb';
 import { RaiseFixModal } from '../components/RaiseFixModal';
+import { SentBackAlert } from '../components/SentBackAlert';
 import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
@@ -131,9 +132,7 @@ export default function FiveSReportPage() {
         }
       />
 
-      {audit.status.value === 'in_progress' && audit.returned_count > 0 && audit.review_comment && (
-        <InlineAlert variant="warning" title={`Sent back by ${userName(audit.reviewer)}`} description={audit.review_comment} />
-      )}
+      <SentBackAlert audit={audit} />
       {audit.status.value === 'cancelled' && <InlineAlert variant="info" title="This audit was cancelled" description={audit.cancel_reason || undefined} />}
 
       <section className="tw:grid tw:gap-4 tw:md:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]">
@@ -160,7 +159,10 @@ export default function FiveSReportPage() {
               </>
             )}
             <dt className="tw:text-text-secondary">Entered</dt>
-            <dd className="tw:m-0">{audit.entry_mode.label}</dd>
+            <dd className="tw:m-0">
+              {audit.entry_mode.label}
+              {audit.submitted_by && audit.submitted_by.id !== audit.auditor.id ? ` by ${userName(audit.submitted_by)}` : ''}
+            </dd>
           </dl>
         </div>
         <div className="tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-4">

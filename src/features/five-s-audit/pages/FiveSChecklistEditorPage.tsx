@@ -80,7 +80,7 @@ function VersionPanel({ summary, canDraft, templateId }: { summary: FiveSTemplat
             onClick={async () => {
               try {
                 await createDraft(templateId).unwrap();
-                notify.success('Draft ready', { description: 'It starts as a copy of the live version.' });
+                notify.success('Draft ready', { description: 'It starts as a copy of the latest version.' });
               } catch (draftError) {
                 notify.error('No draft was made', { description: getApiErrorMessage(draftError, 'Please try again.') });
               }
@@ -185,7 +185,7 @@ export default function FiveSChecklistEditorPage() {
         ))}
       </div>
       {selected ? (
-        <VersionPanel key={selected.id} summary={selected} templateId={template.id} canDraft={!draft && selected.status.value === 'published'} />
+        <VersionPanel key={selected.id} summary={selected} templateId={template.id} canDraft={!draft && (selected.status.value === 'published' || !live)} />
       ) : (
         <p className="tw:text-sm tw:text-text-tertiary">No versions.</p>
       )}

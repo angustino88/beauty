@@ -48,6 +48,7 @@ export default function FiveSOverviewPage() {
   const [overdueOnly, setOverdueOnly] = useState(false);
   const canManage = usePermission('five_s_audit.manage');
   const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [starting, setStarting] = useState(false);
@@ -184,6 +185,8 @@ export default function FiveSOverviewPage() {
           allowClear
           style={{ width: 260 }}
           placeholder="Search name or SKU"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           onSearch={(value: string) => { setQ(value); setPage(1); }}
         />
       </div>
@@ -201,7 +204,7 @@ export default function FiveSOverviewPage() {
             <TableEmpty
               title="No matching targets"
               description="Change or clear the filters to see more."
-              action={<Button variant="outline" onClick={() => { setTargetType(''); setBand(''); setQ(''); }}>Clear filters</Button>}
+              action={<Button variant="outline" onClick={() => { setTargetType(''); setBand(''); setOverdueOnly(false); setQ(''); setSearch(''); setPage(1); }}>Clear filters</Button>}
             />
           ) : (
             <TableEmpty

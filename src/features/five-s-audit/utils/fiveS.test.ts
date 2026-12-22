@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bandFor, pillarPercent, previewScore, roundHalfUp, type ScoreInput } from './scoring.ts';
+import { AnswerSaveQueue, mergeAnswer, type AnswerBody } from './answerSaves.ts';
+import { bandFor, pillarPercent, previewScore, roundHalfUp, scoreMeaning, type ScoreInput } from './scoring.ts';
 import { formatPhotoNumbers, isAcceptedPhotoFile, parsePhotoNumbers, sortDroppedFiles } from './photoNumbers.ts';
 import { entryKeyAction } from './keyboardEntry.ts';
-import { blockerLines, isSubmittable, photoNeeded, submitBlockers } from './submitBlockers.ts';
+import { blockerLines, firstProblem, isSubmittable, photoNeeded, submitBlockers, uploadLine } from './submitBlockers.ts';
 import { checkNumbers, groupByPillar, PILLARS, pillarLabel } from './pillars.ts';
 import { auditPath, openAuditPath } from './paths.ts';
 import { emptyCheck, moveWithinPillar, toInput } from './checklist.ts';
@@ -79,7 +80,7 @@ test('submit blockers mirror the server rules', () => {
     overviewRequired: true,
     walkDate: null,
   });
-  assert.deepEqual(blockers, { unanswered: [1], needPhoto: [2], needsOverview: true, needsWalkDate: true });
+  assert.deepEqual(blockers, { unanswered: [1], needPhoto: [2], needsOverview: true, needsWalkDate: true, nothingScored: false });
   assert.equal(isSubmittable(blockers), false);
   assert.deepEqual(blockerLines(blockers), ['1 check to score', '1 answer needs a photo', 'Overview photo missing', 'Walk date missing']);
 });
@@ -127,4 +128,68 @@ test('checklist editor moves a check only within its pillar', () => {
   const moved = moveWithinPillar(editRows, editRows[2].key, -1);
   assert.deepEqual(moved.map((check) => check.prompt), ['Bench top', 'Unused items', ' Floor ']);
   assert.deepEqual(moveWithinPillar(editRows, editRows[1].key, -1), editRows);
+});
+
+test('two quick edits of one check build on each other and are sent one at a time', async () => {
+  const sent: AnswerBody[] = [];
+  const release: (() => void)[] = [];
+  const queue = new AnswerSaveQueue((_id, body) => {
+    sent.push(body);
+    return new Promise<void>((resolve) => release.push(resolve));
+  });
+  const onScreen = { score: null, is_not_applicable: false, remark: '' };
+  const first = queue.save(7, onScreen, { remark: 'cable on the floor' });
+  // The screen still shows the old answer when the score is pressed.
+  void queue.save(7, onScreen, { score: 5 });
+  void queue.save(7, onScreen, { score: 2 });
+  assert.equal(sent.length, 1);
+  release[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(sent[1], { score: 2, is_not_applicable: false, remark: 'cable on the floor' });
+  assert.equal(sent.length, 2);
+  release[1]();
+  assert.equal(await first, true);
+  assert.equal(await queue.settled(), true);
+});
+
+test('submit waits for saves on their way and learns when one failed', async () => {
+  let fail: (error: Error) => void = () => undefined;
+  const queue = new AnswerSaveQueue(() => new Promise<void>((_resolve, reject) => (fail = reject)));
+  void queue.save(1, { score: 3, is_not_applicable: false, remark: '' }, { remark: 'dusty' });
+  const settled = queue.settled();
+  fail(new Error('offline'));
+  assert.equal(await settled, false);
+  assert.equal(await queue.settled(), true);
+});
+
+test('N/A clears the score and a score clears nothing but N/A', () => {
+  const base = { score: 4, is_not_applicable: false, remark: 'ok' };
+  assert.deepEqual(mergeAnswer(base, { isNotApplicable: true }), { score: null, is_not_applicable: true, remark: 'ok' });
+  assert.deepEqual(mergeAnswer({ ...base, score: null, is_not_applicable: true }, { score: 1, isNotApplicable: false }), { score: 1, is_not_applicable: false, remark: 'ok' });
+});
+
+test('an audit with every check N/A cannot be submitted', () => {
+  const na = { id: 1, score: null, isNotApplicable: true, photoRule: 'on_low' };
+  const blockers = submitBlockers([na], [], { photoThreshold: 2, overviewRequired: false, walkDate: '2026-12-01' });
+  assert.equal(isSubmittable(blockers), false);
+  assert.deepEqual(blockerLines(blockers), ['Score at least one check']);
+});
+
+test('the first problem is the first in checklist order', () => {
+  const blockers = { unanswered: [9], needPhoto: [4], needsOverview: false, needsWalkDate: false, nothingScored: false };
+  assert.equal(firstProblem([2, 4, 9], blockers), 4);
+  assert.equal(firstProblem([2], blockers), null);
+});
+
+test('uploads on their way or failed hold the submit back', () => {
+  assert.equal(uploadLine([]), null);
+  assert.equal(uploadLine([{ state: 'uploading' }, { state: 'queued' }]), '2 photos are uploading');
+  assert.equal(uploadLine([{ state: 'uploading' }, { state: 'failed' }]), '1 photo not uploaded: retry or dismiss');
+});
+
+test('score meanings follow the scoring rule on the sheet', () => {
+  assert.equal(scoreMeaning(5, 'on_low', 2), 'No problems');
+  assert.equal(scoreMeaning(2, 'on_low', 2), 'Three problems; needs a photo');
+  assert.equal(scoreMeaning(0, 'never', 2), 'Five or more problems');
+  assert.equal(scoreMeaning(5, 'always', 2), 'No problems; needs a photo');
 });

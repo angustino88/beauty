@@ -2,11 +2,11 @@ import { useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { DatePicker, Input, Modal, Segmented, Select } from '@/components/ui/controls';
 import { Button } from '@/components/ui/button';
-import { useUsersRetrieveQuery, type FiveSAnswerRead, type FiveSFixKindEnum } from '@/shared/api/generated/api';
+import type { FiveSAnswerRead, FiveSFixKindEnum } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import { toUserOption } from '@/shared/utils/userOption';
 import { useRaiseFiveSFixMutation } from '../api';
 import { pillarLabel } from '../utils/pillars';
+import { FixOwnerSelect } from './FixOwnerSelect';
 
 const DEFAULT_DUE_DAYS = 7;
 
@@ -28,9 +28,6 @@ export function RaiseFixModal({ auditId, answers, answerId, numbers, onClose }: 
   const [description, setDescription] = useState('');
   const [ownerId, setOwnerId] = useState<number | null>(null);
   const [due, setDue] = useState<Dayjs>(dayjs().add(DEFAULT_DUE_DAYS, 'day'));
-  const [search, setSearch] = useState('');
-  const users = useUsersRetrieveQuery({ username: search.trim() || undefined, pageSize: 50 });
-  const ownerOptions = (users.data?.data ?? []).map(toUserOption);
   const ready = Boolean(checkId && ownerId && title.trim()) && !state.isLoading;
 
   const save = async () => {
@@ -102,16 +99,7 @@ export function RaiseFixModal({ auditId, answers, answerId, numbers, onClose }: 
         <div className="tw:grid tw:gap-3 tw:sm:grid-cols-2">
           <label className="tw:flex tw:flex-col tw:gap-1">
             Owner
-            <Select<number | null>
-              value={ownerId}
-              onChange={(value) => setOwnerId(value ?? null)}
-              showSearch
-              filterOption={false}
-              onSearch={setSearch}
-              loading={users.isFetching}
-              placeholder="Who fixes it"
-              options={ownerOptions.map((option) => ({ value: option.value, label: option.selectedLabel, title: option.title }))}
-            />
+            <FixOwnerSelect value={ownerId} onChange={setOwnerId} />
           </label>
           <label className="tw:flex tw:flex-col tw:gap-1">
             Due
