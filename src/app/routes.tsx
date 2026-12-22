@@ -71,6 +71,9 @@ const ServiceDeskTickets = lazy(
 const ServiceDeskWorkLogs = lazy(
   () => import("@/features/service-desk/pages/ServiceDeskWorkLogs"),
 );
+const ServiceDeskReports = lazy(
+  () => import("@/features/service-desk/pages/ServiceDeskReports"),
+);
 const ServiceDeskTicketDetail = lazy(
   () => import("@/features/service-desk/pages/ServiceDeskTicketDetail"),
 );
@@ -471,6 +474,7 @@ export default function AppRoutes() {
         {/* Service Desk + Leaderboard */}
         <Route path="/service-desk" element={<ServiceDeskTickets />} />
         <Route path="/service-desk/work-logs" element={<ServiceDeskWorkLogs />} />
+        <Route path="/service-desk/reports" element={<ServiceDeskReports />} />
         <Route path="/service-desk/:key" element={<ServiceDeskTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
       </Route>

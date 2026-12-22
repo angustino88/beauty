@@ -82,6 +82,9 @@ import { ServiceDeskLabelSelect } from '../components/ServiceDeskLabelSelect';
 import { TicketLinksSection } from '../components/TicketLinksSection';
 import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
+import { TicketOutages } from '../components/TicketOutages';
+import { TicketPresence } from '../components/TicketPresence';
+import { TicketApprovalCard, TicketRequestCard } from '../components/TicketRequestCards';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
 import { TicketCsatCard } from '../components/TicketCsatCard';
@@ -103,6 +106,7 @@ import {
   TICKET_TYPE_OPTIONS,
   getTicketStatusMeta,
 } from '../ticketPresentation';
+import { impactSavedMessage } from '../ticketWorkflowView';
 import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const formatDate = formatDateTime;
@@ -182,6 +186,12 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     currentUserId && ticket?.requester?.id === currentUserId,
   );
   const canEditCoreFields = canManage || isRequester;
+  // An approver only reads the request and decides it; the API refuses anything they would add.
+  const canContribute = canEditCoreFields
+    || Boolean(currentUserId && ticket?.created_by?.id === currentUserId)
+    || Boolean(ticket?.is_watching);
+  // The API refuses requester changes to what an approver decides on (409 request_locked_by_approval).
+  const canEditRequestText = canManage || (isRequester && !ticket?.approval);
 
   const { data: categories } = useServiceDeskCategoriesOptionsRetrieveQuery(
     {
@@ -274,18 +284,20 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const handleFieldPatch = async (
     fieldName: string,
     patch: Omit<PatchedTicketUpdateRequest, 'version'>,
-    successMessage: string,
+    successMessage: string | ((before: TicketDetailRead, after: TicketDetailRead) => string),
   ) => {
     if (pendingFields.current.has(fieldName)) return false;
+    let message = typeof successMessage === 'string' ? successMessage : '';
     try {
-      await runTicketWrite(fieldName, async (_current, version) => {
+      await runTicketWrite(fieldName, async (current, version) => {
         const response = await updateTicket({
           key,
           patchedTicketUpdateRequest: { ...patch, version },
         }).unwrap();
+        if (typeof successMessage === 'function') message = successMessage(current, response.data);
         return response.data;
       });
-      notify.success(successMessage);
+      notify.success(message);
       return true;
     } catch (error) {
       reportWriteError(`Unable to update ${fieldName.replaceAll('_', ' ')}`, error);
@@ -535,7 +547,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
         </nav>
 
         <Space size={8} wrap>
-          <Button
+          {canContribute && <Button
             size="small"
             icon={
               ticket.is_watching ? <EyeInvisibleOutlined /> : <EyeOutlined />
@@ -545,7 +557,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           >
             {ticket.is_watching ? 'Unwatch' : 'Watch'}{' '}
             {ticket.watchers?.length ? `(${ticket.watchers.length})` : ''}
-          </Button>
+          </Button>}
           <Button
             size="small"
             icon={<CopyOutlined />}
@@ -634,7 +646,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           ) : (
             <>
               <h1 className="tw:heading tw:wrap-anywhere">{ticket.subject}</h1>
-              {canEditCoreFields && (
+              {canEditRequestText && (
                 <Tooltip title="Edit subject">
                   <Button
                     type="text"
@@ -678,6 +690,11 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
       <div className={styles.workspaceGrid}>
         {/* Left Main Column */}
         <div className={styles.mainColumn}>
+          {canManage && <TicketPresence ticketKey={ticket.key} isReplying={Boolean(comment.trim())} />}
+          <TicketApprovalCard ticket={ticket} onChanged={refreshLinks} />
+          <TicketOutages ticket={ticket} onChanged={refreshLinks} />
+          <TicketRequestCard ticket={ticket} canManage={canManage} onChanged={refreshLinks} />
+
           {/* Resolution Banner (shown when ticket has resolution summary or code) */}
           {currentStatusMeta.isTerminal && (ticket.resolution_summary || ticket.resolution_code) && (
             <section
@@ -732,7 +749,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           <section className={styles.panelCard} aria-label="Ticket description">
             <header className={styles.panelHeader}>
               <h2 className={styles.panelTitle}>Description</h2>
-              {canEditCoreFields && !isEditingDescription && (
+              {canEditRequestText && !isEditingDescription && (
                 <Button
                   type="text"
                   size="small"
@@ -1166,6 +1183,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         attachments={attachmentsList}
                         currentUserId={currentUserId}
                         canManage={canManage}
+                        canUpload={canContribute}
                         onChanged={refetchDetail}
                       />
                     ),
@@ -1173,7 +1191,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   {
                     key: 'work-logs',
                     label: <Space size={6}><ClockCircleOutlined /><span>Work logs</span></Space>,
-                    children: <TicketWorkLogs key={ticket.key} ticketKey={ticket.key} onUpdated={refetchActivity} />,
+                    children: <TicketWorkLogs key={ticket.key} ticketKey={ticket.key} canLog={canContribute} onUpdated={refetchActivity} />,
                   },
                   {
                     key: 'activity',
@@ -1342,14 +1360,14 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       <InfoCircleOutlined className={styles.fieldInfoIcon} />
                     </Tooltip>
                   </span>
-                  <button
+                  {canContribute && <button
                     type="button"
                     className={styles.quickActionBtn}
                     disabled={addingWatcher || removingWatcher}
                     onClick={() => void handleToggleWatch()}
                   >
                     {ticket.is_watching ? 'Stop watching' : 'Watch'}
-                  </button>
+                  </button>}
                 </div>
 
                 {ticket.watchers && ticket.watchers.length > 0 ? (
@@ -1479,7 +1497,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               {/* Request Type Field */}
               <div className={styles.fieldRow}>
                 <span className={styles.fieldLabel}>Request Type</span>
-                {canEditCoreFields && !currentStatusMeta.isTerminal ? (
+                {canEditRequestText && !currentStatusMeta.isTerminal ? (
                   <Select<TicketTypeEnum>
                     aria-label="Request type"
                     value={
@@ -1524,7 +1542,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         void handleFieldPatch(
                           'impact',
                           { impact: val ?? '' },
-                          'Impact updated',
+                          (before, after) => impactSavedMessage('Impact', before.priority, after.priority),
                         )
                       }
                       style={{ width: '100%' }}
@@ -1551,7 +1569,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         void handleFieldPatch(
                           'urgency',
                           { urgency: val ?? '' },
-                          'Urgency updated',
+                          (before, after) => impactSavedMessage('Urgency', before.priority, after.priority),
                         )
                       }
                       style={{ width: '100%' }}

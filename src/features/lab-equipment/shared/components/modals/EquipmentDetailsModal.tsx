@@ -4,10 +4,11 @@ import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from '
 import { InlineAlert } from '@/shared/notifications';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Button as UiButton } from '@/components/ui/button';
-import { Pencil, Settings2 } from 'lucide-react';
+import { LifeBuoy, Pencil, Settings2 } from 'lucide-react';
 import { AppstoreOutlined, InfoCircleOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   useGetBenchMappingQuery,
   useGetEquipmentMappingQuery,
@@ -22,6 +23,7 @@ import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/Equipment
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
 import { PlaceFiveSTab } from '@/features/five-s-audit/components/PlaceFiveSTab';
+import { ResourceTickets } from '@/features/service-desk/components/ResourceTickets';
 import { ServiceHistory } from '@/features/maintenance/components/ServiceHistory';
 import { CalibrationSummary } from '@/features/maintenance/components/CalibrationSummary';
 import { calibrationStatusOf } from '@/features/maintenance/serviceRecords';
@@ -43,6 +45,9 @@ import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTele
 import { usePermission } from '@/features/auth/hooks/useCan';
 import SystemInfoPanel from '../telemetry/SystemInfoPanel';
 import { formatStorageGb, normalizeDiskUsageEntry } from '../../utils/telemetryFormatting';
+
+const CreateServiceDeskTicketModal = lazy(() => import('@/features/service-desk/components/CreateServiceDeskTicketModal')
+  .then((module) => ({ default: module.CreateServiceDeskTicketModal })));
 
 type EquipmentRecord = Record<string, unknown> & { id: number | string };
 
@@ -402,6 +407,8 @@ export default function EquipmentDetailsModal({
   const canManageLabOperations = usePermission('lab_operations.manage');
   const myId = useAppSelector((state) => state.me.id);
   const canConductFiveS = usePermission('five_s_audit.conduct');
+  const navigate = useNavigate();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const isEquipment = ['computing', 'display', 'debugging', 'networking', 'power', 'accessory', 'sample', 'furniture', 'instrument', 'laboratory', 'mechanical', 'other'].includes(equipmentType);
   const selectedId = Number(selectedRecord?.id);
@@ -496,6 +503,12 @@ export default function EquipmentDetailsModal({
   if (!record) return null;
 
   const displayType = humanize(equipmentType);
+  // The service desk's name for this kind of resource; null when tickets cannot be linked to it.
+  const ticketResourceType = isEquipment ? 'equipment' as const : summaryType === 'license' ? 'license' as const : normalizedSpaceType;
+  const canReport = ticketResourceType !== null && Number.isFinite(recordId);
+  const ticketHistory = canReport && (
+    <ResourceTickets resourceType={ticketResourceType} resourceId={String(recordId)} />
+  );
   const name = firstText(record, NAME_FIELDS) ?? `${displayType} equipment`;
   const sku = firstText(record, ['sku', 'asset_tag', 'serial_number']);
   const image = typeof record.image_url === 'string' && record.image_url ? record.image_url : undefined;
@@ -569,6 +582,9 @@ export default function EquipmentDetailsModal({
           <div className="tw:mt-3 tw:flex tw:flex-wrap tw:gap-2">
           {canManageLabOperations && normalizedSpaceType && (
             <UiButton variant="outline" size="sm" onClick={() => setLifecycleModalOpen(true)}><Settings2 />Change lifecycle</UiButton>
+          )}
+          {canReport && (
+            <UiButton variant="outline" size="sm" onClick={() => setReportOpen(true)}><LifeBuoy />Report a problem</UiButton>
           )}
           {onEdit && (
             <UiButton size="sm" onClick={onEdit}><Pencil />Edit {displayType}</UiButton>
@@ -667,6 +683,7 @@ export default function EquipmentDetailsModal({
                 label: '5S',
                 children: <PlaceFiveSTab type={normalizedSpaceType} id={recordId} name={name} canStart={canConductFiveS || (myId !== null && toUserRef(record.primary_owner ?? record.owner)?.id === myId)} />,
               },
+              ...(ticketHistory ? [{ key: 'tickets', label: 'Tickets', children: ticketHistory }] : []),
               ...(canManageLabOperations && Number.isFinite(recordId)
                 ? [{
                     key: 'telemetry',
@@ -724,6 +741,7 @@ export default function EquipmentDetailsModal({
                 }
               />
             )}
+            {ticketHistory}
           </>
         ) : (
           <>
@@ -806,6 +824,7 @@ export default function EquipmentDetailsModal({
                 </Descriptions>
               </section>
             ))}
+            {ticketHistory}
           </>
         )}
       </div>
@@ -823,6 +842,20 @@ export default function EquipmentDetailsModal({
           currentAccessPolicy={currentAccessPolicy}
           onClose={() => setLifecycleModalOpen(false)}
         />
+      )}
+      {reportOpen && canReport && (
+        <Suspense fallback={null}>
+          <CreateServiceDeskTicketModal
+            open
+            affectedResource={{ type: ticketResourceType, id: String(recordId), name }}
+            onCancel={() => setReportOpen(false)}
+            onSuccess={(key) => {
+              setReportOpen(false);
+              onClose();
+              navigate(`/service-desk/${encodeURIComponent(key)}`);
+            }}
+          />
+        </Suspense>
       )}
       </SheetContent>
     </Sheet>
