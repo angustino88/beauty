@@ -36,6 +36,7 @@ import { STATION_THRESHOLDS } from "../../config/stationThresholds";
 import { STATUS_COLORS, TYPE_COLORS, TYPE_LABELS } from "../../utils/stationVisual";
 import { StationCard } from "./StationCard";
 import { categoryColor } from "../../utils/categoryColor";
+import { stationDeviceCount } from "../../utils/stationInterior";
 import { rackShelves, rackSizeMissing, shelfForBench, shelfOccupancy, type RackShelf } from "../../utils/rackShelves";
 import {
   computeRoomRollup,
@@ -127,19 +128,20 @@ function CapacityRow({
   hint,
 }: {
   label: string;
-  used: number;
+  /** Missing when the server keeps the figure from this reader. */
+  used: number | undefined;
   rated: number | null | undefined;
   format: (value: number) => string;
   hint?: string;
 }) {
-  const share = rated ? used / rated : null;
+  const share = rated && used != null ? used / rated : null;
   const level = share == null ? "unknown" : share > 0.95 ? "critical" : share > 0.8 ? "warning" : "ok";
   return (
     <div className={`dcim-capacity-row is-${level}`} title={hint}>
       <span>
         {label}
         <b>
-          {format(used)}
+          {used == null ? "—" : format(used)}
           {rated ? ` / ${format(rated)}` : ""}
           {share != null && <em>{Math.round(share * 100)}%</em>}
         </b>
@@ -343,10 +345,11 @@ function StationDetail({
     () => (rackUnits ? rackShelves(rackUnits, station.slots, station.rackItems) : []),
     [rackUnits, station.slots, station.rackItems],
   );
+  const stored = station.storedItems ?? [];
   const used = station.benchCount;
   const capacity = station.benchCapacity;
   const benches = (station.slots ?? []).flatMap((slot) => slot.benches.map((bench) => ({ slot, bench })));
-  const deviceCount = benches.reduce((total, { bench }) => total + bench.equipment.length, 0);
+  const deviceCount = stationDeviceCount(station);
   const effectiveTemp = simState?.simulatedTempC ?? station.temperature;
   const effectivePower = simState?.failoverState === "blackout" ? 0 : station.powerUsage;
   return (
@@ -518,14 +521,15 @@ function StationDetail({
         <h4 className="dcim-section-title">Capacity</h4>
         <CapacityRow
           label="Allocated power"
-          used={(station.capacity?.power_installed_w ?? 0) + (station.capacity?.power_reserved_w ?? 0)}
+          used={station.capacity?.power_installed_w == null
+            ? undefined : station.capacity.power_installed_w + (station.capacity.power_reserved_w ?? 0)}
           rated={station.capacity?.power_capacity_w}
           format={(value) => `${(value / 1000).toFixed(1)} kW`}
           hint="Installed equipment plus reserved power"
         />
         <CapacityRow
           label="Weight"
-          used={station.capacity?.load_installed_kg ?? 0}
+          used={station.capacity?.load_installed_kg}
           rated={station.capacity?.max_load_kg}
           format={(value) => `${Math.round(value)} kg`}
         />
@@ -575,10 +579,10 @@ function StationDetail({
         />
       ) : null}
 
-      {isStorageStation ? (
+      {isStorageStation || stored.length ? (
         <>
-          <h4 className="dcim-section-title">Storage</h4>
-          <div className="dcim-storage-card">
+          <h4 className="dcim-section-title">{isStorageStation ? "Storage" : "Placed at this station"}</h4>
+          {isStorageStation ? <div className="dcim-storage-card">
             <div>
               <strong>
                 {station.storageItemsCount ?? 0}{" "}
@@ -599,7 +603,17 @@ function StationDetail({
               <Layers size={13} />
               Inspect
             </button>
-          </div>
+          </div> : null}
+          {stored.length ? (
+            <ul className="dcim-device-chips dcim-stored-chips" aria-label="Equipment stored at this station">
+              {stored.map((device) => (
+                <li key={device.id} title={device.category?.name ?? "Uncategorised"}>
+                  <i style={{ background: categoryColor(device.category?.name) }} />
+                  {device.name || device.sku}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </>
       ) : null}
 

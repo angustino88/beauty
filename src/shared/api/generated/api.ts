@@ -16369,6 +16369,18 @@ export type MappingEquipmentAssignment = {
   assigned_at: string;
   layout: SurfacePosition | null;
 };
+export type MappingStoragePosition = {
+  x_mm: number;
+  y_mm: number;
+  rotation_deg: number;
+};
+export type MappingStationPlacement = {
+  station_id: number;
+  /** Storage compartment (drawer, shelf, locker, tray); null when not set. */
+  compartment_id: string | null;
+  /** Place inside the compartment from its front-left corner; null when not arranged. */
+  position: MappingStoragePosition | null;
+};
 export type EquipmentFootprint = {
   width: number;
   depth: number;
@@ -16382,6 +16394,8 @@ export type MappingEquipment = {
   product_model?: MappingEquipmentCategory | null;
   bench_id: number | null;
   bench_assignment: MappingEquipmentAssignment | null;
+  /** Set when the unit is placed directly at a station (a cabinet, a shelf, a rack) and not on a bench. Rack-mounted units of a room or station are in stations[].rack instead. */
+  station_placement: MappingStationPlacement | null;
   /** 3D library model shown for this resource, after catalog defaults. */
   visual_model_id?: number | null;
   footprint_mm: EquipmentFootprint;

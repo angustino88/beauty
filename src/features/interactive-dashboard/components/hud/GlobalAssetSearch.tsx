@@ -5,7 +5,7 @@ import type { StationData } from "../../types";
 
 export interface AssetSearchResult {
   key: string;
-  kind: "station" | "rack_item" | "bench_device" | "node";
+  kind: "station" | "rack_item" | "bench_device" | "stored_item" | "node";
   title: string;
   subtitle: string;
   stationId?: number;
@@ -37,6 +37,17 @@ function buildAssetSearchIndex(
         stationId: s.id,
         equipmentId: item.equipment_id,
         haystack: `${item.name} ${item.sku} ${item.category ?? ""} ${s.name} ${s.slotCode ?? ""} u${item.rack_unit}`.toLowerCase(),
+      });
+    }
+    for (const eq of s.storedItems ?? []) {
+      entries.push({
+        key: `si-${s.id}-${eq.id}`,
+        kind: "stored_item",
+        title: eq.name || eq.sku,
+        subtitle: `${eq.sku} · in ${s.name}`,
+        stationId: s.id,
+        equipmentId: eq.id,
+        haystack: `${eq.name} ${eq.sku} ${eq.category?.name ?? ""} ${s.name} ${s.slotCode ?? ""}`.toLowerCase(),
       });
     }
     for (const slot of s.slots ?? []) {
@@ -171,7 +182,7 @@ export function GlobalAssetSearch({
                     <Server size={14} />
                   ) : m.kind === "rack_item" ? (
                     <Cpu size={14} />
-                  ) : m.kind === "bench_device" ? (
+                  ) : m.kind === "bench_device" || m.kind === "stored_item" ? (
                     <Box size={14} />
                   ) : (
                     <Zap size={14} />

@@ -241,6 +241,8 @@ export interface IRoomFloorTiles {
 export interface IRoomDashboardLayout {
   visualModels?: import("@/features/interactive-dashboard/models/resolve").VisualModelSource[];
   contents?: Record<number, import('./stationContents').StationPosition[]>;
+  /** Units placed directly at a station rather than on a bench or at a rack unit, by station id. */
+  stored?: Record<number, import('@/shared/api/generated/api').MappingEquipment[]>;
   /** 3D library model each station shows (own or its station type's), by station id. */
   station_models?: Record<number, number | null>;
   /** Capacity, rack contents and live conditions by station id. */

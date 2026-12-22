@@ -2539,6 +2539,9 @@
   justify-content: space-between;
   gap: 10px;
 }
+.dcim-stored-chips {
+  margin-top: 8px;
+}
 .dcim-storage-card strong {
   display: block;
   font-size: 12px;

@@ -1,11 +1,12 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { Box3, Vector3 } from "three";
+import { Box3, Matrix4, Vector3 } from "three";
 import { markModelLoaded, pickModelFile, type ModelFile, type VisualModel } from "./resolve";
 import { useDetailLifetime, useModelDetail } from "./modelDetail";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
 import { readRackZone, type RackZone } from "./rackZone";
+import type { StorageCompartment } from "./api";
 
 /** How a rack model's rails map into the drawn model: its zone, vertical scale and lowest point (model metres). */
 export interface RackFit {
@@ -15,6 +16,12 @@ export interface RackFit {
 }
 
 export type ModelAnchor = "center" | "front";
+
+/**
+ * Draws a storage compartment's contents in metres, with the origin at the centre of the compartment floor.
+ * `frontZ` is where the whole model ends in front of it, so what is drawn there clears any drawer front or door.
+ */
+export type RenderCompartment = (compartment: StorageCompartment, frontZ: number) => ReactNode;
 
 type ModelChildren = (surfaceHeight: number, footprint: [number, number], rack: RackFit) => ReactNode;
 
@@ -42,6 +49,7 @@ function LoadedModel({
   fitHeight = false,
   anchor = "center",
   onLoaded,
+  renderCompartment,
   children,
 }: {
   model: VisualModel;
@@ -53,6 +61,7 @@ function LoadedModel({
   /** `front`: the model's front face (+Z) sits at z = 0 and it reaches back into -Z, like a device on its rails. */
   anchor?: ModelAnchor;
   onLoaded?: () => void;
+  renderCompartment?: RenderCompartment;
   children?: ModelChildren;
 }) {
   const { url } = file;
@@ -70,7 +79,7 @@ function LoadedModel({
   useEffect(() => { markModelLoaded(file.cacheKey, url); }, [file.cacheKey, url]);
   useDetailLifetime(url, scene, file.level);
   const [w, h, d] = dimensions;
-  const { object, scale, center, front, bottom, height, footprint } = useMemo(() => {
+  const { object, scale, center, front, bottom, height, footprint, compartments } = useMemo(() => {
     const object = scene.clone(true);
     object.rotation.y += (model.rotation * Math.PI) / 180;
     object.updateMatrixWorld(true);
@@ -90,8 +99,15 @@ function LoadedModel({
       node.castShadow = true;
       node.receiveShadow = true;
     });
+    // Taken now, while the clone has no parent: later its world matrices include the station's place in the room.
+    const compartments = (model.storageSpec?.compartments ?? []).map((compartment) => {
+      const node = compartment.attach_to_node ? object.getObjectByName(compartment.attach_to_node) : undefined;
+      const matrix = new Matrix4().makeTranslation(...compartment.surface_origin_m).premultiply((node ?? object).matrixWorld);
+      return { compartment, matrix, frontZ: box.clone().applyMatrix4(matrix.clone().invert()).max.z };
+    });
     return {
       object,
+      compartments,
       scale,
       center: box.getCenter(new Vector3()),
       front: box.max.z,
@@ -99,7 +115,7 @@ function LoadedModel({
       height: size.y * scale[1],
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
     };
-  }, [scene, model.rotation, model.scale, w, h, d, fitFootprint, fitHeight]);
+  }, [scene, model.rotation, model.scale, model.storageSpec, w, h, d, fitFootprint, fitHeight]);
   return (
     <group
       position={fitFootprint ? [0, 0, 0] : [
@@ -111,6 +127,11 @@ function LoadedModel({
       <group scale={scale}>
         <group position={[-center.x, -bottom, anchor === "front" ? -front : -center.z]}>
           <primitive object={object} />
+          {renderCompartment && compartments.map(({ compartment, matrix, frontZ }) => (
+            <group key={compartment.id} matrix={matrix} matrixAutoUpdate={false}>
+              {renderCompartment(compartment, frontZ)}
+            </group>
+          ))}
         </group>
       </group>
       {children?.(height * model.surface, footprint, { zone, scale: scale[1], floor: bottom })}
@@ -130,6 +151,8 @@ export function ImportedModel({
   onLoaded?: () => void;
   fallback: ReactNode;
   onError?: () => void;
+  /** Draws into the model's storage compartments, at their place with every door and drawer closed. */
+  renderCompartment?: RenderCompartment;
   children?: ModelChildren;
 }) {
   const detail = useModelDetail();

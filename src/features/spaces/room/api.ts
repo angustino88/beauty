@@ -1,4 +1,4 @@
-import { stationContents } from './stationContents';
+import { stationContents, storedEquipment } from './stationContents';
 import { baseApi } from "@/shared/lib/api";
 import { generatedApi } from '@/shared/api/generated/api';
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -150,6 +150,7 @@ function mapDashboardLayout(res: unknown): IRoomDashboardLayout {
       },
       slots,
       contents: stationContents(data),
+      stored: storedEquipment(data),
       station_models: Object.fromEntries(
         stations.map((st) => [st.id as number, (st.visual_model_id as number | null | undefined) ?? null]),
       ),
