@@ -31,8 +31,9 @@ function isStale(error: unknown) {
 
 const PAGE_SIZE = 10;
 
-export function TicketWorkLogs({ ticketKey, onUpdated }: {
+export function TicketWorkLogs({ ticketKey, canLog, onUpdated }: {
   ticketKey: string;
+  canLog: boolean;
   onUpdated: () => unknown;
 }) {
   const [page, setPage] = useState(1);
@@ -135,7 +136,7 @@ export function TicketWorkLogs({ ticketKey, onUpdated }: {
             <BarChartOutlined aria-hidden="true" />
             View work logs report
           </Link>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor()}>Log work</Button>
+          {canLog && <Button type="primary" icon={<PlusOutlined />} onClick={() => openEditor()}>Log work</Button>}
         </div>
       </div>
       {summary.isError && (

@@ -186,6 +186,10 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     currentUserId && ticket?.requester?.id === currentUserId,
   );
   const canEditCoreFields = canManage || isRequester;
+  // An approver only reads the request and decides it; the API refuses anything they would add.
+  const canContribute = canEditCoreFields
+    || Boolean(currentUserId && ticket?.created_by?.id === currentUserId)
+    || Boolean(ticket?.is_watching);
   // The API refuses requester changes to what an approver decides on (409 request_locked_by_approval).
   const canEditRequestText = canManage || (isRequester && !ticket?.approval);
 
@@ -543,7 +547,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
         </nav>
 
         <Space size={8} wrap>
-          <Button
+          {canContribute && <Button
             size="small"
             icon={
               ticket.is_watching ? <EyeInvisibleOutlined /> : <EyeOutlined />
@@ -553,7 +557,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           >
             {ticket.is_watching ? 'Unwatch' : 'Watch'}{' '}
             {ticket.watchers?.length ? `(${ticket.watchers.length})` : ''}
-          </Button>
+          </Button>}
           <Button
             size="small"
             icon={<CopyOutlined />}
@@ -1179,6 +1183,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         attachments={attachmentsList}
                         currentUserId={currentUserId}
                         canManage={canManage}
+                        canUpload={canContribute}
                         onChanged={refetchDetail}
                       />
                     ),
@@ -1186,7 +1191,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                   {
                     key: 'work-logs',
                     label: <Space size={6}><ClockCircleOutlined /><span>Work logs</span></Space>,
-                    children: <TicketWorkLogs key={ticket.key} ticketKey={ticket.key} onUpdated={refetchActivity} />,
+                    children: <TicketWorkLogs key={ticket.key} ticketKey={ticket.key} canLog={canContribute} onUpdated={refetchActivity} />,
                   },
                   {
                     key: 'activity',
@@ -1355,14 +1360,14 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                       <InfoCircleOutlined className={styles.fieldInfoIcon} />
                     </Tooltip>
                   </span>
-                  <button
+                  {canContribute && <button
                     type="button"
                     className={styles.quickActionBtn}
                     disabled={addingWatcher || removingWatcher}
                     onClick={() => void handleToggleWatch()}
                   >
                     {ticket.is_watching ? 'Stop watching' : 'Watch'}
-                  </button>
+                  </button>}
                 </div>
 
                 {ticket.watchers && ticket.watchers.length > 0 ? (
