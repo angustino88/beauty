@@ -38,6 +38,12 @@ test('a phone tour points at the bottom dock and shows its card quickly', async 
   await page.getByRole('button', { name: 'Replay Find your way around' }).click();
   await expect(page.getByRole('heading', { name: 'Every page lives in Menu' })).toBeVisible({ timeout: 2_000 });
   await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1', { timeout: 2_000 });
+  // The card must not cover the dock button it points at.
+  await expect.poll(async () => {
+    const card = await page.getByRole('dialog').boundingBox();
+    const menu = await page.locator('[data-tour="dock-menu"]').boundingBox();
+    return Boolean(card && menu && card.y + card.height <= menu.y);
+  }).toBe(true);
 });
 
 test('the workbook import step points at its button', async ({ page }) => {

@@ -55,3 +55,9 @@ test('the pointer faces the spotlight and avoids the corners', () => {
   assert.equal(pointerOffset(cardPosition(corner, card, desktop), corner, card), 20);
   assert.equal(pointerOffset(cardPosition(null, card, desktop), null, card), null);
 });
+
+test('a phone card moves above a control in the bottom dock', () => {
+  const phone = { width: 390, height: 800 };
+  const dock = { top: 740, left: 290, width: 90, height: 50 };
+  assert.deepEqual(cardPosition(dock, card, phone), { top: 740 - 12 - 200, left: 15, side: 'top' });
+});

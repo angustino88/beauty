@@ -39,8 +39,13 @@ export interface CardPlacement {
 export function cardPosition(hole: Box | null, card: { width: number; height: number }, viewport: Viewport): CardPlacement {
   const centredLeft = clamp((viewport.width - card.width) / 2, MARGIN, viewport.width - card.width - MARGIN);
   if (!hole) return { top: clamp((viewport.height - card.height) / 2, MARGIN, viewport.height - card.height - MARGIN), left: centredLeft, side: 'none' };
-  // Narrow screens: always a sheet along the bottom, so the card never covers the spotlit control.
-  if (viewport.width < 768) return { top: viewport.height - card.height - MARGIN, left: centredLeft, side: 'none' };
+  // Narrow screens: a sheet along the bottom, moved off the spotlit control when that is down there too.
+  if (viewport.width < 768) {
+    const sheet = viewport.height - card.height - MARGIN;
+    if (hole.top + hole.height + GAP <= sheet) return { top: sheet, left: centredLeft, side: 'none' };
+    const over = hole.top - GAP - card.height;
+    return over >= MARGIN ? { top: over, left: centredLeft, side: 'top' } : { top: MARGIN, left: centredLeft, side: 'none' };
+  }
 
   const alignedLeft = clamp(hole.left + hole.width / 2 - card.width / 2, MARGIN, viewport.width - card.width - MARGIN);
   const below = hole.top + hole.height + GAP;
