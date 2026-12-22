@@ -11,6 +11,7 @@ import { AuditPageState } from '../components/AuditPageState';
 import { PrintArea } from '../components/PrintArea';
 import { checkNumbers, groupByPillar } from '../utils/pillars';
 import { auditPath } from '../utils/paths';
+import { photoRuleText } from '../utils/scoring';
 import { targetTypeLabel } from '../utils/targets';
 
 const BOXES = ['0', '1', '2', '3', '4', '5', 'N/A'];
@@ -39,6 +40,7 @@ function useQrCode(text: string | null) {
 }
 
 function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead; number: number; photoThreshold: number }) {
+  const photoText = photoRuleText(answer.photo_rule.value, photoThreshold);
   return (
     <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)] tw:align-top">
       <td className="tw:w-[7mm] tw:py-1.5 tw:tabular-nums">{number}</td>
@@ -59,9 +61,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
             </span>
           ))}
         </div>
-        {answer.photo_rule.value !== 'never' && (
-          <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
-        )}
+        {photoText && <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{photoText}</div>}
       </td>
       <td className="tw:w-[56mm] tw:py-1.5">
         <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
@@ -166,7 +166,8 @@ export default function FiveSSheetPage() {
             Tick N/A only when the check does not apply here.
           </div>
           <div className="tw:border tw:border-solid tw:border-[black] tw:p-2">
-            <strong>Photos.</strong> {sheet.photo_notice || 'Take one overview photo from the door, and a photo of each problem.'}
+            <strong>Photos.</strong> {sheet.photo_notice ||
+              `Needed where a check says so, optional for the rest. One overview photo from the door is ${audit.template_rules.is_overview_photo_required ? 'needed' : 'recommended'}.`}
           </div>
         </section>
 

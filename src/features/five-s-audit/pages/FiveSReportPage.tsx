@@ -19,6 +19,7 @@ import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { PrintArea } from '../components/PrintArea';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
+import { LOW_SCORE } from '../utils/scoring';
 import { auditSubtitle } from '../utils/targets';
 
 function userName(user: { display_name?: string | null; username: string } | null | undefined) {
@@ -213,7 +214,7 @@ export default function FiveSReportPage() {
               {items.map((answer) => {
                 const number = numbers.get(answer.id) ?? 0;
                 const photos = photosOf(answer.id);
-                const low = !answer.is_not_applicable && answer.score !== null && answer.score <= audit.template_rules.photo_threshold;
+                const low = !answer.is_not_applicable && answer.score !== null && answer.score <= LOW_SCORE;
                 return (
                   <li key={answer.id} className="tw:flex tw:gap-3 tw:p-3">
                     <span className="tw:w-6 tw:text-right tw:text-sm tw:tabular-nums tw:text-text-secondary">{number}</span>

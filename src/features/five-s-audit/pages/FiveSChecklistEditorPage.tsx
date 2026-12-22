@@ -35,8 +35,8 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
       <p className="tw:text-sm tw:text-text-secondary">
-        Good from {version.good_from}%, poor below {version.poor_below}%. A photo is needed at or below score {version.photo_threshold}
-        {version.is_overview_photo_required ? ', and an overview photo is required.' : '.'}
+        Good from {version.good_from}%, poor below {version.poor_below}%. A low score is {version.photo_threshold} or less
+        {version.is_overview_photo_required ? '. An overview photo is required.' : '. The overview photo is optional.'}
       </p>
       {groupByPillar(version.checks).map(({ pillar, items }) => (
         <section key={pillar.value} className="tw:flex tw:flex-col tw:gap-2">

@@ -110,7 +110,7 @@ export function ChecklistDraftEditor({ version }: { version: FiveSTemplateVersio
           <InputNumber min={0} max={99} value={bands.poor_below} onChange={(value) => setBands({ ...bands, poor_below: Number(value ?? 0) })} />
         </label>
         <label className="tw:flex tw:flex-col tw:gap-1 tw:text-sm">
-          <span className="tw:font-medium">Photo needed at or below score</span>
+          <span className="tw:font-medium">A low score is at or below</span>
           <InputNumber min={0} max={5} value={bands.photo_threshold} onChange={(value) => setBands({ ...bands, photo_threshold: Number(value ?? 0) })} />
         </label>
         <label className="tw:flex tw:items-center tw:gap-2 tw:text-sm">
@@ -198,7 +198,7 @@ export function ChecklistDraftEditor({ version }: { version: FiveSTemplateVersio
                     aria-label="Hint shown next to the check"
                     onChange={(value) => change(row.key, { auto_source: value })}
                   />
-                  <Checkbox checked={row.is_critical} onChange={(event) => change(row.key, { is_critical: event.target.checked })}>
+                  <Checkbox checked={row.is_critical} onChange={(event) => change(row.key, event.target.checked && row.photo_rule === 'never' ? { is_critical: true, photo_rule: 'on_low' } : { is_critical: event.target.checked })}>
                     Safety check (any problem caps the band at needs work)
                   </Checkbox>
                 </div>

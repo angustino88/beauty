@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnswerSaveQueue, mergeAnswer, type AnswerBody } from './answerSaves.ts';
-import { bandFor, pillarPercent, previewScore, roundHalfUp, scoreMeaning, type ScoreInput } from './scoring.ts';
+import { bandFor, photoRuleText, pillarPercent, previewScore, roundHalfUp, scoreMeaning, type ScoreInput } from './scoring.ts';
 import { formatPhotoNumbers, isAcceptedPhotoFile, parsePhotoNumbers, sortDroppedFiles } from './photoNumbers.ts';
 import { entryKeyAction } from './keyboardEntry.ts';
 import { blockerLines, firstProblem, isSubmittable, photoNeeded, submitBlockers, uploadLine } from './submitBlockers.ts';
@@ -216,6 +216,10 @@ test('score meanings follow the scoring rule on the sheet', () => {
   assert.equal(scoreMeaning(2, 'on_low', 2), 'Three problems; needs a photo');
   assert.equal(scoreMeaning(0, 'never', 2), 'Five or more problems');
   assert.equal(scoreMeaning(5, 'always', 2), 'No problems; needs a photo');
+  assert.equal(photoRuleText('never', 4), '');
+  assert.equal(photoRuleText('on_low', 4), 'Photo needed if there is a problem');
+  assert.equal(photoRuleText('on_low', 2), 'Photo needed if score is 2 or less');
+  assert.equal(photoRuleText('always', 2), 'Photo always needed');
 });
 
 test('a scanned label opens exactly one place, never a near match', () => {

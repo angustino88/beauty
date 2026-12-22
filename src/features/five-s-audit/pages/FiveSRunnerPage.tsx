@@ -216,7 +216,7 @@ export default function FiveSRunnerPage() {
       <section className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-surface-muted tw:p-3">
         <div className="tw:flex-1 tw:text-sm">
           <div className="tw:font-medium">Overview photo</div>
-          <div className="tw:text-text-secondary">One photo of the whole {targetTypeLabel(audit.target.type).toLowerCase()} from the door.</div>
+          <div className="tw:text-text-secondary">One photo of the whole {targetTypeLabel(audit.target.type).toLowerCase()} from the door{audit.template_rules.is_overview_photo_required ? '.' : ' (optional).'}</div>
         </div>
         {overview.map((photo) => (
           <PhotoThumb key={photo.id} photo={photo} size={64} showTime={false} onClick={() => setOpenPhoto(photo)} />

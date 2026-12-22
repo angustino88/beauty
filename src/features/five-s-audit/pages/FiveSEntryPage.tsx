@@ -27,6 +27,7 @@ import { formatPhotoNumbers, parsePhotoNumbers } from '../utils/photoNumbers';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { firstProblem, photoNeeded } from '../utils/submitBlockers';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
+import { LOW_SCORE } from '../utils/scoring';
 import { auditSubtitle } from '../utils/targets';
 
 /** The overview belongs to the whole place; moving it onto a check would leave the audit without one. */
@@ -43,7 +44,6 @@ interface EntryRowProps {
   answer: FiveSAnswerRead;
   number: number;
   photos: readonly FiveSPhotoRead[];
-  photoThreshold: number;
   editable: boolean;
   missing: boolean;
   needsPhoto: boolean;
@@ -58,12 +58,12 @@ interface EntryRowProps {
 }
 
 /** One check on the paper entry table: score typed from the sheet, the P-numbers of its photos, the remark. */
-function EntryRow({ answer, number, photos, photoThreshold, editable, missing, needsPhoto, registerScore, onScoreKey, onPhotoNumbers, onRemark, onDropPhoto, onOpenPhoto, fixCount, onRaiseFix }: EntryRowProps) {
+function EntryRow({ answer, number, photos, editable, missing, needsPhoto, registerScore, onScoreKey, onPhotoNumbers, onRemark, onDropPhoto, onOpenPhoto, fixCount, onRaiseFix }: EntryRowProps) {
   const numbers = formatPhotoNumbers(photos.map((p) => p.sequence).filter((n): n is number => n !== null));
   const [photoText, setPhotoText] = useDraft(numbers);
   const [remark, setRemark] = useDraft(answer.remark);
   const [over, setOver] = useState(false);
-  const low = !answer.is_not_applicable && answer.score !== null && answer.score <= photoThreshold;
+  const low = !answer.is_not_applicable && answer.score !== null && answer.score <= LOW_SCORE;
 
   return (
     <tr
@@ -304,7 +304,6 @@ export default function FiveSEntryPage() {
                           answer={answer}
                           number={numbers.get(answer.id) ?? 0}
                           photos={photosByAnswer.get(answer.id) ?? []}
-                          photoThreshold={audit.template_rules.photo_threshold}
                           editable={editable}
                           missing={showProblems && unanswered.has(answer.id)}
                           needsPhoto={needPhoto.has(answer.id) && photoNeeded({ id: answer.id, score: answer.score, isNotApplicable: answer.is_not_applicable, photoRule: answer.photo_rule.value }, audit.template_rules.photo_threshold)}

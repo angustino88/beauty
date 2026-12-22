@@ -62,6 +62,17 @@ export function previewScore(
 
 const PROBLEMS_FOUND = ['Five or more problems', 'Four problems', 'Three problems', 'Two problems', 'One problem', 'No problems'];
 
+/** A score at or below this is shown in the warning colour, whatever the photo rule. */
+export const LOW_SCORE = 2;
+
+/** When a check needs a photo, as printed on the sheet; empty when a photo is optional. */
+export function photoRuleText(photoRule: string, photoThreshold: number): string {
+  if (photoRule === 'never') return '';
+  if (photoRule === 'always' || photoThreshold >= MAX) return 'Photo always needed';
+  if (photoThreshold === MAX - 1) return 'Photo needed if there is a problem';
+  return photoThreshold === 0 ? 'Photo needed if score is 0' : `Photo needed if score is ${photoThreshold} or less`;
+}
+
 /** What a score says about the check, e.g. "Three problems; needs a photo". */
 export function scoreMeaning(score: number, photoRule: string, photoThreshold: number): string {
   const needsPhoto = photoRule === 'always' || (photoRule === 'on_low' && score <= photoThreshold);
