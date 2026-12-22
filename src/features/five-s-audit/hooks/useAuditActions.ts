@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { FiveSAnswerRead, FiveSAuditDetailRead } from '@/shared/api/generated/api';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useSaveFiveSAnswerMutation, useSubmitFiveSAuditMutation, useUpdateFiveSAuditMutation, useUpdateFiveSPhotoMutation } from '../api';
@@ -17,7 +17,7 @@ function useAnswerSaves(auditId: number | undefined) {
         try {
           await saveAnswer({ auditId, answerId, body }).unwrap();
         } catch (error) {
-          notify.error('The answer was not saved', { description: getApiErrorMessage(error, 'Please try again.') });
+          notify.error('The answer was not saved', { description: `${getApiErrorMessage(error, 'The connection failed.')} It is sent again when you change this check or submit.` });
           throw error;
         }
       }),
@@ -41,16 +41,28 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
     [saves],
   );
 
+  // The walk date and photo numbers on their way; Submit waits for them, since a submitted audit cannot change.
+  const otherWrites = useRef(new Set<Promise<boolean>>());
+  const track = useCallback((write: Promise<boolean>) => {
+    otherWrites.current.add(write);
+    return write.finally(() => otherWrites.current.delete(write));
+  }, []);
+
   const setWalkDate = useCallback(
     async (date: string) => {
       if (!auditId) return;
-      try {
-        await updateAudit({ id: auditId, body: { conducted_date: date } }).unwrap();
-      } catch (error) {
-        notify.error('The walk date was not saved', { description: getApiErrorMessage(error, 'Please try again.') });
-      }
+      const write = async () => {
+        try {
+          await updateAudit({ id: auditId, body: { conducted_date: date } }).unwrap();
+          return true;
+        } catch (error) {
+          notify.error('The walk date was not saved', { description: getApiErrorMessage(error, 'Please try again.') });
+          return false;
+        }
+      };
+      await track(write());
     },
-    [auditId, updateAudit],
+    [auditId, track, updateAudit],
   );
 
   const setEntryMode = useCallback(
@@ -67,16 +79,25 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
     [auditId, updateAudit],
   );
 
-  const assignPhoto = useCallback(
-    async (photoId: number, answerId: number | null) => {
-      if (!auditId) return;
-      try {
-        await updatePhoto({ id: photoId, auditId, body: { answer_id: answerId } }).unwrap();
-      } catch (error) {
-        notify.error('The photo was not assigned', { description: getApiErrorMessage(error, 'Please try again.') });
-      }
+  /** Put photos on checks (or on none), one after the other. */
+  const assignPhotos = useCallback(
+    async (moves: readonly { photoId: number; answerId: number | null }[]) => {
+      if (!auditId || !moves.length) return;
+      const write = async () => {
+        let saved = true;
+        for (const { photoId, answerId } of moves) {
+          try {
+            await updatePhoto({ id: photoId, auditId, body: { answer_id: answerId } }).unwrap();
+          } catch (error) {
+            saved = false;
+            notify.error('The photo was not assigned', { description: getApiErrorMessage(error, 'Please try again.') });
+          }
+        }
+        return saved;
+      };
+      await track(write());
     },
-    [auditId, updatePhoto],
+    [auditId, track, updatePhoto],
   );
 
   const blockers = useMemo(() => {
@@ -111,8 +132,9 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
   const submitAudit = useCallback(async () => {
     if (!auditId) return null;
     setSettling(true);
-    // A remark typed just before Submit is still on its way; a failed one was reported and must not be dropped.
-    const allSaved = await saves.settled();
+    // What was typed just before Submit is still on its way; a failed edit was reported and must not be dropped.
+    const results = await Promise.all([saves.settled(), ...otherWrites.current]);
+    const allSaved = results.every(Boolean);
     setSettling(false);
     if (!allSaved) return null;
     try {
@@ -125,5 +147,5 @@ export function useAuditActions(audit: FiveSAuditDetailRead | undefined) {
     }
   }, [auditId, saves, submit]);
 
-  return { save, setWalkDate, setEntryMode, assignPhoto, blockers, preview, submitAudit, submitting: settling || submitState.isLoading };
+  return { save, setWalkDate, setEntryMode, assignPhotos, blockers, preview, submitAudit, submitting: settling || submitState.isLoading };
 }

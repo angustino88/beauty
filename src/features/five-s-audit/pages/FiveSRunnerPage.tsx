@@ -19,7 +19,6 @@ import { ScheduledAuditStart } from '../components/ScheduledAuditStart';
 import { ScoreButtons } from '../components/ScoreButtons';
 import { SentBackAlert } from '../components/SentBackAlert';
 import { SubmitBar } from '../components/SubmitBar';
-import { UploadList } from '../components/UploadList';
 import { WalkDateField } from '../components/WalkDateField';
 import { useAuditActions } from '../hooks/useAuditActions';
 import { useAuditFromRoute } from '../hooks/useAuditFromRoute';
@@ -28,7 +27,7 @@ import { usePhotoUploads, type UploadItem } from '../hooks/usePhotoUploads';
 import { checkNumbers, groupByPillar, pillarColor, PILLARS } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
 import { firstProblem } from '../utils/submitBlockers';
-import { targetTypeLabel } from '../utils/targets';
+import { auditSubtitle, targetTypeLabel } from '../utils/targets';
 
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
@@ -78,7 +77,7 @@ interface CheckCardProps {
 function CheckCard({ answer, number, photos, uploading, photoThreshold, editable, needsPhoto, missing, onScore, onNotApplicable, onRemark, onFiles, onOpenPhoto, fixCount, onRaiseFix }: CheckCardProps) {
   const [remark, setRemark] = useDraft(answer.remark);
   return (
-    <article className={cn('tw:flex tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:bg-card tw:p-4', needsPhoto || missing ? 'tw:border-warning-border' : 'tw:border-border')}>
+    <article id={`check-${answer.id}`} className={cn('tw:flex tw:flex-col tw:gap-3 tw:rounded-lg tw:border tw:border-solid tw:bg-card tw:p-4', needsPhoto || missing ? 'tw:border-warning-border' : 'tw:border-border')}>
       <header className="tw:flex tw:gap-3">
         <span className="tw:text-sm tw:font-semibold tw:tabular-nums tw:text-text-secondary">{number}</span>
         <div className="tw:flex-1">
@@ -165,7 +164,7 @@ export default function FiveSRunnerPage() {
               <AuditStatusBadge status={audit.status} fit />
             </span>
           }
-          description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name}`}
+          description={auditSubtitle(audit)}
         />
         <ScheduledAuditStart audit={audit} />
       </div>
@@ -185,7 +184,10 @@ export default function FiveSRunnerPage() {
     setShowProblems(true);
     const id = actions.blockers && firstProblem(audit.answers.map((answer) => answer.id), actions.blockers);
     const answer = audit.answers.find((a) => a.id === id);
-    if (answer) setPillar(answer.pillar.value);
+    if (!answer) return;
+    setPillar(answer.pillar.value);
+    // The card is on the page only once its pillar is shown.
+    requestAnimationFrame(() => document.getElementById(`check-${answer.id}`)?.scrollIntoView({ block: 'center' }));
   };
 
   const submit = async () => {
@@ -205,7 +207,7 @@ export default function FiveSRunnerPage() {
             <AuditStatusBadge status={audit.status} fit />
           </span>
         }
-        description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name}`}
+        description={auditSubtitle(audit)}
         controls={<AuditHeaderControls audit={audit} />}
       />
       <SentBackAlert audit={audit} />
@@ -229,7 +231,7 @@ export default function FiveSRunnerPage() {
         onChange={setPillar}
         block
         options={groups.map(({ pillar: p, items }) => {
-          const open = items.filter((a) => unanswered.has(a.id)).length;
+          const open = items.filter((a) => unanswered.has(a.id) || needPhoto.has(a.id)).length;
           return {
             value: p.value,
             label: (
@@ -277,13 +279,14 @@ export default function FiveSRunnerPage() {
         </Button>
       </div>
 
-      <UploadList uploads={uploads.items} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
       <SubmitBar
         blockers={actions.blockers}
         preview={actions.preview}
         submitting={actions.submitting}
         canSubmit={editable}
         uploads={uploads.items}
+        onRetryUpload={uploads.retry}
+        onDismissUpload={uploads.dismiss}
         onSubmit={submit}
         onShowProblems={goToProblem}
       />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -42,35 +42,35 @@ function useQrCode(text: string | null) {
 
 function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead; number: number; photoThreshold: number }) {
   return (
-    <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-black/40 tw:align-top">
+    <tr className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)] tw:align-top">
       <td className="tw:w-7 tw:py-1.5 tw:pr-1 tw:text-right tw:tabular-nums">{number}</td>
       <td className="tw:py-1.5 tw:pr-2">
         <div className="tw:font-medium">
           {answer.prompt}
           {answer.is_critical && <span className="tw:ml-1 tw:font-semibold">(critical)</span>}
         </div>
-        {answer.guidance && <div className="tw:text-[9pt] tw:leading-snug tw:text-black/70">{answer.guidance}</div>}
-        {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-black/70">From the system: {answer.hint}</div>}
+        {answer.guidance && <div className="tw:text-[9pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">{answer.guidance}</div>}
+        {answer.hint && <div className="tw:text-[8pt] tw:leading-snug tw:text-[rgb(0_0_0/0.7)]">From the system: {answer.hint}</div>}
       </td>
       <td className="tw:w-[54mm] tw:py-1.5">
         <div className="tw:flex tw:gap-[1.5mm]">
           {BOXES.map((box) => (
             <span key={box} className="tw:flex tw:flex-col tw:items-center tw:text-[7pt]">
-              <span className="tw:block tw:size-[5mm] tw:border tw:border-solid tw:border-black" />
+              <span className="tw:block tw:size-[5mm] tw:border tw:border-solid tw:border-[black]" />
               {box}
             </span>
           ))}
         </div>
         {answer.photo_rule.value !== 'never' && (
-          <div className="tw:mt-0.5 tw:text-[7pt] tw:text-black/70">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
+          <div className="tw:mt-0.5 tw:text-[7pt] tw:text-[rgb(0_0_0/0.7)]">{answer.photo_rule.value === 'always' ? 'Photo always' : `Photo if ${photoThreshold ? `0–${photoThreshold}` : '0'}`}</div>
         )}
       </td>
       <td className="tw:w-[18mm] tw:py-1.5">
-        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-black" aria-label="Photo numbers" />
+        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" aria-label="Photo numbers" />
       </td>
       <td className="tw:w-[46mm] tw:py-1.5">
-        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-black" />
-        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-black" />
+        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
+        <span className="tw:block tw:h-[6mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
       </td>
     </tr>
   );
@@ -84,7 +84,7 @@ function SheetRow({ answer, number, photoThreshold }: { answer: FiveSAnswerRead;
 export default function FiveSSheetPage() {
   const { auditId } = useParams();
   const id = auditId && /^\d+$/.test(auditId) ? Number(auditId) : undefined;
-  const { data: sheet, isLoading, error, refetch } = useGetFiveSSheetQuery(id ?? skipToken);
+  const { data: sheet, isLoading, error, refetch, fulfilledTimeStamp } = useGetFiveSSheetQuery(id ?? skipToken);
   const [markPrinted] = useMarkFiveSSheetPrintedMutation();
   const entryUrl = id ? `${window.location.origin}${auditPath(id, 'enter')}` : null;
   const qr = useQrCode(entryUrl);
@@ -98,25 +98,35 @@ export default function FiveSSheetPage() {
     };
   }, [sheet]);
 
+  // Print from an effect: the refreshed hints are on the page only once this render is committed.
+  const [printRequest, setPrintRequest] = useState<{ dataFrom: number } | null>(null);
+  const printed = useRef(printRequest);
+  useEffect(() => {
+    if (!printRequest || printed.current === printRequest || (fulfilledTimeStamp ?? 0) < printRequest.dataFrom) return;
+    printed.current = printRequest;
+    window.print();
+  }, [printRequest, fulfilledTimeStamp]);
+
   if (!sheet || !id) return <AuditPageState isLoading={isLoading} error={error} />;
   const { audit } = sheet;
 
   const print = async () => {
+    let dataFrom = 0;
     if (audit.capabilities.can_start || audit.capabilities.can_enter) {
       try {
         // Recording the print starts a scheduled audit and refreshes the hints: print the sheet as it is after that.
         await markPrinted(id).unwrap();
-        await refetch();
+        dataFrom = (await refetch()).fulfilledTimeStamp ?? 0;
       } catch (err) {
         notify.error('Could not record the print', { description: getApiErrorMessage(err, 'The sheet still prints.') });
       }
     }
-    window.print();
+    setPrintRequest({ dataFrom });
   };
 
   const numbers = checkNumbers(audit.answers);
   return (
-    <div className="tw:min-h-screen tw:bg-surface-muted tw:print:bg-white">
+    <div className="tw:min-h-screen tw:bg-surface-muted tw:print:bg-[white]">
       <style>{PRINT_CSS}</style>
       <div className="tw:sticky tw:top-0 tw:z-10 tw:flex tw:items-center tw:gap-3 tw:border-0 tw:border-b tw:border-solid tw:border-border tw:bg-surface tw:px-4 tw:py-2 tw:print:hidden">
         <Link to={auditPath(id, audit.entry_mode.value === 'paper' ? 'enter' : 'run')} className="tw:inline-flex tw:items-center tw:gap-1.5 tw:text-sm">
@@ -131,38 +141,38 @@ export default function FiveSSheetPage() {
         </Button>
       </div>
 
-      <div className="five-s-sheet tw:mx-auto tw:my-6 tw:w-[210mm] tw:bg-white tw:p-[12mm] tw:font-sans tw:text-[10pt] tw:leading-snug tw:text-black tw:shadow-lg">
-        <header className="tw:flex tw:gap-4 tw:border-0 tw:border-b-2 tw:border-solid tw:border-black tw:pb-3">
+      <div className="five-s-sheet tw:mx-auto tw:my-6 tw:w-[210mm] tw:bg-[white] tw:p-[12mm] tw:font-sans tw:text-[10pt] tw:leading-snug tw:text-[black] tw:shadow-lg">
+        <header className="tw:flex tw:gap-4 tw:border-0 tw:border-b-2 tw:border-solid tw:border-[black] tw:pb-3">
           <div className="tw:flex-1">
             <div className="tw:text-[8pt] tw:uppercase tw:tracking-wide">5S audit sheet · {audit.template_version.name}</div>
             <h1 className="tw:m-0 tw:text-[16pt] tw:font-bold">{audit.target.name}</h1>
             <div>
-              {targetTypeLabel(audit.target.type)} · {audit.target_location}
+              {[targetTypeLabel(audit.target.type), audit.target_location].filter(Boolean).join(' · ')}
             </div>
             <dl className="tw:m-0 tw:mt-2 tw:grid tw:grid-cols-[auto_1fr_auto_1fr] tw:gap-x-3 tw:gap-y-1.5">
               <dt>Auditor</dt>
-              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-black">{audit.auditor.display_name || audit.auditor.username}</dd>
+              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-[black]">{audit.auditor.display_name || audit.auditor.username}</dd>
               <dt>Walk date</dt>
-              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-black">{audit.conducted_date ? formatDate(audit.conducted_date) : ''}</dd>
+              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-[black]">{audit.conducted_date ? formatDate(audit.conducted_date) : ''}</dd>
               <dt>Start time</dt>
-              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-black" />
+              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
               <dt>End time</dt>
-              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-black" />
+              <dd className="tw:m-0 tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
             </dl>
           </div>
           <div className="tw:flex tw:w-[30mm] tw:flex-col tw:items-center tw:gap-1 tw:text-center">
-            {qr ? <img src={qr} alt="QR code to the entry screen" className="tw:size-[26mm]" /> : <span className="tw:block tw:size-[26mm] tw:border tw:border-dashed tw:border-black/40" />}
+            {qr ? <img src={qr} alt="QR code to the entry screen" className="tw:size-[26mm]" /> : <span className="tw:block tw:size-[26mm] tw:border tw:border-dashed tw:border-[rgb(0_0_0/0.4)]" />}
             <span className="tw:font-mono tw:text-[11pt] tw:font-bold">{audit.code}</span>
             <span className="tw:text-[7pt]">Scan on a company computer to enter results</span>
           </div>
         </header>
 
         <section className="tw:mt-3 tw:grid tw:grid-cols-2 tw:gap-3 tw:text-[8.5pt]">
-          <div className="tw:border tw:border-solid tw:border-black tw:p-2">
+          <div className="tw:border tw:border-solid tw:border-[black] tw:p-2">
             <strong>Scoring.</strong> Count the problems you see for each check. 5 = none, 4 = one, 3 = two, 2 = three, 1 = four, 0 = five or more.
             Tick N/A only when the check does not apply here.
           </div>
-          <div className="tw:border tw:border-solid tw:border-black tw:p-2">
+          <div className="tw:border tw:border-solid tw:border-[black] tw:p-2">
             <strong>Photos.</strong> {sheet.photo_notice || 'Take one overview photo from the door, and a photo of each problem.'} Write the photo
             number (P1, P2, in the order you took them) in the Photo column.
           </div>
@@ -171,7 +181,7 @@ export default function FiveSSheetPage() {
         {groupByPillar(audit.answers).map(({ pillar, items }) =>
           items.length ? (
             <section key={pillar.value} className="tw:mt-4">
-              <h2 className="tw:m-0 tw:bg-black tw:px-2 tw:py-0.5 tw:text-[10pt] tw:font-bold tw:text-white">{pillar.label}</h2>
+              <h2 className="tw:m-0 tw:bg-[black] tw:[print-color-adjust:exact] tw:px-2 tw:py-0.5 tw:text-[10pt] tw:font-bold tw:text-[white]">{pillar.label}</h2>
               <table className="tw:w-full tw:border-collapse">
                 <thead>
                   <tr className="tw:text-left tw:text-[7.5pt] tw:uppercase">
@@ -194,17 +204,17 @@ export default function FiveSSheetPage() {
 
         {sheet.previous_open_fixes.length > 0 && (
           <section className="tw:mt-5">
-            <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-black tw:text-[10pt] tw:font-bold">Open fixes from the last audit: still a problem?</h2>
+            <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-[black] tw:text-[10pt] tw:font-bold">Open fixes from the last audit: still a problem?</h2>
             <table className="tw:w-full tw:border-collapse tw:text-[9pt]">
               <tbody>
                 {sheet.previous_open_fixes.map((fix) => (
-                  <tr key={fix.id} className="tw:border-0 tw:border-b tw:border-solid tw:border-black/40">
+                  <tr key={fix.id} className="tw:border-0 tw:border-b tw:border-solid tw:border-[rgb(0_0_0/0.4)]">
                     <td className="tw:py-1">{fix.title}</td>
                     <td className="tw:w-[36mm] tw:py-1">{fix.owner.display_name || fix.owner.username}</td>
                     <td className="tw:w-[24mm] tw:py-1">Due {formatDate(fix.due_date)}</td>
                     <td className="tw:w-[30mm] tw:py-1">
-                      <span className="tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-black tw:align-middle" /> Fixed
-                      <span className="tw:ml-2 tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-black tw:align-middle" /> Not
+                      <span className="tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-[black] tw:align-middle" /> Fixed
+                      <span className="tw:ml-2 tw:mr-1 tw:inline-block tw:size-[3.5mm] tw:border tw:border-solid tw:border-[black] tw:align-middle" /> Not
                     </td>
                   </tr>
                 ))}
@@ -214,13 +224,13 @@ export default function FiveSSheetPage() {
         )}
 
         <section className="tw:mt-5">
-          <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-black tw:text-[10pt] tw:font-bold">New problems to fix (check number, what, who)</h2>
+          <h2 className="tw:m-0 tw:border-0 tw:border-b tw:border-solid tw:border-[black] tw:text-[10pt] tw:font-bold">New problems to fix (check number, what, who)</h2>
           {[0, 1, 2, 3].map((line) => (
-            <span key={line} className="tw:block tw:h-[7mm] tw:border-0 tw:border-b tw:border-dotted tw:border-black" />
+            <span key={line} className="tw:block tw:h-[7mm] tw:border-0 tw:border-b tw:border-dotted tw:border-[black]" />
           ))}
         </section>
 
-        <footer className="tw:mt-5 tw:flex tw:justify-between tw:text-[7.5pt] tw:text-black/70">
+        <footer className="tw:mt-5 tw:flex tw:justify-between tw:text-[7.5pt] tw:text-[rgb(0_0_0/0.7)]">
           <span>Sheet {audit.code} · printed {formatDate(new Date().toISOString())}</span>
           <span>Enter the results in Lab Mango soon after the walk.</span>
         </footer>

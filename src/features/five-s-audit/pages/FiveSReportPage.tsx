@@ -18,7 +18,7 @@ import { SentBackAlert } from '../components/SentBackAlert';
 import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
-import { targetTypeLabel } from '../utils/targets';
+import { auditSubtitle } from '../utils/targets';
 
 function userName(user: { display_name?: string | null; username: string } | null | undefined) {
   return user ? user.display_name || user.username : '';
@@ -102,7 +102,7 @@ export default function FiveSReportPage() {
             <AuditStatusBadge status={audit.status} fit />
           </span>
         }
-        description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name}`}
+        description={auditSubtitle(audit)}
         controls={
           <div className="tw:flex tw:gap-2 tw:print:hidden">
             {audit.capabilities.can_review && audit.status.value === 'submitted' && (
@@ -135,10 +135,10 @@ export default function FiveSReportPage() {
       <SentBackAlert audit={audit} />
       {audit.status.value === 'cancelled' && <InlineAlert variant="info" title="This audit was cancelled" description={audit.cancel_reason || undefined} />}
 
-      <section className="tw:grid tw:gap-4 tw:md:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]">
+      <section className="tw:grid tw:gap-4 tw:md:grid-cols-2 tw:xl:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]">
         <div className="tw:flex tw:flex-col tw:gap-2 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-4">
           <span className="tw:text-sm tw:text-text-secondary">Score</span>
-          <span className="tw:text-4xl tw:font-semibold tw:tabular-nums">{scored ? `${audit.total_pct}%` : '–'}</span>
+          <span className="tw:text-display-lg tw:font-semibold tw:tabular-nums">{scored ? `${audit.total_pct}%` : '–'}</span>
           <BandBadge band={audit.band} fit />
           {audit.is_capped_by_critical && <span className="tw:text-xs tw:text-warning-fg">Capped at needs work: a critical check scored 2 or lower.</span>}
           {change !== null && (
@@ -169,7 +169,7 @@ export default function FiveSReportPage() {
           <h2 className="tw:m-0 tw:mb-3 tw:text-md tw:font-semibold">Pillars {previous && <span className="tw:text-sm tw:font-normal tw:text-text-secondary">· marker shows the last audit</span>}</h2>
           <PillarBars current={audit.pillar_pct} previous={previous?.pillar_pct} />
         </div>
-        <div className="tw:flex tw:items-center tw:justify-center tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-4">
+        <div className="tw:flex tw:items-center tw:justify-center tw:md:col-span-2 tw:xl:col-span-1 tw:rounded-lg tw:border tw:border-solid tw:border-border tw:bg-card tw:p-4">
           <ScoreRadar current={audit.pillar_pct} previous={previous?.pillar_pct} />
         </div>
       </section>

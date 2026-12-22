@@ -25,7 +25,7 @@ export default function FiveSChecklistsPage() {
         key: 'name',
         render: (_, row) => (
           <div className="tw:flex tw:flex-col">
-            <Link to={checklistPath(row.id)} className="tw:font-medium tw:text-text-primary tw:hover:underline">
+            <Link to={checklistPath(row.id)} className="tw:font-medium tw:text-foreground tw:hover:underline">
               {row.name}
             </Link>
             <span className="tw:text-xs tw:text-text-secondary">{row.code}</span>

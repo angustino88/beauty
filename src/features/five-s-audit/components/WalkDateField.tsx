@@ -11,7 +11,7 @@ interface WalkDateFieldProps {
 /** The day the place was walked, never in the future (I12). */
 export function WalkDateField({ value, disabled, invalid, onChange }: WalkDateFieldProps) {
   return (
-    <label className="tw:flex tw:flex-col tw:gap-1 tw:text-sm">
+    <label className="tw:flex tw:max-w-52 tw:flex-col tw:gap-1 tw:text-sm">
       Walked on
       <DatePicker
         value={value ? dayjs(value) : null}

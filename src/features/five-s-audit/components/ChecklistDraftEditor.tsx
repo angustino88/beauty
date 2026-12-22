@@ -129,7 +129,7 @@ export function ChecklistDraftEditor({ version }: { version: FiveSTemplateVersio
         return (
           <section key={pillar.value} className="tw:flex tw:flex-col tw:gap-2">
             <div className="tw:flex tw:items-center tw:justify-between">
-              <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-base tw:font-semibold">
+              <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-md tw:font-semibold">
                 <span aria-hidden className="tw:size-3 tw:rounded-full" style={{ background: pillarColor(pillar.value) }} />
                 {pillar.label}
                 <span className="tw:text-sm tw:font-normal tw:text-text-secondary">{rows.length} checks</span>

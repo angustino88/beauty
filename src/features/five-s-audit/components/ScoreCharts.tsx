@@ -33,6 +33,9 @@ export function PillarBars({ current, previous }: { current: PillarPct; previous
   );
 }
 
+/** Space left and right of the radar for the longer pillar names. */
+const LABEL_ROOM = 48;
+
 /** A small radar of the five pillars (0 to 100%), drawn in SVG on the theme tokens. */
 export function ScoreRadar({ current, previous, size = 200 }: { current: PillarPct; previous?: PillarPct; size?: number }) {
   const center = size / 2;
@@ -44,16 +47,16 @@ export function ScoreRadar({ current, previous, size = 200 }: { current: PillarP
   const polygon = (values: PillarPct) =>
     PILLARS.map((pillar, index) => point(index, values?.[pillar.value] ?? 0).join(',')).join(' ');
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Pillar scores">
+    <svg width={size + 2 * LABEL_ROOM} height={size} viewBox={`${-LABEL_ROOM} 0 ${size + 2 * LABEL_ROOM} ${size}`} role="img" aria-label="Pillar scores">
       {[25, 50, 75, 100].map((ring) => (
         <polygon key={ring} points={PILLARS.map((_, i) => point(i, ring).join(',')).join(' ')} fill="none" stroke="var(--lm-border)" />
       ))}
       {previous && <polygon points={polygon(previous)} fill="none" stroke="var(--lm-text-tertiary)" strokeDasharray="4 3" />}
       <polygon points={polygon(current)} fill="var(--lm-primary-bg)" stroke="var(--lm-primary)" strokeWidth={2} />
       {PILLARS.map((pillar, index) => {
-        const [x, y] = point(index, 118);
+        const [x, y] = point(index, 112);
         return (
-          <text key={pillar.value} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={11} fill="var(--lm-text-secondary)">
+          <text key={pillar.value} x={x} y={y} textAnchor={Math.abs(x - center) < radius / 2 ? 'middle' : x > center ? 'start' : 'end'} dominantBaseline="middle" fontSize={11} fill="var(--lm-text-secondary)">
             {pillar.label}
           </text>
         );

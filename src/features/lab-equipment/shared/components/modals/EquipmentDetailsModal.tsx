@@ -1,3 +1,4 @@
+import { useAppSelector } from '@/app/store';
 import { LastAuditCell } from '../../columns/sharedColumns';
 import { Collapse, ConfigProvider, Descriptions, Image, Spin, Tabs, Tag } from '@/components/ui/controls';
 import { InlineAlert } from '@/shared/notifications';
@@ -36,6 +37,7 @@ import { equipmentStatusValue } from '../../utils/equipmentStatus';
 import EquipmentStatus from '../status/EquipmentStatus';
 import { useGetEquipmentDetailQuery } from '../../../api/equipmentApi';
 import presentation from './EquipmentDetailsModal.module.css';
+import { toUserRef } from '@/shared/utils/userRef';
 import { resourcePageIcon } from '@/components/layout/pageIcons';
 import { TargetTelemetryPanel } from '@/features/telemetry/components/TargetTelemetryPanel';
 import { usePermission } from '@/features/auth/hooks/useCan';
@@ -398,6 +400,7 @@ export default function EquipmentDetailsModal({
     overlayHost.current ?? trigger?.closest<HTMLElement>('[data-slot="sheet-content"]') ?? document.body
   ), []);
   const canManageLabOperations = usePermission('lab_operations.manage');
+  const myId = useAppSelector((state) => state.me.id);
   const canConductFiveS = usePermission('five_s_audit.conduct');
 
   const isEquipment = ['computing', 'display', 'debugging', 'networking', 'power', 'accessory', 'sample', 'furniture', 'instrument', 'laboratory', 'mechanical', 'other'].includes(equipmentType);
@@ -662,7 +665,7 @@ export default function EquipmentDetailsModal({
               {
                 key: 'five-s',
                 label: '5S',
-                children: <PlaceFiveSTab type={normalizedSpaceType} id={recordId} name={name} canStart={canConductFiveS} />,
+                children: <PlaceFiveSTab type={normalizedSpaceType} id={recordId} name={name} canStart={canConductFiveS || (myId !== null && toUserRef(record.primary_owner ?? record.owner)?.id === myId)} />,
               },
               ...(canManageLabOperations && Number.isFinite(recordId)
                 ? [{

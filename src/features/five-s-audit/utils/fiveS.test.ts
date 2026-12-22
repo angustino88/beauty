@@ -152,14 +152,34 @@ test('two quick edits of one check build on each other and are sent one at a tim
   assert.equal(await queue.settled(), true);
 });
 
-test('submit waits for saves on their way and learns when one failed', async () => {
-  let fail: (error: Error) => void = () => undefined;
-  const queue = new AnswerSaveQueue(() => new Promise<void>((_resolve, reject) => (fail = reject)));
-  void queue.save(1, { score: 3, is_not_applicable: false, remark: '' }, { remark: 'dusty' });
-  const settled = queue.settled();
-  fail(new Error('offline'));
-  assert.equal(await settled, false);
+test('a failed edit is kept: submit sends it again and stops while it is still not saved', async () => {
+  const sent: AnswerBody[] = [];
+  let online = false;
+  const queue = new AnswerSaveQueue(async (_id, body) => {
+    sent.push(body);
+    if (!online) throw new Error('offline');
+  });
+  const onScreen = { score: 3, is_not_applicable: false, remark: '' };
+  assert.equal(await queue.save(1, onScreen, { remark: 'dusty' }), false);
+  assert.equal(await queue.settled(), false);
+  online = true;
   assert.equal(await queue.settled(), true);
+  assert.deepEqual(sent.at(-1), { score: 3, is_not_applicable: false, remark: 'dusty' });
+  assert.equal(sent.length, 3);
+  assert.equal(await queue.settled(), true);
+  assert.equal(sent.length, 3);
+});
+
+test('the next edit of a check takes its failed one along', async () => {
+  const sent: AnswerBody[] = [];
+  const queue = new AnswerSaveQueue(async (_id, body) => {
+    sent.push(body);
+    if (sent.length === 1) throw new Error('offline');
+  });
+  const onScreen = { score: null, is_not_applicable: false, remark: '' };
+  await queue.save(1, onScreen, { remark: 'dusty' });
+  assert.equal(await queue.save(1, onScreen, { score: 4 }), true);
+  assert.deepEqual(sent[1], { score: 4, is_not_applicable: false, remark: 'dusty' });
 });
 
 test('N/A clears the score and a score clears nothing but N/A', () => {

@@ -40,7 +40,7 @@ function VersionView({ version }: { version: FiveSTemplateVersionRead }) {
       </p>
       {groupByPillar(version.checks).map(({ pillar, items }) => (
         <section key={pillar.value} className="tw:flex tw:flex-col tw:gap-2">
-          <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-base tw:font-semibold">
+          <h3 className="tw:flex tw:items-center tw:gap-2 tw:text-md tw:font-semibold">
             <span aria-hidden className="tw:size-3 tw:rounded-full" style={{ background: pillarColor(pillar.value) }} />
             {pillar.label}
           </h3>

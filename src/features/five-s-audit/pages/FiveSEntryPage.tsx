@@ -27,7 +27,7 @@ import { formatPhotoNumbers, parsePhotoNumbers } from '../utils/photoNumbers';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { firstProblem, photoNeeded } from '../utils/submitBlockers';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
-import { targetTypeLabel } from '../utils/targets';
+import { auditSubtitle } from '../utils/targets';
 
 /** The overview belongs to the whole place; moving it onto a check would leave the audit without one. */
 function warnOverview(photo: FiveSPhotoRead) {
@@ -219,20 +219,21 @@ export default function FiveSEntryPage() {
     for (const photo of known) if (photo.kind.value === 'overview') warnOverview(photo);
     const keep = new Set(known.filter((photo) => photo.kind.value !== 'overview').map((photo) => photo.id));
     const current = photosByAnswer.get(answer.id) ?? [];
-    for (const photo of current) if (!keep.has(photo.id)) await actions.assignPhoto(photo.id, null);
+    const moves: { photoId: number; answerId: number | null }[] = current.filter((photo) => !keep.has(photo.id)).map((photo) => ({ photoId: photo.id, answerId: null }));
     for (const id of keep) {
       const photo = audit.photos.find((p) => p.id === id)!;
       if (photo.answer_id !== answer.id) {
         if (photo.answer_id !== null) notify.info(`P${photo.sequence} moved to check ${numbers.get(answer.id)}`);
-        await actions.assignPhoto(id, answer.id);
+        moves.push({ photoId: id, answerId: answer.id });
       }
     }
+    await actions.assignPhotos(moves);
   };
 
   const onDropPhoto = (answer: FiveSAnswerRead, photoId: number) => {
     const photo = audit?.photos.find((p) => p.id === photoId);
     if (photo?.kind.value === 'overview') warnOverview(photo);
-    else if (photo) void actions.assignPhoto(photoId, answer.id);
+    else if (photo) void actions.assignPhotos([{ photoId, answerId: answer.id }]);
   };
 
   if (!audit) return <AuditPageState isLoading={isLoading} error={error} />;
@@ -264,7 +265,7 @@ export default function FiveSEntryPage() {
             <AuditStatusBadge status={audit.status} fit />
           </span>
         }
-        description={`${targetTypeLabel(audit.target.type)} · ${audit.target_location} · ${audit.template_version.name} · Sheet ${audit.code}`}
+        description={auditSubtitle(audit, `Sheet ${audit.code}`)}
         controls={<AuditHeaderControls audit={audit} />}
       />
       <SentBackAlert audit={audit} />
@@ -327,14 +328,11 @@ export default function FiveSEntryPage() {
         <div className="tw:sticky tw:top-4">
           <PhotoTray
             photos={audit.photos.filter((photo) => photo.kind.value !== 'after')}
-            uploads={uploads.items}
             disabled={!editable}
             selectedId={openPhoto?.id ?? null}
             onFiles={(files) => uploads.add(files)}
-            onRetry={uploads.retry}
-            onDismiss={uploads.dismiss}
             onSelect={setOpenPhoto}
-            onUnassign={(photoId) => void actions.assignPhoto(photoId, null)}
+            onUnassign={(photoId) => void actions.assignPhotos([{ photoId, answerId: null }])}
           />
           {audit.template_rules.is_overview_photo_required && !audit.photos.some((p) => p.kind.value === 'overview') && (
             <p className="tw:mt-3 tw:flex tw:items-center tw:gap-1.5 tw:text-xs tw:text-text-secondary">
@@ -344,7 +342,7 @@ export default function FiveSEntryPage() {
         </div>
       </div>
 
-      <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} uploads={uploads.items} onSubmit={submit} onShowProblems={goToProblem} />
+      <SubmitBar blockers={actions.blockers} preview={actions.preview} submitting={actions.submitting} canSubmit={editable} uploads={uploads.items} onRetryUpload={uploads.retry} onDismissUpload={uploads.dismiss} onSubmit={submit} onShowProblems={goToProblem} />
       <PhotoDialog photo={openPhoto ? (audit.photos.find((p) => p.id === openPhoto.id) ?? null) : null} answers={answers} editable={editable} onClose={() => setOpenPhoto(null)} />
       {fixFor !== null && <RaiseFixModal auditId={audit.id} answers={answers} answerId={fixFor} numbers={numbers} onClose={() => setFixFor(null)} />}
     </div>

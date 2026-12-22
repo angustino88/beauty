@@ -33,6 +33,8 @@ interface PendingAnswer {
 
 export class AnswerSaveQueue {
   private readonly pending = new Map<number, PendingAnswer>();
+  /** Edits the server did not take, kept until they are saved: the next edit of the check or Submit sends them again. */
+  private readonly unsaved = new Map<number, AnswerBody>();
   private readonly send: (answerId: number, body: AnswerBody) => Promise<unknown>;
 
   /** `send` stores one answer and rejects when it could not. */
@@ -47,14 +49,21 @@ export class AnswerSaveQueue {
       running.wanted = mergeAnswer(running.wanted, patch);
       return running.done;
     }
-    const entry: PendingAnswer = { wanted: mergeAnswer(current, patch), done: Promise.resolve(true) };
+    return this.start(answerId, mergeAnswer(this.unsaved.get(answerId) ?? current, patch));
+  }
+
+  private start(answerId: number, wanted: AnswerBody): Promise<boolean> {
+    this.unsaved.delete(answerId);
+    const entry: PendingAnswer = { wanted, done: Promise.resolve(true) };
     this.pending.set(answerId, entry);
     entry.done = this.run(answerId, entry);
     return entry.done;
   }
 
-  /** Wait for every save on its way; false when one of them failed. */
+  /** Wait for every save on its way and send failed ones once more; false when an edit is still not saved. */
   async settled(): Promise<boolean> {
+    await Promise.all([...this.pending.values()].map((entry) => entry.done));
+    for (const [answerId, wanted] of [...this.unsaved]) void this.start(answerId, wanted);
     const results = await Promise.all([...this.pending.values()].map((entry) => entry.done));
     return results.every(Boolean);
   }
@@ -68,6 +77,7 @@ export class AnswerSaveQueue {
       } while (entry.wanted !== sent);
       return true;
     } catch {
+      this.unsaved.set(answerId, entry.wanted);
       return false;
     } finally {
       this.pending.delete(answerId);
