@@ -82,6 +82,9 @@ import { ServiceDeskLabelSelect } from '../components/ServiceDeskLabelSelect';
 import { TicketLinksSection } from '../components/TicketLinksSection';
 import { TicketResourceLinksSection } from '../components/TicketResourceLinksSection';
 import { ServiceDeskPeopleSelect } from '../components/ServiceDeskPeopleSelect';
+import { TicketOutages } from '../components/TicketOutages';
+import { TicketPresence } from '../components/TicketPresence';
+import { TicketApprovalCard, TicketRequestCard } from '../components/TicketRequestCards';
 import { TicketWorkflow } from '../components/TicketWorkflow';
 import { TicketWorkLogs } from '../components/TicketWorkLogs';
 import { TicketCsatCard } from '../components/TicketCsatCard';
@@ -103,6 +106,7 @@ import {
   TICKET_TYPE_OPTIONS,
   getTicketStatusMeta,
 } from '../ticketPresentation';
+import { impactSavedMessage } from '../ticketWorkflowView';
 import { ContentLoader } from '@/shared/components/ContentLoader';
 
 const formatDate = formatDateTime;
@@ -274,18 +278,20 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
   const handleFieldPatch = async (
     fieldName: string,
     patch: Omit<PatchedTicketUpdateRequest, 'version'>,
-    successMessage: string,
+    successMessage: string | ((before: TicketDetailRead, after: TicketDetailRead) => string),
   ) => {
     if (pendingFields.current.has(fieldName)) return false;
+    let message = typeof successMessage === 'string' ? successMessage : '';
     try {
-      await runTicketWrite(fieldName, async (_current, version) => {
+      await runTicketWrite(fieldName, async (current, version) => {
         const response = await updateTicket({
           key,
           patchedTicketUpdateRequest: { ...patch, version },
         }).unwrap();
+        if (typeof successMessage === 'function') message = successMessage(current, response.data);
         return response.data;
       });
-      notify.success(successMessage);
+      notify.success(message);
       return true;
     } catch (error) {
       reportWriteError(`Unable to update ${fieldName.replaceAll('_', ' ')}`, error);
@@ -678,6 +684,11 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
       <div className={styles.workspaceGrid}>
         {/* Left Main Column */}
         <div className={styles.mainColumn}>
+          {canManage && <TicketPresence ticketKey={ticket.key} isReplying={Boolean(comment.trim())} />}
+          <TicketApprovalCard ticket={ticket} onChanged={refreshLinks} />
+          <TicketOutages ticket={ticket} onChanged={refreshLinks} />
+          <TicketRequestCard ticket={ticket} canManage={canManage} onChanged={refreshLinks} />
+
           {/* Resolution Banner (shown when ticket has resolution summary or code) */}
           {currentStatusMeta.isTerminal && (ticket.resolution_summary || ticket.resolution_code) && (
             <section
@@ -1524,7 +1535,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         void handleFieldPatch(
                           'impact',
                           { impact: val ?? '' },
-                          'Impact updated',
+                          (before, after) => impactSavedMessage('Impact', before.priority, after.priority),
                         )
                       }
                       style={{ width: '100%' }}
@@ -1551,7 +1562,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
                         void handleFieldPatch(
                           'urgency',
                           { urgency: val ?? '' },
-                          'Urgency updated',
+                          (before, after) => impactSavedMessage('Urgency', before.priority, after.priority),
                         )
                       }
                       style={{ width: '100%' }}

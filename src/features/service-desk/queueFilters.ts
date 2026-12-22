@@ -116,3 +116,11 @@ export function buildQueueQueryParams(
 
   return query;
 }
+
+/** The filters and sorting to keep in a saved view: no page number, always in the same order. */
+export function savedViewQuery(params: URLSearchParams): string {
+  const kept = new URLSearchParams(params);
+  kept.delete('page');
+  kept.sort();
+  return kept.toString();
+}

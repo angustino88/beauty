@@ -6996,12 +6996,75 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    serviceDeskReportsRetrieve: build.query<
+      ServiceDeskReportsRetrieveApiResponse,
+      ServiceDeskReportsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/reports`,
+        params: {
+          days: queryArg.days,
+          team_id: queryArg.teamId,
+        },
+      }),
+    }),
+    serviceDeskRequestTemplatesRetrieve: build.query<
+      ServiceDeskRequestTemplatesRetrieveApiResponse,
+      ServiceDeskRequestTemplatesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/request-templates`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
     serviceDeskResourcesTicketsRetrieveByResourceTypeResourceId: build.query<
       ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse,
       ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg
     >({
       query: (queryArg) => ({
         url: `/api/service-desk/resources/${queryArg.resourceType}/${queryArg.resourceId}/tickets`,
+      }),
+    }),
+    serviceDeskSavedViewsRetrieve: build.query<
+      ServiceDeskSavedViewsRetrieveApiResponse,
+      ServiceDeskSavedViewsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    serviceDeskSavedViewsCreate: build.mutation<
+      ServiceDeskSavedViewsCreateApiResponse,
+      ServiceDeskSavedViewsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views`,
+        method: "POST",
+        body: queryArg.savedViewCreateRequest,
+      }),
+    }),
+    serviceDeskSavedViewsRetrieveByViewId: build.query<
+      ServiceDeskSavedViewsRetrieveByViewIdApiResponse,
+      ServiceDeskSavedViewsRetrieveByViewIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views/${queryArg.viewId}`,
+      }),
+    }),
+    serviceDeskSavedViewsDestroyByViewId: build.mutation<
+      ServiceDeskSavedViewsDestroyByViewIdApiResponse,
+      ServiceDeskSavedViewsDestroyByViewIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/saved-views/${queryArg.viewId}`,
+        method: "DELETE",
       }),
     }),
     serviceDeskStatusesRetrieve: build.query<
@@ -7198,6 +7261,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.patchedTicketUpdateRequest,
       }),
     }),
+    serviceDeskTicketsActionsApproveCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsApproveCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsApproveCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/approve`,
+        method: "POST",
+        body: queryArg.approvalDecisionRequest,
+      }),
+    }),
     serviceDeskTicketsActionsAssignCreateByKey: build.mutation<
       ServiceDeskTicketsActionsAssignCreateByKeyApiResponse,
       ServiceDeskTicketsActionsAssignCreateByKeyApiArg
@@ -7206,6 +7279,26 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/service-desk/tickets/${queryArg.key}/actions/assign`,
         method: "POST",
         body: queryArg.ticketAssignRequest,
+      }),
+    }),
+    serviceDeskTicketsActionsRejectCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsRejectCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsRejectCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/reject`,
+        method: "POST",
+        body: queryArg.approvalDecisionRequest,
+      }),
+    }),
+    serviceDeskTicketsActionsStartOutageCreateByKey: build.mutation<
+      ServiceDeskTicketsActionsStartOutageCreateByKeyApiResponse,
+      ServiceDeskTicketsActionsStartOutageCreateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/actions/start-outage`,
+        method: "POST",
+        body: queryArg.startOutageRequest,
       }),
     }),
     serviceDeskTicketsActionsSubmitCsatCreateByKey: build.mutation<
@@ -7269,6 +7362,16 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/attachments/${queryArg.attachmentId}`,
         method: "DELETE",
+      }),
+    }),
+    serviceDeskTicketsChecklistItemsPartialUpdateByKeyItemId: build.mutation<
+      ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiResponse,
+      ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/checklist-items/${queryArg.itemId}`,
+        method: "PATCH",
+        body: queryArg.patchedChecklistItemUpdateRequest,
       }),
     }),
     serviceDeskTicketsCommentsRetrieveByKey: build.query<
@@ -7365,6 +7468,47 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/service-desk/tickets/${queryArg.key}/links/${queryArg.linkId}`,
         method: "DELETE",
+      }),
+    }),
+    serviceDeskTicketsOutagesActionsCancelCreateByKeyOutageId: build.mutation<
+      ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiResponse,
+      ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/cancel`,
+        method: "POST",
+        body: queryArg.cancelOutageRequest,
+      }),
+    }),
+    serviceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageId:
+      build.mutation<
+        ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiResponse,
+        ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/record-repair`,
+          method: "POST",
+          body: queryArg.recordRepairRequest,
+        }),
+      }),
+    serviceDeskTicketsOutagesActionsVerifyCreateByKeyOutageId: build.mutation<
+      ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiResponse,
+      ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/outages/${queryArg.outageId}/actions/verify`,
+        method: "POST",
+        body: queryArg.verifyRepairRequest,
+      }),
+    }),
+    serviceDeskTicketsPresenceUpdateByKey: build.mutation<
+      ServiceDeskTicketsPresenceUpdateByKeyApiResponse,
+      ServiceDeskTicketsPresenceUpdateByKeyApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/${queryArg.key}/presence`,
+        method: "PUT",
+        body: queryArg.presenceRequest,
       }),
     }),
     serviceDeskTicketsResourcesCreateByKey: build.mutation<
@@ -7470,6 +7614,16 @@ const injectedRtkApi = api.injectEndpoints({
         headers: {
           "If-Match": queryArg["If-Match"],
         },
+      }),
+    }),
+    serviceDeskTicketsBulkCreate: build.mutation<
+      ServiceDeskTicketsBulkCreateApiResponse,
+      ServiceDeskTicketsBulkCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/service-desk/tickets/bulk`,
+        method: "POST",
+        body: queryArg.bulkTicketRequest,
       }),
     }),
     serviceDeskTicketsStatsRetrieve: build.query<
@@ -12692,6 +12846,18 @@ export type ServiceDeskPrioritiesOptionsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type ServiceDeskReportsRetrieveApiResponse =
+  /** status 200  */ ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponseRead;
+export type ServiceDeskReportsRetrieveApiArg = {
+  days?: number;
+  teamId?: number;
+};
+export type ServiceDeskRequestTemplatesRetrieveApiResponse =
+  /** status 200  */ RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponseRead;
+export type ServiceDeskRequestTemplatesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
 export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiResponse =
   /** status 200  */ ResourceTicketSummarySerializersResourceTicketSummaryDetailResponseRead;
 export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg =
@@ -12699,6 +12865,26 @@ export type ServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdApiArg =
     resourceId: string;
     resourceType: string;
   };
+export type ServiceDeskSavedViewsRetrieveApiResponse =
+  /** status 200  */ SavedViewListWorkflowSerializersSavedViewPaginatedResponseRead;
+export type ServiceDeskSavedViewsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
+export type ServiceDeskSavedViewsCreateApiResponse =
+  /** status 201  */ SavedViewCreateWorkflowSerializersSavedViewDetailResponseRead;
+export type ServiceDeskSavedViewsCreateApiArg = {
+  savedViewCreateRequest: SavedViewCreateRequest;
+};
+export type ServiceDeskSavedViewsRetrieveByViewIdApiResponse =
+  /** status 200  */ SavedViewDetailWorkflowSerializersSavedViewDetailResponseRead;
+export type ServiceDeskSavedViewsRetrieveByViewIdApiArg = {
+  viewId: number;
+};
+export type ServiceDeskSavedViewsDestroyByViewIdApiResponse = unknown;
+export type ServiceDeskSavedViewsDestroyByViewIdApiArg = {
+  viewId: number;
+};
 export type ServiceDeskStatusesRetrieveApiResponse =
   /** status 200  */ AdminStatusListSerializersStatusPaginatedResponseRead;
 export type ServiceDeskStatusesRetrieveApiArg = {
@@ -12890,11 +13076,29 @@ export type ServiceDeskTicketsPartialUpdateByKeyApiArg = {
   key: string;
   patchedTicketUpdateRequest: PatchedTicketUpdateRequest;
 };
+export type ServiceDeskTicketsActionsApproveCreateByKeyApiResponse =
+  /** status 200  */ TicketApproveSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsApproveCreateByKeyApiArg = {
+  key: string;
+  approvalDecisionRequest: ApprovalDecisionRequest;
+};
 export type ServiceDeskTicketsActionsAssignCreateByKeyApiResponse =
   /** status 200  */ TicketAssignSerializersTicketDetailDetailResponseRead;
 export type ServiceDeskTicketsActionsAssignCreateByKeyApiArg = {
   key: string;
   ticketAssignRequest: TicketAssignRequest;
+};
+export type ServiceDeskTicketsActionsRejectCreateByKeyApiResponse =
+  /** status 200  */ TicketRejectSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsRejectCreateByKeyApiArg = {
+  key: string;
+  approvalDecisionRequest: ApprovalDecisionRequest;
+};
+export type ServiceDeskTicketsActionsStartOutageCreateByKeyApiResponse =
+  /** status 200  */ TicketStartOutageSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsActionsStartOutageCreateByKeyApiArg = {
+  key: string;
+  startOutageRequest: StartOutageRequest;
 };
 export type ServiceDeskTicketsActionsSubmitCsatCreateByKeyApiResponse =
   /** status 200  */ TicketCsatSerializersTicketDetailDetailResponseRead;
@@ -12934,6 +13138,13 @@ export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiResponse =
 export type ServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdApiArg = {
   attachmentId: number;
   key: string;
+};
+export type ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiResponse =
+  /** status 200  */ TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponseRead;
+export type ServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdApiArg = {
+  itemId: number;
+  key: string;
+  patchedChecklistItemUpdateRequest: PatchedChecklistItemUpdateRequest;
 };
 export type ServiceDeskTicketsCommentsRetrieveByKeyApiResponse =
   /** status 200  */ TicketCommentListSerializersTicketCommentPaginatedResponseRead;
@@ -12994,6 +13205,34 @@ export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiResponse = unknown;
 export type ServiceDeskTicketsLinksDestroyByKeyLinkIdApiArg = {
   key: string;
   linkId: number;
+};
+export type ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageCancelSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdApiArg = {
+  key: string;
+  outageId: number;
+  cancelOutageRequest: CancelOutageRequest;
+};
+export type ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageRecordRepairSerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdApiArg =
+  {
+    key: string;
+    outageId: number;
+    recordRepairRequest: RecordRepairRequest;
+  };
+export type ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiResponse =
+  /** status 200  */ TicketOutageVerifySerializersTicketDetailDetailResponseRead;
+export type ServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdApiArg = {
+  key: string;
+  outageId: number;
+  verifyRepairRequest: VerifyRepairRequest;
+};
+export type ServiceDeskTicketsPresenceUpdateByKeyApiResponse =
+  /** status 200  */ TicketPresenceWorkflowSerializersTicketPresenceDetailResponseRead;
+export type ServiceDeskTicketsPresenceUpdateByKeyApiArg = {
+  key: string;
+  presenceRequest: PresenceRequest;
 };
 export type ServiceDeskTicketsResourcesCreateByKeyApiResponse =
   /** status 201  */ TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponseRead;
@@ -13061,6 +13300,11 @@ export type ServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdApiArg = {
   "If-Match": string;
   key: string;
   workLogId: number;
+};
+export type ServiceDeskTicketsBulkCreateApiResponse =
+  /** status 200  */ TicketBulkWorkflowSerializersBulkTicketResponseDetailResponseRead;
+export type ServiceDeskTicketsBulkCreateApiArg = {
+  bulkTicketRequest: BulkTicketRequest;
 };
 export type ServiceDeskTicketsStatsRetrieveApiResponse =
   /** status 200  */ ServiceDeskQueueStatsSerializersQueueStatsDetailResponseRead;
@@ -26510,6 +26754,22 @@ export type ServiceDeskSettings = {
   sla_at_risk_percent?: number;
   /** Days after resolution during which the requester can submit a satisfaction rating. */
   csat_window_days?: number;
+  /** The team lead is alerted once this percentage of an SLA window has elapsed. */
+  sla_escalation_percent?: number;
+  /** IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh. */
+  business_timezone?: string;
+};
+export type BusinessWindow = {
+  /** 0 is Monday, 6 is Sunday. */
+  weekday: number;
+  /** HH:MM */
+  open_time: string;
+  /** HH:MM; 00:00 is the end of the day. */
+  close_time: string;
+};
+export type Holiday = {
+  holiday_date: string;
+  name?: string;
 };
 export type ServiceDeskSettingsRead = {
   /** Days after resolution during which a requester may reopen a ticket. */
@@ -26532,6 +26792,14 @@ export type ServiceDeskSettingsRead = {
   /** Days after resolution during which the requester can submit a satisfaction rating. */
   csat_window_days?: number;
   default_ticket_type: ChoiceRead;
+  /** The team lead is alerted once this percentage of an SLA window has elapsed. */
+  sla_escalation_percent?: number;
+  is_business_hours_enabled: boolean;
+  /** IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh. */
+  business_timezone?: string;
+  business_hours: BusinessWindow[];
+  holidays: Holiday[];
+  is_repair_verification_required: boolean;
   updated_at: string;
 };
 export type AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse = {
@@ -26570,6 +26838,12 @@ export type PatchedAdminSettingsUpdate = {
   is_csat_enabled?: boolean;
   csat_window_days?: number;
   default_ticket_type?: TicketTypeEnum;
+  sla_escalation_percent?: number;
+  is_business_hours_enabled?: boolean;
+  business_timezone?: string;
+  business_hours?: BusinessWindow[];
+  holidays?: Holiday[];
+  is_repair_verification_required?: boolean;
 };
 export type AdminTransitionListSerializersStatusTransitionPagination = {
   count: number;
@@ -26893,6 +27167,138 @@ export type PatchedAdminPriorityUpdate = {
   is_default?: boolean;
   is_active?: boolean;
 };
+export type ReportSla = {
+  /** Tickets answered or resolved in the window that had a target. */
+  total: number;
+  met: number;
+  breached: number;
+  /** Null when there is nothing to measure. */
+  compliance_percent: number | null;
+};
+export type ReportAgeBucket = {
+  code: string;
+  label: string;
+  count: number;
+};
+export type ReportWeek = {
+  /** Monday of the week. */
+  week_start_date: string;
+  created: number;
+  resolved: number;
+};
+export type ReportCategory = {
+  count: number;
+};
+export type ReportCategoryRead = {
+  category: RelationRead;
+  count: number;
+};
+export type ReportResource = {
+  ticket_count: number;
+  outage_count: number;
+  out_of_service_hours: number;
+};
+export type ResourceRelation = {};
+export type ResourceRelationRead = {
+  id: string;
+  name: string;
+  type: ResourceTypeEnum;
+};
+export type ReportResourceRead = {
+  resource: ResourceRelationRead;
+  ticket_count: number;
+  outage_count: number;
+  out_of_service_hours: number;
+};
+export type ServiceDeskReport = {
+  window_days: number;
+  response_sla: ReportSla;
+  resolution_sla: ReportSla;
+  resolved_count: number;
+  /** Resolved tickets that were reopened at least once. */
+  reopened_count: number;
+  reopen_rate_percent: number | null;
+  /** Unfinished tickets now. */
+  backlog_count: number;
+  backlog_age: ReportAgeBucket[];
+  weeks: ReportWeek[];
+  by_category: ReportCategory[];
+  /** Resources with the most tickets filed in the window. */
+  problem_resources: ReportResource[];
+};
+export type ServiceDeskReportRead = {
+  window_days: number;
+  response_sla: ReportSla;
+  resolution_sla: ReportSla;
+  resolved_count: number;
+  /** Resolved tickets that were reopened at least once. */
+  reopened_count: number;
+  reopen_rate_percent: number | null;
+  /** Unfinished tickets now. */
+  backlog_count: number;
+  backlog_age: ReportAgeBucket[];
+  weeks: ReportWeek[];
+  by_category: ReportCategoryRead[];
+  /** Resources with the most tickets filed in the window. */
+  problem_resources: ReportResourceRead[];
+};
+export type ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponse =
+  {
+    data: ServiceDeskReport;
+  };
+export type ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponseRead =
+  {
+    data: ServiceDeskReportRead;
+  };
+export type RequestTemplateListWorkflowSerializersRequestTemplatePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta =
+  {
+    pagination: RequestTemplateListWorkflowSerializersRequestTemplatePagination;
+  };
+export type RequestTemplate = {
+  name: string;
+  /** Stable machine-readable identifier. */
+  code: string;
+  /** Shown to requesters when they pick a request. */
+  description?: string;
+};
+export type RequestQuestion = {};
+export type RequestQuestionRead = {
+  key: string;
+  label: string;
+  type: ChoiceRead;
+  is_required: boolean;
+  help_text: string;
+  options: string[];
+};
+export type RequestTemplateRead = {
+  id: number;
+  name: string;
+  /** Stable machine-readable identifier. */
+  code: string;
+  /** Shown to requesters when they pick a request. */
+  description?: string;
+  ticket_type: ChoiceRead;
+  category: RelationRead | null;
+  questions: RequestQuestionRead[];
+  is_approval_required: boolean;
+};
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponse =
+  {
+    meta: RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta;
+    data: RequestTemplate[];
+  };
+export type RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponseRead =
+  {
+    meta: RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta;
+    data: RequestTemplateRead[];
+  };
 export type ResourceTicketDtoItem = {
   id: number;
   key: string;
@@ -26932,6 +27338,53 @@ export type ResourceTicketSummarySerializersResourceTicketSummaryDetailResponseR
   {
     data: ResourceTicketSummaryRead;
   };
+export type SavedViewListWorkflowSerializersSavedViewPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginationMeta = {
+  pagination: SavedViewListWorkflowSerializersSavedViewPagination;
+};
+export type SavedView = {
+  name: string;
+  /** Queue page query string, without the leading '?'. */
+  query: string;
+};
+export type SavedViewRead = {
+  id: number;
+  name: string;
+  /** Queue page query string, without the leading '?'. */
+  query: string;
+  created_at: string;
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginatedResponse = {
+  meta: SavedViewListWorkflowSerializersSavedViewPaginationMeta;
+  data: SavedView[];
+};
+export type SavedViewListWorkflowSerializersSavedViewPaginatedResponseRead = {
+  meta: SavedViewListWorkflowSerializersSavedViewPaginationMeta;
+  data: SavedViewRead[];
+};
+export type SavedViewCreateWorkflowSerializersSavedViewDetailResponse = {
+  data: SavedView;
+};
+export type SavedViewCreateWorkflowSerializersSavedViewDetailResponseRead = {
+  data: SavedViewRead;
+};
+export type SavedViewCreateRequest = {
+  name: string;
+  /** Query string of the queue page, without the leading '?'. */
+  query: string;
+};
+export type SavedViewDetailWorkflowSerializersSavedViewDetailResponse = {
+  data: SavedView;
+};
+export type SavedViewDetailWorkflowSerializersSavedViewDetailResponseRead = {
+  data: SavedViewRead;
+};
 export type AdminStatusListSerializersStatusPagination = {
   count: number;
   page: number;
@@ -27222,6 +27675,69 @@ export type AvailableTicketTransitionRead = {
   is_resolution_required: boolean;
   is_reopen: boolean;
 };
+export type FormAnswer = {};
+export type FormAnswerRead = {
+  key: string;
+  label: string;
+  /** Answer as display text; empty when not answered. */
+  value: string;
+};
+export type TicketChecklistItem = {
+  position: number;
+  text: string;
+  done_at?: string | null;
+};
+export type TicketChecklistItemRead = {
+  id: number;
+  position: number;
+  text: string;
+  is_done: boolean;
+  done_at?: string | null;
+  done_by: UserReferenceRead | null;
+};
+export type TicketApproval = {
+  decided_at?: string | null;
+  comment?: string;
+};
+export type TicketApprovalRead = {
+  id: number;
+  status: ChoiceRead;
+  approvers: UserReferenceRead[];
+  requested_at: string;
+  decided_at?: string | null;
+  decided_by: UserReferenceRead | null;
+  comment?: string;
+  /** The caller may approve or reject this request now. */
+  can_decide: boolean;
+};
+export type TicketOutage = {
+  reason: string;
+  started_at: string;
+  repaired_at?: string | null;
+  repair_notes?: string;
+  /** Last verification, passed or failed. */
+  verified_at?: string | null;
+  verification_notes?: string;
+  ended_at?: string | null;
+};
+export type TicketOutageRead = {
+  id: number;
+  resource: ResourceRelationRead;
+  status: ChoiceRead;
+  /** The resource is still out of service. */
+  is_open: boolean;
+  reason: string;
+  started_at: string;
+  started_by: UserReferenceRead | null;
+  repaired_at?: string | null;
+  repaired_by: UserReferenceRead | null;
+  repair_notes?: string;
+  /** Last verification, passed or failed. */
+  verified_at?: string | null;
+  verified_by: UserReferenceRead | null;
+  verification_notes?: string;
+  ended_at?: string | null;
+};
 export type TicketResourceLink = {
   is_active?: boolean;
   unlinked_at?: string | null;
@@ -27299,6 +27815,15 @@ export type TicketDetailRead = {
   csat_submitted_at?: string | null;
   sla: SlaSummaryRead;
   version?: number;
+  request_template: RelationRead | null;
+  form_answers: FormAnswerRead[];
+  checklist_items: TicketChecklistItemRead[];
+  /** Null when the request needs no approval. */
+  approval: TicketApprovalRead | null;
+  /** Resources taken out of service through this ticket. */
+  outages: TicketOutageRead[];
+  /** The caller may take linked resources out of service and verify repairs. */
+  can_manage_outages: boolean;
   resource_links: TicketResourceLinkRead[];
   comments: {
     [key: string]: any;
@@ -27350,6 +27875,12 @@ export type TicketCreateRequest = {
   assignee_id?: number | null;
   on_behalf_of_id?: number | null;
   idempotency_key?: string | null;
+  /** Request form this ticket was filed with. */
+  request_template_id?: number | null;
+  /** Answers to the template's questions by question key: text, number, true/false or YYYY-MM-DD. */
+  form_answers?: {
+    [key: string]: any | null;
+  };
 };
 export type TicketDetailSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
@@ -27379,6 +27910,15 @@ export type PatchedTicketUpdateRequest = {
   label_ids?: number[];
   parent_key?: string | null;
 };
+export type TicketApproveSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketApproveSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type ApprovalDecisionRequest = {
+  comment?: string;
+};
 export type TicketAssignSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
 };
@@ -27388,6 +27928,26 @@ export type TicketAssignSerializersTicketDetailDetailResponseRead = {
 export type TicketAssignRequest = {
   assignee_id: number | null;
   version?: number | null;
+};
+export type TicketRejectSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketRejectSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type TicketStartOutageSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketStartOutageSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type StartOutageRequest = {
+  resource_type: InstallLocationTypeEnum;
+  /** A resource linked to the ticket. */
+  resource_id: string;
+  reason: string;
+  /** Cancel bookings that overlap the outage. Without it they are refused with 409. */
+  cancel_conflicting_bookings?: boolean;
 };
 export type TicketCsatSerializersTicketDetailDetailResponse = {
   data: TicketDetail;
@@ -27493,6 +28053,17 @@ export type TicketAttachmentDetailSerializersTicketAttachmentDetailResponseRead 
   {
     data: TicketAttachmentRead;
   };
+export type TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponse =
+  {
+    data: TicketChecklistItem;
+  };
+export type TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponseRead =
+  {
+    data: TicketChecklistItemRead;
+  };
+export type PatchedChecklistItemUpdateRequest = {
+  is_done?: boolean;
+};
 export type TicketCommentListSerializersTicketCommentPagination = {
   count: number;
   page: number;
@@ -27584,6 +28155,66 @@ export type TicketLinkDetailSerializersTicketLinkDetailResponse = {
 export type TicketLinkDetailSerializersTicketLinkDetailResponseRead = {
   data: TicketLinkRead;
 };
+export type TicketOutageCancelSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageCancelSerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type CancelOutageRequest = {
+  reason: string;
+};
+export type TicketOutageRecordRepairSerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageRecordRepairSerializersTicketDetailDetailResponseRead =
+  {
+    data: TicketDetailRead;
+  };
+export type RecordRepairRequest = {
+  notes: string;
+};
+export type TicketOutageVerifySerializersTicketDetailDetailResponse = {
+  data: TicketDetail;
+};
+export type TicketOutageVerifySerializersTicketDetailDetailResponseRead = {
+  data: TicketDetailRead;
+};
+export type VerifyRepairRequest = {
+  is_passed: boolean;
+  notes?: string;
+  /** Kind of the service record written when the check passed.
+    
+    * `calibration` - Calibration
+    * `inspection` - Inspection
+    * `maintenance` - Maintenance
+    * `safety_test` - Safety test */
+  service_kind?: ServiceRecordCreateKindEnum;
+  /** Next service of this kind; the current due date is kept when omitted. */
+  next_due_at?: string | null;
+  certificate_no?: string;
+};
+export type TicketPresence = {};
+export type PresenceViewer = {};
+export type PresenceViewerRead = {
+  user: UserReferenceRead;
+  is_replying: boolean;
+  seen_at: string;
+};
+export type TicketPresenceRead = {
+  /** Other agents on the ticket right now. */
+  viewers: PresenceViewerRead[];
+};
+export type TicketPresenceWorkflowSerializersTicketPresenceDetailResponse = {
+  data: TicketPresence;
+};
+export type TicketPresenceWorkflowSerializersTicketPresenceDetailResponseRead =
+  {
+    data: TicketPresenceRead;
+  };
+export type PresenceRequest = {
+  is_replying?: boolean;
+};
 export type TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponse =
   {
     data: TicketResourceLink;
@@ -27667,6 +28298,55 @@ export type PatchedWorkLogRequest = {
   time_spent_minutes?: number;
   started_at?: string;
   description?: string;
+};
+export type BulkTicketResponse = {};
+export type BulkTicketResult = {};
+export type BulkError = {};
+export type BulkErrorRead = {
+  code: string;
+  message: string;
+};
+export type BulkTicketResultRead = {
+  id: number;
+  is_applied: boolean;
+  error: BulkErrorRead | null;
+};
+export type BulkTicketResponseRead = {
+  applied_count: number;
+  failed_count: number;
+  results: BulkTicketResultRead[];
+};
+export type TicketBulkWorkflowSerializersBulkTicketResponseDetailResponse = {
+  data: BulkTicketResponse;
+};
+export type TicketBulkWorkflowSerializersBulkTicketResponseDetailResponseRead =
+  {
+    data: BulkTicketResponseRead;
+  };
+export type BulkTicketRequestModeEnum = "atomic" | "partial";
+export type BulkTicketOperationActionEnum = "update" | "assign" | "transition";
+export type BulkTicketData = {
+  priority_id?: number;
+  category_id?: number;
+  team_id?: number | null;
+  assignee_id?: number | null;
+  to_status_id?: number;
+  reason?: string;
+  resolution_summary?: string;
+  resolution_code?: ResolutionCodeEnum;
+};
+export type BulkTicketOperation = {
+  action: BulkTicketOperationActionEnum;
+  id: number;
+  data: BulkTicketData;
+};
+export type BulkTicketRequest = {
+  /** atomic: all or nothing. partial: each operation on its own, with a result per operation.
+    
+    * `atomic` - Atomic
+    * `partial` - Partial */
+  mode?: BulkTicketRequestModeEnum;
+  operations: BulkTicketOperation[];
 };
 export type QueueStatsPriorityItem = {
   /** Rank of the priority for ordering. */
@@ -28731,7 +29411,13 @@ export const {
   useServiceDeskPrioritiesPartialUpdateByPriorityIdMutation,
   useServiceDeskPrioritiesDestroyByPriorityIdMutation,
   useServiceDeskPrioritiesOptionsRetrieveQuery,
+  useServiceDeskReportsRetrieveQuery,
+  useServiceDeskRequestTemplatesRetrieveQuery,
   useServiceDeskResourcesTicketsRetrieveByResourceTypeResourceIdQuery,
+  useServiceDeskSavedViewsRetrieveQuery,
+  useServiceDeskSavedViewsCreateMutation,
+  useServiceDeskSavedViewsRetrieveByViewIdQuery,
+  useServiceDeskSavedViewsDestroyByViewIdMutation,
   useServiceDeskStatusesRetrieveQuery,
   useServiceDeskStatusesCreateMutation,
   useServiceDeskStatusesRetrieveByStatusIdQuery,
@@ -28747,13 +29433,17 @@ export const {
   useServiceDeskTicketsCreateMutation,
   useServiceDeskTicketsRetrieveByKeyQuery,
   useServiceDeskTicketsPartialUpdateByKeyMutation,
+  useServiceDeskTicketsActionsApproveCreateByKeyMutation,
   useServiceDeskTicketsActionsAssignCreateByKeyMutation,
+  useServiceDeskTicketsActionsRejectCreateByKeyMutation,
+  useServiceDeskTicketsActionsStartOutageCreateByKeyMutation,
   useServiceDeskTicketsActionsSubmitCsatCreateByKeyMutation,
   useServiceDeskTicketsActionsTransitionCreateByKeyMutation,
   useServiceDeskTicketsActivityRetrieveByKeyQuery,
   useServiceDeskTicketsAttachmentsCreateByKeyMutation,
   useServiceDeskTicketsAttachmentsRetrieveByKeyAttachmentIdQuery,
   useServiceDeskTicketsAttachmentsDestroyByKeyAttachmentIdMutation,
+  useServiceDeskTicketsChecklistItemsPartialUpdateByKeyItemIdMutation,
   useServiceDeskTicketsCommentsRetrieveByKeyQuery,
   useServiceDeskTicketsCommentsCreateByKeyMutation,
   useServiceDeskTicketsCommentsRetrieveByKeyCommentIdQuery,
@@ -28763,6 +29453,10 @@ export const {
   useServiceDeskTicketsLinksCreateByKeyMutation,
   useServiceDeskTicketsLinksRetrieveByKeyLinkIdQuery,
   useServiceDeskTicketsLinksDestroyByKeyLinkIdMutation,
+  useServiceDeskTicketsOutagesActionsCancelCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsOutagesActionsRecordRepairCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsOutagesActionsVerifyCreateByKeyOutageIdMutation,
+  useServiceDeskTicketsPresenceUpdateByKeyMutation,
   useServiceDeskTicketsResourcesCreateByKeyMutation,
   useServiceDeskTicketsResourcesDestroyByKeyResourceTypeResourceIdMutation,
   useServiceDeskTicketsWatchersCreateByKeyMutation,
@@ -28772,6 +29466,7 @@ export const {
   useServiceDeskTicketsWorkLogsRetrieveByKeyWorkLogIdQuery,
   useServiceDeskTicketsWorkLogsPartialUpdateByKeyWorkLogIdMutation,
   useServiceDeskTicketsWorkLogsDestroyByKeyWorkLogIdMutation,
+  useServiceDeskTicketsBulkCreateMutation,
   useServiceDeskTicketsStatsRetrieveQuery,
   useServiceDeskWorkLogsRetrieveQuery,
   useServiceDeskWorkLogsContributorsRetrieveQuery,

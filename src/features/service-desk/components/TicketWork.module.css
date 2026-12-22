@@ -1,0 +1,125 @@
+/* Approval, checklist, request answers and repair cards on the ticket page, and the queue's bulk bar. */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-3);
+  padding: var(--lm-space-4);
+}
+
+.meta,
+.note {
+  margin: 0;
+  font-size: var(--lm-text-sm);
+  color: var(--lm-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  white-space: pre-wrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lm-space-2);
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);
+  gap: var(--lm-space-2) var(--lm-space-4);
+  margin: 0;
+  font-size: var(--lm-text-sm);
+}
+
+.answers dt {
+  color: var(--lm-text-secondary);
+}
+
+.answers dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lm-space-2);
+}
+
+.outage + .outage {
+  padding-top: var(--lm-space-3);
+  border-top: 1px solid var(--lm-border);
+}
+
+.outageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lm-space-2);
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
+}
+
+.outage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-space-2);
+}
+
+.bulkBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lm-space-2);
+  padding: var(--lm-space-2) var(--lm-space-4);
+  background: var(--lm-surface-subtle);
+  border-block: 1px solid var(--lm-border);
+}
+
+.bulkSelect {
+  width: 190px;
+  max-width: 100%;
+}
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--lm-space-4);
+}
+
+.ageRow {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--lm-space-3);
+  font-size: var(--lm-text-sm);
+}
+
+.ageTrack {
+  height: 12px;
+}
+
+.ageBar {
+  height: 100%;
+  border-radius: 0 var(--lm-radius-xs) var(--lm-radius-xs) 0;
+  background: var(--lm-chart-1);
+}
+
+.count {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
