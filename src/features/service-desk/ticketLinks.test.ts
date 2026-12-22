@@ -30,7 +30,7 @@ const resourceLink = (id: number, isActive: boolean, code = ''): TicketResourceL
   linked_at: '2026-12-01T10:00:00Z',
   linked_by: user,
   unlinked_by: null,
-  badge: '',
+  badge: null,
 });
 
 test('splitTicketRefName separates key and subject at the first ": "', () => {

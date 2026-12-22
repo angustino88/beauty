@@ -205,14 +205,6 @@ export default function TelemetryDevicesPage() {
           rowKey={(record) => record.id}
           loading={isFetching}
           pagination={{ page, pageSize, total: data?.meta?.pagination?.count ?? 0, pageSizeOptions: [10, 20, 50, 100], onChange: changePage }}
-          search={{
-            value: search,
-            onChange: (value) => {
-              setSearch(value);
-              setFilter('q', value.trim() || undefined);
-            },
-            placeholder: 'MAC, model, asset or IP',
-          }}
           itemLabel="device"
           itemPlural="devices"
         />

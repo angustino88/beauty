@@ -1,3 +1,5 @@
+import { dayAfter } from './rangeBounds.ts';
+
 /** A date range filter as calendar days (YYYY-MM-DD); either end may be open. */
 export interface DayRange {
   from?: string;
@@ -44,3 +46,14 @@ export function sortRows<T>(
 /** One page of rows, 1-based. */
 export const pageOf = <T>(rows: readonly T[], page: number, pageSize: number): T[] =>
   rows.slice((page - 1) * pageSize, page * pageSize);
+
+/**
+ * A picked day range as an API's half-open window (QRY-5): `<field>_gte` is the first day kept and
+ * `<field>_lt` the first day left out, so the range's last day is still included.
+ */
+export function rangeBounds(range: DayRange, field: string): Record<string, string> {
+  return {
+    ...(range.from ? { [`${field}_gte`]: range.from } : {}),
+    ...(range.to ? { [`${field}_lt`]: dayAfter(range.to) } : {}),
+  };
+}

@@ -6,12 +6,12 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
-  type MouseEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, Maximize2, Minimize2, PanelLeft, Search, WrapText, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronUp, FunnelX, Maximize2, Minimize2, PanelLeft, Search, WrapText, X } from 'lucide-react';
 import { Button, Pagination } from '@/components/ui/controls';
 import type { ColumnType, ColumnsType } from '@/components/ui/controls';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -29,6 +29,7 @@ import {
   toTsv,
   type CellPosition,
 } from './spreadsheet';
+import { SpreadsheetColumnFilter, type FilterValue } from './SpreadsheetColumnFilter';
 import styles from './SpreadsheetDialog.module.css';
 
 export interface SpreadsheetPagination {
@@ -37,13 +38,6 @@ export interface SpreadsheetPagination {
   total: number;
   onChange: (page: number, pageSize: number) => void;
   pageSizeOptions?: number[];
-}
-
-export interface SpreadsheetSearch {
-  /** The page's own search text. The popup's search box edits it, so results cover every page. */
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
 }
 
 export interface SpreadsheetDialogProps<T extends object> {
@@ -61,8 +55,6 @@ export interface SpreadsheetDialogProps<T extends object> {
   loading?: boolean;
   /** Server paging shared with the table. Without it the popup pages `rows` itself, 100 at a time. */
   pagination?: SpreadsheetPagination;
-  /** Server search shared with the table. Without it the search box filters the rows shown here. */
-  search?: SpreadsheetSearch;
   /** Singular and plural nouns for the row count, e.g. "room" and "rooms". */
   itemLabel: string;
   itemPlural: string;
@@ -163,6 +155,62 @@ type SheetViewProps<T extends object> = SpreadsheetDialogProps<T> & {
   gridRef: RefObject<HTMLDivElement | null>;
 };
 
+const rowsOf = (grid: HTMLElement | null) => Array.from(grid?.querySelectorAll<HTMLTableRowElement>('tbody tr') ?? []);
+const cellOf = (row: Element, column: number) => row.querySelector(`td[data-col="${column}"]`);
+
+/** The search box keeps its own text, so typing redraws only the box; the grid
+    searches once the typing pauses. */
+function SheetSearch({
+  inputRef,
+  onSearch,
+  onFindNext,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  onSearch: (text: string) => void;
+  onFindNext: (backwards: boolean) => void;
+}) {
+  const [value, setValue] = useState('');
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const change = (next: string, now = false) => {
+    setValue(next);
+    window.clearTimeout(timer.current);
+    if (now) onSearch(next);
+    else timer.current = window.setTimeout(() => onSearch(next), 180);
+  };
+
+  return (
+    <label className={styles.search}>
+      <Search aria-hidden className={styles.searchIcon} />
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        placeholder="Search every column"
+        aria-label="Search every column"
+        onChange={(event) => change(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            // Search at once, then step to the next match after the grid has updated.
+            window.clearTimeout(timer.current);
+            onSearch(value);
+            const backwards = event.shiftKey;
+            window.requestAnimationFrame(() => onFindNext(backwards));
+          }
+          if (event.key === 'Escape' && value) change('', true);
+        }}
+      />
+      {value && (
+        <button type="button" className={styles.searchClear} aria-label="Clear search" onClick={() => { change('', true); inputRef.current?.focus(); }}>
+          <X aria-hidden />
+        </button>
+      )}
+    </label>
+  );
+}
+
 /** The popup's content. It mounts on open, so search, sort and the active cell start fresh each time. */
 function SheetView<T extends object>({
   title,
@@ -172,7 +220,6 @@ function SheetView<T extends object>({
   rowKey,
   loading = false,
   pagination,
-  search,
   itemLabel,
   itemPlural,
   fullScreen,
@@ -185,8 +232,10 @@ function SheetView<T extends object>({
   const [resizing, setResizing] = useState<string | null>(null);
   const [activeCell, setActiveCell] = useState<CellPosition>({ row: 0, column: 0 });
   const [copied, setCopied] = useState(false);
-  const [query, setQuery] = useState(search?.value ?? '');
+  const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortState | null>(null);
+  // Column filters, Excel's AutoFilter: for each filtered column, the cell texts to keep.
+  const [columnFilters, setColumnFilters] = useState<Record<number, ReadonlySet<string>>>({});
   const [freeze, setFreeze] = useState(true);
   const [wrap, setWrap] = useState(false);
   const [localPage, setLocalPage] = useState({ page: 1, pageSize: LOCAL_PAGE_SIZE });
@@ -194,15 +243,10 @@ function SheetView<T extends object>({
   const statsRef = useRef<HTMLSpanElement>(null);
   const matchRef = useRef<HTMLSpanElement>(null);
   const copiedTimer = useRef<number | undefined>(undefined);
-  const searchTimer = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => {
-    window.clearTimeout(copiedTimer.current);
-    window.clearTimeout(searchTimer.current);
-  }, []);
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   // Paging: the table's own, or 100 rows at a time from everything the table holds.
-  // A search can shorten the rows, so keep the local page inside them.
   const localPageNumber = Math.min(localPage.page, Math.max(1, Math.ceil(rows.length / localPage.pageSize)));
   const paging: SpreadsheetPagination = pagination ?? {
     page: localPageNumber,
@@ -223,13 +267,12 @@ function SheetView<T extends object>({
     const position = new Map(activeSort.order.map((key, index) => [key, index]));
     return [...pageRows].sort((a, b) => (position.get(String(rowKey(a))) ?? 0) - (position.get(String(rowKey(b))) ?? 0));
   }, [activeSort, pageRows, rowKey]);
-  const sourceIndex = useMemo(() => new Map(pageRows.map((record, index) => [record, index])), [pageRows]);
 
   const hasCells = displayRows.length > 0 && leaves.length > 0;
   // A new page may be shorter than the last one: keep the active cell inside it.
-  const active = hasCells
-    ? { row: Math.min(activeCell.row, displayRows.length - 1), column: Math.min(activeCell.column, leaves.length - 1) }
-    : null;
+  const activeRow = hasCells ? Math.min(activeCell.row, displayRows.length - 1) : -1;
+  const activeColumn = hasCells ? Math.min(activeCell.column, leaves.length - 1) : -1;
+  const active = hasCells ? { row: activeRow, column: activeColumn } : null;
   const activeId = active ? `sheet-cell-${active.row}-${active.column}` : undefined;
   const widthOf = (column: ColumnType<T>, index: number) => widths[keyOf(column, index)] ?? baseWidth(column);
   const tableWidth = GUTTER_WIDTH + leaves.reduce((sum, column, index) => sum + widthOf(column, index), 0);
@@ -237,40 +280,93 @@ function SheetView<T extends object>({
   const range = paging.total === 0
     ? `No ${itemPlural}`
     : `${(firstIndex + 1).toLocaleString()}–${(firstIndex + pageRows.length).toLocaleString()} of ${paging.total.toLocaleString()} ${paging.total === 1 ? itemLabel : itemPlural}`;
-  const findText = normalizeText(search ? search.value : query);
-  const filterRows = !search && findText !== '';
+  const findText = normalizeText(query);
+  const filteredColumns = Object.keys(columnFilters).map(Number);
   const frozenWidth = leaves[0] ? widthOf(leaves[0], 0) : 0;
+  // Search and filters work on the rows loaded here; say so when the table has more on other pages.
+  const searchScope = pagination && paging.total > pageRows.length && (findText || filteredColumns.length)
+    ? `Only this page's ${pageRows.length.toLocaleString()} rows are searched. Show up to 100 rows per page to search more.`
+    : '';
 
-  const bodyRows = () => Array.from(gridRef.current?.querySelectorAll<HTMLTableRowElement>('tbody tr') ?? []);
+  // The body is drawn once per page, sort or column change. Moving the active cell,
+  // searching and filtering then only change attributes on the cells already drawn.
+  const body = useMemo(() => {
+    const sourceIndex = new Map(pageRows.map((record, index) => [record, index]));
+    return displayRows.map((record, rowIndex) => {
+      const recordKey = String(rowKey(record));
+      // Row numbers follow the source order, so they stay with their rows when sorted.
+      const source = sourceIndex.get(record) ?? rowIndex;
+      return (
+        <tr key={recordKey} role="row" aria-rowindex={rowIndex + 2} className={styles.row} data-row={rowIndex} data-key={recordKey}>
+          <th className={styles.gutter} role="rowheader" scope="row">{firstIndex + source + 1}</th>
+          {leaves.map((column, columnIndex) => (
+            <td
+              key={keyOf(column, columnIndex)}
+              id={`sheet-cell-${rowIndex}-${columnIndex}`}
+              className={styles.cell}
+              role="gridcell"
+              aria-selected={false}
+              data-row={rowIndex}
+              data-col={columnIndex}
+            >
+              <div className={styles.cellInner} data-align={alignOf(column)}>{cellContent(column, record, source)}</div>
+            </td>
+          ))}
+        </tr>
+      );
+    });
+  }, [displayRows, pageRows, leaves, rowKey, firstIndex]);
 
-  // After each render: mark search matches, hide rows that don't match (local search
-  // only), mirror the active cell in the formula bar, total its column and keep it in view.
+  // Search and filters: mark matching cells and hide the rows that don't match.
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
+    const filtered = Object.entries(columnFilters).map(([column, keep]) => [Number(column), keep] as const);
     let matches = 0;
     let matchedRows = 0;
-    for (const row of bodyRows()) {
+    let shownRows = 0;
+    const all = rowsOf(grid);
+    for (const row of all) {
       let rowMatches = false;
       row.querySelectorAll<HTMLElement>('td[data-col]').forEach((cell) => {
         const hit = findText !== '' && normalizeText(cell.textContent).includes(findText);
-        cell.toggleAttribute('data-match', hit);
+        if (hit !== cell.hasAttribute('data-match')) cell.toggleAttribute('data-match', hit);
         if (hit) {
           matches += 1;
           rowMatches = true;
         }
       });
-      row.hidden = filterRows && !rowMatches;
-      if (rowMatches) matchedRows += 1;
+      const kept = filtered.every(([column, keep]) => keep.has(cellText(cellOf(row, column))));
+      const hidden = (findText !== '' && !rowMatches) || !kept;
+      if (row.hidden !== hidden) row.hidden = hidden;
+      if (rowMatches && kept) matchedRows += 1;
+      if (!hidden) shownRows += 1;
     }
     if (matchRef.current) {
-      matchRef.current.textContent = !findText ? '' : matches
+      const found = !findText ? '' : matches
         ? `${matches.toLocaleString()} ${matches === 1 ? 'match' : 'matches'} in ${matchedRows.toLocaleString()} ${matchedRows === 1 ? 'row' : 'rows'}`
         : 'No matches';
+      const showing = filtered.length ? `Showing ${shownRows.toLocaleString()} of ${all.length.toLocaleString()} rows` : '';
+      matchRef.current.textContent = [showing, found].filter(Boolean).join(' · ');
     }
+  }, [gridRef, body, findText, columnFilters]);
 
-    const cell = activeId ? grid.querySelector(`#${activeId}`) : null;
-    const shown = Boolean(cell) && !cell?.closest('tr')?.hidden;
+  // The active cell: outline it, mirror it in the formula bar, total its column and keep it in view.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    grid.querySelectorAll('tbody [data-active]').forEach((element) => {
+      element.removeAttribute('data-active');
+      if (element.tagName === 'TD') element.setAttribute('aria-selected', 'false');
+    });
+    const cell = activeRow >= 0 ? grid.querySelector<HTMLElement>(`#sheet-cell-${activeRow}-${activeColumn}`) : null;
+    const row = cell?.closest('tr');
+    const shown = Boolean(cell) && !row?.hidden;
+    if (cell && row) {
+      cell.setAttribute('data-active', 'true');
+      cell.setAttribute('aria-selected', 'true');
+      row.setAttribute('data-active', 'true');
+    }
     if (formulaRef.current) {
       const text = shown ? cellText(cell) : '';
       formulaRef.current.textContent = text || (shown ? 'Empty cell' : '');
@@ -278,10 +374,10 @@ function SheetView<T extends object>({
     }
     if (statsRef.current) {
       let summary = '';
-      if (active && shown) {
-        const texts = bodyRows().filter((row) => !row.hidden).map((row) => cellText(row.querySelector(`td[data-col="${active.column}"]`)));
+      if (shown) {
+        const texts = rowsOf(grid).filter((item) => !item.hidden).map((item) => cellText(cellOf(item, activeColumn)));
         const stats = columnStats(texts);
-        const letter = columnLetter(active.column);
+        const letter = columnLetter(activeColumn);
         summary = stats.kind === 'number'
           ? `${letter}: Sum ${formatNumber(stats.sum)} · Average ${formatNumber(stats.average)} · Min ${formatNumber(stats.min)} · Max ${formatNumber(stats.max)}`
           : `${letter}: ${stats.filled.toLocaleString()} of ${stats.count.toLocaleString()} filled`;
@@ -289,7 +385,7 @@ function SheetView<T extends object>({
       statsRef.current.textContent = summary;
     }
     if (shown) cell?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  });
+  }, [gridRef, body, activeRow, activeColumn, findText, columnFilters]);
 
   const findNext = (backwards = false) => {
     const cells = Array.from(gridRef.current?.querySelectorAll<HTMLElement>('tbody tr:not([hidden]) td[data-match]') ?? []);
@@ -312,8 +408,8 @@ function SheetView<T extends object>({
       void copyText(cellText(gridRef.current?.querySelector(`#${activeId}`)));
       return;
     }
-    // Move through the rows on screen, skipping those the search hides.
-    const visible = bodyRows().filter((row) => !row.hidden).map((row) => Number(row.dataset.row));
+    // Move through the rows on screen, skipping those the search or a filter hides.
+    const visible = rowsOf(gridRef.current).filter((row) => !row.hidden).map((row) => Number(row.dataset.row));
     if (!visible.length) return;
     const at = Math.max(0, visible.findIndex((row) => row >= active.row));
     const perPage = Math.max(1, Math.floor((event.currentTarget.clientHeight - 58) / 32) - 1);
@@ -331,31 +427,30 @@ function SheetView<T extends object>({
     }
   };
 
-  const handleCellMouseDown = (event: MouseEvent<HTMLTableCellElement>, position: CellPosition) => {
-    setActiveCell(position);
+  /** One handler for every cell: pick the cell under the pointer. */
+  const handleGridMouseDown = (event: ReactMouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
+    const cell = target.closest<HTMLElement>('td[data-col]');
+    if (!cell) return;
+    setActiveCell({ row: Number(cell.dataset.row), column: Number(cell.dataset.col) });
     // Let links and buttons inside a cell keep their own focus and clicks.
     if (target.closest('a, button, input, select, textarea, [role="button"]')) return;
     event.preventDefault();
     gridRef.current?.focus({ preventScroll: true });
   };
 
-  const changeQuery = (value: string) => {
-    setQuery(value);
-    if (!search) return;
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => search.onChange(value), 350);
+  const toggleSort = (column: number) => {
+    sortBy(column, activeSort?.column !== column ? 'asc' : activeSort.direction === 'asc' ? 'desc' : null);
   };
 
-  const toggleSort = (column: number) => {
-    const direction = activeSort?.column !== column ? 'asc' : activeSort.direction === 'asc' ? 'desc' : null;
+  const sortBy = (column: number, direction: 'asc' | 'desc' | null) => {
     if (!direction) {
       setSort(null);
       return;
     }
     const original = new Map(pageRows.map((record, index) => [String(rowKey(record)), index]));
-    const entries = bodyRows()
-      .map((row) => ({ key: row.dataset.key ?? '', text: cellText(row.querySelector(`td[data-col="${column}"]`)) }))
+    const entries = rowsOf(gridRef.current)
+      .map((row) => ({ key: row.dataset.key ?? '', text: cellText(cellOf(row, column)) }))
       .sort((a, b) => {
         const order = compareCells(a.text, b.text);
         // Empty cells stay last either way; ties keep the source order.
@@ -363,6 +458,27 @@ function SheetView<T extends object>({
         return directed || (original.get(a.key) ?? 0) - (original.get(b.key) ?? 0);
       });
     setSort({ column, direction, order: entries.map((entry) => entry.key), rows: pageRows });
+  };
+
+  /** A column's values on screen and how often each appears, for its filter menu. */
+  const readColumnValues = (column: number): FilterValue[] => {
+    const counts = new Map<string, number>();
+    for (const row of rowsOf(gridRef.current)) {
+      const text = cellText(cellOf(row, column));
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
+    // Values the filter keeps but this page lacks still show, so they can be unticked.
+    for (const text of columnFilters[column] ?? []) if (!counts.has(text)) counts.set(text, 0);
+    return [...counts].map(([text, count]) => ({ text, count })).sort((a, b) => compareCells(a.text, b.text));
+  };
+
+  const applyColumnFilter = (column: number, keep: Set<string> | undefined) => {
+    setColumnFilters((current) => {
+      const next = { ...current };
+      if (keep) next[column] = keep;
+      else delete next[column];
+      return next;
+    });
   };
 
   const startResize = (event: PointerEvent<HTMLDivElement>, key: string, startWidth: number) => {
@@ -401,9 +517,9 @@ function SheetView<T extends object>({
 
   const copyRows = async () => {
     const header = leaves.map((_, index) => cellText(gridRef.current?.querySelector(`th[data-col="${index}"] .${styles.headLabel}`)));
-    const body = bodyRows().filter((row) => !row.hidden).map((row) =>
-      leaves.map((_, index) => cellText(row.querySelector(`td[data-col="${index}"]`))));
-    if (!(await copyText(toTsv([header, ...body])))) return;
+    const lines = rowsOf(gridRef.current).filter((row) => !row.hidden).map((row) =>
+      leaves.map((_, index) => cellText(cellOf(row, index))));
+    if (!(await copyText(toTsv([header, ...lines])))) return;
     setCopied(true);
     window.clearTimeout(copiedTimer.current);
     copiedTimer.current = window.setTimeout(() => setCopied(false), 1800);
@@ -425,29 +541,7 @@ function SheetView<T extends object>({
         </div>
 
         <div className="tw:flex tw:min-w-0 tw:flex-wrap tw:items-center tw:gap-2">
-          <label className={styles.search}>
-            <Search aria-hidden className={styles.searchIcon} />
-            <input
-              ref={searchRef}
-              type="text"
-              value={query}
-              placeholder={search?.placeholder ?? `Find in these ${itemPlural}`}
-              aria-label={search ? `Search all ${itemPlural}` : `Find in these ${itemPlural}`}
-              onChange={(event) => changeQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  findNext(event.shiftKey);
-                }
-                if (event.key === 'Escape' && query) changeQuery('');
-              }}
-            />
-            {query && (
-              <button type="button" className={styles.searchClear} aria-label="Clear search" onClick={() => { changeQuery(''); searchRef.current?.focus(); }}>
-                <X aria-hidden />
-              </button>
-            )}
-          </label>
+          <SheetSearch inputRef={searchRef} onSearch={setQuery} onFindNext={findNext} />
           <span ref={matchRef} className={styles.matches} aria-live="polite" />
           {findText && (
             <span className="tw:flex tw:items-center">
@@ -456,6 +550,11 @@ function SheetView<T extends object>({
             </span>
           )}
           <div className="tw:ml-auto tw:flex tw:flex-wrap tw:items-center tw:gap-1">
+            {filteredColumns.length > 0 && (
+              <ToolButton label="Show every row again" text={`Clear ${filteredColumns.length === 1 ? 'filter' : `${filteredColumns.length} filters`}`} onClick={() => setColumnFilters({})}>
+                <FunnelX aria-hidden />
+              </ToolButton>
+            )}
             <ToolButton label="Keep the first column in view while scrolling sideways" pressed={freeze} text="Freeze first column" onClick={() => setFreeze(!freeze)}>
               <PanelLeft aria-hidden />
             </ToolButton>
@@ -467,6 +566,7 @@ function SheetView<T extends object>({
             </Button>
           </div>
         </div>
+        {searchScope && <p className={styles.scopeNote}>{searchScope}</p>}
 
         <div className={styles.formulaBar}>
           <span className={styles.nameBox} aria-label="Active cell">{active ? cellRef(firstIndex + active.row, active.column) : '—'}</span>
@@ -490,6 +590,7 @@ function SheetView<T extends object>({
         data-wrap={wrap ? 'true' : undefined}
         style={{ ['--sheet-freeze-w' as string]: `${frozenWidth}px` }}
         onKeyDown={handleGridKeyDown}
+        onMouseDown={handleGridMouseDown}
       >
         <table className={styles.table} role="presentation" style={{ width: tableWidth }}>
           <colgroup>
@@ -520,17 +621,26 @@ function SheetView<T extends object>({
                     scope="col"
                     aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
                   >
-                    <button
-                      type="button"
-                      className={styles.headInner}
-                      data-align={alignOf(column)}
-                      data-sorted={sorted ? 'true' : undefined}
-                      title="Sort the rows on screen by this column"
-                      onClick={() => toggleSort(index)}
-                    >
-                      <span className={styles.headLabel}>{headerOf(column) ?? key}</span>
-                      <SortIcon aria-hidden className={styles.sortIcon} />
-                    </button>
+                    <div className={styles.headCell}>
+                      <button
+                        type="button"
+                        className={styles.headInner}
+                        data-align={alignOf(column)}
+                        data-sorted={sorted ? 'true' : undefined}
+                        title="Sort the rows on screen by this column"
+                        onClick={() => toggleSort(index)}
+                      >
+                        <span className={styles.headLabel}>{headerOf(column) ?? key}</span>
+                        <SortIcon aria-hidden className={styles.sortIcon} />
+                      </button>
+                      <SpreadsheetColumnFilter
+                        label={typeof column.title === 'string' ? column.title : `column ${columnLetter(index)}`}
+                        selected={columnFilters[index]}
+                        readValues={() => readColumnValues(index)}
+                        onApply={(keep) => applyColumnFilter(index, keep)}
+                        onSort={(direction) => sortBy(index, direction)}
+                      />
+                    </div>
                     <div
                       className={styles.resizer}
                       data-dragging={resizing === key || undefined}
@@ -544,44 +654,7 @@ function SheetView<T extends object>({
               })}
             </tr>
           </thead>
-          <tbody role="rowgroup" className={styles.body}>
-            {displayRows.map((record, rowIndex) => {
-              const recordKey = String(rowKey(record));
-              // Row numbers follow the source order, so they stay with their rows when sorted.
-              const source = sourceIndex.get(record) ?? rowIndex;
-              return (
-                <tr
-                  key={recordKey}
-                  role="row"
-                  aria-rowindex={rowIndex + 2}
-                  className={styles.row}
-                  data-row={rowIndex}
-                  data-key={recordKey}
-                  data-active={active?.row === rowIndex || undefined}
-                >
-                  <th className={styles.gutter} role="rowheader" scope="row">{firstIndex + source + 1}</th>
-                  {leaves.map((column, columnIndex) => {
-                    const isActive = active?.row === rowIndex && active.column === columnIndex;
-                    return (
-                      <td
-                        key={keyOf(column, columnIndex)}
-                        id={`sheet-cell-${rowIndex}-${columnIndex}`}
-                        className={styles.cell}
-                        role="gridcell"
-                        aria-selected={isActive}
-                        data-row={rowIndex}
-                        data-col={columnIndex}
-                        data-active={isActive || undefined}
-                        onMouseDown={(event) => handleCellMouseDown(event, { row: rowIndex, column: columnIndex })}
-                      >
-                        <div className={styles.cellInner} data-align={alignOf(column)}>{cellContent(column, record, source)}</div>
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-          </tbody>
+          <tbody role="rowgroup" className={styles.body}>{body}</tbody>
         </table>
         {displayRows.length === 0 && (
           <div className={styles.message} role="status">{loading ? `Loading ${itemPlural}…` : `No ${itemPlural} to show.`}</div>

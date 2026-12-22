@@ -323,7 +323,6 @@ function DuePanel({
           rowKey={(record) => record.id}
           loading={query.isFetching}
           pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
-          search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'Search name or SKU' }}
           itemLabel="item"
           itemPlural="items"
         />
@@ -513,7 +512,6 @@ function CalibrationPanel({
           rowKey={(record) => record.id}
           loading={query.isFetching}
           pagination={{ page, pageSize: PAGE_SIZE, total: query.data?.total ?? 0, pageSizeOptions: [PAGE_SIZE], onChange: (nextPage) => setPage(nextPage) }}
-          search={{ value: search, onChange: (value) => { setSearch(value); setPage(1); }, placeholder: 'Search name, SKU or serial' }}
           itemLabel="unit"
           itemPlural="units"
         />

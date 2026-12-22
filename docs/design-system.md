@@ -301,18 +301,22 @@ form state, validation, pickers and searchable lists. Use
   like Excel: lettered columns, numbered rows, gridlines, a sticky header and row
   gutter, an active cell moved with the arrow keys (Ctrl+arrow, Home, End, Page
   Up/Down), a name box and value bar, and column totals (sum, average, min, max)
-  in the status bar. Its toolbar has search (Ctrl+F; Enter and Shift+Enter step
-  through matches, which are highlighted), sort by clicking a header (the rows on
-  screen), Freeze first column, Wrap text, full screen and Copy rows, which copies
-  the rows shown as tab-separated text that pastes into Excel. Columns resize by
-  dragging their edge; double-click fits the content. Pass `pagination` to share
-  the table's server paging and `search` to drive the page's own search (results
-  then cover every page); without them the popup pages the rows itself and its
-  search filters them. Row actions and thumbnails are left out. It is on the
-  inventory pages (rooms, stations, benches, equipment, licenses), Mapping,
-  Monitoring, the session log, Requisitions, Receiving, Expenses, the expense
-  ledger, Maintenance, the audit log, the service desk queue and Sensors &
-  gateways.
+  in the status bar. Its toolbar has full-text search over every column of the
+  rows in the popup (Ctrl+F; matches are highlighted, rows without one are
+  hidden, Enter and Shift+Enter step through them), sort by clicking a header, a
+  funnel in each header that filters the column like Excel's AutoFilter (sort A
+  to Z or Z to A, search the values, tick the ones to keep, Clear filter), Freeze
+  first column, Wrap text, full screen and Copy rows, which copies the rows shown
+  as tab-separated text that pastes into Excel. Columns resize by dragging their
+  edge; double-click fits the content. Pass `pagination` to share the table's
+  server paging; search and filters then cover the page in the popup, and a note
+  says so. Without it the popup pages the rows itself. Row actions and
+  thumbnails are left out. The body is drawn once per page or sort; search,
+  filters and the active cell only change attributes on it, so typing stays
+  smooth. It is on the inventory pages (rooms, stations, benches, equipment,
+  licenses), Mapping, Monitoring, the session log, Requisitions, Receiving,
+  Expenses, the expense ledger, Maintenance, the audit log, the service desk
+  queue and Sensors & gateways.
 - **Class merging:** always join classes with `cn()` from `@/shared/lib/utils`;
   it knows the token names, so a caller's `className` replaces the default cleanly.
 - **Adding a shadcn component:** `npx shadcn@latest add <name>` reads

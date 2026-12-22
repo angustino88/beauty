@@ -7,8 +7,8 @@ type Vector = [number, number, number];
 const UNIT_BOX = new BoxGeometry(1, 1, 1);
 const materials = new Map<string, MeshStandardMaterial>();
 
-function material(color: string, glow: boolean) {
-  const key = `${color}:${glow ? 1 : 0}`;
+function material(color: string, glow: boolean, overlay: boolean) {
+  const key = `${color}:${glow ? 1 : 0}:${overlay ? 1 : 0}`;
   let cached = materials.get(key);
   if (!cached) {
     cached = new MeshStandardMaterial({
@@ -19,6 +19,9 @@ function material(color: string, glow: boolean) {
       // Above the bloom threshold, so status strips glow softly.
       emissiveIntensity: glow ? 1.6 : 0,
       toneMapped: !glow,
+      // A mat laid on a model's shelf shares its top face with that shelf; pulling it towards the camera in the
+      // depth test makes it win every pixel, so the two never swap (flicker) as the camera moves.
+      ...(overlay ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}),
     });
     materials.set(key, cached);
   }
@@ -30,18 +33,21 @@ export function Part({
   size,
   color,
   glow = false,
+  overlay = false,
 }: {
   position: Vector;
   size: Vector;
   color: string;
   glow?: boolean;
+  /** Drawn in front of any surface it touches, for mats and plates that sit on another part or a model's shelf. */
+  overlay?: boolean;
 }) {
   return (
     <mesh
       position={position}
       scale={size}
       geometry={UNIT_BOX}
-      material={material(color, glow)}
+      material={material(color, glow, overlay)}
       castShadow
       receiveShadow
     />

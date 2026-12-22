@@ -227,7 +227,6 @@ export const FinancialReportItemsTable: React.FC<FinancialReportItemsTableProps>
             rows={filteredItems}
             rowKey={(record) => record.id}
             loading={loading}
-            search={{ value: search, onChange: setSearch, placeholder: 'Search items, room, supplier, reference...' }}
             itemLabel="entry"
             itemPlural="entries"
           />
