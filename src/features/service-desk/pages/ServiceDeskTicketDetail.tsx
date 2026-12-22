@@ -186,6 +186,8 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
     currentUserId && ticket?.requester?.id === currentUserId,
   );
   const canEditCoreFields = canManage || isRequester;
+  // The API refuses requester changes to what an approver decides on (409 request_locked_by_approval).
+  const canEditRequestText = canManage || (isRequester && !ticket?.approval);
 
   const { data: categories } = useServiceDeskCategoriesOptionsRetrieveQuery(
     {
@@ -640,7 +642,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           ) : (
             <>
               <h1 className="tw:heading tw:wrap-anywhere">{ticket.subject}</h1>
-              {canEditCoreFields && (
+              {canEditRequestText && (
                 <Tooltip title="Edit subject">
                   <Button
                     type="text"
@@ -743,7 +745,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
           <section className={styles.panelCard} aria-label="Ticket description">
             <header className={styles.panelHeader}>
               <h2 className={styles.panelTitle}>Description</h2>
-              {canEditCoreFields && !isEditingDescription && (
+              {canEditRequestText && !isEditingDescription && (
                 <Button
                   type="text"
                   size="small"
@@ -1490,7 +1492,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
               {/* Request Type Field */}
               <div className={styles.fieldRow}>
                 <span className={styles.fieldLabel}>Request Type</span>
-                {canEditCoreFields && !currentStatusMeta.isTerminal ? (
+                {canEditRequestText && !currentStatusMeta.isTerminal ? (
                   <Select<TicketTypeEnum>
                     aria-label="Request type"
                     value={

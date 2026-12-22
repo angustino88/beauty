@@ -27817,6 +27817,7 @@ export type TicketDetailRead = {
   version?: number;
   request_template: RelationRead | null;
   form_answers: FormAnswerRead[];
+  /** Work steps; empty for callers who are not agents. */
   checklist_items: TicketChecklistItemRead[];
   /** Null when the request needs no approval. */
   approval: TicketApprovalRead | null;

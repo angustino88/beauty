@@ -47,6 +47,7 @@ const OUTAGE_TONES: Record<string, StatusTone> = {
   repaired: 'warning',
   returned: 'success',
   cancelled: 'neutral',
+  released: 'neutral',
 };
 
 const SERVICE_KINDS: { value: Draft['serviceKind']; label: string }[] = [
