@@ -3,6 +3,8 @@ import type { Site, SiteFloor, SiteLevel, SiteRoom } from './types.ts';
 
 const SEVERITY: Record<SiteLevel, number> = { critical: 3, warning: 2, ok: 1, unknown: 0 };
 
+export const LEVEL_WORDS: Record<SiteLevel, string> = { critical: 'Critical', warning: 'Warning', ok: 'OK', unknown: 'No data' };
+
 export function worstLevel(levels: SiteLevel[]): SiteLevel {
   return levels.reduce<SiteLevel>((worst, level) => (SEVERITY[level] > SEVERITY[worst] ? level : worst), 'unknown');
 }

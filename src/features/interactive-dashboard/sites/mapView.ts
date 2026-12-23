@@ -1,4 +1,4 @@
-import { MAP_HEIGHT, MAP_WIDTH, project, type Point } from './projection.ts';
+import { MAP_HEIGHT, MAP_WIDTH, kilometresPerUnit, project, type Point } from './projection.ts';
 import { compareSites, countLabel, worstLevel } from './siteFormat.ts';
 import type { Site, SiteLevel } from './types.ts';
 
@@ -14,8 +14,8 @@ export interface MapView {
   y: number;
 }
 
-/** Closer than this the outline is too coarse to tell where a building stands. */
-export const MAX_SCALE = 30;
+/** About half a kilometre per pixel. Closer than this the drawing is too coarse to tell where a building stands. */
+export const MAX_SCALE = 80;
 /** The first view stays far enough out to recognise the region. */
 const FIT_SCALE = 9;
 const FIT_PADDING = 110;
@@ -69,6 +69,31 @@ export function fitPoints(points: Point[], size: Size, maxScale = FIT_SCALE): Ma
     room(size.height) / Math.max(bottom - top, 1e-6),
   );
   return centerOn({ x: (left + right) / 2, y: (top + bottom) / 2 }, scale, size);
+}
+
+/** The view `t` (0 to 1) of the way from one to another. The place in the middle moves in step with the zoom. */
+export function viewBetween(from: MapView, to: MapView, t: number, size: Size): MapView {
+  const scale = from.scale * (to.scale / from.scale) ** t;
+  const isZoom = Math.abs(to.scale / from.scale - 1) > 1e-3;
+  const step = isZoom ? (1 / from.scale - 1 / scale) / (1 / from.scale - 1 / to.scale) : t;
+  const middle = (view: MapView) => ({ x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale });
+  const [a, b] = [middle(from), middle(to)];
+  return {
+    scale,
+    x: size.width / 2 - (a.x + (b.x - a.x) * step) * scale,
+    y: size.height / 2 - (a.y + (b.y - a.y) * step) * scale,
+  };
+}
+
+const BAR_WIDTH = 110;
+
+/** A round distance at most `BAR_WIDTH` pixels long, measured in the middle of the frame. */
+export function scaleBar(view: MapView, size: Size): { width: number; label: string } {
+  const perPixel = kilometresPerUnit((size.height / 2 - view.y) / view.scale) / view.scale;
+  const longest = perPixel * BAR_WIDTH;
+  const power = 10 ** Math.floor(Math.log10(longest));
+  const distance = [5, 2, 1].map((digit) => digit * power).find((value) => value <= longest) ?? power;
+  return { width: Math.round(distance / perPixel), label: `${distance.toLocaleString('en')} km` };
 }
 
 export interface SitePin {

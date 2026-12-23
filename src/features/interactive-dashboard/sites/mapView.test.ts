@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_SCALE, clampView, clusterSites, fitPoints, minScale, splitView, toScreen, zoomAt } from './mapView.ts';
-import { MAP_HEIGHT, MAP_WIDTH, project } from './projection.ts';
+import {
+  MAX_SCALE, centerOn, clampView, clusterSites, fitPoints, minScale, scaleBar, splitView, toScreen, viewBetween, zoomAt,
+} from './mapView.ts';
+import { MAP_WIDTH, project } from './projection.ts';
 import { makeSite } from './testSites.ts';
-import { WORLD_LAND_PATH } from './worldLand.ts';
 
 const SIZE = { width: 1000, height: 700 };
 const hcmc = { id: 1, name: 'Ho Chi Minh City' };
@@ -63,15 +64,20 @@ test('a group is split by zooming only when that can separate it', () => {
   assert.equal(splitView(city, SIZE), null);
 });
 
-test('the land outline stays on the map and no line runs across it', () => {
-  for (const ring of WORLD_LAND_PATH.split('z').filter(Boolean)) {
-    const [start, ...steps] = ring.slice(1).split(/[l ]/);
-    let [x, y] = start.split(',').map(Number);
-    for (const step of steps) {
-      const [dx, dy] = step.split(',').map(Number);
-      assert.ok(Math.abs(dx) < 10_000, `a ${dx / 100} unit jump at ${x / 100},${y / 100}`);
-      [x, y] = [x + dx, y + dy];
-      assert.ok(x >= 0 && x <= MAP_WIDTH * 100 && y >= 0 && y <= MAP_HEIGHT * 100, `${x},${y}`);
-    }
+test('a jump starts and ends where it should and keeps the target in view on the way', () => {
+  const [from, to] = [centerOn(project({ latitude: 48.8, longitude: 9.2 }), 3, SIZE), centerOn(project({ latitude: 10.8, longitude: 106.7 }), 24, SIZE)];
+  for (const [t, end] of [[0, from], [1, to]] as const) {
+    const view = viewBetween(from, to, t, SIZE);
+    for (const key of ['scale', 'x', 'y'] as const) assert.ok(Math.abs(view[key] - end[key]) < 1e-6, `${t} ${key}`);
   }
+  assert.ok(viewBetween(from, { ...from, x: from.x - 100 }, 0.5, SIZE).x === from.x - 50, 'without zoom it slides evenly');
+});
+
+test('the scale bar is round and shorter towards the poles', () => {
+  const equator = scaleBar(centerOn(project({ latitude: 0, longitude: 100 }), 9, SIZE), SIZE);
+  assert.equal(equator.label, '200 km');
+  assert.equal(equator.width, Math.round((200 / 40.075) * 9));
+  const north = scaleBar(centerOn(project({ latitude: 60, longitude: 100 }), 9, SIZE), SIZE);
+  assert.equal(north.label, '200 km');
+  assert.ok(Math.abs(north.width - 2 * equator.width) <= 1);
 });

@@ -55,7 +55,7 @@ test('zoom, drag and reset move the map', async ({ page }) => {
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await expect(reset).toBeEnabled();
   await reset.click();
-  await page.waitForTimeout(500); // the jump's animation
+  await page.waitForTimeout(900); // the jump's animation
   const start = await position();
 
   await page.mouse.move(600, 700);
@@ -69,6 +69,28 @@ test('zoom, drag and reset move the map', async ({ page }) => {
   const dragged = await position();
   expect(dragged.x - zoomed.x).toBeCloseTo(40, 0);
   expect(dragged.y - zoomed.y).toBeCloseTo(30, 0);
+});
+
+test('the map is painted, in the world view and close up', async ({ page }) => {
+  await setupSites(page);
+  const tiles: string[] = [];
+  page.on('request', (request) => { if (/\/tile-/.test(request.url())) tiles.push(request.url()); });
+  await page.goto('/dashboard/map');
+  const canvas = page.locator('.site-map-canvas');
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  const colours = () => canvas.evaluate((element: HTMLCanvasElement) => {
+    const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height);
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 97) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+    return seen.size;
+  });
+  expect(await colours()).toBeGreaterThan(50);
+  expect(tiles).toEqual([]); // the detail is loaded only where someone looks closely
+  await page.getByRole('button', { name: 'Show HCM-DC1 on the map' }).click();
+  await expect.poll(() => tiles.length).toBeGreaterThan(0);
+  expect(tiles.length).toBeLessThanOrEqual(6);
+  await expect(page.locator('.site-map-scale')).toContainText('100 km');
+  await expect.poll(colours).toBeGreaterThan(50);
 });
 
 test('a coordinator places a building; others cannot', async ({ page }) => {

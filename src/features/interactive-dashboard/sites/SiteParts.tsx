@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { isPowerComparable, powerLabel, rackSpaceLabel } from './siteFormat';
+import { LEVEL_WORDS, isPowerComparable, powerLabel, rackSpaceLabel } from './siteFormat';
 import type { Site, SiteLevel, SiteRoom } from './types';
 
 export interface Crumb {
@@ -28,8 +28,6 @@ export function SiteHeader({ back, trail, children }: { back: string; trail: Cru
     </header>
   );
 }
-
-const LEVEL_WORDS: Record<SiteLevel, string> = { critical: 'Critical', warning: 'Warning', ok: 'OK', unknown: 'No data' };
 
 export function LevelBadge({ level }: { level: SiteLevel }) {
   return <span className="site-level" data-level={level}>{LEVEL_WORDS[level]}</span>;

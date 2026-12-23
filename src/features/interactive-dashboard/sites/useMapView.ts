@@ -1,6 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { clampView, fitPoints, zoomAt, type MapView, type Size } from './mapView';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { clampView, fitPoints, viewBetween, zoomAt, type MapView, type Size } from './mapView';
 import type { Point } from './projection';
+
+const JUMP_MS = 650;
 
 /**
  * Pan and zoom of the site map. Until someone moves it, the view follows the sites, so a late answer from the server or
@@ -10,25 +12,56 @@ export function useMapView(points: Point[]) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [moved, setMoved] = useState<MapView | null>(null);
-  /** The last move was a jump (button or list), so it is animated; a drag must follow the finger. */
-  const [isJump, setIsJump] = useState(false);
+  /** The jump under way: where it ends, and its next frame. */
+  const jump = useRef<{ target: MapView; request: number } | null>(null);
 
-  const view = moved ? clampView(moved, size) : fitPoints(points, size);
+  const view = useMemo(() => (moved ? clampView(moved, size) : fitPoints(points, size)), [moved, points, size]);
   const latest = useRef({ view, size });
   useLayoutEffect(() => {
     latest.current = { view, size };
   });
 
-  const jumpTo = useCallback((next: MapView | null) => {
-    setIsJump(true);
-    setMoved(next);
+  const stopJump = useCallback(() => {
+    if (jump.current) cancelAnimationFrame(jump.current.request);
+    jump.current = null;
   }, []);
+  useEffect(() => stopJump, [stopJump]);
+
+  /** Moves there in view of the reader; null goes back to showing every site. */
+  const jumpTo = useCallback((next: MapView | null) => {
+    stopJump();
+    const { view: from, size: area } = latest.current;
+    const target = next ?? fitPoints(points, area);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMoved(next);
+      return;
+    }
+    const start = performance.now();
+    const step = (time: number) => {
+      const t = Math.min(1, Math.max(0, (time - start) / JUMP_MS));
+      if (t === 1) {
+        jump.current = null;
+        setMoved(next);
+        return;
+      }
+      setMoved(viewBetween(from, target, t * t * (3 - 2 * t), area));
+      jump.current = { target, request: requestAnimationFrame(step) };
+    };
+    jump.current = { target, request: requestAnimationFrame(step) };
+  }, [points, stopJump]);
 
   const zoom = useCallback((factor: number, anchor?: Point) => {
-    const { view: from, size: area } = latest.current;
-    setIsJump(!anchor);
-    setMoved(zoomAt(from, factor, anchor ?? { x: area.width / 2, y: area.height / 2 }, area));
-  }, []);
+    const { view: current, size: area } = latest.current;
+    if (anchor) {
+      stopJump();
+      const next = zoomAt(current, factor, anchor, area);
+      latest.current.view = next; // several wheel steps can arrive before React draws the first one
+      setMoved(next);
+    } else {
+      // A second click during the jump zooms on from where the first one will end.
+      jumpTo(zoomAt(jump.current?.target ?? current, factor, { x: area.width / 2, y: area.height / 2 }, area));
+    }
+  }, [jumpTo, stopJump]);
 
   useLayoutEffect(() => {
     const element = frame.current;
@@ -51,6 +84,7 @@ export function useMapView(points: Point[]) {
     };
     const down = (event: PointerEvent) => {
       if (event.button !== 0 || (event.target as Element).closest('button, a')) return;
+      stopJump();
       element.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, at(event));
     };
@@ -63,7 +97,6 @@ export function useMapView(points: Point[]) {
       const panned = clampView({ ...current, x: current.x + to.x - from.x, y: current.y + to.y - from.y }, area);
       const next = fromSpread && toSpread ? zoomAt(panned, toSpread / fromSpread, to, area) : panned;
       latest.current.view = next; // several moves can arrive before React draws the first one
-      setIsJump(false);
       setMoved(next);
     };
     const up = (event: PointerEvent) => pointers.delete(event.pointerId);
@@ -84,7 +117,7 @@ export function useMapView(points: Point[]) {
       element.removeEventListener('pointercancel', up);
       element.removeEventListener('wheel', wheel);
     };
-  }, [zoom]);
+  }, [stopJump, zoom]);
 
-  return { frame, size, view, isMoved: moved !== null, isJump, jumpTo, zoom };
+  return { frame, size, view, isMoved: moved !== null, jumpTo, zoom };
 }

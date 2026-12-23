@@ -7,7 +7,8 @@ import { SiteLocationDialog } from '../SiteLocationDialog';
 import { SitesPanel } from '../SitesPanel';
 import { WorldMap } from '../WorldMap';
 import { centerOn, splitView, type SitePin } from '../mapView';
-import { project } from '../projection';
+import { ISLANDS } from '../map/islands';
+import { project, type Point } from '../projection';
 import { formatTime } from '@/shared/utils/formatDate';
 import { useGetSitesQuery } from '../sitesApi';
 import type { Site } from '../types';
@@ -18,7 +19,17 @@ import '../sites.css';
 /** Levels are judged on the server every minute. */
 const REFRESH_MS = 60_000;
 /** Near enough to see which region a building picked from the list is in. */
-const LOCATE_SCALE = 9;
+const LOCATE_SCALE = 24;
+
+/** Map units, about 1000 km: a site in Vietnam is this near to Hoàng Sa or Trường Sa. */
+const ISLAND_REACH = 25;
+
+/** What the first view must hold: every site and, with a site in Vietnam, its two archipelagos. */
+function withIslands(points: Point[]): Point[] {
+  const islands = ISLANDS.map((group) => project(group));
+  const isNear = points.some((point) => islands.some(({ x, y }) => Math.hypot(point.x - x, point.y - y) < ISLAND_REACH));
+  return isNear ? [...points, ...islands] : points;
+}
 
 export default function SiteMapPage() {
   const { data: sites, error, isLoading, refetch, fulfilledTimeStamp } = useGetSitesQuery(undefined, {
@@ -40,7 +51,7 @@ export default function SiteMapPage() {
     () => (sites ?? []).flatMap((site) => (site.coordinates ? [project(site.coordinates)] : [])),
     [sites],
   );
-  const { jumpTo, zoom, ...map } = useMapView(points);
+  const { jumpTo, zoom, ...map } = useMapView(useMemo(() => withIslands(points), [points]));
   const selectedIds = useMemo(() => group?.ids ?? new Set(selectedId === null ? [] : [selectedId]), [group, selectedId]);
   const looseRooms = (rooms?.data ?? []).filter((room) => !room.location_info?.building);
 
@@ -69,7 +80,7 @@ export default function SiteMapPage() {
       )}
       <div className="site-body">
         <WorldMap
-          {...map} sites={sites ?? []} selectedIds={selectedIds}
+          {...map} sites={sites ?? []} points={points} selectedIds={selectedIds}
           onPin={pickPin} onZoom={(factor) => zoom(factor)} onReset={() => { setGroup(null); jumpTo(null); }}
         />
         {isLoading && <SiteMessage title="Loading buildings" />}
