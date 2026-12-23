@@ -25,7 +25,7 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
     <ChartCard
       id={2}
       title="Bench utilization"
-      description="Share of official working hours each bench was in use. Overlapping logins count once."
+      description="Hours each bench was in use, evenings and weekends included, as a share of official working hours. Overlapping logins count once."
       subtitle={getChartSubtitle(filters)}
       loading={isFetching}
       error={isError}
