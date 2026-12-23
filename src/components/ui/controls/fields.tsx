@@ -487,8 +487,12 @@ export function Select<V, O extends BaseOptionType = DefaultOptionType>({
   );
 }
 Select.Option = Option;
+/**
+ * A text field with suggestions. The text is always the option's `value`: a rich option `label` is for the menu only,
+ * otherwise it would be drawn in the field on top of the typed text.
+ */
 export function AutoComplete(p: SelectProps<string>) {
-  return <Select {...p} mode="combobox" />;
+  return <Select labelRender={({ value }) => value} {...p} mode="combobox" />;
 }
 const dateDefaults = {
   generateConfig: config,

@@ -11,7 +11,8 @@ import dayjs from 'dayjs';
 import type { ColumnsType } from '@/components/ui/controls';
 import React from 'react';
 import { TooltipButton } from '@/components/layout/TooltipButton';
-import type { BenchBookingItem, IProjectOption } from '../types';
+import type { BenchBookingItem, IBookingBenchChoice, IProjectOption } from '../types';
+import { bookedBenchDetail } from '../utils/bookedBench';
 import { actualEnd, endedEarly } from '../utils/bookingTimes';
 import styles from './MyBookingTable.module.css';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -89,6 +90,8 @@ export interface BuildMyBookingColumnsParams {
     project?: (string | number)[];
   };
   projects?: IProjectOption[];
+  /** SKU and computers of each bench; undefined until loaded. */
+  benchChoices?: IBookingBenchChoice[];
   /** bench_booking.manage_any: sees and edits everyone's bookings. */
   canSeeAll: boolean;
   /** bench_booking.approve: approves or rejects bookings that need approval. */
@@ -103,6 +106,7 @@ export interface BuildMyBookingColumnsParams {
 export function buildMyBookingColumns({
   filterParams,
   projects,
+  benchChoices,
   canSeeAll,
   canApprove: canDecide,
   showAll,
@@ -228,19 +232,17 @@ export function buildMyBookingColumns({
       title: 'Bench',
       key: 'bench',
       align: 'left',
-      width: 190,
+      width: 250,
       render: (_: unknown, record: BenchBookingItem) => {
         const benchName = record.bench?.name || '—';
-        const benchSku = record.bench?.sku;
-        const computerName = record.computer?.computer_name;
-        const subText = [benchSku, computerName].filter(Boolean).join(' · ') || 'No computer assigned';
+        const subText = bookedBenchDetail(record, benchChoices?.find((bench) => bench.id === record.bench?.id));
 
         return (
           <div style={{ width: '100%', minWidth: 0, textAlign: 'left' }}>
             <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 'var(--lm-text-xs)', fontWeight: 600 }}>
               {benchName}
             </Typography.Text>
-            <Typography.Text type="secondary" ellipsis style={{ display: 'block', marginTop: 2, fontSize: 'var(--lm-text-xs)' }}>
+            <Typography.Text type="secondary" ellipsis title={subText} style={{ display: 'block', marginTop: 2, fontSize: 'var(--lm-text-xs)' }}>
               {subText}
             </Typography.Text>
           </div>
