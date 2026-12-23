@@ -22,6 +22,7 @@ import {
 } from './agentApi';
 import { agentStatus, currentAgent, formatCountdown, isLive, setupPhase, shortUid, type AgentTone } from './agentModel';
 import { AgentSetup, type IssuedGrant, type SetupMode } from './AgentSetup';
+import { RemoteActions } from './AgentCommands';
 import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
@@ -244,6 +245,8 @@ export function ComputingAgentDialog({ computer, onClose }: {
         </section>
       )}
 
+      {live && state === 'active' && canManageAgents && <RemoteActions agentId={live.id} computerLabel={title} />}
+
       {activity.length > 0 && (
         <section>
           <h4 className={styles.sectionTitle}>Activity</h4>
@@ -314,7 +317,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
     <Modal
       open={open}
       onCancel={onClose}
-      width={resolvedView === 'setup' ? 680 : 560}
+      width={resolvedView === 'setup' ? 680 : live && state === 'active' && canManageAgents ? 760 : 560}
       destroyOnHidden
       rootClassName={styles.dialog}
       title={header}
