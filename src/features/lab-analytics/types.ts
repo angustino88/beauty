@@ -43,6 +43,7 @@ export interface LabEfficiencyChartEntry {
   computer_name: string;
   duration: number;
   booking: number;
+  /** Percentage, 0 to 100. */
   efficiency: number;
 }
 
@@ -60,6 +61,7 @@ export interface UserByLabUsageChartEntry {
 export interface UserByBookingEfficiencyChartEntry {
   remote_user: string;
   remote_user_displayname?: string | null;
+  /** Percentage, 0 to 100. */
   efficiency: number;
 }
 
