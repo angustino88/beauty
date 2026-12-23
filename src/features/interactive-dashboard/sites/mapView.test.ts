@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_SCALE, centerOn, clampView, clusterSites, fitPoints, minScale, scaleBar, splitView, toScreen, viewBetween, zoomAt,
+  MAX_SCALE, centerOn, clampView, clusterSites, fitPoints, minScale, scaleBar, splitView, toCoordinates, toScreen, viewBetween, zoomAt,
 } from './mapView.ts';
 import { MAP_WIDTH, project } from './projection.ts';
 import { makeSite } from './testSites.ts';
@@ -80,4 +80,23 @@ test('the scale bar is round and shorter towards the poles', () => {
   const north = scaleBar(centerOn(project({ latitude: 60, longitude: 100 }), 9, SIZE), SIZE);
   assert.equal(north.label, '200 km');
   assert.ok(Math.abs(north.width - 2 * equator.width) <= 1);
+});
+
+test('a click gives the coordinate it was drawn at, as exactly as a pixel can', () => {
+  const size = { width: 1000, height: 700 };
+  const danang = { latitude: 16.0544, longitude: 108.2022 };
+  for (const [scale, digits] of [[2, 1], [24, 2], [80, 3]]) {
+    const view = centerOn(project(danang), scale, size);
+    const found = toCoordinates(view, toScreen(view, project(danang)));
+    assert.deepEqual(found, {
+      latitude: Number(danang.latitude.toFixed(digits)),
+      longitude: Number(danang.longitude.toFixed(digits)),
+    });
+  }
+});
+
+test('a click beside the drawn world stays on it', () => {
+  const view = { scale: 1, x: 100, y: 100 };
+  const { latitude, longitude } = toCoordinates(view, { x: 0, y: 0 });
+  assert.ok(latitude <= 90 && longitude === -180);
 });

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { setupSites } from './support/sites';
+import { EDITOR, setupSites } from './support/sites';
 
 test('the map leads from a building in trouble to its room', async ({ page }) => {
   await setupSites(page);
@@ -93,39 +93,117 @@ test('the map is painted, in the world view and close up', async ({ page }) => {
   await expect.poll(colours).toBeGreaterThan(50);
 });
 
-test('a coordinator places a building; others cannot', async ({ page }) => {
-  const saved = await setupSites(page, ['dashboard.read', 'reference_data.import']);
+test('the first building of a new workspace is added with a click on the map', async ({ page }) => {
+  const saved = await setupSites(page, EDITOR, []);
+  await page.goto('/dashboard/map');
+  await expect(page.getByText('No buildings yet')).toBeVisible();
+  await expect(page.locator('.site-map-canvas')).toHaveAttribute('data-ready', 'true');
+  await page.getByRole('button', { name: 'Add building' }).click();
+  const editor = page.locator('.site-editor');
+  await editor.getByRole('button', { name: 'Add building' }).click();
+  await expect(editor.getByRole('alert')).toHaveText(['Enter a name.', 'Enter a country.', 'Enter a city.']);
+
+  await editor.getByLabel('Name').fill('DN-LAB');
+  await editor.getByLabel('Country').fill('Vietnam');
+  await expect(editor.getByText('New country, added when you save.')).toBeVisible();
+  await editor.getByLabel('City').fill('Da Nang');
+  await page.keyboard.press('Tab');
+  await expect(editor.getByText('Asia/Ho Chi Minh')).toBeVisible(); // Vietnam has only one time zone
+  await expect(page.locator('.site-map-scale')).toContainText('100 km'); // the map turned to the city
+  await page.waitForTimeout(900); // the jump's animation
+
+  const map = (await page.locator('.site-map').boundingBox())!;
+  const centre = { x: map.x + map.width / 2, y: map.y + map.height / 2 };
+  await page.mouse.move(centre.x, centre.y);
+  await page.mouse.down();
+  await page.mouse.move(centre.x + 30, centre.y, { steps: 3 });
+  await page.mouse.up(); // a drag moves the map, not the building
+  await expect(editor.getByLabel('Latitude, longitude')).toHaveValue('');
+  await page.mouse.click(centre.x + 30, centre.y); // where Da Nang is now
+  await expect(editor.getByLabel('Latitude, longitude')).toHaveValue(/^16\.0\d*, 108\.\d+$/);
+
+  const pin = page.getByRole('button', { name: /^Chosen position/ });
+  const before = await editor.getByLabel('Latitude, longitude').inputValue();
+  await pin.press('Shift+ArrowUp');
+  await expect(editor.getByLabel('Latitude, longitude')).not.toHaveValue(before);
+  await pin.hover();
+  await page.mouse.down();
+  await page.mouse.move(centre.x, centre.y + 60, { steps: 3 });
+  await page.mouse.up();
+  await expect(editor.getByLabel('Latitude, longitude')).toHaveValue(/^15\.\d+, 10\d\.\d+$/);
+
+  await editor.getByRole('button', { name: 'Add building' }).click();
+  await expect(page.getByRole('heading', { name: '1 building' })).toBeVisible();
+  await expect(page.locator('.site-card[data-selected="true"]')).toContainText('DN-LAB');
+  await expect(page.getByRole('button', { name: /^DN-LAB/ })).toBeVisible();
+  expect(saved.map(({ method, path }) => `${method} ${path}`)).toEqual([
+    'POST /api/labs/locations/reference-data/countries',
+    'POST /api/labs/locations/reference-data/cities',
+    'POST /api/labs/buildings',
+  ]);
+  expect(saved[0].body).toEqual({ name: 'Vietnam', code: 'VN' });
+  expect(saved[2].body).toMatchObject({ name: 'DN-LAB', address: '', timezone: 'Asia/Ho_Chi_Minh' });
+});
+
+test('a building with a name the city already has keeps the form open', async ({ page }) => {
+  const saved = await setupSites(page, EDITOR);
+  await page.goto('/dashboard/map');
+  await page.getByRole('button', { name: 'Add building' }).click();
+  const editor = page.locator('.site-editor');
+  await editor.getByLabel('Name').fill('HAN-LAB');
+  await editor.getByLabel('Country').fill('viet');
+  await editor.getByRole('option', { name: 'Vietnam' }).or(page.locator('.lm-ui-select-item-option', { hasText: 'Vietnam' })).first().click();
+  await editor.getByLabel('City').fill('hanoi'); // the city is known, however it is written
+  await editor.getByLabel('Address').fill('1 Trang Tien');
+  await editor.getByRole('button', { name: 'Add building' }).click();
+  await expect(page.getByText('This city already has a building with this name.')).toBeVisible();
+  expect(saved.map(({ path }) => path)).toEqual(['/api/labs/buildings']);
+  await editor.getByLabel('Name').fill('HAN-LAB2');
+  await editor.getByRole('button', { name: 'Add building' }).click();
+  await expect(page.getByRole('heading', { name: '6 buildings' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Place HAN-LAB2' })).toBeVisible(); // added without a position
+});
+
+test('a coordinator places a building with pasted coordinates', async ({ page }) => {
+  const saved = await setupSites(page, EDITOR);
   await page.goto('/dashboard/map');
   await page.getByRole('button', { name: 'Place Annex East' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Latitude, longitude').fill('16.05');
-  await dialog.getByRole('button', { name: 'Save location' }).click();
-  await expect(dialog.getByText('Enter two numbers such as 10.7769, 106.7009.')).toBeVisible();
+  const editor = page.locator('.site-editor');
+  await editor.getByLabel('Latitude, longitude').fill('16.05');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(editor.getByText('Enter two numbers such as 10.7769, 106.7009.')).toBeVisible();
   expect(saved).toEqual([]);
-  await dialog.getByLabel('Latitude, longitude').fill('16.0544, 108.2022');
-  await dialog.getByRole('button', { name: 'Save location' }).click();
-  await expect(dialog).toBeHidden();
-  expect(saved).toEqual([
-    { id: 5, body: { coordinates: { latitude: 16.0544, longitude: 108.2022 } } }, // not the untouched time zone and address
+  await editor.getByLabel('Latitude, longitude').fill('16.0544, 108.2022');
+  await expect(page.getByRole('button', { name: /^Chosen position/ })).toBeVisible();
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(editor).toBeHidden();
+  expect(saved.map(({ path, body }) => [path, body])).toEqual([
+    ['/api/labs/buildings/5', { coordinates: { latitude: 16.0544, longitude: 108.2022 } }], // not the untouched fields
   ]);
   await expect(page.getByRole('button', { name: 'Show Annex East on the map' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Not on the map' })).toBeHidden();
 });
 
-test('saving a location keeps what a colleague changed meanwhile', async ({ page }) => {
-  const saved = await setupSites(page, ['dashboard.read', 'reference_data.import']);
+test('editing sends only what changed, and Cancel sends nothing', async ({ page }) => {
+  const saved = await setupSites(page, EDITOR);
   await page.goto('/dashboard/map');
-  await page.getByRole('button', { name: 'Edit location of STR-HQ' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Address')).toHaveValue('12 Example Street');
-  await dialog.getByLabel('Latitude, longitude').fill('48.7, 9.2');
-  await dialog.getByRole('button', { name: 'Save location' }).click();
-  await expect(dialog).toBeHidden();
-  expect(saved).toEqual([{ id: 4, body: { coordinates: { latitude: 48.7, longitude: 9.2 } } }]);
+  const editor = page.locator('.site-editor');
+  await page.getByRole('button', { name: 'Edit STR-HQ' }).click();
+  await expect(editor.getByLabel('Address')).toHaveValue('12 Example Street');
+  await page.locator('.site-map').click({ position: { x: 300, y: 300 } });
+  await expect(editor.getByLabel('Latitude, longitude')).not.toHaveValue('48.7758, 9.1829');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: '5 buildings' })).toBeVisible();
+  // With the form closed a click on the map chooses nothing.
+  await page.locator('.site-map').click({ position: { x: 300, y: 300 } });
+  await expect(page.getByRole('button', { name: /^Chosen position/ })).toHaveCount(0);
+  expect(saved).toEqual([]);
 
-  await page.getByRole('button', { name: 'Edit location of HAN-LAB' }).click();
-  await dialog.getByLabel('Time zone').fill('Ho Chi Minh');
-  await expect(page.locator('.lm-ui-select-item-option')).toHaveText([/^Asia\/Ho Chi Minh/]);
+  await page.getByRole('button', { name: 'Edit STR-HQ' }).click();
+  await editor.getByLabel('Name').fill('STR-01');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'STR-01' })).toBeVisible();
+  expect(saved.map(({ path, body }) => [path, body])).toEqual([['/api/labs/buildings/4', { name: 'STR-01' }]]);
 });
 
 test('a pin outside the frame cannot drag the map along', async ({ page }) => {
@@ -142,7 +220,7 @@ test('a reader sees no edit buttons, and a wrong address says so', async ({ page
   await setupSites(page);
   await page.goto('/dashboard/map');
   await expect(page.getByRole('link', { name: 'HCM-DC1' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Edit location|Place / })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Edit|Place|Add building)/ })).toHaveCount(0);
   await page.goto('/dashboard/map/buildings/404');
   await expect(page.getByText('This building does not exist')).toBeVisible();
 });
@@ -156,7 +234,13 @@ test('both pages work from the keyboard and pass the accessibility scan', async 
     const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(scan.violations.map((violation) => `${violation.id}: ${violation.nodes[0].target}`)).toEqual([]);
   }
+  await setupSites(page, EDITOR);
   await page.goto('/dashboard/map');
+  await page.getByRole('button', { name: 'Edit HAN-LAB' }).click();
+  await page.waitForTimeout(900);
+  const form = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(form.violations.map((violation) => `${violation.id}: ${violation.nodes[0].target}`)).toEqual([]);
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: /^STR-HQ/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.site-card[data-selected="true"]')).toContainText('STR-HQ');

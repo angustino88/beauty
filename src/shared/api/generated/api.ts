@@ -1453,6 +1453,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/weekly-usage`,
+        params: {
+          date_gte: queryArg.dateGte,
+          date_lt: queryArg.dateLt,
+        },
       }),
     }),
     labsBenchesMappingRetrieveByResourceId: build.query<
@@ -1634,12 +1638,32 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsBuildingsCreate: build.mutation<
+      LabsBuildingsCreateApiResponse,
+      LabsBuildingsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/buildings`,
+        method: "POST",
+        body: queryArg.buildingWrite,
+      }),
+    }),
     labsBuildingsRetrieveByBuildingId: build.query<
       LabsBuildingsRetrieveByBuildingIdApiResponse,
       LabsBuildingsRetrieveByBuildingIdApiArg
     >({
       query: (queryArg) => ({
         url: `/api/labs/buildings/${queryArg.buildingId}`,
+      }),
+    }),
+    labsBuildingsPartialUpdateByBuildingId: build.mutation<
+      LabsBuildingsPartialUpdateByBuildingIdApiResponse,
+      LabsBuildingsPartialUpdateByBuildingIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/buildings/${queryArg.buildingId}`,
+        method: "PATCH",
+        body: queryArg.patchedBuildingWrite,
       }),
     }),
     labsBuildingsOptionsRetrieve: build.query<
@@ -1760,6 +1784,26 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/dashboard/benches/${queryArg.benchId}`,
+      }),
+    }),
+    labsDashboardBuildingsRetrieve: build.query<
+      LabsDashboardBuildingsRetrieveApiResponse,
+      LabsDashboardBuildingsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dashboard/buildings`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    labsDashboardBuildingsRetrieveByBuildingId: build.query<
+      LabsDashboardBuildingsRetrieveByBuildingIdApiResponse,
+      LabsDashboardBuildingsRetrieveByBuildingIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dashboard/buildings/${queryArg.buildingId}`,
       }),
     }),
     labsDashboardRoomsRetrieve: build.query<
@@ -4315,6 +4359,10 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/weekly-usage`,
+        params: {
+          date_gte: queryArg.dateGte,
+          date_lt: queryArg.dateLt,
+        },
       }),
     }),
     labsLicenseCategoriesRetrieve: build.query<
@@ -9312,6 +9360,10 @@ export type LabsBenchesVisualModelUpdateByIdApiArg = {
 export type LabsBenchesWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ LabWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsBenchesWeeklyUsageRetrieveByIdApiArg = {
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  dateGte?: string;
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  dateLt?: string;
   id: number;
 };
 export type LabsBenchesMappingRetrieveByResourceIdApiResponse =
@@ -9442,10 +9494,21 @@ export type LabsBuildingsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type LabsBuildingsCreateApiResponse =
+  /** status 201  */ BuildingCreateGeoSerializersBuildingDetailResponseRead;
+export type LabsBuildingsCreateApiArg = {
+  buildingWrite: BuildingWrite;
+};
 export type LabsBuildingsRetrieveByBuildingIdApiResponse =
   /** status 200  */ BuildingCatalogDetailGeoSerializersBuildingDetailResponseRead;
 export type LabsBuildingsRetrieveByBuildingIdApiArg = {
   buildingId: number;
+};
+export type LabsBuildingsPartialUpdateByBuildingIdApiResponse =
+  /** status 200  */ BuildingUpdateGeoSerializersBuildingDetailResponseRead;
+export type LabsBuildingsPartialUpdateByBuildingIdApiArg = {
+  buildingId: number;
+  patchedBuildingWrite: PatchedBuildingWrite;
 };
 export type LabsBuildingsOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
@@ -9550,8 +9613,19 @@ export type LabsDashboardBenchesRetrieveByBenchIdApiResponse =
 export type LabsDashboardBenchesRetrieveByBenchIdApiArg = {
   benchId: number;
 };
+export type LabsDashboardBuildingsRetrieveApiResponse =
+  /** status 200  */ DashboardBuildingListSerializersDashboardBuildingPaginatedResponseRead;
+export type LabsDashboardBuildingsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
+export type LabsDashboardBuildingsRetrieveByBuildingIdApiResponse =
+  /** status 200  */ DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponseRead;
+export type LabsDashboardBuildingsRetrieveByBuildingIdApiArg = {
+  buildingId: number;
+};
 export type LabsDashboardRoomsRetrieveApiResponse =
-  /** status 200  */ DashboardRoomListSerializersNamedReferencePaginatedResponseRead;
+  /** status 200  */ DashboardRoomListSerializersDashboardRoomPaginatedResponseRead;
 export type LabsDashboardRoomsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
@@ -11363,7 +11437,7 @@ export type LabsLabSessionsRetrieveApiArg = {
   userId?: number;
 };
 export type LabsLeaderboardExportRetrieveApiResponse =
-  /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponse;
+  /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardExportRetrieveApiArg = {
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
@@ -11382,7 +11456,7 @@ export type LabsLeaderboardLabRetrieveApiArg = {
   dateLt?: string;
 };
 export type LabsLeaderboardPersonaRetrieveApiResponse =
-  /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponse;
+  /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardPersonaRetrieveApiArg = {
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
@@ -11410,6 +11484,10 @@ export type LabsLeaderboardUsersProfileRetrieveByIdApiArg = {
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ UserWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiArg = {
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  dateGte?: string;
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  dateLt?: string;
   id: number;
 };
 export type LabsLicenseCategoriesRetrieveApiResponse =
@@ -17098,26 +17176,31 @@ export type LeaderboardAssessmentPeriod = {
   ends_at: string;
 };
 export type LeaderboardAssessmentKpi = {
-  /** 0-1; null when the KPI does not apply. */
+  /** In the unit; null when the KPI does not apply. */
   value: number | null;
   /** Same KPI in the previous period. */
   previous_value: number | null;
-  /** 0-1 target; a ceiling when is_higher_better is false. */
-  target: number;
+  /** Target in the unit; a ceiling when is_higher_better is false. */
+  target: number | null;
+  /** Progress to the target, 0-1, as scored. */
+  attainment: number | null;
   is_higher_better: boolean;
-  /** Weight in the overall score. */
+  /** Weight in the overall score (all headline KPIs weigh 1). */
   weight: number;
 };
 export type LeaderboardAssessmentKpiRead = {
   kpi: ChoiceRead;
-  /** 0-1; null when the KPI does not apply. */
+  unit: ChoiceRead;
+  /** In the unit; null when the KPI does not apply. */
   value: number | null;
   /** Same KPI in the previous period. */
   previous_value: number | null;
-  /** 0-1 target; a ceiling when is_higher_better is false. */
-  target: number;
+  /** Target in the unit; a ceiling when is_higher_better is false. */
+  target: number | null;
+  /** Progress to the target, 0-1, as scored. */
+  attainment: number | null;
   is_higher_better: boolean;
-  /** Weight in the overall score. */
+  /** Weight in the overall score (all headline KPIs weigh 1). */
   weight: number;
   status: ChoiceRead;
 };
@@ -17145,7 +17228,7 @@ export type LeaderboardAssessmentDevelopmentAreaRead = {
 export type LeaderboardAssessment = {
   period: LeaderboardAssessmentPeriod;
   previous_period: LeaderboardAssessmentPeriod;
-  /** Weighted KPI score 0-100; null with too little data. */
+  /** KPI score 0-100; null with too little data. */
   score: number | null;
   /** Score of the previous period. */
   previous_score: number | null;
@@ -17160,7 +17243,7 @@ export type LeaderboardAssessmentRead = {
   period: LeaderboardAssessmentPeriod;
   previous_period: LeaderboardAssessmentPeriod;
   rating: ChoiceRead;
-  /** Weighted KPI score 0-100; null with too little data. */
+  /** KPI score 0-100; null with too little data. */
   score: number | null;
   /** Score of the previous period. */
   previous_score: number | null;
@@ -17797,11 +17880,20 @@ export type BuildingCatalogItem = {
   name: string;
   address?: string;
 };
+export type LabsCoordinates = {
+  latitude: number;
+  longitude: number;
+};
 export type BuildingCatalogItemRead = {
   id: number;
   name: string;
   address?: string;
   city: LabsNamedReferenceRead | null;
+  coordinates: LabsCoordinates | null;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  created_at: string;
+  updated_at: string;
 };
 export type BuildingCatalogItemWrite = {
   name: string;
@@ -17820,6 +17912,25 @@ export type BuildingCatalogListGeoSerializersBuildingPaginatedResponseWrite = {
   meta: BuildingCatalogListGeoSerializersBuildingPaginationMeta;
   data: BuildingCatalogItemWrite[];
 };
+export type BuildingCreateGeoSerializersBuildingDetailResponse = {
+  data: BuildingCatalogItem;
+};
+export type BuildingCreateGeoSerializersBuildingDetailResponseRead = {
+  data: BuildingCatalogItemRead;
+};
+export type BuildingCreateGeoSerializersBuildingDetailResponseWrite = {
+  data: BuildingCatalogItemWrite;
+};
+export type BuildingWrite = {
+  /** Unique in its city. */
+  name: string;
+  city_id: number;
+  address?: string;
+  /** Both numbers together; null takes the building off the map. */
+  coordinates?: LabsCoordinates | null;
+  /** IANA name, e.g. Asia/Ho_Chi_Minh. */
+  timezone?: string | null;
+};
 export type BuildingCatalogDetailGeoSerializersBuildingDetailResponse = {
   data: BuildingCatalogItem;
 };
@@ -17828,6 +17939,25 @@ export type BuildingCatalogDetailGeoSerializersBuildingDetailResponseRead = {
 };
 export type BuildingCatalogDetailGeoSerializersBuildingDetailResponseWrite = {
   data: BuildingCatalogItemWrite;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponse = {
+  data: BuildingCatalogItem;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponseRead = {
+  data: BuildingCatalogItemRead;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponseWrite = {
+  data: BuildingCatalogItemWrite;
+};
+export type PatchedBuildingWrite = {
+  /** Unique in its city. */
+  name?: string;
+  city_id?: number;
+  address?: string;
+  /** Both numbers together; null takes the building off the map. */
+  coordinates?: LabsCoordinates | null;
+  /** IANA name, e.g. Asia/Ho_Chi_Minh. */
+  timezone?: string | null;
 };
 export type CityCatalogListGeoSerializersCityPagination = {
   count: number;
@@ -18157,23 +18287,151 @@ export type DashboardBenchDetailDataSerializersDashboardBenchDetailDetailRespons
   {
     data: DashboardBenchDetailRead;
   };
-export type DashboardRoomListSerializersNamedReferencePagination = {
+export type DashboardBuildingListSerializersDashboardBuildingPagination = {
   count: number;
   page: number;
   page_size: number;
   next: string | null;
   previous: string | null;
 };
-export type DashboardRoomListSerializersNamedReferencePaginationMeta = {
-  pagination: DashboardRoomListSerializersNamedReferencePagination;
+export type DashboardBuildingListSerializersDashboardBuildingPaginationMeta = {
+  pagination: DashboardBuildingListSerializersDashboardBuildingPagination;
 };
-export type DashboardRoomListSerializersNamedReferencePaginatedResponse = {
-  meta: DashboardRoomListSerializersNamedReferencePaginationMeta;
-  data: LabsNamedReference[];
+export type DashboardBuilding = {};
+export type DashboardBuildingRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  name: string;
+  address: string;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  coordinates: LabsCoordinates | null;
+  city: LabsNamedReferenceRead | null;
+  country: LabsNamedReferenceRead | null;
+  room_count: number;
+  critical_room_count: number;
+  warning_room_count: number;
+  /** Rooms in which nothing reports. */
+  unknown_room_count: number;
 };
-export type DashboardRoomListSerializersNamedReferencePaginatedResponseRead = {
-  meta: DashboardRoomListSerializersNamedReferencePaginationMeta;
-  data: LabsNamedReferenceRead[];
+export type DashboardBuildingListSerializersDashboardBuildingPaginatedResponse =
+  {
+    meta: DashboardBuildingListSerializersDashboardBuildingPaginationMeta;
+    data: DashboardBuilding[];
+  };
+export type DashboardBuildingListSerializersDashboardBuildingPaginatedResponseRead =
+  {
+    meta: DashboardBuildingListSerializersDashboardBuildingPaginationMeta;
+    data: DashboardBuildingRead[];
+  };
+export type DashboardBuildingDetail = {};
+export type DashboardBuildingFloor = {};
+export type DashboardBuildingRoom = {};
+export type DashboardBuildingRoomRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  sku: string;
+  name: string;
+  length_m: number | null;
+  width_m: number | null;
+  temperature_c: number | null;
+  humidity_percent: number | null;
+};
+export type DashboardBuildingFloorRead = {
+  /** 0 = ground floor, negative = basement. Null when the rooms' floor text names no storey. */
+  number: number | null;
+  name: string;
+  level: ChoiceRead;
+  rooms: DashboardBuildingRoomRead[];
+};
+export type DashboardBuildingDetailRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  name: string;
+  address: string;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  coordinates: LabsCoordinates | null;
+  city: LabsNamedReferenceRead | null;
+  country: LabsNamedReferenceRead | null;
+  room_count: number;
+  critical_room_count: number;
+  warning_room_count: number;
+  /** Rooms in which nothing reports. */
+  unknown_room_count: number;
+  /** Top storey first; floors without a number last. */
+  floors: DashboardBuildingFloorRead[];
+};
+export type DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponse =
+  {
+    data: DashboardBuildingDetail;
+  };
+export type DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponseRead =
+  {
+    data: DashboardBuildingDetailRead;
+  };
+export type DashboardRoomListSerializersDashboardRoomPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type DashboardRoomListSerializersDashboardRoomPaginationMeta = {
+  pagination: DashboardRoomListSerializersDashboardRoomPagination;
+};
+export type DashboardRoom = {};
+export type DashboardRoomRead = {
+  id: number;
+  name: string;
+  /** Null when the room has no building. */
+  building: LabsNamedReferenceRead | null;
+  /** Display name of the floor; null when not recorded. */
+  floor_name: string | null;
+};
+export type DashboardRoomListSerializersDashboardRoomPaginatedResponse = {
+  meta: DashboardRoomListSerializersDashboardRoomPaginationMeta;
+  data: DashboardRoom[];
+};
+export type DashboardRoomListSerializersDashboardRoomPaginatedResponseRead = {
+  meta: DashboardRoomListSerializersDashboardRoomPaginationMeta;
+  data: DashboardRoomRead[];
 };
 export type FloorplanData = {
   rooms: MappingRoom[];
@@ -22710,18 +22968,83 @@ export type LeaderboardPersona = {
   username: string;
   display_name?: string;
   avatar?: string | null;
-  points: number;
-  wfo_rate?: number;
-  wfh_rate?: number;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Elapsed time of the member's valid remote sessions, concurrent sessions counted once. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Finished bookings with session time inside the slot against finished bookings, 0-1; null without finished bookings. */
+  booking_attendance: number | null;
+  /** Finished bookings (slot over or completed). */
+  resolved_bookings: number;
+  /** Finished bookings used inside the slot. */
+  attended_bookings: number;
+  /** Booked hours released early by completing the booking. */
+  released_hours: number;
+  /** Remote from Office: sessions from a named office computer against all sessions, 0-1. */
+  office_session_rate: number | null;
+  /** Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1. */
+  home_session_rate: number | null;
+  /** Sessions of unknown origin against all sessions, 0-1. */
+  unknown_location_rate: number | null;
   extended_hours_rate?: number;
-  /** Active lab time against 8 hours per weekday, 0-1. */
-  usage_efficiency?: number;
   /** Active time against total session time, 0-1; null without sessions. */
   active_rate?: number | null;
   /** Sessions without a verified booking against all sessions, 0-1; null without sessions. */
   ad_hoc_rate?: number | null;
-  /** Attended bookings (at least one session) against approved bookings that have started, 0-1; null without bookings. */
-  booking_compliance?: number | null;
+  /** Booked time actually used against booked time, 0-1; null without bookings. */
+  booking_utilization?: number | null;
+  /** Session time inside the booked slot against all time of booked sessions, 0-1; null when no booking was attended. */
+  slot_adherence?: number | null;
+  /** Bookings with no session. */
+  no_show_bookings?: number;
+  /** Unused booked time after the last session that was released by completing the booking early, against all such unused time, 0-1; null when no booking had unused time left. */
+  early_release_rate?: number | null;
+  /** Booked minutes left after the last session that stayed reserved (not released). */
+  idle_reserved_minutes?: number;
+  last_remote_at?: string | null;
+  labs_accessed?: number;
+  total_bookings?: number;
+  total_sessions: number;
+  total_usage_minutes?: number;
+  /** Active minutes in sessions. */
+  active_usage_minutes?: number;
+  avg_session_minutes?: number;
+  longest_session_minutes?: number;
+  top_projects?: string[];
+};
+export type LeaderboardPersonaRead = {
+  id: number;
+  username: string;
+  display_name?: string;
+  avatar?: string | null;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Elapsed time of the member's valid remote sessions, concurrent sessions counted once. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Finished bookings with session time inside the slot against finished bookings, 0-1; null without finished bookings. */
+  booking_attendance: number | null;
+  /** Finished bookings (slot over or completed). */
+  resolved_bookings: number;
+  /** Finished bookings used inside the slot. */
+  attended_bookings: number;
+  /** Booked hours released early by completing the booking. */
+  released_hours: number;
+  access_location: ChoiceRead;
+  /** Remote from Office: sessions from a named office computer against all sessions, 0-1. */
+  office_session_rate: number | null;
+  /** Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1. */
+  home_session_rate: number | null;
+  /** Sessions of unknown origin against all sessions, 0-1. */
+  unknown_location_rate: number | null;
+  extended_hours_rate?: number;
+  /** Active time against total session time, 0-1; null without sessions. */
+  active_rate?: number | null;
+  /** Sessions without a verified booking against all sessions, 0-1; null without sessions. */
+  ad_hoc_rate?: number | null;
   /** Booked time actually used against booked time, 0-1; null without bookings. */
   booking_utilization?: number | null;
   /** Session time inside the booked slot against all time of booked sessions, 0-1; null when no booking was attended. */
@@ -22746,19 +23069,41 @@ export type LeaderboardPersona = {
 export type LeaderboardExportSerializersLeaderboardPersonaListResponse = {
   data: LeaderboardPersona[];
 };
+export type LeaderboardExportSerializersLeaderboardPersonaListResponseRead = {
+  data: LeaderboardPersonaRead[];
+};
 export type LeaderboardLab = {
   id: number;
   name: string;
-  points: number;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Session time on the bench; concurrent sessions by different members each count. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Share of the period without recorded bench downtime, 0-1. */
+  availability: number | null;
+  /** Booked hours held but not used (no-shows and unreleased time) against held hours, 0-1; null without bookings. */
+  reserved_unused_rate: number | null;
+  /** Held booking minutes without a session. */
+  reserved_unused_minutes: number;
+  /** Minutes the bookings held the bench, up to completion. */
+  held_minutes: number;
+  /** 8 hours per weekday of the period. */
+  nominal_minutes: number;
+  /** Nominal minutes less the downtime share. */
+  available_minutes: number;
+  resolved_bookings?: number;
+  booking_attendance?: number | null;
   total_sessions: number;
   active_users?: number;
   last_remote_at?: string | null;
   /** Active minutes on the bench. */
   total_usage_minutes?: number;
-  /** Active time against 8 hours per weekday, 0-1. */
-  utilization_rate?: number;
-  /** Booked time against 8 hours per weekday, 0-1. */
-  booking_fill?: number;
+  /** Time with at least one session (concurrent sessions once) against available minutes, 0-1. */
+  utilization_rate: number | null;
+  /** Booking Occupancy: held booking minutes against available minutes, 0-1. */
+  booking_fill: number | null;
   total_bookings?: number;
   /** Bookings with no session. */
   no_show_bookings?: number;
@@ -22766,11 +23111,10 @@ export type LeaderboardLab = {
   early_release_rate?: number | null;
   /** Booked minutes left after the last session that stayed reserved (not released). */
   idle_reserved_minutes?: number;
-  /** Attended bookings against approved bookings that have started, 0-1; null without bookings. */
-  booking_compliance?: number | null;
   /** Booked time actually used against booked time, 0-1; null without bookings. */
   booking_utilization?: number | null;
-  downtime_minutes?: number;
+  /** Recorded bench downtime in the period. */
+  downtime_minutes: number;
   top_projects?: string[];
 };
 export type LeaderboardLabSerializersLeaderboardLabListResponse = {
@@ -22778,6 +23122,9 @@ export type LeaderboardLabSerializersLeaderboardLabListResponse = {
 };
 export type LeaderboardPersonaSerializersLeaderboardPersonaListResponse = {
   data: LeaderboardPersona[];
+};
+export type LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead = {
+  data: LeaderboardPersonaRead[];
 };
 export type UserAssessmentSerializersAssessmentDetailResponse = {
   data: LeaderboardAssessment;
@@ -22790,7 +23137,8 @@ export type UserProfile = {
   username: string;
   display_name?: string;
   total_sessions: number;
-  points: number;
+  /** Scorecard score 0-100; null with too little evidence. */
+  score: number | null;
   top_projects?: string[];
 };
 export type UserProfileSerializersUserProfileDetailResponse = {
@@ -30787,7 +31135,9 @@ export const {
   useLabsBenchesReferenceDataTypesRetrieveByReferenceIdQuery,
   useLabsBenchesStatusSummaryRetrieveQuery,
   useLabsBuildingsRetrieveQuery,
+  useLabsBuildingsCreateMutation,
   useLabsBuildingsRetrieveByBuildingIdQuery,
+  useLabsBuildingsPartialUpdateByBuildingIdMutation,
   useLabsBuildingsOptionsRetrieveQuery,
   useLabsCitiesRetrieveQuery,
   useLabsCitiesRetrieveByCityIdQuery,
@@ -30798,6 +31148,8 @@ export const {
   useLabsCurrenciesRetrieveQuery,
   useLabsDashboardRetrieveQuery,
   useLabsDashboardBenchesRetrieveByBenchIdQuery,
+  useLabsDashboardBuildingsRetrieveQuery,
+  useLabsDashboardBuildingsRetrieveByBuildingIdQuery,
   useLabsDashboardRoomsRetrieveQuery,
   useLabsDashboardRoomsLayoutRetrieveByResourceIdQuery,
   useLabsDashboardSummaryRetrieveQuery,

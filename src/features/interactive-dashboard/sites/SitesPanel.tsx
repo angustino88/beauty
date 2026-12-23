@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { LocateFixed, Pencil } from 'lucide-react';
+import { LocateFixed, MapPin, Pencil, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { roomPath } from '../utils/roomPath';
 import { CapacityMeters, LevelBadge, SiteMessage } from './SiteParts';
@@ -38,8 +38,9 @@ function SiteCard({ site, now, isSelected, onLocate, onEdit }: SiteCardProps) {
             </button>
           )}
           {onEdit && (
-            <button type="button" onClick={() => onEdit(site)} aria-label={`${site.coordinates ? 'Edit location of' : 'Place'} ${site.name}`}>
-              <Pencil size={14} aria-hidden="true" /> {site.coordinates ? 'Edit location' : 'Place on map'}
+            <button type="button" onClick={() => onEdit(site)} aria-label={`${site.coordinates ? 'Edit' : 'Place'} ${site.name}`}>
+              {site.coordinates ? <Pencil size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
+              {site.coordinates ? 'Edit' : 'Place on map'}
             </button>
           )}
         </div>
@@ -57,11 +58,13 @@ interface SitesPanelProps {
   selectedId: number | null;
   now: Date;
   onLocate: (site: Site) => void;
+  /** Given to people who may add and correct buildings, like `onAdd`. */
   onEdit?: (site: Site) => void;
+  onAdd?: () => void;
   onClearGroup: () => void;
 }
 
-export function SitesPanel({ sites, looseRooms, group, selectedId, now, onLocate, onEdit, onClearGroup }: SitesPanelProps) {
+export function SitesPanel({ sites, looseRooms, group, selectedId, now, onLocate, onEdit, onAdd, onClearGroup }: SitesPanelProps) {
   const listed = [...sites].sort(compareSites);
   const placed = listed.filter((site) => site.coordinates && (!group || group.ids.has(site.id)));
   const unplaced = listed.filter((site) => !site.coordinates);
@@ -69,32 +72,40 @@ export function SitesPanel({ sites, looseRooms, group, selectedId, now, onLocate
     <SiteCard key={site.id} site={site} now={now} isSelected={site.id === selectedId} onLocate={onLocate} onEdit={onEdit} />
   );
   return (
-    <aside className="site-panel" aria-label="Buildings">
+    <>
       <div className="site-panel-head">
         <h2>{group ? group.label : countLabel(sites.length, 'building')}</h2>
         {group && <button type="button" onClick={onClearGroup}>Show all</button>}
+        {!group && onAdd && (
+          <button type="button" className="site-add" onClick={onAdd}><Plus size={14} aria-hidden="true" /> Add building</button>
+        )}
       </div>
       {!sites.length && (
         <SiteMessage title="No buildings yet">
-          <p>Buildings come from the Buildings sheet of the data workbook.</p>
+          <p>
+            {onAdd
+              ? 'Add the first one here. An administrator can also import many at once from Excel, on the Rooms page.'
+              : 'A Lab Coordinator can add them.'}
+          </p>
         </SiteMessage>
       )}
       {placed.length > 0 && <ul>{placed.map(card)}</ul>}
       {!group && unplaced.length > 0 && (
         <section>
           <h3>Not on the map</h3>
-          <p>{onEdit ? 'Add coordinates to place these buildings.' : 'A Lab Coordinator can place these buildings.'}</p>
+          <p>{onEdit ? 'Place them with a click on the map.' : 'A Lab Coordinator can place these buildings.'}</p>
           <ul>{unplaced.map(card)}</ul>
         </section>
       )}
       {!group && looseRooms.length > 0 && (
         <section>
           <h3>Rooms without a building</h3>
+          {onAdd && <p>Choose their building when you edit them on the <Link to="/spaces/room">Rooms page</Link>.</p>}
           <ul className="site-loose">
             {looseRooms.map((room) => <li key={room.id}><Link to={roomPath(room)}>{room.name || `Room ${room.id}`}</Link></li>)}
           </ul>
         </section>
       )}
-    </aside>
+    </>
   );
 }

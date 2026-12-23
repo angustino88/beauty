@@ -58,6 +58,7 @@
 }
 .site-page > .site-message { top: 72px; }
 .site-panel .site-message { position: static; }
+.site-panel-head + .site-message { margin-top: var(--lm-space-3); max-width: none; }
 .site-message p { margin-block: var(--lm-space-1); color: var(--dcim-text-muted); }
 
 /* Map */
@@ -152,6 +153,44 @@
 .site-map-key small { color: var(--dcim-text-muted); font-size: 11px; }
 .site-map-scale { border: 1px solid var(--dcim-text-muted); border-top: 0; padding-bottom: 2px; text-align: center; line-height: 1.2; }
 
+/* A building is being added or edited: a click sets its position. */
+.site-map[data-placing="true"] { cursor: crosshair; }
+.site-map[data-placing="true"] .site-pin { opacity: 0.55; pointer-events: none; }
+.site-page .site-map-hint {
+  position: absolute;
+  top: var(--lm-space-3);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--lm-space-3));
+  padding: 6px var(--lm-space-3);
+  background: rgb(10 18 32 / 88%);
+  border: 1px solid var(--dcim-border-strong);
+  border-radius: var(--lm-radius-md);
+  color: var(--dcim-text-strong);
+  font-size: var(--lm-text-sm);
+  pointer-events: none;
+}
+.site-page .site-draft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 44px;
+  margin: -42px 0 0 -20px; /* the tip of the pin is the position */
+  padding: 0;
+  display: grid;
+  place-items: end center;
+  background: none;
+  border: 0;
+  border-radius: var(--lm-radius-md);
+  color: #0a1220;
+  cursor: grab;
+  touch-action: none;
+}
+.site-draft:active { cursor: grabbing; }
+.site-draft svg { overflow: visible; fill: var(--dcim-text-strong); filter: drop-shadow(0 2px 5px rgb(4 9 16 / 80%)); }
+
 /* Side panel */
 .site-panel {
   overflow-y: auto;
@@ -193,6 +232,26 @@
 .site-meter-track { height: 4px; margin-top: 4px; border-radius: 2px; background: var(--dcim-border); overflow: hidden; }
 .site-meter-track span { display: block; height: 100%; background: var(--site-level); }
 .site-loose { display: flex; flex-wrap: wrap; gap: var(--lm-space-1) var(--lm-space-3); font-size: var(--lm-text-sm); }
+
+/* The form for a building: the kit's fields in the colours of the panel. */
+.site-editor {
+  --lm-surface: var(--dcim-bg);
+  --lm-surface-raised: var(--dcim-surface-elevated);
+  --lm-surface-muted: var(--dcim-border);
+  --lm-text: var(--dcim-text);
+  --lm-text-secondary: var(--dcim-text-muted);
+  --lm-text-tertiary: var(--dcim-text-subtle);
+  --lm-border: var(--dcim-border-strong);
+  --lm-border-strong: #5d7391;
+  --lm-primary-border: var(--dcim-text-muted);
+  --lm-primary-bg: var(--dcim-border);
+  --lm-primary-fg: var(--dcim-text-strong);
+  --lm-danger-fg: var(--site-critical);
+  --lm-danger-solid: var(--site-critical);
+  position: relative; /* holds the open lists */
+  margin-top: var(--lm-space-4);
+}
+.site-editor-actions { display: flex; justify-content: flex-end; gap: var(--lm-space-2); }
 
 /* Building */
 .site-building { display: grid; grid-template-columns: minmax(200px, 34%) minmax(0, 1fr); align-items: center; gap: var(--lm-space-4); padding: var(--lm-space-5); min-height: 0; overflow: hidden; }

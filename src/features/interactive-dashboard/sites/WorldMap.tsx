@@ -1,15 +1,44 @@
-import { useMemo, type RefObject } from 'react';
-import { Building2, Maximize, Minus, Plus } from 'lucide-react';
+import { useMemo, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { Building2, MapPin, Maximize, Minus, Plus } from 'lucide-react';
 import { MapCanvas } from './MapCanvas';
 import { LEVEL_WORDS, countLabel } from './siteFormat';
-import { MAX_SCALE, clusterSites, minScale, scaleBar, toScreen, type MapView, type SitePin, type Size } from './mapView';
-import type { Point } from './projection';
+import { MAX_SCALE, clusterSites, minScale, scaleBar, toCoordinates, toScreen, type MapView, type SitePin, type Size } from './mapView';
+import { project, type Coordinates, type Point } from './projection';
 import type { Site, SiteLevel } from './types';
 
 /** Grows with the racks behind the pin, but slowly: 4 racks and 400 must both fit on the map. */
 const pinSize = (racks: number) => Math.min(44, 20 + Math.round(5 * Math.log2(1 + racks / 2)));
 const NARROW = 600;
 const LEGEND: SiteLevel[] = ['ok', 'warning', 'critical', 'unknown'];
+
+const NUDGE: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** The position being chosen. Dragged, or moved with the arrow keys: 1 pixel, with Shift 10. */
+function DraftPin({ at, frame, onMove }: { at: Point; frame: RefObject<HTMLDivElement | null>; onMove: (point: Point) => void }) {
+  const drag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId) || !frame.current) return;
+    const box = frame.current.getBoundingClientRect();
+    onMove({ x: event.clientX - box.left, y: event.clientY - box.top });
+  };
+  const nudge = (event: KeyboardEvent) => {
+    const step = NUDGE[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const length = event.shiftKey ? 10 : 1;
+    onMove({ x: at.x + step[0] * length, y: at.y + step[1] * length });
+  };
+  return (
+    <button
+      type="button" className="site-draft" aria-label="Chosen position. Drag it, or use the arrow keys."
+      style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
+      onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+      onPointerMove={drag}
+      onKeyDown={nudge}
+    >
+      <MapPin size={36} aria-hidden="true" />
+    </button>
+  );
+}
 
 interface WorldMapProps {
   frame: RefObject<HTMLDivElement | null>;
@@ -22,9 +51,11 @@ interface WorldMapProps {
   onPin: (pin: SitePin) => void;
   onZoom: (factor: number) => void;
   onReset: () => void;
+  /** Set while a building is added or edited: the position chosen so far. The pins then let clicks through to the map. */
+  draft?: { coordinates: Coordinates | null; onChange: (coordinates: Coordinates) => void } | null;
 }
 
-export function WorldMap({ frame, size, view, isMoved, sites, points, selectedIds, onPin, onZoom, onReset }: WorldMapProps) {
+export function WorldMap({ frame, size, view, isMoved, sites, points, selectedIds, onPin, onZoom, onReset, draft }: WorldMapProps) {
   const pins = useMemo(
     () => (size.width ? clusterSites(sites, view.scale) : []).map((pin) => ({ ...pin, ...toScreen(view, pin.point), diameter: pinSize(pin.rackCount) })),
     [sites, size.width, view],
@@ -47,7 +78,7 @@ export function WorldMap({ frame, size, view, isMoved, sites, points, selectedId
   );
   const bar = scaleBar(view, size);
   return (
-    <div ref={frame} className="site-map" role="group" aria-label="World map of buildings">
+    <div ref={frame} className="site-map" data-placing={!!draft} role="group" aria-label="World map of buildings">
       <MapCanvas view={view} size={size} points={points} pins={covered} />
 
       {pins.map(({ x, y, diameter, ...pin }) => {
@@ -58,6 +89,7 @@ export function WorldMap({ frame, size, view, isMoved, sites, points, selectedId
             key={pin.key}
             type="button"
             className="site-pin"
+            disabled={!!draft}
             data-level={pin.level}
             data-group={isGroup}
             // The panel lists every building; Tab must not stop on pins nobody can see.
@@ -72,6 +104,22 @@ export function WorldMap({ frame, size, view, isMoved, sites, points, selectedId
           </button>
         );
       })}
+
+      {draft && (
+        <>
+          <p className="site-map-hint" role="status">
+            {!draft.coordinates ? 'Click the map where the building stands'
+              : view.scale < MAX_SCALE / 2 ? 'Drag the pin to move it. Zoom in to place it more exactly.'
+                : 'Drag the pin to move it'}
+          </p>
+          {draft.coordinates && (
+            <DraftPin
+              at={toScreen(view, project(draft.coordinates))} frame={frame}
+              onMove={(point) => draft.onChange(toCoordinates(view, point))}
+            />
+          )}
+        </>
+      )}
 
       <div className="site-map-controls">
         <button type="button" aria-label="Zoom in" title="Zoom in" disabled={view.scale >= MAX_SCALE} onClick={() => onZoom(2)}>

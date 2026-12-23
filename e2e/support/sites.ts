@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { setupAuthenticatedSession } from './mocks';
 
 type Level = 'ok' | 'warning' | 'critical' | 'unknown';
@@ -75,11 +75,26 @@ export const BUILDINGS = [
   ]),
 ];
 
-/** Signs in and mocks the building endpoints. Returns the location updates sent. */
-export async function setupSites(page: Page, permissions = ['dashboard.read']) {
+interface Saved { method: string; path: string; body: Record<string, unknown>; key?: string }
+
+/** What a coordinator has for the site map. */
+export const EDITOR = ['dashboard.read', 'reference_data.import'];
+
+/** Signs in and mocks the building endpoints. Returns the writes sent. `existing` = [] is a new workspace. */
+export async function setupSites(page: Page, permissions = ['dashboard.read'], existing = BUILDINGS) {
   await setupAuthenticatedSession(page, { permissions });
-  const saved: { id: number; body: Record<string, unknown> }[] = [];
-  const buildings = structuredClone(BUILDINGS);
+  const saved: Saved[] = [];
+  const buildings = structuredClone(existing);
+  const byName = (rows: { id: number; name: string }[]) => [...new Map(rows.map((row) => [row.name, row])).values()];
+  const countries = byName(buildings.map((site) => site.country));
+  const cities = byName(buildings.map((site) => site.city)).map((city) => (
+    { ...city, country_id: countries.find((row) => row.name === buildings.find((site) => site.city.name === city.name)!.country.name)!.id }));
+  const record = (request: Request) => {
+    const body = request.postDataJSON();
+    const key = request.headers()['idempotency-key'];
+    saved.push({ method: request.method(), path: new URL(request.url()).pathname, body, ...(key && { key }) });
+    return body;
+  };
   await page.route('**/api/labs/dashboard/buildings**', (route) => {
     const id = Number(new URL(route.request().url()).pathname.split('/').pop());
     if (!id) {
@@ -91,13 +106,45 @@ export async function setupSites(page: Page, permissions = ['dashboard.read']) {
       ? route.fulfill({ json: { data } })
       : route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'Not found.', details: [] } } });
   });
+  const placeOf = (cityId: number) => {
+    const { country_id, ...city } = cities.find((row) => row.id === cityId)!;
+    return { city, country: countries.find((row) => row.id === country_id)! };
+  };
+  await page.route('**/api/labs/buildings', (route) => {
+    const { city_id, ...body } = record(route.request());
+    const place = placeOf(city_id);
+    if (buildings.some((site) => site.name === body.name && site.city.id === city_id)) {
+      const message = 'This city already has a building with this name.';
+      return route.fulfill({ status: 409, json: { error: { code: 'location_conflict', message, details: [] } } });
+    }
+    const id = 900 + buildings.length;
+    buildings.push({ ...building(id, body.name, place.city.name, place.country.name, null, null, []), ...body, ...place });
+    return route.fulfill({ status: 201, json: { data: { id, ...body } } });
+  });
   await page.route('**/api/labs/buildings/*', (route) => {
     const id = Number(new URL(route.request().url()).pathname.split('/').pop());
-    const body = route.request().postDataJSON();
-    saved.push({ id, body });
-    Object.assign(buildings.find((row) => row.id === id)!, body);
+    const { city_id, ...body } = record(route.request());
+    Object.assign(buildings.find((row) => row.id === id)!, body, city_id && placeOf(city_id));
     return route.fulfill({ json: { data: { id, ...body } } });
   });
+  for (const [path, rows] of [['countries', countries], ['cities', cities]] as const) {
+    await page.route(`**/api/labs/${path}/options**`, (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      const country = Number(query.get('country_id'));
+      const data = rows.filter((row) => (
+        row.name.toLowerCase().includes((query.get('q') ?? '').toLowerCase()) && (!country || !('country_id' in row) || row.country_id === country)));
+      return route.fulfill({ json: { data: data.map(({ id, name }) => ({ id, sku: null, name })) } });
+    });
+    await page.route(`**/api/labs/locations/reference-data/${path}`, (route) => {
+      const body = record(route.request());
+      let row = rows.find((known) => known.name === body.name); // a replay
+      if (!row) {
+        row = { id: 500 + rows.length, ...body };
+        (rows as object[]).push(row!);
+      }
+      return route.fulfill({ status: 201, json: { data: row } });
+    });
+  }
   await page.route('**/api/labs/dashboard/rooms?**', (route) => {
     const data = [
       ...buildings.flatMap((site) => site.floors.flatMap((level) => level.rooms.map(({ id, name }) => (

@@ -35,3 +35,11 @@ export function project({ latitude, longitude }: Coordinates): Point {
     y: (TOP - mercator(clamped)) * UNITS_PER_RADIAN,
   };
 }
+
+/** The coordinate at a map position, held to the drawn world and rounded to `digits` decimals. */
+export function unproject({ x, y }: Point, digits: number): Coordinates {
+  const held = Math.min(MAP_HEIGHT, Math.max(0, y));
+  const latitude = ((2 * Math.atan(Math.exp(TOP - held / UNITS_PER_RADIAN)) - Math.PI / 2) * 180) / Math.PI;
+  const longitude = (Math.min(MAP_WIDTH, Math.max(0, x)) / MAP_WIDTH) * 360 - 180;
+  return { latitude: Number(latitude.toFixed(digits)), longitude: Number(longitude.toFixed(digits)) };
+}

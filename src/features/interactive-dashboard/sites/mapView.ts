@@ -1,4 +1,4 @@
-import { MAP_HEIGHT, MAP_WIDTH, kilometresPerUnit, project, type Point } from './projection.ts';
+import { MAP_HEIGHT, MAP_WIDTH, kilometresPerUnit, project, unproject, type Coordinates, type Point } from './projection.ts';
 import { compareSites, countLabel, worstLevel } from './siteFormat.ts';
 import type { Site, SiteLevel } from './types.ts';
 
@@ -29,6 +29,12 @@ export const toScreen = (view: MapView, point: Point): Point => ({
   x: point.x * view.scale + view.x,
   y: point.y * view.scale + view.y,
 });
+
+/** The coordinate under a screen point, with no more decimals than one pixel can tell apart. */
+export function toCoordinates(view: MapView, point: Point): Coordinates {
+  const digits = Math.ceil(Math.log10((MAP_WIDTH * view.scale) / 360));
+  return unproject({ x: (point.x - view.x) / view.scale, y: (point.y - view.y) / view.scale }, Math.max(0, digits));
+}
 
 /** Keeps the scale in range and the world in the frame: centred while it is smaller, edge to edge once larger. */
 export function clampView(view: MapView, size: Size): MapView {

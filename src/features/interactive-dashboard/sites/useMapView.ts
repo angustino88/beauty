@@ -3,12 +3,14 @@ import { clampView, fitPoints, viewBetween, zoomAt, type MapView, type Size } fr
 import type { Point } from './projection';
 
 const JUMP_MS = 650;
+/** A click moves less than this between press and release; anything more drags the map. */
+const CLICK_SLACK = 5;
 
 /**
  * Pan and zoom of the site map. Until someone moves it, the view follows the sites, so a late answer from the server or
- * a resized window still shows them all.
+ * a resized window still shows them all. `onClick` gets the screen point of a click or tap on the map itself.
  */
-export function useMapView(points: Point[]) {
+export function useMapView(points: Point[], onClick?: (point: Point, view: MapView) => void) {
   const frame = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0 });
   const [moved, setMoved] = useState<MapView | null>(null);
@@ -16,9 +18,9 @@ export function useMapView(points: Point[]) {
   const jump = useRef<{ target: MapView; request: number } | null>(null);
 
   const view = useMemo(() => (moved ? clampView(moved, size) : fitPoints(points, size)), [moved, points, size]);
-  const latest = useRef({ view, size });
+  const latest = useRef({ view, size, onClick });
   useLayoutEffect(() => {
-    latest.current = { view, size };
+    latest.current = { view, size, onClick };
   });
 
   const stopJump = useCallback(() => {
@@ -74,6 +76,8 @@ export function useMapView(points: Point[]) {
       return { x: event.clientX - box.left, y: event.clientY - box.top };
     };
     const pointers = new Map<number, Point>();
+    /** Where the press began, until it turns out to be a drag or a pinch. */
+    let click: Point | null = null;
     const middle = () => {
       const all = [...pointers.values()];
       return { x: all.reduce((sum, p) => sum + p.x, 0) / all.length, y: all.reduce((sum, p) => sum + p.y, 0) / all.length };
@@ -87,9 +91,12 @@ export function useMapView(points: Point[]) {
       stopJump();
       element.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, at(event));
+      click = pointers.size === 1 ? at(event) : null;
     };
     const move = (event: PointerEvent) => {
       if (!pointers.has(event.pointerId)) return;
+      const now = at(event);
+      if (click && Math.hypot(now.x - click.x, now.y - click.y) >= CLICK_SLACK) click = null;
       const [from, fromSpread] = [middle(), spread()];
       pointers.set(event.pointerId, at(event));
       const [to, toSpread] = [middle(), spread()];
@@ -99,7 +106,12 @@ export function useMapView(points: Point[]) {
       latest.current.view = next; // several moves can arrive before React draws the first one
       setMoved(next);
     };
-    const up = (event: PointerEvent) => pointers.delete(event.pointerId);
+    const up = (event: PointerEvent) => {
+      if (pointers.delete(event.pointerId) && click && event.type === 'pointerup') {
+        latest.current.onClick?.(click, latest.current.view);
+      }
+      click = null;
+    };
     const wheel = (event: WheelEvent) => {
       event.preventDefault(); // or the browser would zoom or scroll the page
       zoom(Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0015)), at(event));

@@ -30,8 +30,19 @@ behind them come from the backend: `core/labs/features/dashboard/docs/site-map.m
   their city or country. Buildings in one city do not split at the closest zoom; the pin then lists them in the panel.
 - **Nothing is hidden.** Buildings without coordinates are under "Not on the map" and rooms without a building under
   "Rooms without a building".
-- **Placing a building** needs `reference_data.import`. It takes the "latitude, longitude" pair as map apps copy it.
-  Only the fields that were changed are sent, so a colleague's edit of another field is kept.
+- **Adding a building** ("Add building", needs `reference_data.import`): name, country, city, address, position, time
+  zone. The form is beside the map, not over it, so a click on the map sets the position; the pin can then be dragged
+  or moved with the arrow keys. The map turns to the city by itself: to its other buildings, else to its name on the
+  map (`findPlace.ts`), else to the country.
+- **How exact a click is.** A click keeps as many decimals as one pixel can tell apart: about 0.5 km at the closest
+  zoom. For the exact spot, paste the "latitude, longitude" pair as map apps copy it.
+- **New countries and cities** are typed, not looked up: the form says when one is new and adds it on saving. The code of
+  a country, and its time zone when it has only one, come from the browser (`countries.ts`). When the building is then
+  refused, the new city stays and is offered next time; sending it again does not add it twice (`Idempotency-Key`).
+- **Editing** is the same form. Only the fields that were changed are sent, so a colleague's edit of another field is
+  kept.
+- **Many buildings at once:** the Buildings sheet of the Excel import (Rooms page) has columns for latitude, longitude
+  and time zone. "Update existing" corrects buildings that are already there.
 - **Power** reads "13.0 kW measured, 20.0 kW rated", without a percentage, when some rooms have only one of the two.
 - **Floor plans are schematic.** Rooms have their recorded size. Their position on the floor is not recorded anywhere,
   so `floorLayout.ts` arranges them, and the page says so. A room without a size is drawn dashed.
@@ -40,6 +51,8 @@ behind them come from the backend: `core/labs/features/dashboard/docs/site-map.m
 Not built: drawn building footprints, links between sites, a capacity search across sites, and the map replay.
 
 ![Site map](../screenshots/site-map/01-site-map.png)
+
+![Add building](../screenshots/site-map/04-add-building.png)
 
 ![Hoang Sa and Truong Sa](../screenshots/site-map/03-east-sea.png)
 
