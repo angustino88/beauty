@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { COMPANY } from '@/shared/config/company';
 import { theme } from '../../theme';
 import { ensureAnimations } from '../../animations';
@@ -13,7 +14,7 @@ function VDivider() {
 
 export function TopBar({
     stationCount, temperature, humidity, powerUsage, rackUnitUtilization, isLive = false, gateway,
-    roomName = 'SERVER ROOM A', currentRoomId, rooms = [], onSelectRoom, locationString,
+    roomName = 'SERVER ROOM A', currentRoomId, rooms = [], onSelectRoom, locationString, buildingPath,
     notifications, onFilterStatus, onPrev, onNext, onBack,
 }: TopBarProps) {
     const [time, setTime] = useState(() => formatTime(new Date()));
@@ -115,7 +116,9 @@ export function TopBar({
                     )}
                     {locationString && (
                         <span style={{ fontFamily: theme.font, fontSize: '10px', letterSpacing: '0.08em', color: theme.label, textAlign: 'center', lineHeight: 1.2 }}>
-                            {locationString}
+                            {buildingPath
+                                ? <Link to={buildingPath} title="Show the building" style={{ color: 'inherit', textDecoration: 'underline' }}>{locationString}</Link>
+                                : locationString}
                         </span>
                     )}
                 </div>

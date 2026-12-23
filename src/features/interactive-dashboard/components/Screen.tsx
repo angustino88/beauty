@@ -673,6 +673,7 @@ export function Screen() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const building = currentRoom?.location_info?.building;
   const dashboard = (
     <div
       className="dcim-dashboard"
@@ -696,8 +697,10 @@ export function Screen() {
         rooms={rooms.map((r) => ({ id: r.id, name: r.name }))}
         onSelectRoom={roomId => { setTour(null); selectRoom(roomId); }}
         locationString={
-          currentRoom?.location_info?.location_string ?? undefined
+          (currentRoom?.location_info?.location_string ||
+            [building?.name, currentRoom?.location_info?.floor].filter(Boolean).join(" / ")) || undefined
         }
+        buildingPath={building ? `/dashboard/map/buildings/${building.id}?room=${currentRoom?.id}` : undefined}
         notifications={notifications}
         onFilterStatus={handleFilterStatus}
         onPrev={() => { setTour(null); goPrev(); }}
