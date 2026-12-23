@@ -95,3 +95,40 @@ test('the world has no line across it: a border or coast never jumps from edge t
   }
   assert.ok(MAP_HEIGHT < MAP_WIDTH);
 });
+
+test('seen from afar, no name claims the whole of Borneo for Malaysia', () => {
+  const borneo = { latitude: 1, longitude: 114 };
+  const places = (scale: number, name: string) => {
+    const view = centerOn(project(borneo), scale, SIZE);
+    return placeLabels(view, FRAME, world, [], [], measure).filter(({ lines }) => lines[0] === name).map(({ x }) => (x - view.x) / view.scale);
+  };
+  const west = project({ latitude: 0, longitude: 108 }).x; // between the peninsula and Borneo
+  for (const scale of [2, 3, 4, 5, 6, 7]) assert.ok(places(scale, 'Malaysia').every((x) => x < west), `Malaysia at ${scale}`);
+  for (const name of ['Malaysia', 'Indonesia']) {
+    const both = places(9, name);
+    assert.ok(both.some((x) => x < west) && both.some((x) => x > west), `${name} is named in both its parts close up`);
+  }
+});
+
+test('the offshore islands of Vietnam are drawn as its land', () => {
+  const ISLES = { 'Lý Sơn': [15.38, 109.12], 'Bạch Long Vĩ': [20.13, 107.73], 'Cù Lao Chàm': [15.95, 108.5], 'Nam Du': [9.68, 104.35],
+    'Thổ Chu': [9.3, 103.48], 'Hòn Khoai': [8.43, 104.83], 'Phú Quý': [10.52, 108.94], 'Côn Đảo': [8.69, 106.6], 'Phú Quốc': [10.2, 104] };
+  const corners: [number, number][] = [];
+  for (const key of new Set(Object.values(ISLES).map(([latitude, longitude]) => {
+    const { x, y } = project({ latitude, longitude });
+    return `${Math.floor(x / 100)}-${Math.floor(y / 100)}`;
+  }))) {
+    for (const ring of (read(`tile-${key}`) as TileData).land.VNM.split('M').slice(1)) {
+      let [x, y] = [0, 0];
+      const numbers = ring.match(/-?\d+/g)!.map(Number);
+      for (let i = 0; i < numbers.length; i += 2) {
+        [x, y] = [x + numbers[i], y + numbers[i + 1]];
+        corners.push([x / 1000, y / 1000]);
+      }
+    }
+  }
+  for (const [name, [latitude, longitude]] of Object.entries(ISLES)) {
+    const { x, y } = project({ latitude, longitude });
+    assert.ok(corners.some(([cx, cy]) => Math.hypot(cx - x, cy - y) < 0.35), name);
+  }
+});

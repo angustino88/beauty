@@ -22,7 +22,7 @@ import { MAP_HEIGHT, MAP_WIDTH, project } from '../src/features/interactive-dash
 const [source, mapshaper] = process.argv.slice(2);
 const out = new URL('../src/features/interactive-dashboard/sites/map/', import.meta.url).pathname;
 const work = mkdtempSync(join(tmpdir(), 'world-map-'));
-const layer = (name) => join(source, name, `${name}.shp`);
+const layer = (name) => (name.endsWith('.json') ? join(work, name) : join(source, name, `${name}.shp`));
 const run = (...args) => execFileSync(mapshaper, args.flat(), { stdio: ['ignore', 'ignore', 'inherit'], maxBuffer: 1 << 30 });
 const read = (name) => {
   const { features, geometries } = JSON.parse(readFileSync(join(work, name), 'utf8'));
@@ -36,7 +36,7 @@ const toUnits = ([x, y]) => [x / METRES_PER_UNIT + MAP_WIDTH / 2, EQUATOR - y / 
 /** Every layer, cut to the drawn world and projected; `far` is the simplification of the world view, `near` of the tiles. */
 const WORLD = ['-clip', 'bbox=-180,-60,180,83.5', '-proj', 'webmercator'];
 const LAYERS = {
-  land: { from: 'ne_10m_admin_0_countries_vnm', far: 5000, near: 350, keep: 'id = ADM0_A3', minFar: 150e6 },
+  land: { from: 'land-with-islands.json', far: 5000, near: 350, keep: 'id = ADM0_A3', minFar: 150e6 },
   lakes: { from: 'ne_10m_lakes', far: 5000, near: 500, filter: 'scalerank <= 7', farFilter: 'scalerank <= 1', minFar: 2000e6 },
   rivers: { from: 'ne_10m_rivers_lake_centerlines', far: 6000, near: 600, filter: 'scalerank <= 7', farFilter: 'scalerank <= 3' },
   roads: { from: 'ne_10m_roads', near: 600, filter: 'type.indexOf("Ferry") < 0 && scalerank <= 6' },
@@ -101,6 +101,22 @@ rmSync(out + 'world.json', { force: true });
 readdirSync(out).filter((name) => name.startsWith('tile-')).forEach((name) => rmSync(out + name));
 mkdirSync(out, { recursive: true });
 
+// Natural Earth keeps these islands of Vietnam apart, among the small islands of the world, without saying whose they are.
+const VIETNAM_ISLANDS = [
+  [109.12, 15.38], // Lý Sơn
+  [107.73, 20.13], // Bạch Long Vĩ
+  [108.5, 15.95], // Cù Lao Chàm
+  [104.35, 9.68], // Nam Du
+  [103.48, 9.3], // Thổ Chu
+  [104.83, 8.43], // Hòn Khoai
+];
+const isVietnams = VIETNAM_ISLANDS.map(([x, y]) => `Math.hypot(this.centroidX - ${x}, this.centroidY - ${y}) < 0.12`).join(' || ');
+run(
+  '-i', layer('ne_10m_minor_islands'), 'name=islands', '-explode', '-filter', isVietnams, '-each', 'ADM0_A3 = "VNM"', '-filter-fields', 'ADM0_A3',
+  '-i', layer('ne_10m_admin_0_countries_vnm'), 'encoding=utf8', 'name=land', '-filter-fields', 'ADM0_A3',
+  '-merge-layers', 'target=islands,land', 'force', 'name=all', '-dissolve', 'ADM0_A3', '-o', join(work, 'land-with-islands.json'), 'format=geojson',
+);
+
 // The far view.
 const far = {};
 for (const [name, spec] of Object.entries(LAYERS)) {
@@ -122,19 +138,29 @@ const table = (name) => JSON.parse(readFileSync(join(work, name), 'utf8'));
 const round = ({ x, y }) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000];
 const zoom = (value) => Math.round(value * 10) / 10;
 const COUNTRY_NAMES = { "People's Republic of China": 'China', 'United States of America': 'United States' };
-/** Vietnam's label stands in its narrow middle rather than on Hanoi. */
-const COUNTRY_POINTS = { VNM: { longitude: 108.1, latitude: 14.2 } };
+/**
+ * Where a name stands when the source's place misleads. Borneo has three countries: seen from afar, "Malaysia" in its
+ * north reads as the name of the whole island. So from afar Malaysia is named on the peninsula with its capital and
+ * Indonesia on its part of Borneo; the second place follows once the borders on the island are clear.
+ */
+const COUNTRY_POINTS = {
+  VNM: [{ longitude: 108.1, latitude: 14.2 }], // its narrow middle rather than Hanoi
+  MYS: [{ longitude: 102.3, latitude: 4.4 }, { longitude: 113.84, latitude: 2.53 }],
+  IDN: [{ longitude: 113.6, latitude: -0.9 }, { longitude: 101.9, latitude: -0.95 }],
+  GNQ: [{ longitude: 10.4, latitude: 1.6 }], // the mainland rather than the open sea
+};
+const SECOND_PLACE_ZOOM = 5.3;
 const SEA_NAMES = { 'South China Sea': 'East Sea (Biển Đông)' };
-const CITY_NAMES = { 'Thành phố Hồ Chí Minh': 'TP. Hồ Chí Minh' };
+const CITY_NAMES = { 'Thành phố Hồ Chí Minh': 'TP. Hồ Chí Minh', 'Thành phố Tây Ninh': 'Tây Ninh' };
 
 const countries = table('countries.json')
   .filter((row) => row.MIN_LABEL <= 7 && row.LABEL_Y > -60 && row.POP_EST > 0 // reefs, ice fields and the like are no countries
     && !['HKG', 'MAC'].includes(row.ADM0_A3)) // named as cities
-  .map((row) => [
+  .flatMap((row) => (COUNTRY_POINTS[row.ADM0_A3] ?? [{ longitude: row.LABEL_X, latitude: row.LABEL_Y }]).map((point, i) => [
     COUNTRY_NAMES[row.NAME_EN] ?? row.NAME_EN,
-    ...round(project(COUNTRY_POINTS[row.ADM0_A3] ?? { longitude: row.LABEL_X, latitude: row.LABEL_Y })),
-    zoom(row.MIN_LABEL), zoom(row.MAX_LABEL),
-  ]);
+    ...round(project(point)),
+    i ? SECOND_PLACE_ZOOM : zoom(row.MIN_LABEL), zoom(row.MAX_LABEL),
+  ]));
 const seas = read('seas.json')
   .filter(({ properties: { scalerank, featurecla }, geometry }) => scalerank <= 3 && geometry && ['ocean', 'sea', 'gulf', 'bay'].includes(featurecla))
   .flatMap(({ properties, geometry }) => {
