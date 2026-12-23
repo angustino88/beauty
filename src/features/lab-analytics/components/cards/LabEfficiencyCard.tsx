@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useGetLabEfficiencyQuery } from "../../api/chartEndpoints";
 import { analyticsColumnIndex, DEFAULT_DURATION } from "../../utils/charts";
 import { exportRowsToExcel } from "../../utils/export";
-import { getChartSubtitle } from "../../utils";
+import { getChartSubtitle, getPeriodError } from "../../utils";
 import type { ChartDurationParams } from "../../types";
 import { LabEfficiencyChart } from "../charts";
 import { OrderRankDateFilter } from "../filters";
@@ -20,7 +20,7 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
   onClose,
 }: Props) {
   const [filters, setFilters] = useState<ChartDurationParams>(DEFAULT_DURATION);
-  const { data, isFetching, isError, refetch } = useGetLabEfficiencyQuery(filters);
+  const { data, isFetching, isError, error, refetch } = useGetLabEfficiencyQuery(filters);
   return (
     <ChartCard
       id={2}
@@ -29,10 +29,11 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
       subtitle={getChartSubtitle(filters)}
       loading={isFetching}
       error={isError}
+      periodError={getPeriodError(error)}
       onRetry={refetch}
       component={<LabEfficiencyChart dataSource={data ?? []} />}
       onExport={
-        data
+        data && !isError
           ? () =>
               void exportRowsToExcel(
                 data,
