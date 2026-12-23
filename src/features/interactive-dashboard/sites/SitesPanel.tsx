@@ -91,7 +91,7 @@ export function SitesPanel({ sites, looseRooms, group, selectedId, now, onLocate
         <section>
           <h3>Rooms without a building</h3>
           <ul className="site-loose">
-            {looseRooms.map((room) => <li key={room.id}><Link to={roomPath(room)}>{room.name}</Link></li>)}
+            {looseRooms.map((room) => <li key={room.id}><Link to={roomPath(room)}>{room.name || `Room ${room.id}`}</Link></li>)}
           </ul>
         </section>
       )}

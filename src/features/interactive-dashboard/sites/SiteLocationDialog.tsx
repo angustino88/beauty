@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Form, Input, Select } from '@/components/ui/controls';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { formatCoordinates, parseCoordinates } from './siteFormat';
 import { useUpdateSiteLocationMutation } from './sitesApi';
-import type { Site } from './types';
+import type { Site, SiteLocationUpdate } from './types';
 
 interface FormValues {
   position?: string;
@@ -11,8 +12,18 @@ interface FormValues {
   address?: string;
 }
 
+/** Chromium lists some zones under names the time zone database gave up; nobody would look for those. */
+const CURRENT_NAMES: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Europe/Kiev': 'Europe/Kyiv',
+};
+
 /** The browser's own list lacks UTC, which the backend accepts. */
 const TIMEZONES = ['UTC', ...Intl.supportedValuesOf('timeZone').filter((name) => name.includes('/'))]
+  .map((name) => CURRENT_NAMES[name] ?? name)
   .map((value) => ({ value, label: value.replaceAll('_', ' ') }));
 
 /** Mount it with the site as key, so it starts from that site's values. */
@@ -20,16 +31,25 @@ export function SiteLocationDialog({ site, onClose }: { site: Site; onClose: () 
   const [form] = Form.useForm<FormValues>();
   const [save, { isLoading }] = useUpdateSiteLocationMutation();
 
+  // What the form started from; the site itself is refreshed while the dialog is open.
+  const [initial] = useState<FormValues>({
+    position: formatCoordinates(site.coordinates),
+    timezone: site.timezone ?? undefined,
+    address: site.address,
+  });
+
   const submit = async (values: FormValues) => {
+    // Only what was changed here, so a colleague's edit of another field meanwhile is kept.
+    const body: Partial<SiteLocationUpdate> = {};
+    if ((values.position ?? '') !== initial.position) body.coordinates = parseCoordinates(values.position ?? '');
+    if ((values.timezone || undefined) !== initial.timezone) body.timezone = values.timezone || null;
+    if ((values.address ?? '') !== initial.address) body.address = values.address?.trim() ?? '';
+    if (!Object.keys(body).length) {
+      onClose();
+      return;
+    }
     try {
-      await save({
-        id: site.id,
-        body: {
-          coordinates: parseCoordinates(values.position ?? ''),
-          timezone: values.timezone || null,
-          address: values.address?.trim() ?? '',
-        },
-      }).unwrap();
+      await save({ id: site.id, body }).unwrap();
     } catch (error: unknown) {
       notify.error('Unable to save the location', {
         description: getApiErrorMessage(error, 'Check the values and try again.'),
@@ -54,11 +74,7 @@ export function SiteLocationDialog({ site, onClose }: { site: Site; onClose: () 
       <Form<FormValues>
         form={form}
         layout="vertical"
-        initialValues={{
-          position: formatCoordinates(site.coordinates),
-          timezone: site.timezone ?? undefined,
-          address: site.address,
-        }}
+        initialValues={initial}
         onFinish={submit}
       >
         <Form.Item

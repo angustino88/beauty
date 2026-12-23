@@ -46,6 +46,7 @@ export function WorldMap({
         const { x, y } = toScreen(view, pin.point);
         const isGroup = pin.sites.length > 1;
         const diameter = pinSize(pin.rackCount);
+        const isInFrame = x >= 0 && y >= 0 && x <= size.width && y <= size.height;
         return (
           <button
             key={pin.key}
@@ -53,6 +54,8 @@ export function WorldMap({
             className="site-pin"
             data-level={pin.level}
             data-group={isGroup}
+            // The panel lists every building; Tab must not stop on pins nobody can see.
+            tabIndex={isInFrame ? 0 : -1}
             aria-pressed={pin.sites.some((site) => selectedIds.has(site.id))}
             aria-label={`${pin.label}, ${pin.sites[0].level.label.toLowerCase()}, ${countLabel(pin.rackCount, 'rack')}`}
             style={{ width: diameter, height: diameter, margin: -diameter / 2, transform: `translate(${x}px, ${y}px)` }}

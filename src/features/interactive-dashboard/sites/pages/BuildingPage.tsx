@@ -5,7 +5,7 @@ import { roomPath } from '../../utils/roomPath';
 import { FloorPicker, FloorView } from '../FloorStack';
 import { CapacityMeters, LevelBadge, SiteHeader, SiteMessage } from '../SiteParts';
 import { planBuilding } from '../floorLayout';
-import { alarmLabel, countLabel, floorKey, initialFloor, siteTime } from '../siteFormat';
+import { alarmLabel, countLabel, floorKey, initialFloor, roomLabel, siteTime } from '../siteFormat';
 import { useGetSiteQuery } from '../sitesApi';
 import type { SiteFloor, SiteRoom } from '../types';
 import '../../dcim.css';
@@ -22,7 +22,7 @@ function RoomRow({ room }: { room: SiteRoom }) {
   return (
     <li className="site-card" data-level={room.level.value}>
       <div className="site-card-head">
-        <Link to={roomPath(room)}>{room.name}</Link>
+        <Link to={roomPath(room)}>{roomLabel(room)}</Link>
         <LevelBadge level={room.level.value} />
       </div>
       <p>{[room.rack_count ? countLabel(room.rack_count, 'rack') : 'No racks', climate || 'No climate reading'].join(' · ')}</p>

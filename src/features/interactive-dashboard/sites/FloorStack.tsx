@@ -1,5 +1,5 @@
 import { boxFaces, iso, polygon, type BuildingPlan, type FloorPlan, type Vertex } from './floorLayout';
-import { floorKey } from './siteFormat';
+import { floorKey, roomLabel } from './siteFormat';
 import type { SiteFloor, SiteRoom } from './types';
 
 const SLAB = 0.35;
@@ -91,7 +91,7 @@ export function FloorView({ plan, selected, onOpen }: FloorViewProps) {
           key={roomBox.room.id} className="site-floor-room" data-level={roomBox.room.level.value}
           data-assumed={roomBox.isAssumed} onClick={() => onOpen(roomBox.room)}
         >
-          <title>{`Open ${roomBox.room.name}`}</title>
+          <title>{`Open ${roomLabel(roomBox.room)}`}</title>
           <Box className="site-room-box" faces={boxFaces(roomBox.x, roomBox.y, roomBox.width, roomBox.depth, 0, ROOM_HEIGHT)} />
         </g>
       ))}
@@ -101,7 +101,7 @@ export function FloorView({ plan, selected, onOpen }: FloorViewProps) {
         const fits = Math.max(5, Math.floor(((width + depth) * 0.8) / (labelSize * 0.55)));
         return (
           <text key={room.id} className="site-room-name" x={cx} y={cy + labelSize * 0.35} fontSize={labelSize}>
-            {room.name.length > fits ? `${room.name.slice(0, fits - 1)}…` : room.name}
+            {roomLabel(room).length > fits ? `${roomLabel(room).slice(0, fits - 1)}…` : roomLabel(room)}
           </text>
         );
       })}

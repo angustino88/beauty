@@ -103,6 +103,7 @@ export async function setupSites(page: Page, permissions = ['dashboard.read']) {
       ...buildings.flatMap((site) => site.floors.flatMap((level) => level.rooms.map(({ id, name }) => (
         { id, name, building: { id: site.id, name: site.name }, floor_name: level.name })))),
       { id: 99, name: 'Mobile lab', building: null, floor_name: null },
+      { id: 100, name: '22', building: null, floor_name: null }, // named like another room's id
     ];
     return route.fulfill({ json: { data, meta: { pagination: { count: data.length } } } });
   });

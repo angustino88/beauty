@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { powerLabel, rackSpaceLabel } from './siteFormat';
+import { isPowerComparable, powerLabel, rackSpaceLabel } from './siteFormat';
 import type { Site, SiteLevel, SiteRoom } from './types';
 
 export interface Crumb {
@@ -53,7 +53,7 @@ function Meter({ name, label, percent }: { name: string; label: string; percent:
 export function CapacityMeters({ row }: { row: Site | SiteRoom }) {
   return (
     <div className="site-meters">
-      <Meter name="Power" label={powerLabel(row)} percent={row.power_usage_percent} />
+      <Meter name="Power" label={powerLabel(row)} percent={isPowerComparable(row) ? row.power_usage_percent : null} />
       {row.rack_units_total > 0 && (
         <Meter name="Rack space" label={rackSpaceLabel(row)} percent={(100 * row.rack_units_used) / row.rack_units_total} />
       )}

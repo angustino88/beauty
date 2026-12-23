@@ -84,10 +84,36 @@ test('a coordinator places a building; others cannot', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save location' }).click();
   await expect(dialog).toBeHidden();
   expect(saved).toEqual([
-    { id: 5, body: { coordinates: { latitude: 16.0544, longitude: 108.2022 }, timezone: null, address: '' } },
+    { id: 5, body: { coordinates: { latitude: 16.0544, longitude: 108.2022 } } }, // not the untouched time zone and address
   ]);
   await expect(page.getByRole('button', { name: 'Show Annex East on the map' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Not on the map' })).toBeHidden();
+});
+
+test('saving a location keeps what a colleague changed meanwhile', async ({ page }) => {
+  const saved = await setupSites(page, ['dashboard.read', 'reference_data.import']);
+  await page.goto('/dashboard/map');
+  await page.getByRole('button', { name: 'Edit location of STR-HQ' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Address')).toHaveValue('12 Example Street');
+  await dialog.getByLabel('Latitude, longitude').fill('48.7, 9.2');
+  await dialog.getByRole('button', { name: 'Save location' }).click();
+  await expect(dialog).toBeHidden();
+  expect(saved).toEqual([{ id: 4, body: { coordinates: { latitude: 48.7, longitude: 9.2 } } }]);
+
+  await page.getByRole('button', { name: 'Edit location of HAN-LAB' }).click();
+  await dialog.getByLabel('Time zone').fill('Ho Chi Minh');
+  await expect(page.locator('.lm-ui-select-item-option')).toHaveText([/^Asia\/Ho Chi Minh/]);
+});
+
+test('a pin outside the frame cannot drag the map along', async ({ page }) => {
+  await setupSites(page);
+  await page.goto('/dashboard/map');
+  const pin = page.getByRole('button', { name: /^STR-HQ/ });
+  await page.getByRole('button', { name: 'Show HCM-DC1 on the map' }).click();
+  await expect(pin).toHaveAttribute('tabindex', '-1');
+  await pin.focus();
+  expect(await page.locator('.site-map').evaluate((map) => [map.scrollLeft, map.scrollTop])).toEqual([0, 0]);
 });
 
 test('a reader sees no edit buttons, and a wrong address says so', async ({ page }) => {
@@ -118,6 +144,8 @@ test('links from before room ids still open the right room', async ({ page }) =>
   await setupSites(page);
   await page.goto('/dashboard/3d/ups-room');
   await expect(page.getByLabel('Select room')).toHaveValue('23');
-  await page.goto('/dashboard/3d?room=22'); // telemetry alerts
+  await page.goto('/dashboard/3d/22'); // an old link to the room named "22"
+  await expect(page.getByLabel('Select room')).toHaveValue('100');
+  await page.goto('/dashboard/3d?room=22'); // telemetry alerts give an id
   await expect(page.getByLabel('Select room')).toHaveValue('22');
 });

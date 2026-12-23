@@ -112,7 +112,7 @@ export function useDashboard() {
   const { roomSlug } = useParams<{ roomSlug?: string }>();
   // Telemetry alerts link to `/dashboard/3d?room={id}`.
   const [searchParams] = useSearchParams();
-  const roomSegment = roomSlug ?? searchParams.get("room") ?? undefined;
+  const roomQuery = searchParams.get("room");
   const operator = usePermission("lab_operations.manage");
   // Both lists read every page: a room past the first 100 must still be reachable by name in the URL.
   const operationsRooms = useGetAllRoomsQuery(undefined, { skip: !operator });
@@ -145,7 +145,8 @@ export function useDashboard() {
   useEffect(() => {
     if (!rooms.length) return;
 
-    const idx = roomSegment ? findRoomIndex(rooms, roomSegment) : -1;
+    // `?room=` is always an id, never a name: a room called "101" must not catch the alert of room 101.
+    const idx = roomSlug ? findRoomIndex(rooms, roomSlug) : rooms.findIndex((room) => String(room.id) === roomQuery);
     if (idx === -1) {
       navigate(roomPath(rooms[0]), { replace: true });
       return;
@@ -154,7 +155,7 @@ export function useDashboard() {
     if (idx !== currentIndex) {
       setCurrentIndex(idx);
     }
-  }, [currentIndex, navigate, roomSegment, rooms]);
+  }, [currentIndex, navigate, roomQuery, roomSlug, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
   const { currentData: stationsData, isFetching: stationsLoading } = useGetDashboardStationsQuery(operator && currentRoom ? currentRoom.id : skipToken);

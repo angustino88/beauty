@@ -1,5 +1,5 @@
 import type { Coordinates } from './projection.ts';
-import type { Site, SiteFloor, SiteLevel } from './types.ts';
+import type { Site, SiteFloor, SiteLevel, SiteRoom } from './types.ts';
 
 const SEVERITY: Record<SiteLevel, number> = { critical: 3, warning: 2, ok: 1, unknown: 0 };
 
@@ -21,11 +21,28 @@ export const countLabel = (count: number, one: string, many = `${one}s`) => `${c
 
 const kilowatts = (watts: number) => (watts / 1000).toFixed(watts < 100_000 ? 1 : 0);
 
+interface Power {
+  power_w: number | null;
+  power_capacity_w: number | null;
+  power_usage_percent: number | null;
+}
+
+/**
+ * The usage covers only rooms with both a meter and a rating. When other rooms add to one of the sums, "13 of 20 kW"
+ * would contradict it, so the sums are then shown apart.
+ */
+export const isPowerComparable = (row: Power) =>
+  row.power_w !== null && !!row.power_capacity_w && row.power_usage_percent !== null &&
+  Math.abs((100 * row.power_w) / row.power_capacity_w - row.power_usage_percent) < 0.1;
+
 /** "94.3 of 160 kW", or what is known of it. */
-export function powerLabel(row: { power_w: number | null; power_capacity_w: number | null }): string {
+export function powerLabel(row: Power): string {
   const capacity = row.power_capacity_w ? `${kilowatts(row.power_capacity_w)} kW` : null;
   if (row.power_w === null) return capacity ? `No reading, ${capacity} rated` : 'No reading';
-  return capacity ? `${kilowatts(row.power_w)} of ${capacity}` : `${kilowatts(row.power_w)} kW`;
+  if (!capacity) return `${kilowatts(row.power_w)} kW`;
+  return isPowerComparable(row)
+    ? `${kilowatts(row.power_w)} of ${capacity}`
+    : `${kilowatts(row.power_w)} kW measured, ${capacity} rated`;
 }
 
 export function rackSpaceLabel(row: { rack_units_total: number; rack_units_used: number }): string {
@@ -58,6 +75,7 @@ export function alarmLabel(site: Site): string {
 
 /** Reads "10.7769, 106.7009" as copied from other map apps. Null when the text is not a position on the globe. */
 export function parseCoordinates(text: string): Coordinates | null {
+  if (/^-?\d+,-?\d+$/.test(text.trim())) return null; // "10,5" is more likely a decimal comma than two whole degrees
   const match = /^\(?\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*\)?$/.exec(text.trim());
   if (!match) return null;
   const [latitude, longitude] = [Number(match[1]), Number(match[2])];
@@ -66,6 +84,9 @@ export function parseCoordinates(text: string): Coordinates | null {
 
 export const formatCoordinates = (point: Coordinates | null) =>
   point ? `${point.latitude}, ${point.longitude}` : '';
+
+/** A room's name may be blank; its SKU never is. */
+export const roomLabel = (room: Pick<SiteRoom, 'name' | 'sku'>) => room.name || room.sku;
 
 /** Stable key of a floor for the URL: its number, or its name when it has none. */
 export const floorKey = (floor: SiteFloor) => (floor.number === null ? floor.name : String(floor.number));

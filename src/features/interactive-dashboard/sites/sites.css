@@ -61,7 +61,8 @@
 .site-message p { margin-block: var(--lm-space-1); color: var(--dcim-text-muted); }
 
 /* Map */
-.site-map { position: relative; overflow: hidden; cursor: grab; touch-action: none; user-select: none; background: #0a1220; }
+/* `clip`: a hidden overflow still scrolls when a pin outside the frame gets the focus. */
+.site-map { position: relative; overflow: clip; cursor: grab; touch-action: none; user-select: none; background: #0a1220; }
 .site-map:active { cursor: grabbing; }
 .site-map-land { position: absolute; inset: 0; width: 100%; height: 100%; }
 .site-map-land g { transform-origin: 0 0; }

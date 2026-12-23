@@ -19,17 +19,22 @@ test('sites are listed worst first', () => {
 test('coordinates are read as people copy them from a map app', () => {
   assert.deepEqual(parseCoordinates('10.7769, 106.7009'), { latitude: 10.7769, longitude: 106.7009 });
   assert.deepEqual(parseCoordinates(' (-33.86 151.2) '), { latitude: -33.86, longitude: 151.2 });
-  assert.deepEqual(parseCoordinates('0,0'), { latitude: 0, longitude: 0 });
-  for (const text of ['', '10.7', '106.7, 10.7, 3', '91, 0', '0, 181', 'Hanoi', '10,5, 106,7']) {
+  assert.deepEqual(parseCoordinates('0, 0'), { latitude: 0, longitude: 0 });
+  for (const text of ['', '10.7', '106.7, 10.7, 3', '91, 0', '0, 181', 'Hanoi', '10,5', '10,5, 106,7']) {
     assert.equal(parseCoordinates(text), null, text);
   }
 });
 
 test('capacity says what is not known instead of showing zero', () => {
-  assert.equal(powerLabel({ power_w: 94_300, power_capacity_w: 160_000 }), '94.3 of 160 kW');
-  assert.equal(powerLabel({ power_w: null, power_capacity_w: 160_000 }), 'No reading, 160 kW rated');
-  assert.equal(powerLabel({ power_w: 500, power_capacity_w: null }), '0.5 kW');
-  assert.equal(powerLabel({ power_w: null, power_capacity_w: null }), 'No reading');
+  assert.equal(powerLabel({ power_w: 94_300, power_capacity_w: 160_000, power_usage_percent: 58.9 }), '94.3 of 160 kW');
+  // Two of the three rooms have only one of the two: 13 of 20 is not the 40% the backend reports.
+  assert.equal(
+    powerLabel({ power_w: 13_000, power_capacity_w: 20_000, power_usage_percent: 40 }),
+    '13.0 kW measured, 20.0 kW rated',
+  );
+  assert.equal(powerLabel({ power_w: null, power_capacity_w: 160_000, power_usage_percent: null }), 'No reading, 160 kW rated');
+  assert.equal(powerLabel({ power_w: 500, power_capacity_w: null, power_usage_percent: null }), '0.5 kW');
+  assert.equal(powerLabel({ power_w: null, power_capacity_w: null, power_usage_percent: null }), 'No reading');
   assert.equal(rackSpaceLabel({ rack_units_total: 84, rack_units_used: 4 }), '80 U free of 84 U');
 });
 

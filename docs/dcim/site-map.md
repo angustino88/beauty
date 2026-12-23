@@ -19,6 +19,8 @@ behind them come from the backend: `core/labs/features/dashboard/docs/site-map.m
 - **Nothing is hidden.** Buildings without coordinates are under "Not on the map" and rooms without a building under
   "Rooms without a building".
 - **Placing a building** needs `reference_data.import`. It takes the "latitude, longitude" pair as map apps copy it.
+  Only the fields that were changed are sent, so a colleague's edit of another field is kept.
+- **Power** reads "13.0 kW measured, 20.0 kW rated", without a percentage, when some rooms have only one of the two.
 - **Floor plans are schematic.** Rooms have their recorded size. Their position on the floor is not recorded anywhere,
   so `floorLayout.ts` arranges them, and the page says so. A room without a size is drawn dashed.
 - Both pages refresh every minute, as often as the backend judges the levels.
