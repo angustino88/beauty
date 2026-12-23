@@ -24,8 +24,8 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
   return (
     <ChartCard
       id={2}
-      title="Computer utilization"
-      description="Logged-in hours per computer as a share of official working hours in the period."
+      title="Bench utilization"
+      description="Share of official working hours each bench was in use. Overlapping logins count once."
       subtitle={getChartSubtitle(filters)}
       loading={isFetching}
       error={isError}
@@ -38,8 +38,8 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
               void exportRowsToExcel(
                 data,
                 analyticsColumnIndex.labEfficiency,
-                "Computer_utilization",
-                "Computer utilization",
+                "Bench_utilization",
+                "Bench utilization",
               )
           : undefined
       }
