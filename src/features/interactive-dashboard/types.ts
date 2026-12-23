@@ -190,6 +190,8 @@ export interface TopBarProps {
   rooms?: Array<{ id: number; name: string }>;
   onSelectRoom?: (roomId: number) => void;
   locationString?: string;
+  /** The room's building on the site map; links the location line to it. */
+  buildingPath?: string;
   notifications: NotificationCounts;
   onFilterStatus?: (status: StationStatus) => void;
   onPrev?: () => void;

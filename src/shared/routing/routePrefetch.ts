@@ -25,6 +25,7 @@ type RouteLoader = () => Promise<unknown>;
  */
 const ROUTE_LOADERS: Record<string, RouteLoader> = {
   '/dashboard': () => import('@/features/dashboard/pages/Dashboard'),
+  '/dashboard/map': () => import('@/features/interactive-dashboard/sites/pages/SiteMapPage'),
   '/dashboard/3d': () => import('@/features/interactive-dashboard/pages/InteractiveDashboard'),
   '/leaderboard': () => import('@/features/leaderboard/pages/Leaderboard'),
   '/booking-calendar': () => import('@/features/booking/pages/BookingCalendar'),

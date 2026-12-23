@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { useAppDispatch } from "@/app/store";
 import { baseApi, attemptRefreshAccessToken } from "@/shared/lib/api";
@@ -35,9 +35,9 @@ import {
 import {
   deriveNotifications,
   toStationData,
-  toRoomSlug,
   withStationInfo,
 } from "../utils/stationMapper";
+import { findRoomIndex, roomPath } from "../utils/roomPath";
 import { floorSpec, gridCellSize, nearestAvailableSlot, toSlotAnchors } from "../utils/slotGrid";
 import { applyScene, sceneRoomConditions } from "../utils/stationMapper";
 import { useRoomTelemetry } from "./useRoomTelemetry";
@@ -110,6 +110,9 @@ function updateStationState(
 export function useDashboard() {
   const navigate = useNavigate();
   const { roomSlug } = useParams<{ roomSlug?: string }>();
+  // Telemetry alerts link to `/dashboard/3d?room={id}`.
+  const [searchParams] = useSearchParams();
+  const roomSegment = roomSlug ?? searchParams.get("room") ?? undefined;
   const operator = usePermission("lab_operations.manage");
   // Both lists read every page: a room past the first 100 must still be reachable by name in the URL.
   const operationsRooms = useGetAllRoomsQuery(undefined, { skip: !operator });
@@ -142,21 +145,16 @@ export function useDashboard() {
   useEffect(() => {
     if (!rooms.length) return;
 
-    if (!roomSlug) {
-      navigate(`/dashboard/3d/${toRoomSlug(rooms[0].name)}`, { replace: true });
-      return;
-    }
-
-    const idx = rooms.findIndex((room) => toRoomSlug(room.name) === roomSlug);
+    const idx = roomSegment ? findRoomIndex(rooms, roomSegment) : -1;
     if (idx === -1) {
-      navigate(`/dashboard/3d/${toRoomSlug(rooms[0].name)}`, { replace: true });
+      navigate(roomPath(rooms[0]), { replace: true });
       return;
     }
 
     if (idx !== currentIndex) {
       setCurrentIndex(idx);
     }
-  }, [currentIndex, navigate, roomSlug, rooms]);
+  }, [currentIndex, navigate, roomSegment, rooms]);
 
   const currentRoom = rooms[currentIndex] ?? null;
   const { currentData: stationsData, isFetching: stationsLoading } = useGetDashboardStationsQuery(operator && currentRoom ? currentRoom.id : skipToken);
@@ -460,19 +458,19 @@ export function useDashboard() {
   const goPrev = useCallback(() => {
     if (!rooms.length) return;
     const nextIndex = (currentIndex - 1 + rooms.length) % rooms.length;
-    navigate(`/dashboard/3d/${toRoomSlug(rooms[nextIndex].name)}`);
+    navigate(roomPath(rooms[nextIndex]));
   }, [currentIndex, navigate, rooms]);
 
   const goNext = useCallback(() => {
     if (!rooms.length) return;
     const nextIndex = (currentIndex + 1) % rooms.length;
-    navigate(`/dashboard/3d/${toRoomSlug(rooms[nextIndex].name)}`);
+    navigate(roomPath(rooms[nextIndex]));
   }, [currentIndex, navigate, rooms]);
 
   const selectRoom = useCallback(
     (roomId: number) => {
       const target = rooms.find((room) => room.id === roomId);
-      if (target) navigate(`/dashboard/3d/${toRoomSlug(target.name)}`);
+      if (target) navigate(roomPath(target));
     },
     [navigate, rooms],
   );

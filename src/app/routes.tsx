@@ -23,6 +23,8 @@ const AppLayout = lazy(() =>
 
 // Protected pages
 const Dashboard = lazy(() => import("@/features/dashboard/pages/Dashboard"));
+const SiteMapPage = lazy(() => import("@/features/interactive-dashboard/sites/pages/SiteMapPage"));
+const BuildingPage = lazy(() => import("@/features/interactive-dashboard/sites/pages/BuildingPage"));
 const InteractiveDashboard = lazy(
   () => import("@/features/interactive-dashboard/pages/InteractiveDashboard"),
 );
@@ -489,6 +491,8 @@ export default function AppRoutes() {
           </PrivateRoute>
         }
       >
+        <Route path="/dashboard/map" element={<SiteMapPage />} />
+        <Route path="/dashboard/map/buildings/:buildingId" element={<BuildingPage />} />
         <Route path="/dashboard/3d" element={<InteractiveDashboard />} />
         <Route path="/five-s/audits/:auditId/sheet" element={<FiveSSheetPage />} />
         <Route

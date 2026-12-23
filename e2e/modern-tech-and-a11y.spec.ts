@@ -296,7 +296,7 @@ test('Workspace keeps Leaderboard third and short sections have direct links', a
   await page.goto('/dashboard');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const workspace = nav.getByRole('group', { name: 'Workspace' });
-  await expect(workspace.getByRole('link')).toHaveText(['Dashboard', '3D dashboard', 'Leaderboard']);
+  await expect(workspace.getByRole('link')).toHaveText(['Dashboard', '3D dashboard', 'Leaderboard', 'Site map']);
   for (const name of ['Licenses', 'Analytics', 'Monitoring', 'Expenses', 'Finance report']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }

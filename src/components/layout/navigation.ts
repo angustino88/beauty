@@ -49,6 +49,9 @@ export const navigationSections: NavigationSection[] = [
   { key: 'leaderboard', label: 'Leaderboard', group: 'overview', pages: [
     { path: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   ] },
+  { key: 'site-map', label: 'Site map', group: 'overview', pages: [
+    { path: '/dashboard/map', label: 'Site map', icon: 'site-map' },
+  ] },
   { key: 'booking-calendar', label: 'Booking calendar', group: 'booking', pages: [
     { path: '/booking-calendar', label: 'Booking calendar', icon: 'booking-calendar' },
   ] },

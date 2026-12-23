@@ -18,6 +18,7 @@ import {
   DoorOpen,
   FlaskConical,
   Gauge,
+  Globe,
   KeyRound,
   LayoutDashboard,
   LifeBuoy,
@@ -64,6 +65,7 @@ export const navSectionIcons: Record<string, React.ReactNode> = {
 
 export const navPageIcons: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard {...ICON_PROPS} />,
+  'site-map': <Globe {...ICON_PROPS} />,
   '3d-dashboard': <Box {...ICON_PROPS} />,
   leaderboard: <Trophy {...ICON_PROPS} />,
   keys: <KeyRound {...ICON_PROPS} />,

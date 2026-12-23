@@ -33,7 +33,9 @@ export function mapRoomApiItem(raw: unknown): IRoom {
   const country = relation(room.country);
   const city = relation(room.city);
   const building = relation(room.building);
-  const floor = room.floor != null && room.floor !== '' ? String(room.floor) : null;
+  // The dashboard's room list has the floor's display name instead of the text people typed.
+  const floorText = room.floor ?? room.floor_name;
+  const floor = floorText != null && floorText !== '' ? String(floorText) : null;
 
   return {
     ...readDetails(ROOM_DETAILS, room),
