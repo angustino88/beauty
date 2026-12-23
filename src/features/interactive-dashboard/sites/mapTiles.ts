@@ -35,7 +35,7 @@ interface MapLayers {
 export interface WorldData extends MapLayers {
   countries: CountryLabel[];
   seas: SeaLabel[];
-  /** The islets of Hoàng Sa and Trường Sa. */
+  /** The islets of Hoang Sa and Truong Sa. */
   islets: [number, number][];
 }
 

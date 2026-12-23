@@ -13,9 +13,9 @@ behind them come from the backend: `core/labs/features/dashboard/docs/site-map.m
   Earth (public domain): coast, borders, sea depth, lakes, rivers, roads, built-up areas and city names. It is part of the
   app: no map service, no key, no change to the content security policy. `world.json` (about 320 kB gzip) is loaded with
   the map page; the detailed `tile-*.json` only for the area someone zooms in on.
-- **Hoàng Sa and Trường Sa** belong to Vietnam on this map. Borders come from Natural Earth's edition for Vietnam's point
+- **Hoang Sa and Truong Sa** belong to Vietnam on this map. Borders come from Natural Earth's edition for Vietnam's point
   of view, which also decides other disputed borders in the world. The islands are too small to see from afar, so each
-  has a dot, and both groups are named "(Việt Nam)" at every zoom at which they are in the frame. `map/islands.ts` holds
+  has a dot, and both groups are named, without accents, at every zoom at which they are in the frame. `map/islands.ts` holds
   the names and positions, `mapLabels.test.ts` guards them. The sea is named "East Sea (Biển Đông)".
 - **No province borders.** Natural Earth still has Vietnam's 63 provinces from before the 2025 merger.
 - **Drawing.** `mapDrawing.ts` paints the map on a canvas, `mapLabels.ts` chooses the names so that none covers another
@@ -37,6 +37,6 @@ Not built: drawn building footprints, links between sites, a capacity search acr
 
 ![Site map](../screenshots/site-map/01-site-map.png)
 
-![Hoàng Sa and Trường Sa](../screenshots/site-map/03-east-sea.png)
+![Hoang Sa and Truong Sa](../screenshots/site-map/03-east-sea.png)
 
 ![Building](../screenshots/site-map/02-building.png)

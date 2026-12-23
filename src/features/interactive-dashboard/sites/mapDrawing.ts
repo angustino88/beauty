@@ -195,8 +195,8 @@ function drawLabels(context: CanvasRenderingContext2D, { view, frame, world, pin
   for (const { kind, lines, x, y, dot, leader } of placeLabels(view, frame, world.data, tiles, pins, measure)) {
     if (leader) {
       context.beginPath();
-      context.moveTo(leader.x, leader.y);
-      context.lineTo(x, y + Math.sign(leader.y - y) * 9);
+      context.moveTo(leader.from.x, leader.from.y);
+      context.lineTo(leader.to.x, leader.to.y);
       context.strokeStyle = COLORS.leader;
       context.lineWidth = 1;
       context.stroke();

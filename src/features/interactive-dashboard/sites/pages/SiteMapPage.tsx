@@ -21,7 +21,7 @@ const REFRESH_MS = 60_000;
 /** Near enough to see which region a building picked from the list is in. */
 const LOCATE_SCALE = 24;
 
-/** Map units, about 1000 km: a site in Vietnam is this near to Hoàng Sa or Trường Sa. */
+/** Map units, about 1000 km: a site in Vietnam is this near to Hoang Sa or Truong Sa. */
 const ISLAND_REACH = 25;
 
 /** What the first view must hold: every site and, with a site in Vietnam, its two archipelagos. */

@@ -4,8 +4,8 @@
 //   node scripts/build-world-map.mjs <folder with the unpacked Natural Earth layers> <tools>/node_modules/.bin/mapshaper
 //
 // Source: Natural Earth 5 (public domain), https://naturalearth.s3.amazonaws.com/{10m_cultural,10m_physical}/<layer>.zip,
-// each unpacked to <folder>/<layer>/. Borders come from its edition with Vietnam's viewpoint (`countries_vnm`), so Hoàng
-// Sa and Trường Sa belong to Vietnam. The result is checked in: neither the app nor its build needs Natural Earth,
+// each unpacked to <folder>/<layer>/. Borders come from its edition with Vietnam's viewpoint (`countries_vnm`), so Hoang
+// Sa and Truong Sa belong to Vietnam. The result is checked in: neither the app nor its build needs Natural Earth,
 // mapshaper or the network.
 //
 // `world.json` holds the whole world for the far view, and all names. `tile-{column}-{row}.json` hold 100 x 100 map
@@ -153,7 +153,7 @@ const cities = table('cities.json')
   .sort((a, b) => a[3] - b[3] || b[4] - a[4] || b[5] - a[5])
   .map((row) => row.slice(0, 5));
 
-// The islets of Hoàng Sa and Trường Sa are smaller than a pixel in any view, so the page draws each as a dot.
+// The islets of Hoang Sa and Truong Sa are smaller than a pixel in any view, so the page draws each as a dot.
 run('-i', layer('ne_10m_admin_0_countries_vnm'), 'encoding=utf8', '-filter', 'ADM0_A3 == "VNM"', '-explode', '-o', join(work, 'vietnam.json'), 'format=geojson');
 run('-i', layer('ne_10m_minor_islands'), 'encoding=utf8', '-explode', '-o', join(work, 'islets.json'), 'format=geojson');
 const centre = ({ geometry }) => {

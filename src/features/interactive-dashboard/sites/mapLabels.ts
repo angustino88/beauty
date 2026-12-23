@@ -20,8 +20,8 @@ export interface PlacedLabel {
   y: number;
   /** The place itself, for kinds drawn with a dot. */
   dot: Point | null;
-  /** Where a line leads from a name that had to be written away from its place. */
-  leader: Point | null;
+  /** The line that joins a name to its place when it had to be written away from it. */
+  leader: { from: Point; to: Point } | null;
 }
 
 type Measure = (text: string, kind: LabelKind) => number;
@@ -53,7 +53,7 @@ function wrap(text: string): string[] {
  * The names that fit, most important first; none covers another or what is on top of the map. `frame` is the part of the
  * map that is seen; names a little outside it are placed too, for when it is dragged.
  *
- * Hoàng Sa and Trường Sa come first and are always written, whole, when they are in the frame: they give way to a pin,
+ * Hoang Sa and Truong Sa come first and are always written, whole, when they are in the frame: they give way to a pin,
  * but are never left out.
  */
 export function placeLabels(
@@ -86,7 +86,10 @@ export function placeLabels(
       Math.max(0, group.left - free.box.right, free.box.left - group.right),
       Math.max(0, group.top - free.box.bottom, free.box.top - group.bottom),
     ) > LEADER_FROM;
-    placed.push({ kind, lines, x: free.x, y: free.y, dot, leader: isAway ? at : null });
+    const nearest = {
+      x: Math.min(free.box.right, Math.max(free.box.left, at.x)), y: Math.min(free.box.bottom, Math.max(free.box.top, at.y)),
+    };
+    placed.push({ kind, lines, x: free.x, y: free.y, dot, leader: isAway ? { from: at, to: nearest } : null });
   };
   const beside = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: -1 }, { x: 0, y: 1 }];
 
@@ -98,12 +101,16 @@ export function placeLabels(
     if (!at) continue;
     const [xs, ys] = [places.map(({ x }) => x), places.map(({ y }) => y)];
     const group = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
-    // Next to the middle, else just outside the group, else ever further below and above it, on the open sea side (east) first. In steps of `put`.
+    // Next to the middle, else just outside the group, else further out to the open sea in the east, where a name is not
+    // taken for a place on land, else ever further below and above. In steps of `put`.
     const [stepX, stepY] = [measure(name, 'archipelago') / 2 + 6, LINE_HEIGHT.archipelago / 2 + 5];
     const [left, right] = [(group.left - at.x) / stepX - 1, (group.right - at.x) / stepX + 1];
     const [above, below] = [(group.top - at.y) / stepY - 1, (group.bottom - at.y) / stepY + 1];
-    const further = [0, 1, 2, 4, 6, 8].flatMap((step) => [1, 0, -1].flatMap((x) => [{ x, y: below + step }, { x, y: above - step }]));
-    put('archipelago', [name], at, [{ x: 1.15, y: 0 }, { x: right, y: 0 }, ...further, { x: left, y: 0 }], null, group);
+    const close = [1, 0, -1].flatMap((x) => [{ x, y: below }, { x, y: above }]);
+    const slightly = [0, 1, 2, 3, 4, 5, 6].flatMap((quarter) => [-quarter / 4, quarter / 4]);
+    const east = [0.5, 1, 1.5, 2].flatMap((step) => slightly.map((y) => ({ x: right + step, y })));
+    const further = [1, 2, 4, 6, 8].flatMap((step) => [1, 0, -1].flatMap((x) => [{ x, y: below + step }, { x, y: above - step }]));
+    put('archipelago', [name], at, [{ x: 1.15, y: 0 }, { x: right, y: 0 }, ...close, ...east, ...further, { x: left, y: 0 }], null, group);
   }
   if (zoom >= ISLAND_ZOOM) {
     for (const { islands } of ARCHIPELAGOS) {

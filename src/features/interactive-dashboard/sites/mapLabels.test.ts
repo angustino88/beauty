@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ISLANDS } from './map/islands.ts';
 import { placeLabels, type Box } from './mapLabels.ts';
 import { visibleTiles, type TileData, type WorldData } from './mapTiles.ts';
-import { MAX_SCALE, centerOn, minScale, toScreen } from './mapView.ts';
+import { MAX_SCALE, centerOn, fitPoints, minScale, toScreen } from './mapView.ts';
 import { MAP_HEIGHT, MAP_WIDTH, project } from './projection.ts';
 
 const read = (name: string) => JSON.parse(readFileSync(new URL(`./map/${name}.json`, import.meta.url), 'utf8'));
@@ -12,10 +12,10 @@ const world: WorldData = read('world');
 const SIZE = { width: 1080, height: 840 };
 const FRAME: Box = { left: 0, top: 0, right: SIZE.width, bottom: SIZE.height };
 const measure = (text: string) => text.length * 7;
-const NAMES = ['Hoàng Sa (Việt Nam)', 'Trường Sa (Việt Nam)'];
+const NAMES = ['Hoang Sa', 'Truong Sa'];
 const middle = { latitude: 13, longitude: 111 };
 
-test('Hoàng Sa and Trường Sa are written whole at every zoom, clear of the pins', () => {
+test('Hoang Sa and Truong Sa are written whole at every zoom, clear of the pins', () => {
   const pin: Box = { left: 460, right: 620, top: 340, bottom: 460 };
   for (const scale of [minScale(SIZE), 2, 4.5, 9, 14, 20]) {
     const labels = placeLabels(centerOn(project(middle), scale, SIZE), FRAME, world, [], [pin], measure);
@@ -31,8 +31,9 @@ test('Hoàng Sa and Trường Sa are written whole at every zoom, clear of the p
 
 test('on a phone they are written beside the pin that covers Vietnam', () => {
   const phone = { width: 390, height: 356 };
-  const view = centerOn(project({ latitude: 30, longitude: 55 }), minScale(phone) * 1.6, phone);
-  const at = toScreen(view, project({ latitude: 14, longitude: 106.5 }));
+  const sites = [[48.78, 9.18], [21.03, 105.85], [10.78, 106.7]].map(([latitude, longitude]) => project({ latitude, longitude }));
+  const view = fitPoints([...sites, ...ISLANDS.map((group) => project(group))], phone);
+  const at = toScreen(view, project({ latitude: 14.2, longitude: 106.4 }));
   const pins: Box[] = [
     { left: at.x - 26, right: at.x + 26, top: at.y - 26, bottom: at.y + 26 },
     { left: at.x - 80, right: at.x + 80, top: at.y + 25, bottom: at.y + 48 },
@@ -44,6 +45,7 @@ test('on a phone they are written beside the pin that covers Vietnam', () => {
   assert.deepEqual(labels.map(({ lines }) => lines[0]), NAMES);
   for (const { lines, x, y } of labels) {
     const half = measure(lines[0]) / 2;
+    assert.ok(x - half > at.x && Math.abs(y - at.y) < 40, `${lines[0]} is in the sea east of Vietnam`);
     assert.ok(pins.every((pin) => x + half <= pin.left || x - half >= pin.right || y + 6 <= pin.top || y - 6 >= pin.bottom), lines[0]);
   }
 });
