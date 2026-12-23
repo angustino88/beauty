@@ -1,6 +1,6 @@
 import { Table } from "@/components/tables/Table";
 import { forwardRef, useImperativeHandle, useState } from "react";
-import { useGetProjectOptionsQuery } from "../api";
+import { useGetBookingBenchChoicesQuery, useGetProjectOptionsQuery } from "../api";
 import { useAuthState } from "@/features/auth/hooks/useAuthState";
 import { useCan } from "@/features/auth/hooks/useCan";
 import { useMyBookingTable } from "../hooks/useMyBookingTable";
@@ -29,6 +29,7 @@ export const MyBookingTable = forwardRef<
   const canSeeAll = can("bench_booking.manage_any");
 
   const { data: projects = [] } = useGetProjectOptionsQuery();
+  const { data: benchChoices } = useGetBookingBenchChoicesQuery();
 
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -67,6 +68,7 @@ export const MyBookingTable = forwardRef<
   const columns = buildMyBookingColumns({
     filterParams,
     projects,
+    benchChoices,
     canSeeAll,
     canApprove: can("bench_booking.approve"),
     showAll,
