@@ -110,11 +110,17 @@ const VIETNAM_ISLANDS = [
   [103.48, 9.3], // Thổ Chu
   [104.83, 8.43], // Hòn Khoai
 ];
+// Cồn Cỏ is in no layer: its place is exact, its outline a circle of its area, 2.3 square kilometres.
+const [CON_CO, CON_CO_RADIUS] = [[107.34, 17.16], 0.0078];
+const conCo = Array.from({ length: 13 }, (_, i) => (i % 12) * (Math.PI / 6))
+  .map((angle) => [CON_CO[0] + CON_CO_RADIUS * Math.sin(angle), CON_CO[1] + CON_CO_RADIUS * Math.cos(angle)]);
+writeFileSync(join(work, 'con-co.json'), JSON.stringify({ type: 'Feature', properties: { ADM0_A3: 'VNM' }, geometry: { type: 'Polygon', coordinates: [conCo] } }));
 const isVietnams = VIETNAM_ISLANDS.map(([x, y]) => `Math.hypot(this.centroidX - ${x}, this.centroidY - ${y}) < 0.12`).join(' || ');
 run(
   '-i', layer('ne_10m_minor_islands'), 'name=islands', '-explode', '-filter', isVietnams, '-each', 'ADM0_A3 = "VNM"', '-filter-fields', 'ADM0_A3',
   '-i', layer('ne_10m_admin_0_countries_vnm'), 'encoding=utf8', 'name=land', '-filter-fields', 'ADM0_A3',
-  '-merge-layers', 'target=islands,land', 'force', 'name=all', '-dissolve', 'ADM0_A3', '-o', join(work, 'land-with-islands.json'), 'format=geojson',
+  '-i', layer('con-co.json'), 'name=conco',
+  '-merge-layers', 'target=islands,conco,land', 'force', 'name=all', '-dissolve', 'ADM0_A3', '-o', join(work, 'land-with-islands.json'), 'format=geojson',
 );
 
 // The far view.

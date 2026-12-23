@@ -19,7 +19,8 @@ behind them come from the backend: `core/labs/features/dashboard/docs/site-map.m
   the names and positions, `mapLabels.test.ts` guards them. The sea is named "East Sea (Biển Đông)".
 - **Checked by hand.** The generator corrects what Natural Earth gets wrong or puts misleadingly: six offshore islands of
   Vietnam (Lý Sơn, Bạch Long Vĩ, Cù Lao Chàm, Nam Du, Thổ Chu, Hòn Khoai) that it lists without a country, and where
-  Malaysia and Indonesia are named, because Borneo belongs to both and to Brunei. Cồn Cỏ is not in the source.
+  Malaysia and Indonesia are named, because Borneo belongs to both and to Brunei. Cồn Cỏ
+  is not in the source and is drawn as a circle of its size.
 - **No province borders.** Natural Earth still has Vietnam's 63 provinces from before the 2025 merger.
 - **Drawing.** `mapDrawing.ts` paints the map on a canvas, `mapLabels.ts` chooses the names so that none covers another
   or a pin. While the map moves, `MapCanvas.tsx` slides the last picture and paints again when it rests; this keeps

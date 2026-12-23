@@ -112,7 +112,7 @@ test('seen from afar, no name claims the whole of Borneo for Malaysia', () => {
 
 test('the offshore islands of Vietnam are drawn as its land', () => {
   const ISLES = { 'Lý Sơn': [15.38, 109.12], 'Bạch Long Vĩ': [20.13, 107.73], 'Cù Lao Chàm': [15.95, 108.5], 'Nam Du': [9.68, 104.35],
-    'Thổ Chu': [9.3, 103.48], 'Hòn Khoai': [8.43, 104.83], 'Phú Quý': [10.52, 108.94], 'Côn Đảo': [8.69, 106.6], 'Phú Quốc': [10.2, 104] };
+    'Thổ Chu': [9.3, 103.48], 'Hòn Khoai': [8.43, 104.83], 'Cồn Cỏ': [17.16, 107.34], 'Phú Quý': [10.52, 108.94], 'Côn Đảo': [8.69, 106.6], 'Phú Quốc': [10.2, 104] };
   const corners: [number, number][] = [];
   for (const key of new Set(Object.values(ISLES).map(([latitude, longitude]) => {
     const { x, y } = project({ latitude, longitude });
