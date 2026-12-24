@@ -17260,11 +17260,10 @@ export type LeaderboardAssessmentDevelopmentAreaRead = {
 };
 export type LeaderboardAssessment = {
   period: LeaderboardAssessmentPeriod;
-  /** The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null. */
   previous_period: LeaderboardAssessmentPeriod;
   /** KPI score 0-100; null with too little data. */
   score: number | null;
-  /** Score of the previous period. */
+  /** Score of `previous_period`; null with all_time=true, which does not evaluate that period. */
   previous_score: number | null;
   summary: string;
   total_sessions: number;
@@ -17275,12 +17274,11 @@ export type LeaderboardAssessment = {
 };
 export type LeaderboardAssessmentRead = {
   period: LeaderboardAssessmentPeriod;
-  /** The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null. */
   previous_period: LeaderboardAssessmentPeriod;
   rating: ChoiceRead;
   /** KPI score 0-100; null with too little data. */
   score: number | null;
-  /** Score of the previous period. */
+  /** Score of `previous_period`; null with all_time=true, which does not evaluate that period. */
   previous_score: number | null;
   summary: string;
   total_sessions: number;
