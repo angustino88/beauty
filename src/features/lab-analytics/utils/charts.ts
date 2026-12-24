@@ -251,7 +251,7 @@ export const analyticsColumnIndex = {
     { title: "Bench", dataIndex: "lab_name" },
     { title: "Computers", dataIndex: "computer_name" },
     { title: "Utilization (%)", dataIndex: "efficiency" },
-    { title: "Hours in use", dataIndex: "duration" },
+    { title: "Working hours in use", dataIndex: "duration" },
     { title: "Bookings", dataIndex: "booking" },
   ],
   projectUsage: [

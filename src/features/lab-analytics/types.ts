@@ -44,7 +44,7 @@ export interface LabEfficiencyChartEntry {
   lab_name: string;
   /** Every computer that reported sessions on the bench, separated by commas. */
   computer_name: string;
-  /** Hours the bench was in use. */
+  /** Official working hours the bench was in use. */
   duration: number;
   booking: number;
   /** Percentage, 0 to 100. */
