@@ -72,7 +72,7 @@ export interface LabItem extends ScoredRow {
   active_users: number;
   /** Share of the period without recorded downtime. */
   availability: number | null;
-  /** Time with a session against available hours. */
+  /** Official working hours with a session against available hours. */
   utilization_rate: number | null;
   /** Booking Occupancy: held booking time against available hours. */
   booking_fill: number | null;
