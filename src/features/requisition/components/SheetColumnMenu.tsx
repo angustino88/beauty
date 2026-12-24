@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button, Input, Popover } from '@/components/ui/controls';
 import { FilterFilled, FilterOutlined, SortAscendingOutlined, SortDescendingOutlined } from '@/shared/icons';
+import { FillEmptyFields } from './FillEmptyForm';
 import styles from './RequisitionSheet.module.css';
 import type { SheetField } from '../types';
 import type { SheetView } from '../sheet';
@@ -11,10 +12,12 @@ interface SheetColumnMenuProps {
   numeric: boolean;
   view: SheetView;
   onChange: (view: SheetView) => void;
+  /** Filling the empty cells of this column; omitted where every cell has a value or the caller only reads. */
+  empty?: { count: number; maxLength?: number; onFill: (text: string) => string | null };
 }
 
 /** Sort and filter one column for this person only; others keep their own view. */
-export const SheetColumnMenu: React.FC<SheetColumnMenuProps> = ({ field, label, numeric, view, onChange }) => {
+export const SheetColumnMenu: React.FC<SheetColumnMenuProps> = ({ field, label, numeric, view, onChange, empty }) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const sorted = view.sort?.field === field ? view.sort.direction : null;
@@ -63,6 +66,13 @@ export const SheetColumnMenu: React.FC<SheetColumnMenuProps> = ({ field, label, 
             onSearch={applyFilter}
             enterButton={<Button size="small">Filter</Button>}
           />
+          {empty && empty.count > 0 && (
+            <>
+              <div className={styles.columnMenuDivider} />
+              <FillEmptyFields label={label} count={empty.count} maxLength={empty.maxLength} onFill={empty.onFill} onDone={() => setOpen(false)} />
+              <div className={styles.columnMenuDivider} />
+            </>
+          )}
           <p className={styles.columnMenuNote}>Only you see this sort and filter.</p>
         </div>
       }

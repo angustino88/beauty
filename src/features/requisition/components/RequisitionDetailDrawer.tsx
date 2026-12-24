@@ -1,16 +1,18 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { usePermission } from '@/features/auth/hooks/useCan';
 import {
   Avatar,
   Drawer,
+  Input,
   Tag,
   Tabs,
   Button,
   Space,
   Typography,
   Popconfirm,
+  Popover,
   Segmented,
   Tooltip,
 } from '@/components/ui/controls';
@@ -19,6 +21,8 @@ import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications'
 import {
   PlusOutlined,
   DollarOutlined,
+  DownOutlined,
+  RightOutlined,
   LinkOutlined,
   EditOutlined,
   DeleteOutlined,
@@ -72,7 +76,6 @@ import {
   useGetRequisitionByIdQuery,
   useGetRequisitionPrioritiesQuery,
   useGetRequisitionItemResourcesQuery,
-  useGetEveryRequisitionItemQuery,
   useGetRequisitionTransactionsQuery,
   useLazyGetAllRequisitionLinesQuery,
 } from '../api';
@@ -92,6 +95,14 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { transferSourceTag } from '../transferSource';
 import type { StatusTone } from '@/shared/status/statusTone';
 import { formatAmount } from '@/shared/currency';
+import { formatDateTime } from '@/shared/utils/formatDate';
+import { countLabel } from '@/shared/utils/countLabel';
+import { TableEmpty } from '@/shared/components/TableEmpty';
+import { lineMatches, outstandingOf } from '../receiptLines';
+
+const NO_ITEMS: IRequisitionItem[] = [];
+/** Lines per page of a sent requisition; a draft shows them all in the sheet. */
+const LINES_PER_PAGE = 50;
 
 interface ReleaseTarget {
   requisitionItemId: number;
@@ -120,109 +131,80 @@ const LineChangeNotes: React.FC<{ item: IRequisitionItem; items: IRequisitionIte
   );
 };
 
-const AllocatedResourceCell: React.FC<{
-  requisitionItemId: number;
+interface LinkedResourcesProps {
+  item: IRequisitionItem;
   currency: string;
-  onAllocate: () => void;
+  onLink: () => void;
   onRelease: (target: ReleaseTarget) => void;
   /** Linking and unlinking assets changes the requisition: the owner and editors only. */
   canChange: boolean;
-}> = ({ requisitionItemId, currency, onAllocate, onRelease, canChange }) => {
-  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
+}
+
+/** The assets linked to one line, loaded when it is opened. */
+const LinkedResourceList: React.FC<LinkedResourcesProps> = ({ item, currency, onLink, onRelease, canChange }) => {
+  const { data, isFetching, isError, refetch } = useGetRequisitionItemResourcesQuery({ requisitionItemId: item.id });
   const resources = data?.data ?? [];
-
-  if (isFetching) {
-    return <Typography.Text type="secondary" style={{ fontSize: 'var(--lm-text-xs)' }}>Checking...</Typography.Text>;
-  }
-
-  if (resources.length === 0) {
-    if (!canChange) return <span className={detailStyles.unsetCell}>None linked</span>;
-    return (
-      <Button
-        size="small"
-        type="dashed"
-        icon={<LinkOutlined />}
-        onClick={onAllocate}
-      >
-        Link resource
-      </Button>
-    );
-  }
-
+  if (isFetching) return <Typography.Text type="secondary">Loading linked assets…</Typography.Text>;
+  if (isError) return <InlineAlert compact variant="error" title="Unable to load the linked assets" onRetry={() => void refetch()} />;
   return (
-    <Space direction="vertical" size={2}>
-      {resources.map((r) => (
-        <Tag
-          key={r.id}
-          closable={canChange}
-          closeIcon={<Tooltip title="Remove this link"><span aria-label={`Remove ${resourceLabel(r)}`}>×</span></Tooltip>}
-          onClose={(event) => {
-            event.preventDefault();
-            onRelease({ requisitionItemId, allocationId: r.id, label: resourceLabel(r) });
-          }}
-          style={{ cursor: 'pointer', padding: '2px 6px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}
-          onClick={canChange ? onAllocate : undefined}
-        >
-          <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
-          {r.resource_name ? ` — ${r.resource_name}` : ''}
-          {r.acquisition_price ? ` [${currency} ${r.acquisition_price}]` : ''}
-        </Tag>
-      ))}
-      {canChange && <Button
-        size="small"
-        type="link"
-        icon={<LinkOutlined />}
-        onClick={onAllocate}
-        style={{ padding: 0, fontSize: 'var(--lm-text-xs)', height: 'auto' }}
-      >
-        + Add Allocation
-      </Button>}
-    </Space>
+    <div className={detailStyles.linkedList}>
+      <ul>
+        {resources.map((resource) => (
+          <li key={resource.id}>
+            <span>
+              {resourceLabel(resource)}
+              {resource.acquisition_price ? <small>{currency} {resource.acquisition_price}</small> : null}
+            </span>
+            {canChange && (
+              <Button
+                size="small"
+                type="link"
+                danger
+                aria-label={`Unlink ${resourceLabel(resource)}`}
+                onClick={() => onRelease({ requisitionItemId: item.id, allocationId: resource.id, label: resourceLabel(resource) })}
+              >
+                Unlink
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {canChange && <Button size="small" icon={<LinkOutlined />} onClick={onLink}>Link another asset</Button>}
+    </div>
   );
 };
 
-const AllocatedResourcesSubTable: React.FC<{
-  requisitionItemId: number;
-  currency: string;
-  onRelease: (target: ReleaseTarget) => void;
-}> = ({ requisitionItemId, currency, onRelease }) => {
-  const { data, isFetching } = useGetRequisitionItemResourcesQuery({ requisitionItemId });
-  const resources = data?.data ?? [];
-
-  if (isFetching) {
-    return <Typography.Text type="secondary">Loading allocated resources...</Typography.Text>;
+/** How many assets a line has (from the line itself, so a long table asks the server nothing per row). */
+const LinkedResourcesCell: React.FC<LinkedResourcesProps> = (props) => {
+  const { item, onLink, onRelease, canChange } = props;
+  const [open, setOpen] = useState(false);
+  const count = item.allocated_count ?? 0;
+  if (count === 0) {
+    if ((item.quantity_accepted ?? 0) === 0) {
+      return (
+        <Tooltip title="Assets are linked to units accepted on a goods receipt.">
+          <span className={detailStyles.unsetCell}>After receipt</span>
+        </Tooltip>
+      );
+    }
+    if (!canChange) return <span className={detailStyles.unsetCell}>None linked</span>;
+    return <Button size="small" type="dashed" icon={<LinkOutlined />} onClick={onLink}>Link asset</Button>;
   }
-  if (resources.length === 0) {
-    return (
-      <Typography.Text type="secondary" style={{ fontStyle: 'italic', fontSize: 'var(--lm-text-xs)' }}>
-        No physical hardware allocated to this line item yet. Click "Allocate Resource" to link equipment.
-      </Typography.Text>
-    );
-  }
-
+  const close = (then: () => void) => {
+    setOpen(false);
+    then();
+  };
   return (
-    <div style={{ margin: '6px 0', background: 'var(--lm-surface-subtle)', padding: 10, borderRadius: 6, border: '1px solid var(--lm-border-subtle)' }}>
-      <Typography.Text strong style={{ fontSize: 'var(--lm-text-xs)', display: 'block', marginBottom: 6 }}>
-        Allocated Assets ({resources.length}):
-      </Typography.Text>
-      <Space wrap size={8}>
-        {resources.map((r) => (
-          <Tag
-            key={r.id}
-            closable
-            onClose={(event) => {
-              event.preventDefault();
-              onRelease({ requisitionItemId, allocationId: r.id, label: resourceLabel(r) });
-            }}
-            style={{ padding: '4px 8px', color: 'var(--lm-text-secondary)', background: 'var(--lm-surface-muted)', borderColor: 'var(--lm-border)' }}
-          >
-            <strong>{(r.resource_kind || 'ASSET').toUpperCase()} #{r.resource_id}</strong>
-            {r.resource_name ? ` — ${r.resource_name}` : ''}
-            {r.acquisition_price ? ` [Price: ${currency} ${r.acquisition_price}]` : ''}
-          </Tag>
-        ))}
-      </Space>
-    </div>
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      trigger="click"
+      placement="bottomRight"
+      title="Linked assets"
+      content={open ? <LinkedResourceList {...props} onLink={() => close(onLink)} onRelease={(target) => close(() => onRelease(target))} /> : null}
+    >
+      <Button size="small" type="link" icon={<LinkOutlined />} aria-label={`${count} linked to ${item.description}`}>{count} linked</Button>
+    </Popover>
   );
 };
 
@@ -273,6 +255,11 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [tabFor, setTabFor] = useState<{ id: number; key: string } | null>(null);
   const tabsRef = useRef<HTMLElement>(null);
   const [linesView, setLinesView] = useState<'sheet' | 'table'>('sheet');
+  // Asked for in the header: show the draft lines without a purpose (counted, so asking again works).
+  const [missingRequest, setMissingRequest] = useState<{ id: number; count: number } | null>(null);
+  const [detailsFor, setDetailsFor] = useState<{ id: number; open: boolean } | null>(null);
+  const [lineQuery, setLineQuery] = useState('');
+  const [openOnly, setOpenOnly] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [editingCell, setEditingCell] = useState<EditingCell | null>(null);
   const dispatch = useDispatch();
@@ -283,18 +270,21 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   const [changeStatus, { isLoading: changingStatus }] = useChangeRequisitionStatusMutation();
 
   const requisitionId = requisition?.id ?? 0;
-  const { data: freshRequisition, refetch: refetchRequisition } = useGetRequisitionByIdQuery(requisitionId, {
+  const { data: freshRequisition, isFetching: requisitionLoading, refetch: refetchRequisition } = useGetRequisitionByIdQuery(requisitionId, {
     skip: !requisitionId || !open,
   });
   const order = freshRequisition?.id === requisitionId ? freshRequisition : requisition;
   const [deleteItem] = useDeleteRequisitionItemMutation();
 
-  // Every line, however many: the table, the receive dialog, amendments and close-remaining need all of them.
+  // Every line, however many, in one request: the sheet, the table, the receive dialog, amendments and
+  // close-remaining need all of them.
   const {
-    data: itemsData,
+    data: items = NO_ITEMS,
     isFetching: itemsLoading,
+    isSuccess: itemsLoaded,
+    isError: itemsFailed,
     refetch: refetchItems,
-  } = useGetEveryRequisitionItemQuery(requisitionId, { skip: !requisitionId || !open });
+  } = useGetAllRequisitionLinesQuery(requisitionId, { skip: !requisitionId || !open });
 
   const {
     data: transactionsData,
@@ -307,13 +297,6 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
 
   const draftNow = (order?.status || '').toLowerCase() === 'draft';
   const showSheet = draftNow && linesView === 'sheet';
-  const {
-    data: sheetLines = [],
-    isFetching: sheetLoading,
-    isSuccess: sheetLoaded,
-  } = useGetAllRequisitionLinesQuery(requisitionId, {
-    skip: !requisitionId || !open || !showSheet,
-  });
   const { data: cellChanges = [] } = useGetRequisitionLineCellChangesQuery(requisitionId, {
     skip: !requisitionId || !open || !showSheet,
   });
@@ -324,24 +307,51 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     requisitionId,
     open,
     loadedVersion: freshRequisition?.version,
+    reloading: requisitionLoading,
     currentUserId,
     editing: showSheet ? editingCell : null,
     onRemoteChange: () => {
       dispatch(
         requisitionApi.util.invalidateTags([
-          { type: 'Requisition', id: requisitionId },
+          { type: 'Requisition', id: `detail-${requisitionId}` },
           { type: 'Requisition', id: `items-${requisitionId}` },
           { type: 'Requisition', id: `collaborators-${requisitionId}` },
         ]),
       );
     },
   });
+  // The sheet saved: with a live connection the message about it reloads the header and lines (above); without one,
+  // or once the drawer is closed, nothing else would.
+  const shownAs = useRef<'closed' | 'open' | 'live'>('closed');
+  useEffect(() => {
+    shownAs.current = !open ? 'closed' : live.connected ? 'live' : 'open';
+    return () => {
+      shownAs.current = 'closed';
+    };
+  }, [open, live.connected]);
+  const handleSheetSaved = () => {
+    if (shownAs.current === 'live') return;
+    dispatch(
+      requisitionApi.util.invalidateTags(
+        shownAs.current === 'closed'
+          ? [{ type: 'Requisition', id: requisitionId }, { type: 'Requisition', id: 'LIST' }]
+          : [{ type: 'Requisition', id: `detail-${requisitionId}` }, { type: 'Requisition', id: `items-${requisitionId}` }],
+      ),
+    );
+  };
+  // The register behind the drawer is reloaded once, on closing, instead of after every cell.
+  const handleClose = () => {
+    if (freshRequisition && freshRequisition.version !== requisition?.version) {
+      dispatch(requisitionApi.util.invalidateTags([{ type: 'Requisition', id: 'LIST' }]));
+    }
+    setMissingRequest(null);
+    onClose();
+  };
   const online = live.online;
   const editingNames = new Map(live.editing.map((entry) => [entry.user.id, entry]));
 
   if (!order) return null;
 
-  const items = itemsData?.data ?? [];
   const transactions = transactionsData?.data ?? [];
 
   const statusLower = (order.status || '').toLowerCase();
@@ -474,6 +484,21 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     }
   };
 
+  const lineNumbers = new Map(items.map((item, index) => [item.id, index + 1]));
+  const openLines = items.filter((item) => outstandingOf(item) > 0).length;
+  const shownItems = items.filter(
+    (item) => lineMatches(item, lineNumbers.get(item.id) ?? 0, lineQuery) && (isDraft || !openOnly || outstandingOf(item) > 0),
+  );
+  // An approver decides on the justification and dates, so they start open for them.
+  const detailsOpen = detailsFor?.id === order.id ? detailsFor.open : Boolean(order.approval?.can_decide);
+
+  const showMissingPurpose = () => {
+    setLinesView('sheet');
+    setTabFor({ id: order.id, key: 'items' });
+    setMissingRequest((previous) => ({ id: order.id, count: (previous?.count ?? 0) + 1 }));
+    tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const agreedTotal = parseFloat(order.total_amount || '0');
   // The header total is often unknown in a request (the company quotes it); fall back to the priced lines.
   const estimatedValue = agreedTotal > 0 ? agreedTotal : parseFloat(order.lines_total || '0');
@@ -488,6 +513,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
   };
 
   const itemColumns = [
+    {
+      title: '#',
+      key: 'line_no',
+      width: 40,
+      render: (_: unknown, record: IRequisitionItem) => <span className={detailStyles.unit}>{lineNumbers.get(record.id)}</span>,
+    },
     {
       title: 'Item',
       dataIndex: 'description',
@@ -509,7 +540,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       title: 'Qty',
       dataIndex: 'quantity',
       key: 'quantity',
-      width: 84,
+      width: 76,
       align: 'right' as const,
       render: (qty: number, record: IRequisitionItem) => (
         <span className={detailStyles.nowrap}>{qty} <span className={detailStyles.unit}>{record.unit || 'pcs'}</span></span>
@@ -519,7 +550,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       title: 'Unit price',
       dataIndex: 'unit_price',
       key: 'unit_price',
-      width: 132,
+      width: 108,
       align: 'right' as const,
       render: (val: string) => {
         const amount = Number(val) || 0;
@@ -531,7 +562,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     {
       title: 'Line total',
       key: 'line_total',
-      width: 140,
+      width: 112,
       align: 'right' as const,
       render: (_: unknown, record: IRequisitionItem) => {
         const parsed = parseFloat(record.line_value ?? '');
@@ -544,7 +575,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     {
       title: 'Received',
       key: 'received',
-      width: 104,
+      width: 92,
       render: (_: unknown, record: IRequisitionItem) => {
         const accepted = record.quantity_accepted ?? 0;
         const closed = record.quantity_closed ?? 0;
@@ -565,16 +596,12 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     {
       title: 'Assets',
       key: 'linked_resource',
-      width: 150,
-      render: (_: unknown, record: IRequisitionItem) => (record.quantity_accepted ?? 0) === 0 && (record.allocated_count ?? 0) === 0 ? (
-        <Tooltip title="Assets are linked to units accepted on a goods receipt.">
-          <span className={detailStyles.unsetCell}>After receipt</span>
-        </Tooltip>
-      ) : (
-        <AllocatedResourceCell
-          requisitionItemId={record.id}
+      width: 124,
+      render: (_: unknown, record: IRequisitionItem) => (
+        <LinkedResourcesCell
+          item={record}
           currency={order.currency}
-          onAllocate={() => setAllocatingItem(record)}
+          onLink={() => setAllocatingItem(record)}
           onRelease={setReleasing}
           canChange={canAct}
         />
@@ -583,7 +610,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
     {
       title: 'Actions',
       key: 'actions',
-      width: 90,
+      width: 88,
       align: 'center' as const,
       render: (_: unknown, record: IRequisitionItem) => !isDraft ? (
         (record.quantity_outstanding ?? 0) > 0 && order.can_replace_lines ? (
@@ -649,7 +676,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
       title: 'Settled date',
       dataIndex: 'settled_at',
       key: 'settled_at',
-      render: (val: string) => (val ? dayjs(val).format('YYYY-MM-DD HH:mm') : '—'),
+      render: (val: string) => formatDateTime(val),
     },
     {
       title: 'Reference',
@@ -685,7 +712,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                     return (
                       <div key={user.id}>
                         {user.id === currentUserId ? `${user.display_name} (you)` : user.display_name}
-                        {cell ? ` — editing line ${sheetLines.findIndex((line) => line.id === cell.item_id) + 1 || ''}` : ''}
+                        {cell ? ` — editing line ${items.findIndex((line) => line.id === cell.item_id) + 1 || ''}` : ''}
                       </div>
                     );
                   })}
@@ -704,12 +731,13 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         placement="right"
         width={showSheet ? 'min(1240px, 100vw)' : 'min(920px, 100vw)'}
         open={open}
-        onClose={onClose}
+        onClose={handleClose}
       >
         <div className={detailStyles.body}>
         <RequisitionObjectHeader
           order={order}
           items={items}
+          itemsLoaded={itemsLoaded}
           documents={documents}
           estimatedValue={estimatedValue}
           actions={{
@@ -742,6 +770,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
             onApprove: order.approval?.can_decide ? () => void handleDecide('approve') : undefined,
             onReject: order.approval?.can_decide ? () => setIsRejectOpen(true) : undefined,
             approving: decidingApproval,
+            onShowMissingPurpose: canEditDraft ? showMissingPurpose : undefined,
             onShowReceipts: () => {
               setTabFor({ id: order.id, key: 'receipts' });
               tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -784,9 +813,22 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         )}
         <section className={detailStyles.panel} aria-label="Request details">
           <div className={detailStyles.panelHeading}>
-            <h3>Details</h3>
+            <h3>
+              <button
+                type="button"
+                className={detailStyles.disclosure}
+                aria-expanded={detailsOpen}
+                aria-controls="requisition-details"
+                onClick={() => setDetailsFor({ id: order.id, open: !detailsOpen })}
+              >
+                {detailsOpen ? <DownOutlined /> : <RightOutlined />}
+                Details
+                {!detailsOpen && <span className={detailStyles.disclosureHint}>{order.notes || 'References, dates and justification'}</span>}
+              </button>
+            </h3>
             {canEditDraft && <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setIsEditDraftOpen(true)}>Edit</Button>}
           </div>
+          <div id="requisition-details" hidden={!detailsOpen}>
           <div className={detailStyles.details}>
             <dl className={detailStyles.detailGroup}>
               <h4>References</h4>
@@ -837,6 +879,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
               <p>{order.notes}</p>
             </div>
           )}
+          </div>
         </section>
         <section ref={tabsRef} className={detailStyles.panel} aria-label="Order line items and payments">
         <Tabs
@@ -847,20 +890,46 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
           items={[
             {
               key: 'items',
-              label: <span className="lm-tab-label"><UnorderedListOutlined />Line items ({itemsData?.pagination?.count ?? items.length})</span>,
+              label: <span className="lm-tab-label"><UnorderedListOutlined />Line items ({itemsLoaded ? items.length : order.item_count ?? 0})</span>,
               children: (
                 <div>
                   <div className={detailStyles.tableToolbar}>
                     <p>
-                      {isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step. Assets are linked to received units.'}
+                      {showSheet ? 'Type in the last row to add a line, or paste from Excel.' : isDraft ? 'Every line needs a purpose before the request leaves draft.' : 'Lines are locked after the commitment step.'}
                       <span className={detailStyles.currencyNote}>Amounts in {order.currency}</span>
                     </p>
-                    <Space>
+                    <Space wrap>
+                      {!showSheet && items.length > 0 && (
+                        <Input
+                          size="small"
+                          allowClear
+                          className={detailStyles.lineSearch}
+                          placeholder="Find a line…"
+                          aria-label="Find a line"
+                          value={lineQuery}
+                          onChange={(event) => setLineQuery(event.target.value)}
+                        />
+                      )}
+                      {!isDraft && openLines > 0 && (
+                        <Segmented
+                          size="small"
+                          aria-label="Which lines"
+                          value={openOnly ? 'open' : 'all'}
+                          onChange={(value) => setOpenOnly(value === 'open')}
+                          options={[
+                            { label: 'All lines', value: 'all' },
+                            { label: `Still expected (${openLines})`, value: 'open' },
+                          ]}
+                        />
+                      )}
                       {isDraft && (
                         <Segmented
                           size="small"
                           value={linesView}
-                          onChange={(value) => setLinesView(value as 'sheet' | 'table')}
+                          onChange={(value) => {
+                            setMissingRequest(null);
+                            setLinesView(value as 'sheet' | 'table');
+                          }}
                           options={[
                             { label: 'Sheet', value: 'sheet' },
                             { label: 'Table', value: 'table' },
@@ -880,25 +949,28 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                           icon={<PlusOutlined />}
                           onClick={() => setIsAddItemOpen(true)}
                         >
-                          Add Line Item
+                          Add line item
                         </Button>
                       )}
                     </Space>
                   </div>
+                  {itemsFailed && (
+                    <InlineAlert variant="error" title="Unable to load the line items" onRetry={() => void refetchItems()} style={{ marginBottom: 12 }} />
+                  )}
                   {showSheet ? (
                     <ExpandablePanel
                       expanded={sheetExpanded && open}
                       onClose={() => setSheetExpanded(false)}
-                      title={`Line items (${itemsData?.pagination?.count ?? items.length})`}
+                      title={`Line items (${itemsLoaded ? items.length : order.item_count ?? 0})`}
                       subtitle={`${requestNo} · Amounts in ${order.currency}`}
                     >
                       <RequisitionSheet
                         key={order.id}
                         requisitionId={order.id}
                         currency={order.currency}
-                        lines={sheetLines}
-                        loading={sheetLoading}
-                        ready={sheetLoaded}
+                        lines={items}
+                        loading={itemsLoading}
+                        ready={itemsLoaded}
                         readOnly={!canEditDraft}
                         priorities={priorities}
                         currentUserId={currentUserId}
@@ -910,29 +982,35 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                         connected={live.connected}
                         onEditingChange={setEditingCell}
                         fullHeight={sheetExpanded}
+                        showMissingRequest={missingRequest?.id === order.id ? missingRequest.count : 0}
+                        onSaved={handleSheetSaved}
                       />
                     </ExpandablePanel>
                   ) : (
                   <Table
                     rowKey="id"
                     columns={canEditDraft || (!isDraft && order.can_replace_lines) ? itemColumns : itemColumns.filter((column) => column.key !== 'actions')}
-                    dataSource={items}
+                    dataSource={shownItems}
                     loading={itemsLoading}
-                    locale={{ emptyText: <div className={detailStyles.empty}><strong>No line items yet</strong><p>Add the first item to start recording quantities, prices and assets.</p></div> }}
-                    pagination={false}
+                    locale={{
+                      emptyText: items.length > 0 ? (
+                        <TableEmpty
+                          title="No matching lines"
+                          description="Try another word or the line number."
+                          action={<Button onClick={() => { setLineQuery(''); setOpenOnly(false); }}>Show all lines</Button>}
+                        />
+                      ) : (
+                        <div className={detailStyles.empty}><strong>{itemsLoading ? 'Loading line items…' : 'No line items yet'}</strong></div>
+                      ),
+                    }}
+                    pagination={shownItems.length > LINES_PER_PAGE && {
+                      defaultPageSize: LINES_PER_PAGE,
+                      showSizeChanger: false,
+                      showTotal: (total, range) => `${range[0]}–${range[1]} of ${countLabel(total, 'line')}`,
+                    }}
                     size="small"
                     className={styles.detailTable}
-                    scroll={{ x: 820 }}
-                    expandable={{
-                      expandedRowRender: (record) => (
-                        <AllocatedResourcesSubTable
-                          requisitionItemId={record.id}
-                          currency={order.currency}
-                          onRelease={setReleasing}
-                        />
-                      ),
-                      defaultExpandAllRows: false,
-                    }}
+                    scroll={{ x: 800 }}
                   />
                   )}
                 </div>
@@ -969,7 +1047,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
                         icon={<DollarOutlined />}
                         onClick={() => setIsAddTransactionOpen(true)}
                       >
-                        Record Payment / Refund
+                        Record payment or refund
                       </Button>
                     )}
                   </div>
@@ -1033,12 +1111,7 @@ export const RequisitionDetailDrawer: React.FC<RequisitionDetailDrawerProps> = (
         onSuccess={() => void refetchItems()}
       />
 
-      <RevisePricesModal
-        open={isReviseOpen}
-        requisition={order}
-        items={items}
-        onClose={() => setIsReviseOpen(false)}
-      />
+      {isReviseOpen && <RevisePricesModal open requisition={order} items={items} onClose={() => setIsReviseOpen(false)} />}
 
       <ReceiveGoodsModal
         open={isReceiveOpen}

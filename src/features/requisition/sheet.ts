@@ -1,4 +1,5 @@
 import { formatAmount } from '../../shared/currency/format.ts';
+import { lineMatches } from './receiptLines.ts';
 import type { ILineCellChange, IRequisitionItem, IRequisitionPriority, IUpdateRequisitionItemPayload, SheetField } from './types';
 
 /** Cell logic of the requisition sheet: what each column shows, how typed or pasted text is read, and paste plans. */
@@ -151,7 +152,10 @@ export function canRebase(base: IRequisitionItem, latest: IRequisitionItem, fiel
 }
 
 /** Parses clipboard text from a spreadsheet (tab-separated; quoted cells may hold tabs, newlines and `""`). */
-export function parseTsv(text: string): string[][] {
+export const parseTsv = (text: string): string[][] => parseDelimited(text, '\t');
+
+/** Parses tab-, comma- or semicolon-separated text; quoted cells may hold the delimiter, newlines and `""`. */
+export function parseDelimited(text: string, delimiter: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -170,7 +174,7 @@ export function parseTsv(text: string): string[][] {
       }
     } else if (ch === '"' && cell === '') {
       quoted = true;
-    } else if (ch === '\t') {
+    } else if (ch === delimiter) {
       row.push(cell);
       cell = '';
     } else if (ch === '\n') {
@@ -206,6 +210,8 @@ export interface PastePlan {
   creates: LinePatch[];
   errors: { row: number; field: SheetField; error: string }[];
   skippedRows: number;
+  /** Pasted rows (indexes into the pasted grid) that could not become new lines: without an item name or with an invalid cell. */
+  rejected: number[];
 }
 
 /** What pasting `grid` with its top-left at (`startRow`, `startCol`) would write. Unchanged cells are left out. */
@@ -216,7 +222,7 @@ export function planPaste(
   grid: readonly (readonly string[])[],
   priorities: readonly IRequisitionPriority[],
 ): PastePlan {
-  const plan: PastePlan = { updates: [], creates: [], errors: [], skippedRows: 0 };
+  const plan: PastePlan = { updates: [], creates: [], errors: [], skippedRows: 0, rejected: [] };
   grid.forEach((cells, offset) => {
     if (cells.every((text) => !text.trim())) return;
     const rowIndex = startRow + offset;
@@ -244,15 +250,62 @@ export function planPaste(
     // A pasted row below the last line becomes a new line when it has a valid description.
     if (!patch.description) {
       plan.skippedRows += 1;
+      plan.rejected.push(offset);
       return;
     }
     if (errors.length > 0) {
       plan.errors.push(...errors);
+      plan.rejected.push(offset);
       return;
     }
     plan.creates.push({ quantity: 1, unit_price: '0.00', unit: 'pcs', ...patch });
   });
   return plan;
+}
+
+/** The values typed so far into the sheet's empty last row; it becomes a line once it is complete. */
+export type NewLine = Partial<Record<SheetField, CellValue>>;
+
+/**
+ * Puts one typed cell into the new line. An empty cell takes its value out again, so the line falls back to the
+ * default (one piece, price to be quoted).
+ */
+export function setNewLineCell(
+  line: NewLine,
+  field: SheetField,
+  text: string,
+  priorities: readonly IRequisitionPriority[],
+): { ok: true; line: NewLine } | { ok: false; error: string } {
+  if (!text.trim()) {
+    const rest = { ...line };
+    delete rest[field];
+    return { ok: true, line: rest };
+  }
+  const parsed = parseCell(field, text, priorities);
+  return parsed.ok ? { ok: true, line: { ...line, [field]: parsed.value } } : { ok: false, error: parsed.error };
+}
+
+/** The new line can be saved: the server needs an item name, everything else has a default. */
+export const isNewLineReady = (line: NewLine) => Boolean(line.description);
+
+/** Lines without a value in `field`. */
+export const linesWithout = (lines: readonly IRequisitionItem[], field: SheetField) =>
+  lines.filter((line) => !cellValue(line, field));
+
+/** Writes one value into every line whose `field` is still empty; filled cells are left alone. */
+export function planFillEmpty(
+  lines: readonly IRequisitionItem[],
+  field: SheetField,
+  text: string,
+  priorities: readonly IRequisitionPriority[],
+): { ok: true; updates: PasteUpdate[] } | { ok: false; error: string } {
+  if (!text.trim()) return { ok: false, error: 'Enter a value' };
+  const parsed = parseCell(field, text, priorities);
+  if (!parsed.ok) return parsed;
+  return {
+    ok: true,
+    updates: linesWithout(lines, field).map((item) => ({ item, patch: patchFor(field, parsed.value), fields: [field] })),
+  };
 }
 
 const PALETTE = ['#d4380d', '#1677ff', '#389e0d', '#c41d7f', '#d48806', '#08979c', '#531dab', '#7cb305'];
@@ -381,6 +434,10 @@ export interface SheetView {
   sort: { field: SheetField; direction: 'asc' | 'desc' } | null;
   /** Case-insensitive "contains" per column. */
   filters: Partial<Record<SheetField, string>>;
+  /** Words looked for anywhere in the line; all of them must be found. */
+  search?: string;
+  /** Only lines where this column is still empty. */
+  missing?: SheetField | null;
 }
 
 export const EMPTY_VIEW: SheetView = { sort: null, filters: {} };
@@ -388,7 +445,11 @@ export const EMPTY_VIEW: SheetView = { sort: null, filters: {} };
 export const activeFilters = (view: SheetView) =>
   (Object.entries(view.filters) as [SheetField, string][]).filter(([, text]) => text.trim() !== '');
 
-export const isViewActive = (view: SheetView) => view.sort !== null || activeFilters(view).length > 0;
+/** The view leaves lines out (a sort alone does not). */
+export const isViewFiltered = (view: SheetView) =>
+  activeFilters(view).length > 0 || Boolean(view.search?.trim()) || Boolean(view.missing);
+
+export const isViewActive = (view: SheetView) => view.sort !== null || isViewFiltered(view);
 
 function sortKey(line: IRequisitionItem, field: SheetField, priorities: readonly IRequisitionPriority[]): number | string | null {
   const value = cellValue(line, field);
@@ -411,7 +472,9 @@ export function arrangeView(
   priorities: readonly IRequisitionPriority[],
 ): number[] {
   const filters = activeFilters(view).map(([field, text]) => [field, text.trim().toLocaleLowerCase()] as const);
-  const kept = lines.filter((line) =>
+  const kept = lines.filter((line, index) =>
+    lineMatches(line, index + 1, view.search ?? '') &&
+    (!view.missing || !cellValue(line, view.missing)) &&
     filters.every(([field, text]) =>
       displayValue(field, cellValue(line, field), priorities).toLocaleLowerCase().includes(text),
     ),

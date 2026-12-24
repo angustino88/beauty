@@ -17,7 +17,6 @@ import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { FALLBACK_CURRENCY, inputPrecision } from '@/shared/currency';
 import {
   useCreateRequisitionItemMutation,
-  useCreateRequisitionItemResourceMutation,
   useGetRequisitionPrioritiesQuery,
 } from '../api';
 import { useLabsBenchesOptionsRetrieveQuery } from '@/shared/api/generated/api';
@@ -67,12 +66,11 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
   onSuccess,
 }) => {
   const [form] = Form.useForm<FormValues>();
-  const [mode, setMode] = useState<'catalog' | 'custom'>('catalog');
+  const [mode, setMode] = useState<'catalog' | 'custom'>('custom');
   const [selectedKind, setSelectedKind] = useState<ResourceKind>('equipment');
   const [submitting, setSubmitting] = useState(false);
 
   const [createItem] = useCreateRequisitionItemMutation();
-  const [allocateResource] = useCreateRequisitionItemResourceMutation();
   const { data: priorities = [], isFetching: loadingPriorities } =
     useGetRequisitionPrioritiesQuery(undefined, { skip: !open });
 
@@ -171,32 +169,8 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         notes: values.notes?.trim() || undefined,
       };
 
-      // 1. Create the requisition item line
-      const createdItem = await createItem({ requisitionId, body: itemPayload }).unwrap();
-
-      // 2. If a catalog resource was selected, automatically allocate it to this line
-      if (mode === 'catalog' && values.resource_id) {
-        try {
-          await allocateResource({
-            requisitionItemId: createdItem.id,
-            body: {
-              currency,
-              resource_kind: values.resource_kind,
-              resource_id: Number(values.resource_id),
-              acquisition_price: Number(values.unit_price).toFixed(2),
-            },
-          }).unwrap();
-          notify.success('Line item added and resource linked', {
-            description: `Linked ${values.resource_kind} #${values.resource_id} to this requisition item.`,
-          });
-        } catch {
-          notify.warning('Line item added, but resource was not linked', {
-            description: 'You can link the resource from the requisition details drawer.',
-          });
-        }
-      } else {
-        notify.success('Line item added');
-      }
+      await createItem({ requisitionId, body: itemPayload }).unwrap();
+      notify.success('Line item added');
 
       form.resetFields();
       onClose();
@@ -225,7 +199,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         layout="vertical"
         onFinish={handleFinish}
         initialValues={{
-          mode: 'catalog',
+          mode: 'custom',
           resource_kind: 'equipment',
           quantity: 1,
           unit_price: 0,
@@ -233,7 +207,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
       >
         <div style={{ marginBottom: 16 }}>
           <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 6, fontSize: 'var(--lm-text-sm)' }}>
-            Item Source:
+            Item
           </Typography.Text>
           <Segmented
             block
@@ -243,8 +217,8 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
               form.setFieldValue('mode', val);
             }}
             options={[
-              { label: 'From catalog', value: 'catalog' },
-              { label: 'Custom item', value: 'custom' },
+              { label: 'New item', value: 'custom' },
+              { label: 'Same as an asset we have', value: 'catalog' },
             ]}
           />
         </div>
@@ -253,7 +227,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
           <div className={styles.formIntro}>
             <Form.Item
               name="resource_kind"
-              label={<strong>Resource Kind</strong>}
+              label={<strong>Kind of asset</strong>}
               rules={[{ required: true }]}
               style={{ marginBottom: 12 }}
             >
@@ -276,9 +250,8 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
 
             <Form.Item
               name="resource_id"
-              label={<strong>Select {selectedKind.toUpperCase()} Asset to Link</strong>}
-              rules={[{ required: true, message: `Please select the ${selectedKind} resource` }]}
-              help="Selecting an asset auto-populates the description and links the acquisition price"
+              label={<strong>Asset to copy the name from</strong>}
+              help="Fills in the description below. The new unit itself is linked after it is received."
             >
               <Select
                 showSearch={paged
@@ -326,7 +299,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
 
           <Form.Item
             name="unit_price"
-            label={`Unit Price (${currency})`}
+            label={`Unit price (${currency})`}
             rules={[{ required: true, message: 'Please enter unit price' }]}
           >
             <InputNumber min={0} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
@@ -355,7 +328,7 @@ export const AddRequisitionItemModal: React.FC<AddRequisitionItemModalProps> = (
         <div className={styles.formActions}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={submitting}>
-            Add Line Item
+            Add line item
           </Button>
         </div>
       </Form>

@@ -7,6 +7,7 @@ import type { IRequisition, IRequisitionItem } from '../types';
 import { getRequisitionEtag } from '../mapper';
 import { useAmendRequisitionOrderMutation } from '../receivingApi';
 import { amendFloor } from '../receivingMapper';
+import { lineMatches } from '../receiptLines';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 
 interface NewLine {
@@ -28,6 +29,7 @@ export const AmendOrderModal: React.FC<{
   const [quantities, setQuantities] = useState<Record<number, number>>({});
   const [newLines, setNewLines] = useState<NewLine[]>([]);
   const [selectedDocs, setSelectedDocs] = useState<number[]>([]);
+  const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [amend, { isLoading }] = useAmendRequisitionOrderMutation();
 
@@ -103,11 +105,22 @@ export const AmendOrderModal: React.FC<{
         title="Use this when the vendor or the company changes the committed order."
         description="A quantity cannot go below what was received, closed or registered. Prices are changed with Revise prices."
       />
+      {items.length > 10 && (
+        <Input
+          allowClear
+          style={{ maxWidth: 260, marginBottom: 8 }}
+          placeholder="Find a line…"
+          aria-label="Find a line"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      )}
       <Table<IRequisitionItem>
         rowKey="id"
         size="small"
         pagination={false}
-        dataSource={items}
+        dataSource={items.filter((item, index) => lineMatches(item, index + 1, query))}
+        locale={{ emptyText: 'No matching lines' }}
         columns={[
           { title: 'Line', dataIndex: 'description', key: 'description' },
           { title: 'Ordered', key: 'ordered', width: 90, render: (_, item) => `${item.quantity} ${item.unit || 'pcs'}` },

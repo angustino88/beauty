@@ -733,6 +733,28 @@
   .lm-ui-tabs-dropdown-menu {
     list-style: none;
   }
+  .lm-ui-tabs-nav-operations {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    padding-left: var(--lm-space-2);
+  }
+  .lm-ui-tabs-nav-operations-hidden {
+    display: none;
+  }
+  .lm-ui-tabs-nav-more {
+    padding: 0 var(--lm-space-2);
+    border: 0;
+    border-radius: var(--lm-radius-xs);
+    background: none;
+    color: var(--lm-text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .lm-ui-tabs-nav-more:focus-visible {
+    outline: 2px solid var(--lm-focus);
+    outline-offset: -2px;
+  }
   .lm-ui-collapse-header {
     display: flex;
     align-items: center;

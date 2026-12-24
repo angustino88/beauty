@@ -290,7 +290,8 @@ export function Modal({
       showCloseButton={!!closable}
       closeDisabled={!!confirmLoading || (typeof closable === 'object' && closable.disabled)}
       onEscapeKeyDown={(e) => {
-        if (!keyboard || confirmLoading || host.current?.querySelector('.lm-ui-select-open,.rc-picker-open'))
+        // The dialog hears Esc before the focused field does: a part that uses Esc itself says so.
+        if (!keyboard || confirmLoading || document.activeElement?.closest('[data-keeps-escape]') || host.current?.querySelector('.lm-ui-select-open,.rc-picker-open'))
           e.preventDefault();
       }}
       onPointerDownOutside={(e) => {
