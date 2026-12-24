@@ -1,7 +1,7 @@
 import { ChartEmpty, RankedList, useChartTheme } from '@/shared/charts';
 import type { LabEfficiencyChartEntry } from '../../types';
 
-/** Utilization % per bench, with its computers, bookings and hours in use as context. */
+/** Utilization % per bench, with its computers, bookings and working hours in use as context. */
 export function LabEfficiencyChart({ dataSource }: { dataSource: LabEfficiencyChartEntry[] }) {
   const theme = useChartTheme();
   if (!dataSource.length) return <ChartEmpty />;
@@ -16,7 +16,7 @@ export function LabEfficiencyChart({ dataSource }: { dataSource: LabEfficiencyCh
         label: entry.lab_name,
         value: entry.efficiency,
         max: 100,
-        detail: `${entry.computer_name} · ${entry.booking} ${entry.booking === 1 ? 'booking' : 'bookings'} · ${Math.round(entry.duration * 10) / 10} h used`,
+        detail: `${entry.computer_name} · ${entry.booking} ${entry.booking === 1 ? 'booking' : 'bookings'} · ${Math.round(entry.duration * 10) / 10} working h used`,
         color: entry.efficiency < 70 ? theme.tone.warning : undefined,
       }))}
     />
