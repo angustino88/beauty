@@ -1412,6 +1412,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/assessment`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -1424,6 +1425,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/profile`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -1454,6 +1456,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/weekly-usage`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4299,6 +4302,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/export`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
           type: queryArg["type"],
@@ -4312,6 +4316,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/lab`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4324,6 +4329,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/persona`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4336,6 +4342,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/assessment`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4348,6 +4355,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/profile`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4360,6 +4368,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/weekly-usage`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -8530,9 +8539,9 @@ export type LabsAnalyticsBenchGroupRetrieveApiArg = void;
 export type LabsAnalyticsBookedVsUsedRetrieveApiResponse =
   /** status 200  */ BookedVsUsedAnalyticsSerializersBookedVsUsedDetailResponseRead;
 export type LabsAnalyticsBookedVsUsedRetrieveApiArg = {
-  /** Window start (included): counts bookings, sessions and equipment states whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts bookings and sessions whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  /** Window end (excluded): counts bookings, sessions and equipment states whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window end (excluded): counts bookings and sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
 };
 export type LabsAnalyticsBookingRetrieveApiResponse =
@@ -8610,12 +8619,12 @@ export type LabsAnalyticsLabCountRetrieveApiArg = {
 export type LabsAnalyticsLabEfficiencyRetrieveApiResponse =
   /** status 200  */ LabEfficiencySerializersLabEfficiencyListResponse;
 export type LabsAnalyticsLabEfficiencyRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); only their time inside the window and inside official working hours counts, and one with none is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
   order?: "asc" | "desc";
-  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window end (excluded): counts sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -9331,6 +9340,8 @@ export type LabsBenchesLayoutUpdateByBenchIdApiArg = {
 export type LabsBenchesAssessmentRetrieveByIdApiResponse =
   /** status 200  */ BenchAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsBenchesAssessmentRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -9340,6 +9351,8 @@ export type LabsBenchesAssessmentRetrieveByIdApiArg = {
 export type LabsBenchesProfileRetrieveByIdApiResponse =
   /** status 200  */ LabProfileSerializersLabProfileDetailResponse;
 export type LabsBenchesProfileRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -9360,6 +9373,8 @@ export type LabsBenchesVisualModelUpdateByIdApiArg = {
 export type LabsBenchesWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ LabWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsBenchesWeeklyUsageRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11439,6 +11454,8 @@ export type LabsLabSessionsRetrieveApiArg = {
 export type LabsLeaderboardExportRetrieveApiResponse =
   /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardExportRetrieveApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11450,6 +11467,8 @@ export type LabsLeaderboardExportRetrieveApiArg = {
 export type LabsLeaderboardLabRetrieveApiResponse =
   /** status 200  */ LeaderboardLabSerializersLeaderboardLabListResponse;
 export type LabsLeaderboardLabRetrieveApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11458,6 +11477,8 @@ export type LabsLeaderboardLabRetrieveApiArg = {
 export type LabsLeaderboardPersonaRetrieveApiResponse =
   /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardPersonaRetrieveApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11466,6 +11487,8 @@ export type LabsLeaderboardPersonaRetrieveApiArg = {
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiResponse =
   /** status 200  */ UserAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11475,6 +11498,8 @@ export type LabsLeaderboardUsersAssessmentRetrieveByIdApiArg = {
 export type LabsLeaderboardUsersProfileRetrieveByIdApiResponse =
   /** status 200  */ UserProfileSerializersUserProfileDetailResponse;
 export type LabsLeaderboardUsersProfileRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -11484,6 +11509,8 @@ export type LabsLeaderboardUsersProfileRetrieveByIdApiArg = {
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ UserWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  allTime?: boolean;
   /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
   dateGte?: string;
   /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
@@ -15347,11 +15374,17 @@ export type LabCountAnalyticsResponse = {
   data: LabCountAnalyticsResponsePayload;
 };
 export type LabEfficiency = {
+  /** The bench, or "No bench" for a computer that stood on none. */
   name: string;
+  /** Same value as `name`. */
   lab_name: string;
+  /** The bench's computers used in official working hours, in name order, separated by commas. For display: a name can itself hold a comma. */
   computer_name: string;
+  /** Bench utilization: `duration` divided by the official working hours in the window, 0-1. */
   efficiency: number;
+  /** Official working hours in the window (Mon-Fri 09:00-17:00 lab time) with someone logged in on the bench; sessions that overlap count once. A bench with none has no row. */
   duration: number;
+  /** Different booking codes used on the bench in official working hours. */
   booking: number;
 };
 export type LabEfficiencySerializersLabEfficiencyListResponse = {
@@ -23100,7 +23133,7 @@ export type LeaderboardLab = {
   last_remote_at?: string | null;
   /** Active minutes on the bench. */
   total_usage_minutes?: number;
-  /** Time with at least one session (concurrent sessions once) against available minutes, 0-1. */
+  /** Official working time (Mon-Fri 09:00-17:00 lab time) with at least one session, concurrent sessions once, against available minutes, 0-1. */
   utilization_rate: number | null;
   /** Booking Occupancy: held booking minutes against available minutes, 0-1. */
   booking_fill: number | null;
