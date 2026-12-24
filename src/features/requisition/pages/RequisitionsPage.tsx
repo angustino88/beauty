@@ -134,7 +134,8 @@ export const RequisitionsPage: React.FC = () => {
   const every = useGetEveryRequisitionQuery(serverFilters, { skip: !clientSide });
   const isFetching = clientSide ? every.isFetching : paged.isFetching;
   const refetch = clientSide ? every.refetch : paged.refetch;
-  const { data: summary } = useGetRequisitionRegisterSummaryQuery({
+  const loadError = clientSide ? every.error : paged.error;
+  const { data: summary, isError: summaryFailed } = useGetRequisitionRegisterSummaryQuery({
     shared_with_me: scope === 'shared',
     q: debouncedSearch || undefined,
     ...sourceFilter,
@@ -314,7 +315,7 @@ export const RequisitionsPage: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      width: 160,
+      width: 184,
       render: (status: string, record: IRequisition) => {
         return <StatusBadge tone={requisitionStatusTone(status)} label={record.status_label || requisitionStatusLabel(status)} />;
       },
@@ -344,15 +345,15 @@ export const RequisitionsPage: React.FC = () => {
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${countLabel(summary?.status_counts.draft ?? 0, 'draft')} not yet sent`} icon={<OrderedListOutlined />} />
-        <MetricCard label="Awaiting delivery" value={(summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={`${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
+        <MetricCard label="Requisitions" value={summaryFailed ? '—' : (summary?.total_count ?? totalCount).toLocaleString()} note={summaryFailed ? 'Unable to load the totals' : `${countLabel(summary?.status_counts.draft ?? 0, 'draft')} not yet sent`} icon={<OrderedListOutlined />} />
+        <MetricCard label="Awaiting delivery" value={summaryFailed ? '—' : (summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={summaryFailed ? '—' : `${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
         <MetricCard
           label={FIELD.estimatedAmount}
           value={amountCard.value}
           note={amountCard.note}
           icon={<DollarOutlined />}
         />
-        <MetricCard label="Vendors" value={(summary?.supplier_count ?? 0).toLocaleString()} note={`${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
+        <MetricCard label="Vendors" value={summaryFailed ? '—' : (summary?.supplier_count ?? 0).toLocaleString()} note={summaryFailed ? '—' : `${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
       </div>
 
       <section className={styles.surface} aria-label="Requisition register">
@@ -508,7 +509,13 @@ export const RequisitionsPage: React.FC = () => {
           }}
           onChange={handleTableChange}
           locale={{
-            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading requisitions" /> : filtered ? (
+            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading requisitions" /> : loadError ? (
+              <TableEmpty
+                title="Unable to load the requisitions"
+                description={getApiErrorMessage(loadError, 'Check your connection and try again.')}
+                action={<Button onClick={() => void refetch()}>Try again</Button>}
+              />
+            ) : filtered ? (
               <TableEmpty
                 title="No matching requisitions"
                 description="Try another search, or clear the filters to see every requisition."
@@ -537,7 +544,7 @@ export const RequisitionsPage: React.FC = () => {
         transferOnly={transferOnly}
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => void refetch()}
+        onSuccess={setSelectedRequisition}
       />
 
       <EditRequisitionDraftModal

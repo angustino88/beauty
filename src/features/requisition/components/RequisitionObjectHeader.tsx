@@ -31,6 +31,7 @@ import type { IRequisition, IRequisitionDocument, IRequisitionItem, RequisitionD
 import styles from './RequisitionObjectHeader.module.css';
 import { FIELD, referenceLabel } from '../labels';
 import { RefId } from './RefId';
+import { lineProgress, nextStepOf } from '../nextStep';
 import { countLabel } from '@/shared/utils/countLabel';
 
 export interface RequisitionHeaderActions {
@@ -65,6 +66,8 @@ export interface RequisitionHeaderActions {
   approving?: boolean;
   /** Shows the goods receipts (the tab below the summary). */
   onShowReceipts?: () => void;
+  /** Shows the draft lines that still need a purpose (in the sheet below). */
+  onShowMissingPurpose?: () => void;
 }
 
 interface Requirement {
@@ -83,10 +86,12 @@ const fmtDate = (value?: string | null) => (value ? dayjs(value).format('DD MMM 
 export const RequisitionObjectHeader: React.FC<{
   order: IRequisition;
   items: IRequisitionItem[];
+  /** False while the lines are being loaded: nothing is said about them until then. */
+  itemsLoaded: boolean;
   documents: IRequisitionDocument[];
   estimatedValue: number;
   actions: RequisitionHeaderActions;
-}> = ({ order, items, documents, estimatedValue, actions }) => {
+}> = ({ order, items, itemsLoaded, documents, estimatedValue, actions }) => {
   const money = useMoneyDisplay();
   const status = (order.status || '').toLowerCase();
   const isDraft = status === 'draft';
@@ -111,7 +116,8 @@ export const RequisitionObjectHeader: React.FC<{
     requirements.push({
       key: 'lines',
       done: items.length > 0 && missingPurpose === 0,
-      label: items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${countLabel(missingPurpose, 'line')}` : 'Purpose on every line',
+      label: !itemsLoaded ? 'Checking the lines…' : items.length === 0 ? 'Add at least one line' : missingPurpose ? `Purpose missing on ${countLabel(missingPurpose, 'line')}` : 'Purpose on every line',
+      action: missingPurpose && actions.onShowMissingPurpose ? <Button size="small" onClick={actions.onShowMissingPurpose}>Show lines</Button> : undefined,
     });
     const evidence = order.commit_evidence ?? [];
     if (evidence.length) {
@@ -176,6 +182,8 @@ export const RequisitionObjectHeader: React.FC<{
   ].filter(Boolean) as MenuProps['items'];
 
   const priced = receiving?.pricing_status === 'priced';
+  const progress = lineProgress(items);
+  const nextStep = nextStepOf(order, progress);
   const facts = [
     {
       label: FIELD.estimatedAmount,
@@ -183,10 +191,13 @@ export const RequisitionObjectHeader: React.FC<{
       note: [estimatedValue > 0 && !priced ? 'Some prices unknown' : '', money.original(estimatedValue, order.currency) ?? ''].filter(Boolean).join(' · ') || undefined,
       muted: estimatedValue <= 0,
     },
-    {
+    // Nothing can arrive for a draft.
+    !isDraft && {
       label: FIELD.receivedQuantity,
-      value: receiving ? `${receiving.accepted_quantity} of ${receiving.ordered_quantity}` : '—',
+      // Units, not lines: one line can order many units. The lines are counted below it.
+      value: receiving ? `${receiving.accepted_quantity} of ${countLabel(receiving.ordered_quantity, 'unit')}` : '—',
       note: [
+        items.length ? `${progress.settled} of ${countLabel(items.length, 'line')} complete` : '',
         receiving?.rejected_quantity ? `${receiving.rejected_quantity} rejected` : '',
         receiving?.closed_quantity ? `${receiving.closed_quantity} closed as not coming` : '',
       ].filter(Boolean).join(' · ') || undefined,
@@ -204,7 +215,7 @@ export const RequisitionObjectHeader: React.FC<{
     order.channel?.value === 'loan'
       ? { label: FIELD.returnDueDate, value: fmtDate(order.loan_return_date) }
       : { label: FIELD.requiredDate, value: fmtDate(order.needed_by_date), muted: !order.needed_by_date },
-  ];
+  ].filter((fact) => fact !== false);
 
   return (
     <section className={styles.card} aria-label="Requisition summary">
@@ -250,6 +261,13 @@ export const RequisitionObjectHeader: React.FC<{
                 <dd><RefId value={order.purchase_order_number} copyable /></dd>
               </div>
             )}
+            {/* A draft keeps its few figures here, so its lines start higher on the page. */}
+            {isDraft && facts.map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd title={fact.note && typeof fact.note === 'string' ? fact.note : undefined}>{fact.value}</dd>
+              </div>
+            ))}
           </dl>
         </div>
         <div className={styles.actions}>
@@ -308,13 +326,20 @@ export const RequisitionObjectHeader: React.FC<{
           const finished = status === 'received' || status === 'returned';
           const state = cancelled ? 'upcoming' : index < currentIndex || (finished && index <= currentIndex) ? 'done' : index === currentIndex ? 'current' : 'upcoming';
           return (
-            <li key={stage.value} className={styles[`step_${state}`]} aria-current={state === 'current' ? 'step' : undefined}>
+            <li key={stage.value} className={styles[`step_${state}`]} aria-current={index === currentIndex && !cancelled ? 'step' : undefined}>
               <span className={styles.dot}>{state === 'done' ? <CheckOutlined /> : index + 1}</span>
               <span className={styles.stepLabel}>{stage.label}</span>
             </li>
           );
         })}
       </ol>
+
+      {nextStep && (
+        <div className={styles.nextNote}>
+          <strong>{nextStep.title}</strong>
+          {nextStep.detail && <span>{nextStep.detail}</span>}
+        </div>
+      )}
 
       {isDraft && requirements.length > 0 && (
         <div className={ready ? styles.nextReady : styles.next}>
@@ -334,7 +359,7 @@ export const RequisitionObjectHeader: React.FC<{
         </div>
       )}
 
-      <dl className={styles.facts}>
+      {!isDraft && <dl className={styles.facts}>
         {facts.map((fact) => (
           <div key={fact.label} className={styles.fact}>
             <dt>{fact.label}</dt>
@@ -345,7 +370,7 @@ export const RequisitionObjectHeader: React.FC<{
             {fact.note && <small>{fact.note}</small>}
           </div>
         ))}
-      </dl>
+      </dl>}
     </section>
   );
 };

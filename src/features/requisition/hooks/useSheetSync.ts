@@ -40,6 +40,8 @@ interface Group {
 
 export interface SyncStatus {
   saving: boolean;
+  /** Changes queued or being sent. */
+  pending: number;
   failed: number;
   offline: boolean;
   lastSavedAt: number | null;
@@ -153,6 +155,8 @@ interface Options {
   ready: boolean;
   /** Where unsaved changes survive a reload (per requisition and person); null keeps them in memory only. */
   storageKey: string | null;
+  /** Called after each saved batch, also when the sheet was closed meanwhile: reload what else shows the lines. */
+  onSaved?: () => void;
 }
 
 /**
@@ -162,7 +166,7 @@ interface Options {
  * - network and server failures retry with backoff, pause while offline, then stay listed with Retry;
  * - leaving the page with unsaved changes asks first.
  */
-export function useSheetSync({ requisitionId, currency, lines, enabled, ready, storageKey }: Options) {
+export function useSheetSync({ requisitionId, currency, lines, enabled, ready, storageKey, onSaved }: Options) {
   const [apply] = useApplyRequisitionLineChangesMutation();
   const [tab] = useState(currentTab);
   // Changes this tab had not saved before a reload or crash are queued again first.
@@ -208,6 +212,10 @@ export function useSheetSync({ requisitionId, currency, lines, enabled, ready, s
   }, [failed]);
 
   const known = useMemo(() => mergeKnown(saved.known, lines), [saved.known, lines]);
+  const onSavedRef = useRef(onSaved);
+  useEffect(() => {
+    onSavedRef.current = onSaved;
+  }, [onSaved]);
   const knownRef = useRef(known);
   useEffect(() => {
     knownRef.current = known;
@@ -277,6 +285,7 @@ export function useSheetSync({ requisitionId, currency, lines, enabled, ready, s
         notify.error('Changes not saved', { description: getApiErrorMessage(err, 'Check the values and try again.') });
         break;
       }
+      onSavedRef.current?.();
       const touched = [...result.updated, ...result.created, ...result.conflicts.flatMap((c) => (c.current ? [c.current] : []))];
       knownRef.current = mergeKnown(knownRef.current, touched);
       setSaved((previous) => ({
@@ -449,6 +458,7 @@ export function useSheetSync({ requisitionId, currency, lines, enabled, ready, s
 
   const status: SyncStatus = {
     saving: groups.length > 0 || inFlight,
+    pending: groups.reduce((sum, group) => sum + group.changes.length, 0),
     failed: failed.reduce((sum, group) => sum + group.changes.length, 0),
     offline,
     lastSavedAt,

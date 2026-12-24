@@ -3,10 +3,8 @@ import { Modal, Form, Input, DatePicker, InputNumber, Select, Button } from '@/c
 import {
   BankOutlined,
   CheckCircleOutlined,
-  DeleteOutlined,
   GiftOutlined,
   PaperClipOutlined,
-  PlusOutlined,
   ShoppingCartOutlined,
   SwapOutlined,
   ClockCircleOutlined,
@@ -14,7 +12,7 @@ import {
 import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
-import type { SourcingChannel, ICreateRequisitionPayload } from '../types';
+import type { IRequisition, SourcingChannel, ICreateRequisitionPayload } from '../types';
 import { useCreateRequisitionMutation } from '../api';
 import { SOURCING_CHANNEL_OPTIONS } from '../receivingMapper';
 import { FIELD } from '../labels';
@@ -28,7 +26,8 @@ import { inputPrecision, useCurrencies } from '@/shared/currency';
 interface CreateRequisitionModalProps {
   open: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  /** The saved draft; the caller opens it, so the lines can be added right away. */
+  onSuccess?: (created: IRequisition) => void;
   /** Someone who receives but may not request raises internal transfers only (the server enforces it). */
   transferOnly?: boolean;
 }
@@ -44,7 +43,6 @@ interface FormValues {
   currency: string;
   total_amount?: number | null;
   notes?: string;
-  items?: { description: string; purpose: string; quantity: number; unit_price?: number | null; notes?: string }[];
 }
 
 const CHANNEL_ICONS: Record<SourcingChannel, React.ReactNode> = {
@@ -112,23 +110,12 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
         // Price may be unknown at intake: 0.00 means "not yet known"; revise it once the invoice arrives.
         total_amount: Number(values.total_amount ?? 0).toFixed(2),
         notes: values.notes?.trim() || undefined,
-        items: values.items?.map((item) => ({
-          description: item.description.trim(),
-          purpose: item.purpose.trim(),
-          quantity: item.quantity,
-          unit_price: Number(item.unit_price ?? 0).toFixed(2),
-          notes: item.notes?.trim() || undefined,
-        })),
       };
       const created = await createRequisition(payload).unwrap();
-      const orderReference = payload.purchase_order_number || (created && typeof created === 'object' && 'id' in created ? `#${String(created.id)}` : undefined);
-      notify.success('Requisition saved as draft', {
-        code: orderReference,
-        description: channel.needs ? `Next: attach the ${channel.needs.toLowerCase()}.` : 'Next: print the request form and send it to the company.',
-      });
+      notify.success(`${created.requisition_number || 'Requisition'} saved as draft`, { description: 'Next: add the line items.' });
       form.resetFields();
       onClose();
-      onSuccess?.();
+      onSuccess?.(created);
     } catch (err) {
       notify.error('Unable to create requisition', {
         description: getApiErrorMessage(err, 'Please review the request details and try again.'),
@@ -141,7 +128,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
       title={
         <div>
           {transferOnly ? 'New internal transfer' : 'New requisition'}
-          <p className={modalStyles.subtitle}>Saved as a draft. Nothing is sent until you submit it.</p>
+          <p className={modalStyles.subtitle}>Saved as a draft. Next you add the items: type them, paste them or import an Excel file.</p>
         </div>
       }
       open={open}
@@ -155,7 +142,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
             {channel.needs ? `Before it leaves draft: ${channel.needs.toLowerCase()}.` : 'The company quotes prices after you send it.'}
           </span>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="primary" onClick={() => form.submit()} loading={isLoading}>Save as draft</Button>
+          <Button type="primary" onClick={() => form.submit()} loading={isLoading}>Create and add items</Button>
         </div>
       }
     >
@@ -224,40 +211,6 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({ 
           </div>
         </FormSection>
 
-        <Form.List name="items">
-          {(fields, { add, remove }) => (
-            <FormSection
-              title={fields.length ? `Line items (${fields.length})` : 'Line items'}
-              hint="Optional now; each line needs a purpose before the request leaves draft."
-            >
-              {fields.map(({ key, name, ...restField }) => (
-                <div key={key} className={styles.lineItem}>
-                  <div className={styles.lineItemHeading}>
-                    <span>Item {name + 1}</span>
-                    <Button type="text" danger size="small" icon={<DeleteOutlined />} onClick={() => remove(name)} aria-label={`Remove item ${name + 1}`}>Remove</Button>
-                  </div>
-                  <div className={styles.formGrid}>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'description']} label="Item" rules={[{ required: true, whitespace: true, message: 'Describe the item' }]}>
-                      <Input placeholder="e.g. Digital oscilloscope, 4 channels, 200 MHz" maxLength={255} />
-                    </Form.Item>
-                    <Form.Item {...restField} className={styles.formFull} name={[name, 'purpose']} label="Purpose" rules={[{ required: true, whitespace: true, message: 'Say what it is for' }]}>
-                      <Input placeholder="e.g. EMC pre-compliance testing" maxLength={2000} />
-                    </Form.Item>
-                    <Form.Item {...restField} name={[name, 'quantity']} label="Quantity" rules={[{ required: true, message: 'Enter a quantity' }]}>
-                      <InputNumber min={1} precision={0} style={{ width: '100%' }} placeholder="1" />
-                    </Form.Item>
-                    <Form.Item {...restField} name={[name, 'unit_price']} label="Estimated unit price" tooltip="Leave empty if the price is not known yet">
-                      <InputNumber min={0} step={precision ? 0.01 : 1} precision={precision} style={{ width: '100%' }} placeholder={(0).toFixed(precision)} />
-                    </Form.Item>
-                  </div>
-                </div>
-              ))}
-              <Form.Item>
-                <Button type="dashed" onClick={() => add({ quantity: 1 })} block icon={<PlusOutlined />}>Add line item</Button>
-              </Form.Item>
-            </FormSection>
-          )}
-        </Form.List>
       </Form>
     </Modal>
   );

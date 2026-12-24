@@ -1,5 +1,5 @@
-import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Button, Popconfirm, Popover, Tooltip } from '@/components/ui/controls';
+import React, { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, Input, Popconfirm, Popover, Tooltip } from '@/components/ui/controls';
 import { UserAvatar } from '@/shared/components/UserAvatar';
 import {
   CheckCircleFilled,
@@ -11,6 +11,7 @@ import {
   QuestionCircleOutlined,
   RedoOutlined,
   UndoOutlined,
+  UploadOutlined,
 } from '@/shared/icons';
 import { notify } from '@/shared/notifications';
 import styles from './RequisitionSheet.module.css';
@@ -22,25 +23,32 @@ import {
   activeFilters,
   arrangeView,
   cellValue,
+  columnOf,
   describeChange,
   displayValue,
   editValue,
   fillGrid,
   fillTarget,
   inRange,
+  isNewLineReady,
   isViewActive,
+  isViewFiltered,
+  linesWithout,
   parseCell,
   parseTsv,
   planClear,
   planFill,
+  planFillEmpty,
   planPaste,
   rangeOf,
   rangeToTsv,
   rowsInView,
   sameValue,
+  setNewLineCell,
   userColor,
   type CellRange,
   type CellValue,
+  type NewLine,
   type PastePlan,
   type PasteUpdate,
   type SheetView,
@@ -51,10 +59,17 @@ import type { CellConflict, LinePatch, SheetChange } from '../sheetSync';
 import { useSheetSync } from '../hooks/useSheetSync';
 import type { EditingCell, RemoteChange } from '../hooks/useRequisitionLive';
 import { SheetColumnMenu } from './SheetColumnMenu';
+import { FillEmptyForm } from './FillEmptyForm';
+import { ImportLinesModal } from './ImportLinesModal';
+import { findHeader } from '../lineImport';
+import { rowWindow, windowParts, type RowWindow } from '../sheetWindow';
+import { countLabel } from '@/shared/utils/countLabel';
 import { CellHoverCard, type CellHoverCardHandle } from './CellHoverCard';
 import { formatAmount } from '@/shared/currency';
 
 const NEW_ROW = -1;
+const EMPTY_LINE: NewLine = {};
+const ROW_HEIGHT = 32;
 
 /** A cell by line id (so remote inserts and removals do not move it) and column index. */
 interface Pos {
@@ -76,6 +91,7 @@ const SHORTCUTS: [string, string][] = [
   ['Enter · F2 · type', 'Edit the cell'],
   ['Esc', 'Cancel the edit'],
   ['Tab · Shift+Tab', 'Next / previous cell'],
+  ['Enter in the last row', 'Add the new line'],
   ['Shift+arrows · drag', 'Select a range'],
   [`${MOD}+arrows`, 'Jump to the edge'],
   [`${MOD}+A`, 'Select all lines'],
@@ -145,6 +161,10 @@ interface RequisitionSheetProps {
   onEditingChange: (cell: EditingCell | null) => void;
   /** Fill the height of a full-screen editor instead of capping the grid's height. */
   fullHeight?: boolean;
+  /** Raised each time the lines without a purpose are asked for from outside the sheet. */
+  showMissingRequest?: number;
+  /** A batch of changes was saved. */
+  onSaved?: () => void;
 }
 
 /**
@@ -171,6 +191,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   connected,
   onEditingChange,
   fullHeight = false,
+  showMissingRequest = 0,
+  onSaved,
 }) => {
   const sync = useSheetSync({
     requisitionId,
@@ -179,6 +201,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     enabled: !readOnly,
     ready,
     storageKey: currentUserId ? `lm:sheet-queue:${requisitionId}:${currentUserId}` : null,
+    onSaved,
   });
   const [view, setView] = useState<SheetView>(EMPTY_VIEW);
   // The order the view produced when it was applied (kept until applied again, as in Excel).
@@ -188,17 +211,31 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const [anchor, setAnchor] = useState<Pos | null>(null);
   const [edit, setEditState] = useState<Edit | null>(null);
   const [dragging, setDragging] = useState(false);
+  // The last row: cells typed so far. It becomes a line on Enter, after its last cell, or when the person leaves it.
+  const newLineRef = useRef<NewLine>(EMPTY_LINE);
+  const [newLine, setNewLineState] = useState<NewLine>(EMPTY_LINE);
+  const setNewLine = (next: NewLine) => {
+    newLineRef.current = next;
+    setNewLineState(next);
+  };
+  const [importing, setImporting] = useState<{ grid: string[][]; startCol: number } | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [rowSpan, setRowSpan] = useState<RowWindow>({ start: 0, end: 0 });
+  const [rowHeight, setRowHeight] = useState(ROW_HEIGHT);
   const [fill, setFill] = useState<{ source: CellRange; to: { row: number; col: number } } | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const hoverRef = useRef<CellHoverCardHandle>(null);
   // The edit currently open, read by event handlers (a blur after Enter must not save twice).
   const openEdit = useRef<Edit | null>(null);
+  const newRowHasCursor = useRef(false);
   const setEdit = (next: Edit | null) => {
     openEdit.current = next;
     setEditState(next);
   };
 
-  const rowIds = useMemo(() => [...rows.map((line) => line.id), ...(readOnly ? [] : [NEW_ROW])], [rows, readOnly]);
+  const atLineLimit = sync.rows.length >= MAX_REQUISITION_LINES;
+  const hasNewRow = !readOnly && !atLineLimit;
+  const rowIds = useMemo(() => [...rows.map((line) => line.id), ...(hasNewRow ? [NEW_ROW] : [])], [rows, hasNewRow]);
   const byId = useMemo(() => new Map(rows.map((line) => [line.id, line])), [rows]);
   const indexOf = (itemId: number) => rowIds.indexOf(itemId);
 
@@ -245,6 +282,29 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [cursorRow, cursorCol]);
 
+  // Long sheets render only the rows around the scroll position.
+  const measure = useEffectEvent(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const height = scroller.querySelector('tbody tr[aria-rowindex]')?.getBoundingClientRect().height || rowHeight;
+    if (height !== rowHeight) setRowHeight(height);
+    const next = rowWindow(scroller.scrollTop, scroller.clientHeight, height, rows.length);
+    setRowSpan((previous) => (previous.start === next.start && previous.end === next.end ? previous : next));
+  });
+  useLayoutEffect(() => measure(), [rows.length]);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return undefined;
+    const observer = new ResizeObserver(() => measure());
+    observer.observe(scroller);
+    const onScroll = () => measure();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
   useEffect(() => {
     if (!dragging) return undefined;
     const stop = () => setDragging(false);
@@ -259,7 +319,19 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     else onEditingChange({ itemId: pos.itemId, field: SHEET_COLUMNS[pos.col].field, typing });
   };
 
+  /** Saves the new line when it has an item name. Returns false when there is nothing to save yet. */
+  const addNewLine = () => {
+    const line = newLineRef.current;
+    if (!isNewLineReady(line)) return false;
+    setNewLine(EMPTY_LINE);
+    sync.submit([{ kind: 'create', patch: line }]);
+    return true;
+  };
+
   const select = (pos: Pos, extend = false) => {
+    // With an open editor the new line is saved after its last cell is read (on blur).
+    if (pos.itemId !== NEW_ROW && !openEdit.current) addNewLine();
+    newRowHasCursor.current = pos.itemId === NEW_ROW;
     setCursor(pos);
     if (!extend) setAnchor(pos);
     report(pos, false);
@@ -299,7 +371,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     if (pos.itemId !== NEW_ROW && !line) return;
     if (line && conflictByCell.has(cellKey(line.id, field))) return; // decide the conflict first
     hoverRef.current?.hide();
-    const expected = line ? sync.valueOf(line, field) : null;
+    const expected = line ? sync.valueOf(line, field) : (newLineRef.current[field] ?? null);
     setAnchor(pos);
     setCursor(pos);
     setEdit({ ...pos, expected, text: text ?? editValue(field, expected, priorities) });
@@ -311,20 +383,13 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const field = SHEET_COLUMNS[current.col].field;
     const parsed = parseCell(field, current.text, priorities);
     if (current.itemId === NEW_ROW) {
-      if (!current.text.trim()) {
-        stopEditing(current);
-        return true;
-      }
-      if (field !== 'description') {
-        setEdit({ ...current, error: 'Start a new line with its item name' });
-        return false;
-      }
-      if (!parsed.ok) {
-        setEdit({ ...current, error: parsed.error });
+      const result = setNewLineCell(newLineRef.current, field, current.text, priorities);
+      if (!result.ok) {
+        setEdit({ ...current, error: result.error });
         return false;
       }
       stopEditing(current);
-      sync.submit([{ kind: 'create', patch: { description: parsed.value } }]);
+      setNewLine(result.line);
       return true;
     }
     if (!parsed.ok) {
@@ -342,7 +407,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
 
   const shownRows = () => rows.map((line) => asShown(line, sync.valueOf));
 
-  /** Queues a paste or fill and reports what was left out. */
+  /** Queues a paste or fill and says which cells were left out. */
   const submitPlan = (plan: PastePlan, what: string) => {
     const total = plan.updates.length + plan.creates.length;
     if (total === 0) {
@@ -353,16 +418,23 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       ...toEdits(plan.updates),
       ...plan.creates.map((patch): SheetChange => ({ kind: 'create', patch: patch as LinePatch })),
     ]);
-    const skipped = [
-      plan.errors.length && `${plan.errors.length} invalid cell${plan.errors.length === 1 ? '' : 's'}`,
-      plan.skippedRows && `${plan.skippedRows} new row${plan.skippedRows === 1 ? '' : 's'} without an item name`,
-    ].filter(Boolean);
-    if (skipped.length) notify.warning(`Some cells were not ${what}`, { description: `${skipped.join(', ')}.` });
+    if (plan.errors.length) {
+      const named = plan.errors.slice(0, 3).map(({ row, field, error }) => `line ${row + 1}, ${columnOf(field).label}: ${error.toLowerCase()}`);
+      const more = plan.errors.length - named.length;
+      notify.warning(`${countLabel(plan.errors.length, 'cell')} not ${what}`, {
+        description: `${named.join('; ')}${more ? `; and ${more} more` : ''}. The cells keep their old value.`,
+      });
+    }
     return true;
   };
 
   const clearRange = () => {
     if (!range || readOnly) return;
+    if (active?.itemId === NEW_ROW && !multi) {
+      const result = setNewLineCell(newLineRef.current, SHEET_COLUMNS[active.col].field, '', priorities);
+      if (result.ok) setNewLine(result.line);
+      return;
+    }
     const updates = planClear(shownRows(), range, priorities);
     if (updates.length === 0) {
       if (!multi) notify.info(`${SHEET_COLUMNS[range.left].label} cannot be empty`);
@@ -396,6 +468,10 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     window.addEventListener('mouseup', up);
     return () => window.removeEventListener('mouseup', up);
   }, [filling]);
+  // Another set or order of lines starts at its first one.
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+  }, [view]);
 
   const deleteLines = (targets: IRequisitionItem[]) => {
     sync.submit(targets.map((line) => ({ kind: 'delete', itemId: line.id, version: line.version ?? 1 })));
@@ -411,16 +487,42 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const current = sync.rows.map((line) => asShown(line, sync.valueOf));
     setArranged({ order: arrangeView(current, next, priorities), existed: new Set(current.map((line) => line.id)) });
   };
+  const search = (text: string) => {
+    setSearchText(text);
+    if (text.trim() !== (view.search ?? '').trim()) applyView({ ...view, search: text });
+  };
+  const clearView = () => {
+    setSearchText('');
+    applyView(EMPTY_VIEW);
+  };
+  const showMissing = () => {
+    setSearchText('');
+    applyView({ ...EMPTY_VIEW, missing: 'purpose' });
+  };
+  const [handledRequest, setHandledRequest] = useState(0);
+  if (ready && showMissingRequest !== handledRequest) {
+    setHandledRequest(showMissingRequest);
+    showMissing();
+  }
+  const shown = shownRows();
+  const withoutPurpose = readOnly ? [] : linesWithout(sync.rows.map((line) => asShown(line, sync.valueOf)), 'purpose');
+  /** Fills a column's empty cells; returns the problem when the value does not fit the column. */
+  const fillEmpty = (targets: IRequisitionItem[], field: SheetField, text: string): string | null => {
+    const plan = planFillEmpty(targets, field, text, priorities);
+    if (!plan.ok) return plan.error;
+    sync.submit(toEdits(plan.updates));
+    return null;
+  };
   const viewOrder = useMemo(
     () => (arranged ? arrangeView(sync.rows, view, priorities) : null),
     [arranged, sync.rows, view, priorities],
   );
   const viewStale = arranged !== null && viewOrder !== null && !sameOrder(viewOrder, rows.map((line) => line.id));
   const hiddenCount = sync.rows.length - rows.length;
-  const atLineLimit = sync.rows.length >= MAX_REQUISITION_LINES;
 
   const onGridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (edit) return; // the editor handles its own keys
+    // The editor handles its own keys, and so do the column menus and buttons inside the grid.
+    if (edit || event.target !== scrollerRef.current) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key;
     if (mod && key.toLowerCase() === 'z') {
@@ -454,12 +556,16 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     }
     const edge = (rowDelta: number, colDelta: number) =>
       moveBy(rowDelta * rowIds.length, colDelta * SHEET_COLUMNS.length, event.shiftKey);
+    const hasTypedLine = active.itemId === NEW_ROW && Object.keys(newLineRef.current).length > 0;
     const handlers: Record<string, () => void> = {
       ArrowUp: () => (mod ? edge(-1, 0) : moveBy(-1, 0, event.shiftKey)),
       ArrowDown: () => (mod ? edge(1, 0) : moveBy(1, 0, event.shiftKey)),
       ArrowLeft: () => (mod ? edge(0, -1) : moveBy(0, -1, event.shiftKey)),
       ArrowRight: () => (mod ? edge(0, 1) : moveBy(0, 1, event.shiftKey)),
-      Tab: () => moveBy(0, event.shiftKey ? -1 : 1),
+      Tab: () =>
+        active.itemId === NEW_ROW && !event.shiftKey && active.col === SHEET_COLUMNS.length - 1
+          ? finishNewLine()
+          : moveBy(0, event.shiftKey ? -1 : 1),
       Home: () => (mod ? select({ itemId: rowIds[0], col: 0 }) : select({ ...active, col: 0 })),
       End: () =>
         mod
@@ -469,11 +575,11 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       F2: () => startEdit(active),
       Delete: clearRange,
       Backspace: clearRange,
-      Escape: () => setAnchor(active),
+      Escape: () => (hasTypedLine ? setNewLine(EMPTY_LINE) : setAnchor(active)),
     };
     const handler = handlers[key];
-    // Esc on a single cell is left to the drawer (it closes).
-    if (handler && !(key === 'Escape' && !multi)) {
+    // Esc clears a line that is not added yet; on a single cell it is left to the drawer (it closes).
+    if (handler && !(key === 'Escape' && !multi && !hasTypedLine)) {
       event.preventDefault();
       handler();
       return;
@@ -482,6 +588,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       event.preventDefault();
       startEdit(active, key);
     }
+  };
+
+  /** Enter in the new line: add it and start the next one, or point at the item name it still needs. */
+  const finishNewLine = () => {
+    const started = Object.keys(newLineRef.current).length > 0;
+    const added = addNewLine();
+    select({ itemId: NEW_ROW, col: 0 });
+    if (started && !added) notify.info('Type an item name to add this line');
   };
 
   const onEditorKeyDown = (event: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -495,7 +609,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
       event.preventDefault();
       const current = edit;
       if (!commit(current)) return;
-      if (current.itemId === NEW_ROW) select({ itemId: NEW_ROW, col: 0 });
+      if (current.itemId === NEW_ROW && event.key === 'Enter') finishNewLine();
+      else if (current.itemId === NEW_ROW && !event.shiftKey && current.col === SHEET_COLUMNS.length - 1) finishNewLine();
       else if (event.key === 'Enter') moveBy(event.shiftKey ? -1 : 1, 0, false, current);
       else moveBy(0, event.shiftKey ? -1 : 1, false, current);
       focusGrid();
@@ -509,13 +624,23 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   };
 
   const onPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
-    if (edit || readOnly) return;
+    // The column menus sit inside the grid for React, but handle their own paste.
+    if (edit || readOnly || !scrollerRef.current?.contains(event.target as Node)) return;
     const text = event.clipboardData.getData('text/plain');
     if (!text) return;
     event.preventDefault();
     const target = range ?? { top: 0, left: 0, bottom: 0, right: 0 };
-    const grid = fillGrid(text, target) ?? parseTsv(text);
-    if (!submitPlan(planPaste(shownRows(), target.top, target.left, grid, priorities), 'pasted')) return;
+    const filled = fillGrid(text, target);
+    const grid = filled ?? parseTsv(text);
+    const plan = planPaste(shownRows(), target.top, target.left, grid, priorities);
+    // A table with titles, or new rows that need a correction, is checked first instead of losing rows.
+    if (!filled && !atLineLimit && (findHeader(grid) || plan.rejected.length > 0)) {
+      const newRows = findHeader(grid) ? grid : grid.slice(Math.max(0, rows.length - target.top));
+      if (newRows !== grid && plan.updates.length) submitPlan({ ...plan, creates: [], errors: plan.errors.filter((error) => error.row < rows.length) }, 'pasted');
+      setImporting({ grid: newRows, startCol: target.left });
+      return;
+    }
+    if (!submitPlan(plan, 'pasted')) return;
     // Select what was pasted.
     const lastRow = Math.min(target.top + grid.length - 1, rowIds.length - 1);
     const lastCol = Math.min(target.left + Math.max(...grid.map((cells) => cells.length)) - 1, SHEET_COLUMNS.length - 1);
@@ -525,7 +650,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const jumpTo = (itemId: number, field: SheetField) => {
     const col = SHEET_COLUMNS.findIndex((column) => column.field === field);
     if (indexOf(itemId) < 0) {
-      notify.info('That line is hidden by your filter');
+      notify.info('That line is hidden by your search or filter');
       return;
     }
     select({ itemId, col });
@@ -539,13 +664,18 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const numeric = column.kind === 'int' || column.kind === 'money';
     const common = {
       autoFocus: true,
+      'data-keeps-escape': true,
       className: `${styles.editor} ${numeric ? styles.num : ''}`,
       'aria-label': `${column.label}${current.itemId === NEW_ROW ? ' of a new line' : ''}`,
       'aria-invalid': Boolean(current.error),
       onKeyDown: onEditorKeyDown,
       onBlur: () => {
         if (openEdit.current !== current) return; // already saved or cancelled by a key
-        if (commit(current)) return;
+        if (commit(current)) {
+          // Clicking another cell of the new line keeps it open; clicking anywhere else adds it.
+          if (current.itemId === NEW_ROW && !newRowHasCursor.current) addNewLine();
+          return;
+        }
         // Leaving an invalid cell drops the edit rather than trapping the person.
         notify.warning(`${column.label} not saved`, { description: current.error ?? 'The value is not valid.' });
         stopEditing(current);
@@ -592,9 +722,9 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     const conflict = line ? conflictByCell.get(key) : undefined;
     const state = line ? sync.stateOf(line, column.field) : undefined;
     const numeric = column.kind === 'int' || column.kind === 'money';
-    const value = line ? sync.valueOf(line, column.field) : null;
-    const unpriced = column.field === 'unit_price' && Number(value) === 0;
-    const text = line && !unpriced ? displayValue(column.field, value, priorities, currency) : '';
+    const value = line ? sync.valueOf(line, column.field) : (newLine[column.field] ?? null);
+    const unpriced = line !== null && column.field === 'unit_price' && Number(value) === 0;
+    const text = !unpriced ? displayValue(column.field, value, priorities, currency) : '';
     const selected = range !== null && multi && inRange(range, rowIndex, colIndex);
     const inFill = fillRange !== null && fill !== null && inRange(fillRange, rowIndex, colIndex) && !inRange(fill.source, rowIndex, colIndex);
     const isFillCorner = canFill && !fill && range !== null && rowIndex === Math.min(range.bottom, rows.length - 1) && colIndex === range.right;
@@ -643,6 +773,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           hoverRef.current?.hide();
           // An open editor elsewhere saves on its own blur.
           select({ itemId: rowId, col: colIndex }, event.shiftKey);
+          // Left to the browser, the focus would be lost with the editor that closes.
+          if (openEdit.current) focusGrid();
           setDragging(true);
         }}
         onMouseEnter={(event) => {
@@ -709,6 +841,9 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     );
   };
 
+  // Rows that stay in the page however far the sheet is scrolled: the cursor, so the keyboard keeps its place.
+  const keptRows = active && active.itemId !== NEW_ROW ? [indexOf(active.itemId)] : [];
+
   // The formula bar: where the cursor is, its full value and who changed it last.
   const activeLine = active && active.itemId !== NEW_ROW ? byId.get(active.itemId) : undefined;
   const activeColumn = active ? SHEET_COLUMNS[active.col] : undefined;
@@ -722,7 +857,7 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
     : status.failed
       ? { icon: <ExclamationCircleFilled />, text: `${status.failed} change${status.failed === 1 ? '' : 's'} not saved`, tone: styles.statusError }
       : status.saving
-        ? { icon: <LoadingOutlined />, text: 'Saving…', tone: '' }
+        ? { icon: <LoadingOutlined />, text: status.pending > 1 ? `Saving ${countLabel(status.pending, 'change')}…` : 'Saving…', tone: '' }
         : status.lastSavedAt
           ? { icon: <CheckCircleFilled />, text: `All changes saved · ${timeAgo(status.lastSavedAt)}`, tone: styles.statusOk }
           : null;
@@ -730,7 +865,14 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
   const editingOf = (user: IUserRef) => remoteEditing.find((entry) => entry.user.id === user.id);
 
   return (
-    <div className={`${styles.sheet} ${fullHeight ? styles.sheetFill : ''}`}>
+    <div
+      className={`${styles.sheet} ${fullHeight ? styles.sheetFill : ''}`}
+      onBlur={(event) => {
+        // Leaving the sheet adds the line typed so far (switching windows keeps the focus here, so it does not).
+        const stays = event.currentTarget.contains(event.relatedTarget) || document.activeElement === event.target;
+        if (!stays && !openEdit.current) addNewLine();
+      }}
+    >
       <div className={styles.bar}>
         <div className={styles.tools}>
           {!readOnly && (
@@ -756,17 +898,36 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
               </Popconfirm>
             </>
           )}
+          {!readOnly && (
+            <Tooltip title="From an Excel or CSV file, or a copied table; you check the lines before they are added">
+              <Button size="small" icon={<UploadOutlined />} disabled={atLineLimit} onClick={() => setImporting({ grid: [], startCol: 0 })}>
+                Import
+              </Button>
+            </Tooltip>
+          )}
+          <Input
+            size="small"
+            allowClear
+            className={styles.search}
+            placeholder="Find a line…"
+            aria-label="Find a line"
+            value={searchText}
+            onChange={(event) => search(event.target.value)}
+          />
           {isViewActive(view) && (
             <span className={styles.viewChip}>
-              {view.sort && `Sorted by ${SHEET_COLUMNS.find((column) => column.field === view.sort?.field)?.label}`}
-              {view.sort && activeFilters(view).length > 0 && ' · '}
-              {activeFilters(view).length > 0 && `${activeFilters(view).length} filter${activeFilters(view).length === 1 ? '' : 's'}`}
+              {[
+                isViewFiltered(view) && `${rows.length} of ${countLabel(sync.rows.length, 'line')}`,
+                view.missing && `no ${columnOf(view.missing).label.toLowerCase()}`,
+                view.sort && `sorted by ${columnOf(view.sort.field).label.toLowerCase()}`,
+                activeFilters(view).length > 0 && countLabel(activeFilters(view).length, 'filter'),
+              ].filter(Boolean).join(' · ')}
               {viewStale && (
                 <Button size="small" type="link" onClick={() => applyView(view)}>
                   Re-apply
                 </Button>
               )}
-              <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear sort and filters" onClick={() => applyView(EMPTY_VIEW)} />
+              <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear search, sort and filters" onClick={clearView} />
             </span>
           )}
           {readOnly && <span className={styles.readOnlyNote}>Read only — changes by others appear as they save them</span>}
@@ -842,6 +1003,26 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           </Button>
         </div>
       )}
+      {withoutPurpose.length > 0 && (
+        <div className={styles.missingBar}>
+          <span>
+            <strong>{countLabel(withoutPurpose.length, 'line')} without a purpose.</strong> Every line needs one before the request is sent.
+          </span>
+          {view.missing !== 'purpose' && (
+            <Button size="small" type="link" onClick={showMissing}>
+              Show {withoutPurpose.length === 1 ? 'it' : 'them'}
+            </Button>
+          )}
+          <FillEmptyForm
+            label="Purpose"
+            count={withoutPurpose.length}
+            maxLength={columnOf('purpose').maxLength}
+            onFill={(text) => fillEmpty(withoutPurpose, 'purpose', text)}
+          >
+            <Button size="small" type="link">Fill {withoutPurpose.length === 1 ? 'it' : 'all'} in…</Button>
+          </FillEmptyForm>
+        </div>
+      )}
       <div className={styles.formulaBar} aria-live="off">
         <span className={styles.cellName}>
           {activeColumn ? `${activeColumn.label}${active?.itemId === NEW_ROW ? ' · new line' : ` · line ${indexOf(active!.itemId) + 1}`}` : '—'}
@@ -857,6 +1038,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
         ref={scrollerRef}
         className={`${styles.scroller} ${dragging || fill ? styles.noSelect : ''}`}
         tabIndex={0}
+        // Esc first drops a selected range or a line that is not added yet; only then does it close the drawer.
+        data-keeps-escape={multi || (active?.itemId === NEW_ROW && Object.keys(newLine).length > 0) || undefined}
         role="grid"
         aria-label="Requisition lines"
         aria-rowcount={rowIds.length + 1}
@@ -894,7 +1077,17 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                           </Tooltip>
                         )}
                       </span>
-                      <SheetColumnMenu field={column.field} label={column.label} numeric={numeric} view={view} onChange={applyView} />
+                      <SheetColumnMenu field={column.field} label={column.label} numeric={numeric} view={view} onChange={applyView}
+                        empty={
+                          readOnly || !['unit', 'purpose', 'notes'].includes(column.field)
+                            ? undefined
+                            : {
+                                count: linesWithout(shown, column.field).length,
+                                maxLength: column.maxLength,
+                                onFill: (text) => fillEmpty(shown, column.field, text),
+                              }
+                        }
+                      />
                     </span>
                   </th>
                 );
@@ -903,16 +1096,27 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
             </tr>
           </thead>
           <tbody>
-            {rows.map((line, index) => {
+            {windowParts(rows.length, rowSpan, keptRows).map((part) => {
+              if (part.kind === 'gap') {
+                return (
+                  <tr key={`gap-${part.from}`} aria-hidden="true" className={styles.gap}>
+                    <td colSpan={SHEET_COLUMNS.length + 2} style={{ height: part.rows * rowHeight }} />
+                  </tr>
+                );
+              }
+              const { index } = part;
+              const line = rows[index];
               const changedByName = changedBy.get(line.id);
               const lineTotal = Number(sync.valueOf(line, 'quantity')) * Number(sync.valueOf(line, 'unit_price'));
               const rowSelected = range !== null && index >= range.top && index <= range.bottom;
               return (
-                <tr key={line.id} role="row" aria-rowindex={index + 2} className={changedByName ? styles.flash : undefined}>
+                <tr key={line.id} role="row" aria-rowindex={index + 2} className={`${index % 2 ? styles.rowAlt : ''} ${changedByName ? styles.flash : ''}`}>
                   <th
                     className={`${styles.rowHead} ${rowSelected ? styles.rowHeadSelected : ''}`}
                     scope="row"
                     onMouseDown={(event) => {
+                      newRowHasCursor.current = false;
+                      if (!openEdit.current) addNewLine();
                       // Clicking a line number selects the whole line (Shift extends).
                       if (!event.shiftKey) setAnchor({ itemId: line.id, col: 0 });
                       setCursor({ itemId: line.id, col: SHEET_COLUMNS.length - 1 });
@@ -926,17 +1130,23 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
                 </tr>
               );
             })}
-            {!readOnly && !atLineLimit && (
+            {hasNewRow && (
               <tr role="row" className={styles.newRow}>
                 <th className={styles.rowHead} scope="row">+</th>
                 {SHEET_COLUMNS.map((_, colIndex) => renderCell(null, NEW_ROW, rows.length, colIndex))}
-                <td />
+                <td className={styles.addCell}>
+                  {isNewLineReady(newLine) && (
+                    <Button size="small" type="link" onClick={finishNewLine}>
+                      Add line
+                    </Button>
+                  )}
+                </td>
               </tr>
             )}
-            {readOnly && rows.length === 0 && (
+            {rows.length === 0 && (readOnly || hiddenCount > 0) && (
               <tr>
                 <td colSpan={SHEET_COLUMNS.length + 2} className={styles.emptyState}>
-                  {hiddenCount ? 'No line matches your filter.' : 'No lines yet.'}
+                  {hiddenCount ? 'No line matches your search or filter.' : loading ? 'Loading lines…' : 'No lines yet.'}
                 </td>
               </tr>
             )}
@@ -945,8 +1155,8 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
             <tr className={styles.foot}>
               <td className={styles.rowHead} />
               <td colSpan={SHEET_COLUMNS.length}>
-                {rows.length} line{rows.length === 1 ? '' : 's'}
-                {hiddenCount > 0 && ` · ${hiddenCount} hidden by your filter`}
+                {ready ? `${rows.length} line${rows.length === 1 ? '' : 's'}` : loading ? 'Loading lines…' : ''}
+                {hiddenCount > 0 && ` · ${hiddenCount} hidden by your search or filter`}
                 {multi && ` · ${selectedLines.length} selected`}
                 {sync.rows.length >= LINE_LIMIT_WARNING && (
                   <span role="status" className={styles.lineLimit}>
@@ -961,6 +1171,20 @@ export const RequisitionSheet: React.FC<RequisitionSheetProps> = ({
           </tfoot>
         </table>
       </div>
+      {importing && (
+        <ImportLinesModal
+          initialGrid={importing.grid}
+          startCol={importing.startCol}
+          currency={currency}
+          priorities={priorities}
+          room={MAX_REQUISITION_LINES - sync.rows.length}
+          onClose={() => setImporting(null)}
+          onImport={(imported) => {
+            sync.submit(imported.map((patch): SheetChange => ({ kind: 'create', patch })));
+            setImporting(null);
+          }}
+        />
+      )}
       <CellHoverCard ref={hoverRef} history={history} currentUserId={currentUserId} />
       <div className={styles.srOnly} aria-live="polite">
         {announcement}

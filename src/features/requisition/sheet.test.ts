@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canRebase, cellValue, displayValue, parseCell, parseTsv, planPaste, toTsv } from './sheet.ts';
+import { canRebase, cellValue, displayValue, isNewLineReady, parseCell, parseTsv, planFillEmpty, planPaste, setNewLineCell, toTsv, type NewLine } from './sheet.ts';
 import { mapRequisitionLiveMessage, mapRequisitionPresence } from './mapper.ts';
 import type { IRequisitionItem } from './types';
 
@@ -91,4 +91,35 @@ test('live messages and presence read who edits which cell', () => {
   );
   assert.equal(mapRequisitionLiveMessage({ type: 'heartbeat' }), null);
   assert.deepEqual(mapRequisitionPresence({ data: { version: 2, online: [], editing: [{ user: { id: 1 }, item_id: 1, field: 'secret' }] } }).editing, []);
+});
+
+test('a pasted new row with an invalid cell is reported as rejected instead of disappearing', () => {
+  const plan = planPaste([line(1)], 0, 0, [['Line 1', '2'], ['Tray', '3'], ['Rack', 'three'], ['', '4']], priorities);
+  assert.deepEqual(plan.creates.map((create) => create.description), ['Tray']);
+  assert.deepEqual(plan.rejected, [2, 3]);
+});
+
+test('a new line collects its cells across the row and is ready once it has an item name', () => {
+  let draft: NewLine = {};
+  const type = (field: Parameters<typeof setNewLineCell>[1], text: string) => {
+    const result = setNewLineCell(draft, field, text, priorities);
+    assert.equal(result.ok, true);
+    if (result.ok) draft = result.line;
+  };
+  type('quantity', '5');
+  assert.equal(isNewLineReady(draft), false);
+  type('description', ' Probe A ');
+  type('unit_price', '12.5');
+  type('notes', 'typo');
+  type('notes', '');
+  assert.equal(isNewLineReady(draft), true);
+  assert.deepEqual(draft, { quantity: 5, description: 'Probe A', unit_price: '12.50' });
+  assert.deepEqual(setNewLineCell(draft, 'quantity', 'many', priorities), { ok: false, error: 'Enter a whole number' });
+});
+
+test('filling the empty cells of a column leaves filled cells alone', () => {
+  const plan = planFillEmpty([line(1), line(2, { purpose: undefined }), line(3, { purpose: '' })], 'purpose', ' EMC tests ', priorities);
+  assert.equal(plan.ok, true);
+  if (plan.ok) assert.deepEqual(plan.updates.map((update) => [update.item.id, update.patch]), [[2, { purpose: 'EMC tests' }], [3, { purpose: 'EMC tests' }]]);
+  assert.equal(planFillEmpty([line(1)], 'purpose', '  ', priorities).ok, false);
 });

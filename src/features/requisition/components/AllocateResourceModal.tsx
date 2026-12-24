@@ -71,14 +71,14 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
       };
 
       await allocateResource({ requisitionItemId, body: payload }).unwrap();
-      notify.success('Resource allocated', {
+      notify.success('Asset linked', {
         description: `Linked ${values.resource_kind} #${values.resource_id} to this line item.`,
       });
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err) {
-      notify.error('Unable to allocate resource', {
+      notify.error('Unable to link the asset', {
         description: getApiErrorMessage(err, 'Please review the selection and try again.'),
       });
     }
@@ -147,7 +147,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
     <Modal
       title={
         <div>
-          <span>Allocate Physical Resource</span>
+          <span>Link asset</span>
           <Typography.Paragraph
             type="secondary"
             ellipsis
@@ -266,7 +266,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Allocate to Requisition Line
+            Link asset
           </Button>
         </div>
       </Form>
