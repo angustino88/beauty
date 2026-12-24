@@ -14,6 +14,8 @@ interface ChartCardProps {
   description?: string;
   loading: boolean;
   error?: boolean;
+  /** Set when the server refused the chosen period: its reason, shown without Retry. */
+  periodError?: string;
   onRetry?: () => void;
   component: ReactNode;
   /** Shown on the card and again in the expanded view; both edit the same filters. */
@@ -30,6 +32,7 @@ export function ChartCard({
   description,
   loading,
   error,
+  periodError,
   onRetry,
   component,
   filters,
@@ -39,7 +42,9 @@ export function ChartCard({
   onClose,
 }: ChartCardProps) {
   const loadingBox = <ContentLoader rows={5} minHeight={180} label="Loading chart" />;
-  const errorBox = (
+  const errorBox = periodError ? (
+    <InlineAlert variant="error" title="This period cannot be shown" description={periodError} />
+  ) : (
     <InlineAlert variant="error" title="Unable to load chart data" onRetry={onRetry} />
   );
   return (

@@ -248,9 +248,10 @@ export const analyticsColumnIndex = {
     { title: "Entries", dataIndex: "entries" },
   ],
   labEfficiency: [
-    { title: "Lab name", dataIndex: "lab_name" },
-    { title: "Computer name", dataIndex: "computer_name" },
-    { title: "Efficiency", dataIndex: "efficiency" },
+    { title: "Bench", dataIndex: "lab_name" },
+    { title: "Computers", dataIndex: "computer_name" },
+    { title: "Utilization (%)", dataIndex: "efficiency" },
+    { title: "Working hours in use", dataIndex: "duration" },
     { title: "Bookings", dataIndex: "booking" },
   ],
   projectUsage: [
@@ -263,7 +264,7 @@ export const analyticsColumnIndex = {
   ],
   userByBookingEfficiency: [
     { title: "Remote user", dataIndex: "remote_user" },
-    { title: "Efficiency", dataIndex: "efficiency" },
+    { title: "Efficiency (%)", dataIndex: "efficiency" },
   ],
   labUsageByTimeframe: [
     { title: "Timeslot", dataIndex: "timeslot" },
