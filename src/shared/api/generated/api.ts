@@ -9340,22 +9340,22 @@ export type LabsBenchesLayoutUpdateByBenchIdApiArg = {
 export type LabsBenchesAssessmentRetrieveByIdApiResponse =
   /** status 200  */ BenchAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsBenchesAssessmentRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsBenchesProfileRetrieveByIdApiResponse =
   /** status 200  */ LabProfileSerializersLabProfileDetailResponse;
 export type LabsBenchesProfileRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
@@ -9373,11 +9373,11 @@ export type LabsBenchesVisualModelUpdateByIdApiArg = {
 export type LabsBenchesWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ LabWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsBenchesWeeklyUsageRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
@@ -11454,11 +11454,11 @@ export type LabsLabSessionsRetrieveApiArg = {
 export type LabsLeaderboardExportRetrieveApiResponse =
   /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardExportRetrieveApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   /** * `persona` - persona
    * `lab` - lab */
@@ -11467,53 +11467,53 @@ export type LabsLeaderboardExportRetrieveApiArg = {
 export type LabsLeaderboardLabRetrieveApiResponse =
   /** status 200  */ LeaderboardLabSerializersLeaderboardLabListResponse;
 export type LabsLeaderboardLabRetrieveApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
 };
 export type LabsLeaderboardPersonaRetrieveApiResponse =
   /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardPersonaRetrieveApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
 };
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiResponse =
   /** status 200  */ UserAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsLeaderboardUsersProfileRetrieveByIdApiResponse =
   /** status 200  */ UserProfileSerializersUserProfileDetailResponse;
 export type LabsLeaderboardUsersProfileRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ UserWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiArg = {
-  /** true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt. */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
   allTime?: boolean;
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
@@ -17211,7 +17211,7 @@ export type LeaderboardAssessmentPeriod = {
 export type LeaderboardAssessmentKpi = {
   /** In the unit; null when the KPI does not apply. */
   value: number | null;
-  /** Same KPI in the previous period. */
+  /** Same KPI in the previous period; null with all_time=true. */
   previous_value: number | null;
   /** Target in the unit; a ceiling when is_higher_better is false. */
   target: number | null;
@@ -17226,7 +17226,7 @@ export type LeaderboardAssessmentKpiRead = {
   unit: ChoiceRead;
   /** In the unit; null when the KPI does not apply. */
   value: number | null;
-  /** Same KPI in the previous period. */
+  /** Same KPI in the previous period; null with all_time=true. */
   previous_value: number | null;
   /** Target in the unit; a ceiling when is_higher_better is false. */
   target: number | null;
@@ -17260,6 +17260,7 @@ export type LeaderboardAssessmentDevelopmentAreaRead = {
 };
 export type LeaderboardAssessment = {
   period: LeaderboardAssessmentPeriod;
+  /** The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null. */
   previous_period: LeaderboardAssessmentPeriod;
   /** KPI score 0-100; null with too little data. */
   score: number | null;
@@ -17274,6 +17275,7 @@ export type LeaderboardAssessment = {
 };
 export type LeaderboardAssessmentRead = {
   period: LeaderboardAssessmentPeriod;
+  /** The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null. */
   previous_period: LeaderboardAssessmentPeriod;
   rating: ChoiceRead;
   /** KPI score 0-100; null with too little data. */
