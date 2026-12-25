@@ -106,9 +106,8 @@ here (the default), and set `UPSTREAM_SSL_NAME` to the host name in the Router's
 
 ## 7. Single mode (one backend, no Router): full setup
 
-The complete walkthrough, with the backend's settings, the first administrator and roles, is the backend's
-[single-mode guide](https://github.com/angustino88/lab-mango/blob/main/scripts/deploy/single-mode.md). The
-frontend part:
+The backend's own setup, with its configuration and deployment, is described in `scripts/deploy/README.md` of the
+backend repository. The frontend part:
 
 ```bash
 cp .env.example .env
