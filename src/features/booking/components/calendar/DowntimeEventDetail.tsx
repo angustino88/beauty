@@ -1,6 +1,8 @@
 import { ClockCircleOutlined, DesktopOutlined, ExclamationCircleOutlined, FileTextOutlined, TagOutlined, ToolOutlined, UnlockOutlined } from '@/shared/icons';
 import { Typography } from '@/components/ui/controls';
 import dayjs from 'dayjs';
+import { usePermission } from '@/features/auth/hooks/useCan';
+import { useGetDowntimeByIdQuery } from '@/features/spaces/shared/downtimeApi';
 import { useGetBookingBenchChoicesQuery } from '../../api';
 import { formatBenchLabel } from '../../utils/benchChoiceOption';
 
@@ -8,11 +10,11 @@ export interface DowntimeEventInfo {
   condition?: string;
   conditionValue?: 'in_maintenance' | 'out_of_service';
   reason?: string;
-  notes?: string;
+  downtimeId?: number;
   openEnded?: boolean;
-  state?: string;
-  resourceType?: string;
-  resourceId?: number;
+  /** What is down: the bench itself, or the station or room it stands in. */
+  scope?: string;
+  benchIds?: number[];
   /** The window stays open to lab operator bookings. */
   labOperatorsMayBook?: boolean;
   start?: Date | null;
@@ -31,15 +33,24 @@ function formatWindow(start?: Date | null, end?: Date | null, openEnded?: boolea
     : `${from.format('dddd, DD MMM YYYY, HH:mm')} - ${to.format('dddd, DD MMM YYYY, HH:mm')}`;
 }
 
+function phase(info: DowntimeEventInfo): string {
+  if (info.start && dayjs(info.start).isAfter(dayjs())) return 'Scheduled';
+  return !info.openEnded && info.end && !dayjs(info.end).isAfter(dayjs()) ? 'Ended' : 'Active now';
+}
+
 /** Hover card for a downtime window on the booking calendar; laid out like the booking detail card. */
 export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
   const outOfService = info.conditionValue === 'out_of_service';
-  const { data: benchChoices } = useGetBookingBenchChoicesQuery(undefined, { skip: info.resourceType !== 'bench' });
-  const bench = info.resourceType === 'bench' ? benchChoices?.find((choice) => choice.id === info.resourceId) : undefined;
+  const ownWindow = info.scope === 'bench';
+  const { data: benchChoices } = useGetBookingBenchChoicesQuery(undefined, { skip: !ownWindow });
+  const bench = ownWindow ? benchChoices?.find((choice) => choice.id === info.benchIds?.[0]) : undefined;
+  // The calendar answer leaves the notes out, because only lab operators may read them.
+  const mayReadNotes = usePermission('lab_operations.manage');
+  const { currentData: record } = useGetDowntimeByIdQuery(info.downtimeId ?? 0, { skip: !mayReadNotes || !info.downtimeId });
   const resourceLabel = bench
     ? formatBenchLabel(bench.sku, bench.name, (bench.computers ?? []).map((computer) => computer.name || computer.sku))
-    : info.resourceType
-      ? `Whole ${info.resourceType}`
+    : info.scope
+      ? `Whole ${info.scope}`
       : undefined;
 
   return (
@@ -65,7 +76,7 @@ export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
           {info.condition || 'Unavailable'}
         </Typography.Text>
         <span style={{ color: 'var(--lm-downtime-fg)', fontSize: 'var(--lm-text-xs)', fontWeight: 600, whiteSpace: 'nowrap' }}>
-          {info.state === 'current' ? 'Active now' : 'Scheduled'}
+          {phase(info)}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px 10px' }}>
@@ -75,9 +86,9 @@ export function DowntimeEventDetail({ info }: { info: DowntimeEventInfo }) {
         {info.labOperatorsMayBook && (
           <Typography.Text style={lineStyle}><UnlockOutlined /> Lab operators can still book</Typography.Text>
         )}
-        {info.notes && (
+        {record?.notes && (
           <Typography.Text style={{ ...lineStyle, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            <FileTextOutlined /> {info.notes}
+            <FileTextOutlined /> {record.notes}
           </Typography.Text>
         )}
       </div>

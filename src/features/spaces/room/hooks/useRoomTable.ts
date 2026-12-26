@@ -59,6 +59,7 @@ export function useRoomTable() {
     rows,
     totalRecords: listQuery.currentData?.total_count ?? 0,
     isFetching: listQuery.isFetching,
+    loadError: listQuery.error,
     refetch: listQuery.refetch,
     locationOptions,
     ownerFilters,

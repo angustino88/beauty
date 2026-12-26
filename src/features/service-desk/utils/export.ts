@@ -35,7 +35,7 @@ function readUser(value: unknown): string {
 export async function exportServiceDeskQueueExcel(rows: ServiceDeskTicket[], fileName: string): Promise<void> {
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet('Service Desk tickets');
+  const sheet = workbook.addWorksheet('Service desk tickets');
 
   sheet.addRow(SERVICE_DESK_QUEUE_COLUMNS.map((column) => column.title));
   sheet.getRow(1).eachCell((cell) => {

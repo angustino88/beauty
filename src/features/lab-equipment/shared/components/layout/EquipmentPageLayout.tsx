@@ -6,6 +6,7 @@ import { ClearOutlined, CloseOutlined, DownOutlined, EyeOutlined, PlusOutlined, 
 import { ExpandTableButton } from '@/components/tables/ExpandTableButton';
 import type { ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { TooltipButton } from '@/components/layout/TooltipButton';
@@ -32,6 +33,8 @@ export interface EquipmentPageLayoutProps<T extends { id: number | string }> {
   totalRecords: number;
   /** Loading state */
   loading: boolean;
+  /** The list query's error. Shown instead of the empty state, so an outage never reads as "none registered". */
+  loadError: unknown;
   /** Refetch function */
   onRefetch: () => void;
   /** Current page */
@@ -96,6 +99,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   rows,
   totalRecords,
   loading,
+  loadError,
   onRefetch,
   page,
   pageSize,
@@ -120,7 +124,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   onHistoryPageChange,
   scrollX = 2000,
   extraControls,
-  searchPlaceholder = 'Search by SKU, Name, Serial Number, etc.',
+  searchPlaceholder = 'Search by SKU, name, serial number, etc.',
   customSummary,
   detailValueLabels,
   defaultVisibleColumnKeys,
@@ -200,9 +204,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
 
   const inferredHistoryTitle = (() => {
     if (historyTitle) return historyTitle;
-    if (historyId == null) return `${title} Change History`;
+    if (historyId == null) return `${title} change history`;
     const matched = rows.find((row) => String(row.id) === String(historyId));
-    if (!matched) return `${title} Change History`;
+    if (!matched) return `${title} change history`;
 
     const record = matched as unknown as Record<string, unknown>;
     const sku = pickStringPath(record, ['sku', 'lab.sku']);
@@ -379,6 +383,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
             Search results for <Tag closable onClose={() => { onSearchChange(''); onPageChange(1, pageSize); }}>{search}</Tag>
           </div>
         )}
+        {Boolean(loadError) && !loading && rows.length > 0 && <StaleDataAlert what={itemPlural} onRetry={onRefetch} />}
         <Table<T>
           className={`${styles.table} ${professionalTable ? professional.grid : ''}`}
           columns={displayedColumns}
@@ -388,7 +393,15 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
           tableLayout="fixed"
           sticky={professionalTable ? undefined : { offsetHeader: 60 }}
           scroll={{ x: visibleWidth, ...(professionalTable ? {} : { y: 'calc(100vh - 360px)' }) }}
-          locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : (
+          locale={{ emptyText: loading ? <TableSkeleton columns={7} label={`Loading ${itemPlural}`} /> : loadError ? (
+            <LoadError
+              what={itemPlural}
+              error={loadError}
+              onRetry={onRefetch}
+              // Rows removed meanwhile can leave the reader past the last page, which the server answers with 404.
+              action={page > 1 && (loadError as { status?: unknown }).status === 404 ? <Button onClick={() => onPageChange(1, pageSize)}>Go to the first page</Button> : undefined}
+            />
+          ) : (
             search || activeFilterCount ? (
               <TableEmpty
                 title={`No matching ${itemPlural}`}

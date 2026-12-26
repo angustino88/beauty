@@ -26,6 +26,7 @@ import {
   useCreateDcimNodeMutation,
   useDeleteDcimContainmentZoneMutation,
   useDeleteDcimLinkMutation,
+  useUpdateDcimLinkMutation,
   useDeleteDcimNodeMutation,
   useGetRoomDcimTopologyQuery,
   type CreateDcimContainmentZonePayload,
@@ -181,6 +182,7 @@ export function useDashboard() {
   const [createNodeMut] = useCreateDcimNodeMutation();
   const [deleteNodeMut] = useDeleteDcimNodeMutation();
   const [createLinkMut] = useCreateDcimLinkMutation();
+  const [updateLinkMut] = useUpdateDcimLinkMutation();
   const [deleteLinkMut] = useDeleteDcimLinkMutation();
   const [createZoneMut] = useCreateDcimContainmentZoneMutation();
   const [deleteZoneMut] = useDeleteDcimContainmentZoneMutation();
@@ -385,19 +387,39 @@ export function useDashboard() {
     [currentRoom, deleteNodeMut],
   );
 
+  /** Resolves to whether the cable was saved, so that the form keeps what was typed when it was not. */
   const createLink = useCallback(
     async (body: CreateDcimLinkPayload) => {
-      if (!currentRoom) return;
+      if (!currentRoom) return false;
       try {
         await createLinkMut({ roomId: currentRoom.id, body }).unwrap();
         notify.success("Connected topology circuit");
+        return true;
       } catch (err: unknown) {
         notify.error("Unable to create cable link", {
           description: getApiErrorMessage(err, "Verify endpoints belong to this room."),
         });
+        return false;
       }
     },
     [currentRoom, createLinkMut],
+  );
+
+  const updateLink = useCallback(
+    async (linkId: number, body: Partial<CreateDcimLinkPayload>) => {
+      if (!currentRoom) return false;
+      try {
+        await updateLinkMut({ linkId, roomId: currentRoom.id, body }).unwrap();
+        notify.success("Saved cable");
+        return true;
+      } catch (err: unknown) {
+        notify.error("Unable to save cable", {
+          description: getApiErrorMessage(err, "Please try again."),
+        });
+        return false;
+      }
+    },
+    [currentRoom, updateLinkMut],
   );
 
   const deleteLink = useCallback(
@@ -494,6 +516,7 @@ export function useDashboard() {
     createNode,
     deleteNode,
     createLink,
+    updateLink,
     deleteLink,
     createZone,
     deleteZone,

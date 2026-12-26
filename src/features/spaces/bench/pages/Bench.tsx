@@ -201,6 +201,7 @@ export default function BenchPage() {
         rows={table.rows}
         totalRecords={table.totalRecords}
         loading={table.isFetching}
+        loadError={table.loadError}
         onRefetch={table.refetch}
         page={table.page}
         pageSize={table.pageSize}
@@ -216,7 +217,7 @@ export default function BenchPage() {
         createLabel="New bench"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1600}
-        searchPlaceholder="Search by SKU, Name..."
+        searchPlaceholder="Search by SKU, name..."
       />
 
       <EquipmentFormModal

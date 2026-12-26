@@ -276,7 +276,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
           <Form.Item
             name="valid_from"
-            label="Valid From"
+            label="Valid from"
             rules={[{ required: true, message: 'Please select start date' }]}
           >
             <DatePicker style={{ width: '100%' }} />
@@ -302,7 +302,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
         <div className={styles.formActions}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Create Expense
+            Create expense
           </Button>
         </div>
       </Form>

@@ -3,11 +3,11 @@ import type { AssessmentKpiResult } from '../types';
 /**
  * Chart geometry for the KPI assessment. Every KPI is oriented so that further out (or further right)
  * is better: a "lower is better" KPI is plotted as its complement under a positive name, e.g.
- * "Unused Booking Rate 14%" becomes "Reserved Time Used 86%". Tooltips still show the raw figure.
+ * "Unused Booking Rate 14%" becomes "Reserved time used 86%". Tooltips still show the raw figure.
  */
 
 const POSITIVE_NAME: Record<string, string> = {
-  reserved_unused_rate: 'Reserved Time Used',
+  reserved_unused_rate: 'Reserved time used',
 };
 
 export interface OrientedKpi {

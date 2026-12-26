@@ -157,7 +157,8 @@
 
 /* A register's toolbar: one or two rows of filters, all one height. The table's
    own actions, such as Expand, sit in its heading, top right. */
-.toolbarStack { flex-direction: column; align-items: stretch; gap: 12px; }
+/* No wrapping: a wrapping column is as wide as its widest row, which ran off the screen on phones. */
+.toolbarStack { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; }
 .toolbarRow { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .toolbarRow > .statusFilter { flex: 0 1 auto; }
 .toolbarRow > .filterSearch { flex: 1 1 300px; max-width: 440px; }

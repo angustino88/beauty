@@ -242,7 +242,7 @@ function UploadModal({
       }}
       destroyOnHidden
     >
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 320px) 1fr", gap: 20 }}>
+      <div className="tw:grid tw:grid-cols-1 tw:gap-5 tw:md:grid-cols-[minmax(260px,320px)_minmax(0,1fr)]">
         <Form form={form} name="upload-model" onValuesChange={(changed) => {
           if ("name" in changed) automaticName.current = !changed.name;
         }} layout="vertical" initialValues={toForm(EMPTY_DETAILS)}>
@@ -329,7 +329,7 @@ function AssetDetail({
         </Space>
       }
     >
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(260px, 340px) 1fr", gap: 20 }}>
+      <div className="tw:grid tw:grid-cols-1 tw:gap-5 tw:md:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
         <Form
           form={form}
           name={`model-${asset.id}`}
@@ -429,7 +429,7 @@ function LibraryTab({ assets }: { assets: VisualModelAsset[] }) {
   const asset = filtered.find((item) => item.id === selected) ?? filtered[0];
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" }}>
+    <div className="tw:grid tw:grid-cols-1 tw:items-start tw:gap-4 tw:md:grid-cols-[320px_minmax(0,1fr)]">
       <Card
         size="small"
         title={`Library (${filtered.length})`}

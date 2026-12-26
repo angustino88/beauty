@@ -94,6 +94,9 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     </div>
   );
 
+  // A list row is as wide as the calendar, so nothing fits beside it.
+  const detailsPlacement = isListView ? 'bottomLeft' : 'right';
+
   if (event.extendedProps?.isDowntime) {
     const props = event.extendedProps as DowntimeEventInfo;
     const outOfService = props.conditionValue === 'out_of_service';
@@ -121,7 +124,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     return (
       <Popover
         trigger={['hover', 'focus']}
-        placement="right"
+        placement={detailsPlacement}
         styles={{ container: { padding: 0 } }}
         content={<DowntimeEventDetail info={{ ...props, start: event.start, end: event.end }} />}
       >
@@ -146,7 +149,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
           listedBooking={event.extendedProps?.booking as BenchBookingItem | undefined}
         />
       )}
-      placement="right"
+      placement={detailsPlacement}
     >
       {cloneElement(content, { tabIndex: 0, 'aria-label': [timeText, event.title, creatorLabel].filter(Boolean).join(', ') })}
     </Popover>

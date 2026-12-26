@@ -19,7 +19,12 @@ theme. The root element selects the active palette.
    are green and License labels are rose in both themes. The Mapping table uses neutral count buttons for equipment and licenses.
 5. **Labels are written in sentence case.** Group labels, eyebrows and field
    captions use `--lm-text-xs` at medium or strong weight, never forced
-   uppercase or letter-spacing, so they read like the rest of the app.
+   uppercase or letter-spacing, so they read like the rest of the app. Menu
+   entries, page titles, buttons, dialogs and table headers follow the same
+   rule: "New booking", not "New Booking". Product names and abbreviations keep
+   their capitals. A menu entry and the title of the page it opens use the same
+   words. Column headings in exported files stay as they are, because people
+   build spreadsheets on them.
 6. **Charts** use `--lm-chart-1..8` (violet first) via `useChartTheme()`; status
    charts use the status tones so a colour means the same thing everywhere.
 
@@ -90,6 +95,10 @@ for font sizes, weights and corners.
    button. Empty because of filters: "No matching …" and a Clear filters
    button. Empty because nothing exists yet: "No … yet" and the create button
    the page already has, when the person may create.
+   **A failed request is not an empty list.** Check the query's error before the
+   empty state: `LoadError` (`@/shared/components/LoadError`) says what did not
+   load and offers Try again, and `StaleDataAlert` goes above rows that stayed on
+   screen after a failed refresh. Totals that did not load show a dash, never 0.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
    controls and decoration. Text people need to read, such as "Not set",
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
@@ -134,7 +143,7 @@ for font sizes, weights and corners.
     only change colours.
 16. **Document numbers look the same everywhere.** Ticket keys, requisition
     and receipt numbers use `DocKey` (`src/shared/components/DocKey`): the
-    small monospace pill from the Service Desk queue. Pass `to` when it opens
+    small monospace pill from the service desk queue. Pass `to` when it opens
     a page and `onClick` when it opens a drawer. Show the number only; a
     person's name or the supplier goes on its own line under it. Counts use
     `countLabel` so one item reads "1 requisition", not "1 requisitions".

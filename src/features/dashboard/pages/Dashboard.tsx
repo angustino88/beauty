@@ -12,6 +12,7 @@ import { useDashboardFavorites } from "../hooks/useDashboardFavorites";
 import { useBenchDetailModal } from "../hooks/useBenchDetailModal";
 import {
   getDashboardErrorStatusCode,
+  shouldReplaceDashboard,
   shouldShowDashboardInlineError,
 } from "../dashboardError";
 import type { DerivedDashboardStats, DashboardBench } from "../types";
@@ -31,7 +32,7 @@ const EMPTY_STATS: DerivedDashboardStats = {
 const EMPTY_DATA: DashboardBench[] = [];
 
 export default function Dashboard() {
-  const { data: summaryData, error: summaryError } =
+  const { data: summaryData, error: summaryError, refetch: refetchSummary } =
     useGetDashboardSummaryQuery(undefined, { refetchOnFocus: true });
 
   const derivedStats = useMemo<DerivedDashboardStats>(() => {
@@ -99,6 +100,13 @@ export default function Dashboard() {
   const statusCode =
     getDashboardErrorStatusCode(pageError) ?? getDashboardErrorStatusCode(summaryError);
 
+  const retry = () => {
+    void refetch();
+    void refetchSummary();
+  };
+  const hasPageData = pageData !== undefined;
+  const failed = isError || summaryError !== undefined;
+
   // Render error in-place without changing URL
   if (statusCode === 404) {
     return (
@@ -107,10 +115,10 @@ export default function Dashboard() {
       </Suspense>
     );
   }
-  if (statusCode !== null && statusCode >= 500) {
+  if (shouldReplaceDashboard(getDashboardErrorStatusCode(pageError), hasPageData)) {
     return (
       <Suspense fallback={<PageLoadingFallback />}>
-        <ServerError />
+        <ServerError onRetry={retry} />
       </Suspense>
     );
   }
@@ -122,21 +130,26 @@ export default function Dashboard() {
         description="Live status of every bench. Click a row for details, or use the status chips to filter."
       />
 
-      {shouldShowDashboardInlineError(isError, statusCode) && (
+      {shouldShowDashboardInlineError(failed, statusCode, hasPageData || !isError) && (
         <InlineAlert
           variant="error"
-          title="Unable to load dashboard data"
-          description="Check your network connection and retry."
-          onRetry={() => void refetch()}
+          title={hasPageData && isError ? "Unable to refresh dashboard data" : "Unable to load dashboard data"}
+          description={hasPageData && isError
+            ? "Showing the last data that loaded. Bench status may have changed since."
+            : "Check your network connection and retry."}
+          onRetry={retry}
         />
       )}
 
       <div className="tw:contents" data-tour="dashboard-summary">
-        <DashboardSummary
-          stats={derivedStats}
-          activeSummary={state.summaryStatus}
-          onSummaryClick={state.handleSummaryClick}
-        />
+        {/* Without totals the tiles would read "0 free of 0"; the alert above says why they are gone. */}
+        {!(summaryError && !summaryData) && (
+          <DashboardSummary
+            stats={derivedStats}
+            activeSummary={state.summaryStatus}
+            onSummaryClick={state.handleSummaryClick}
+          />
+        )}
       </div>
 
       <div className="tw:contents" data-tour="dashboard-up-next">
@@ -148,6 +161,7 @@ export default function Dashboard() {
         data={tableData}
         totalCount={totalCount}
         isLoading={isLoading}
+        failed={isError}
         refetch={refetch}
         state={state}
         handleFavoriteClick={handleFavoriteClick}

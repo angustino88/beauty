@@ -259,7 +259,7 @@ function endpointAnchor(
 
 /** Build a clean 3D orthogonal + vertical-riser cable path and compute its total run length in metres. */
 export function buildCablePath(
-  link: DcimTopologyLink,
+  link: Omit<DcimTopologyLink, 'id' | 'room_id' | 'label' | 'rated_capacity_w' | 'bandwidth_gbps' | 'source_port' | 'target_port' | 'created_at' | 'updated_at'>,
   nodesById: Map<number, DcimInfrastructureNode>,
   stationsById: Map<number, StationData>,
   floor: FloorSpec,
@@ -303,6 +303,16 @@ export function buildCablePath(
     cleaned.push(pt);
   }
   return { points: cleaned, lengthM: Math.round(lengthM * 100) / 100 };
+}
+
+/** The trace of one cable: itself and what it connects. */
+export function traceCable(link: DcimTopologyLink) {
+  const present = (...ids: (number | null)[]) => new Set(ids.filter((id) => id != null));
+  return {
+    nodeIds: present(link.source_node_id, link.target_node_id),
+    stationIds: present(link.source_station_id, link.target_station_id),
+    linkIds: new Set([link.id]),
+  };
 }
 
 /** BFS upstream + downstream traceroute from a focus entity ("node:<id>" or "station:<id>"). */

@@ -841,7 +841,7 @@ export function RackInspector({
       <header>
         <div>
           <small>
-            3D RACK ELEVATION · {units}U · SLOT {station.slotCode ?? "UNPLACED"} · A/B rPDU RAILS
+            3D rack elevation · {units}U · slot {station.slotCode ?? "unplaced"} · A/B rPDU rails
           </small>
           <h2>{station.name}</h2>
         </div>
@@ -865,7 +865,7 @@ export function RackInspector({
           </button>
           {canEdit && (
             <button aria-pressed={editMode} onClick={() => setEditMode((e) => !e)}>
-              {editMode ? "Done Editing" : "Edit Rack"}
+              {editMode ? "Done editing" : "Edit rack"}
             </button>
           )}
           <button type="button" data-testid="rack-export-svg" onClick={exportSvg}>
@@ -1074,7 +1074,7 @@ export function RackInspector({
                 aria-pressed={devOpen}
                 onClick={() => handleToggleDeviceActuator(selectedItem.equipment_id, primary.node)}
               >
-                {devOpen ? "Close / Fold device" : "Open / Fold device"}
+                {devOpen ? "Close / fold device" : "Open / fold device"}
               </button>
             );
           })()}

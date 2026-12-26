@@ -126,7 +126,7 @@ export default function SystemInfoPanel({
           <Server aria-hidden="true" />
         </span>
         <div className={styles.headerCopy}>
-          <h4 className={styles.headerTitle}>System Information</h4>
+          <h4 className={styles.headerTitle}>System information</h4>
           {subtitle && <div className={styles.headerSubtitle} title={subtitle}>{subtitle}</div>}
         </div>
       </header>

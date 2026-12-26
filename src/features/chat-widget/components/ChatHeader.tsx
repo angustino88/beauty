@@ -33,7 +33,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
       <span className={styles.botAvatar}>
         <img src="/mango-avatar.svg" alt="" width={24} height={24} />
       </span>
-      <span className={styles.title}>LabMango Assistant</span>
+      <span className={styles.title}>LabMango assistant</span>
     </div>
     <div className={styles.headerRight}>
       {renderStatusBadge(status)}

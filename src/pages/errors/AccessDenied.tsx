@@ -19,11 +19,12 @@ export default function AccessDenied() {
     >
       <Result
         icon={<BuddyResultArt scene="forbidden" />}
+        titleAs="h1"
         title="Access denied"
         subTitle="You do not have permission to view this page. Contact your lab administrator if you believe you should have access."
         extra={(
           <Button type="primary" onClick={() => navigate('/dashboard')}>
-            Return to Dashboard
+            Return to dashboard
           </Button>
         )}
       />

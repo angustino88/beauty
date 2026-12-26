@@ -78,7 +78,7 @@ export function WorkLogTable({
       ),
     },
     {
-      title: showTicket ? 'Logged by' : 'Logged by / Started',
+      title: showTicket ? 'Logged by' : 'Logged by / started',
       key: 'author',
       width: showTicket ? 170 : 220,
       render: (_, entry) => (

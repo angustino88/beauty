@@ -42,6 +42,8 @@ export interface BenchTableProps {
   data: DashboardBench[];
   totalCount: number;
   isLoading: boolean;
+  /** The list did not load; the page shows the alert, so the table must not claim there are no benches. */
+  failed: boolean;
   refetch: () => void;
   state: DashboardState;
   handleFavoriteClick: (
@@ -59,6 +61,7 @@ export const BenchTable = memo(function BenchTable({
   data,
   totalCount,
   isLoading,
+  failed,
   refetch,
   state,
   handleFavoriteClick,
@@ -191,7 +194,7 @@ export const BenchTable = memo(function BenchTable({
         rowKey="id"
         sticky={false}
         dataSource={Array.isArray(data) ? data : []}
-        locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : hasFilters ? (
+        locale={{ emptyText: isLoading ? <TableSkeleton columns={7} label="Loading benches" /> : failed ? <span /> : hasFilters ? (
           <TableEmpty
             title="No matching benches"
             description="No benches match the search or filters."

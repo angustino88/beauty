@@ -115,7 +115,7 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
             </dd>
             {fix.ticket_key && (
               <>
-                <dt className="tw:text-text-secondary">Support Desk</dt>
+                <dt className="tw:text-text-secondary">Service desk</dt>
                 <dd className="tw:m-0">Ticket {fix.ticket_key}</dd>
               </>
             )}
@@ -130,17 +130,17 @@ export function FixDrawer({ fixId, onClose }: { fixId: number | null; onClose: (
           {!editing && fix.description && <p className="tw:m-0 tw:whitespace-pre-line">{fix.description}</p>}
           {caps?.can_raise_ticket && (
             <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-3 tw:rounded-md tw:border tw:border-solid tw:border-border tw:p-3">
-              <span className="tw:flex-1 tw:text-text-secondary">Needs facilities or IT? A Support Desk ticket carries the fix title, check and due date, not remarks or photos.</span>
+              <span className="tw:flex-1 tw:text-text-secondary">Needs facilities or IT? A service desk ticket carries the fix title, check and due date, not remarks or photos.</span>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={raisingTicket.isLoading}
                 onClick={() =>
-                  void run(() => raiseTicket({ id: fix.id }).unwrap(), 'Support Desk ticket opened', 'No ticket was opened')
+                  void run(() => raiseTicket({ id: fix.id }).unwrap(), 'Service desk ticket opened', 'No ticket was opened')
                 }
               >
                 <LifeBuoy />
-                Open Support Desk ticket
+                Open service desk ticket
               </Button>
             </div>
           )}

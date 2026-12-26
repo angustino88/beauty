@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { DcimTopologyLink } from '../../api/dcimTopologyApi';
@@ -29,7 +29,43 @@ interface CurveBundle {
   dimmed: boolean;
 }
 
-function CableTube({ bundle }: { bundle: CurveBundle }) {
+/** How close to a cable a click counts, in metres: a cable is only 4 cm thick, so far away it needs more room. */
+const pickRadius = (distance: number) => Math.min(0.25, Math.max(0.06, distance * 0.006));
+
+/** Hit test on the cable's straight runs; the tube's own triangles are costly and too thin to click. */
+function raycastCable(points: SimulatedLinkState['points']): THREE.Object3D['raycast'] {
+  const corners = points.map((point) => new THREE.Vector3(...point));
+  const onRay = new THREE.Vector3();
+  const onCable = new THREE.Vector3();
+  return function raycast(this: THREE.Object3D, raycaster, intersects) {
+    for (let i = 0; i < corners.length - 1; i++) {
+      const gap = Math.sqrt(raycaster.ray.distanceSqToSegment(corners[i], corners[i + 1], onRay, onCable));
+      const distance = raycaster.ray.origin.distanceTo(onRay);
+      if (gap <= pickRadius(distance) && distance >= raycaster.near && distance <= raycaster.far) {
+        intersects.push({ distance, point: onCable.clone(), object: this });
+        return;
+      }
+    }
+  };
+}
+
+function CableTube({ bundle, onSelect }: { bundle: CurveBundle; onSelect?: (linkId: number) => void }) {
+  const raycast = useMemo(() => raycastCable(bundle.sim.points), [bundle.sim.points]);
+  const pointer = onSelect && {
+    onClick: (e: ThreeEvent<MouseEvent>) => {
+      if (e.delta >= 5) return;
+      e.stopPropagation();
+      onSelect(bundle.link.id);
+    },
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
+      document.body.style.cursor = 'pointer';
+    },
+    onPointerOut: () => {
+      document.body.style.cursor = '';
+    },
+  };
+
   const geometry = useMemo(() => {
     const segs = Math.max(12, Math.min(48, Math.round(bundle.sim.lengthM * 4)));
     return new THREE.TubeGeometry(bundle.curve, segs, bundle.radius, 7, false);
@@ -41,7 +77,7 @@ function CableTube({ bundle }: { bundle: CurveBundle }) {
   const isHot = bundle.sim.state === 'overloaded' || bundle.sim.state === 'failover';
 
   return (
-    <mesh geometry={geometry} renderOrder={bundle.highlighted ? 4 : 2}>
+    <mesh geometry={geometry} raycast={raycast} renderOrder={bundle.highlighted ? 4 : 2} {...pointer}>
       <meshStandardMaterial
         color={bundle.color}
         emissive={isDead ? '#000000' : bundle.color}
@@ -67,11 +103,17 @@ export const CableTracingLayer = memo(function CableTracingLayer({
   linksById,
   tracedLinkIds,
   filterType,
+  hiddenLinkId = null,
+  onSelectLink,
 }: {
   links: DcimTopologyLink[];
   linksById: Record<number, SimulatedLinkState>;
   tracedLinkIds: ReadonlySet<number>;
   filterType: 'all' | 'power' | 'network' | 'cooling';
+  /** The cable being edited; its preview is drawn instead. */
+  hiddenLinkId?: number | null;
+  /** Left out while clicks in the scene mean something else. */
+  onSelectLink?: (linkId: number) => void;
 }) {
   const pulseRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -81,6 +123,7 @@ export const CableTracingLayer = memo(function CableTracingLayer({
   const bundles = useMemo<CurveBundle[]>(() => {
     const out: CurveBundle[] = [];
     for (const link of links) {
+      if (link.id === hiddenLinkId) continue;
       const kind = link.link_type.value;
       if (filterType === 'power' && kind !== 'power') continue;
       if (filterType === 'network' && kind !== 'fiber' && kind !== 'copper') continue;
@@ -113,7 +156,7 @@ export const CableTracingLayer = memo(function CableTracingLayer({
       });
     }
     return out;
-  }, [links, linksById, tracedLinkIds, hasTrace, filterType]);
+  }, [links, linksById, tracedLinkIds, hasTrace, filterType, hiddenLinkId]);
 
   const activePulses = useMemo(
     () =>
@@ -162,7 +205,7 @@ export const CableTracingLayer = memo(function CableTracingLayer({
   return (
     <group name="dcim-cable-tracing-layer">
       {bundles.map((bundle) => (
-        <CableTube key={bundle.link.id} bundle={bundle} />
+        <CableTube key={bundle.link.id} bundle={bundle} onSelect={onSelectLink} />
       ))}
       {activePulses.length > 0 && (
         <instancedMesh

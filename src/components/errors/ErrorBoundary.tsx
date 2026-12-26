@@ -96,7 +96,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </Button>
             {variant !== 'page' && (
               <Button onClick={() => { window.location.assign('/dashboard'); }}>
-                Go to Dashboard
+                Go to dashboard
               </Button>
             )}
           </div>

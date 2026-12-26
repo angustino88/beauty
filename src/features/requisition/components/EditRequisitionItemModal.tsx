@@ -207,7 +207,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
 
   return (
     <Modal
-      title={`Edit Line Item #${item.id}`}
+      title={`Edit line item #${item.id}`}
       open={open}
       onCancel={onClose}
       width={600}
@@ -245,7 +245,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
 
           <Form.Item
             name="unit_price"
-            label={`Unit Price (${currency})`}
+            label={`Unit price (${currency})`}
             rules={[{ required: true, message: 'Price required' }]}
           >
             <InputNumber min={0} step={inputPrecision(currency) ? 0.01 : 1} precision={inputPrecision(currency)} style={{ width: '100%' }} />
@@ -274,7 +274,7 @@ export const EditRequisitionItemModal: React.FC<EditRequisitionItemModalProps> =
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Save Changes
+            Save changes
           </Button>
         </div>
       </Form>

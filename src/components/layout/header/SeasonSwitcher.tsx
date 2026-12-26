@@ -78,7 +78,7 @@ export function SeasonSwitcher({ controller }: SeasonSwitcherProps) {
     <div className={styles.switcherPanel} role="dialog" aria-label="Header seasonal theme">
       <div className={styles.switcherHeader}>
         <div className={styles.switcherHeading}>
-          <span className={styles.switcherTitle}>Header Theme</span>
+          <span className={styles.switcherTitle}>Header theme</span>
           <span className={styles.switcherSubtitle}>
             {season ? season.tagline : 'Neutral Lab Mango surface'}
           </span>

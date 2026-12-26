@@ -46,7 +46,7 @@ export default function ChangeLogModal({
   onClose,
   data,
   loading,
-  title = 'Change History',
+  title = 'Change history',
 }: Props) {
   const [selectedChange, setSelectedChange] = useState<IChangeLog | null>(null);
   const { data: users = [] } = useGetUsersQuery();

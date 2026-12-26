@@ -5,7 +5,7 @@
 .heading h2 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); }
 .heading > span { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 .footer { margin-left: auto; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-strong); }
-.footer a { color: var(--lm-primary-fg); text-decoration: none; }
+.footer a { display: inline-flex; align-items: center; min-height: 24px; color: var(--lm-primary-fg); text-decoration: none; }
 .footer a:hover { text-decoration: underline; }
 
 .summary { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 8px; padding-right: 16px; border-right: 1px solid var(--lm-border-subtle); }

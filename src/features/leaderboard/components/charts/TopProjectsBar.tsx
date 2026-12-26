@@ -32,7 +32,7 @@ export function TopProjectsBar({ data }: TopProjectsBarProps) {
     <div className={styles.container}>
       <div className={styles.icon}><ProjectOutlined /></div>
       <div className={styles.content}>
-        <div className={styles.label}>Top Projects</div>
+        <div className={styles.label}>Top projects</div>
         <div className={styles.list}>
           {data.map((project, i) => {
             // Without minutes per project (names only), the first project is the most used.

@@ -191,7 +191,7 @@ export function GlobalAssetSearch({
                     <strong>{m.title}</strong>
                     <small>{m.subtitle}</small>
                   </span>
-                  <em>{m.kind === "rack_item" ? "Open Rack" : m.kind === "bench_device" ? "Open Bench" : "Focus"}</em>
+                  <em>{m.kind === "rack_item" ? "Open rack" : m.kind === "bench_device" ? "Open bench" : "Focus"}</em>
                 </button>
               </li>
             ))

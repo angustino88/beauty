@@ -153,7 +153,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
             ellipsis
             style={{ margin: 0, fontSize: 'var(--lm-text-sm)', fontWeight: 'normal' }}
           >
-            Line Item: <strong>{itemDescription}</strong>
+            Line item: <strong>{itemDescription}</strong>
           </Typography.Paragraph>
         </div>
       }
@@ -251,7 +251,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
 
         <Form.Item
           name="acquisition_price"
-          label={`Unit Acquisition Price (${currency})`}
+          label={`Unit acquisition price (${currency})`}
           rules={[{ required: true, message: 'Please specify acquisition price' }]}
           extra="This value will be audited and recorded as the official acquisition price on the resource."
         >

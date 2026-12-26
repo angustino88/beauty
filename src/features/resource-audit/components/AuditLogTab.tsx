@@ -274,7 +274,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
         return (
         <Space size={2}>
           {onInspectResource && row.resource?.name && (
-            <Tooltip title="Re-audit in Scanner">
+            <Tooltip title="Re-audit in scanner">
               <Button
                 size="small"
                 type="text"
@@ -451,7 +451,7 @@ export function AuditLogTab({ onInspectResource, onOpenSession }: AuditLogTabPro
       />
 
       <Modal
-        title={`Edit Audit #${editing?.id ?? ''}`}
+        title={`Edit audit #${editing?.id ?? ''}`}
         open={editing !== null}
         onCancel={() => setEditing(null)}
         onOk={() => void handleSaveEdit()}

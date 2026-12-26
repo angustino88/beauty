@@ -7,6 +7,7 @@ import type {
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
+import { confirmAction } from "@/shared/notifications";
 import { isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 
 export function ThermalSimPanel({
@@ -107,15 +108,15 @@ export function ThermalSimPanel({
             </strong>
           </div>
           <div>
-            <span>DEW POINT (AVG)</span>
+            <span>Dew point (avg)</span>
             <strong>{avgDew != null ? `${avgDew.toFixed(1)} °C` : "—"}</strong>
           </div>
           <div>
-            <span>MAX INLET</span>
+            <span>Max inlet</span>
             <strong>{maxInlet != null ? `${maxInlet.toFixed(1)} °C` : "—"}</strong>
           </div>
           <div>
-            <span>COOLING CAP</span>
+            <span>Cooling cap</span>
             <strong>
               {simulation?.activeCoolingCapacityW
                 ? `${(simulation.activeCoolingCapacityW / 1000).toFixed(0)} kW`
@@ -124,14 +125,14 @@ export function ThermalSimPanel({
           </div>
         </div>
         <small className="dcim-ashrae-note">
-          ASHRAE Recommended: 18–27 °C inlet · Dew Point −9 to 15 °C · ≤60% RH
+          ASHRAE recommended: 18–27 °C inlet · dew point −9 to 15 °C · ≤60% RH
         </small>
       </div>
 
       {/* What-If Failure & Redundancy Simulator */}
       <div className={`dcim-sim-card${failedNodeIds.size > 0 ? " is-active" : ""}`}>
         <div className="dcim-planner-head">
-          <span>WHAT-IF FAILOVER SIMULATOR</span>
+          <span>What-if failover simulator</span>
           {failedNodeIds.size > 0 && (
             <button type="button" onClick={onResetFailures}>
               <RotateCcw size={12} /> Restore all
@@ -183,7 +184,7 @@ export function ThermalSimPanel({
               <strong>{simulation.failoverStationIds.length}</strong>
             </div>
             <div>
-              <span className="is-warn">ASHRAE Excurs.</span>
+              <span className="is-warn">ASHRAE excurs.</span>
               <strong>{simulation.thermalExcursionStationIds.length}</strong>
             </div>
           </div>
@@ -215,7 +216,7 @@ export function ThermalSimPanel({
 
       {/* Thermal Containment Zones */}
       <div className="dcim-subhead">
-        <span>AISLE CONTAINMENT ZONES ({zones.length})</span>
+        <span>Aisle containment zones ({zones.length})</span>
         {canEdit && (
           <button type="button" onClick={() => setShowAddZone((v) => !v)}>
             <Plus size={12} /> Zone
@@ -229,12 +230,12 @@ export function ThermalSimPanel({
             <input value={zCode} onChange={(e) => setZCode(e.target.value)} placeholder="Code (CAC-02)" required />
             <input value={zName} onChange={(e) => setZName(e.target.value)} placeholder="Zone name" required />
             <select value={zType} onChange={(e) => setZType(e.target.value as ContainmentZoneType)}>
-              <option value="cold_aisle">Cold Aisle</option>
-              <option value="hot_aisle">Hot Aisle</option>
+              <option value="cold_aisle">Cold aisle</option>
+              <option value="hot_aisle">Hot aisle</option>
               <option value="ambient">Ambient</option>
             </select>
             <select value={zClass} onChange={(e) => setZClass(e.target.value as AshraeClass)}>
-              <option value="recommended">ASHRAE Recommended</option>
+              <option value="recommended">ASHRAE recommended</option>
               <option value="h1">Class H1 (18–22 °C)</option>
               <option value="a1">Class A1 (15–32 °C)</option>
               <option value="a2">Class A2 (10–35 °C)</option>
@@ -277,8 +278,16 @@ export function ThermalSimPanel({
                 <button
                   type="button"
                   className="dcim-row-del"
-                  title={`Remove ${zone.code}`}
-                  onClick={() => void onDeleteZone(zone.id)}
+                  title={`Delete ${zone.code}`}
+                  onClick={() =>
+                    confirmAction({
+                      title: `Delete ${zone.code}?`,
+                      description: `The containment zone ${zone.name} will be removed from this room.`,
+                      confirmText: "Delete",
+                      variant: "danger",
+                      onConfirm: () => onDeleteZone(zone.id),
+                    })
+                  }
                 >
                   <Trash2 size={12} />
                 </button>

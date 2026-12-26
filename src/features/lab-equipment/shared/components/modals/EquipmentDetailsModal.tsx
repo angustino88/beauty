@@ -143,7 +143,7 @@ const FIELD_LABELS: Record<string, string> = {
   ip_address: 'IP address',
   mac_address: 'MAC address',
   os_name: 'Operating system',
-  rdp_file: 'RDP File',
+  rdp_file: 'RDP file',
   system_info: 'System information',
   lab_equipment_list: 'Assigned labs',
   current_capacity: 'Capacity used',
@@ -808,9 +808,9 @@ export default function EquipmentDetailsModal({
                       ? renderInformation(String(value ?? ''))
                       : label === 'Status'
                         ? <EquipmentStatus status={displayStatus} />
-                        : label === 'Disk Usage' || label === 'Disk usage'
+                        : label === 'Disk usage' || label === 'Disk usage'
                           ? renderDiskUsage(value)
-                          : label === 'System information' || label === 'System Info'
+                          : label === 'System information' || label === 'System info'
                             ? renderSystemInformation(value)
                             : label === 'Assigned labs'
                               ? renderAssignedLabs(value)
