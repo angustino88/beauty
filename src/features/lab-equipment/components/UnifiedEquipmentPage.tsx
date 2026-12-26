@@ -82,6 +82,7 @@ import RecordServiceModal from '@/features/maintenance/components/RecordServiceM
 import { locationPickerArgs } from '@/shared/api/locationPickers';
 import { CalibrationCell } from '@/features/maintenance/components/CalibrationSummary';
 import { planFields } from '@/features/maintenance/calibrationPlan';
+import { countLabel } from '@/shared/utils/countLabel';
 
 /** A number field's value: empty means no size recorded. */
 const toMillimetres = (value: unknown): number | null => (value == null || value === '' ? null : Number(value));
@@ -360,6 +361,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
           releasedParts.push(
             `released ${result.released.license_assignments} license seat${result.released.license_assignments === 1 ? '' : 's'}`,
           );
+        }
+        if (result.released.connections > 0) {
+          releasedParts.push(`ended ${countLabel(result.released.connections, 'connection')}`);
         }
         if (result.released.bookings > 0) {
           releasedParts.push(

@@ -1,0 +1,24 @@
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--lm-space-3); margin-bottom: var(--lm-space-4); }
+.search { width: min(320px, 100%); }
+.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name strong { font-weight: var(--lm-weight-strong); }
+.hint { margin: 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
+
+.form { display: flex; flex-direction: column; gap: var(--lm-space-4); min-width: 0; }
+.problems { margin: 0; padding-left: var(--lm-space-4); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--lm-space-3); }
+.field { display: flex; flex-direction: column; gap: var(--lm-space-1); min-width: 0; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); }
+.switch { display: flex; align-items: center; gap: var(--lm-space-2); color: var(--lm-text); font-size: var(--lm-text-sm); }
+.section { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lm-space-3); min-width: 0; }
+.section h3 { margin: 0; color: var(--lm-text); font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); }
+.line { width: 100%; min-width: 0; margin: 0; padding: var(--lm-space-3); background: var(--lm-surface-subtle); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); }
+.lineHead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--lm-space-2); }
+.criteria { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--lm-space-2); margin-top: var(--lm-space-3); }
+.connection { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 0.8fr) auto auto; align-items: center; gap: var(--lm-space-2); width: 100%; }
+@media (max-width: 575px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .lineHead { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .connection { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: var(--lm-space-3); border-bottom: 1px solid var(--lm-border); }
+  .connection > span[aria-hidden] { display: none; }
+  .connection > :global(.lm-ui-select) { grid-column: 1 / -1; }
+}

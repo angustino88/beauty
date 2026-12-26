@@ -51,6 +51,7 @@ export function mapBenchApiItem(raw: unknown): IBench {
     bench_group: group ? { id: asNumber(group.id), name: asString(group.name) } : null,
     bench_type: type ? { id: asNumber(type.id), name: asString(type.name) } : null,
     group: namedReference(b.group),
+    setup_template: namedReference(b.setup_template),
     department: dept ? { id: asNumber(dept.id), name: asString(dept.name) } : null,
     primary_owner: toUserRef(owner),
     setup_location_id: station ? asNumber(station.id) : asNullableNumber(b.setup_location_id),

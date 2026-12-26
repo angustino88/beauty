@@ -246,6 +246,7 @@ export const equipmentApi = baseApi.injectEndpoints({
           bench_assignments: number;
           loans: number;
           license_assignments: number;
+          connections: number;
           bookings: number;
         };
       },
@@ -263,6 +264,7 @@ export const equipmentApi = baseApi.injectEndpoints({
             bench_assignments: number;
             loans: number;
             license_assignments: number;
+            connections: number;
             bookings: number;
           };
         };

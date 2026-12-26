@@ -19,6 +19,8 @@ export interface IBench extends ResourceState {
   name: string;
   bench_group?: { id: number; name: string } | null;
   bench_type?: { id: number; name: string } | null;
+  /** The set-up this bench is meant to follow. */
+  setup_template?: NamedReference | null;
   department?: NamedReference | null;
   group?: NamedReference | null;
   primary_owner?: IPrimaryOwner | null;

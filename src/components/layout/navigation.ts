@@ -68,6 +68,7 @@ export const navigationSections: NavigationSection[] = [
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },
     { path: '/spaces/station', label: 'Stations', icon: 'stations' },
     { path: '/spaces/bench', label: 'Benches', icon: 'benches' },
+    { path: '/spaces/bench-setups', label: 'Bench setups', icon: 'bench-setups' },
     { path: '/spaces/3d-models', label: '3D models', icon: '3d-models' },
   ] },
   { key: 'equipment', label: 'Equipment', group: 'inventory', requires: 'lab_operations.manage', pages: [

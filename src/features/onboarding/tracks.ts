@@ -169,6 +169,18 @@ const coordinator: GuideTrack = {
       ],
     },
     {
+      id: 'bench-setups',
+      icon: 'spaces',
+      title: 'Bench setups and connections',
+      summary: 'What a bench needs, and what is connected to what.',
+      pageLabel: 'Bench setups',
+      minutes: 1,
+      steps: [
+        { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A setup lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose a setup on a bench to see what is missing.' },
+        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench and its Connections tab to record which power supply feeds which ECU. Moving a unit to another place ends its connections.' },
+      ],
+    },
+    {
       id: 'equipment',
       icon: 'equipment',
       title: 'Equipment and licenses',
