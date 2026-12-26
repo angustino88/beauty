@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BenchSetupCheckRead } from '@/shared/api/generated/api';
-import { connectionFix, lineText, setupSummary } from './setupCheck.ts';
+import { connectionFix, lineText, missingLinks, setupProgress, setupSummary } from './setupCheck.ts';
 
 const unit = (id: number, sku: string) => ({ id, sku, name: sku, kind: { id: 1, name: 'Kind' }, product_model: null });
 const line = (position: number, over: Partial<BenchSetupCheckRead['lines'][number]> = {}, optional = false): BenchSetupCheckRead['lines'][number] => ({
@@ -33,4 +33,17 @@ test('the fix fills in the only possible supply, and leaves a choice open', () =
   assert.deepEqual(connectionFix(check({}), wire('missing')), { source_id: 10, target_id: 11, connection_type: 'power' });
   const two = check({ lines: [line(0, { connected: [unit(20, 'PSU-2')] }), line(1)] });
   assert.equal(connectionFix(two, wire('missing')).source_id, undefined);
+});
+
+test('progress counts required lines and connections only', () => {
+  const partly = check({ lines: [line(0), line(1, { status: 'short', on_bench: [] }), line(2, { status: 'short', on_bench: [] }, true)], connections: [wire('missing'), wire('present', [], true)] });
+  assert.deepEqual(setupProgress(partly), { done: 1, total: 3 });
+});
+
+test('a missing connection starts at the only candidate, or at a placeholder for its line', () => {
+  const known = missingLinks(check({ connections: [wire('missing', [unit(11, 'U-1'), unit(12, 'U-2')])] }));
+  assert.deepEqual(known.map(({ key, sourceId, targetId }) => [key, sourceId, targetId]), [['1-11', 10, 11], ['1-12', 10, 12]]);
+  const [open] = missingLinks(check({ lines: [line(0, { status: 'short', on_bench: [] }), line(1)], connections: [wire('missing')] }));
+  assert.deepEqual([open.sourceId, open.sourceName, open.hasCandidates], [undefined, 'Line 0', false]);
+  assert.deepEqual(missingLinks(check({ connections: [wire('present', []), wire('missing', undefined, true)] })), []);
 });

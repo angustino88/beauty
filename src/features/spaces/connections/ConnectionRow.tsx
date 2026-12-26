@@ -1,18 +1,18 @@
 import type { ReactNode } from 'react';
-import { Button, Popconfirm } from '@/components/ui/controls';
-import { DisconnectOutlined, EditOutlined } from '@/shared/icons';
+import { Button, Popconfirm, Tooltip } from '@/components/ui/controls';
+import { ArrowRightOutlined, DisconnectOutlined, EditOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { EquipmentConnectionRead } from '@/shared/api/generated/api';
-import { formatDateTime } from '@/shared/utils/formatDate';
-import { cn } from '@/shared/lib/utils';
+import { formatDate, formatDateTime } from '@/shared/utils/formatDate';
 import { useDisconnectEquipmentMutation } from './api';
-import { connectionTone, portsLabel } from './connectionText';
+import { ConnectionTypeTile } from './connectionIcons';
+import { portsLabel } from './connectionText';
 import styles from './Connections.module.css';
 
 interface ConnectionRowProps {
   connection: EquipmentConnectionRead;
   codeOf: (unit: { id: number; name: string }) => string;
-  /** Said on the last line, before the date: where the other unit stands. */
+  /** Said on the last line, before the date: a unit that stands somewhere else. */
   place?: ReactNode;
   onEdit?: (connection: EquipmentConnectionRead) => void;
 }
@@ -23,11 +23,7 @@ export function ConnectionRow({ connection, codeOf, place, onEdit }: ConnectionR
   const from = codeOf(connection.source);
   const to = codeOf(connection.target);
   const isActive = connection.disconnected_at === null;
-  const details = [
-    portsLabel(connection),
-    connection.cable_label && `Cable ${connection.cable_label}`,
-    connection.note,
-  ].filter(Boolean);
+  const ports = portsLabel(connection);
 
   const handleDisconnect = async () => {
     try {
@@ -40,30 +36,32 @@ export function ConnectionRow({ connection, codeOf, place, onEdit }: ConnectionR
 
   return (
     <li className={styles.row}>
+      <ConnectionTypeTile type={connection.connection_type.value} muted={!isActive} />
       <div className={styles.rowText}>
         <span className={styles.route}>
           <strong>{from}</strong>
-          <span className={cn(styles.type, styles[connectionTone(connection.connection_type.value)])}>
-            <span className={styles.dot} aria-hidden="true" />
-            {connection.connection_type.label}
-          </span>
-          <span aria-hidden="true">→</span>
+          <ArrowRightOutlined aria-hidden="true" />
           <span className="tw:sr-only">to</span>
           <strong>{to}</strong>
         </span>
-        {details.length > 0 && <span className={styles.meta}>{details.join(' · ')}</span>}
+        <span className={styles.facts}>
+          <span>{connection.connection_type.label}</span>
+          {ports && <span>{ports}</span>}
+          {connection.cable_label && <span className={styles.tag}>Cable {connection.cable_label}</span>}
+        </span>
+        {connection.note && <span className={styles.meta}>{connection.note}</span>}
         <span className={styles.meta}>
           {place}{place ? ' · ' : ''}
           {isActive
-            ? `Connected ${formatDateTime(connection.connected_at)}`
+            ? <span title={formatDateTime(connection.connected_at)}>Connected {formatDate(connection.connected_at)}</span>
             : `${formatDateTime(connection.connected_at)} to ${formatDateTime(connection.disconnected_at)}${connection.end_reason ? ` · ${connection.end_reason.label}` : ''}`}
         </span>
       </div>
       {isActive && onEdit && (
         <div className={styles.actions}>
-          <Button size="small" type="text" icon={<EditOutlined />} aria-label={`Edit connection ${from} to ${to}`} onClick={() => onEdit(connection)}>
-            Edit
-          </Button>
+          <Tooltip title="Edit">
+            <Button size="small" type="text" icon={<EditOutlined />} aria-label={`Edit connection ${from} to ${to}`} onClick={() => onEdit(connection)} />
+          </Tooltip>
           <Popconfirm
             title={`Disconnect ${from} and ${to}?`}
             description="The connection stays in the history of both units."
@@ -71,9 +69,9 @@ export function ConnectionRow({ connection, codeOf, place, onEdit }: ConnectionR
             cancelText="Cancel"
             onConfirm={handleDisconnect}
           >
-            <Button size="small" type="text" danger icon={<DisconnectOutlined />} loading={isLoading} aria-label={`Disconnect ${from} and ${to}`}>
-              Disconnect
-            </Button>
+            <Tooltip title="Disconnect">
+              <Button size="small" type="text" danger icon={<DisconnectOutlined />} loading={isLoading} aria-label={`Disconnect ${from} and ${to}`} />
+            </Tooltip>
           </Popconfirm>
         </div>
       )}

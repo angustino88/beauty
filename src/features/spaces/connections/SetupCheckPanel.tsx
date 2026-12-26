@@ -1,4 +1,3 @@
-import { skipToken } from '@reduxjs/toolkit/query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Select } from '@/components/ui/controls';
@@ -8,12 +7,11 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { CheckCircleOutlined, ExclamationCircleOutlined, MinusCircleOutlined } from '@/shared/icons';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
-import { countLabel } from '@/shared/utils/countLabel';
 import type { BenchSetupCheckRead } from '@/shared/api/generated/api';
-import { useGetBenchByIdQuery, useUpdateBenchMutation } from '../bench/api';
+import { useUpdateBenchMutation } from '../bench/api';
 import { useSetupTemplatesQuery } from '../setup-templates/api';
-import { useSetupCheckQuery } from './api';
-import { connectionFix, lineText, setupSummary } from './setupCheck';
+import { connectionFix, lineText, setupProgress, setupSummary } from './setupCheck';
+import { useBenchSetupCheck } from './useBenchSetupCheck';
 import type { ConnectionDraft } from './ConnectionFormDialog';
 import { unitCode } from './connectionText';
 import styles from './Connections.module.css';
@@ -27,11 +25,9 @@ interface SetupCheckPanelProps {
 export function SetupCheckPanel({ benchId, onConnect }: SetupCheckPanelProps) {
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
-  const bench = useGetBenchByIdQuery(benchId);
+  const { bench, chosen, check, result } = useBenchSetupCheck(benchId);
   const templates = useSetupTemplatesQuery({ q: q || undefined, isActive: true, pageSize: 50 });
   const [updateBench, { isLoading: saving }] = useUpdateBenchMutation();
-  const chosen = bench.currentData?.setup_template ?? null;
-  const check = useSetupCheckQuery(chosen ? { templateId: chosen.id, benchId } : skipToken);
 
   const choose = async (templateId: number | undefined) => {
     try {
@@ -44,7 +40,6 @@ export function SetupCheckPanel({ benchId, onConnect }: SetupCheckPanelProps) {
 
   const options = (templates.data?.data ?? []).map(({ id, name }) => ({ value: id, label: name }));
   if (chosen && !options.some(({ value }) => value === chosen.id)) options.unshift({ value: chosen.id, label: chosen.name });
-  const result = check.currentData?.data;
   const summary = result ? setupSummary(result) : null;
 
   return (
@@ -92,63 +87,63 @@ const ICONS = {
   idle: <MinusCircleOutlined className={styles.idle} aria-hidden="true" />,
 };
 
+type Item = { key: string; state: keyof typeof ICONS; isOptional: boolean; name: string; detail: string; fix?: () => void };
+
 function CheckResult({ result, onConnect }: { result: BenchSetupCheckRead; onConnect: SetupCheckPanelProps['onConnect'] }) {
   const lineAt = (position: number) => result.lines.find(({ item }) => item.position === position);
   const nameAt = (position: number) => { const line = lineAt(position); return line ? line.item.label || line.item.criteria : 'Unknown line'; };
+  const units = result.lines.map((line): Item => {
+    const { state, detail } = lineText(line);
+    const { id, position, quantity, is_optional: isOptional } = line.item;
+    return { key: `unit-${id}`, state, isOptional, detail, name: `${nameAt(position)}${quantity > 1 ? ` × ${quantity}` : ''}` };
+  });
+  const connections = result.connections.map(({ connection, status, units_without: without }): Item => {
+    const isMissing = status.value === 'missing';
+    const isPresent = status.value === 'present';
+    const said = isMissing ? `Not connected: ${without.map(unitCode).join(', ')}` : isPresent ? '' : `Waiting for ${nameAt(connection.target_position)}`;
+    return {
+      key: `connection-${connection.id}`,
+      state: isPresent ? 'good' : isMissing && !connection.is_optional ? 'open' : 'idle',
+      isOptional: connection.is_optional,
+      name: `${nameAt(connection.source_position)} → ${nameAt(connection.target_position)}`,
+      detail: [connection.connection_type.label, said].filter(Boolean).join(' · '),
+      fix: isMissing ? () => onConnect(connectionFix(result, { connection, units_without: without })) : undefined,
+    };
+  });
+  const all = [...units, ...connections];
+  const { done, total } = setupProgress(result);
+  const groups = [
+    { title: 'Still to do', items: all.filter(({ state, isOptional }) => state !== 'good' && !isOptional), className: styles.todo },
+    { title: 'Ready', items: all.filter(({ state }) => state === 'good'), className: styles.readyGrid },
+    { title: 'Optional, not there', items: all.filter(({ state, isOptional }) => state !== 'good' && isOptional), className: styles.readyGrid },
+  ];
   return (
     <>
-      <p className={styles.checkTitle}>Units</p>
-      <ul className={styles.checkGroup}>
-        {result.lines.map((line) => {
-          const text = lineText(line);
-          return (
-            <li key={line.item.id} className={styles.checkRow}>
-              {ICONS[text.state]}
-              <span className={styles.checkText}>
-                {nameAt(line.item.position)}{line.item.quantity > 1 ? ` × ${line.item.quantity}` : ''}{line.item.is_optional ? ' (optional)' : ''}
-                <span className={styles.meta}>{text.detail}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {result.connections.length > 0 && (
-        <>
-          <p className={styles.checkTitle}>Connections</p>
-          <ul className={styles.checkGroup}>
-            {result.connections.map(({ connection, status, units_without: without }) => {
-              const name = `${nameAt(connection.source_position)} → ${nameAt(connection.target_position)}`;
-              const isMissing = status.value === 'missing';
-              const state = status.value === 'present' ? 'good' : isMissing && !connection.is_optional ? 'open' : 'idle';
-              return (
-                <li key={connection.id} className={styles.checkRow}>
-                  {ICONS[state]}
-                  <span className={styles.checkText}>
-                    {name}{connection.is_optional ? ' (optional)' : ''}
-                    <span className={styles.meta}>
-                      {connection.connection_type.label} · {isMissing
-                        ? `Not connected: ${without.map(unitCode).join(', ')}`
-                        : status.value === 'present' ? 'Connected' : `Waiting for ${nameAt(connection.target_position)}`}
-                    </span>
-                  </span>
-                  {isMissing && (
-                    <Button
-                      size="small"
-                      aria-label={`Connect ${name}`}
-                      onClick={() => onConnect(connectionFix(result, { connection, units_without: without }))}
-                    >
-                      Connect
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      {total > 0 && (
+        <div className={styles.progress}>
+          <div className={styles.progressBar} role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
+            <span className={done === total ? styles.progressDone : undefined} style={{ width: `${(done / total) * 100}%` }} />
+          </div>
+          <span className={styles.progressText}>{done} of {total} ready</span>
+        </div>
       )}
-      <p className={styles.hint} style={{ marginTop: 12 }}>
-        {countLabel(result.lines.length, 'unit line')} and {countLabel(result.connections.length, 'connection')} in “{result.template.name}”.
-      </p>
+      {groups.filter(({ items }) => items.length > 0).map(({ title, items, className }) => (
+        <div key={title}>
+          <p className={styles.checkTitle}>{title}</p>
+          <ul className={className} aria-label={title}>
+            {items.map(({ key, state, name, detail, fix }) => (
+              <li key={key} className={styles.checkRow}>
+                {ICONS[state]}
+                <span className={styles.checkText}>
+                  {name}
+                  <span className={styles.meta}>{detail}</span>
+                </span>
+                {fix && <Button size="small" aria-label={`Connect ${name}`} onClick={fix}>Connect</Button>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }

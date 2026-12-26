@@ -14,6 +14,9 @@ export const CONNECTION_TYPE_LABELS: Record<ConnectionTypeEnum, string> = {
 };
 export const CONNECTION_TYPE_OPTIONS = Object.entries(CONNECTION_TYPE_LABELS).map(([value, label]) => ({ value: value as ConnectionTypeEnum, label }));
 
+/** "Debug (JTAG/SWD)" as "Debug", where there is little room. */
+export const shortTypeLabel = (label: string) => label.replace(/ \(.*\)$/, '');
+
 /** The three things people look for at a glance; colour only repeats what the label says. */
 export type ConnectionTone = 'power' | 'data' | 'network' | 'measurement' | 'other';
 const TONES: Record<string, ConnectionTone> = {
@@ -45,6 +48,24 @@ export interface PlaceText {
 }
 export const placeLabel = (place: PlaceText | null | undefined) =>
   place?.bench?.name || place?.station?.name || place?.room?.name || place?.location_note || 'Place not known';
+
+interface SharedUnitText { placement?: (PlaceText & { bench?: { id: number; name: string } | null }) | null; other_benches: ReadonlyArray<{ id: number; name: string }> }
+/** The other benches that use a unit, without the one it stands on: that is said already. */
+const alsoUsedBy = ({ placement, other_benches: benches }: SharedUnitText) => benches.filter(({ id }) => id !== placement?.bench?.id).map(({ name }) => name).join(', ');
+/** On a unit in the diagram, only when there is something to know: "At BN-002" or "Also used by BN-003". */
+export function benchBadge(unit: SharedUnitText, benchId: number): string {
+  if (unit.placement?.bench?.id !== benchId) return `At ${placeLabel(unit.placement)}`;
+  const others = alsoUsedBy(unit);
+  return others && `Also used by ${others}`;
+}
+/** "Stands at BN-002, also used by BN-003". */
+export function whereabouts(unit: SharedUnitText, benchId: number): string {
+  const others = alsoUsedBy(unit);
+  return [
+    unit.placement?.bench?.id === benchId ? 'On this bench' : `Stands at ${placeLabel(unit.placement)}`,
+    others && `also used by ${others}`,
+  ].filter(Boolean).join(', ');
+}
 
 /** "Output 2 → VBAT"; one side alone says which side it is. */
 export function portsLabel(connection: { source_port: string; target_port: string }): string {

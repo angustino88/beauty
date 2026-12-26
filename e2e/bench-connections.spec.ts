@@ -14,15 +14,15 @@ const placed = (id: number, at: { bench?: string; station?: string }) => ({
   station: at.station ? uref(9, at.station) : null, room: null, location_note: '', role: '', position: 0, storage_compartment: '', rack_unit: null,
   rack_unit_height: null, rack_face: null, mount_type: null, zero_u_side: null, depth_mm: null, shelf_offset_mm: null, placed_at: '2026-12-01T08:00:00Z',
 });
-const unit = (id: number, sku: string, name: string, kind: string, bench = 'BN-001', other: ReturnType<typeof ref>[] = []) => ({
-  id, uid: `e-${id}`, sku, name, category: ref(1, 'Equipment'), kind: ref(id, kind), placement: placed(id, { bench }), other_benches: other,
+const unit = (id: number, sku: string, name: string, category: string, kind: string, bench = 'BN-001', other: ReturnType<typeof ref>[] = []) => ({
+  id, uid: `e-${id}`, sku, name, category: ref(900 + id, category), kind: ref(id, kind), placement: placed(id, { bench }), other_benches: other,
 });
 const UNITS = [
-  unit(11, 'PC-014', 'Workstation 14', 'Workstation'),
-  unit(12, 'DBG-007', 'Lauterbach PowerDebug', 'Debugger'),
-  unit(13, 'ECU-031', 'Radar ECU C2', 'ECU'),
-  unit(14, 'OSC-002', 'Oscilloscope 4 GHz', 'Oscilloscope'),
-  unit(15, 'PSU-005', 'Bench supply 30 V', 'Power supply', 'BN-002', [ref(2, 'BN-002')]),
+  unit(11, 'PC-014', 'Workstation 14', 'Computing', 'Workstation'),
+  unit(12, 'DBG-007', 'Lauterbach PowerDebug', 'Debugging', 'Debugger'),
+  unit(13, 'ECU-031', 'Radar ECU C2', 'Sample', 'ECU'),
+  unit(14, 'OSC-002', 'Oscilloscope 4 GHz', 'Instrument', 'Oscilloscope'),
+  unit(15, 'PSU-005', 'Bench supply 30 V', 'Power', 'Power supply', 'BN-002', [ref(2, 'BN-002')]),
 ];
 const nameOf = (id: number) => { const found = UNITS.find((row) => row.id === id)!; return ref(found.id, found.name); };
 const wire = (id: number, source: number, target: number, value: string, label: string, extra = {}) => ({
@@ -115,18 +115,23 @@ test('shows what is connected on a bench, also a shared supply from another benc
   await openConnections(page);
   await expect(page.getByText('3 connections between 4 units')).toBeVisible();
   const diagram = page.getByRole('region', { name: 'What is connected on this bench' });
-  await expect(diagram.getByRole('button', { name: /PSU-005/ })).toBeVisible();
+  await expect(diagram.getByRole('button', { name: /^PSU-005/ })).toBeVisible();
   await expect(page.getByText('Setup complete')).toBeVisible();
   await shot(page, 'bench-diagram');
 
   // Selecting a unit shows its own connections only.
-  await diagram.getByRole('button', { name: /DBG-007/ }).click();
+  await diagram.getByRole('button', { name: /^DBG-007/ }).click();
   await expect(page.getByRole('list', { name: 'Connections of DBG-007' }).getByRole('listitem')).toHaveCount(2);
-  await diagram.getByRole('button', { name: /PSU-005/ }).click();
+  await diagram.getByRole('button', { name: /^PSU-005/ }).click();
   const selected = page.getByRole('region', { name: 'Selected unit PSU-005' });
-  await expect(selected).toContainText('Stands at BN-002, also used by BN-002');
+  await expect(selected).toContainText('Power supply · Stands at BN-002');
   await shot(page, 'bench-unit-selected');
-  await expect(page.getByRole('region', { name: 'Good to know' })).toContainText('OSC-002');
+  await expect(diagram.getByRole('button', { name: 'Connect OSC-002' })).toBeVisible();
+  // So does selecting a line.
+  await diagram.getByRole('button', { name: 'USB: PC-014 to DBG-007' }).click();
+  await expect(page.getByRole('list', { name: 'Connections of the selected line' }).getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByRole('region', { name: 'Selected line' })).toHaveCount(0);
   // The whole chain fits next to the page: nothing to scroll sideways.
   expect(await page.getByRole('group', { name: 'Connection diagram' }).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
@@ -150,6 +155,12 @@ test('the setup check names the missing connection and starts it', async ({ page
   const check = page.getByRole('region', { name: 'Setup check' });
   await expect(check.getByText('1 connection missing')).toBeVisible();
   await expect(check).toContainText('Not connected: ECU-031');
+  await expect(check.getByRole('progressbar', { name: 'Setup progress' })).toHaveAttribute('aria-valuenow', '5');
+  // The diagram shows where it belongs, and starts it too.
+  await shot(page, 'bench-diagram-missing');
+  await page.getByRole('button', { name: 'Add missing connection Power: Power supply to ECU-031' }).click();
+  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('radio', { name: 'Power' })).toBeChecked();
+  await page.keyboard.press('Escape');
   await check.scrollIntoViewIfNeeded();
   await shot(page, 'bench-setup-check');
   await check.getByRole('button', { name: 'Connect Power supply → ECU' }).click();

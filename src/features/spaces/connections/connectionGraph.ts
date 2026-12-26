@@ -2,14 +2,15 @@
  * Places units in columns so that connections read from left (supply or host) to right (consumer or device), and
  * routes the lines. Pure geometry: no colours, no text.
  */
-export const NODE_WIDTH = 152;
-export const NODE_HEIGHT = 72;
-const COLUMN_GAP = 96;
-const ROW_GAP = 28;
+export const NODE_WIDTH = 156;
+export const NODE_HEIGHT = 56;
+const COLUMN_GAP = 100;
+const ROW_GAP = 32;
 /** Room a long line needs to pass between two units. */
 const LANE_HEIGHT = 20;
-const PADDING = 8;
-const LABEL_HEIGHT = 24;
+/** Also keeps the place badge on top of a unit inside the picture. */
+const PADDING = 16;
+const LABEL_HEIGHT = 28;
 const SWEEPS = 4;
 
 export interface GraphConnection {

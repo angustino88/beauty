@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Button, Checkbox, Form, Input, Select } from '@/components/ui/controls';
+import { Button, Checkbox, Form, Input, Select, Tooltip } from '@/components/ui/controls';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
-import { SwapOutlined } from '@/shared/icons';
+import { ArrowRightOutlined, SwapOutlined } from '@/shared/icons';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import type { ConnectionTypeEnum, EquipmentConnectionRead, EquipmentConnectionWrite } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
 import { useConnectEquipmentMutation, useUpdateConnectionMutation } from './api';
-import { CONNECTION_TYPE_OPTIONS, connectionTone, unitCode, unitLabel } from './connectionText';
+import { ConnectionTypeTile } from './connectionIcons';
+import { ConnectionTypePicker } from './ConnectionTypePicker';
+import { CONNECTION_TYPE_OPTIONS, unitCode, unitLabel } from './connectionText';
 import styles from './Connections.module.css';
 
 export interface ConnectionUnit { id: number; sku: string; name: string }
@@ -110,30 +112,32 @@ export function ConnectionFormDialog({ units, place, draft, connection, onClose 
         {error && <InlineAlert variant="error" title={connection ? 'Unable to save the changes' : 'Unable to connect these units'} description={error} style={{ marginBottom: 16 }} />}
         {!connection && (
           <>
-            <Form.Item name="source_id" label="From (supply or host)" rules={[{ required: true, message: 'Choose the unit that feeds or drives' }]}>
-              <Select<number, UnitOption> {...selectProps(sources, sourceId)} onChange={remember} />
-            </Form.Item>
-            <Form.Item
-              name="target_id"
-              label="To (consumer or device)"
-              dependencies={['source_id']}
-              rules={[
-                { required: true, message: 'Choose the unit that is fed or driven' },
-                { validator: async (_, value) => { if (value !== undefined && value === form.getFieldValue('source_id')) throw new Error('Choose two different units'); } },
-              ]}
-            >
-              <Select<number, UnitOption> {...selectProps(targets, targetId)} onChange={remember} />
-            </Form.Item>
-            <div className={styles.header} style={{ marginBottom: 16 }}>
-              <Checkbox checked={elsewhere} onChange={(event) => setElsewhere(event.target.checked)}>
-                Include units from other places
-              </Checkbox>
-              <Button size="small" icon={<SwapOutlined />} disabled={sourceId === undefined && targetId === undefined} onClick={swap}>
-                Swap from and to
-              </Button>
+            <div className={styles.endpoints}>
+              <div className={styles.endpointFields}>
+                <Form.Item name="source_id" label="From (supply or host)" rules={[{ required: true, message: 'Choose the unit that feeds or drives' }]}>
+                  <Select<number, UnitOption> {...selectProps(sources, sourceId)} onChange={remember} />
+                </Form.Item>
+                <Form.Item
+                  name="target_id"
+                  label="To (consumer or device)"
+                  dependencies={['source_id']}
+                  rules={[
+                    { required: true, message: 'Choose the unit that is fed or driven' },
+                    { validator: async (_, value) => { if (value !== undefined && value === form.getFieldValue('source_id')) throw new Error('Choose two different units'); } },
+                  ]}
+                >
+                  <Select<number, UnitOption> {...selectProps(targets, targetId)} onChange={remember} />
+                </Form.Item>
+              </div>
+              <Tooltip title="Swap from and to">
+                <Button icon={<SwapOutlined rotate={90} />} aria-label="Swap from and to" disabled={sourceId === undefined && targetId === undefined} onClick={swap} />
+              </Tooltip>
             </div>
+            <Checkbox checked={elsewhere} onChange={(event) => setElsewhere(event.target.checked)} style={{ marginBottom: 16 }}>
+              Include units from other places
+            </Checkbox>
             <Form.Item name="connection_type" label="Connection type" rules={[{ required: true, message: 'Choose a connection type' }]}>
-              <Select options={CONNECTION_TYPE_OPTIONS} placeholder="Choose a type" />
+              <ConnectionTypePicker />
             </Form.Item>
           </>
         )}
@@ -153,11 +157,12 @@ export function ConnectionFormDialog({ units, place, draft, connection, onClose 
         </Form.Item>
         {!connection && sourceId !== undefined && targetId !== undefined && typeLabel && (
           <p className={cn(styles.preview, styles.route)} aria-live="polite">
-            <span className={styles.meta}>Will be saved as</span>
+            <ConnectionTypeTile type={type} />
             <strong>{labelOf(sourceId)}</strong>
-            <span className={cn(styles.type, styles[connectionTone(type)])}><span className={styles.dot} aria-hidden="true" />{typeLabel}</span>
-            <span aria-hidden="true">→</span>
+            <ArrowRightOutlined aria-hidden="true" />
+            <span className="tw:sr-only">to</span>
             <strong>{labelOf(targetId)}</strong>
+            <span className={styles.meta}>{typeLabel}</span>
           </p>
         )}
       </Form>
