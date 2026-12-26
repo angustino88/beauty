@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Armchair, Binary, Cable, Camera, EthernetPort, Gauge, Laptop, Microscope, Monitor, Package, Radar, RadioTower, Server, Wrench, type LucideIcon } from 'lucide-react';
+import { Armchair, Binary, Bluetooth, Cable, Camera, EthernetPort, Gauge, Laptop, Microscope, Monitor, Package, Plug, Radar, RadioTower, Server, Wifi, Wrench, type LucideIcon } from 'lucide-react';
 import type { LabsNamedReferenceRead } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
 import { useCategoryKeyById } from '../mapping/hooks/useCategoryKeyById';
@@ -58,6 +58,10 @@ const DEVICES: Record<DeviceSymbol, ReactNode> = {
 /** Connectors as they look from the front, or the signal where there is no typical connector. */
 const CONNECTORS: Record<string, ReactNode> = {
   power: <Glyph><rect x="2" y="6.5" width="20" height="11" rx="2.5" /><path d="M5.5 12h4M7.5 10v4M14.5 12h4" /></Glyph>,
+  ac_power: lucide(Plug),
+  // A loose wire with a bare end on each side.
+  wire: <Glyph><path d="M4.5 16.5c5 0 4.5-9 7.5-9s2.5 9 7.5 9" />{dots([[3.5, 16.5], [20.5, 16.5]], 1.8)}</Glyph>,
+  ground: <Glyph><path d="M12 3v9M4 12h16M7 16h10M10 20h4" /></Glyph>,
   usb: <Glyph><rect x="2" y="7.5" width="20" height="9" rx="4.5" /><path d="M7.5 12h9" /></Glyph>,
   debug: <Glyph><path d="M4 7h5.5v-1.5h5V7H20a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 20 17H4a1.5 1.5 0 0 1-1.5-1.5v-7A1.5 1.5 0 0 1 4 7z" />{dots([6, 9, 12, 15, 18].flatMap((x) => [[x, 10.4], [x, 13.7]] as const))}</Glyph>,
   can: <Glyph><path d="M4.2 7h15.6a2 2 0 0 1 1.9 2.5l-1.4 5.8a2.2 2.2 0 0 1-2.1 1.7H5.8a2.2 2.2 0 0 1-2.1-1.7L2.3 9.5A2 2 0 0 1 4.2 7z" />{dots([[6, 10.3], [9, 10.3], [12, 10.3], [15, 10.3], [18, 10.3], [7.5, 13.7], [10.5, 13.7], [13.5, 13.7], [16.5, 13.7]])}</Glyph>,
@@ -74,6 +78,8 @@ const CONNECTORS: Record<string, ReactNode> = {
   // A camera at the end of its cable.
   camera_link: <Glyph><rect x="2" y="6" width="13" height="12" rx="2" /><circle cx="8.5" cy="12" r="2.75" /><path d="M15 12h7" /></Glyph>,
   serial: <Glyph><path d="M2 16h3.5V8H9v8h3V8h5.5v8H22" /></Glyph>,
+  wifi: lucide(Wifi),
+  bluetooth: lucide(Bluetooth),
   digital_io: lucide(Binary),
   trigger: <Glyph><path d="M2.5 18.5H11v-13h10.5M7.5 12.5 11 9l3.5 3.5" /></Glyph>,
   rf: lucide(RadioTower),

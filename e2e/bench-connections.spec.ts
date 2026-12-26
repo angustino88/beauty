@@ -38,7 +38,7 @@ const needed = (id: number, source: number, target: number, value: string, label
 const TEMPLATE = {
   id: 70, name: 'ECU flashing and debugging', description: 'One radar ECU with a debugger and its own supply.', bench_type: null, is_active: true,
   items: [item(0, 'PC', 'Workstation'), item(1, 'Debugger', 'Debugger'), item(2, 'ECU', 'ECU'), item(3, 'Power supply', 'Power supply')],
-  connections: [needed(1, 0, 1, 'usb', 'USB'), needed(2, 1, 2, 'debug', 'Debug (JTAG/SWD)'), needed(3, 3, 2, 'power', 'Power')],
+  connections: [needed(1, 0, 1, 'usb', 'USB'), needed(2, 1, 2, 'debug', 'Debug (JTAG/SWD)'), needed(3, 3, 2, 'power', 'DC power')],
   created_at: '2026-12-01T08:00:00Z', updated_at: '2026-12-20T08:00:00Z',
 };
 const BENCH = {
@@ -53,7 +53,7 @@ async function open(page: Page, options: { path?: string; permissions?: string[]
     writes: [],
     wires: [wire(1, 11, 12, 'usb', 'USB', { source_port: 'USB 2' }), wire(2, 12, 13, 'debug', 'Debug (JTAG/SWD)', { cable_label: 'C-118' })],
   };
-  if (options.poweredEcu) backend.wires.push(wire(3, 15, 13, 'power', 'Power', { source_port: 'CH1' }));
+  if (options.poweredEcu) backend.wires.push(wire(3, 15, 13, 'power', 'DC power', { source_port: 'CH1' }));
   const units = () => UNITS.filter(({ id }) => id !== 15 || backend.wires.some(({ source }) => source.id === 15));
   const list = (data: unknown[]) => ({ json: { data, meta: { pagination: { count: data.length, page: 1, page_size: 25, next: null, previous: null } } } });
   await setupAuthenticatedSession(page, { permissions: options.permissions ?? ['dashboard.read', 'lab_operations.manage'], theme: options.theme });
@@ -64,7 +64,7 @@ async function open(page: Page, options: { path?: string; permissions?: string[]
     if (method !== 'GET') backend.writes.push({ method, path: pathname, body: request.postDataJSON() });
     if (pathname === '/api/labs/equipment-connections' && method === 'POST') {
       const body = request.postDataJSON() as { source_id: number; target_id: number; connection_type: string };
-      const made = wire(99, body.source_id, body.target_id, body.connection_type, 'Power');
+      const made = wire(99, body.source_id, body.target_id, body.connection_type, 'DC power');
       backend.wires.push(made);
       return route.fulfill({ status: 201, json: { data: made } });
     }
@@ -174,9 +174,9 @@ test('the setup check names the missing connection and starts it', async ({ page
   await expect(check.getByRole('progressbar', { name: 'Setup progress' })).toHaveAttribute('aria-valuenow', '5');
   // The diagram shows where it belongs, and starts it too.
   await shot(page, 'bench-diagram-missing');
-  await page.getByRole('button', { name: 'Add missing connection Power: Power supply to ECU-031', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('radio', { name: 'Power' })).toBeChecked();
-  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('group', { name: 'Vehicle and network' }).getByRole('radio')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Add missing connection DC power: Power supply to ECU-031', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('radio', { name: 'DC power' })).toBeChecked();
+  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('group', { name: 'Vehicle and network' }).getByRole('radio')).toHaveCount(8);
   await page.keyboard.press('Escape');
   await check.scrollIntoViewIfNeeded();
   await shot(page, 'bench-setup-check');

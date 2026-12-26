@@ -9,7 +9,7 @@ const line = (position: number, over: Partial<BenchSetupCheckRead['lines'][numbe
   status: 'on_bench', missing: 0, on_bench: [unit(position + 10, `U-${position}`)], connected: [], ready: [], ready_count: 0, with_problems: [], with_problems_count: 0, ...over,
 });
 const wire = (status: string, without = [unit(11, 'U-1')], optional = false): BenchSetupCheckRead['connections'][number] => ({
-  connection: { id: 1, source_position: 0, target_position: 1, connection_type: { value: 'power', label: 'Power' }, is_optional: optional },
+  connection: { id: 1, source_position: 0, target_position: 1, connection_type: { value: 'power', label: 'DC power' }, is_optional: optional },
   status: { value: status, label: status }, units_without: without,
 });
 const check = (over: Partial<BenchSetupCheckRead>): BenchSetupCheckRead => ({

@@ -2,16 +2,21 @@ import type { ConnectionTypeEnum } from '@/shared/api/generated/api';
 
 /** The labels the API sends for these values; the list is for the "Connection type" field. */
 export const CONNECTION_TYPE_LABELS: Record<ConnectionTypeEnum, string> = {
-  power: 'Power',
+  power: 'DC power',
+  ac_power: 'AC power',
+  wire: 'Wire (single)',
+  ground: 'Ground (earth)',
   usb: 'USB',
   debug: 'Debug (JTAG/SWD)',
   serial: 'Serial',
   can: 'CAN',
   lin: 'LIN',
   flexray: 'FlexRay',
-  ethernet: 'Ethernet',
   ethernet_t1: 'T1 Ethernet (automotive)',
+  ethernet: 'Ethernet',
   fiber: 'Fiber (optical)',
+  wifi: 'Wi-Fi',
+  bluetooth: 'Bluetooth',
   video: 'Video (HDMI, DisplayPort)',
   camera_link: 'Camera link (GMSL, FPD-Link)',
   measurement: 'Measurement',
@@ -29,15 +34,20 @@ export const shortTypeLabel = (label: string) => label.replace(/ \(.*\)$/, '');
 export type ConnectionTone = 'power' | 'data' | 'network' | 'video' | 'measurement' | 'other';
 const TONES: Record<string, ConnectionTone> = {
   power: 'power',
+  ac_power: 'power',
+  wire: 'power',
+  ground: 'power',
   usb: 'data',
   debug: 'data',
   serial: 'data',
   can: 'network',
   lin: 'network',
   flexray: 'network',
-  ethernet: 'network',
   ethernet_t1: 'network',
+  ethernet: 'network',
   fiber: 'network',
+  wifi: 'network',
+  bluetooth: 'network',
   video: 'video',
   camera_link: 'video',
   measurement: 'measurement',
@@ -47,7 +57,7 @@ const TONES: Record<string, ConnectionTone> = {
 };
 /** For the legend and the picker, in this order. */
 export const TONE_LABELS: readonly (readonly [ConnectionTone, string])[] = [
-  ['power', 'Power'], ['data', 'Data and debug'], ['network', 'Vehicle and network'], ['video', 'Video and camera'], ['measurement', 'Signals'], ['other', 'Other'],
+  ['power', 'Power and wire'], ['data', 'Data and debug'], ['network', 'Vehicle and network'], ['video', 'Video and camera'], ['measurement', 'Signals'], ['other', 'Other'],
 ];
 export const connectionTone = (type: string): ConnectionTone => TONES[type] ?? 'other';
 
