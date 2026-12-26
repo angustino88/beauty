@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   automaticBends,
   cableChanges,
-  cableEnds,
+  cableDraftPath,
   cablePayload,
   draftFromLink,
   newCableDraft,
@@ -122,8 +122,11 @@ describe('cable form', () => {
     assert.deepEqual(cablePayload(draft).waypoints_mm, [[1235, 2000, -240]]);
   });
 
-  it('names both ends', () => {
-    assert.equal(cableEnds(makeLink(), [NODE], [RACK]), 'PDU-A → Rack A01');
-    assert.equal(cableEnds(makeLink({ target_station_id: 99 }), [NODE], [RACK]), 'PDU-A → Station #99');
+  it('previews the route with the bends typed so far', () => {
+    const draft = { ...draftFromLink(makeLink()), bends: [{ x: '3', y: '4', height: '2.5' }, { x: '5', y: '', height: '2.5' }] };
+    const { points, lengthM } = cableDraftPath(draft, [NODE], [RACK], FLOOR);
+    assert.equal(points.length, 3);
+    assert.ok(lengthM > 0);
+    assert.deepEqual(cableDraftPath(newCableDraft(), [NODE], [RACK], FLOOR).points, []);
   });
 });

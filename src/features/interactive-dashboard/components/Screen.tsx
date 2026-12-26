@@ -13,6 +13,7 @@ import { HeatmapLayer } from "./scene/HeatmapLayer";
 import { AirflowLayer } from "./scene/AirflowLayer";
 import { InfrastructureLayer } from "./scene/InfrastructureLayer";
 import { CableTracingLayer } from "./scene/CableTracingLayer";
+import { CablePreviewLayer } from "./scene/CablePreviewLayer";
 import { ContainmentLayer } from "./scene/ContainmentLayer";
 import { VolumetricThermalLayer } from "./scene/VolumetricThermalLayer";
 import { MeasurementLayer } from "./scene/MeasurementLayer";
@@ -28,7 +29,7 @@ import {
   matchCapacityPlan,
   type CapacityRequirement,
 } from "../utils/dcimMetrics";
-import { displayedPue, isCoolingKind, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
+import { displayedPue, isCoolingKind, simulateDcimState, traceCable, traceTopologyCircuit } from "../utils/dcimSimulation";
 import { fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
 import { parseTileLabel, tileColumnLabel, tileRowLabel } from "../utils/floorTiles";
 import { localDateIso, slotExclusion } from "../utils/slotGrid";
@@ -46,6 +47,7 @@ import { confirmAction, notify } from "@/shared/notifications";
 import { resolveDcimFrameloop } from "../utils/dcimFrameloop";
 import { RoomFloor } from "./scene/RoomFloor";
 import { useDashboard } from "../hooks/useDashboard";
+import { useCableSelection } from "../hooks/useCableSelection";
 import { useFloorFinish } from "../hooks/useFloorFinish";
 import { useEditMode } from "../hooks/useEditMode";
 import { useRoomReplay } from "../hooks/useRoomReplay";
@@ -164,6 +166,8 @@ export function Screen() {
       ? nodeSelection.nodeId
       : null;
 
+  const { selectedLink, setSelectedLinkId, cablePreview, setCablePreview } = useCableSelection(topology);
+
   const { failedFeed, setFeedFailure, simulatedFailedIds, toggleNodeFailure, resetFailures } =
     useRoomFailures(currentRoom?.id, topology);
   const { measurements, addMeasurement, clearMeasurements } = useRoomMeasurements(currentRoom?.id);
@@ -263,11 +267,12 @@ export function Screen() {
     (stationId: number) => {
       setTour(null);
       setNodeSelection(null);
+      setSelectedLinkId(null);
       setSelection({ roomId: currentRoom?.id, stationId });
       setFocusSelected(true);
       setSidebarOpen(true);
     },
-    [currentRoom?.id, setFocusSelected],
+    [currentRoom?.id, setFocusSelected, setSelectedLinkId],
   );
   const selectNode = useCallback(
     (nodeId: number | null) => {
@@ -276,6 +281,7 @@ export function Screen() {
         return;
       }
       setSelection(null);
+      setSelectedLinkId(null);
       setFocusSelected(false);
       setNodeSelection({ roomId: currentRoom?.id, nodeId });
       setSidebarOpen(true);
@@ -285,7 +291,33 @@ export function Screen() {
         return node && isCoolingKind(node.kind.value) ? "thermal" : "power";
       });
     },
-    [currentRoom?.id, topology, setFocusSelected],
+    [currentRoom?.id, topology, setFocusSelected, setSelectedLinkId],
+  );
+  const selectLink = useCallback(
+    (linkId: number | null) => {
+      setSelectedLinkId(linkId);
+      if (linkId == null) return;
+      setTour(null);
+      setSelection(null);
+      setNodeSelection(null);
+      setFocusSelected(false);
+      setShowPowerCables(true);
+      setSidebarTab("power");
+      setSidebarOpen(true);
+    },
+    [setSelectedLinkId, setFocusSelected, setShowPowerCables],
+  );
+  const clearSceneSelection = useCallback(() => {
+    setNodeSelection(null);
+    setSelectedLinkId(null);
+  }, [setSelectedLinkId]);
+  // While a cable form is open, a click in the scene must not replace the panel and lose what was typed.
+  const isCableFormOpen = cablePreview !== null;
+  const selectStationInScene = useCallback(
+    (stationId: number) => {
+      if (!isCableFormOpen) selectStation(stationId);
+    },
+    [isCableFormOpen, selectStation],
   );
   const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
   const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
@@ -311,8 +343,8 @@ export function Screen() {
         ? `station:${selectedId}`
         : null;
   const circuitTrace = useMemo(
-    () => traceTopologyCircuit(traceFocusKey, topology?.links ?? []),
-    [traceFocusKey, topology?.links],
+    () => (selectedLink ? traceCable(selectedLink) : traceTopologyCircuit(traceFocusKey, topology?.links ?? [])),
+    [selectedLink, traceFocusKey, topology?.links],
   );
 
   const planActive = sidebarTab === "planner" && hasCapacityRequirement(capacityPlan) && !isEditMode;
@@ -801,7 +833,7 @@ export function Screen() {
             }}
             style={{ flex: 1, height: touring ? "auto" : "100%", minHeight: 0 }}
             onPointerMissed={() => {
-              if (!measureMode) setNodeSelection(null);
+              if (!measureMode) clearSceneSelection();
             }}
           >
             {sceneProjection === "ortho" ? (
@@ -886,7 +918,7 @@ export function Screen() {
                 <FloorTileKindsLayer tiles={roomPlan?.floor_tiles} floor={floor} showLabels={showLabels} />
               )}
               {layers.tiles && !isEditMode && (
-                <TileGridLayer floor={floor} hover={!measureMode} onFloorClick={() => setNodeSelection(null)} />
+                <TileGridLayer floor={floor} hover={!measureMode} onFloorClick={clearSceneSelection} />
               )}
               {showLabels && <FloorRuler floor={floor} slots={slotAnchors} />}
               {showContainment && !isEditMode && topology && topology.containment_zones.length > 0 && (
@@ -907,7 +939,9 @@ export function Screen() {
                   selectedNodeId={selectedNodeId}
                   tracedNodeIds={circuitTrace.nodeIds}
                   showLabels={showLabels}
-                  onSelectNode={(id) => selectNode(id)}
+                  onSelectNode={(id) => {
+                    if (!isCableFormOpen) selectNode(id);
+                  }}
                   hiddenKinds={hiddenKinds}
                   showClearanceZones={showClearanceZones}
                 />
@@ -916,9 +950,12 @@ export function Screen() {
                   linksById={simulation.linksById}
                   tracedLinkIds={circuitTrace.linkIds}
                   filterType={cableFilter}
+                  hiddenLinkId={cablePreview?.linkId}
+                  onSelectLink={measureMode || isCableFormOpen ? undefined : selectLink}
                 />
               </>
             )}
+            {cablePreview && !isEditMode && <CablePreviewLayer preview={cablePreview} />}
             {!isEditMode && (
               <MeasurementLayer
                 active={measureMode}
@@ -946,7 +983,7 @@ export function Screen() {
                     key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
                     station={station}
                     selected={sceneSelection === station.id}
-                    onSelect={selectStation}
+                    onSelect={selectStationInScene}
                     showLabels={showLabels}
                     colorMode={colorMode}
                     slots={slotAnchors}
@@ -1166,6 +1203,9 @@ export function Screen() {
             onDeleteNode={deleteNode}
             onCreateLink={createLink}
             onUpdateLink={updateLink}
+            selectedLinkId={selectedLink?.id ?? null}
+            onSelectLink={selectLink}
+            onCablePreview={setCablePreview}
             onDeleteLink={deleteLink}
             onCreateZone={createZone}
             onDeleteZone={deleteZone}

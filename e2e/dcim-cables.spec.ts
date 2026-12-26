@@ -1,7 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { openDataHall, topology } from './support/dataHall';
 
 // Cables of a room in the Power tab: every cable is listed and can be edited, and nothing is deleted unasked.
+
+// Without a graphics card the 3D scene keeps the page busy, and a dialog can take seconds to open.
+const expect = baseExpect.configure({ timeout: 20_000 });
 
 interface SentRequest {
   method: string;
@@ -10,10 +13,16 @@ interface SentRequest {
 }
 
 /** Opens the Power tab as someone who may edit; the mocked API stores label, port, rating and route changes. */
-async function openPowerTab(page: Page, { failSaves = 0 } = {}) {
+type Topology = ReturnType<typeof topology>['data'];
+
+async function openPowerTab(
+  page: Page,
+  { failSaves = 0, setup }: { failSaves?: number; setup?: (data: Topology) => void } = {},
+) {
   await page.setViewportSize({ width: 1680, height: 1000 });
   const state = topology();
   state.data.can_edit = true;
+  setup?.(state.data);
   const sent: SentRequest[] = [];
   let failuresLeft = failSaves;
   await openDataHall(page, { getTopology: () => state });
@@ -36,12 +45,28 @@ async function openPowerTab(page: Page, { failSaves = 0 } = {}) {
       Object.assign(link, body);
       return route.fulfill({ json: { data: link } });
     }
-    return route.fulfill({ status: 201, json: { data: state.data.links[0] } });
+    const choice = (value: unknown) => ({ value: String(value), label: String(value) });
+    const link = {
+      ...state.data.links[0],
+      ...body,
+      id: 900 + sent.length,
+      link_type: choice(body?.link_type),
+      power_feed: choice(body?.power_feed),
+      pathway: choice(body?.pathway),
+    };
+    state.data.links = [...state.data.links, link];
+    return route.fulfill({ status: 201, json: { data: link } });
   });
   await page.getByRole('tab', { name: 'Power' }).click({ timeout: 20_000 });
-  await expect(page.getByText('CIRCUITS & CABLES (42)')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(`CIRCUITS & CABLES (${state.data.links.length})`)).toBeVisible({ timeout: 20_000 });
   return sent;
 }
+
+/** Where the UPS-A to PDU-A cable rises from UPS-A, in the opening view at 1680 x 1000. */
+const FEEDER_A = { x: 496, y: 448 };
+
+/** The side of rack row B in the same view. */
+const RACK = { x: 740, y: 490 };
 
 test.beforeEach(() => test.setTimeout(120_000));
 
@@ -142,4 +167,93 @@ test('asks before deleting a cable or equipment, and before rebuilding', async (
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('CIRCUITS & CABLES (41)')).toBeVisible();
   expect(sent.map(({ method, path }) => [method, path])).toEqual([['DELETE', '/api/labs/dcim-links/1']]);
+});
+
+test('finds a cable by words and by feed', async ({ page }) => {
+  await openPowerTab(page);
+  const rows = page.getByRole('button', { name: /^Edit power #/ });
+  await page.getByLabel('Search cables').fill('rack a01');
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText('CIRCUITS & CABLES (2 of 42)')).toBeVisible();
+  await page.getByLabel('Search cables').fill('rack b');
+  await expect(rows).toHaveCount(20);
+  await page.getByLabel('Filter cables by feed').selectOption('feed_b');
+  await expect(rows).toHaveCount(10);
+  await page.getByLabel('Search cables').fill('nothing like this');
+  await expect(page.getByText('No cable matches these filters.')).toBeVisible();
+});
+
+test('shows load against rating and lists the cables close to their limit', async ({ page }) => {
+  await openPowerTab(page, {
+    setup: (data) => {
+      for (const link of data.links) Object.assign(link, { rated_capacity_w: link.id < 100 ? 200_000 : 1_900 });
+    },
+  });
+  await expect(page.getByText(/^47\.\d \/ 200 kW · 24%$/).first()).toBeVisible();
+  const high = page.getByRole('button', { name: /above 80% of rating/ });
+  const count = Number((await high.innerText()).match(/\d+/)![0]);
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThan(42);
+  await high.click();
+  await expect(page.getByRole('button', { name: /^Edit power #/ })).toHaveCount(count);
+});
+
+test('adds the missing feeds of a rack, and retries only the one that failed', async ({ page }) => {
+  // Rack A01 (100) has no feed and rack A02 (101) has only A.
+  const sent = await openPowerTab(page, {
+    setup: (data) => {
+      data.links = data.links.filter((link) => ![100, 101, 103].includes(link.id));
+    },
+  });
+  await page.getByRole('button', { name: 'Add missing feeds' }).click();
+  const form = page.getByRole('form', { name: 'Add missing feeds' });
+  await expect(form.getByLabel(/^Rack/)).toHaveValue('100');
+  await expect(form.getByLabel('Feed A from')).toHaveValue('3');
+  await expect(form.getByLabel('Feed B from')).toHaveValue('4');
+  await expect(form.getByLabel('Rating of each (kW)')).toHaveValue('8');
+
+  // B is refused once.
+  let refuse = true;
+  await page.route('**/api/labs/rooms/*/dcim-links', (route) => {
+    if (refuse && route.request().postDataJSON().power_feed === 'feed_b') {
+      refuse = false;
+      return route.fulfill({ status: 403, json: { type: 'about:blank', title: 'Forbidden', status: 403 } });
+    }
+    return route.fallback();
+  });
+  await form.getByRole('button', { name: 'Add A and B feeds' }).click();
+  await expect(page.getByText('Unable to create cable link')).toBeVisible();
+  await form.getByRole('button', { name: 'Add B feed' }).click();
+
+  // On to the next rack that misses a feed; the form closes after the last one.
+  await expect(form.getByLabel(/^Rack/)).toHaveValue('101');
+  await expect(form.getByLabel('Feed A from')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Add B feed' }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByText('All dual-corded')).toBeVisible();
+  expect(sent.map(({ body }) => [body!.power_feed, body!.source_node_id, body!.target_station_id])).toEqual([
+    ['feed_a', 3, 100],
+    ['feed_b', 4, 100],
+    ['feed_b', 4, 101],
+  ]);
+});
+
+test('a cable picked in the 3D view is marked in the list, and the other way round', async ({ page }) => {
+  await openPowerTab(page);
+  const picked = page.locator('.dcim-cable-row button[aria-pressed="true"]');
+  await page.getByRole('button', { name: /^power #2 / }).click();
+  await expect(picked).toHaveCount(1);
+  await page.getByRole('button', { name: /^power #2 / }).click();
+  await expect(picked).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'Assets' }).click();
+  await page.getByRole('button', { name: /^Labels/ }).click();
+  await page.mouse.click(FEEDER_A.x, FEEDER_A.y);
+  await expect(picked).toContainText('UPS-A → PDU-A');
+  await expect(picked).toBeInViewport();
+
+  // With a form open, a click in the scene keeps the form.
+  await page.getByRole('button', { name: 'Edit power #1', exact: true }).click();
+  await page.mouse.click(RACK.x, RACK.y);
+  await expect(page.getByRole('form', { name: 'Edit cable' })).toBeVisible();
 });

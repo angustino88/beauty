@@ -98,6 +98,9 @@ export function withLinkType(draft: CableDraft, linkType: DcimLinkType): CableDr
 
 const toNumber = (text: string) => (text.trim() === '' ? Number.NaN : Number(text));
 
+const isBendValid = (bend: BendDraft) =>
+  [bend.x, bend.y, bend.height].every((value) => Math.abs(toNumber(value)) <= MAX_COORDINATE_M);
+
 export function validateCableDraft(draft: CableDraft): CableDraftErrors {
   const errors: CableDraftErrors = {};
   if (!draft.source) errors.source = 'Choose where the cable starts.';
@@ -110,8 +113,6 @@ export function validateCableDraft(draft: CableDraft): CableDraftErrors {
     const speed = toNumber(draft.speedGbps);
     if (!(speed >= 0.01 && speed <= MAX_SPEED_GBPS)) errors.speedGbps = 'Enter a speed of at least 0.01, or leave it empty.';
   }
-  const isBendValid = (bend: BendDraft) =>
-    [bend.x, bend.y, bend.height].every((value) => Math.abs(toNumber(value)) <= MAX_COORDINATE_M);
   if (!draft.bends.every(isBendValid)) {
     errors.bends = `Fill in all three numbers of every bend, each between -${MAX_COORDINATE_M} and ${MAX_COORDINATE_M} m.`;
   }
@@ -164,6 +165,43 @@ export function cableChanges(opened: CableDraft, draft: CableDraft): Partial<Cre
   return Object.fromEntries(changed) as Partial<CreateDcimLinkPayload>;
 }
 
+type Point = [number, number, number];
+
+function draftPath(
+  draft: CableDraft,
+  bends: readonly BendDraft[],
+  nodes: readonly DcimInfrastructureNode[],
+  stations: readonly StationData[],
+  floor: FloorSpec,
+): { points: Point[]; lengthM: number } {
+  if (!draft.source || !draft.target) return { points: [], lengthM: 0 };
+  const [source_node_id, source_station_id] = endIds(draft.source);
+  const [target_node_id, target_station_id] = endIds(draft.target);
+  return buildCablePath(
+    {
+      link_type: { value: draft.linkType, label: '' },
+      power_feed: { value: draft.linkType === 'power' ? draft.feed : 'none', label: '' },
+      pathway: { value: draft.pathway, label: '' },
+      source_node_id,
+      source_station_id,
+      target_node_id,
+      target_station_id,
+      waypoints_mm: bendsToMm(bends),
+    },
+    new Map(nodes.map((node) => [node.id, node])),
+    new Map(stations.map((station) => [station.id, station])),
+    floor,
+  );
+}
+
+/** Where the cable will run as typed so far, for the 3D preview. A bend that is not filled in yet is skipped. */
+export const cableDraftPath = (
+  draft: CableDraft,
+  nodes: readonly DcimInfrastructureNode[],
+  stations: readonly StationData[],
+  floor: FloorSpec,
+) => draftPath(draft, draft.bends.filter(isBendValid), nodes, stations, floor);
+
 /**
  * The bends of the route the 3D view draws by itself for these two ends, as a starting point for a custom route.
  * A direct cable has none, so it starts with one bend halfway.
@@ -174,24 +212,7 @@ export function automaticBends(
   stations: readonly StationData[],
   floor: FloorSpec,
 ): BendDraft[] {
-  if (!draft.source || !draft.target) return [];
-  const [source_node_id, source_station_id] = endIds(draft.source);
-  const [target_node_id, target_station_id] = endIds(draft.target);
-  const { points } = buildCablePath(
-    {
-      link_type: { value: draft.linkType, label: '' },
-      power_feed: { value: draft.linkType === 'power' ? draft.feed : 'none', label: '' },
-      pathway: { value: draft.pathway, label: '' },
-      source_node_id,
-      source_station_id,
-      target_node_id,
-      target_station_id,
-      waypoints_mm: [],
-    },
-    new Map(nodes.map((node) => [node.id, node])),
-    new Map(stations.map((station) => [station.id, station])),
-    floor,
-  );
+  const { points } = draftPath(draft, [], nodes, stations, floor);
   if (points.length < 2) return [];
   const [first, last] = [points[0], points[points.length - 1]];
   const inner =
@@ -201,17 +222,4 @@ export function automaticBends(
   return bendsFromMm(
     inner.map(([x, y, z]) => [...sceneToRoomMm(x, z, floor), Math.round((y - SCENE_FLOOR_Y) * 1000)] as const),
   );
-}
-
-/** "PDU-A → Rack A01", for telling cables apart in the list. */
-export function cableEnds(
-  link: DcimTopologyLink,
-  nodes: readonly DcimInfrastructureNode[],
-  stations: readonly StationData[],
-): string {
-  const name = (nodeId: number | null, stationId: number | null) =>
-    nodeId != null
-      ? (nodes.find((node) => node.id === nodeId)?.code ?? `Node #${nodeId}`)
-      : (stations.find((station) => station.id === stationId)?.name ?? `Station #${stationId}`);
-  return `${name(link.source_node_id, link.source_station_id)} → ${name(link.target_node_id, link.target_station_id)}`;
 }

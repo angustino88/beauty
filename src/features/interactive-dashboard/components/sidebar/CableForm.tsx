@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type {
   CablePathway,
@@ -8,10 +8,11 @@ import type {
   DcimTopologyLink,
   PowerFeedBus,
 } from "../../api/dcimTopologyApi";
-import type { FloorSpec, StationData } from "../../types";
+import type { CablePreview, FloorSpec, StationData } from "../../types";
 import {
   automaticBends,
   cableChanges,
+  cableDraftPath,
   cablePayload,
   draftFromLink,
   isNetworkCable,
@@ -36,6 +37,7 @@ export function CableForm({
   stations,
   floor,
   onSave,
+  onPreview,
   onClose,
 }: {
   link?: DcimTopologyLink;
@@ -44,6 +46,8 @@ export function CableForm({
   floor: FloorSpec;
   /** Gets every field for a new cable, and only the changed ones for an existing cable. */
   onSave: (body: CreateDcimLinkPayload | Partial<CreateDcimLinkPayload>) => Promise<boolean>;
+  /** Shows the route in the 3D view while it is edited; `null` when the form closes. */
+  onPreview?: (preview: CablePreview | null) => void;
   onClose: () => void;
 }) {
   const id = useId();
@@ -53,6 +57,12 @@ export function CableForm({
   const [busy, setBusy] = useState(false);
 
   const errors = validateCableDraft(draft);
+  const path = useMemo(() => cableDraftPath(draft, nodes, stations, floor), [draft, nodes, stations, floor]);
+  const linkId = link?.id ?? null;
+  useEffect(() => {
+    onPreview?.({ linkId, paths: path.points.length > 1 ? [path.points] : [] });
+  }, [onPreview, linkId, path]);
+  useEffect(() => () => onPreview?.(null), [onPreview]);
   const set = (patch: Partial<CableDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
   const setBend = (index: number, patch: Partial<BendDraft>) =>
     set({ bends: draft.bends.map((bend, i) => (i === index ? { ...bend, ...patch } : bend)) });
@@ -250,7 +260,7 @@ export function CableForm({
           <>
             <p>
               {canStartRoute
-                ? "Automatic, following the pathway."
+                ? `Automatic, following the pathway: ${path.lengthM.toFixed(1)} m.`
                 : "Automatic. Choose both ends to set your own bends."}
             </p>
             <button
@@ -267,7 +277,7 @@ export function CableForm({
           </>
         ) : (
           <>
-            <p>The cable passes these bends in order, from start to end.</p>
+            <p>The cable passes these bends in order, from start to end: {path.lengthM.toFixed(1)} m.</p>
             <ol>
               {draft.bends.map((bend, index) => (
                 <li key={index}>

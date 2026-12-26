@@ -165,6 +165,9 @@ export interface SidebarProps {
   onDeleteLink?: (linkId: number) => Promise<void>;
   onCreateZone?: (body: CreateDcimContainmentZonePayload) => Promise<void>;
   onDeleteZone?: (zoneId: number) => Promise<void>;
+  selectedLinkId?: number | null;
+  onSelectLink?: (linkId: number | null) => void;
+  onCablePreview?: (preview: CablePreview | null) => void;
   cableFilter?: CableFilter;
   onCableFilterChange?: (next: CableFilter) => void;
   isEditMode: boolean;
@@ -175,6 +178,13 @@ export interface SidebarProps {
   onToggleEdit: () => void;
   onToggleDelete: () => void;
   onSave: () => void;
+}
+
+/** Cables drawn in the 3D view while their form is open. */
+export interface CablePreview {
+  /** The saved cable being edited: its old route is hidden meanwhile. */
+  linkId: number | null;
+  paths: [number, number, number][][];
 }
 
 /** Props for the TopBar header. */
