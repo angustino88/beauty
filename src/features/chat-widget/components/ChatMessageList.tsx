@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircleOutlined } from '@/shared/icons';
 import { Divider, Spin } from '@/components/ui/controls';
 import type { ChatMessageUI, ConnectionStatus } from '../types/chat';
+import { ChatReply } from './ChatReply';
 import styles from '../ChatWidget.module.css';
 
 interface AgentStatus {
@@ -14,6 +15,8 @@ interface ChatMessageListProps {
   agentStatus: AgentStatus | null;
   listRef: React.RefObject<HTMLDivElement | null>;
   endRef: React.RefObject<HTMLDivElement | null>;
+  /** Shown under the last message. */
+  children?: React.ReactNode;
 }
 
 export const ChatMessageList: React.FC<ChatMessageListProps> = ({
@@ -22,8 +25,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   agentStatus,
   listRef,
   endRef,
+  children,
 }) => (
-  <div className={styles.messageList} ref={listRef}>
+  <div className={styles.messageList} ref={listRef} role="log" aria-label="Conversation">
     {status === 'connecting' && (
       <div className={styles.loadingContainer}>
         <Spin description="Connecting..." />
@@ -37,7 +41,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
             msg.sender === 'user' ? styles.userMessage : styles.botMessage
           }`}
         >
-          <div className={styles.messageContent}>{msg.text}</div>
+          <div className={styles.messageContent}>
+            {msg.sender === 'bot' ? <ChatReply text={msg.text} /> : msg.text}
+          </div>
         </div>
 
         {msg.isComplete && (
@@ -58,6 +64,8 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
         <span className={styles.thinkingText}>{agentStatus.status}</span>
       </div>
     )}
+
+    {children}
 
     <div ref={endRef} />
   </div>
