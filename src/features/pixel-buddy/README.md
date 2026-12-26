@@ -19,6 +19,7 @@ and small containers.
 | Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
 | Workbook import, while checking and saving, and once saved (`import`, `imported`) | |
 | The Get Started guide (`src/features/onboarding`, asked for by the product owner on 21 Dec 2026): Mango hosts each tour step (waves on the first, points at the spotlit control, looks on beside a plain card), cheers on the closing card, waves in the new-account welcome, and stands in Get started's overview while no tour runs | |
+| The chat assistant's header, while the panel is open (`src/features/chat-widget`, asked for by the product owner on 26 Dec 2026): Mango knocks while connecting, waves hello, puts the goggles on while the assistant works, cheers when a request is resolved, naps after two quiet minutes until someone types, and holds the unplugged cable when the chat is lost. `mangoMoment.ts` decides which | |
 | | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
@@ -28,7 +29,7 @@ At most one mango on screen at a time.
 - Scenes act out the moment once and hold still. A scene with an intro (offline) repeats its loop
   twice (`maxLoops`) first.
 - `repeat` keeps a scene looping while a long state lasts and is already moving on screen (the
-  import, beside its progress bar). The scene's own machine shows activity, never a percentage.
+  import, beside its progress bar; the chat while it connects or works on a reply). The scene's own machine shows activity, never a percentage.
 - A scene that stands in for a wait stays up at least `SCENE_MIN_SHOW_MS` (`holdScene`), so a quick
   wait never flashes it past. With reduced motion there is no hold, because the still picture has
   nothing to finish.
@@ -52,4 +53,4 @@ for full-page states with room (for example, a first-run screen), not for tables
 
 ## Chat assistant avatar
 
-`public/mango-avatar.svg` (and `-hi`, shown on hover) is the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`. Show it at whole multiples of 24 px (24, 48) so the pixels stay square.
+The chat's launcher button uses `public/mango-avatar.svg` (and `-hi`, shown on hover): the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`. Show it at whole multiples of 24 px (24, 48) so the pixels stay square.

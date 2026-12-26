@@ -145,6 +145,9 @@ const ConfiguredChatWidget: React.FC = () => {
     <div className={styles.chatContainer}>
       <ChatHeader
         status={status}
+        messages={messages}
+        isThinking={agentStatus !== null}
+        draft={inputValue}
         onMinimize={handleMinimize}
         onClose={handleClose}
       />
