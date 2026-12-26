@@ -959,6 +959,7 @@ export function Sidebar({
   onCreateNode,
   onDeleteNode,
   onCreateLink,
+  onUpdateLink,
   onDeleteLink,
   onCreateZone,
   onDeleteZone,
@@ -1113,6 +1114,7 @@ export function Sidebar({
           onCreateNode={onCreateNode}
           onDeleteNode={onDeleteNode}
           onCreateLink={onCreateLink}
+          onUpdateLink={onUpdateLink}
           onDeleteLink={onDeleteLink}
         />
       ) : activeTab === "thermal" ? (

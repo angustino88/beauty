@@ -209,7 +209,7 @@ function link(id: number, feed: string, source: number, target: { node?: number;
   };
 }
 
-function topology() {
+export function topology() {
   const nodes = [
     node(1, 'UPS-A', 'ups', 'feed_a', 1000, 10500, [1200, 900, 2000], { rated_power_w: 200000 }),
     node(2, 'UPS-B', 'ups', 'feed_b', 2600, 10500, [1200, 900, 2000], { rated_power_w: 200000 }),
@@ -354,10 +354,14 @@ export function history(url: string) {
 /** Opens the 3D dashboard on the mocked data hall. */
 export async function openDataHall(
   page: Page,
-  { withPlan = false, placementReviewReady }: { withPlan?: boolean; placementReviewReady?: Promise<void> } = {},
+  {
+    withPlan = false,
+    placementReviewReady,
+    getTopology = topology,
+  }: { withPlan?: boolean; placementReviewReady?: Promise<void>; getTopology?: typeof topology } = {},
 ) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
-  await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: topology() }));
+  await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: getTopology() }));
   await page.route('**/api/labs/rooms/*/placement-review**', async (route) => {
     await placementReviewReady;
     await route.fulfill({ json: review() });

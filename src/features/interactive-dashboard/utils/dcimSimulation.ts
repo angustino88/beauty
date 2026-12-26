@@ -259,7 +259,7 @@ function endpointAnchor(
 
 /** Build a clean 3D orthogonal + vertical-riser cable path and compute its total run length in metres. */
 export function buildCablePath(
-  link: DcimTopologyLink,
+  link: Omit<DcimTopologyLink, 'id' | 'room_id' | 'label' | 'rated_capacity_w' | 'bandwidth_gbps' | 'source_port' | 'target_port' | 'created_at' | 'updated_at'>,
   nodesById: Map<number, DcimInfrastructureNode>,
   stationsById: Map<number, StationData>,
   floor: FloorSpec,

@@ -7,6 +7,7 @@ import type {
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
 import type { FloorSpec, StationData } from "../../types";
+import { confirmAction } from "@/shared/notifications";
 import { isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 
 export function ThermalSimPanel({
@@ -277,8 +278,16 @@ export function ThermalSimPanel({
                 <button
                   type="button"
                   className="dcim-row-del"
-                  title={`Remove ${zone.code}`}
-                  onClick={() => void onDeleteZone(zone.id)}
+                  title={`Delete ${zone.code}`}
+                  onClick={() =>
+                    confirmAction({
+                      title: `Delete ${zone.code}?`,
+                      description: `The containment zone ${zone.name} will be removed from this room.`,
+                      confirmText: "Delete",
+                      variant: "danger",
+                      onConfirm: () => onDeleteZone(zone.id),
+                    })
+                  }
                 >
                   <Trash2 size={12} />
                 </button>

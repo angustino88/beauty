@@ -104,6 +104,7 @@ export function Screen() {
     createNode,
     deleteNode,
     createLink,
+    updateLink,
     deleteLink,
     createZone,
     deleteZone,
@@ -1164,6 +1165,7 @@ export function Screen() {
             onCreateNode={createNode}
             onDeleteNode={deleteNode}
             onCreateLink={createLink}
+            onUpdateLink={updateLink}
             onDeleteLink={deleteLink}
             onCreateZone={createZone}
             onDeleteZone={deleteZone}

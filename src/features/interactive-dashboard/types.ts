@@ -159,7 +159,9 @@ export interface SidebarProps {
   onBootstrapTopology?: (replace?: boolean) => Promise<void>;
   onCreateNode?: (body: CreateDcimNodePayload) => Promise<void>;
   onDeleteNode?: (nodeId: number) => Promise<void>;
-  onCreateLink?: (body: CreateDcimLinkPayload) => Promise<void>;
+  /** Resolves to whether the cable was saved. */
+  onCreateLink?: (body: CreateDcimLinkPayload) => Promise<boolean>;
+  onUpdateLink?: (linkId: number, body: Partial<CreateDcimLinkPayload>) => Promise<boolean>;
   onDeleteLink?: (linkId: number) => Promise<void>;
   onCreateZone?: (body: CreateDcimContainmentZonePayload) => Promise<void>;
   onDeleteZone?: (zoneId: number) => Promise<void>;

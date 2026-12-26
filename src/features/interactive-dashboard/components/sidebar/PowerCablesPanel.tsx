@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { AlertTriangle, Cable, Plus, Sparkles, Trash2, Zap } from "lucide-react";
+import { AlertTriangle, Cable, Pencil, Plus, Sparkles, Trash2, Zap } from "lucide-react";
 import type {
-  CablePathway,
   CreateDcimLinkPayload,
   CreateDcimNodePayload,
-  DcimLinkType,
+  DcimInfrastructureNode,
   DcimNodeKind,
+  DcimTopologyLink,
   PowerFeedBus,
   RoomDcimTopology,
 } from "../../api/dcimTopologyApi";
@@ -13,6 +13,9 @@ import type { FloorSpec, StationData } from "../../types";
 import { displayedPue, isCoolingKind, type DcimSimulationResult } from "../../utils/dcimSimulation";
 import { feedRedundancy } from "../../utils/feedRedundancy";
 import { buildCableScheduleCsv } from "../../utils/cableScheduleCsv";
+import { cableEnds } from "../../utils/cableForm";
+import { confirmAction } from "@/shared/notifications";
+import { CableForm } from "./CableForm";
 import { RoomEnergyCard } from "./RoomEnergyCard";
 
 const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
@@ -45,6 +48,7 @@ export function PowerCablesPanel({
   onCreateNode,
   onDeleteNode,
   onCreateLink,
+  onUpdateLink,
   onDeleteLink,
 }: {
   roomId?: number;
@@ -61,7 +65,9 @@ export function PowerCablesPanel({
   onBootstrap?: (replace?: boolean) => Promise<void>;
   onCreateNode?: (body: CreateDcimNodePayload) => Promise<void>;
   onDeleteNode?: (nodeId: number) => Promise<void>;
-  onCreateLink?: (body: CreateDcimLinkPayload) => Promise<void>;
+  /** Resolves to whether the cable was saved. */
+  onCreateLink?: (body: CreateDcimLinkPayload) => Promise<boolean>;
+  onUpdateLink?: (linkId: number, body: Partial<CreateDcimLinkPayload>) => Promise<boolean>;
   onDeleteLink?: (linkId: number) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -75,13 +81,7 @@ export function PowerCablesPanel({
   const [feed, setFeed] = useState<PowerFeedBus>("feed_a");
   const [ratedKw, setRatedKw] = useState("30");
 
-  // Add link form
-  const [linkLabel, setLinkLabel] = useState("");
-  const [linkType, setLinkType] = useState<DcimLinkType>("power");
-  const [linkFeed, setLinkFeed] = useState<PowerFeedBus>("feed_a");
-  const [pathway, setPathway] = useState<CablePathway>("overhead");
-  const [srcNodeId, setSrcNodeId] = useState<string>("");
-  const [dstTarget, setDstTarget] = useState<string>("");
+  const [editingLinkId, setEditingLinkId] = useState<number | null>(null);
 
   const nodes = topology?.nodes ?? [];
   const feeds = feedRedundancy(
@@ -136,30 +136,36 @@ export function PowerCablesPanel({
     }
   };
 
-  const handleCreateLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onCreateLink || !srcNodeId || !dstTarget) return;
-    const isStationTarget = dstTarget.startsWith("station:");
-    const targetId = Number(dstTarget.split(":")[1]);
-    setBusy(true);
-    try {
-      await onCreateLink({
-        label: linkLabel.trim() || `${linkType.toUpperCase()} circuit`,
-        link_type: linkType,
-        power_feed: linkType === "power" ? linkFeed : "none",
-        pathway,
-        source_node_id: Number(srcNodeId),
-        target_station_id: isStationTarget ? targetId : null,
-        target_node_id: isStationTarget ? null : targetId,
-        rated_capacity_w: linkType === "power" ? 12000 : null,
-        bandwidth_gbps: linkType === "fiber" ? "100.00" : linkType === "copper" ? "10.00" : null,
-      });
-      setLinkLabel("");
-      setShowAddLink(false);
-    } finally {
-      setBusy(false);
-    }
+  const confirmRebuild = () =>
+    confirmAction({
+      title: "Rebuild the 2N topology?",
+      description: `This deletes everything in this room's topology (facility nodes: ${nodes.length}, cables: ${links.length}, containment zones: ${topology?.containment_zones.length ?? 0}), then creates the standard setup again. Your own changes are lost.`,
+      confirmText: "Delete and rebuild",
+      variant: "danger",
+      onConfirm: () => runBootstrap(true),
+    });
+
+  const confirmDeleteNode = (node: DcimInfrastructureNode) => {
+    const cables = links.filter((l) => l.source_node_id === node.id || l.target_node_id === node.id).length;
+    confirmAction({
+      title: `Delete ${node.code}?`,
+      description: cables
+        ? `${cables} cable${cables === 1 ? "" : "s"} connected to it will be deleted too.`
+        : "No cables are connected to it.",
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: () => onDeleteNode?.(node.id),
+    });
   };
+
+  const confirmDeleteLink = (link: DcimTopologyLink) =>
+    confirmAction({
+      title: `Delete ${link.label || "this cable"}?`,
+      description: `${link.link_type.label} cable, ${cableEnds(link, nodes, stations)}.`,
+      confirmText: "Delete",
+      variant: "danger",
+      onConfirm: () => onDeleteLink?.(link.id),
+    });
 
   const filteredLinks = links.filter((l) => {
     if (cableFilter === "power") return l.link_type.value === "power";
@@ -313,7 +319,7 @@ export function PowerCablesPanel({
                 <button type="button" onClick={() => setShowAddNode((v) => !v)}>
                   <Plus size={12} /> Node
                 </button>
-                <button type="button" disabled={busy} onClick={() => void runBootstrap(true)} title="Rebuild baseline 2N topology">
+                <button type="button" disabled={busy} onClick={confirmRebuild} title="Rebuild baseline 2N topology">
                   <Sparkles size={12} /> Rebuild
                 </button>
               </div>
@@ -371,8 +377,8 @@ export function PowerCablesPanel({
                     <button
                       type="button"
                       className="dcim-row-del"
-                      title={`Remove ${node.code}`}
-                      onClick={() => void onDeleteNode(node.id)}
+                      title={`Delete ${node.code}`}
+                      onClick={() => confirmDeleteNode(node)}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -418,60 +424,39 @@ export function PowerCablesPanel({
             </div>
           </div>
 
-          {showAddLink && (
-            <form className="dcim-mini-form" onSubmit={handleCreateLink}>
-              <div className="dcim-mini-grid">
-                <input value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} placeholder="Circuit / cable label" />
-                <select value={linkType} onChange={(e) => setLinkType(e.target.value as DcimLinkType)}>
-                  <option value="power">Power</option>
-                  <option value="fiber">Fiber</option>
-                  <option value="copper">Copper</option>
-                  <option value="cooling">Cooling</option>
-                </select>
-                <select value={srcNodeId} onChange={(e) => setSrcNodeId(e.target.value)} required>
-                  <option value="">Source node…</option>
-                  {nodes.map((n) => (
-                    <option key={n.id} value={n.id}>{n.code} ({n.kind.label})</option>
-                  ))}
-                </select>
-                <select value={dstTarget} onChange={(e) => setDstTarget(e.target.value)} required>
-                  <option value="">Target…</option>
-                  {stations.map((s) => (
-                    <option key={`station:${s.id}`} value={`station:${s.id}`}>Station: {s.name}</option>
-                  ))}
-                  {nodes.map((n) => (
-                    <option key={`node:${n.id}`} value={`node:${n.id}`}>Node: {n.code}</option>
-                  ))}
-                </select>
-                <select value={pathway} onChange={(e) => setPathway(e.target.value as CablePathway)}>
-                  <option value="overhead">Overhead tray</option>
-                  <option value="underfloor">Underfloor plenum</option>
-                  <option value="direct">Direct</option>
-                </select>
-                {linkType === "power" ? (
-                  <select value={linkFeed} onChange={(e) => setLinkFeed(e.target.value as PowerFeedBus)}>
-                    <option value="feed_a">Feed A</option>
-                    <option value="feed_b">Feed B</option>
-                    <option value="dual">Dual</option>
-                  </select>
-                ) : (
-                  <span />
-                )}
-              </div>
-              <button type="submit" disabled={busy} className="dcim-btn-primary" style={{ marginTop: 6, width: "100%" }}>
-                Connect circuit
-              </button>
-            </form>
+          {showAddLink && onCreateLink && (
+            <CableForm
+              nodes={nodes}
+              stations={stations}
+              floor={floor}
+              onSave={(body) => onCreateLink(body as CreateDcimLinkPayload)}
+              onClose={() => setShowAddLink(false)}
+            />
           )}
 
           <div className="dcim-topo-list">
-            {filteredLinks.slice(0, 30).map((link) => {
+            {filteredLinks.map((link) => {
               const sim = simulation?.linksById[link.id];
+              const name = link.label || `${link.link_type.label} #${link.id}`;
+              if (canEdit && onUpdateLink && editingLinkId === link.id) {
+                return (
+                  <CableForm
+                    key={link.id}
+                    link={link}
+                    nodes={nodes}
+                    stations={stations}
+                    floor={floor}
+                    onSave={(body) => onUpdateLink(link.id, body)}
+                    onClose={() => setEditingLinkId(null)}
+                  />
+                );
+              }
               return (
-                <div key={link.id} className="dcim-topo-row">
+                <div key={link.id} className="dcim-topo-row dcim-cable-row">
                   <div className="dcim-topo-row-main">
                     <div>
-                      <strong>{link.label || `${link.link_type.label} #${link.id}`}</strong>
+                      <strong>{name}</strong>
+                      <small>{cableEnds(link, nodes, stations)}</small>
                       <small>
                         {link.pathway.value} · {sim ? `${sim.lengthM.toFixed(1)} m` : "—"}
                         {link.source_port || link.target_port ? ` · ${link.source_port}→${link.target_port}` : ""}
@@ -485,12 +470,22 @@ export function PowerCablesPanel({
                           : link.link_type.value}
                     </span>
                   </div>
+                  {canEdit && onUpdateLink && (
+                    <button
+                      type="button"
+                      className="dcim-row-edit"
+                      title={`Edit ${name}`}
+                      onClick={() => setEditingLinkId(link.id)}
+                    >
+                      <Pencil size={12} />
+                    </button>
+                  )}
                   {canEdit && onDeleteLink && (
                     <button
                       type="button"
                       className="dcim-row-del"
-                      title="Delete link"
-                      onClick={() => void onDeleteLink(link.id)}
+                      title={`Delete ${name}`}
+                      onClick={() => confirmDeleteLink(link)}
                     >
                       <Trash2 size={12} />
                     </button>

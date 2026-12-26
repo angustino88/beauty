@@ -1342,6 +1342,7 @@
 .dcim-planner {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
 }
@@ -2108,6 +2109,112 @@
   border-radius: 5px;
   background: transparent;
   color: var(--dcim-text-muted);
+}
+.dcim-row-edit {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dcim-text-muted);
+}
+.dcim-row-edit:hover {
+  border-color: var(--dcim-highlight);
+  background: var(--dcim-surface-elevated);
+  color: var(--dcim-text);
+}
+/* A room may have hundreds of cables; rows out of view are not laid out or painted. */
+.dcim-cable-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 62px;
+}
+.dcim-topo-list .dcim-cable-form {
+  margin: 0;
+}
+.dcim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: var(--lm-text-overline);
+  color: var(--dcim-text-secondary);
+}
+.dcim-field.is-wide {
+  grid-column: 1 / -1;
+}
+.dcim-cable-form [aria-invalid="true"] {
+  border-color: var(--dcim-critical-text-soft);
+}
+.dcim-cable-form select:focus-visible {
+  outline: 2px solid var(--dcim-focus);
+  outline-offset: 1px;
+}
+.dcim-field-error {
+  font-size: var(--lm-text-overline);
+  color: var(--dcim-critical-text-soft);
+}
+.dcim-cable-route {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--lm-text-overline);
+}
+.dcim-cable-route legend {
+  padding: 0;
+  margin-bottom: 2px;
+  font-weight: var(--lm-weight-strong);
+  color: var(--dcim-text);
+}
+.dcim-cable-route p {
+  margin: 0;
+  color: var(--dcim-text-secondary);
+}
+.dcim-cable-route ol {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dcim-cable-route li {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 5px;
+}
+.dcim-cable-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.dcim-btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--dcim-border-strong);
+  background: var(--dcim-surface);
+  color: var(--dcim-text);
+  font-size: var(--lm-text-overline);
+}
+.dcim-btn-quiet:hover:not(:disabled) {
+  border-color: var(--dcim-highlight);
+  background: var(--dcim-surface-elevated);
+}
+.dcim-btn-quiet:disabled {
+  opacity: 0.55;
 }
 .dcim-row-del:hover {
   border-color: #ef4444aa;
