@@ -53,3 +53,18 @@ test('Mango acts out what the assistant is doing', async ({ page }) => {
   await mango(page, 'plug');
   await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 });
+
+test('Mango dresses for the season picked in the header, and undresses with it off', async ({ page }) => {
+  const chat = await openChat(page);
+  chat.acceptSignIn();
+  await mango(page, 'wave');
+  await page.getByRole('button', { name: 'Minimize' }).click();
+  const avatar = page.getByRole('button', { name: 'Open LabMango assistant' }).locator('img').first();
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar.svg');
+
+  await page.getByRole('button', { name: 'Header theme' }).click();
+  await page.getByRole('radio', { name: 'Autumn', exact: true }).click();
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar-autumn.svg');
+  await page.getByRole('radio', { name: 'Minimal' }).click();
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar.svg');
+});

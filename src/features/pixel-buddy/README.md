@@ -38,6 +38,24 @@ At most one mango on screen at a time.
 - Everything pauses in a background tab. With reduced motion, scenes show their final picture.
 - The offline art waits 2 seconds, so short network blips pass without it. It lives inside the banner, never floating over the page.
 
+## Seasonal outfits
+
+In the chat assistant (the open panel and its launcher button) Mango dresses for the season the header shows,
+whether that comes from the calendar or from the person's choice in the header's switcher. With seasons off, Mango
+looks as usual. The other places keep the plain mango.
+
+| Season | Outfit | Season | Outfit |
+| --- | --- | --- | --- |
+| Spring | Flower crown | Tết Holiday | Khăn đóng and red áo dài colours |
+| Summer | Straw hat | Mid-Autumn | Jade Rabbit ears |
+| Autumn | Red maple leaf and scarf | Halloween | Witch hat |
+| Winter | Bobble hat and scarf | Christmas | Santa hat |
+| New Year | Party hat | | |
+
+Outfits are drawn in `scripts/pixel-art/mango/outfits.mjs`. After a change, run `build.mjs` and `avatar.mjs` in that
+folder. The hat follows the head in every animation, the shirt changes colour, and the goggles stay violet. Pass
+`outfit` to `PixelBuddy` to dress it.
+
 ## No setting
 
 There is no switch. The mascot appears in so few places, each a moment that already interrupts the
@@ -53,4 +71,4 @@ for full-page states with room (for example, a first-run screen), not for tables
 
 ## Chat assistant avatar
 
-The chat's launcher button uses `public/mango-avatar.svg` (and `-hi`, shown on hover): the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`. Show it at whole multiples of 24 px (24, 48) so the pixels stay square.
+The chat's launcher button uses `public/mango-avatar.svg` (and `-hi`, shown on hover): the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`, with a pair for each season (`mango-avatar-<season>.svg`). Show it at whole multiples of 24 px (24, 48) so the pixels stay square.

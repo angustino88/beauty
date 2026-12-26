@@ -13,6 +13,8 @@ function addOutline(g, ch = 'o') {
   return out;
 }
 function toRows(g) { return g.map(r => r.join('')); }
+/** Notes how far the head is from its resting place, so a hat can follow it. */
+function withHead(rows, head) { return Object.assign(rows, { head }); }
 
 // --- Exact Concept B Palette ---
 const PAL = {
@@ -21,7 +23,9 @@ const PAL = {
   o:'#4a2618', 1:'#cf5a1c', 2:'#ec7d22', 3:'#ffa62e', 4:'#ffd04e', 5:'#fff3b0',
   r:'#f88a3a', R:'#e2702c', g:'#58cf76', G:'#2c914d', k:'#261206', w:'#ffffff',
   p:'#ff7aa2', v:'#6d3fd6', V:'#4a259e', l:'#b79cff', c:'#7be8ff', C:'#38b6d9',
-  m:'#56f09e', s:'#363152', S:'#57507a', z:'#6d3fd6', Z:'#9d7cf0'
+  m:'#56f09e', s:'#363152', S:'#57507a', z:'#6d3fd6', Z:'#9d7cf0',
+  // Shirt, its shade and its trim: the goggles' violet, under their own keys so a season can change them.
+  a:'#6d3fd6', A:'#4a259e', L:'#b79cff'
 };
 
 function drawZzz(g, stage) {
@@ -110,72 +114,72 @@ function makeFrame({
 
   // 3. Arms
   const ay = topDy;
-  const drawRestL = () => [[6,20],[5,21],[5,22],[6,22],[6,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
-  const drawRestR = () => [[25,20],[26,21],[26,22],[25,22],[25,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
+  const drawRestL = () => [[6,20],[5,21],[5,22],[6,22],[6,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
+  const drawRestR = () => [[25,20],[26,21],[26,22],[25,22],[25,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
   if (arm === 'rest') { drawRestL(); drawRestR(); }
   else if (arm === 'tuck') {
-    [[6,21],[5,22],[4,23],[5,23],[5,24]].forEach(([x,y]) => put(g, x+bx, y, y>22?'3':'v'));
-    [[25,21],[26,22],[27,23],[26,23],[26,24]].forEach(([x,y]) => put(g, x+bx, y, y>22?'3':'v'));
+    [[6,21],[5,22],[4,23],[5,23],[5,24]].forEach(([x,y]) => put(g, x+bx, y, y>22?'3':'a'));
+    [[25,21],[26,22],[27,23],[26,23],[26,24]].forEach(([x,y]) => put(g, x+bx, y, y>22?'3':'a'));
   } else if (arm === 'waveLow') {
     drawRestL();
-    [[25,20],[26,19],[27,19],[27,18],[28,18],[28,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=18?'4':'v'));
+    [[25,20],[26,19],[27,19],[27,18],[28,18],[28,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=18?'4':'a'));
   } else if (arm === 'waveMid') {
     drawRestL();
-    [[25,19],[26,18],[27,17],[27,16],[28,15],[28,14],[27,14],[28,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[25,19],[26,18],[27,17],[27,16],[28,15],[28,14],[27,14],[28,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'waveHigh') {
     drawRestL();
-    [[25,19],[26,18],[27,17],[26,16],[26,15],[26,14],[27,14],[26,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[25,19],[26,18],[27,17],[26,16],[26,15],[26,14],[27,14],[26,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'waveFar') {
     drawRestL();
-    [[25,19],[26,18],[27,17],[28,16],[29,15],[29,14],[28,14],[29,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[25,19],[26,18],[27,17],[28,16],[29,15],[29,14],[28,14],[29,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'cheer') {
-    [[6,19],[5,18],[4,17],[4,16],[3,15],[3,14],[4,14],[3,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
-    [[25,19],[26,18],[27,17],[27,16],[28,15],[28,14],[27,14],[28,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[6,19],[5,18],[4,17],[4,16],[3,15],[3,14],[4,14],[3,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
+    [[25,19],[26,18],[27,17],[27,16],[28,15],[28,14],[27,14],[28,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'cheerWide') {
-    [[6,19],[5,18],[4,17],[3,16],[2,15],[2,14],[3,14],[2,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
-    [[25,19],[26,18],[27,17],[28,16],[29,15],[29,14],[28,14],[29,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[6,19],[5,18],[4,17],[3,16],[2,15],[2,14],[3,14],[2,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
+    [[25,19],[26,18],[27,17],[28,16],[29,15],[29,14],[28,14],[29,13]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'reachGoggles') {
-    [[6,19],[5,18],[4,17],[4,16],[4,15],[4,14],[5,13],[5,12],[6,11],[6,12]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=13?'4':(y<=16?'3':'v')));
-    [[25,19],[26,18],[27,17],[27,16],[27,15],[27,14],[26,13],[26,12],[25,11],[25,12]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=13?'4':(y<=16?'3':'v')));
+    [[6,19],[5,18],[4,17],[4,16],[4,15],[4,14],[5,13],[5,12],[6,11],[6,12]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=13?'4':(y<=16?'3':'a')));
+    [[25,19],[26,18],[27,17],[27,16],[27,15],[27,14],[26,13],[26,12],[25,11],[25,12]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=13?'4':(y<=16?'3':'a')));
   } else if (arm === 'holdGoggles') {
-    [[6,19],[5,18],[4,17],[4,16],[5,15],[6,14],[6,15]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=15?'4':(y<=17?'3':'v')));
-    [[25,19],[26,18],[27,17],[27,16],[26,15],[25,14],[25,15]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=15?'4':(y<=17?'3':'v')));
+    [[6,19],[5,18],[4,17],[4,16],[5,15],[6,14],[6,15]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=15?'4':(y<=17?'3':'a')));
+    [[25,19],[26,18],[27,17],[27,16],[26,15],[25,14],[25,15]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=15?'4':(y<=17?'3':'a')));
   } else if (arm === 'thumbsUp') {
     drawRestL();
-    [[25,20],[26,19],[27,19],[28,19],[28,18],[27,18],[27,17],[27,16]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=18?'4':'v'));
+    [[25,20],[26,19],[27,19],[28,19],[28,18],[27,18],[27,17],[27,16]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=18?'4':'a'));
   } else if (arm === 'shrug') {
-    [[6,20],[5,19],[4,19],[3,18],[4,18]].forEach(([x,y]) => put(g, x+bx, y+ay, x<=4?'4':'v'));
-    [[25,20],[26,19],[27,19],[28,18],[27,18]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=27?'4':'v'));
+    [[6,20],[5,19],[4,19],[3,18],[4,18]].forEach(([x,y]) => put(g, x+bx, y+ay, x<=4?'4':'a'));
+    [[25,20],[26,19],[27,19],[28,18],[27,18]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=27?'4':'a'));
   } else if (arm === 'workL') {
-    [[6,19],[5,18],[5,17],[6,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=17?'4':'v'));
-    [[25,20],[26,21],[26,22],[25,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
+    [[6,19],[5,18],[5,17],[6,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=17?'4':'a'));
+    [[25,20],[26,21],[26,22],[25,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
   } else if (arm === 'workR') {
-    [[6,20],[5,21],[5,22],[6,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
-    [[25,19],[26,18],[26,17],[25,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=17?'4':'v'));
+    [[6,20],[5,21],[5,22],[6,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
+    [[25,19],[26,18],[26,17],[25,17]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=17?'4':'a'));
   } else if (arm === 'knockA') {
     drawRestL();
-    [[25,20],[26,19],[27,19],[28,19],[29,18],[29,19]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=29?'4':'v'));
+    [[25,20],[26,19],[27,19],[28,19],[29,18],[29,19]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=29?'4':'a'));
   } else if (arm === 'knockB') {
     drawRestL();
-    [[25,20],[26,19],[27,19],[28,18],[28,19]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=28?'4':'v'));
+    [[25,20],[26,19],[27,19],[28,18],[28,19]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=28?'4':'a'));
   } else if (arm === 'carry') {
-    [[6,20],[6,21],[7,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
-    [[25,20],[25,21],[24,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
+    [[6,20],[6,21],[7,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
+    [[25,20],[25,21],[24,22]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
   } else if (arm === 'lens') {
     drawRestL();
-    [[25,19],[26,18],[27,17],[27,16]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=16?'4':'v'));
+    [[25,19],[26,18],[27,17],[27,16]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=16?'4':'a'));
   } else if (arm === 'holdUp') {
     drawRestL();
-    [[25,19],[26,18],[26,17],[26,16],[26,15],[26,14]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'v')));
+    [[25,19],[26,18],[26,17],[26,16],[26,15],[26,14]].forEach(([x,y]) => put(g, x+bx, y+ay, y<=14?'4':(y<=16?'3':'a')));
   } else if (arm === 'plug') {
     drawRestL();
-    [[25,20],[26,20],[27,20],[28,20]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=28?'4':'v'));
+    [[25,20],[26,20],[27,20],[28,20]].forEach(([x,y]) => put(g, x+bx, y+ay, x>=28?'4':'a'));
   } else if (arm === 'swingA') {
-    [[6,20],[5,20],[4,20],[4,21]].forEach(([x,y]) => put(g, x+bx, y+ay, x===4?'3':'v'));
-    [[25,20],[26,21],[26,22],[26,23],[25,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
+    [[6,20],[5,20],[4,20],[4,21]].forEach(([x,y]) => put(g, x+bx, y+ay, x===4?'3':'a'));
+    [[25,20],[26,21],[26,22],[26,23],[25,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
   } else if (arm === 'swingB') {
-    [[6,20],[5,21],[5,22],[5,23],[6,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'v'));
-    [[25,20],[26,20],[27,20],[27,21]].forEach(([x,y]) => put(g, x+bx, y+ay, x===27?'3':'v'));
+    [[6,20],[5,21],[5,22],[5,23],[6,23]].forEach(([x,y]) => put(g, x+bx, y+ay, y>21?'3':'a'));
+    [[25,20],[26,20],[27,20],[27,21]].forEach(([x,y]) => put(g, x+bx, y+ay, x===27?'3':'a'));
   }
 
   // 4. Exact curved mango silhouette
@@ -214,12 +218,12 @@ function makeFrame({
   for (let y = 22; y <= 25; y++) {
     if (spans[y]) {
       const [xl, xr] = spans[y];
-      for (let x = xl; x <= xr; x++) put(g, x + bx, y, (y === 25 || x >= xr - 1) ? 'V' : 'v');
+      for (let x = xl; x <= xr; x++) put(g, x + bx, y, (y === 25 || x >= xr - 1) ? 'A' : 'a');
     }
   }
-  for (let x = 18; x <= 20; x++) { put(g, x + bx, 23, 'w'); put(g, x + bx, 24, 'l'); }
-  put(g, 19 + bx, 23, 'v');
-  for (let x = 12; x <= 19; x++) put(g, x + bx, 22, 'l');
+  for (let x = 18; x <= 20; x++) { put(g, x + bx, 23, 'w'); put(g, x + bx, 24, 'L'); }
+  put(g, 19 + bx, 23, 'a');
+  for (let x = 12; x <= 19; x++) put(g, x + bx, 22, 'L');
 
   // 5. Face
   const sx = shiftX + bx, fy = topDy;
@@ -316,7 +320,7 @@ function makeFrame({
   else if (fx === 'dots0') drawDots(out, 0);
   else if (fx === 'dots1') drawDots(out, 1);
   else if (fx === 'dots2') drawDots(out, 2);
-  return toRows(out);
+  return withHead(toRows(out), [bx, topDy]);
 }
 
 // --- 8 Rich Multi-Frame Animations (64 frames total) ---
@@ -518,10 +522,11 @@ const FX = {
 /** makeFrame plus props and the extra effects. */
 function F(opts = {}) {
   const { prop, propArg, fx2, fxFrame = 0, ...base } = opts;
-  const out = gridOf(makeFrame(base));
+  const frame = makeFrame(base);
+  const out = gridOf(frame);
   if (prop) overlay(out, g => PROPS[prop](g, ...(propArg || [])));
   if (fx2) FX[fx2](out, fxFrame);
-  return toRows(out);
+  return withHead(toRows(out), frame.head);
 }
 
 const fr = (opts, ms, dy = 0) => ({ g: F(opts), ms, dy });
