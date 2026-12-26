@@ -1,4 +1,4 @@
-import { Popover, Switch, Tooltip } from '@/components/ui/controls';
+import { Popover, Switch } from '@/components/ui/controls';
 import { Calendar, Check, EyeOff, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -164,17 +164,17 @@ export function SeasonSwitcher({ controller }: SeasonSwitcherProps) {
       styles={{ container: { padding: 0 } }}
       content={panel}
     >
-      <Tooltip title={open ? undefined : 'Header theme'}>
-        <button
-          type="button"
-          className={`${styles.headerIconButton} ${season ? styles.seasonSwitcherActive : ''}`}
-          aria-label="Header theme"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-        >
-          <Sparkles size={14} />
-        </button>
-      </Tooltip>
+      {/* A Tooltip here would swallow the Popover's click: it does not pass the trigger's handlers on. */}
+      <button
+        type="button"
+        className={`${styles.headerIconButton} ${season ? styles.seasonSwitcherActive : ''}`}
+        aria-label="Header theme"
+        title={open ? undefined : 'Header theme'}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+      >
+        <Sparkles size={14} />
+      </button>
     </Popover>
   );
 }

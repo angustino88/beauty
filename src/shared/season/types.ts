@@ -8,6 +8,7 @@ import type { ComponentType, LazyExoticComponent } from 'react';
  *  3. Creating a self-contained pack folder under `src/shared/season/packs/<id>/`
  *     and registering its lazy scene in `src/shared/season/registry.ts`.
  *  4. Adding its `html[data-season='<id>']` token block in `src/shared/styles/tokens.css`.
+ *  5. Drawing Mango's outfit for it in `scripts/pixel-art/mango/outfits.mjs` (see `src/features/pixel-buddy/README.md`).
  */
 export type SeasonId =
   | 'spring'

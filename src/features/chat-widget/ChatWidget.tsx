@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input } from '@/components/ui/controls';
-import { SendOutlined } from '@/shared/icons';
+import { MenuOutlined, SendOutlined } from '@/shared/icons';
 import { useChatWebSocket } from './hooks/useChatWebSocket';
 import styles from './ChatWidget.module.css';
 import {
-  FALLBACK_QUICK_ACTIONS,
+  MAX_MESSAGE_CHARS,
   SLASH_COMMANDS,
   type SlashCommand,
 } from './constants';
@@ -12,6 +12,7 @@ import { ChatLauncherButton } from './components/ChatLauncherButton';
 import { ChatHeader } from './components/ChatHeader';
 import { ChatMessageList } from './components/ChatMessageList';
 import { ChatChoices } from './components/ChatChoices';
+import { ChatQuickActions } from './components/ChatQuickActions';
 import { ChatCommandMenu } from './components/ChatCommandMenu';
 import { InlineAlert } from '@/shared/notifications';
 import { resolveChatbotWsUrl } from '@/shared/config/env';
@@ -39,6 +40,7 @@ const ConfiguredChatWidget: React.FC = () => {
     inputLocked,
     agentStatus,
     connect,
+    reconnect,
     disconnect,
     sendText,
   } = useChatWebSocket({
@@ -76,6 +78,8 @@ const ConfiguredChatWidget: React.FC = () => {
 
   const filteredCmds = useMemo(() => {
     if (!showCmdMenu) return [];
+    // Opened with the button, the menu lists every command whatever is typed.
+    if (!inputValue.startsWith('/')) return SLASH_COMMANDS;
     return SLASH_COMMANDS.filter((c) =>
       c.command.startsWith(inputValue.toLowerCase()));
   }, [showCmdMenu, inputValue]);
@@ -85,14 +89,17 @@ const ConfiguredChatWidget: React.FC = () => {
     [messages],
   );
 
-  const showFallbackActions =
+  const lastMessage = messages[messages.length - 1];
+  const showQuickActions =
     status === 'connected'
+    && agentStatus === null
+    && lastMessage?.sender !== 'user'
     && (!hasUserMessage || forceShowMenu)
     && (!choices || choices.length === 0);
 
   const executeCmd = (cmd: SlashCommand) => {
     setShowCmdMenu(false);
-    setInputValue('');
+    if (inputValue.startsWith('/')) setInputValue('');
     setForceShowMenu(cmd.command === '/menu');
     sendText(cmd.command);
   };
@@ -112,6 +119,7 @@ const ConfiguredChatWidget: React.FC = () => {
   };
 
   const handleChoiceSend = (text: string) => {
+    setShowCmdMenu(false);
     setForceShowMenu(false);
     sendText(text);
   };
@@ -123,7 +131,7 @@ const ConfiguredChatWidget: React.FC = () => {
     }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (showCmdMenu && filteredCmds.length > 0) {
+      if (showCmdMenu && inputValue.startsWith('/') && filteredCmds.length > 0) {
         executeCmd(filteredCmds[0]);
       } else {
         handleSend();
@@ -145,6 +153,9 @@ const ConfiguredChatWidget: React.FC = () => {
     <div className={styles.chatContainer}>
       <ChatHeader
         status={status}
+        messages={messages}
+        isThinking={agentStatus !== null}
+        draft={inputValue}
         onMinimize={handleMinimize}
         onClose={handleClose}
       />
@@ -155,7 +166,7 @@ const ConfiguredChatWidget: React.FC = () => {
             variant="error"
             compact
             title={error}
-            onRetry={connect}
+            onRetry={reconnect}
             retryLabel="Reconnect"
           />
         </div>
@@ -167,14 +178,11 @@ const ConfiguredChatWidget: React.FC = () => {
         agentStatus={agentStatus}
         listRef={listRef}
         endRef={endRef}
-      />
+      >
+        {showQuickActions && <ChatQuickActions onSend={handleChoiceSend} />}
+      </ChatMessageList>
 
-      <ChatChoices
-        choices={choices}
-        showFallbackActions={showFallbackActions}
-        fallbackActions={FALLBACK_QUICK_ACTIONS}
-        onSend={handleChoiceSend}
-      />
+      <ChatChoices choices={choices} onSend={handleChoiceSend} />
 
       <ChatCommandMenu
         visible={showCmdMenu}
@@ -183,15 +191,25 @@ const ConfiguredChatWidget: React.FC = () => {
       />
 
       <div className={styles.inputContainer}>
+        <Button
+          type="text"
+          icon={<MenuOutlined />}
+          aria-label="Chat commands"
+          title="Chat commands"
+          aria-expanded={showCmdMenu}
+          onClick={() => setShowCmdMenu((shown) => !shown)}
+          disabled={inputLocked}
+        />
         <Input.TextArea
           value={inputValue}
           onChange={(e) => handleInputChange(e.target.value)}
           onKeyDown={handleKeyDown}
           autoSize={{ minRows: 1, maxRows: 4 }}
+          maxLength={MAX_MESSAGE_CHARS}
           placeholder={
             inputLocked && choices
               ? 'Please select an option above'
-              : 'Type a message… or / for commands'
+              : 'Type a message…'
           }
           disabled={inputLocked || status !== 'connected'}
           className={styles.input}

@@ -206,6 +206,8 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
         wipeSession();
       } else {
         setStatus("disconnected");
+        // Keep a more specific reason if one is already showing.
+        setError((prev) => prev ?? "The connection to the assistant was lost.");
       }
     };
 
@@ -214,6 +216,12 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
       setError("Unable to connect to the assistant. Check your connection and try again.");
     };
   }, [send, teardown, stopPing, wipeSession]);
+
+  /** Start over on a new socket. The assistant can report an error and leave the old one open, which connect() keeps. */
+  const reconnect = useCallback(() => {
+    teardown();
+    connect();
+  }, [teardown, connect]);
 
   // Disconnect (imperative — called from component click handlers)
   const disconnect = useCallback(() => teardown(), [teardown]);
@@ -247,6 +255,7 @@ export const useChatWebSocket = ({ onExit }: Options = {}) => {
     inputLocked,
     agentStatus,
     connect,
+    reconnect,
     disconnect,
     sendText,
   };

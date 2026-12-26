@@ -4,7 +4,8 @@
  * A season only decorates the header: it supplies a chip label, a code-split
  * animated stage scene, and colour tokens driven by `html[data-season]` in
  * `src/shared/styles/tokens.css`. Buttons, links and status colours across the
- * rest of the app never change with the season.
+ * rest of the app never change with the season. Mango in the chat assistant dresses
+ * to match (`usePageSeason`).
  */
 export {
   SEASONS,
