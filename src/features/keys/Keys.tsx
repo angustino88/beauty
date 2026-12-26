@@ -307,7 +307,7 @@ export default function Keys() {
   return (
     <section className="ks">
       <PageHeader
-        title="Key management"
+        title="Keys"
         description={
           <>
             Manual records ·{" "}
@@ -339,7 +339,7 @@ export default function Keys() {
           </div>
         }
       />
-      <nav aria-label="Key management">
+      <nav aria-label="Key views">
         {[
           "Keys",
           "Locker",

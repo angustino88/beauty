@@ -2,7 +2,7 @@
 
 ## User journey
 
-Use Key Management under Booking; it needs the `key_booking.manage_own` permission (Lab Coordinator and above; Lab Members do not see the page). Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
+Use Keys under Reservations; it needs the `key_booking.manage_own` permission (Lab Coordinator and above; Lab Members do not see the page). Keep bench reservations separate. Open on a searchable list beside the selected key and its schedule. Operators can create a locker, specify its location and adjust the default 20 slots. Select an unassigned slot, verify the physical key and register a unique code, category and name. A key retains its home slot while absent.
 
 Users select a locker, search by slot, name or code, and select a key to review its availability timeline. Display the current loan deadline and busy intervals before the time picker. Show local dates and times and send offset-aware timestamps. Confirm immediately on successful save. My bookings spans lockers and opens the corresponding slot. Display the operator-only activity tab with time, action, slot, holder and recorder.
 
@@ -44,7 +44,7 @@ Verify a new 20-slot locker, text search, narrow displays, keyboard navigation a
 
 ## Physical locker layout
 
-Open **Key Management → Locker** and select a cabinet. Every numbered position remains visible in the layout, regardless of search or filters in Keys. Selecting a position opens the same booking, assignment or custody controls as the key list. On mobile, use **Back to locker** to return to the cabinet.
+Open **Keys → Locker** and select a cabinet. Every numbered position remains visible in the layout, regardless of search or filters in Keys. Selecting a position opens the same booking, assignment or custody controls as the key list. On mobile, use **Back to locker** to return to the cabinet.
 
 The diagram assumes ascending, left-to-right slot numbering. A 20-slot locker initially shows four rails of five positions. Use the slots-per-row selector to match the cabinet, including two rails of ten. The setting belongs to this browser and locker. Wider rails scroll horizontally to preserve their physical order on phones.
 

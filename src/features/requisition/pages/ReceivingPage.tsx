@@ -55,7 +55,7 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
   return rejected ? `${accepted} accepted · ${rejected} rejected` : `${accepted} accepted`;
 }
 
-/** Receiving Management: what is still expected, and every goods receipt (GRN) across requisitions. */
+/** The Receiving page: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
   const [view, setView] = useState<View>('awaiting');
   const navigate = useNavigate();
@@ -396,7 +396,7 @@ export const ReceivingPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Receiving"
-        title="Receiving management"
+        title="Receiving"
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={

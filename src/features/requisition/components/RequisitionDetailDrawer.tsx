@@ -212,7 +212,7 @@ interface RequisitionDetailDrawerProps {
   open: boolean;
   requisition: IRequisition | null;
   onClose: () => void;
-  /** Tab to show first (default: line items); Receiving Management opens the goods receipts. */
+  /** Tab to show first (default: line items); the Receiving page opens the goods receipts. */
   initialTab?: 'items' | 'receipts' | 'documents' | 'transactions' | 'audit';
 }
 
