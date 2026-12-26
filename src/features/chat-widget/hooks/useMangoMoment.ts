@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ChatMessageUI, ConnectionStatus } from '../types/chat';
-import { NAP_AFTER_MS, mangoMoment, restAfterActivity, type MangoMoment, type RestState } from '../mangoMoment';
+import {
+  NAP_AFTER_MS, mangoMoment, nextLink, restAfterActivity, type LinkState, type MangoMoment, type RestState,
+} from '../mangoMoment';
 
 interface Options {
   status: ConnectionStatus;
@@ -13,12 +15,15 @@ interface Options {
 /** Mango's current moment, with a nap once the chat has been quiet for a while. */
 export function useMangoMoment({ status, isThinking, messages, draft }: Options): MangoMoment {
   const [rest, setRest] = useState<RestState>('awake');
+  const [link, setLink] = useState<LinkState>(() => nextLink('steady', { status, asking: false }));
   const [seen, setSeen] = useState({ status, isThinking, messages, draft });
 
   const chatMoved = seen.status !== status || seen.isThinking !== isThinking || seen.messages !== messages;
   if (chatMoved || seen.draft !== draft) {
+    const asked = seen.messages !== messages && messages[messages.length - 1]?.sender === 'user';
     setSeen({ status, isThinking, messages, draft });
     setRest(restAfterActivity(rest, !chatMoved));
+    setLink(nextLink(link, { status, asking: isThinking || asked }));
   }
 
   const canNap = status === 'connected' && !isThinking;
@@ -28,5 +33,5 @@ export function useMangoMoment({ status, isThinking, messages, draft }: Options)
     return () => window.clearTimeout(handle);
   }, [canNap, messages, draft]);
 
-  return mangoMoment({ status, isThinking, messages, rest });
+  return mangoMoment({ status, isThinking, messages, rest, link });
 }

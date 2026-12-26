@@ -54,6 +54,38 @@ test('Mango acts out what the assistant is doing', async ({ page }) => {
   await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 });
 
+/** Every animation Mango shows from now on, in order. */
+async function recordMango(page: Page) {
+  await page.evaluate(() => {
+    const shown: string[] = [];
+    Object.assign(window, { mangoShown: shown });
+    new MutationObserver(() => {
+      const anim = document.querySelector<HTMLElement>('[data-moment]')?.dataset.moment;
+      if (anim && anim !== shown[shown.length - 1]) shown.push(anim);
+    }).observe(document.body, { subtree: true, childList: true, attributeFilter: ['data-moment'] });
+  });
+  return () => page.evaluate(() => (window as unknown as { mangoShown: string[] }).mangoShown);
+}
+
+test('Mango changes what it does during a slow reply, and plugs the chat back in after losing it', async ({ page }) => {
+  const chat = await openChat(page);
+  chat.acceptSignIn();
+  await mango(page, 'wave');
+  const shown = await recordMango(page);
+
+  chat.send({ type: 'bot_state', status: 'Looking for free benches' });
+  await expect.poll(shown, { timeout: 12_000 }).toEqual(['working', 'search', 'tapFoot']);
+
+  chat.send({ type: 'error', message: 'The assistant could not complete that request.' });
+  await mango(page, 'plug');
+  await chat.drop();
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
+  await mango(page, 'idle');
+  const afterLoss = (await shown()).slice(3).filter((anim) => anim !== 'plugLook');
+  expect(afterLoss).toEqual(['plug', 'pushIn', 'standHappy', 'hop', 'standHappy', 'hop', 'standHappy', 'idle']);
+});
+
 test('Mango dresses for the season picked in the header, and undresses with it off', async ({ page }) => {
   const chat = await openChat(page);
   chat.acceptSignIn();
