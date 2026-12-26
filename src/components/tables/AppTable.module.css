@@ -6,7 +6,7 @@
 .registerPage .actions { flex-wrap: wrap; }
 .registerPage .search :global(.lm-ui-btn), .registerPage .actions :global(.lm-ui-btn), .registerPage .search :global(.lm-ui-input) { font-family: inherit; }
 .registerHeading { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 12px; background: var(--lm-surface-subtle); border-bottom: 1px solid var(--lm-border); }
-.registerHeading :global(h4.lm-ui-typography) { font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); color: var(--lm-text); }
+.registerHeading :global(:is(h2, h4).lm-ui-typography) { font-size: var(--lm-text-md); font-weight: var(--lm-weight-strong); color: var(--lm-text); }
 .registerHeading :global(.lm-ui-typography) { font-size: var(--lm-text-xs); }
 .registerPage :global(.lm-ui-segmented) { font-size: var(--lm-text-xs); }
 .registerPage .table :global(.lm-ui-table-container) { border: 0; border-radius: 0; }

@@ -118,7 +118,7 @@ export const buildStationColumns = ({
       render: (_, record) => record.available_power_w != null ? `${record.available_power_w} W` : '—',
     },
     {
-      title: "Max Load (kg)",
+      title: "Max load (kg)",
       dataIndex: "max_load_kg",
       key: "max_load_kg",
       width: 130,

@@ -617,7 +617,7 @@ export const GuardedDeleteModal: React.FC<GuardedDeleteModalProps> = ({
                     icon={<LinkOutlined />}
                     onClick={() => handleNavigate('/spaces/station')}
                   >
-                    Open Stations
+                    Open stations
                   </Button>
                 )}
                 {resourceKind === 'station' && (
@@ -626,7 +626,7 @@ export const GuardedDeleteModal: React.FC<GuardedDeleteModalProps> = ({
                     icon={<LinkOutlined />}
                     onClick={() => handleNavigate('/spaces/bench')}
                   >
-                    Open Benches
+                    Open benches
                   </Button>
                 )}
                 {resourceKind === 'bench' && (

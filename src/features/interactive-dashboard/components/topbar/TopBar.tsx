@@ -14,7 +14,7 @@ function VDivider() {
 
 export function TopBar({
     stationCount, temperature, humidity, powerUsage, rackUnitUtilization, isLive = false, gateway,
-    roomName = 'SERVER ROOM A', currentRoomId, rooms = [], onSelectRoom, locationString, buildingPath,
+    roomName = 'Server room A', currentRoomId, rooms = [], onSelectRoom, locationString, buildingPath,
     notifications, onFilterStatus, onPrev, onNext, onBack,
 }: TopBarProps) {
     const [time, setTime] = useState(() => formatTime(new Date()));
@@ -61,11 +61,11 @@ export function TopBar({
                 >
                     <span title={COMPANY.name} style={{ fontFamily: theme.font, fontSize: '16px', fontWeight: 600, color: '#edf5ff', whiteSpace: 'nowrap', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{COMPANY.name}</span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                        <span style={{ fontFamily: theme.font, fontSize: '10px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: theme.accent }}>
-                            DCIM Spatial
+                        <span style={{ fontFamily: theme.font, fontSize: 'var(--lm-text-overline)', fontWeight: 700, color: theme.accent }}>
+                            DCIM spatial
                         </span>
-                        <span style={{ fontFamily: theme.font, fontSize: '8px', letterSpacing: '0.14em', color: theme.label }}>
-                            LAB MANGO
+                        <span style={{ fontFamily: theme.font, fontSize: 'var(--lm-text-overline)', color: theme.label }}>
+                            Lab Mango
                         </span>
                     </div>
                 </div>
@@ -110,12 +110,12 @@ export function TopBar({
                             ))}
                         </select>
                     ) : (
-                        <span style={{ fontFamily: theme.font, fontSize: '15px', fontWeight: 700, letterSpacing: '0.10em', textTransform: 'uppercase', color: theme.text, textAlign: 'center', lineHeight: 1.1 }}>
+                        <span style={{ fontFamily: theme.font, fontSize: '15px', fontWeight: 700, color: theme.text, textAlign: 'center', lineHeight: 1.1 }}>
                             {roomName}
                         </span>
                     )}
                     {locationString && (
-                        <span style={{ fontFamily: theme.font, fontSize: '10px', letterSpacing: '0.08em', color: theme.label, textAlign: 'center', lineHeight: 1.2 }}>
+                        <span style={{ fontFamily: theme.font, fontSize: 'var(--lm-text-overline)', color: theme.label, textAlign: 'center', lineHeight: 1.2 }}>
                             {buildingPath
                                 ? <Link to={buildingPath} title="Show the building" style={{ color: 'inherit', textDecoration: 'underline' }}>{locationString}</Link>
                                 : locationString}
@@ -150,8 +150,8 @@ export function TopBar({
                         flexShrink: 0,
                     }} />
                     <span style={{
-                        fontFamily: theme.font, fontSize: '10px', fontWeight: 700,
-                        letterSpacing: '0.16em', textTransform: 'uppercase',
+                        fontFamily: theme.font, fontSize: 'var(--lm-text-overline)', fontWeight: 700,
+                        
                         color: isLive ? theme.ok : theme.label,
                     }}>
                         {isLive ? 'Live' : 'Snapshot'}
@@ -166,8 +166,8 @@ export function TopBar({
                         >
                             <span style={{ width: '7px', height: '7px', borderRadius: '50%', flexShrink: 0, background: GATEWAY_COLOR[gateway.connectivity] }} />
                             <span style={{
-                                fontFamily: theme.font, fontSize: '10px', fontWeight: 700,
-                                letterSpacing: '0.16em', textTransform: 'uppercase', color: theme.label,
+                                fontFamily: theme.font, fontSize: 'var(--lm-text-overline)', fontWeight: 700,
+                                color: theme.label,
                             }}>
                                 Gateway {gateway.connectivity}
                             </span>
@@ -175,7 +175,7 @@ export function TopBar({
                     </>
                 )}
                 <VDivider />
-                <span style={{ fontFamily: theme.font, fontSize: '16px', fontWeight: 700, letterSpacing: '0.06em', color: theme.text, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontFamily: theme.font, fontSize: '16px', fontWeight: 700, color: theme.text, fontVariantNumeric: 'tabular-nums' }}>
                     {time}
                 </span>
             </div>

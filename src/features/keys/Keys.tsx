@@ -122,11 +122,14 @@ export default function Keys() {
   }
   if (error || lockerList.error)
     return (
-      <InlineAlert
-        variant="error"
-        title="Unable to load key lockers. Check your lab access or retry."
-        action={<Button onClick={refetch}>Retry</Button>}
-      />
+      <div className="tw:flex tw:flex-col tw:gap-4">
+        <PageHeader title="Keys" />
+        <InlineAlert
+          variant="error"
+          title="Unable to load key lockers. Check your lab access or retry."
+          action={<Button onClick={refetch}>Retry</Button>}
+        />
+      </div>
     );
   if (!lockerList.data || (locker && !board.data)) return <ContentLoader rows={6} label="Loading key lockers" />;
   const slots = board.data?.slots ?? [];

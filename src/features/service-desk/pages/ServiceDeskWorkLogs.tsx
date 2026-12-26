@@ -85,7 +85,7 @@ export default function ServiceDeskWorkLogs() {
   return (
     <div className={styles.workLogReportPage}>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link className={styles.backLink} to="/service-desk"><ArrowLeftOutlined /> Service Desk</Link>
+        <Link className={styles.backLink} to="/service-desk"><ArrowLeftOutlined /> Service desk</Link>
       </nav>
       <PageHeader title="Work logs" description="Time logged on service desk tickets." />
       <section className={styles.panelCard} aria-label="Work log filters">

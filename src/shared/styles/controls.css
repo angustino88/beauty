@@ -153,6 +153,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 24px;
     max-width: 100%;
     margin: 0;
     padding: 0;
@@ -194,9 +195,13 @@
     color: inherit;
   }
   .lm-ui-table-filter-trigger {
+    min-width: 24px;
+    min-height: 24px;
     padding: 4px;
     color: var(--lm-text-tertiary);
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .lm-ui-table-filter-trigger.active,
   .lm-ui-table-filter-trigger:hover {

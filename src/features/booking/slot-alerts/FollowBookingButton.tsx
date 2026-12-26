@@ -18,7 +18,7 @@ export function FollowBookingButton({ bookingId, size, type = 'default', block, 
 
   if (findFollow(bookingId)) {
     return (
-      <Tooltip title="You'll be notified when this booking ends. Manage alerts on the Dashboard.">
+      <Tooltip title="You'll be notified when this booking ends. Manage alerts on the dashboard.">
         {quiet ? (
           <span className={styles.followingQuiet} role="status">
             <BellFilled aria-hidden="true" />

@@ -286,7 +286,7 @@ test('sidebar groups fold independently and reveal the active inventory page', a
   await expect(nav.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
   await inventory.press('Space');
   await equipment.click();
-  const display = nav.getByRole('link', { name: 'Display', exact: true });
+  const display = nav.getByRole('link', { name: 'Displays', exact: true });
   await display.click();
   await expect(display).toHaveAttribute('aria-current', 'page');
 });
@@ -297,7 +297,7 @@ test('Workspace keeps Leaderboard third and short sections have direct links', a
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const workspace = nav.getByRole('group', { name: 'Workspace' });
   await expect(workspace.getByRole('link')).toHaveText(['Dashboard', '3D dashboard', 'Leaderboard', 'Site map']);
-  for (const name of ['Licenses', 'Analytics', 'Monitoring', 'Expenses', 'Finance report']) {
+  for (const name of ['Licenses', 'Lab analytics', 'Lab monitoring', 'Expenses', 'Finance report']) {
     await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
   }
   await workspace.getByRole('link', { name: 'Leaderboard' }).click();

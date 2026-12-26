@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
 import type { FiveSTemplateRead } from '@/shared/api/generated/api';
 import { StatusBadge } from '@/shared/components/StatusBadge';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { useListFiveSTemplatesQuery } from '../api';
@@ -16,7 +17,7 @@ import { checklistPath } from '../utils/paths';
 /** 5S checklists (managers): what each audit asks, which places it fits and which version is live. */
 export default function FiveSChecklistsPage() {
   const [adding, setAdding] = useState(false);
-  const { data, isLoading, isFetching } = useListFiveSTemplatesQuery({ includeInactive: true });
+  const { data, error, isFetching, refetch } = useListFiveSTemplatesQuery({ includeInactive: true });
 
   const columns = useMemo<ColumnsType<FiveSTemplateRead>>(
     () => [
@@ -58,7 +59,7 @@ export default function FiveSChecklistsPage() {
           row.is_active ? <StatusBadge tone="success" label="In use" fit /> : <StatusBadge tone="neutral" label="Switched off" fit />,
       },
       {
-        title: '',
+        title: <span className="tw:sr-only">Actions</span>,
         key: 'open',
         width: 90,
         render: (_, row) => (
@@ -82,7 +83,8 @@ export default function FiveSChecklistsPage() {
           </Button>
         }
       />
-      {isLoading ? (
+      {error && !isFetching && Boolean(data?.length) && <StaleDataAlert what="the checklists" onRetry={() => void refetch()} />}
+      {isFetching && !data ? (
         <TableSkeleton />
       ) : (
         <Table<FiveSTemplateRead>
@@ -92,7 +94,7 @@ export default function FiveSChecklistsPage() {
           dataSource={data ?? []}
           loading={isFetching}
           pagination={false}
-          locale={{ emptyText: <TableEmpty title="No checklists yet" description="Add a checklist to start auditing." /> }}
+          locale={{ emptyText: error ? <LoadError what="the checklists" error={error} onRetry={() => void refetch()} /> : <TableEmpty title="No checklists yet" description="Add a checklist to start auditing." /> }}
         />
       )}
       {adding && <CreateChecklistModal onClose={() => setAdding(false)} />}

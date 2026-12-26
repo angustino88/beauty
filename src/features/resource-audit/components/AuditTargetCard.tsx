@@ -314,7 +314,7 @@ function AuditTargetCardImpl({
             </span>
           </div>
           <Button size="small" type="primary" onClick={() => onStartSetupAudit(scanToStartSetup)}>
-            Start Setup Audit
+            Start setup audit
           </Button>
         </div>
       )}

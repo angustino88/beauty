@@ -55,6 +55,9 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
   return rejected ? `${accepted} accepted · ${rejected} rejected` : `${accepted} accepted`;
 }
 
+/** A total that has not loaded, or could not, is a dash: a zero would say there is nothing to do. */
+const total = (count: number | undefined) => (count === undefined ? '—' : count.toLocaleString());
+
 /** The Receiving page: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
   const [view, setView] = useState<View>('awaiting');
@@ -130,6 +133,9 @@ export const ReceivingPage: React.FC = () => {
   const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, receivable });
   const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature', receivable });
   const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
+  const signedCount = all.data && awaiting.data && voided.data
+    ? Math.max(0, all.data.count - awaiting.data.count - voided.data.count)
+    : undefined;
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
   const rows = pagedReceipts.data?.data ?? [];
@@ -411,10 +417,10 @@ export const ReceivingPage: React.FC = () => {
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Lines awaiting delivery" value={(awaitingLines.data?.count ?? 0).toLocaleString()} note={`${(overdueLines.data?.count ?? 0).toLocaleString()} past their required date`} icon={<ClockCircleOutlined />} />
-        <MetricCard label="Goods receipts" value={(all.data?.count ?? 0).toLocaleString()} note={`${(voided.data?.count ?? 0).toLocaleString()} voided, kept for the audit trail`} icon={<ContainerOutlined />} />
-        <MetricCard label="Awaiting signature" value={(awaiting.data?.count ?? 0).toLocaleString()} note="No signed record uploaded yet" icon={<FileSyncOutlined />} />
-        <MetricCard label="Signed" value={Math.max(0, (all.data?.count ?? 0) - (awaiting.data?.count ?? 0) - (voided.data?.count ?? 0)).toLocaleString()} note="Active receipts with a signed record" icon={<FileDoneOutlined />} />
+        <MetricCard label="Lines awaiting delivery" value={total(awaitingLines.data?.count)} note={`${total(overdueLines.data?.count)} past their required date`} icon={<ClockCircleOutlined />} />
+        <MetricCard label="Goods receipts" value={total(all.data?.count)} note={`${total(voided.data?.count)} voided, kept for the audit trail`} icon={<ContainerOutlined />} />
+        <MetricCard label="Awaiting signature" value={total(awaiting.data?.count)} note="No signed record uploaded yet" icon={<FileSyncOutlined />} />
+        <MetricCard label="Signed" value={total(signedCount)} note="Active receipts with a signed record" icon={<FileDoneOutlined />} />
       </div>
 
       <Segmented<View>

@@ -259,14 +259,14 @@ export const BenchBookingCreate: React.FC<CustomModalProps> = ({
       title={
         <div className={styles.modalTitle}>
           <CalendarOutlined />
-          <div>Create Booking</div>
+          <div>Create booking</div>
         </div>
       }
       destroyOnHidden={true}
       mask={{ closable: true }}
       onOk={handleOk}
       confirmLoading={loading}
-      okText={repeat.enabled ? 'Check dates' : 'Create Booking'}
+      okText={repeat.enabled ? 'Check dates' : 'Create booking'}
       cancelText="Cancel"
       width={640}
       style={{ top: 24 }}

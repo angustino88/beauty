@@ -161,9 +161,9 @@ export default function AppRoutes() {
       <Route path="/about" element={<AuthRedirectPage />} />
 
       {/* Error pages */}
-      <Route path="/404" element={<NotFound />} />
-      <Route path="/500" element={<ServerError />} />
-      <Route path="/403" element={<AccessDenied />} />
+      <Route path="/404" element={<main><NotFound /></main>} />
+      <Route path="/500" element={<main><ServerError /></main>} />
+      <Route path="/403" element={<main><AccessDenied /></main>} />
 
       {/* All private pages share the AppLayout shell */}
       <Route
@@ -514,7 +514,7 @@ export default function AppRoutes() {
 
       {/* Default redirects */}
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<main><NotFound /></main>} />
     </Routes>
   );
 }

@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { EDITOR, setupSites } from './support/sites';
+import { withoutWebGL } from './support/webgl';
 
 test('the map leads from a building in trouble to its room', async ({ page }) => {
+  await withoutWebGL(page);
   await setupSites(page);
   await page.goto('/dashboard/map');
   const panel = page.getByRole('complementary', { name: 'Buildings' });
@@ -247,6 +249,7 @@ test('both pages work from the keyboard and pass the accessibility scan', async 
 });
 
 test('links from before room ids still open the right room', async ({ page }) => {
+  await withoutWebGL(page);
   await setupSites(page);
   await page.goto('/dashboard/3d/ups-room');
   await expect(page.getByLabel('Select room')).toHaveValue('23');

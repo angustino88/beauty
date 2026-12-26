@@ -90,6 +90,7 @@
 .customTableStyles :global(.benchName) {
   display: block;
   max-inline-size: 28ch;
+  min-block-size: 24px;
   padding: 0;
   overflow: hidden;
   border: 0;

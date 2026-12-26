@@ -278,9 +278,9 @@ export function getTicketTypeMeta(ticketType: unknown): TicketTypeMeta {
     case 'bug':
       return { key: 'bug', label: rawLabel || 'Bug', shortLabel: 'Bug', tone: 'danger' };
     case 'service_request':
-      return { key: 'service_request', label: rawLabel || 'Service Request', shortLabel: 'Request', tone: 'info' };
+      return { key: 'service_request', label: rawLabel || 'Service request', shortLabel: 'Request', tone: 'info' };
     case 'feature_request':
-      return { key: 'feature_request', label: rawLabel || 'Feature Request', shortLabel: 'Feature', tone: 'info' };
+      return { key: 'feature_request', label: rawLabel || 'Feature request', shortLabel: 'Feature', tone: 'info' };
     case 'feedback':
       return { key: 'feedback', label: rawLabel || 'Feedback', shortLabel: 'Feedback', tone: 'reserved' };
     case 'problem':

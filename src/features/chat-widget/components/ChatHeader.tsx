@@ -43,7 +43,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
       <div className={styles.headerLeft}>
         <ChatMango moment={moment} />
         <div className={styles.headerText}>
-          <span className={styles.title}>LabMango Assistant</span>
+          <span className={styles.title}>LabMango assistant</span>
           {renderStatusBadge(status)}
         </div>
       </div>

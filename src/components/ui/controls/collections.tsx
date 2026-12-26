@@ -104,8 +104,22 @@ export function Tabs({
   centered,
   ...p
 }: TabsProps & { size?: string; type?: string; variant?: string; centered?: boolean; tabPlacement?: string }) {
+  const root = R.useRef<HTMLDivElement>(null);
+  // The library names the whole bar the tab list, although it also holds the "more" button and any extra buttons.
+  // Only the element that directly holds the tabs may have that role.
+  R.useLayoutEffect(() => {
+    const bar = root.current?.querySelector(':scope > .lm-ui-tabs-nav');
+    const list = bar?.querySelector('.lm-ui-tabs-nav-list');
+    if (!bar || !list) return;
+    for (const name of ['role', 'aria-orientation']) {
+      const value = bar.getAttribute(name);
+      if (value) list.setAttribute(name, value);
+      bar.removeAttribute(name);
+    }
+  }, [tabPosition, tabPlacement]);
   return (
     <CoreTabs
+      ref={root}
       {...p}
       prefixCls="lm-ui-tabs"
       tabPosition={tabPosition ?? (tabPlacement as TabsProps['tabPosition'])}

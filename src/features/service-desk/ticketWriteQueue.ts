@@ -1,7 +1,14 @@
-import type { TicketDetailRead } from '../../shared/api/generated/api.ts';
+import type { PatchedTicketUpdateRequest, TicketDetailRead } from '../../shared/api/generated/api.ts';
 
 export type TicketWrite = (current: TicketDetailRead, version: number) => Promise<TicketDetailRead>;
 export type RunTicketWrite = (field: string, write: TicketWrite) => Promise<void>;
+
+/** Saves one field of the ticket and says so; resolves to false when it could not be saved. */
+export type TicketFieldPatch = (
+  field: string,
+  patch: Omit<PatchedTicketUpdateRequest, 'version'>,
+  successMessage: string | ((before: TicketDetailRead, after: TicketDetailRead) => string),
+) => Promise<boolean>;
 
 export class SkippedTicketWrite extends Error {
   constructor() {
