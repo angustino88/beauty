@@ -1199,10 +1199,10 @@
   min-height: 22px;
   max-width: 100%;
   padding: 1px 8px;
-  border: 1px solid var(--lm-border-subtle);
+  border: 1px solid var(--lm-neutral-border);
   border-radius: var(--lm-radius-sm);
-  background: var(--lm-surface-muted);
-  color: var(--lm-text-secondary);
+  background: var(--lm-neutral-bg);
+  color: var(--lm-neutral-fg);
   font-size: var(--lm-text-xs);
   font-weight: var(--lm-weight-medium);
   line-height: 18px;

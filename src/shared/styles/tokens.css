@@ -254,8 +254,8 @@ html[data-theme='dark'] {
   --lm-primary: #7053d2;
   --lm-primary-hover: #7859d8;
   --lm-primary-fg: #c4b7fa;
-  --lm-primary-bg: #231d3d;
-  --lm-primary-border: #3d3370;
+  --lm-primary-bg: #302853;
+  --lm-primary-border: #5b4c99;
   --lm-on-primary: #ffffff;
 
   --lm-success-fg: #76dba1;
@@ -289,11 +289,11 @@ html[data-theme='dark'] {
   --lm-neutral-border: #575a66;
 
   --lm-badge-sample-fg: #b2df8d;
-  --lm-badge-sample-bg: #212f20;
-  --lm-badge-sample-border: #4c663c;
+  --lm-badge-sample-bg: #26361b;
+  --lm-badge-sample-border: #4a6437;
   --lm-badge-license-fg: #f2b7d0;
-  --lm-badge-license-bg: #382432;
-  --lm-badge-license-border: #75445a;
+  --lm-badge-license-bg: #432536;
+  --lm-badge-license-border: #7c4666;
 
   /* Calendar ownership, shared by events, the key and the detail header. */
   --lm-booking-mine-bg: #26466c;
