@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
 import { openDataHall, topology } from './support/dataHall';
+import { withoutWebGL } from './support/webgl';
 
 // Cables of a room in the Power tab: every cable is listed and can be edited, and nothing is deleted unasked.
 
@@ -20,12 +21,7 @@ async function openPowerTab(
   page: Page,
   { failSaves = 0, setup }: { failSaves?: number; setup?: (data: Topology) => void } = {},
 ) {
-  await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      return type.startsWith('webgl') ? null : getContext.apply(this, [type, ...rest] as never);
-    } as typeof getContext;
-  });
+  await withoutWebGL(page);
   await page.setViewportSize({ width: 1680, height: 1000 });
   const state = topology();
   state.data.can_edit = true;

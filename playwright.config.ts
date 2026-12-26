@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: './e2e',
   testIgnore: '**/docs/**',
   timeout: 30_000,
+  // CI has no graphics card: the first frame of a 3D scene can block the page for more than the default 5 seconds.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
