@@ -108,7 +108,12 @@ async function open(page: Page, options: { path?: string; permissions?: string[]
 
 async function openConnections(page: Page) {
   await page.getByText('BN-001').first().click();
-  await page.getByRole('tab', { name: 'Connections' }).click();
+  // On a phone the tab bar first measures which tabs fit; a click during that is lost.
+  const tab = page.getByRole('tab', { name: 'Connections' });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true', { timeout: 500 });
+  }).toPass();
 }
 
 test('long port names on both sides of a unit do not run into each other', async ({ page }) => {
@@ -237,6 +242,65 @@ test('editing a setup shows its lines and connections', async ({ page }) => {
   await expect(dialog.getByRole('group', { name: /^Unit line/ })).toHaveCount(4);
   await expect(dialog.getByRole('group', { name: /^Connection \d/ })).toHaveCount(3);
   await shot(page, 'bench-setup-editor');
+});
+
+const report = (isDryRun: boolean) => ({
+  is_dry_run: isDryRun, is_valid: true, template_version: '2.3', mode: { value: 'create', label: 'Create new' },
+  summary: { created: 1, updated: 0, existing: 2, error_count: 0, warning_count: 1 },
+  sheets: [{ key: 'connections', name: 'Connections', rows: 3, created: 1, updated: 0, existing: 2, failed: 0, ignored_columns: [] }],
+  problems: [{
+    sheet: 'Connections', row: 6, column: 'From Port', severity: { value: 'warning', label: 'Warning' }, code: 'adds_connection',
+    message: 'These units already have a USB connection (USB 2 to port not named); this row adds another one. To change a port, edit the connection in the app instead.',
+  }],
+  unknown_sheets: [],
+});
+
+test('an administrator imports connections from Excel, and the diagram shows them', async ({ page }) => {
+  const backend = await open(page, { permissions: ['dashboard.read', 'lab_operations.manage', 'workbook.import'] });
+  await page.route(/\/api\/labs\/workbook-imports\/actions\/(check|apply)/, (route) => {
+    const isDryRun = route.request().url().endsWith('/check');
+    if (!isDryRun) backend.wires.push(wire(3, 15, 13, 'power', 'DC power', { source_port: 'CH1' }));
+    return route.fulfill({ json: { data: report(isDryRun) } });
+  });
+  await openConnections(page);
+  await expect(page.getByText('2 connections between 3 units')).toBeVisible();
+  await page.getByRole('tabpanel', { name: 'Connections' }).getByRole('button', { name: 'Excel import / export' }).click();
+  await expect(page.getByText('One workbook for spaces, equipment and their connections')).toBeVisible();
+  await shot(page, 'excel-start');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'connections.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('PK') });
+  await expect(page.getByText('Ready: 1 new')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Connections 3 1 2 0/ })).toBeVisible();
+  await shot(page, 'excel-check');
+  await page.getByRole('button', { name: 'Import 1 row' }).click();
+  await expect(page.getByText('Saved: 1 new')).toBeVisible();
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click();
+  await expect(page.getByText('3 connections between 4 units')).toBeVisible();
+  await shot(page, 'excel-tab');
+});
+
+test('the Excel import fits a phone in dark mode', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, { permissions: ['dashboard.read', 'lab_operations.manage', 'workbook.import'], theme: 'dark' });
+  await openConnections(page);
+  const button = page.getByRole('tabpanel', { name: 'Connections' }).getByRole('button', { name: 'Excel import / export' });
+  await button.scrollIntoViewIfNeeded();
+  await shot(page, 'excel-phone-tab');
+  await button.click();
+  await expect(page.getByText('One workbook for spaces, equipment and their connections')).toBeVisible();
+  const [dialog, mode] = await Promise.all([
+    page.getByRole('dialog', { name: 'Excel import and export' }).boundingBox(),
+    page.getByText('Update existing', { exact: true }).last().boundingBox(),
+  ]);
+  expect(mode!.x + mode!.width).toBeLessThanOrEqual(dialog!.x + dialog!.width);
+  await expect(page.getByRole('dialog', { name: 'Excel import and export' })).toHaveCSS('opacity', '1');
+  await shot(page, 'excel-phone');
+});
+
+test('only an administrator is offered the Excel import', async ({ page }) => {
+  await open(page);
+  await openConnections(page);
+  await expect(page.getByRole('button', { name: 'Add connection' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Excel import / export' })).toHaveCount(0);
 });
 
 test('a member sees neither the connections nor the setups', async ({ page }) => {

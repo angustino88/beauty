@@ -21,6 +21,7 @@ const CHANGED_TAGS = [
   'Equipment' as const,
   'License' as const,
   'ResourceMapping' as const,
+  { type: 'EquipmentConnection' as const, id: 'LIST' },
   'Downtime' as const,
 ];
 
@@ -98,7 +99,7 @@ export const workbookImportApi = baseApi.injectEndpoints({
     downloadWorkbookTemplate: build.mutation<null, void>({
       query: () => downloadQuery('template', 'labmango-data-template.xlsx'),
     }),
-    /** Downloads the current rooms, stations, slots, benches, equipment and placements in the template layout. */
+    /** Downloads the current rooms, stations, slots, benches, equipment, placements and connections in the template layout. */
     downloadWorkbookExport: build.mutation<null, void>({
       query: () => ({ ...downloadQuery('export', 'labmango-data-export.xlsx'), timeout: WORKBOOK_TIMEOUT_MS }),
     }),

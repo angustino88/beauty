@@ -5,6 +5,7 @@ import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { CloseOutlined, ExpandOutlined, PlusOutlined } from '@/shared/icons';
 import { InlineAlert } from '@/shared/notifications';
+import { WorkbookImportButton } from '@/features/data-import';
 import type { BenchConnectionRead, EquipmentConnectionRead } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
 import { countLabel } from '@/shared/utils/countLabel';
@@ -131,6 +132,7 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
                 ]}
               />
             )}
+            <WorkbookImportButton variant="shared" />
             <Button type="primary" icon={<PlusOutlined />} disabled={units.length === 0} onClick={() => setEditing({ draft: unit && { source_id: unit.id } })}>
               Add connection
             </Button>

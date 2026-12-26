@@ -273,7 +273,7 @@ const admin: GuideTrack = {
       pageLabel: 'Mapping',
       minutes: 1,
       steps: [
-        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
+        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches, equipment and connections in from the lab data workbook. You see every change before it is applied.' },
         { id: 'profiles', path: '/telemetry/profiles', target: 'page-header', title: 'Approve device profiles', body: 'A profile says how to read a sensor model. Approve one after a bench test confirms it; until then sensors can\'t use it.' },
       ],
     },
