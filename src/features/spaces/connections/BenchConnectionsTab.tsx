@@ -104,7 +104,7 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
         <div className={cn(styles.boardPart, styles.legend)}>
           {legend.map(([tone, label]) => <span key={tone} className={cn(styles.legendItem, styles[tone])}><i aria-hidden="true" />{label}</span>)}
           {missing.length > 0 && <span className={cn(styles.legendItem, styles.missing, styles.legendDashed)}><i aria-hidden="true" />Needed by the setup</span>}
-          <span className={styles.hint}>Arrows point to the unit that is fed or driven. Select a unit or a line for its details.</span>
+          <span className={styles.hint}>Arrows point to the unit that receives. Select a unit or a line for its details.</span>
         </div>
       )}
     </>

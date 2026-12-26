@@ -5,11 +5,19 @@ export const CONNECTION_TYPE_LABELS: Record<ConnectionTypeEnum, string> = {
   power: 'Power',
   usb: 'USB',
   debug: 'Debug (JTAG/SWD)',
+  serial: 'Serial',
   can: 'CAN',
   lin: 'LIN',
+  flexray: 'FlexRay',
   ethernet: 'Ethernet',
-  serial: 'Serial',
+  ethernet_t1: 'T1 Ethernet (automotive)',
+  fiber: 'Fiber (optical)',
+  video: 'Video (HDMI, DisplayPort)',
+  camera_link: 'Camera link (GMSL, FPD-Link)',
   measurement: 'Measurement',
+  digital_io: 'Digital I/O',
+  trigger: 'Trigger (sync)',
+  rf: 'RF (coax, antenna)',
   other: 'Other',
 };
 export const CONNECTION_TYPE_OPTIONS = Object.entries(CONNECTION_TYPE_LABELS).map(([value, label]) => ({ value: value as ConnectionTypeEnum, label }));
@@ -17,12 +25,8 @@ export const CONNECTION_TYPE_OPTIONS = Object.entries(CONNECTION_TYPE_LABELS).ma
 /** "Debug (JTAG/SWD)" as "Debug", where there is little room. */
 export const shortTypeLabel = (label: string) => label.replace(/ \(.*\)$/, '');
 
-/** The three things people look for at a glance; colour only repeats what the label says. */
-export type ConnectionTone = 'power' | 'data' | 'network' | 'measurement' | 'other';
-/** For the legend, in this order. */
-export const TONE_LABELS: readonly (readonly [ConnectionTone, string])[] = [
-  ['power', 'Power'], ['data', 'USB, debug, serial'], ['network', 'CAN, LIN, Ethernet'], ['measurement', 'Measurement'], ['other', 'Other'],
-];
+/** The families people look for at a glance; colour only repeats what the label says. */
+export type ConnectionTone = 'power' | 'data' | 'network' | 'video' | 'measurement' | 'other';
 const TONES: Record<string, ConnectionTone> = {
   power: 'power',
   usb: 'data',
@@ -30,10 +34,27 @@ const TONES: Record<string, ConnectionTone> = {
   serial: 'data',
   can: 'network',
   lin: 'network',
+  flexray: 'network',
   ethernet: 'network',
+  ethernet_t1: 'network',
+  fiber: 'network',
+  video: 'video',
+  camera_link: 'video',
   measurement: 'measurement',
+  digital_io: 'measurement',
+  trigger: 'measurement',
+  rf: 'measurement',
 };
+/** For the legend and the picker, in this order. */
+export const TONE_LABELS: readonly (readonly [ConnectionTone, string])[] = [
+  ['power', 'Power'], ['data', 'Data and debug'], ['network', 'Vehicle and network'], ['video', 'Video and camera'], ['measurement', 'Signals'], ['other', 'Other'],
+];
 export const connectionTone = (type: string): ConnectionTone => TONES[type] ?? 'other';
+
+/** The types of the picker, family by family. */
+export const CONNECTION_FAMILIES = TONE_LABELS.map(([tone, label]) => ({
+  tone, label, options: CONNECTION_TYPE_OPTIONS.filter(({ value }) => connectionTone(value) === tone),
+}));
 
 export interface UnitText { sku?: string | null; name?: string | null }
 export const unitCode = (unit: UnitText | undefined) => unit?.sku?.trim() || unit?.name?.trim() || 'Unknown unit';

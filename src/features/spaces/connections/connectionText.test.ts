@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { benchBadge, connectedUnitsText, placeLabel, portsLabel, unitLabel, whereabouts } from './connectionText.ts';
+import { CONNECTION_FAMILIES, CONNECTION_TYPE_OPTIONS, benchBadge, connectedUnitsText, placeLabel, portsLabel, unitLabel, whereabouts } from './connectionText.ts';
 
 const wire = (source: number, target: number, label: string) => ({ source: { id: source }, target: { id: target }, connection_type: { label } });
 const code = (id: number) => `U-${id}`;
@@ -36,4 +36,9 @@ test('a shared unit says where it stands once, and names the other benches', () 
   assert.equal(whereabouts(shared, 1), 'Stands at BN-002, also used by BN-003');
   assert.equal(benchBadge(shared, 2), 'Also used by BN-003');
   assert.equal(benchBadge({ placement: { bench: at(1, 'BN-001') }, other_benches: [] }, 1), '');
+});
+
+test('every connection type is in one family, and only "Other" is in the last one', () => {
+  assert.deepEqual(CONNECTION_FAMILIES.flatMap(({ options }) => options), CONNECTION_TYPE_OPTIONS);
+  assert.deepEqual(CONNECTION_FAMILIES.at(-1)?.options.map(({ value }) => value), ['other']);
 });

@@ -177,7 +177,7 @@ const coordinator: GuideTrack = {
       minutes: 1,
       steps: [
         { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A template lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose one on a bench to see what is missing there.' },
-        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench, go to Connections and select Add connection. Choose the unit that feeds or drives, the unit it goes to, and the type. Moving a unit to another place ends its connections.' },
+        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench, go to Connections and select Add connection. Choose the unit that feeds, drives or sends, the unit it goes to, and the type. Moving a unit to another place ends its connections.' },
       ],
     },
     {

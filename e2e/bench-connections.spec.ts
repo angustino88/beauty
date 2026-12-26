@@ -176,6 +176,7 @@ test('the setup check names the missing connection and starts it', async ({ page
   await shot(page, 'bench-diagram-missing');
   await page.getByRole('button', { name: 'Add missing connection Power: Power supply to ECU-031', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('radio', { name: 'Power' })).toBeChecked();
+  await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('group', { name: 'Vehicle and network' }).getByRole('radio')).toHaveCount(6);
   await page.keyboard.press('Escape');
   await check.scrollIntoViewIfNeeded();
   await shot(page, 'bench-setup-check');

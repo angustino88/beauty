@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Armchair, Cable, Camera, EthernetPort, Gauge, Laptop, Microscope, Monitor, Package, Radar, Server, Wrench, type LucideIcon } from 'lucide-react';
+import { Armchair, Binary, Cable, Camera, EthernetPort, Gauge, Laptop, Microscope, Monitor, Package, Radar, RadioTower, Server, Wrench, type LucideIcon } from 'lucide-react';
 import type { LabsNamedReferenceRead } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
 import { useCategoryKeyById } from '../mapping/hooks/useCategoryKeyById';
@@ -63,8 +63,20 @@ const CONNECTORS: Record<string, ReactNode> = {
   can: <Glyph><path d="M4.2 7h15.6a2 2 0 0 1 1.9 2.5l-1.4 5.8a2.2 2.2 0 0 1-2.1 1.7H5.8a2.2 2.2 0 0 1-2.1-1.7L2.3 9.5A2 2 0 0 1 4.2 7z" />{dots([[6, 10.3], [9, 10.3], [12, 10.3], [15, 10.3], [18, 10.3], [7.5, 13.7], [10.5, 13.7], [13.5, 13.7], [16.5, 13.7]])}</Glyph>,
   // One wire with everything on it.
   lin: <Glyph><path d="M2 12h20M6 12V8.5M12 12v3.5M18 12V8.5" /><circle cx="6" cy="6.5" r="2" /><circle cx="12" cy="17.5" r="2" /><circle cx="18" cy="6.5" r="2" /></Glyph>,
+  // Two channels, for a node that must not lose the bus.
+  flexray: <Glyph><path d="M2 8h20M2 16h20M7.5 8v8M16.5 8v8" />{dots([[7.5, 8], [16.5, 8], [7.5, 16], [16.5, 16]], 1.8)}</Glyph>,
   ethernet: lucide(EthernetPort),
+  // One twisted pair.
+  ethernet_t1: <Glyph><path d="M2 12c2.2-6 4.5-6 6.7 0s4.4 6 6.6 0 4.5-6 6.7 0" /><path d="M2 12c2.2 6 4.5 6 6.7 0s4.4-6 6.6 0 4.5 6 6.7 0" /></Glyph>,
+  // Light that leaves the end of a fiber.
+  fiber: <Glyph><path d="M2 9h9v6H2M15 12h6.5M14.5 8.5l5-3.5M14.5 15.5l5 3.5" /></Glyph>,
+  video: <Glyph><path d="M3.5 7h17A1.5 1.5 0 0 1 22 8.5v4L18.5 17h-13L2 12.5v-4A1.5 1.5 0 0 1 3.5 7zM6.5 11h11" /></Glyph>,
+  // A camera at the end of its cable.
+  camera_link: <Glyph><rect x="2" y="6" width="13" height="12" rx="2" /><circle cx="8.5" cy="12" r="2.75" /><path d="M15 12h7" /></Glyph>,
   serial: <Glyph><path d="M2 16h3.5V8H9v8h3V8h5.5v8H22" /></Glyph>,
+  digital_io: lucide(Binary),
+  trigger: <Glyph><path d="M2.5 18.5H11v-13h10.5M7.5 12.5 11 9l3.5 3.5" /></Glyph>,
+  rf: lucide(RadioTower),
   measurement: <Glyph><circle cx="12" cy="12" r="6.5" /><path d="M5.5 12H2.5M21.5 12h-3" />{dots([[12, 12]], 2)}</Glyph>,
   other: lucide(Cable),
 };

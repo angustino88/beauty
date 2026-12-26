@@ -16684,11 +16684,19 @@ export type ConnectionTypeEnum =
   | "power"
   | "usb"
   | "debug"
+  | "serial"
   | "can"
   | "lin"
+  | "flexray"
   | "ethernet"
-  | "serial"
+  | "ethernet_t1"
+  | "fiber"
+  | "video"
+  | "camera_link"
   | "measurement"
+  | "digital_io"
+  | "trigger"
+  | "rf"
   | "other";
 export type BenchSetupTemplateConnectionWrite = {
   /** Index in ``items`` (from 0) of the supply or host. */

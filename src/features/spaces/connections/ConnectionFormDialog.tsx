@@ -114,15 +114,15 @@ export function ConnectionFormDialog({ units, place, draft, connection, onClose 
           <>
             <div className={styles.endpoints}>
               <div className={styles.endpointFields}>
-                <Form.Item name="source_id" label="From (supply or host)" rules={[{ required: true, message: 'Choose the unit that feeds or drives' }]}>
+                <Form.Item name="source_id" label="From (supply, host or sender)" rules={[{ required: true, message: 'Choose the unit that feeds, drives or sends' }]}>
                   <Select<number, UnitOption> {...selectProps(sources, sourceId)} onChange={remember} />
                 </Form.Item>
                 <Form.Item
                   name="target_id"
-                  label="To (consumer or device)"
+                  label="To (consumer, device or receiver)"
                   dependencies={['source_id']}
                   rules={[
-                    { required: true, message: 'Choose the unit that is fed or driven' },
+                    { required: true, message: 'Choose the unit that receives' },
                     { validator: async (_, value) => { if (value !== undefined && value === form.getFieldValue('source_id')) throw new Error('Choose two different units'); } },
                   ]}
                 >

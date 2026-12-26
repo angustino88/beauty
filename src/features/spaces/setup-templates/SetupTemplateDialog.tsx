@@ -201,7 +201,7 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
 
         <section className={styles.section} aria-label="Connections">
           <h3>Connections</h3>
-          <p className={styles.hint}>From the supply or host, to the unit it feeds or drives. The check then says which unit is not connected.</p>
+          <p className={styles.hint}>From the supply, host or sender, to the unit that receives. The check then says which unit is not connected.</p>
           {draft.connections.map((connection, index) => (
             <div key={connection.key} className={styles.connection} role="group" aria-label={`Connection ${index + 1}`}>
               <Select<string> aria-label={`Connection ${index + 1} from`} value={connection.source} options={lineOptions} placeholder="From" onChange={(source) => changeConnection(connection.key, { source })} />
