@@ -32,8 +32,6 @@ export interface PlacedPin<C extends GraphConnection> {
   isSource: boolean;
   /** Middle of the pin, from the top of the unit. */
   y: number;
-  /** Nothing on the other side of the unit at this height, so its text may use the full width. */
-  isAlone: boolean;
 }
 export interface PlacedNode<C extends GraphConnection> { id: number; x: number; y: number; height: number; pins: PlacedPin<C>[] }
 export interface PlacedWire<C extends GraphConnection> {
@@ -290,7 +288,7 @@ export function layoutConnections<C extends GraphConnection>(unitIds: readonly n
     height: heightOf(slot),
     pins: (['left', 'right'] as const).flatMap((side) => slot[side].flatMap((step, index) => {
       const connection = byWire.get(step.wire);
-      return connection ? [{ connection, side, isSource: connection.source.id === id, y: pinY(index), isAlone: index >= slot[side === 'left' ? 'right' : 'left'].length }] : [];
+      return connection ? [{ connection, side, isSource: connection.source.id === id, y: pinY(index) }] : [];
     })),
   }));
   return {

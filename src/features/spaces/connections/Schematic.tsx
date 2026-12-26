@@ -85,7 +85,7 @@ export function Schematic({ label, units, wires, includeLoose = false, selection
   ]);
   const codeOf = (id: number) => byId.get(id)?.code ?? '';
 
-  const pin = ({ connection: wire, side, isSource, y, isAlone }: PlacedPin<SchematicWire>) => {
+  const pin = ({ connection: wire, side, isSource }: PlacedPin<SchematicWire>) => {
     const type = shortTypeLabel(wire.type.label);
     const port = isSource ? wire.sourcePort : wire.targetPort;
     const [own, other] = isSource ? [wire.source.id, wire.target.id] : [wire.target.id, wire.source.id];
@@ -93,8 +93,7 @@ export function Schematic({ label, units, wires, includeLoose = false, selection
       ? `Add missing connection ${type}: ${codeOf(wire.source.id)} to ${codeOf(wire.target.id)}`
       : `${type}: ${codeOf(own)} ${isSource ? 'to' : 'from'} ${codeOf(other)}`;
     const props = {
-      className: cn(styles.pin, side === 'right' && styles.pinRight, isAlone ? styles.pinAlone : port && styles.pinNamed, toneOf(wire), selection !== null && !isActive(wire) && styles.faded),
-      style: { top: y - PIN_HEIGHT / 2, height: PIN_HEIGHT },
+      className: cn(styles.pin, side === 'right' && styles.pinRight, toneOf(wire), selection !== null && !isActive(wire) && styles.faded),
       title: [wire.type.label, port].filter(Boolean).join(' · '),
       children: <><span className={styles.pinType}>{type}</span>{port && <span className={styles.pinPort}>{port}</span>}</>,
     };
@@ -149,7 +148,9 @@ export function Schematic({ label, units, wires, includeLoose = false, selection
                 ? <button type="button" {...head} aria-pressed={unit.isMissing ? undefined : isSelected} onClick={() => onUnit(id)} />
                 : <div {...head} />}
               {pins.length > 0 && <span className={styles.nodeRule} style={{ top: HEADER_HEIGHT - 1 }} />}
-              {pins.map(pin)}
+              {[...new Set(pins.map(({ y }) => y))].map((y) => (
+                <div key={y} className={styles.pinRow} style={{ top: y - PIN_HEIGHT / 2, height: PIN_HEIGHT }}>{pins.filter((item) => item.y === y).map(pin)}</div>
+              ))}
               {unit.badge && <span className={styles.nodeBadge}>{unit.badge}</span>}
             </div>
           );

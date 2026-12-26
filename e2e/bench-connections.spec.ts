@@ -48,12 +48,13 @@ const BENCH = {
 
 type Backend = { writes: { method: string; path: string; body: unknown }[]; wires: ReturnType<typeof wire>[] };
 
-async function open(page: Page, options: { path?: string; permissions?: string[]; theme?: 'light' | 'dark'; poweredEcu?: boolean } = {}): Promise<Backend> {
+async function open(page: Page, options: { path?: string; permissions?: string[]; theme?: 'light' | 'dark'; poweredEcu?: boolean; hasLongPorts?: boolean } = {}): Promise<Backend> {
   const backend: Backend = {
     writes: [],
     wires: [wire(1, 11, 12, 'usb', 'USB', { source_port: 'USB 2' }), wire(2, 12, 13, 'debug', 'Debug (JTAG/SWD)', { cable_label: 'C-118' })],
   };
   if (options.poweredEcu) backend.wires.push(wire(3, 15, 13, 'power', 'DC power', { source_port: 'CH1' }));
+  if (options.hasLongPorts) { backend.wires[0].target_port = 'Host port, rear side'; backend.wires[1].source_port = 'Whisker 1, front side'; }
   const units = () => UNITS.filter(({ id }) => id !== 15 || backend.wires.some(({ source }) => source.id === 15));
   const list = (data: unknown[]) => ({ json: { data, meta: { pagination: { count: data.length, page: 1, page_size: 25, next: null, previous: null } } } });
   await setupAuthenticatedSession(page, { permissions: options.permissions ?? ['dashboard.read', 'lab_operations.manage'], theme: options.theme });
@@ -109,6 +110,15 @@ async function openConnections(page: Page) {
   await page.getByText('BN-001').first().click();
   await page.getByRole('tab', { name: 'Connections' }).click();
 }
+
+test('long port names on both sides of a unit do not run into each other', async ({ page }) => {
+  await open(page, { hasLongPorts: true });
+  await openConnections(page);
+  const left = await page.getByRole('button', { name: 'USB: DBG-007 from PC-014' }).boundingBox();
+  const right = await page.getByRole('button', { name: 'Debug: DBG-007 to ECU-031' }).boundingBox();
+  expect(left!.y).toBe(right!.y);
+  expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
+});
 
 test('shows what is connected on a bench, also a shared supply from another bench', async ({ page }) => {
   await open(page, { poweredEcu: true });

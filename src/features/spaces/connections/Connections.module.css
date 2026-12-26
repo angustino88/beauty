@@ -167,14 +167,14 @@ button.nodeHead, button.pin { cursor: pointer; }
   border-radius: var(--lm-radius-xs);
   transform: translateY(-55%);
 }
+/* The pins at one height share the width of the unit; a port name that does not fit is cut off. */
+.pinRow { position: absolute; right: 0; left: 0; display: flex; }
 /* A pin: the type in the colour of its line, then the name of the port. */
 .pin {
-  position: absolute;
-  left: 0;
   display: flex;
   align-items: center;
   gap: var(--lm-space-1);
-  max-width: 50%;
+  min-width: 0;
   padding: 0 var(--lm-space-1) 0 10px;
   color: var(--lm-text-secondary);
   font: inherit;
@@ -183,11 +183,9 @@ button.nodeHead, button.pin { cursor: pointer; }
   border: 0;
   border-radius: var(--lm-radius-xs);
 }
-.pinRight { right: 0; left: auto; flex-direction: row-reverse; padding: 0 10px 0 var(--lm-space-1); }
-.pinNamed { max-width: 62%; }
-.pinAlone { max-width: 100%; }
+.pinRight { flex-direction: row-reverse; margin-left: auto; padding: 0 10px 0 var(--lm-space-1); }
 button.pin:hover, .pin[aria-pressed='true'] { background: color-mix(in srgb, var(--connection) 14%, transparent); }
-.pinType { flex: none; color: color-mix(in srgb, var(--connection) 60%, var(--lm-text)); font-weight: var(--lm-weight-strong); }
+.pinType { flex: none; color: color-mix(in srgb, var(--connection) 60%, var(--lm-text)); font-weight: var(--lm-weight-strong); white-space: nowrap; }
 .pinPort { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lm-space-1) var(--lm-space-4); }
