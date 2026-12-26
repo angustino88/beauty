@@ -1,8 +1,7 @@
 import React from 'react';
-import { CheckCircleOutlined } from '@/shared/icons';
-import { Divider, Spin } from '@/components/ui/controls';
+import { Spin } from '@/components/ui/controls';
 import type { ChatMessageUI, ConnectionStatus } from '../types/chat';
-import { ChatReply } from './ChatReply';
+import { ChatDoneReply, ChatReply } from './ChatReply';
 import styles from '../ChatWidget.module.css';
 
 interface AgentStatus {
@@ -35,23 +34,17 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
     )}
 
     {messages.map((msg) => (
-      <React.Fragment key={msg.id}>
-        <div
-          className={`${styles.message} ${
-            msg.sender === 'user' ? styles.userMessage : styles.botMessage
-          }`}
-        >
-          <div className={styles.messageContent}>
-            {msg.sender === 'bot' ? <ChatReply text={msg.text} /> : msg.text}
-          </div>
+      <div
+        key={msg.id}
+        className={`${styles.message} ${
+          msg.sender === 'user' ? styles.userMessage : styles.botMessage
+        }`}
+      >
+        <div className={styles.messageContent}>
+          {msg.sender === 'user' && msg.text}
+          {msg.sender === 'bot' && (msg.isComplete ? <ChatDoneReply text={msg.text} /> : <ChatReply text={msg.text} />)}
         </div>
-
-        {msg.isComplete && (
-          <Divider className={styles.completeDivider}>
-            <CheckCircleOutlined /> Resolved
-          </Divider>
-        )}
-      </React.Fragment>
+      </div>
     ))}
 
     {agentStatus && (

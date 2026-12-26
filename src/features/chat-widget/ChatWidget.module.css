@@ -209,12 +209,6 @@
   color: var(--lm-text-tertiary);
 }
 
-.completeDivider {
-  margin: 8px 0;
-  font-size: var(--lm-text-xs);
-  color: var(--lm-success-fg);
-}
-
 /* Input area: clean paper dock */
 .inputContainer {
   display: flex;
@@ -646,6 +640,17 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-weight: var(--lm-weight-medium);
+}
+.doneHead {
+  display: flex;
+  gap: var(--lm-space-2);
+}
+.doneHead svg {
+  flex-shrink: 0;
+  color: var(--lm-success-fg);
+}
+.doneTitle {
+  font-weight: var(--lm-weight-strong);
 }
 .replySource {
   display: flex;

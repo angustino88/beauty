@@ -36,7 +36,7 @@ test('a booking goes from a starter to its details to Confirm', async ({ page })
       text: 'Please check and confirm.\n\nPlease confirm this booking:\n• Bench: RF Bench 7 (Room 101)\n• When: Tue 16 Dec 14:00–16:00',
       choices: ['Confirm', 'Change details', 'Discard'],
     },
-    Confirm: { text: 'Booked: RF Bench 7, Tue 16 Dec 14:00–16:00.', is_complete: true },
+    Confirm: { text: 'Booked: RF Bench 7, Tue 16 Dec 14:00–16:00.\nBooking code: BK-7', is_complete: true },
   });
   const starters = page.getByRole('group', { name: 'Things to ask' });
   await starters.getByRole('button', { name: 'Book a bench' }).click();
@@ -47,7 +47,8 @@ test('a booking goes from a starter to its details to Confirm', async ({ page })
   await expect(chat.getByRole('definition').filter({ hasText: 'RF Bench 7 (Room 101)' })).toBeVisible();
   await expect(page.locator('textarea')).toBeDisabled();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(chat.getByText('Booked: RF Bench 7, Tue 16 Dec 14:00–16:00.')).toBeVisible();
+  await expect(chat.getByText('Booked', { exact: true })).toBeVisible();
+  await expect(chat.getByRole('definition').filter({ hasText: 'BK-7' })).toBeVisible();
   await expect(page.locator('textarea')).toBeEnabled();
   expect(sent).toEqual(['I want to book a bench', 'Confirm']);
 });

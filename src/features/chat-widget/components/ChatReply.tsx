@@ -1,6 +1,6 @@
 import React from 'react';
-import { FileText } from 'lucide-react';
-import { replyBlocks, type ReplyBlock } from '../replyBlocks';
+import { CircleCheck, FileText } from 'lucide-react';
+import { doneReply, replyBlocks, type ReplyBlock } from '../replyBlocks';
 import styles from '../ChatWidget.module.css';
 
 function renderBlock(block: ReplyBlock) {
@@ -30,9 +30,27 @@ function renderBlock(block: ReplyBlock) {
   }
 }
 
+const renderBlocks = (blocks: ReplyBlock[]) =>
+  blocks.map((block, i) => <React.Fragment key={i}>{renderBlock(block)}</React.Fragment>);
+
 /** An assistant reply, with its lists, booking details and source set apart from the text. */
 export const ChatReply: React.FC<{ text: string }> = ({ text }) => (
-  <div className={styles.reply}>
-    {replyBlocks(text).map((block, i) => <React.Fragment key={i}>{renderBlock(block)}</React.Fragment>)}
-  </div>
+  <div className={styles.reply}>{renderBlocks(replyBlocks(text))}</div>
 );
+
+/** The reply that ends a request, such as a saved booking: what was done comes first, with a check mark. */
+export const ChatDoneReply: React.FC<{ text: string }> = ({ text }) => {
+  const { title, detail, blocks } = doneReply(text);
+  return (
+    <div className={styles.reply}>
+      <div className={styles.doneHead}>
+        <CircleCheck size={20} aria-hidden="true" />
+        <div>
+          <p className={detail ? styles.doneTitle : undefined}>{title}</p>
+          {detail && <p>{detail}</p>}
+        </div>
+      </div>
+      {renderBlocks(blocks)}
+    </div>
+  );
+};

@@ -47,3 +47,23 @@ export function replyBlocks(reply: string): ReplyBlock[] {
   flush();
   return blocks;
 }
+
+/** What a finished request did, e.g. "Booked" with the bench and time, then the rest of the reply. */
+export interface DoneReply {
+  title: string;
+  detail: string | null;
+  blocks: ReplyBlock[];
+}
+
+/** Splits the reply that ends a request: "Booked: RF Bench 7, Tue 16 Dec.", then lines such as "Booking code: BK-7". */
+export function doneReply(reply: string): DoneReply {
+  const [first, ...rest] = reply.trim().split('\n');
+  const headline = FACT.exec(first);
+  // These lines come without bullets; give them one, so they are read as facts.
+  const body = rest.map((line) => (FACT.test(line) && !SOURCE.test(line) ? `• ${line}` : line)).join('\n');
+  return {
+    title: headline ? headline[1] : first,
+    detail: headline ? headline[2].replace(/\.$/, '') : null,
+    blocks: replyBlocks(body),
+  };
+}
