@@ -1328,6 +1328,14 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.patchedBenchPlacement,
       }),
     }),
+    labsBenchesConnectionsRetrieveByBenchId: build.query<
+      LabsBenchesConnectionsRetrieveByBenchIdApiResponse,
+      LabsBenchesConnectionsRetrieveByBenchIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/benches/${queryArg.benchId}/connections`,
+      }),
+    }),
     labsBenchesEquipmentRetrieveByBenchId: build.query<
       LabsBenchesEquipmentRetrieveByBenchIdApiResponse,
       LabsBenchesEquipmentRetrieveByBenchIdApiArg
@@ -2152,6 +2160,44 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsEquipmentConnectionsCreate: build.mutation<
+      LabsEquipmentConnectionsCreateApiResponse,
+      LabsEquipmentConnectionsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections`,
+        method: "POST",
+        body: queryArg.equipmentConnectionWrite,
+      }),
+    }),
+    labsEquipmentConnectionsRetrieveByConnectionId: build.query<
+      LabsEquipmentConnectionsRetrieveByConnectionIdApiResponse,
+      LabsEquipmentConnectionsRetrieveByConnectionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections/${queryArg.connectionId}`,
+      }),
+    }),
+    labsEquipmentConnectionsPartialUpdateByConnectionId: build.mutation<
+      LabsEquipmentConnectionsPartialUpdateByConnectionIdApiResponse,
+      LabsEquipmentConnectionsPartialUpdateByConnectionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections/${queryArg.connectionId}`,
+        method: "PATCH",
+        body: queryArg.patchedEquipmentConnectionLabels,
+      }),
+    }),
+    labsEquipmentConnectionsActionsDisconnectCreateByConnectionId:
+      build.mutation<
+        LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiResponse,
+        LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labs/equipment-connections/${queryArg.connectionId}/actions/disconnect`,
+          method: "POST",
+        }),
+      }),
     labsEquipmentKindsRetrieve: build.query<
       LabsEquipmentKindsRetrieveApiResponse,
       LabsEquipmentKindsRetrieveApiArg
@@ -2512,6 +2558,19 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/equipment/${queryArg.equipmentId}/activity`,
+      }),
+    }),
+    labsEquipmentConnectionsRetrieveByEquipmentId: build.query<
+      LabsEquipmentConnectionsRetrieveByEquipmentIdApiResponse,
+      LabsEquipmentConnectionsRetrieveByEquipmentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment/${queryArg.equipmentId}/connections`,
+        params: {
+          include_ended: queryArg.includeEnded,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsEquipmentHardwareIdsRetrieveByEquipmentId: build.query<
@@ -9288,6 +9347,11 @@ export type LabsBenchesActionsPlacePartialUpdateByBenchIdApiArg = {
   benchId: number;
   patchedBenchPlacement: PatchedBenchPlacement;
 };
+export type LabsBenchesConnectionsRetrieveByBenchIdApiResponse =
+  /** status 200  */ BenchConnectionsConnectionsBenchConnectionsDetailResponseRead;
+export type LabsBenchesConnectionsRetrieveByBenchIdApiArg = {
+  benchId: number;
+};
 export type LabsBenchesEquipmentRetrieveByBenchIdApiResponse =
   /** status 200  */ BenchEquipmentListSerializersBenchSetupEquipmentPaginatedResponseRead;
 export type LabsBenchesEquipmentRetrieveByBenchIdApiArg = {
@@ -9889,6 +9953,28 @@ export type LabsEquipmentCategoriesOptionsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type LabsEquipmentConnectionsCreateApiResponse =
+  /** status 201  */ EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsCreateApiArg = {
+  equipmentConnectionWrite: EquipmentConnectionWrite;
+};
+export type LabsEquipmentConnectionsRetrieveByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsRetrieveByConnectionIdApiArg = {
+  connectionId: number;
+};
+export type LabsEquipmentConnectionsPartialUpdateByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsPartialUpdateByConnectionIdApiArg = {
+  connectionId: number;
+  patchedEquipmentConnectionLabels: PatchedEquipmentConnectionLabels;
+};
+export type LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiArg =
+  {
+    connectionId: number;
+  };
 export type LabsEquipmentKindsRetrieveApiResponse =
   /** status 200  */ EquipmentKindCatalogListSerializersEquipmentKindPaginatedResponseRead;
 export type LabsEquipmentKindsRetrieveApiArg = {
@@ -10129,6 +10215,15 @@ export type LabsEquipmentActivityRetrieveByEquipmentIdApiResponse =
   /** status 200  */ ComputingActivityDetailApiComputingActivityDetailResponseRead;
 export type LabsEquipmentActivityRetrieveByEquipmentIdApiArg = {
   equipmentId: number;
+};
+export type LabsEquipmentConnectionsRetrieveByEquipmentIdApiResponse =
+  /** status 200  */ UnitConnectionListConnectionsUnitConnectionPaginatedResponseRead;
+export type LabsEquipmentConnectionsRetrieveByEquipmentIdApiArg = {
+  equipmentId: number;
+  /** Also list connections that have ended, after the active ones. */
+  includeEnded?: boolean;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse =
   /** status 200  */ EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponseRead;
@@ -16535,6 +16630,16 @@ export type BenchSetupTemplateItemRead = {
   /** The criteria as one line of text. */
   criteria: string;
 };
+export type BenchSetupTemplateConnection = {};
+export type BenchSetupTemplateConnectionRead = {
+  id: number;
+  /** Position of the line that feeds or drives. */
+  source_position: number;
+  /** Position of the line that is fed or driven. */
+  target_position: number;
+  connection_type: ChoiceRead;
+  is_optional: boolean;
+};
 export type BenchSetupTemplateRead = {
   id: number;
   name: string;
@@ -16542,6 +16647,8 @@ export type BenchSetupTemplateRead = {
   bench_type: LabsNamedReferenceRead | null;
   is_active: boolean;
   items: BenchSetupTemplateItemRead[];
+  /** Connections the set-up needs between its lines. */
+  connections: BenchSetupTemplateConnectionRead[];
   created_at: string;
   updated_at: string;
 };
@@ -16573,12 +16680,45 @@ export type BenchSetupTemplateItemWrite = {
   manufacturer_id?: number | null;
   product_model_id?: number | null;
 };
+export type ConnectionTypeEnum =
+  | "power"
+  | "ac_power"
+  | "wire"
+  | "ground"
+  | "usb"
+  | "debug"
+  | "serial"
+  | "can"
+  | "lin"
+  | "flexray"
+  | "ethernet_t1"
+  | "ethernet"
+  | "fiber"
+  | "wifi"
+  | "bluetooth"
+  | "video"
+  | "camera_link"
+  | "measurement"
+  | "digital_io"
+  | "trigger"
+  | "rf"
+  | "other";
+export type BenchSetupTemplateConnectionWrite = {
+  /** Index in ``items`` (from 0) of the supply, host or sender. */
+  source_position: number;
+  /** Index in ``items`` (from 0) of the consumer, device or receiver. */
+  target_position: number;
+  connection_type: ConnectionTypeEnum;
+  is_optional?: boolean;
+};
 export type BenchSetupTemplateWrite = {
   name: string;
   description?: string;
   bench_type_id?: number | null;
   is_active?: boolean;
   items: BenchSetupTemplateItemWrite[];
+  /** Left out of a replace, the stored connections are kept while their lines are recognisable; otherwise the request is refused. */
+  connections?: BenchSetupTemplateConnectionWrite[];
 };
 export type BenchSetupTemplateDetailSetupTemplatesBenchSetupTemplateDetailResponse =
   {
@@ -16639,10 +16779,12 @@ export type BenchSetupCandidateRead = {
 };
 export type BenchSetupLineCheckRead = {
   item: BenchSetupTemplateItemRead;
-  /** on_bench (already set up), available (the inventory can fill it) or short (it cannot). */
+  /** on_bench (already set up, on the bench or connected to it), available (the inventory can fill it) or short (it cannot). */
   status: string;
   missing: number;
   on_bench: BenchSetupUnitRead[];
+  /** Units that stand elsewhere and are connected to a unit on the bench. */
+  connected: BenchSetupUnitRead[];
   /** Units to add, closest first. */
   ready: BenchSetupCandidateRead[];
   /** Every ready unit matching the line. */
@@ -16651,12 +16793,22 @@ export type BenchSetupLineCheckRead = {
   with_problems: BenchSetupCandidateRead[];
   with_problems_count: number;
 };
+export type BenchSetupConnectionCheck = {};
+export type BenchSetupConnectionCheckRead = {
+  connection: BenchSetupTemplateConnectionRead;
+  status: ChoiceRead;
+  /** Units that lack this connection. */
+  units_without: BenchSetupUnitRead[];
+};
 export type BenchSetupCheckRead = {
   template: LabsNamedReferenceRead;
   bench: LabsNamedReferenceRead | null;
   /** Every required line is on the bench or can be filled from the inventory. */
   is_ready: boolean;
+  /** Every required connection is in place; null without a bench. */
+  is_connected: boolean | null;
   lines: BenchSetupLineCheckRead[];
+  connections: BenchSetupConnectionCheckRead[];
 };
 export type BenchSetupTemplateCheckSetupTemplatesBenchSetupCheckDetailResponse =
   {
@@ -16782,6 +16934,8 @@ export type BenchRead = {
   last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
+  /** The set-up the bench is meant to follow. */
+  setup_template: LabsNamedReferenceRead | null;
   description: string;
   documentation_url: string;
   setup_location: LabsUidNamedReferenceRead | null;
@@ -16838,6 +16992,8 @@ export type BenchCreate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -16873,6 +17029,8 @@ export type BenchResourceDetailRead = {
   last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
+  /** The set-up the bench is meant to follow. */
+  setup_template: LabsNamedReferenceRead | null;
   description: string;
   documentation_url: string;
   setup_location: LabsUidNamedReferenceRead | null;
@@ -16925,6 +17083,8 @@ export type BenchUpdate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -16960,6 +17120,8 @@ export type PatchedBenchUpdate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -17044,6 +17206,75 @@ export type BenchPlacementSerializersBenchDetailResponseRead = {
 export type PatchedBenchPlacement = {
   setup_location_id?: number | null;
   station_slot_id?: number | null;
+};
+export type BenchConnections = {};
+export type BenchConnectionUnit = {};
+export type EquipmentPlacement = {};
+export type EquipmentPlacementRead = {
+  id: number;
+  /** Which target is set; ``note`` means an untracked place described by location_note. */
+  target_type: ChoiceRead;
+  bench: LabsUidNamedReferenceRead | null;
+  station: LabsUidNamedReferenceRead | null;
+  room: LabsUidNamedReferenceRead | null;
+  location_note: string;
+  role: string;
+  position: number;
+  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
+  storage_compartment: string;
+  /** Lowest rack unit (1 = bottom). */
+  rack_unit: number | null;
+  rack_unit_height: number | null;
+  rack_face: ChoiceRead | null;
+  mount_type: ChoiceRead | null;
+  zero_u_side: ChoiceRead | null;
+  /** Depth from the mounting face. */
+  depth_mm: number | null;
+  /** For a unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm: number | null;
+  placed_at: string;
+};
+export type BenchConnectionUnitRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  category: LabsNamedReferenceRead;
+  kind: LabsNamedReferenceRead;
+  placement: EquipmentPlacementRead | null;
+  /** Other benches with a unit connected to this one. */
+  other_benches: LabsNamedReferenceRead[];
+};
+export type BenchConnection = {};
+export type BenchConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+};
+export type BenchConnectionsRead = {
+  bench: LabsNamedReferenceRead;
+  /** Units on the bench first, then connected units from elsewhere. */
+  equipment: BenchConnectionUnitRead[];
+  /** Active connections only. */
+  connections: BenchConnectionRead[];
+  /** The bench has more than 200 units or connections; the rest is left out. */
+  is_truncated: boolean;
+};
+export type BenchConnectionsConnectionsBenchConnectionsDetailResponse = {
+  data: BenchConnections;
+};
+export type BenchConnectionsConnectionsBenchConnectionsDetailResponseRead = {
+  data: BenchConnectionsRead;
 };
 export type BenchEquipmentListSerializersBenchSetupEquipmentPagination = {
   count: number;
@@ -19042,31 +19273,6 @@ export type EquipmentCollectionApiViewCollectionEquipmentItemPaginationMeta = {
   pagination: EquipmentCollectionApiViewCollectionEquipmentItemPagination;
 };
 export type EquipmentItem = {};
-export type EquipmentPlacement = {};
-export type EquipmentPlacementRead = {
-  id: number;
-  /** Which target is set; ``note`` means an untracked place described by location_note. */
-  target_type: ChoiceRead;
-  bench: LabsUidNamedReferenceRead | null;
-  station: LabsUidNamedReferenceRead | null;
-  room: LabsUidNamedReferenceRead | null;
-  location_note: string;
-  role: string;
-  position: number;
-  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
-  storage_compartment: string;
-  /** Lowest rack unit (1 = bottom). */
-  rack_unit: number | null;
-  rack_unit_height: number | null;
-  rack_face: ChoiceRead | null;
-  mount_type: ChoiceRead | null;
-  zero_u_side: ChoiceRead | null;
-  /** Depth from the mounting face. */
-  depth_mm: number | null;
-  /** For a unit on a shelf: how far behind the mounting face its front sits. */
-  shelf_offset_mm: number | null;
-  placed_at: string;
-};
 export type EquipmentLoan = {};
 export type EquipmentLoanRead = {
   id: number;
@@ -19391,6 +19597,71 @@ export type EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailRe
 export type EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailResponseRead =
   {
     data: EquipmentCategoryRead;
+  };
+export type EquipmentConnection = {};
+export type EquipmentConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+};
+export type EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type EquipmentConnectionWrite = {
+  source_port?: string;
+  target_port?: string;
+  cable_label?: string;
+  note?: string;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source_id: number;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target_id: number;
+  connection_type: ConnectionTypeEnum;
+};
+export type EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type PatchedEquipmentConnectionLabels = {
+  source_port?: string;
+  target_port?: string;
+  cable_label?: string;
+  note?: string;
+};
+export type EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
   };
 export type EquipmentKindCatalogListSerializersEquipmentKindPagination = {
   count: number;
@@ -19834,6 +20105,7 @@ export type EquipmentForceDeleteReleasedRead = {
   loans: number;
   license_assignments: number;
   bookings: number;
+  connections: number;
 };
 export type EquipmentForceDeleteResultRead = {
   id: number;
@@ -19896,6 +20168,52 @@ export type ComputingActivityDetailApiComputingActivityDetailResponse = {
 };
 export type ComputingActivityDetailApiComputingActivityDetailResponseRead = {
   data: ComputingActivityRead;
+};
+export type UnitConnectionListConnectionsUnitConnectionPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginationMeta = {
+  pagination: UnitConnectionListConnectionsUnitConnectionPagination;
+};
+export type UnitConnection = {};
+export type ConnectedEquipment = {};
+export type ConnectedEquipmentRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  category: LabsNamedReferenceRead;
+  kind: LabsNamedReferenceRead;
+  placement: EquipmentPlacementRead | null;
+};
+export type UnitConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+  /** The unit at the other end. */
+  connected_equipment: ConnectedEquipmentRead;
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginatedResponse = {
+  meta: UnitConnectionListConnectionsUnitConnectionPaginationMeta;
+  data: UnitConnection[];
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginatedResponseRead = {
+  meta: UnitConnectionListConnectionsUnitConnectionPaginationMeta;
+  data: UnitConnectionRead[];
 };
 export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination = {
   count: number;
@@ -31194,6 +31512,7 @@ export const {
   useLabsBenchesActionsForceDeleteCreateByBenchIdMutation,
   useLabsBenchesActionsPlaceCreateByBenchIdMutation,
   useLabsBenchesActionsPlacePartialUpdateByBenchIdMutation,
+  useLabsBenchesConnectionsRetrieveByBenchIdQuery,
   useLabsBenchesEquipmentRetrieveByBenchIdQuery,
   useLabsBenchesEquipmentCandidatesRetrieveByBenchIdQuery,
   useLabsBenchesImageRetrieveByBenchIdQuery,
@@ -31265,6 +31584,10 @@ export const {
   useLabsEquipmentCategoriesVisualModelRetrieveByIdQuery,
   useLabsEquipmentCategoriesVisualModelUpdateByIdMutation,
   useLabsEquipmentCategoriesOptionsRetrieveQuery,
+  useLabsEquipmentConnectionsCreateMutation,
+  useLabsEquipmentConnectionsRetrieveByConnectionIdQuery,
+  useLabsEquipmentConnectionsPartialUpdateByConnectionIdMutation,
+  useLabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdMutation,
   useLabsEquipmentKindsRetrieveQuery,
   useLabsEquipmentKindsRetrieveByKindIdQuery,
   useLabsEquipmentKindsOptionsRetrieveQuery,
@@ -31297,6 +31620,7 @@ export const {
   useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation,
   useLabsEquipmentActionsReturnCreateByEquipmentIdMutation,
   useLabsEquipmentActivityRetrieveByEquipmentIdQuery,
+  useLabsEquipmentConnectionsRetrieveByEquipmentIdQuery,
   useLabsEquipmentHardwareIdsRetrieveByEquipmentIdQuery,
   useLabsEquipmentHardwareIdsCreateByEquipmentIdMutation,
   useLabsEquipmentHardwareIdsDestroyByEquipmentIdHardwareIdIdMutation,

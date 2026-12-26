@@ -6,6 +6,7 @@ import type { TableColumnsType, UploadFile } from '@/components/ui/controls';
 import { CloudDownloadOutlined, DownloadOutlined, InboxOutlined } from '@/shared/icons';
 import { PixelScene, holdScene, preloadMangoData } from '@/features/pixel-buddy';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
+import { countLabel } from '@/shared/utils/countLabel';
 import {
   useApplyWorkbookMutation,
   useCheckWorkbookMutation,
@@ -101,10 +102,11 @@ const problemColumns: TableColumnsType<ImportProblem> = [
 ];
 
 const MODE_HELP: Record<ImportMode, string> = {
-  create: 'Every asset tag in the file must be new. A tag that already exists is reported as an error.',
+  create: 'Every space, unit and license in the file must have a new asset tag; one that already exists is an error. '
+    + 'Connections may use units that already exist.',
   upsert:
     'Rows whose asset tag exists update that record; other rows are created. Blank cells keep the stored value. '
-    + 'The asset tag (SKU) itself can never be changed.',
+    + 'The asset tag (SKU) itself can never be changed. A connection is recognised by its two units, type and ports.',
 };
 
 function changeSummary(report: ImportReport): string {
@@ -307,8 +309,8 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
         onChange={(value) => changeMode(value)}
         disabled={busy}
         options={[
-          { label: 'Create new records', value: 'create' },
-          { label: 'Update existing records', value: 'upsert' },
+          { label: 'Create new', value: 'create' },
+          { label: 'Update existing', value: 'upsert' },
         ]}
       />
     </div>
@@ -360,7 +362,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
       <Button key="apply" type="primary" loading={applying}
         disabled={!report?.isValid || applyProblems.length > 0 || changes === 0 || checking}
         onClick={handleApply}>
-        {mode === 'upsert' ? `Apply ${changes} changes` : `Import ${changes} rows`}
+        {mode === 'upsert' ? `Apply ${countLabel(changes, 'change')}` : `Import ${countLabel(changes, 'row')}`}
       </Button>
     ),
   ].filter(Boolean);
@@ -379,11 +381,11 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <InlineAlert
             variant="info"
-            title="One workbook for reference data, spaces and equipment"
+            title="One workbook for spaces, equipment and their connections"
             description={(
               <>
                 To add records, fill the <b>blank template</b> from left to right. To change records, edit the
-                <b> current data</b> and upload it with <b>Update existing records</b>. The check lists every problem
+                <b> current data</b> and upload it with <b>Update existing</b>. The check lists every problem
                 and saves nothing; the import then saves every row, or nothing if any row has an error.
               </>
             )}
@@ -423,18 +425,18 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
             <InlineAlert
               variant="success"
               title={`Ready: ${changeSummary(report)}`}
-              description={`${report.summary.existing} rows match the system and stay as they are.${
-                report.summary.warningCount ? ` ${report.summary.warningCount} warnings: review them before importing.` : ''}`}
+              description={`${countLabel(report.summary.existing, 'row')} already in the system.${
+                report.summary.warningCount ? ` ${countLabel(report.summary.warningCount, 'warning')} to review before importing.` : ''}`}
             />
           ) : (
             <InlineAlert
               variant="error"
-              title={`${report.summary.errorCount} problems must be fixed before the import`}
+              title={`${countLabel(report.summary.errorCount, 'problem')} to fix before the import`}
               description={alreadyExists && mode === 'create'
-                ? 'Some asset tags already exist. To change those records, choose Update existing records.'
+                ? 'Some records already exist. To change them, choose Update existing.'
                 : 'Fix them in the workbook and upload it again. Nothing has been saved.'}
               action={alreadyExists && mode === 'create'
-                ? <Button size="small" onClick={() => changeMode('upsert')}>Update existing records</Button>
+                ? <Button size="small" onClick={() => changeMode('upsert')}>Update existing</Button>
                 : undefined}
             />
           )}
@@ -470,7 +472,7 @@ export default function WorkbookImportModal({ open, onClose }: Props) {
           <InlineAlert
             variant="success"
             title={`Saved: ${changeSummary(applied)}`}
-            description={`${applied.summary.existing} rows matched the system and were left as they are.`}
+            description={`${countLabel(applied.summary.existing, 'row')} already in the system.`}
           />
           <Table<ImportSheetOutcome> size="small" rowKey="key" pagination={false} columns={sheetColumns(applied.mode)}
             dataSource={applied.sheets.filter((sheet) => sheet.rows > 0)} />

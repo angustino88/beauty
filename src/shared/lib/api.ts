@@ -176,6 +176,8 @@ export const baseApi = createApi({
     'Notification',
     // Downtime & Resource Status
     'Downtime',
+    // What is connected to what on a bench, and the set-ups a bench can follow
+    'EquipmentConnection', 'BenchSetupTemplate',
     // Maintenance (service records)
     'ServiceRecord',
     // Monitoring

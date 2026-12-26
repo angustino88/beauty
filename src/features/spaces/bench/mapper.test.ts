@@ -33,3 +33,8 @@ test('bench mapper extracts lifecycle_status, condition, availability, and activ
   assert.deepEqual(result.availability.blocked_by, { type: 'room', id: 5, name: 'Room 5' });
   assert.deepEqual(result.activity_status, { value: 'scheduled', label: 'Booked today' });
 });
+
+test('mapBenchApiItem reads the setup a bench follows', () => {
+  assert.deepEqual(mapBenchApiItem({ id: 1, setup_template: { id: 7, name: 'ECU debugging' } }).setup_template, { id: 7, name: 'ECU debugging' });
+  assert.equal(mapBenchApiItem({ id: 1, setup_template: null }).setup_template, null);
+});

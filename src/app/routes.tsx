@@ -42,6 +42,7 @@ const VisualModels = lazy(
 const Station = lazy(() => import("@/features/spaces/station/pages/Station"));
 const Bench = lazy(() => import("@/features/spaces/bench/pages/Bench"));
 const Mapping = lazy(() => import("@/features/spaces/mapping/pages/Mapping"));
+const BenchSetups = lazy(() => import("@/features/spaces/setup-templates/BenchSetupsPage"));
 const License = lazy(
   () => import("@/features/lab-equipment/license/pages/License"),
 );
@@ -211,6 +212,14 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <Room />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/spaces/bench-setups"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <BenchSetups />
             </PermissionRoute>
           }
         />

@@ -21,6 +21,8 @@ import { SpaceDetailSummary } from '@/features/spaces/shared/components/SpaceDet
 import { EquipmentCompactSummary } from './EquipmentCompactSummary';
 import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/EquipmentHardwareIds';
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
+import { BenchConnectionsTab } from '@/features/spaces/connections/BenchConnectionsTab';
+import { UnitConnections } from '@/features/spaces/connections/UnitConnections';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
 import { PlaceFiveSTab } from '@/features/five-s-audit/components/PlaceFiveSTab';
 import { ResourceTickets } from '@/features/service-desk/components/ResourceTickets';
@@ -650,6 +652,13 @@ export default function EquipmentDetailsModal({
                   />
                 ),
               },
+              ...(normalizedSpaceType === 'bench' && canManageLabOperations && Number.isFinite(recordId)
+                ? [{
+                    key: 'connections',
+                    label: 'Connections',
+                    children: <BenchConnectionsTab benchId={recordId} benchName={name} />,
+                  }]
+                : []),
               {
                 key: 'downtime',
                 label: 'Downtime',
@@ -713,6 +722,9 @@ export default function EquipmentDetailsModal({
               mappingError={equipmentMappingQuery.isError}
               onRetryMapping={() => void equipmentMappingQuery.refetch()}
             />
+            {canManageLabOperations && Number.isFinite(recordId) && (
+              <UnitConnections key={recordId} unit={{ id: recordId, sku: sku ?? '', name }} benchId={connectedMappingRows[0]?.bench.id} />
+            )}
             {Number.isFinite(recordId) && (
               <CalibrationSummary
                 record={record}

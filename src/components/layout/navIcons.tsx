@@ -40,6 +40,7 @@ import {
   TestTube2,
   Trophy,
   Wallet,
+  Workflow,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -76,6 +77,7 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   rooms: <DoorOpen {...ICON_PROPS} />,
   stations: <Server {...ICON_PROPS} />,
   benches: <FlaskConical {...ICON_PROPS} />,
+  'bench-setups': <Workflow {...ICON_PROPS} />,
   '3d-models': <Boxes {...ICON_PROPS} />,
   computing: <Cpu {...ICON_PROPS} />,
   display: <Monitor {...ICON_PROPS} />,

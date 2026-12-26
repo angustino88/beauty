@@ -169,6 +169,18 @@ const coordinator: GuideTrack = {
       ],
     },
     {
+      id: 'bench-setups',
+      icon: 'spaces',
+      title: 'Setup templates and connections',
+      summary: 'What a bench needs, and what is connected to what.',
+      pageLabel: 'Setup templates',
+      minutes: 1,
+      steps: [
+        { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A template lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose one on a bench to see what is missing there.' },
+        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench, go to Connections and select Add connection. Choose the unit that feeds, drives or sends, the unit it goes to, and the type. Moving a unit to another place ends its connections.' },
+      ],
+    },
+    {
       id: 'equipment',
       icon: 'equipment',
       title: 'Equipment and licenses',
@@ -261,7 +273,7 @@ const admin: GuideTrack = {
       pageLabel: 'Mapping',
       minutes: 1,
       steps: [
-        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
+        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches, equipment and connections in from the lab data workbook. You see every change before it is applied.' },
         { id: 'profiles', path: '/telemetry/profiles', target: 'page-header', title: 'Approve device profiles', body: 'A profile says how to read a sensor model. Approve one after a bench test confirms it; until then sensors can\'t use it.' },
       ],
     },
