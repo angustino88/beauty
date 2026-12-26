@@ -2,64 +2,25 @@ import { ModelLibraryProvider } from "../models/ModelLibraryProvider";
 import { mergeModelSources } from "../models/resolve";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera, PerformanceMonitor, PerspectiveCamera } from "@react-three/drei";
-import {
-  CameraRig,
-  type CameraPreset,
-  type CameraProjection,
-} from "./scene/CameraRig";
+import { CameraRig } from "./scene/CameraRig";
 import {
   AlertTriangle,
-  Box,
-  Cable,
-  Camera,
-  CircleOff,
-  Compass,
-  Download,
-  Droplets,
-  Eye,
-  Flame,
-  Gauge,
-  HelpCircle,
-  Layers,
-  Map as MapIcon,
   PanelRightOpen,
   RotateCcw,
-  Ruler,
-  Scan,
-  Search,
-  SlidersHorizontal,
-  Snowflake,
-  Sparkles,
-  Thermometer,
-  Trash2,
-  Wind,
-  Zap,
 } from "lucide-react";
-import { SceneEffects, SceneLighting, type RenderQuality } from "./scene/SceneEffects";
+import { SceneEffects, SceneLighting } from "./scene/SceneEffects";
 import { HeatmapLayer } from "./scene/HeatmapLayer";
 import { AirflowLayer } from "./scene/AirflowLayer";
 import { InfrastructureLayer } from "./scene/InfrastructureLayer";
 import { CableTracingLayer } from "./scene/CableTracingLayer";
 import { ContainmentLayer } from "./scene/ContainmentLayer";
 import { VolumetricThermalLayer } from "./scene/VolumetricThermalLayer";
-import { MeasurementLayer, type MeasurementSegment } from "./scene/MeasurementLayer";
+import { MeasurementLayer } from "./scene/MeasurementLayer";
 import { RackElevationGallery } from "./scene/RackElevationGallery";
 import { GlobalAssetSearch, type AssetSearchResult } from "./hud/GlobalAssetSearch";
 import { MiniMap } from "./hud/MiniMap";
-import { RoomTour } from "./hud/RoomTour";
-import { roomFloorplanSvg } from "../utils/floorplanSvg";
 import { roomTourStops, WALK_FOV_DEG } from "../utils/roomTour";
-import {
-  HEAT_STOPS,
-  OVERLAY_LABELS,
-  VIRIDIS_STOPS,
-  formatMetric,
-  normalise,
-  overlayDomain,
-  overlayValue,
-  type Overlay,
-  type ThermalPalette,
-} from "../utils/overlays";
+import { normalise, overlayDomain, overlayValue } from "../utils/overlays";
 import {
   computeRoomRollup,
   deriveStationAlerts,
@@ -68,20 +29,15 @@ import {
   type CapacityRequirement,
 } from "../utils/dcimMetrics";
 import { displayedPue, isCoolingKind, simulateDcimState, traceTopologyCircuit } from "../utils/dcimSimulation";
-import { feedNodeIds, fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
+import { fitRanks, hiddenNodeKinds } from "../utils/roomInsight";
 import { parseTileLabel, tileColumnLabel, tileRowLabel } from "../utils/floorTiles";
 import { localDateIso, slotExclusion } from "../utils/slotGrid";
-import { RoomPanel, type FailedFeed, type RoomLayers } from "./panel/RoomPanel";
+import { RoomPanel } from "./panel/RoomPanel";
 import { TileGridLayer } from "./scene/TileGridLayer";
 import { FloorTileKindsLayer, RoomWallsLayer } from "./scene/RoomGeometryLayer";
 import { RoomWallEditor } from "./panel/RoomWallEditor";
 import { FindingMarkers } from "./scene/FindingMarkers";
 import { FloorRuler, FloorZones } from "./scene/FloorZones";
-import {
-  STATUS_COLORS,
-  TYPE_COLORS,
-  TYPE_LABELS,
-} from "../utils/stationVisual";
 import "../dcim.css";
 import { Activity, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -93,7 +49,6 @@ import { useDashboard } from "../hooks/useDashboard";
 import { useFloorFinish } from "../hooks/useFloorFinish";
 import { useEditMode } from "../hooks/useEditMode";
 import { useRoomReplay } from "../hooks/useRoomReplay";
-import { ReplayBar } from "./panel/ReplayBar";
 import { StationBox } from "./scene/StationBox";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -106,9 +61,15 @@ import { Sidebar } from "./sidebar/Sidebar";
 import type { SidebarTab } from "../types";
 import type { StationStatus } from "../config/stationThresholds";
 import { ensureAnimations } from "../animations";
+import { useRoomFailures } from "../hooks/useRoomFailures";
+import { useRoomMeasurements } from "../hooks/useRoomMeasurements";
+import { useRoomView } from "../hooks/useRoomView";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { reportClientError } from "@/shared/lib/telemetry";
+import { RoomSceneFooter } from "./hud/RoomSceneFooter";
+import { RoomSceneToolbar } from "./hud/RoomSceneToolbar";
+import { RoomSceneHeader } from "./hud/RoomSceneHeader";
 
 const INITIAL_PLAN: CapacityRequirement = {
   requiredU: 0,
@@ -202,72 +163,51 @@ export function Screen() {
       ? nodeSelection.nodeId
       : null;
 
-  const [failureState, setFailureState] = useState<{
-    roomId: number | undefined;
-    ids: number[];
-  }>({ roomId: undefined, ids: [] });
-  const failedNodeIds = useMemo(
-    () => new Set(failureState.roomId === currentRoom?.id ? failureState.ids : []),
-    [failureState, currentRoom?.id],
-  );
+  const { failedFeed, setFeedFailure, simulatedFailedIds, toggleNodeFailure, resetFailures } =
+    useRoomFailures(currentRoom?.id, topology);
+  const { measurements, addMeasurement, clearMeasurements } = useRoomMeasurements(currentRoom?.id);
 
-  const toggleNodeFailure = useCallback(
-    (nodeId: number) => {
-      setFailureState((prev) => {
-        const cur = prev.roomId === currentRoom?.id ? prev.ids : [];
-        const next = cur.includes(nodeId) ? cur.filter((id) => id !== nodeId) : [...cur, nodeId];
-        return { roomId: currentRoom?.id, ids: next };
-      });
-    },
-    [currentRoom?.id],
-  );
-
-  // "Fail feed A/B" fails every topology node on that bus, on top of any single node failed by hand.
-  const [feedFailure, setFeedFailure] = useState<{ roomId: number | undefined; feed: FailedFeed }>({
-    roomId: undefined,
-    feed: null,
-  });
-  const failedFeed = feedFailure.roomId === currentRoom?.id ? feedFailure.feed : null;
-  const simulatedFailedIds = useMemo(
-    () => new Set([...failedNodeIds, ...(failedFeed ? feedNodeIds(topology, failedFeed) : [])]),
-    [failedNodeIds, failedFeed, topology],
-  );
-
-  const resetFailures = useCallback(() => {
-    setFailureState({ roomId: currentRoom?.id, ids: [] });
-    setFeedFailure({ roomId: currentRoom?.id, feed: null });
-  }, [currentRoom?.id]);
-
-  const [measureState, setMeasureState] = useState<{
-    roomId: number | undefined;
-    segments: MeasurementSegment[];
-  }>({ roomId: undefined, segments: [] });
-  const measurements = useMemo(
-    () => (measureState.roomId === currentRoom?.id ? measureState.segments : []),
-    [measureState, currentRoom?.id],
-  );
-  const addMeasurement = useCallback(
-    (start: [number, number, number], end: [number, number, number]) => {
-      setMeasureState((prev) => {
-        const cur = prev.roomId === currentRoom?.id ? prev.segments : [];
-        return {
-          roomId: currentRoom?.id,
-          segments: [...cur, { id: Date.now() + cur.length, start, end }],
-        };
-      });
-    },
-    [currentRoom?.id],
-  );
-  const clearMeasurements = useCallback(() => {
-    setMeasureState({ roomId: currentRoom?.id, segments: [] });
-  }, [currentRoom?.id]);
-
-  const [preset, setPreset] = useState<CameraPreset>("isometric");
-  const [projection, setProjection] = useState<CameraProjection>("ortho");
-  const [cameraReset, setCameraReset] = useState(0);
-  const [showLabels, setShowLabels] = useState(true);
+  const view = useRoomView();
+  const {
+    preset,
+    setPreset,
+    projection,
+    setProjection,
+    cameraReset,
+    setCameraReset,
+    showLabels,
+    setShowLabels,
+    colorMode,
+    overlay,
+    thermalPalette,
+    xrayMode,
+    setXrayMode,
+    plenumXray,
+    setPlenumXray,
+    showClearanceZones,
+    showAirflow,
+    setShowAirflow,
+    showPowerCables,
+    setShowPowerCables,
+    cableFilter,
+    setCableFilter,
+    layers,
+    setLayers,
+    showVolumetricThermal,
+    setShowVolumetricThermal,
+    measureMode,
+    setMeasureMode,
+    showMiniMap,
+    setShowMiniMap,
+    showShortcuts,
+    setShowShortcuts,
+    focusSelected,
+    setFocusSelected,
+    qualityChoice,
+    setSlowDevice,
+    quality,
+  } = view;
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [colorMode, setColorMode] = useState<"status" | "type">("status");
   // On a phone the panel covers the map, so it starts closed there.
   const [sidebarOpen, setSidebarOpen] = useState(() => !window.matchMedia("(max-width: 767px)").matches);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("inventory");
@@ -276,28 +216,9 @@ export function Screen() {
   const [draggingStationId, setDraggingStationId] = useState<number | null>(null);
   const [nearestSlotCode, setNearestSlotCode] = useState<string | null>(null);
   const [isWarningOpen, setIsWarningOpen] = useState(false);
-  const [overlay, setOverlay] = useState<Overlay>("none");
-  const [thermalPalette, setThermalPalette] = useState<ThermalPalette>("classic");
-  const [xrayMode, setXrayMode] = useState(false);
-  const [plenumXray, setPlenumXray] = useState(false);
-  const [showClearanceZones, setShowClearanceZones] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [spotlightIds, setSpotlightIds] = useState<ReadonlySet<number> | null>(null);
-  const [showAirflow, setShowAirflow] = useState(false);
-  const [showPowerCables, setShowPowerCables] = useState(true);
-  const [cableFilter, setCableFilter] = useState<"all" | "power" | "network" | "cooling">("all");
-  const [layers, setLayers] = useState<RoomLayers>({
-    walls: true,
-    tiles: true,
-    containment: true,
-    doorsOpen: false,
-    cooling: true,
-    power: true,
-    trays: true,
-    findings: true,
-    beacons: true,
-  });
   const showContainment = layers.containment;
   const hasRoomWalls = floor.measured && (roomPlan?.geometry?.walls.length ?? 0) > 0;
   const hiddenKinds = useMemo(
@@ -306,13 +227,6 @@ export function Screen() {
   );
   const [roomPanelOpen, setRoomPanelOpen] = useState(true);
   const [search, setSearch] = useState("");
-  const [showVolumetricThermal, setShowVolumetricThermal] = useState(false);
-  const [measureMode, setMeasureMode] = useState(false);
-  const [moreTools, setMoreTools] = useState(false);
-  const [showMiniMap, setShowMiniMap] = useState(true);
-  const [showShortcuts, setShowShortcuts] = useState(false);
-  // Camera follows the selected station until Fit or a view change shows the whole room again.
-  const [focusSelected, setFocusSelected] = useState(false);
   const [tour, setTour] = useState<{ roomId: number; stationId: number | null } | null>(null);
   const tourButton = useRef<HTMLButtonElement>(null);
   const placedStations = useMemo(() => roomTourStops(visibleStations), [visibleStations]);
@@ -352,7 +266,7 @@ export function Screen() {
       setFocusSelected(true);
       setSidebarOpen(true);
     },
-    [currentRoom?.id],
+    [currentRoom?.id, setFocusSelected],
   );
   const selectNode = useCallback(
     (nodeId: number | null) => {
@@ -370,28 +284,8 @@ export function Screen() {
         return node && isCoolingKind(node.kind.value) ? "thermal" : "power";
       });
     },
-    [currentRoom?.id, topology],
+    [currentRoom?.id, topology, setFocusSelected],
   );
-  // An explicit Effects choice is kept; without one, effects start on and switch off if frames drop.
-  const [qualityChoice, setQualityChoice] = useState<RenderQuality | null>(() => {
-    try {
-      const stored = localStorage.getItem("dcim:quality");
-      return stored === "high" || stored === "standard" ? stored : null;
-    } catch {
-      return null;
-    }
-  });
-  const [slowDevice, setSlowDevice] = useState(false);
-  const quality: RenderQuality = qualityChoice ?? (slowDevice ? "standard" : "high");
-  const changeQuality = (next: RenderQuality) => {
-    setQualityChoice(next);
-    try {
-      localStorage.setItem("dcim:quality", next);
-    } catch {
-      // Preference only; ignore storage failures.
-    }
-  };
-
   const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
   const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
   const roomReplay = useRoomReplay(currentRoom?.id, overlay, visibleStations);
@@ -557,7 +451,24 @@ export function Screen() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [exitTour, sceneProjection, touring]);
+  }, [
+    exitTour,
+    sceneProjection,
+    touring,
+    setCameraReset,
+    setFocusSelected,
+    setLayers,
+    setMeasureMode,
+    setPreset,
+    setProjection,
+    setShowAirflow,
+    setShowLabels,
+    setShowMiniMap,
+    setShowPowerCables,
+    setShowShortcuts,
+    setShowVolumetricThermal,
+    setXrayMode,
+  ]);
 
   const handleSnapshot = () => {
     const ctx = threeSnapshotRef.current;
@@ -671,7 +582,7 @@ export function Screen() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setPlenumXray]);
 
   const building = currentRoom?.location_info?.building;
   const dashboard = (
@@ -784,384 +695,57 @@ export function Screen() {
 
         <div className={touring ? "dcim-map is-touring" : "dcim-map"} ref={canvasHostRef}>
           <div className="dcim-map-overlay">
-          <div className="dcim-map-header">
-            <div>
-              <h1 title={currentRoom?.name ?? undefined}>{currentRoom?.name ?? "Room overview"}</h1>
-              <p>
-                {placedStations.length} placed {placedStations.length === 1 ? "station" : "stations"} ·{" "}
-                {slotAnchors.filter(slot => slot.slotType === "station" && slot.status === "usable" && slot.occupiedStationId === null).length} open slots
-                {floor.measured || floor.sized
-                  ? ` · ${floor.floorWidth.toFixed(1)} × ${floor.floorDepth.toFixed(1)} m`
-                  : " · size not recorded"}
-                {rollup.totalRackUnits > 0
-                  ? ` · ${rollup.freeRackUnits}U free of ${rollup.totalRackUnits}U`
-                  : ""}
-              </p>
-            </div>
-            <div className="dcim-view-bar">
-              <div className="dcim-view-tabs" role="group" aria-label="View">
-                <button
-                  type="button"
-                  aria-pressed={!touring && scenePreset !== "top"}
-                  onClick={() => {
-                    setTour(null);
-                    setPreset("isometric");
-                    setFocusSelected(false);
-                  }}
-                >
-                  3D
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={!touring && scenePreset === "top"}
-                  onClick={() => {
-                    setTour(null);
-                    setPreset("top");
-                    setProjection("ortho");
-                    setFocusSelected(false);
-                  }}
-                >
-                  Plan
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={touring}
-                  disabled={isEditMode || loading || !currentRoom || !placedStations.length}
-                  title="Walk the room at eye height, station by station"
-                  onClick={() => {
-                    if (touring) exitTour();
-                    else if (currentRoom) setTour({ roomId: currentRoom.id, stationId: null });
-                  }}
-                >
-                  Aisle walk
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={galleryOpen}
-                  disabled={!placedStations.some((s) => Boolean(s.capacity?.rack_units))}
-                  title="Open multi-rack elevation wall (all racks front & rear)"
-                  onClick={() => setGalleryOpen(true)}
-                >
-                  Elevations
-                </button>
-              </div>
-              <form
-                className="dcim-search"
-                role="search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void runSearch(search);
-                }}
-              >
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search stations, slots, tiles (AE04)…"
-                  aria-label="Search stations, slots and floor tiles"
-                />
-              </form>
-              <button
-                type="button"
-                className="dcim-panel-toggle"
-                onClick={() => setSearchModalOpen(true)}
-                title="Global asset & device search (Ctrl+K or /)"
-              >
-                <Search size={14} /> Find
-              </button>
-              <button
-                type="button"
-                className="dcim-panel-toggle"
-                aria-pressed={roomPanelOpen}
-                onClick={() => setRoomPanelOpen((open) => !open)}
-                title="Show or hide the layers and capacity panel"
-              >
-                <Layers size={14} /> Panel
-              </button>
-            </div>
-            <div className="dcim-header-badges">
-              {planActive && matchedIds && (
-                <span className="dcim-schematic is-planner">
-                  Planner: {matchedIds.size} fit
-                </span>
-              )}
-              <span className="dcim-schematic is-mode">
-                {sceneProjection === "perspective" ? "Perspective" : "Orthographic"} ·{" "}
-                {quality === "high" ? "Enhanced" : "Standard"}
-              </span>
-            </div>
-          </div>
+          <RoomSceneHeader
+            view={view}
+            currentRoom={currentRoom}
+            placedStations={placedStations}
+            slotAnchors={slotAnchors}
+            floor={floor}
+            rollup={rollup}
+            touring={touring}
+            scenePreset={scenePreset}
+            setTour={setTour}
+            isEditMode={isEditMode}
+            loading={loading}
+            exitTour={exitTour}
+            galleryOpen={galleryOpen}
+            setGalleryOpen={setGalleryOpen}
+            runSearch={runSearch}
+            search={search}
+            setSearch={setSearch}
+            setSearchModalOpen={setSearchModalOpen}
+            roomPanelOpen={roomPanelOpen}
+            setRoomPanelOpen={setRoomPanelOpen}
+            planActive={planActive}
+            matchedIds={matchedIds}
+            sceneProjection={sceneProjection}
+          />
 
-          <div
-            className="dcim-map-toolbar"
-            role="toolbar"
-            aria-label="Map controls"
-          >
-            <div>
-              {(["isometric", "top", "front", "rear"] as const).map((view) => (
-                <button
-                  key={view}
-                  onClick={() => {
-                    setTour(null);
-                    setPreset(view);
-                    setFocusSelected(false);
-                  }}
-                  aria-pressed={scenePreset === view}
-                >
-                  {view === "isometric" ? <Box size={14} /> : <Scan size={14} />}
-                  {view === "isometric"
-                    ? "3D"
-                    : view === "top"
-                      ? "Top"
-                      : view === "front"
-                        ? "Front"
-                        : "Rear"}
-                </button>
-              ))}
-              <button
-                onClick={() => {
-                  setTour(null);
-                  setProjection(sceneProjection === "ortho" ? "perspective" : "ortho");
-                }}
-                aria-pressed={sceneProjection === "perspective"}
-                title="Switch orthographic / perspective camera (P)"
-              >
-                <Compass size={14} />
-                {sceneProjection === "perspective" ? "Persp" : "Ortho"}
-              </button>
-              <button
-                onClick={() => {
-                  setTour(null);
-                  setFocusSelected(false);
-                  setCameraReset((key) => key + 1);
-                }}
-                title="Fit room (F)"
-              >
-                <RotateCcw size={14} />
-                Fit
-              </button>
-            </div>
-
-            <div role="radiogroup" aria-label="Data overlay">
-              {(["none", "temperature", "humidity", "power", "capacity"] as const).map((value) => (
-                <button
-                  key={value}
-                  role="radio"
-                  aria-checked={overlay === value}
-                  aria-pressed={overlay === value}
-                  onClick={() => setOverlay(value)}
-                  title={OVERLAY_LABELS[value]}
-                >
-                  {value === "none" ? (
-                    <CircleOff size={14} />
-                  ) : value === "temperature" ? (
-                    <Thermometer size={14} />
-                  ) : value === "humidity" ? (
-                    <Droplets size={14} />
-                  ) : value === "power" ? (
-                    <Zap size={14} />
-                  ) : (
-                    <Gauge size={14} />
-                  )}
-                  {value === "none"
-                    ? "None"
-                    : value === "temperature"
-                      ? "Heat"
-                      : value === "humidity"
-                        ? "RH%"
-                        : value === "power"
-                          ? "Power"
-                          : "Capacity"}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <button
-                onClick={() => setShowPowerCables((v) => !v)}
-                aria-pressed={showPowerCables}
-                title="3D power chain, overhead busways, UPS/PDU & structured cabling (C)"
-              >
-                <Cable size={14} />
-                Power/Cables
-              </button>
-              <button
-                onClick={() => setLayers((cur) => ({ ...cur, containment: !cur.containment }))}
-                aria-pressed={showContainment}
-                title="3D hot/cold aisle containment enclosures & perforated tiles (Z)"
-              >
-                <Snowflake size={14} />
-                Containment
-              </button>
-              <button
-                onClick={() => setShowAirflow((v) => !v)}
-                aria-pressed={showAirflow}
-                title="3D cold intake / hot exhaust airflow (A)"
-              >
-                <Wind size={14} />
-                Airflow
-              </button>
-              <button
-                onClick={() => setShowLabels((value) => !value)}
-                aria-pressed={showLabels}
-                title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay."
-              >
-                <Eye size={14} />
-                Labels
-              </button>
-              <button
-                onClick={() => setShowMiniMap((v) => !v)}
-                aria-pressed={showMiniMap}
-                title="Toggle 2D floorplan mini-map (M)"
-              >
-                <MapIcon size={14} />
-                Map
-              </button>
-              <button
-                ref={tourButton}
-                onClick={() => {
-                  if (touring) exitTour();
-                  else if (currentRoom) setTour({ roomId: currentRoom.id, stationId: null });
-                }}
-                aria-pressed={touring}
-                aria-controls={touring ? "dcim-room-tour" : undefined}
-                disabled={isEditMode || loading || !currentRoom || !placedStations.length}
-              >
-                <Compass size={14} />
-                Room tour
-              </button>
-              <button
-                onClick={() => setMoreTools((open) => !open)}
-                aria-expanded={moreTools}
-                aria-controls="dcim-more-tools"
-              >
-                <SlidersHorizontal size={14} />
-                {moreTools ? "Fewer tools" : "More tools"}
-              </button>
-            </div>
-
-            <div id="dcim-more-tools" hidden={!moreTools}>
-              <button
-                onClick={() => setMeasureMode((v) => !v)}
-                aria-pressed={measureMode}
-                disabled={isEditMode}
-                title="3D laser tape measure on floor (R)"
-              >
-                <Ruler size={14} />
-                Ruler
-              </button>
-              {measurements.length > 0 && (
-                <button
-                  onClick={clearMeasurements}
-                  title="Clear pinned 3D laser measurements"
-                  aria-label="Clear measurements"
-                >
-                  <Trash2 size={13} />
-                </button>
-              )}
-              <button
-                onClick={() => setShowVolumetricThermal((v) => !v)}
-                aria-pressed={showVolumetricThermal}
-                title="3D height-stratified volumetric thermal plumes (V)"
-              >
-                <Flame size={14} />
-                3D Plumes
-              </button>
-              <button
-                onClick={() => setXrayMode((v) => !v)}
-                aria-pressed={xrayMode}
-                title="Analytical thermal/capacity X-Ray shells (X)"
-              >
-                <Layers size={14} />
-                X-Ray
-              </button>
-              <button
-                onClick={() => setPlenumXray((v) => !v)}
-                aria-pressed={plenumXray}
-                title="Underfloor plenum X-ray / lift-tile view (U)"
-              >
-                <Layers size={14} />
-                Plenum
-              </button>
-              <button
-                onClick={() => setShowClearanceZones((v) => !v)}
-                aria-pressed={showClearanceZones}
-                title="Show NEC 110.26 914×762 mm electrical working-space clearances"
-              >
-                <AlertTriangle size={14} />
-                NEC
-              </button>
-              <button
-                onClick={() =>
-                  setColorMode((mode) =>
-                    mode === "status" ? "type" : "status",
-                  )
-                }
-                title="Toggle color coding"
-              >
-                Color: {colorMode}
-              </button>
-              <button
-                onClick={() => setThermalPalette((p) => (p === "classic" ? "viridis" : "classic"))}
-                aria-pressed={thermalPalette === "viridis"}
-                title="Switch between classic and colorblind-safe Viridis thermal ramp"
-              >
-                {thermalPalette === "viridis" ? "Viridis" : "Classic"}
-              </button>
-              <button
-                onClick={() => changeQuality(quality === "high" ? "standard" : "high")}
-                aria-pressed={quality === "high"}
-                title="Ambient occlusion, glow and anti-aliasing"
-              >
-                <Sparkles size={14} />
-                FX
-              </button>
-              <button
-                onClick={() => {
-                  const svg = roomFloorplanSvg({
-                    roomName: currentRoom?.name ?? "Lab room",
-                    floor,
-                    stations: placedStations,
-                    zones: topology?.containment_zones ?? [],
-                    nodes: topology?.nodes ?? [],
-                    tileMm: roomPlan?.floor_tiles?.tile_mm ?? 600,
-                  });
-                  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `${(currentRoom?.name ?? "room").replace(/[^\w.-]+/g, "_")}-floorplan.svg`;
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
-                }}
-                title="Export scaled engineering room floorplan SVG"
-              >
-                <Download size={14} />
-                SVG
-              </button>
-              <button
-                onClick={handleSnapshot}
-                title="Export 3D floorplan PNG snapshot"
-              >
-                <Camera size={14} />
-                PNG
-              </button>
-              <button
-                onClick={() => setShowShortcuts((v) => !v)}
-                aria-pressed={showShortcuts}
-                title="Keyboard shortcuts (?)"
-                aria-label="Keyboard shortcuts"
-              >
-                <HelpCircle size={14} />
-              </button>
-            </div>
-            {touring && (
-              <RoomTour station={tourStation} index={tourIndex} count={placedStations.length}
-                onStep={stepTour} onInspect={stationId => {
-                  setSidebarTab("inventory");
-                  selectStation(stationId);
-                }} onExit={exitTour} />
-            )}
-          </div>
+          <RoomSceneToolbar
+            view={view}
+            setTour={setTour}
+            scenePreset={scenePreset}
+            sceneProjection={sceneProjection}
+            showContainment={showContainment}
+            tourButton={tourButton}
+            touring={touring}
+            exitTour={exitTour}
+            currentRoom={currentRoom}
+            isEditMode={isEditMode}
+            loading={loading}
+            placedStations={placedStations}
+            measurements={measurements}
+            clearMeasurements={clearMeasurements}
+            floor={floor}
+            topology={topology}
+            roomPlan={roomPlan}
+            handleSnapshot={handleSnapshot}
+            tourStation={tourStation}
+            tourIndex={tourIndex}
+            stepTour={stepTour}
+            setSidebarTab={setSidebarTab}
+            selectStation={selectStation}
+          />
 
           {simulation.hasActiveFailures && (
             <div className="dcim-sim-banner" role="status" aria-live="polite">
@@ -1501,56 +1085,15 @@ export function Screen() {
             </div>
           )}
 
-          <div className="dcim-map-footer">
-            {overlay !== "none" && (
-              <div className="dcim-heat-legend is-floating" aria-label={`${OVERLAY_LABELS[overlay]} scale`}>
-                <strong>{OVERLAY_LABELS[overlay]}</strong>
-                {overlay === "temperature" ? <small>ASHRAE recommended 18–27 °C</small> : null}
-                <ReplayBar replay={roomReplay} />
-                {overlayReadings ? (
-                  <>
-                    <span>{formatMetric(domain[0], overlay)}</span>
-                    <i style={{ background: `linear-gradient(90deg, ${(thermalPalette === "viridis" ? VIRIDIS_STOPS : HEAT_STOPS).join(", ")})` }} />
-                    <span>{formatMetric(domain[1], overlay)}</span>
-                    <small>
-                      {overlayReadings} of {visibleStations.length} stations{" "}
-                      {overlay === "capacity" ? "with rated capacity" : "reporting"}
-                    </small>
-                  </>
-                ) : (
-                  <small>
-                    {overlay === "capacity"
-                      ? "No station in this room has a rated power, weight, rack-unit or bench capacity yet."
-                      : `No ${OVERLAY_LABELS[overlay].toLowerCase()} telemetry for this room yet.`}
-                  </small>
-                )}
-              </div>
-            )}
-            <div className="dcim-legend">
-              {Object.entries(
-                colorMode === "status" ? STATUS_COLORS : TYPE_COLORS,
-              ).map(([key, color]) => (
-                <span key={key}>
-                  <i style={{ background: color }} />
-                  {colorMode === "type"
-                    ? TYPE_LABELS[key as keyof typeof TYPE_LABELS]
-                    : key === "unknown"
-                      ? "No / partial data"
-                      : key}
-                </span>
-              ))}
-            </div>
-            {/* Mouse and keyboard hints: no use on a phone. */}
-            <span className={isEditMode || measureMode || touring ? undefined : "dcim-shortcut-hint"}>
-              {isEditMode
-                ? "Drag to an available slot · Save to apply"
-                : measureMode
-                  ? "Laser tape active · Click any two floor points to measure (50 mm snap) · Press R or Esc to exit"
-                  : touring
-                    ? "Drag to look around · W A S D or arrow keys to walk · Q E to turn · Esc to leave the walk"
-                    : "Drag to orbit · Scroll to zoom · Click rack or node to trace & inspect · Press ? for shortcuts"}
-            </span>
-          </div>
+          <RoomSceneFooter
+            view={view}
+            roomReplay={roomReplay}
+            overlayReadings={overlayReadings}
+            domain={domain}
+            visibleStations={visibleStations}
+            isEditMode={isEditMode}
+            touring={touring}
+          />
         </div>
 
         {!sidebarOpen && !touring && (

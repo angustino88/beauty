@@ -133,6 +133,14 @@ test.describe('booking calendar', () => {
     expect(registerReads).toEqual([]);
   });
 
+  test('keeps the details on screen on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openCalendar(page, { windows: [DOWNTIME] });
+    await page.locator('.lm-event-downtime [tabindex="0"]').first().focus();
+    await expect(page.getByText('Whole station')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Active now')).toBeInViewport({ ratio: 1 });
+  });
+
   test('shows a coordinator the notes as well', async ({ page }) => {
     await openCalendar(page, { windows: [{ ...DOWNTIME, ends_at: inTwoHours() }], permissions: ['lab_operations.manage'] });
     await page.locator('.lm-event-downtime [tabindex="0"]').first().hover();
