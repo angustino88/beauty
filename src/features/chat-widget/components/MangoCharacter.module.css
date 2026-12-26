@@ -1,0 +1,80 @@
+/*
+ * One small movement per pose. knock and work last as long as a wait does, so they loop; everything else acts once
+ * and holds still. A new moment remounts the picture, which starts its movement again.
+ */
+.character {
+  overflow: visible;
+}
+
+.body,
+.eyes,
+.armLeft,
+.armRight {
+  transform-box: fill-box;
+}
+
+.body { transform-origin: 50% 100%; }
+.eyes { transform-origin: 50% 50%; }
+.armLeft { transform-origin: 100% 100%; }
+.armRight { transform-origin: 0% 100%; }
+
+[data-pose='knock'] .armRight { animation: knock 0.7s var(--lm-ease-standard) infinite; }
+[data-pose='work'] .body { animation: bob 0.9s ease-in-out infinite; }
+[data-pose='work'] .eyes { animation: scan 1.8s ease-in-out infinite; }
+[data-pose='wave'] .armRight { animation: wave 0.5s ease-in-out 3; }
+[data-pose='wave'] .body { animation: lean 1.5s ease-in-out; }
+[data-pose='listen'] .body { animation: nod 0.5s ease-in-out; }
+[data-pose='listen'] .eyes { animation: blink 2.4s linear 2; }
+[data-pose='cheer'] .body { animation: hop 0.5s ease-in-out 3; }
+[data-pose='sleep'] .body { animation: breathe 3s ease-in-out 3; }
+[data-pose='sleep'] .snore { animation: snore 3s ease-in-out 3; }
+[data-pose='wake'] .body { animation: stretch 0.8s ease-in-out; }
+[data-pose='wake'] .eyes { animation: blink 0.8s linear 2; }
+[data-pose='unplugged'] .body { animation: shake 0.5s ease-in-out; }
+
+@keyframes knock {
+  0%, 60%, 100% { transform: translateX(-3px); }
+  30% { transform: translateX(2px); }
+}
+@keyframes bob {
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes scan {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(2px); }
+}
+@keyframes wave {
+  50% { transform: rotate(-32deg); }
+}
+@keyframes lean {
+  30%, 70% { transform: rotate(-4deg); }
+}
+@keyframes nod {
+  50% { transform: scale(1.03, 0.95); }
+}
+@keyframes blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes hop {
+  20% { transform: scale(1.05, 0.93); }
+  55% { transform: translateY(-5px) scale(0.98, 1.03); }
+}
+@keyframes breathe {
+  50% { transform: scale(1.02, 0.96); }
+}
+@keyframes snore {
+  0% { opacity: 0; transform: translateY(4px); }
+  40%, 100% { opacity: 1; transform: none; }
+}
+@keyframes stretch {
+  40% { transform: scale(0.95, 1.08); }
+}
+@keyframes shake {
+  25%, 75% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character * { animation: none !important; }
+}

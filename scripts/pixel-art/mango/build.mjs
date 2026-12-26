@@ -5,7 +5,6 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ANIMS, BASE, OVER, OVER_FRONT, PAL, SCENES2, SPAL, expandScript } from './engine.mjs';
-import { OUTFITS } from './outfits.mjs';
 
 const OUT = fileURLToPath(new URL('../../../src/features/pixel-buddy/mangoData.ts', import.meta.url));
 const TICK_MS = 260;
@@ -18,11 +17,10 @@ const rle = (row) => safeRow(row).replace(/(.)\1*/g, (run, ch) => (run.length > 
 const charPalette = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [SAFE[k] ?? k, v]));
 
 const frames = [];
-const heads = [];
 const frameIndex = new Map();
 function frameId(rows) {
   const key = rows.map(rle).join('/');
-  if (!frameIndex.has(key)) { frameIndex.set(key, frames.length); frames.push(key); heads.push(rows.head ?? [0, 0]); }
+  if (!frameIndex.has(key)) { frameIndex.set(key, frames.length); frames.push(key); }
   return frameIndex.get(key);
 }
 
@@ -76,8 +74,6 @@ const data: MangoData = {
   charPalette: ${json(charPalette)},
   scenePalette: ${json(SPAL)},
   frames: ${json(frames)},
-  heads: ${json(heads)},
-  outfits: ${json(OUTFITS)},
   overlays: ${json(overlays)},
   backgrounds: ${json(backgrounds)},
   anims: ${json(anims)},

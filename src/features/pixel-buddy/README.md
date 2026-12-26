@@ -19,7 +19,6 @@ and small containers.
 | Whole-page crash (`ErrorBoundary variant="page"`) | Fixed on screen (a corner companion): it competes with the work on every page |
 | Workbook import, while checking and saving, and once saved (`import`, `imported`) | |
 | The Get Started guide (`src/features/onboarding`, asked for by the product owner on 21 Dec 2026): Mango hosts each tour step (waves on the first, points at the spotlit control, looks on beside a plain card), cheers on the closing card, waves in the new-account welcome, and stands in Get started's overview while no tour runs | |
-| The chat assistant's header, while the panel is open (`src/features/chat-widget`, asked for by the product owner on 26 Dec 2026): Mango knocks while connecting, waves hello, puts the goggles on while the assistant works, cheers when a request is resolved, naps after two quiet minutes until someone types, and holds the unplugged cable when the chat is lost. `mangoMoment.ts` decides which | |
 | | Next to serious content: incidents, finance, approvals |
 
 At most one mango on screen at a time.
@@ -29,7 +28,7 @@ At most one mango on screen at a time.
 - Scenes act out the moment once and hold still. A scene with an intro (offline) repeats its loop
   twice (`maxLoops`) first.
 - `repeat` keeps a scene looping while a long state lasts and is already moving on screen (the
-  import, beside its progress bar; the chat while it connects or works on a reply). The scene's own machine shows activity, never a percentage.
+  import, beside its progress bar). The scene's own machine shows activity, never a percentage.
 - A scene that stands in for a wait stays up at least `SCENE_MIN_SHOW_MS` (`holdScene`), so a quick
   wait never flashes it past. With reduced motion there is no hold, because the still picture has
   nothing to finish.
@@ -37,24 +36,6 @@ At most one mango on screen at a time.
 - No card around a scene: it stands on the page background, and the floor fades out at both ends.
 - Everything pauses in a background tab. With reduced motion, scenes show their final picture.
 - The offline art waits 2 seconds, so short network blips pass without it. It lives inside the banner, never floating over the page.
-
-## Seasonal outfits
-
-In the chat assistant (the open panel and its launcher button) Mango dresses for the season the header shows,
-whether that comes from the calendar or from the person's choice in the header's switcher. With seasons off, Mango
-looks as usual. The other places keep the plain mango.
-
-| Season | Outfit | Season | Outfit |
-| --- | --- | --- | --- |
-| Spring | Flower crown | Tết Holiday | Khăn đóng and red áo dài colours |
-| Summer | Straw hat | Mid-Autumn | Jade Rabbit ears |
-| Autumn | Red maple leaf and scarf | Halloween | Witch hat |
-| Winter | Bobble hat and scarf | Christmas | Santa hat |
-| New Year | Party hat | | |
-
-Outfits are drawn in `scripts/pixel-art/mango/outfits.mjs`. After a change, run `build.mjs` and `avatar.mjs` in that
-folder. The hat follows the head in every animation, the shirt changes colour, and the goggles stay violet. Pass
-`outfit` to `PixelBuddy` to dress it.
 
 ## No setting
 
@@ -69,6 +50,9 @@ All 19 scenes stay in `mangoData.ts`, ready for a feature that has a real moment
 `leaderboard`, `session`, `sleep`, `empty`, `loading`. `PixelEmpty` and `PixelLoader` also stay,
 for full-page states with room (for example, a first-run screen), not for tables.
 
-## Chat assistant avatar
+## The chat assistant has its own Mango
 
-The chat's launcher button uses `public/mango-avatar.svg` (and `-hi`, shown on hover): the head and collar of the idle (and waving) frame, written by `node scripts/pixel-art/mango/avatar.mjs`, with a pair for each season (`mango-avatar-<season>.svg`). Show it at whole multiples of 24 px (24, 48) so the pixels stay square.
+The chat panel and its launcher button do not use this pixel art. At about 60 px, next to the logo, it reads as noise,
+so they use a smooth Mango drawn like the logo: `src/features/chat-widget/components/MangoCharacter.tsx`. One pose for
+each thing the assistant does (`mangoMoment.ts` decides which), and one item for each header season
+(`SEASON_ITEMS`; TypeScript asks for one when a season is added). With seasons off it wears nothing extra.

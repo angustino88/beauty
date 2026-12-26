@@ -21,31 +21,28 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-/* The pixel portrait is 24 art pixels; 48px is an exact 2x, so every pixel stays square and sharp. */
 .floatingBotImg,
 .floatingBotImgHi {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
-  image-rendering: pixelated;
+  transform: translate(-50%, -52%);
   pointer-events: none;
 }
 
+/* display, not visibility: it starts the wave again on every hover. */
 .floatingBotImgHi {
-  visibility: hidden;
+  display: none;
 }
 
 .floatingButton:hover .floatingBotImg,
 .floatingButton:focus-visible .floatingBotImg {
-  visibility: hidden;
+  display: none;
 }
 
 .floatingButton:hover .floatingBotImgHi,
 .floatingButton:focus-visible .floatingBotImgHi {
-  visibility: visible;
+  display: block;
 }
 
 .floatingButton:focus-visible {
@@ -377,13 +374,8 @@
   font-size: var(--lm-text-xs);
 }
 
-/* Mango stands on the line under the header. The sprite is 64 × 70 (2x) and its last art row is always empty,
-   so 68px puts the shoes on the line. No tile behind it: the header has the same background as the chat. */
 .mango {
   flex-shrink: 0;
-  width: 64px;
-  height: 68px;
-  overflow: hidden;
 }
 
 /* ── Thinking / agent status indicator ────────────────────── */
@@ -503,7 +495,7 @@
   background: var(--v-paper) !important;
   border-bottom: 1px solid var(--lm-border) !important;
   color: var(--v-ink) !important;
-  padding: 6px 14px 0 !important;
+  padding: 6px 14px !important;
 }
 
 /* Title */

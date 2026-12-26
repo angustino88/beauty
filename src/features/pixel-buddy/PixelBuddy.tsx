@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo } from 'react';
-import type { SeasonId } from '@/shared/season';
 import { PixelCanvas } from './PixelCanvas';
 import { SPRITE_SIZE, type MangoAnim } from './mangoTypes';
 import { usePlayback } from './usePlayback';
@@ -19,8 +18,6 @@ export interface PixelBuddyProps {
   onDone?: () => void;
   /** Holds the first frame. Reduced motion always holds it. */
   still?: boolean;
-  /** Dresses Mango for a season. */
-  outfit?: SeasonId | null;
   className?: string;
 }
 
@@ -31,7 +28,6 @@ export const PixelBuddy = memo(function PixelBuddy({
   once = false,
   onDone,
   still = false,
-  outfit = null,
   className,
 }: PixelBuddyProps) {
   const data = useMangoData();
@@ -58,8 +54,8 @@ export const PixelBuddy = memo(function PixelBuddy({
   const layers = useMemo(() => {
     const frame = frames?.[index];
     if (!data || !frame) return [];
-    return [{ runs: getFrameRuns(data, frame[0], outfit), dy: HEADROOM + frame[2] }];
-  }, [data, frames, index, outfit]);
+    return [{ runs: getFrameRuns(data, frame[0]), dy: HEADROOM + frame[2] }];
+  }, [data, frames, index]);
 
   const scale = Math.max(1, Math.round(size / SPRITE_SIZE));
   return (

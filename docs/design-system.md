@@ -245,7 +245,7 @@ A pack only decorates the header via `--lm-season-*` tokens switched by
 `html[data-season]` in `src/shared/styles/tokens.css`: buttons, links and
 status colours across the rest of the app never change with the season. The one
 other thing that follows it is Mango in the chat assistant, who dresses for the
-same season (`usePageSeason()`; outfits in `src/features/pixel-buddy/README.md`). All
+same season (`usePageSeason()`; items in `src/features/chat-widget/components/MangoCharacter.tsx`). All
 animations use GPU-composited transforms and automatically pause when
 `prefers-reduced-motion: reduce` is enabled or when paused in the header
 switcher. Set `VITE_SEASON` (or `?season=`) to `spring`, `summer`, `autumn`,

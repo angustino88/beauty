@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { decodeGrid, dressedRuns, gridRuns, overlayRuns, type MangoData, type PixelRun } from './mangoTypes';
+import { decodeGrid, gridRuns, overlayRuns, type MangoData, type PixelRun } from './mangoTypes';
 
 /**
  * The art loads on first use, in its own chunk, so pages without the mango never download it.
@@ -41,17 +41,15 @@ export function useMangoData(): MangoData | null {
 }
 
 // Decoded runs are cached per frame, background and overlay; every canvas shares them.
-const frameRuns = new Map<string, PixelRun[]>();
+const frameRuns = new Map<number, PixelRun[]>();
 const backgroundRuns = new Map<string, PixelRun[]>();
 const overlayCache = new Map<number, PixelRun[]>();
 
-export function getFrameRuns(source: MangoData, frame: number, outfitName?: string | null): PixelRun[] {
-  const outfit = outfitName ? source.outfits[outfitName] : undefined;
-  const key = outfit ? `${frame} ${outfitName}` : String(frame);
-  let runs = frameRuns.get(key);
+export function getFrameRuns(source: MangoData, frame: number): PixelRun[] {
+  let runs = frameRuns.get(frame);
   if (!runs) {
-    runs = outfit ? dressedRuns(source, frame, outfit) : gridRuns(decodeGrid(source.frames[frame]), source.charPalette);
-    frameRuns.set(key, runs);
+    runs = gridRuns(decodeGrid(source.frames[frame]), source.charPalette);
+    frameRuns.set(frame, runs);
   }
   return runs;
 }
