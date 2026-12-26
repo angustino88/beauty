@@ -25,7 +25,7 @@ async function openChat(page: Page) {
   return { acceptSignIn, send: (message: object) => socket!.send(JSON.stringify(message)), drop: () => socket!.close() };
 }
 
-const mango = (page: Page, moment: string) => expect(page.locator(`svg[data-pose="${moment}"]`)).toBeVisible();
+const mango = (page: Page, moment: string) => expect(page.locator(`[data-moment="${moment}"] canvas`)).toBeVisible();
 
 test('Mango acts out what the assistant is doing', async ({ page }) => {
   await page.clock.install();
@@ -38,9 +38,9 @@ test('Mango acts out what the assistant is doing', async ({ page }) => {
   await input.fill('Book a bench');
   await input.press('Enter');
   chat.send({ type: 'bot_state', status: 'Looking for free benches' });
-  await mango(page, 'work');
+  await mango(page, 'working');
   chat.send({ type: 'bot_message', text: 'Which day?' });
-  await mango(page, 'listen');
+  await mango(page, 'idle');
   chat.send({ type: 'bot_message', text: 'Booked for Monday.', is_complete: true });
   await mango(page, 'cheer');
 
@@ -50,7 +50,7 @@ test('Mango acts out what the assistant is doing', async ({ page }) => {
   await mango(page, 'wake');
 
   await chat.drop();
-  await mango(page, 'unplugged');
+  await mango(page, 'plug');
   await expect(page.getByText('Offline', { exact: true })).toBeVisible();
 });
 
@@ -59,19 +59,12 @@ test('Mango dresses for the season picked in the header, and undresses with it o
   chat.acceptSignIn();
   await mango(page, 'wave');
   await page.getByRole('button', { name: 'Minimize' }).click();
-  const launcher = page.getByRole('button', { name: 'Open LabMango assistant' });
-  const mapleLeaf = launcher.locator('[data-season="autumn"]').first();
-  await expect(launcher.locator('svg[data-pose="listen"]')).toBeVisible();
-  await expect(launcher.locator('svg[data-pose="wave"]')).toBeHidden();
-  await launcher.hover();
-  await expect(launcher.locator('svg[data-pose="wave"]')).toBeVisible();
-  await expect(launcher.locator('svg[data-pose="listen"]')).toBeHidden();
-  await page.mouse.move(0, 0);
-  await expect(mapleLeaf).toHaveCount(0);
+  const avatar = page.getByRole('button', { name: 'Open LabMango assistant' }).locator('img').first();
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar.svg');
 
   await page.getByRole('button', { name: 'Header theme' }).click();
   await page.getByRole('radio', { name: 'Autumn', exact: true }).click();
-  await expect(mapleLeaf).toBeVisible();
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar-autumn.svg');
   await page.getByRole('radio', { name: 'Minimal' }).click();
-  await expect(mapleLeaf).toHaveCount(0);
+  await expect(avatar).toHaveAttribute('src', '/mango-avatar.svg');
 });

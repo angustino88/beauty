@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
+import { SEASONS } from '../../shared/season/calendar.ts';
 import data from './mangoData.ts';
 import {
   SCENE_HEIGHT,
@@ -7,6 +9,7 @@ import {
   SPRITE_SIZE,
   decodeGrid,
   decodeRow,
+  dressedRuns,
   gridRuns,
   advance,
   overlayRuns,
@@ -120,4 +123,35 @@ test('a one-shot (maxLoops 0) plays through once and settles', () => {
   assert.deepEqual(position, { index: 1, loops: 0, done: false });
   position = advance(position, 2, 0, 0);
   assert.deepEqual(position, { index: 1, loops: 0, done: true });
+});
+
+test('every header season has an outfit and a dressed chat button', () => {
+  assert.deepEqual(Object.keys(data.outfits).sort(), SEASONS.map((season) => season.id).sort());
+  for (const { id } of SEASONS) {
+    for (const name of [`mango-avatar-${id}.svg`, `mango-avatar-${id}-hi.svg`]) {
+      assert.ok(existsSync(new URL(`../../../public/${name}`, import.meta.url)), name);
+    }
+  }
+});
+
+test('a hat stays on the canvas in every animation, hops included', () => {
+  assert.equal(data.heads.length, data.frames.length);
+  const headroom = 3; // HEADROOM in PixelBuddy.tsx
+  for (const [id, outfit] of Object.entries(data.outfits)) {
+    const top = Math.min(...outfit.head.map(([, y]) => y));
+    for (const [name, anim] of Object.entries(data.anims)) {
+      for (const [frame, , dy] of anim.frames) assert.ok(top + data.heads[frame][1] + dy + headroom >= 0, `${id} ${name}`);
+    }
+  }
+});
+
+test('an outfit changes the shirt, not the goggles, and hides the leaf under a hat that covers it', () => {
+  const [frame] = data.anims.idle.frames[1];
+  const colorAt = (x: number, y: number) =>
+    dressedRuns(data, frame, data.outfits.christmas).findLast(([rx, ry, width]) => ry === y && x >= rx && x < rx + width)?.[3];
+  const { charPalette, outfits } = data;
+  assert.equal(colorAt(10, 23), outfits.christmas.palette.a);
+  assert.equal(colorAt(9, 9), charPalette.v);
+  const greens = dressedRuns(data, frame, outfits.christmas).filter(([, , , color]) => color === charPalette.g);
+  assert.equal(greens.length, 0);
 });

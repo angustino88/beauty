@@ -30,11 +30,26 @@ export type AnimFrame = readonly [frame: number, ms: number, dy: number];
 /** [frame index, actor x, actor y, duration in ms, overlay behind the actor, overlay in front] */
 export type SceneStep = readonly [frame: number, x: number, y: number, ms: number, back: number, front: number];
 
+/** What Mango wears for a season. Drawn by scripts/pixel-art/mango/outfits.mjs. */
+export interface MangoOutfit {
+  /** Replaces the sprite's shirt colours. */
+  palette: Readonly<Record<string, string>>;
+  /** Part of the sprite the hat covers (the leaf), left out: x0, y0, x1, y1. */
+  hide: readonly number[] | null;
+  /** The hat, for the resting head. */
+  head: readonly PixelRun[];
+  neck: readonly PixelRun[];
+}
+
 export interface MangoData {
   charPalette: Record<string, string>;
   scenePalette: Record<string, string>;
   /** Run-length encoded 32 × 32 grids, rows separated by "/". */
   frames: readonly string[];
+  /** How far the head is from its resting place in each frame, [dx, dy]. */
+  heads: readonly (readonly number[])[];
+  /** Keyed by SeasonId. */
+  outfits: Record<string, MangoOutfit>;
   /** Scene pixels that change per step: "x,y,key" separated by spaces. Index 0 is empty. */
   overlays: readonly string[];
   /** Run-length encoded 80 × 44 grids, keyed by background name. */
@@ -71,6 +86,25 @@ export function gridRuns(rows: readonly string[], palette: Record<string, string
     }
   });
   return runs;
+}
+
+const shifted = (runs: readonly PixelRun[], dx: number, dy: number): PixelRun[] =>
+  runs.map(([x, y, width, color]) => [x + dx, y + dy, width, color]);
+
+/** One frame with an outfit on: the recoloured sprite, then the scarf, then the hat where the head is. */
+export function dressedRuns(source: MangoData, frame: number, outfit: MangoOutfit): PixelRun[] {
+  const [dx, dy] = source.heads[frame];
+  let rows = decodeGrid(source.frames[frame]);
+  if (outfit.hide) {
+    const [x0, y0, x1, y1] = outfit.hide;
+    rows = rows.map((row, y) => (y < y0 + dy || y > y1 + dy ? row
+      : row.slice(0, x0 + dx) + '.'.repeat(x1 - x0 + 1) + row.slice(x1 + dx + 1)));
+  }
+  return [
+    ...gridRuns(rows, { ...source.charPalette, ...outfit.palette }),
+    ...shifted(outfit.neck, dx, 0),
+    ...shifted(outfit.head, dx, dy),
+  ];
 }
 
 export function overlayRuns(encoded: string, palette: Record<string, string>): PixelRun[] {
