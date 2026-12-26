@@ -8,7 +8,7 @@ import { SceneText } from './SceneText';
 import { easeToward } from '../../utils/easing';
 
 const ZONE_STYLE: Record<string, { tint: string; edge: string; label: string }> = {
-  cold_aisle: { tint: '#0ea5e9', edge: '#38bdf8', label: 'COLD AISLE' },
+  cold_aisle: { tint: '#0ea5e9', edge: '#38bdf8', label: 'Cold aisle' },
   hot_aisle: { tint: '#f97316', edge: '#fb923c', label: 'HOT AISLE' },
   ambient: { tint: '#94a3b8', edge: '#cbd5e1', label: 'AMBIENT' },
 };

@@ -118,7 +118,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <FieldTimeOutlined />, title: 'Average session', value: minutesAsHours(userRow.avg_session_minutes) },
     { icon: <FieldTimeOutlined />, title: 'Longest session', value: minutesAsHours(userRow.longest_session_minutes) },
     { icon: <CalendarOutlined />, title: 'Total bookings', value: toNumber(userRow.total_bookings) },
-    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(userRow.no_show_bookings) },
+    { icon: <CalendarOutlined />, title: 'No-show bookings', value: toNumber(userRow.no_show_bookings) },
     { icon: <FieldTimeOutlined />, title: 'Active hours', value: minutesAsHours(userRow.active_usage_minutes) },
     { icon: <RadarChartOutlined />, title: 'Active time ratio', value: toPercent(userRow.active_rate, 0) },
     { icon: <CalendarOutlined />, title: 'Slot adherence', value: toPercent(userRow.slot_adherence, 0) },
@@ -142,7 +142,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
     { icon: <UserOutlined />, title: 'Active users', value: toNumber(labRow.active_users) },
     { icon: <CheckCircleOutlined />, title: 'Booking attendance', value: toPercent(labRow.booking_attendance, 0) },
     { icon: <CalendarOutlined />, title: 'Total bookings', value: toNumber(labRow.total_bookings) },
-    { icon: <CalendarOutlined />, title: 'No-show Bookings', value: toNumber(labRow.no_show_bookings) },
+    { icon: <CalendarOutlined />, title: 'No-show bookings', value: toNumber(labRow.no_show_bookings) },
     { icon: <FieldTimeOutlined />, title: 'Available hours', value: minutesAsHours(labRow.available_minutes) },
     { icon: <FieldTimeOutlined />, title: 'Active hours', value: minutesAsHours(labRow.total_usage_minutes) },
     { icon: <PieChartOutlined />, title: 'Booking utilization', value: toPercent(labRow.booking_utilization, 0) },
@@ -172,7 +172,7 @@ export function LeaderboardDetailModal({ open, type, userRow, labRow, filter, on
   const shownProjects = topProjects.length > 0 ? topProjects : rowProjects;
 
   return (
-    <Modal open={open} title={type === 'persona' ? 'Member Profile' : 'Bench Profile'}
+    <Modal open={open} title={type === 'persona' ? 'Member profile' : 'Bench profile'}
       onCancel={onClose} footer={null} destroyOnHidden width={canSeeAssessment ? 880 : 760}>
 
       {type === 'persona' ? (

@@ -63,7 +63,7 @@ export const LAB_RULES: readonly string[] = [
   'A booking longer than 4 hours waits for a coordinator to approve it.',
   'Check in on the bench PC within 10 minutes of your booking start, using your booking code, or the booking lapses.',
   'Cancel a booking you no longer need, so someone else can take the bench.',
-  'Report a broken bench or instrument in the Service Desk, so it can be fixed and marked out of service.',
+  'Report a broken bench or instrument in the service desk, so it can be fixed and marked out of service.',
 ];
 
 const member: GuideTrack = {
@@ -124,7 +124,7 @@ const member: GuideTrack = {
       id: 'help',
       icon: 'help',
       title: 'Your usage and getting help',
-      summary: 'The leaderboard, and reporting a fault in the Service Desk.',
+      summary: 'The leaderboard, and reporting a fault in the service desk.',
       pageLabel: 'Leaderboard',
       minutes: 1,
       steps: [
@@ -198,7 +198,7 @@ const coordinator: GuideTrack = {
       icon: 'chart',
       title: 'Usage and maintenance',
       summary: 'How benches and equipment are used, and service records that are due.',
-      pageLabel: 'Analytics',
+      pageLabel: 'Lab analytics',
       minutes: 1,
       steps: [
         { id: 'analytics', path: '/lab-analytics', target: 'page-header', title: 'How the lab is used', body: 'How benches and equipment are used over time.' },
@@ -210,7 +210,7 @@ const coordinator: GuideTrack = {
       icon: 'tickets',
       title: 'Handle tickets',
       summary: 'Triage the queue and log the time you spend.',
-      pageLabel: 'Service Desk',
+      pageLabel: 'Service desk',
       minutes: 1,
       steps: [
         { id: 'queue', path: '/service-desk', target: 'page-header', title: 'The ticket queue', body: 'Filter the queue, assign tickets and move them along. Members see only their own requests.' },

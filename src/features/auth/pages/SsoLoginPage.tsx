@@ -126,7 +126,7 @@ export default function SsoLoginPage() {
               icon={<ReloadOutlined />}
               onClick={() => void handleManualLogin()}
             >
-              Try Again
+              Try again
             </Button>
             <div className={styles.helpFooter}>
               <CustomerServiceOutlined />
@@ -158,7 +158,7 @@ export default function SsoLoginPage() {
                   block
                   onClick={() => void handleManualLogin()}
                 >
-                  Log In
+                  Log in
                 </Button>
               )}
             </div>

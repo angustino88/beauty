@@ -283,7 +283,7 @@ export default function FeedbackModal({
       } else {
         notify.success(`${typeConfig.label} submitted`, {
           code: ticketKey,
-          description: 'Tracked in the Service Desk so you can follow progress and replies.',
+          description: 'Tracked in the service desk so you can follow progress and replies.',
           action: {
             label: 'View ticket',
             onClick: () => navigate(`/service-desk/${encodeURIComponent(ticket.key)}`),
@@ -329,7 +329,7 @@ export default function FeedbackModal({
       mask={{ closable: !submitting }}
       title={
         <div className={styles.modalHeader}>
-          <h2 className={styles.modalTitle}>Support &amp; Feedback</h2>
+          <h2 className={styles.modalTitle}>Support &amp; feedback</h2>
           <p className={styles.modalSubtitle}>
             Get help or provide feedback about the platform
           </p>

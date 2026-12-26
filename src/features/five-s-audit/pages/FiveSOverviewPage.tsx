@@ -5,6 +5,7 @@ import { Input, Segmented, Select, type ColumnsType } from '@/components/ui/cont
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
 import type { FiveSOverviewRowRead, FiveSTargetTypeEnum } from '@/shared/api/generated/api';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
@@ -50,7 +51,7 @@ export default function FiveSOverviewPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [starting, setStarting] = useState(false);
-  const { data, isFetching, isLoading } = useListFiveSOverviewQuery({
+  const { data, error, isFetching, isLoading, refetch } = useListFiveSOverviewQuery({
     targetType: (targetType || undefined) as FiveSTargetTypeEnum | undefined,
     band,
     isOverdue: overdueOnly || undefined,
@@ -150,8 +151,8 @@ export default function FiveSOverviewPage() {
         }
       />
       <div className="tw:flex tw:flex-wrap tw:items-center tw:gap-2">
-        <Segmented options={TYPE_OPTIONS} value={targetType} onChange={(value) => { setTargetType(String(value)); setPage(1); }} />
-        <Select<string> style={{ width: 160 }} value={band} options={BAND_OPTIONS} onChange={(value) => { setBand(String(value ?? '')); setPage(1); }} />
+        <Segmented aria-label="Filter by kind of place" options={TYPE_OPTIONS} value={targetType} onChange={(value) => { setTargetType(String(value)); setPage(1); }} />
+        <Select<string> aria-label="Filter by score band" style={{ width: 160 }} value={band} options={BAND_OPTIONS} onChange={(value) => { setBand(String(value ?? '')); setPage(1); }} />
         <Segmented<string>
           value={overdueOnly ? 'overdue' : 'any'}
           onChange={(value) => {
@@ -172,16 +173,19 @@ export default function FiveSOverviewPage() {
           onSearch={(value: string) => { setQ(value); setPage(1); }}
         />
       </div>
+      {error && !isFetching && Boolean(data?.rows.length) && <StaleDataAlert what="the places" onRetry={() => void refetch()} />}
       <Table<FiveSOverviewRowRead>
         rowKey={(row) => `${row.target.type}-${row.target.id}`}
         columns={columns}
         dataSource={data?.rows ?? []}
-        loading={isFetching && !isLoading}
+        loading={isFetching && !isLoading && Boolean(data?.rows.length)}
         scroll={{ x: 960 }}
         onRow={(row) => ({ onDoubleClick: () => row.latest_audit_id && navigate(auditPath(row.latest_audit_id, 'report')) })}
         locale={{
-          emptyText: isLoading ? (
+          emptyText: isFetching ? (
             <TableSkeleton rows={6} />
+          ) : error ? (
+            <LoadError what="the places" error={error} onRetry={() => void refetch()} />
           ) : filtered ? (
             <TableEmpty
               title="No matching places"

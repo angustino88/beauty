@@ -10,7 +10,7 @@ monitoring and a 3D dashboard. Vite, RTK Query, Tailwind 4 with Radix, three.js.
 | `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` | The checks CI runs (`.github/workflows/ci.yml`). Run all four before you hand work over |
 | `npm run dev` | Dev server on port 3000. `.env.example` explains the settings; the README covers signing in as a stub user |
 | `npm run build && npm run check:budget` | Bundle size limits. CI does not run this; do it after adding a dependency or an import that loads at startup |
-| `npm run build && npx playwright test e2e/<file>.spec.ts --trace off` | Browser tests against the built app with a mocked API. CI does not run these; run the specs for the screens you changed |
+| `npm run build && npx playwright test e2e/<file>.spec.ts --trace off` | Browser tests against the built app with a mocked API. CI runs them all, in four parts; run the specs for the screens you changed before you push |
 | `npm run api:generate` | Regenerate the API client (`.claude/rules/api.md`) |
 
 `npm run lint:fast` (oxlint) is not a CI check and reports a few errors in existing code.

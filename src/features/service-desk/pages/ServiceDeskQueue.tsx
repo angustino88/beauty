@@ -61,7 +61,7 @@ import { TableSkeleton } from '@/shared/components/TableSkeleton';
 const lifecycleOptions = [
   { label: 'All tickets', value: 'all' },
   { label: 'Open', value: 'open' },
-  { label: 'In Progress', value: 'active' },
+  { label: 'In progress', value: 'active' },
   { label: 'Waiting', value: 'waiting' },
   { label: 'Resolved & closed', value: 'done' },
 ];
@@ -212,7 +212,7 @@ export default function ServiceDeskTickets() {
         allTickets.push(...nextData.tickets);
         nextPage += 1;
       }
-      await exportServiceDeskQueueExcel(allTickets, 'Service Desk tickets');
+      await exportServiceDeskQueueExcel(allTickets, 'Service desk tickets');
       notify.success('Tickets exported', {
         description: `Exported ${allTickets.length} ${allTickets.length === 1 ? 'ticket' : 'tickets'} to Excel.`,
       });
@@ -251,7 +251,7 @@ export default function ServiceDeskTickets() {
   return (
     <div className={tableStyles.registerPage}>
       <PageHeader
-        title="Service Desk"
+        title="Service desk"
         description="Report a problem, follow your requests and work the queue."
         controls={
           <div className={styles.headerControls}>
@@ -294,7 +294,7 @@ export default function ServiceDeskTickets() {
       />
 
       {canManage && stats && (
-        <div className={styles.queueStatsGrid} role="region" aria-label="Service Desk metrics">
+        <div className={styles.queueStatsGrid} role="region" aria-label="Service desk metrics">
           <div className={styles.statCard}>
             <div className={styles.statCopy}>
               <span className={styles.statLabel}>Unresolved tickets</span>
@@ -389,7 +389,7 @@ export default function ServiceDeskTickets() {
       <Card className={`${tableStyles.tableCard} ${tableStyles.registerCard}`}>
         <div className={tableStyles.registerHeading}>
           <div>
-            <Typography.Title level={4} style={{ margin: 0 }}>
+            <Typography.Title level={2} style={{ margin: 0 }}>
               Your service desk queue
             </Typography.Title>
             <Typography.Text type="secondary" role="status">

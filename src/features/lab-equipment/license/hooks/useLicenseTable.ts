@@ -133,6 +133,7 @@ export function useLicenseTable() {
     rows,
     totalRecords: serverFilter.hasActiveFilters ? serverFilter.totalCount : listQuery.data?.total_count ?? 0,
     isFetching: serverFilter.isFetching || listQuery.isFetching,
+    loadError: serverFilter.hasActiveFilters ? serverFilter.error : listQuery.error,
     refetch: serverFilter.hasActiveFilters ? serverFilter.refetch : listQuery.refetch,
     statusSummary: summaryState.data,
     statusSummaryLoading: summaryState.isLoading,

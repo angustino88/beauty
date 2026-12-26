@@ -1515,6 +1515,19 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsBenchesDowntimesRetrieve: build.query<
+      LabsBenchesDowntimesRetrieveApiResponse,
+      LabsBenchesDowntimesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/benches/downtimes`,
+        params: {
+          bench_id: queryArg.benchId,
+          ends_at: queryArg.endsAt,
+          starts_at: queryArg.startsAt,
+        },
+      }),
+    }),
     labsBenchesFiltersRetrieve: build.query<
       LabsBenchesFiltersRetrieveApiResponse,
       LabsBenchesFiltersRetrieveApiArg
@@ -9427,6 +9440,16 @@ export type LabsBenchesBookingChoicesRetrieveApiArg = {
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
+};
+export type LabsBenchesDowntimesRetrieveApiResponse =
+  /** status 200  */ BenchDowntimesSerializersBenchDowntimeResultDetailResponseRead;
+export type LabsBenchesDowntimesRetrieveApiArg = {
+  /** The benches to look at: comma-separated ids, at most 20. */
+  benchId: string;
+  /** Window end (exclusive). The window is at most 62 days. */
+  endsAt: string;
+  /** Window start, RFC 3339 with offset. */
+  startsAt: string;
 };
 export type LabsBenchesFiltersRetrieveApiResponse =
   /** status 200  */ BenchFiltersFilteringFilterMetadataDetailResponse;
@@ -17760,6 +17783,35 @@ export type BookingBenchChoiceRead = {
 };
 export type BookingBenchChoicesRead = {
   data: BookingBenchChoiceRead[];
+};
+export type BenchDowntimeResult = {};
+export type BenchDowntime = {};
+export type BenchDowntimeRead = {
+  id: number;
+  /** The asked benches this window covers. */
+  bench_ids: number[];
+  /** What is down: the bench itself, its station or its room. */
+  scope: LabsChoiceReferenceRead;
+  condition: LabsChoiceReferenceRead;
+  reason: LabsChoiceReferenceRead;
+  /** Who may still book the benches in the window. */
+  booking_access: LabsChoiceReferenceRead;
+  starts_at: string;
+  /** Null while the end is not known. */
+  ends_at: string | null;
+};
+export type BenchDowntimeResultRead = {
+  window_starts_at: string;
+  window_ends_at: string;
+  /** More windows matched than were returned. */
+  is_truncated: boolean;
+  downtimes: BenchDowntimeRead[];
+};
+export type BenchDowntimesSerializersBenchDowntimeResultDetailResponse = {
+  data: BenchDowntimeResult;
+};
+export type BenchDowntimesSerializersBenchDowntimeResultDetailResponseRead = {
+  data: BenchDowntimeResultRead;
 };
 export type FilterMetadata = {
   filters: {
@@ -31157,6 +31209,7 @@ export const {
   useLabsBenchesMappingRetrieveByResourceIdQuery,
   useLabsBenchesAvailabilityRetrieveQuery,
   useLabsBenchesBookingChoicesRetrieveQuery,
+  useLabsBenchesDowntimesRetrieveQuery,
   useLabsBenchesFiltersRetrieveQuery,
   useLabsBenchesOptionsRetrieveQuery,
   useLabsBenchesReferenceDataRetrieveQuery,

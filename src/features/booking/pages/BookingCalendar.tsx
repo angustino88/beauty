@@ -8,6 +8,7 @@ import { Calendar } from '../components/calendar/Calendar';
 import { BenchBookingCreate } from '../components/BenchBookingCreate';
 import { useBookingCalendarEvents } from '../hooks/useBookingCalendarEvents';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { InlineAlert } from '@/shared/notifications';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { benchSelectionStorageKey, readBenchSelection, writeBenchSelection } from '../utils/benchColors';
 import styles from './BookingCalendar.module.css';
@@ -73,7 +74,7 @@ const BookingCalendar = () => {
   // Read once: the calendar opens on this booking's day with its details showing.
   const [focus] = useState(() => parseFocus(searchParams));
 
-  const { bookingEvents, scheduleReady, isFetching, fetchEvents } = useBookingCalendarEvents();
+  const { bookingEvents, scheduleState, isFetching, fetchEvents } = useBookingCalendarEvents();
   const { id: myUserId, username } = useAuthState();
   const storageKey = benchSelectionStorageKey(myUserId ?? username);
 
@@ -194,12 +195,30 @@ const BookingCalendar = () => {
         }
       />
 
+      {scheduleState === 'failed' && (
+        <InlineAlert
+          className="tw:my-2"
+          variant="error"
+          title="Unable to load the full schedule"
+          description="Some bookings or downtime may be missing, so an empty slot is not necessarily free."
+          onRetry={() => refetchData({ fresh: true })}
+        />
+      )}
+      {scheduleState === 'partial' && (
+        <InlineAlert
+          className="tw:my-2"
+          variant="warning"
+          title="Not every booking is shown"
+          description="There are more bookings or downtimes than the calendar can show, so an empty slot is not necessarily free. A shorter period may show them all."
+        />
+      )}
+
       <div className="tw:contents" data-tour="booking-calendar-grid">
       <Calendar
         key={storageKey}
         preferenceKey={storageKey + '.display'}
         benchIds={parseBenchIds(searchParams)}
-        scheduleReady={scheduleReady}
+        scheduleReady={scheduleState === 'ready'}
         events={bookingEvents}
         onSelect={handleSelectTimeInterval}
         refetchBooking={refetchData}

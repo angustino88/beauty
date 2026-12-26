@@ -286,6 +286,7 @@ function DuePanel({
         <Select
           allowClear
           className={styles.filter}
+          aria-label="Filter by kind of work"
           placeholder="All kinds of work"
           options={KIND_OPTIONS}
           value={kind}
@@ -297,6 +298,7 @@ function DuePanel({
         <Select
           allowClear
           className={styles.filter}
+          aria-label="Filter by resource type"
           placeholder="All resource types"
           options={RESOURCE_TYPE_OPTIONS}
           value={resourceType}
@@ -604,9 +606,9 @@ function HistoryPanel({ onOpen }: { onOpen: (target: ServiceResourceTarget) => v
         Everything recorded, newest first. Open a resource to download certificates or attach a missing one.
       </p>
       <div className={styles.toolbar}>
-        <Select allowClear className={styles.filter} placeholder="All kinds of work" options={KIND_OPTIONS} value={kind} onChange={(v) => { setKind(v); setPage(1); }} />
-        <Select allowClear className={styles.filter} placeholder="All resource types" options={RESOURCE_TYPE_OPTIONS} value={resourceType} onChange={(v) => { setResourceType(v); setPage(1); }} />
-        <Select allowClear className={styles.filter} placeholder="Any result" options={RESULT_OPTIONS} value={result} onChange={(v) => { setResult(v); setPage(1); }} />
+        <Select allowClear className={styles.filter} aria-label="Filter by kind of work" placeholder="All kinds of work" options={KIND_OPTIONS} value={kind} onChange={(v) => { setKind(v); setPage(1); }} />
+        <Select allowClear className={styles.filter} aria-label="Filter by resource type" placeholder="All resource types" options={RESOURCE_TYPE_OPTIONS} value={resourceType} onChange={(v) => { setResourceType(v); setPage(1); }} />
+        <Select allowClear className={styles.filter} aria-label="Filter by result" placeholder="Any result" options={RESULT_OPTIONS} value={result} onChange={(v) => { setResult(v); setPage(1); }} />
         <ExpandTableButton<ServiceRecord>
           title="Service history"
           columns={columns}

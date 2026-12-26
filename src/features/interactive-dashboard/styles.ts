@@ -5,12 +5,10 @@ import { theme } from './theme';
 // All reusable inline-style objects and helpers for the interactive dashboard.
 // Import in components instead of repeating the same property sets.
 
-/** Small muted uppercase caption. Spread and override fontSize / letterSpacing as needed. */
+/** Small muted caption. */
 export const upperLabel: CSSProperties = {
     fontFamily: theme.font,
-    fontSize: '9px',
-    letterSpacing: '0.14em',
-    textTransform: 'uppercase',
+    fontSize: 'var(--lm-text-overline)',
     color: theme.label,
 };
 

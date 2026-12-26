@@ -46,7 +46,7 @@ export const MyBookings = () => {
               className={tableStyles.search}
               value={searchInput}
               onSearch={setSearchInput}
-              placeholder="Search by Status, Bench Name, Booking Code, etc."
+              placeholder="Search by status, bench name, booking code, etc."
             />
           </Col>
           <Col flex="auto" className={tableStyles.actions}>
@@ -91,7 +91,7 @@ export const MyBookings = () => {
               icon={<PlusOutlined />}
               onClick={() => setIsModalOpen(true)}
             >
-              New Booking
+              New booking
             </TooltipButton>
           </Col>
         </Row>

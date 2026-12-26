@@ -33,7 +33,7 @@ export interface NavigationGroup {
 
 export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: string }> = [
   { key: 'overview', label: 'Workspace' },
-  { key: 'booking', label: 'Reservations' },
+  { key: 'booking', label: 'Bookings' },
   { key: 'inventory', label: 'Lab inventory' },
   { key: 'upkeep', label: 'Audits & maintenance' },
   { key: 'monitoring', label: 'Monitoring & analytics' },
@@ -72,7 +72,7 @@ export const navigationSections: NavigationSection[] = [
   ] },
   { key: 'equipment', label: 'Equipment', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/lab-equipment/computing', label: 'Computing', icon: 'computing' },
-    { path: '/lab-equipment/display', label: 'Display', icon: 'display' },
+    { path: '/lab-equipment/display', label: 'Displays', icon: 'display' },
     { path: '/lab-equipment/debugging', label: 'Debugging', icon: 'debugging' },
     { path: '/lab-equipment/networking', label: 'Networking', icon: 'networking' },
     { path: '/lab-equipment/power', label: 'Power', icon: 'power' },
@@ -100,8 +100,8 @@ export const navigationSections: NavigationSection[] = [
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
   { key: 'insights', label: 'Insights', group: 'monitoring', requires: 'lab_operations.manage', pages: [
-    { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
-    { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
+    { path: '/lab-monitoring', label: 'Lab monitoring', icon: 'monitoring' },
+    { path: '/lab-analytics', label: 'Lab analytics', icon: 'analytics' },
   ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
     { path: '/requisitions', label: 'Requisitions', icon: 'requisitions' },
@@ -115,7 +115,7 @@ export const navigationSections: NavigationSection[] = [
     { path: '/get-started', label: 'Get started', icon: 'get-started' },
   ] },
   { key: 'help', label: 'Help', group: 'support', pages: [
-    { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
+    { path: '/service-desk', label: 'Service desk', icon: 'service-desk' },
   ] },
   // Lab administrators; the chatbot's document endpoints check the same permission.
   { key: 'assistant-documents', label: 'Assistant documents', group: 'support', requires: 'workbook.import', pages: [

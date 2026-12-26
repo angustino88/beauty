@@ -82,7 +82,7 @@
 .grid :global(.lm-ui-pagination-total-text) { margin-inline-end: auto; color: var(--register-muted); font-variant-numeric: tabular-nums; }
 .grid :global(.lm-ui-pagination-item-active) { border-color: var(--register-accent); background: var(--lm-primary-bg); }
 .grid :global(.lm-ui-pagination-item-active a) { color: var(--register-accent); font-weight: var(--lm-weight-strong); }
-.nameLink { display: block; flex: 1 1 0; min-width: 0; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--lm-text); font: inherit; cursor: pointer; }
+.nameLink { display: block; min-height: 24px; flex: 1 1 0; min-width: 0; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: var(--lm-text); font: inherit; cursor: pointer; }
 .nameLink:hover { color: var(--register-accent); }
 .nameCell strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--lm-weight-strong); }
 .identifier { font-family: Consolas, 'Courier New', monospace; font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); color: var(--lm-text-tertiary); }

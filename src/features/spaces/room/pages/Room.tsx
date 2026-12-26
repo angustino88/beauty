@@ -117,6 +117,7 @@ export default function RoomPage() {
         rows={table.rows}
         totalRecords={table.totalRecords}
         loading={table.isFetching}
+        loadError={table.loadError}
         onRefetch={table.refetch}
         page={table.page}
         pageSize={table.pageSize}
@@ -166,7 +167,7 @@ export default function RoomPage() {
       <EquipmentFormModal
         open={editingRoom !== null}
         mode="edit"
-        title={editingRoom ? `Edit Room ${editingRoom.sku}` : "Edit Room"}
+        title={editingRoom ? `Edit room ${editingRoom.sku}` : "Edit room"}
         professionalForm
         fields={formFields}
         onValuesChange={handleFormValues}

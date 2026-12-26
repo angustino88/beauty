@@ -331,7 +331,7 @@ function HelpCard() {
         </p>
       </div>
       <Link to="/service-desk" className={buttonVariants({ variant: 'outline' })}>
-        Open the Service Desk
+        Open the service desk
       </Link>
     </Card>
   );

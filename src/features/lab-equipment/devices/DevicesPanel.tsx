@@ -280,7 +280,7 @@ export function DevicesPanel({ benchId, computingId, onClearComputing, onViewEve
         loading={false}
         scroll={{ x: 980 }}
         onRow={(row) => ({ onClick: () => setOpenId(row.id), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: isFetching && !currentData ? <TableSkeleton columns={6} label="Loading devices" /> : <TableEmpty title="No matching devices" description="Try adjusting the filters." /> }}
+        locale={{ emptyText: isFetching && !currentData ? <TableSkeleton columns={6} label="Loading devices" /> : isError ? <span /> : <TableEmpty title="No matching devices" description="Try adjusting the filters." /> }}
         pagination={{
           current: page,
           pageSize: pagination?.page_size ?? DEVICE_CONNECTIONS_PAGE_SIZE,

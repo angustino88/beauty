@@ -107,7 +107,7 @@ export function EquipmentAssignmentModal({
   return (
     <Modal
       open={open}
-      title={`Manage Equipment: ${row?.bench.name || row?.bench.sku || ""}`}
+      title={`Manage equipment: ${row?.bench.name || row?.bench.sku || ""}`}
       onCancel={onClose}
       footer={[
         <Button key="close" type="primary" onClick={onClose}>
@@ -118,7 +118,7 @@ export function EquipmentAssignmentModal({
       destroyOnHidden
     >
       <div style={{ marginTop: 12 }}>
-        <h4 style={{ marginBottom: 8, fontSize: 'var(--lm-text-sm)' }}>Assigned Equipment ({row?.equipment.length ?? 0})</h4>
+        <h4 style={{ marginBottom: 8, fontSize: 'var(--lm-text-sm)' }}>Assigned equipment ({row?.equipment.length ?? 0})</h4>
         {(!row?.equipment || row.equipment.length === 0) ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}

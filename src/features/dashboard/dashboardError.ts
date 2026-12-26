@@ -12,8 +12,17 @@ export function getDashboardErrorStatusCode(error: unknown): number | null {
 export function shouldShowDashboardInlineError(
   isError: boolean,
   statusCode: number | null,
+  hasData = false,
 ): boolean {
   if (!isError) return false;
   if (statusCode === 404) return false;
-  return statusCode === null || statusCode < 500;
+  return !shouldReplaceDashboard(statusCode, hasData);
+}
+
+/**
+ * A server error takes over the page only when there is nothing to show. The dashboard refetches each time the window
+ * gets focus, so one failed refresh must not wipe out a working screen.
+ */
+export function shouldReplaceDashboard(statusCode: number | null, hasData: boolean): boolean {
+  return statusCode !== null && statusCode >= 500 && !hasData;
 }

@@ -289,8 +289,8 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
           <Form.Item name="kind" label="Kind (schedule classification)">
             <Radio.Group>
               <Radio value={undefined}>Auto (based on start time)</Radio>
-              <Radio value="planned">Planned Maintenance</Radio>
-              <Radio value="unplanned">Unplanned Incident</Radio>
+              <Radio value="planned">Planned maintenance</Radio>
+              <Radio value="unplanned">Unplanned incident</Radio>
             </Radio.Group>
           </Form.Item>
 
@@ -309,7 +309,7 @@ export const ScheduleDowntimeModal: React.FC<ScheduleDowntimeModalProps> = ({
 
           <Form.Item
             name="starts_at"
-            label="Starts At"
+            label="Starts at"
             rules={[{ required: true, message: 'Start time is required' }]}
           >
             <DatePicker showTime format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} />

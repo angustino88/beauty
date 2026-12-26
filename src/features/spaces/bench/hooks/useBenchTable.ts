@@ -50,6 +50,7 @@ export function useBenchTable() {
     rows: rows as IBench[],
     totalRecords,
     isFetching: listQuery.isFetching,
+    loadError: listQuery.error,
     refetch: listQuery.refetch,
   };
 }

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Input, Segmented, Select, type ColumnsType } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import type { FiveSFixRead } from '@/shared/api/generated/api';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
@@ -29,7 +30,7 @@ export default function FiveSFixesPage() {
   const [overdueOnly, setOverdueOnly] = useState(Boolean(params.get('overdue')));
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
-  const { data, isLoading, isFetching } = useListFiveSFixesQuery({
+  const { data, error, isFetching, refetch } = useListFiveSFixesQuery({
     isMine: scope === 'mine',
     status: status || undefined,
     isOverdue: overdueOnly ? true : undefined,
@@ -99,6 +100,7 @@ export default function FiveSFixesPage() {
           ]}
         />
         <Select<string>
+          aria-label="Filter by fix status"
           value={status}
           onChange={(value) => {
             setStatus(value);
@@ -120,7 +122,8 @@ export default function FiveSFixesPage() {
         />
         <Input.Search placeholder="Search fixes" allowClear onSearch={(value) => setQ(value.trim())} style={{ width: 240 }} />
       </div>
-      {isLoading ? (
+      {error && !isFetching && Boolean(data?.rows.length) && <StaleDataAlert what="the fixes" onRetry={() => void refetch()} />}
+      {isFetching && !data ? (
         <TableSkeleton />
       ) : (
         <Table<FiveSFixRead>
@@ -130,7 +133,7 @@ export default function FiveSFixesPage() {
           loading={isFetching}
           scroll={{ x: 720 }}
           onRow={(fix) => ({ onClick: () => setOpen(fix.id), className: 'tw:cursor-pointer' })}
-          locale={{ emptyText: <TableEmpty title={scope === 'mine' ? 'No fixes for you' : 'No fixes match'} description="Fixes are raised from a check during or after an audit." /> }}
+          locale={{ emptyText: error ? <LoadError what="the fixes" error={error} onRetry={() => void refetch()} /> : <TableEmpty title={scope === 'mine' ? 'No fixes for you' : 'No fixes match'} description="Fixes are raised from a check during or after an audit." /> }}
           pagination={{ current: page, pageSize: 25, total: data?.count ?? 0, onChange: setPage }}
         />
       )}

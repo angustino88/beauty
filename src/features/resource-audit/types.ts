@@ -193,3 +193,9 @@ export const QUICK_REMARKS_BY_RESULT: Record<AuditResult, ReadonlyArray<string>>
     'Label unreachable',
   ],
 };
+
+/** One heading of the session switcher, with the sessions under it. */
+export interface SessionSwitcherGroup {
+  label: string;
+  options: Array<{ value: number | 'adhoc'; label: string }>;
+}

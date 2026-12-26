@@ -4,6 +4,8 @@ import {
   findNavigationPage,
   getNavigationSections,
   groupNavigationSections,
+  navigationGroups,
+  navigationSections,
   searchNavigationPages,
   sidebarSections,
   splitHighlightSegments,
@@ -32,6 +34,13 @@ test('regular users see only public navigation, including in search', () => {
   ]);
   assert.equal(searchNavigationPages('equipment', sections).length, 0);
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
+});
+
+test('menu wording is in sentence case', () => {
+  const labels = [...navigationGroups, ...navigationSections, ...navigationSections.flatMap(({ pages }) => pages)]
+    .map(({ label }) => label);
+  // After the first word, a capital is allowed only in an abbreviation such as 3D or 5S.
+  assert.deepEqual(labels.filter((label) => !/^[A-Z\d]/.test(label) || /\s[A-Z][a-z]/.test(label)), []);
 });
 
 test('5S audit is listed for people who can conduct audits', () => {
