@@ -79,6 +79,9 @@ const ServiceDeskReports = lazy(
 const ServiceDeskTicketDetail = lazy(
   () => import("@/features/service-desk/pages/ServiceDeskTicketDetail"),
 );
+const AssistantDocumentsPage = lazy(
+  () => import("@/features/assistant-documents/pages/AssistantDocumentsPage"),
+);
 const GetStarted = lazy(() => import("@/features/onboarding/pages/GetStarted"));
 const Leaderboard = lazy(
   () => import("@/features/leaderboard/pages/Leaderboard"),
@@ -481,6 +484,14 @@ export default function AppRoutes() {
         <Route path="/service-desk/:key" element={<ServiceDeskTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/get-started" element={<GetStarted />} />
+        <Route
+          path="/assistant-documents"
+          element={
+            <PermissionRoute permission="workbook.import">
+              <AssistantDocumentsPage />
+            </PermissionRoute>
+          }
+        />
       </Route>
 
       {/* Fullscreen layout */}

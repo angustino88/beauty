@@ -249,7 +249,7 @@ const admin: GuideTrack = {
   icon: 'admin',
   audience: 'Lab administrators',
   title: 'Lab administrator guide',
-  description: 'Importing the lab workbook and approving device profiles.',
+  description: 'Importing the lab workbook, approving device profiles and giving the chat assistant its documents.',
   requires: ['workbook.import'],
   hasRulesCheck: false,
   modules: [
@@ -263,6 +263,18 @@ const admin: GuideTrack = {
       steps: [
         { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
         { id: 'profiles', path: '/telemetry/profiles', target: 'page-header', title: 'Approve device profiles', body: 'A profile says how to read a sensor model. Approve one after a bench test confirms it; until then sensors can\'t use it.' },
+      ],
+    },
+    {
+      id: 'assistant-documents',
+      icon: 'help',
+      title: 'Teach the chat assistant the lab rules',
+      summary: 'Upload the policies and procedures the assistant answers questions from.',
+      pageLabel: 'Assistant documents',
+      minutes: 1,
+      steps: [
+        { id: 'list', path: '/assistant-documents', target: 'page-header', title: 'What the assistant has read', body: 'The assistant answers questions about lab rules only from these documents, and names the one it used.' },
+        { id: 'upload', target: 'page-actions', title: 'Upload a policy', body: 'Add Word, PDF, Markdown or text files. Everyone who uses the assistant can ask about them, so leave out anything confidential.' },
       ],
     },
   ],

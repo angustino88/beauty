@@ -45,6 +45,7 @@ services:
       SSL_CERT_NAME: ${SSL_CERT_NAME:-labmango}
       # GlitchTip origin for the CSP, e.g. https://glitchtip.example.com; empty = error tracking off.
       ERROR_TRACKING_ORIGIN: ${ERROR_TRACKING_ORIGIN:-}
+      CHATBOT_ORIGIN: ${CHATBOT_ORIGIN:-}
     volumes:
       - ${SSL_DIR:-./ssl_certificates}:/etc/nginx/ssl:ro
     extra_hosts:

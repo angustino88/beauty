@@ -55,6 +55,8 @@ more than one workspace".
 | `SSL_DIR`, `SSL_CERT_NAME` | nginx | certificate `$SSL_DIR/$SSL_CERT_NAME.crt` and `.key` (default `./ssl_certificates/labmango.*`) |
 | `DEV_PROXY_TARGET` | `npm run dev` | where the Vite dev server proxies the API paths |
 | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE` | build | error tracking with the company GlitchTip: DSN of its *frontend* project (empty = off), environment (default `production`), release |
+| `VITE_WS_URL_CHATBOT` | build | chat assistant, up to `/ws`, e.g. `wss://chat.example.com/ws`; empty = no assistant |
+| `CHATBOT_ORIGIN` | nginx | the assistant's `https://` origin, e.g. `https://chat.example.com`, added to the CSP `connect-src` for the Assistant documents page. The assistant must also list this site in its own `CORS_ALLOWED_ORIGINS` |
 | `ERROR_TRACKING_ORIGIN` | nginx | GlitchTip origin, e.g. `https://glitchtip.example.com`, added to the CSP `connect-src`; set it with `VITE_SENTRY_DSN`, or the browser blocks the reports |
 
 `VITE_*` values are compiled into the bundle: rebuild after changing them. The nginx values apply on restart.
