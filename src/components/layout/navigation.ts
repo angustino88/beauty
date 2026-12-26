@@ -117,6 +117,10 @@ export const navigationSections: NavigationSection[] = [
   { key: 'help', label: 'Help', group: 'support', pages: [
     { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
   ] },
+  // Lab administrators; the chatbot's document endpoints check the same permission.
+  { key: 'assistant-documents', label: 'Assistant documents', group: 'support', requires: 'workbook.import', pages: [
+    { path: '/assistant-documents', label: 'Assistant documents', icon: 'assistant-documents' },
+  ] },
 ];
 
 export function getNavigationSections(can: (permission: LabsPermission) => boolean) {

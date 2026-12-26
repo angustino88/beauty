@@ -43,6 +43,12 @@ test('5S audit is listed for people who can conduct audits', () => {
   assert.equal(findNavigationPage('/five-s/fixes', sections)?.page.path, '/five-s');
 });
 
+test('only lab administrators see the assistant documents', () => {
+  const path = '/assistant-documents';
+  assert.ok(findNavigationPage(path, getNavigationSections(holding('workbook.import'))));
+  assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+});
+
 test('key management needs the key booking permission', () => {
   const sections = getNavigationSections(holding('key_booking.manage_own'));
   assert.ok(sections.some(({ key }) => key === 'keys'));
@@ -51,9 +57,9 @@ test('key management needs the key booking permission', () => {
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 18);
+  assert.equal(sections.length, 19);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 39);
+  assert.equal(paths.length, 40);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 6).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/dashboard/map', '/booking-calendar', '/my-bookings',
@@ -122,7 +128,7 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
   const monitoring = allGroups.find(({ key }) => key === 'monitoring');
   assert.deepEqual(monitoring?.sections.map(({ key }) => key), ['telemetry', 'insights']);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 18);
+  assert.equal(totalGroupedSections, 19);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   readMsalEnv,
+  resolveChatbotHttpUrl,
   resolveChatbotWsUrl,
   resolveHelpUrl,
   resolveTelemetryEndpoint,
@@ -22,6 +23,13 @@ test('readMsalEnv reports missing keys and never produces an /undefined authorit
   assert.deepEqual(valid.missingKeys, []);
   assert.equal(valid.authority, 'https://login.microsoftonline.com/tenant-456');
   assert.equal(valid.redirectUri, 'https://labmango.example/about');
+});
+
+test('resolveChatbotHttpUrl is the address next to the WebSocket one', () => {
+  assert.equal(resolveChatbotHttpUrl({}), null);
+  assert.equal(resolveChatbotHttpUrl({ VITE_WS_URL_CHATBOT: 'wss://chat.example.com/ws/' }), 'https://chat.example.com');
+  assert.equal(resolveChatbotHttpUrl({ VITE_WS_URL_CHATBOT: 'ws://localhost:1305/ws' }), 'http://localhost:1305');
+  assert.equal(resolveChatbotHttpUrl({ VITE_WS_URL_CHATBOT: 'wss://example.com/chat/ws' }), 'https://example.com/chat');
 });
 
 test('resolveChatbotWsUrl returns null when unset or invalid and trims trailing slash', () => {

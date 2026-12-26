@@ -4,6 +4,7 @@ import {
   Armchair,
   BarChart3,
   BellRing,
+  BookOpenText,
   Box,
   Boxes,
   Bug,
@@ -102,5 +103,6 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   analytics: <BarChart3 {...ICON_PROPS} />,
   monitoring: <ShieldCheck {...ICON_PROPS} />,
   'get-started': <Compass {...ICON_PROPS} />,
+  'assistant-documents': <BookOpenText {...ICON_PROPS} />,
   'service-desk': <LifeBuoy {...ICON_PROPS} />,
 };

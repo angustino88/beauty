@@ -57,6 +57,15 @@ export function resolveChatbotWsUrl(env: EnvRecord = readViteEnv()): string | nu
   return `${raw}/booking`;
 }
 
+/**
+ * Returns the chatbot's HTTP address, next to its WebSocket one (`wss://chat.example.com/ws` →
+ * `https://chat.example.com`), or `null` when the chatbot is not configured.
+ */
+export function resolveChatbotHttpUrl(env: EnvRecord = readViteEnv()): string | null {
+  const ws = resolveChatbotWsUrl(env);
+  return ws && ws.replace(/\/booking$/, '').replace(/\/ws$/, '').replace(/^ws/i, 'http');
+}
+
 /** Optional external help/instructions URL shown on authentication error screens. */
 export function resolveHelpUrl(env: EnvRecord = readViteEnv()): string | null {
   const raw = readString(env, 'VITE_HELP_URL');

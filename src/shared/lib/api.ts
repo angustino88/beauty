@@ -21,15 +21,19 @@ type ApiAuthState = {
   };
 };
 
+/** A full URL goes to another service (the chatbot), not to the LabMango backend. */
+const isOtherService = (args: string | FetchArgs): boolean =>
+  /^https?:\/\//i.test(typeof args === 'string' ? args : args.url);
+
 const createRawBaseQuery = (baseUrl: string) => fetchBaseQuery({
   baseUrl,
   credentials: 'include', // sends HttpOnly REFRESH_TOKEN_COOKIE_NAME automatically
   timeout: 30000, // 30 seconds timeout to prevent hanging requests
-  prepareHeaders: (headers, { getState }) => {
+  prepareHeaders: (headers, { getState, arg }) => {
     const token = (getState() as ApiAuthState).auth?.accessToken;
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const csrfToken = getCsrfToken();
-    if (csrfToken) headers.set('X-CSRFToken', csrfToken);
+    if (csrfToken && !isOtherService(arg)) headers.set('X-CSRFToken', csrfToken);
     return headers;
   },
 });
@@ -135,7 +139,8 @@ const baseQueryWithReauth: BaseQueryFn<
 
     if (token) {
       result = await rawBaseQuery(args, api, extraOptions);
-      if (result.error?.status === 401) {
+      // Another service that does not accept a fresh token is set up wrongly; that must not sign anyone out.
+      if (result.error?.status === 401 && !isOtherService(args)) {
         dispatchLogoutAndReset(api.dispatch as DispatchLike);
       }
     }
@@ -197,6 +202,8 @@ export const baseApi = createApi({
     'FiveSSchedule',
     'FiveSTemplate',
     'FiveSReferencePhoto',
+    // Documents the chat assistant answers from
+    'AssistantDocument',
   ],
   endpoints: () => ({}),
 });
