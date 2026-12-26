@@ -129,7 +129,7 @@ export default function StationPage() {
       { name: "width_mm", section: "Specifications", label: "Width (mm)", type: "number" },
       { name: "depth_mm", section: "Specifications", label: "Depth (mm)", type: "number" },
       { name: "height_mm", section: "Specifications", label: "Height (mm)", type: "number" },
-      { name: "max_load_kg", section: "Specifications", label: "Max Load (kg)", type: "number" },
+      { name: "max_load_kg", section: "Specifications", label: "Max load (kg)", type: "number" },
       { name: "power_capacity_w", section: "Specifications", label: "Power capacity (W)", type: "number" },
       { name: "network_port_capacity", section: "Specifications", label: "Network ports", type: "number" },
       {
@@ -218,7 +218,7 @@ export default function StationPage() {
           setHistoryPageSize(nextPageSize);
         }}
         onHistoryClose={() => setHistoryId(null)}
-        searchPlaceholder="Search by SKU, Name, Room..."
+        searchPlaceholder="Search by SKU, name, room..."
       />
 
       <EquipmentFormModal

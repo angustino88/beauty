@@ -12,7 +12,7 @@ test('lower-is-better KPIs are plotted as their positive complement', () => {
   const [row] = orientKpis([kpi('reserved_unused_rate', 'Unused Booking Rate', 0.14, 0.25, 0.2, false)]);
   assert.deepEqual(
     [row.axis, row.current, row.previous, row.target, row.raw],
-    ['Reserved Time Used', 86, 75, 80, 0.14],
+    ['Reserved time used', 86, 75, 80, 0.14],
   );
 });
 

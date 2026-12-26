@@ -213,12 +213,6 @@ const BookingCalendar = () => {
         />
       )}
 
-      {scheduleState === 'bookings-only' && (
-        <p role="status" className="tw:my-2 tw:text-sm tw:text-text-secondary">
-          Maintenance and other downtime are not shown here. A bench in downtime is refused when you book it.
-        </p>
-      )}
-
       <div className="tw:contents" data-tour="booking-calendar-grid">
       <Calendar
         key={storageKey}

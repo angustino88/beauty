@@ -612,7 +612,7 @@ function StationDetail({
               type="button"
               className="dcim-rack-3d-btn"
               onClick={onInspectStorage}
-              title={`Open 3D Storage Inspector for ${station.name}`}
+              title={`Open 3D storage inspector for ${station.name}`}
             >
               <Layers size={13} />
               Inspect
@@ -677,7 +677,7 @@ function RoomRollupCard({ stations }: { stations: StationData[] }) {
     <div className="dcim-rollup-card">
       <div className="dcim-rollup-grid">
         <div>
-          <span>POWER BUDGET</span>
+          <span>Power budget</span>
           <strong>
             {rollup.totalPowerCapacityW > 0
               ? `${(rollup.totalPowerAllocatedW / 1000).toFixed(1)} / ${(rollup.totalPowerCapacityW / 1000).toFixed(1)} kW`
@@ -687,7 +687,7 @@ function RoomRollupCard({ stations }: { stations: StationData[] }) {
           </strong>
         </div>
         <div>
-          <span>CAPACITY</span>
+          <span>Capacity</span>
           <strong>
             {[
               rollup.totalRackUnits > 0 ? `${rollup.freeRackUnits}U free / ${rollup.totalRackUnits}U` : null,
@@ -700,7 +700,7 @@ function RoomRollupCard({ stations }: { stations: StationData[] }) {
           </strong>
         </div>
         <div>
-          <span>THERMAL RANGE</span>
+          <span>Thermal range</span>
           <strong>
             {rollup.tempMin != null && rollup.tempMax != null
               ? `${rollup.tempMin.toFixed(0)}–${rollup.tempMax.toFixed(0)} °C`
@@ -708,7 +708,7 @@ function RoomRollupCard({ stations }: { stations: StationData[] }) {
           </strong>
         </div>
         <div>
-          <span>ASSETS</span>
+          <span>Assets</span>
           <strong>
             {rollup.totalDevices} devices
           </strong>
@@ -768,7 +768,7 @@ function CapacityPlannerPanel({
     <div className="dcim-planner">
       <div className="dcim-planner-form">
         <div className="dcim-planner-head">
-          <span>WHAT-IF DEPLOYMENT FINDER</span>
+          <span>What-if deployment finder</span>
           {active && (
             <button onClick={() => onChange(EMPTY_PLAN)} title="Clear planner constraints">
               <RotateCcw size={12} />
@@ -1038,7 +1038,7 @@ export function Sidebar({
     <aside className="dcim-sidebar" aria-label="DCIM operations panel">
       <div className="dcim-sidebar-header">
         <div>
-          <span className="dcim-eyebrow">DCIM DIGITAL TWIN</span>
+          <span className="dcim-eyebrow">DCIM digital twin</span>
           <h2>
             Stations <span>{stations.length}</span>
           </h2>

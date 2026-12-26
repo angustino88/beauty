@@ -72,7 +72,7 @@ export const EventDetailModal: React.FC<EventDetailModalProps> = ({
     booking?.computer?.computer_name
       ? [booking.computer.computer_name]
       : (choice?.computers ?? []).map((computer) => computer.name || computer.sku),
-  ) || 'Unknown Bench';
+  ) || 'Unknown bench';
   const isMine = !!booking && myUserId != null && booking.creator?.id === myUserId;
 
   return (

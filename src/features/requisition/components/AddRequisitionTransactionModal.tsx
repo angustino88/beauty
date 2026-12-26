@@ -67,7 +67,7 @@ export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionM
 
   return (
     <Modal
-      title={`Record Transaction for Requisition #${requisitionId}`}
+      title={`Record transaction for requisition #${requisitionId}`}
       open={open}
       onCancel={onClose}
       footer={null}
@@ -123,7 +123,7 @@ export const AddRequisitionTransactionModal: React.FC<AddRequisitionTransactionM
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Record Transaction
+            Record transaction
           </Button>
         </div>
       </Form>

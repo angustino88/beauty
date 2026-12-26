@@ -169,7 +169,7 @@ export function AuditQueueTab({
       <div className={styles.syncPanel}>
         <div className={styles.syncPanelHeader}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <h3 className={styles.syncPanelTitle}>Offline Queue ({pendingQueue.length})</h3>
+            <h3 className={styles.syncPanelTitle}>Offline queue ({pendingQueue.length})</h3>
             <span className={styles.syncPanelMeta}>
               {isOnline ? 'Auto-syncs on reconnect' : 'Offline — saved locally'}
             </span>
@@ -181,7 +181,7 @@ export function AuditQueueTab({
             loading={isFlushingQueue}
             onClick={() => void onFlushQueue()}
           >
-            Sync Queue Now
+            Sync queue now
           </Button>
         </div>
 
@@ -210,7 +210,7 @@ export function AuditQueueTab({
         <div className={styles.syncPanelHeader}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <h3 className={styles.syncPanelTitle}>
-              Local Catalog ({catalogStats.total.toLocaleString()})
+              Local catalog ({catalogStats.total.toLocaleString()})
             </h3>
             <span className={styles.syncPanelMeta}>
               {catalogStats.lastSyncAt

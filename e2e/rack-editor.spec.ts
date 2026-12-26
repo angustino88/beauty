@@ -24,7 +24,7 @@ async function openEditor(page: Page) {
   });
   await page.getByRole('button', { name: '3D Rack' }).first().click();
   const dialog = page.getByRole('dialog', { name: /Test Station 001/ });
-  await dialog.getByRole('button', { name: 'Edit Rack' }).click();
+  await dialog.getByRole('button', { name: 'Edit rack' }).click();
   const editor = dialog.getByRole('region', { name: 'Edit rack' });
   await expect(editor).toBeVisible();
   return { backend, dialog, editor };

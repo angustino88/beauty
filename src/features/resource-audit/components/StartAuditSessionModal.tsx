@@ -419,8 +419,8 @@ function StartAuditSessionModalInner({
           data-testid="start-audit-session-submit"
         >
           {effectiveTotal > 0
-            ? `Start Audit (${effectiveTotal.toLocaleString()} item${effectiveTotal === 1 ? '' : 's'})`
-            : 'Start Audit'}
+            ? `Start audit (${effectiveTotal.toLocaleString()} item${effectiveTotal === 1 ? '' : 's'})`
+            : 'Start audit'}
         </Button>,
       ]}
     >
@@ -436,7 +436,7 @@ function StartAuditSessionModalInner({
               label: (
                 <span className={styles.scopeSegLabel}>
                   <FolderTree size={14} aria-hidden="true" />
-                  <span>Space / Setup</span>
+                  <span>Space / setup</span>
                 </span>
               ),
             },
@@ -445,7 +445,7 @@ function StartAuditSessionModalInner({
               label: (
                 <span className={styles.scopeSegLabel}>
                   <Filter size={14} aria-hidden="true" />
-                  <span>Category / Group</span>
+                  <span>Category / group</span>
                 </span>
               ),
             },

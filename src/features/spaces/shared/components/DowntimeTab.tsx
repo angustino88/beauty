@@ -366,7 +366,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
                 icon={<CheckCircleOutlined />}
                 loading={ending}
               >
-                End Now
+                End now
               </Button>
             </Popconfirm>
             {renderAccessSwitch(r)}
@@ -417,7 +417,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
             icon={<PlusOutlined />}
             onClick={() => setScheduleModalOpen(true)}
           >
-            Schedule Downtime
+            Schedule downtime
           </Button>
         )}
       </div>
@@ -459,11 +459,11 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
                 </span>
                 <span>•</span>
                 <span>
-                  Expected End:{' '}
+                  Expected end:{' '}
                   <strong>
                     {activeDowntime.ends_at
                       ? dayjs(activeDowntime.ends_at).format('DD MMM YYYY, HH:mm')
-                      : 'Until resolved (Open-ended)'}
+                      : 'Until resolved (open-ended)'}
                   </strong>
                 </span>
               </div>
@@ -506,7 +506,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
           }}
           options={[
             { label: `All (${allItems.length})`, value: 'all' },
-            { label: `Active & Scheduled (${activeCount})`, value: 'active_scheduled' },
+            { label: `Active & scheduled (${activeCount})`, value: 'active_scheduled' },
             { label: `History (${historyCount})`, value: 'history' },
           ]}
         />
@@ -525,7 +525,7 @@ export const DowntimeTab: React.FC<DowntimeTabProps> = ({
               icon={<PlusOutlined />}
               onClick={() => setScheduleModalOpen(true)}
             >
-              Schedule Maintenance
+              Schedule maintenance
             </Button>
           )}
         </Empty>

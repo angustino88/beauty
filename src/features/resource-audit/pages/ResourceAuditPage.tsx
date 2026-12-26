@@ -772,7 +772,7 @@ export default function ResourceAuditPage() {
       notify.success('Audit session completed', {
         description:
           updated.missing_count > 0
-            ? `${updated.missing_count} missing item${updated.missing_count === 1 ? '' : 's'} recorded in Audit Log.`
+            ? `${updated.missing_count} missing item${updated.missing_count === 1 ? '' : 's'} recorded in the audit log.`
             : 'All expected items audited.',
       });
       return updated;
@@ -789,7 +789,7 @@ export default function ResourceAuditPage() {
     Modal.confirm({
       title: `Cancel "${activeSession.title}"?`,
       content:
-        'Already recorded scans remain in the Audit Log. Remaining pending items will NOT be marked as Missing.',
+        'Already recorded scans remain in the audit log. Remaining pending items will NOT be marked as Missing.',
       okText: 'Cancel session',
       okButtonProps: { danger: true },
       cancelText: 'Keep open',
@@ -835,7 +835,7 @@ export default function ResourceAuditPage() {
   const adHocExportMenuItems: MenuProps['items'] = [
     {
       key: 'reconciliation',
-      label: `Full Inventory Report (${reconciliation.expectedTotal})`,
+      label: `Full inventory report (${reconciliation.expectedTotal})`,
       disabled: reconciliation.expectedTotal === 0 && resolvedSessionEntries.length === 0,
       onClick: () => {
         downloadCsvFile(
@@ -847,7 +847,7 @@ export default function ResourceAuditPage() {
     },
     {
       key: 'missing',
-      label: `Missing Items Only (${reconciliation.missingCount})`,
+      label: `Missing items only (${reconciliation.missingCount})`,
       disabled: reconciliation.missingCount === 0,
       onClick: () => {
         downloadCsvFile(
@@ -859,7 +859,7 @@ export default function ResourceAuditPage() {
     },
     {
       key: 'session',
-      label: `Ad-hoc Scans (${resolvedSessionEntries.length})`,
+      label: `Ad-hoc scans (${resolvedSessionEntries.length})`,
       disabled: resolvedSessionEntries.length === 0,
       onClick: () => {
         downloadCsvFile(
@@ -875,13 +875,13 @@ export default function ResourceAuditPage() {
     ? [
         {
           key: 'session-full',
-          label: `Full Session Report (${activeSessionItems.length})`,
+          label: `Full session report (${activeSessionItems.length})`,
           disabled: activeSessionItems.length === 0,
           onClick: handleExportSessionFull,
         },
         {
           key: 'session-missing',
-          label: `Pending / Missing Only (${activeSession.pending_count + activeSession.missing_count})`,
+          label: `Pending / missing only (${activeSession.pending_count + activeSession.missing_count})`,
           disabled: activeSession.pending_count + activeSession.missing_count === 0,
           onClick: handleExportSessionMissing,
         },
@@ -907,7 +907,7 @@ export default function ResourceAuditPage() {
           ? [
               {
                 key: 'followup',
-                label: `Start Follow-up (${activeSession.missing_count + activeSession.fail_count})`,
+                label: `Start follow-up (${activeSession.missing_count + activeSession.fail_count})`,
                 icon: <Play size={14} />,
                 onClick: () =>
                   openStartModal({
@@ -920,7 +920,7 @@ export default function ResourceAuditPage() {
           : []),
         {
           key: 'switch-adhoc',
-          label: 'Switch to Ad-hoc Mode',
+          label: 'Switch to ad-hoc mode',
           onClick: () => {
             setActiveSessionId(null);
             setActiveTarget(null);
@@ -1056,7 +1056,7 @@ export default function ResourceAuditPage() {
     }
     groups.push({
       label: 'Quick mode',
-      options: [{ value: 'adhoc', label: 'Ad-hoc Quick Scan (no session)' }],
+      options: [{ value: 'adhoc', label: 'Ad-hoc quick scan (no session)' }],
     });
     return groups;
   }, [closedSessions, openSessions]);
@@ -1692,7 +1692,7 @@ export default function ResourceAuditPage() {
                           >
                             {rapidPassMode ? <Zap size={20} /> : <ScanBarcode size={20} />}
                           </span>
-                          <h3 className={styles.standbyTitle}>
+                          <h2 className={styles.standbyTitle}>
                             {activeSession
                               ? isActiveSessionClosed
                                 ? `${activeSession.title} (${formatSessionStatusLabel(activeSession.status?.value)})`
@@ -1702,7 +1702,7 @@ export default function ResourceAuditPage() {
                               : rapidPassMode
                                 ? 'Ready for Rapid-Pass scan'
                                 : 'Ready to scan'}
-                          </h3>
+                          </h2>
                           <span className={styles.standbySub}>
                             {activeSession
                               ? isActiveSessionClosed
@@ -1800,7 +1800,7 @@ export default function ResourceAuditPage() {
             label: (
               <span className="lm-tab-label">
                 <History size={14} aria-hidden="true" />
-                <span>Audit Log</span>
+                <span>Audit log</span>
               </span>
             ),
             children: (
@@ -1815,7 +1815,7 @@ export default function ResourceAuditPage() {
             label: (
               <span className="lm-tab-label">
                 <CloudOff size={14} aria-hidden="true" />
-                <span>Offline &amp; Sync</span>
+                <span>Offline &amp; sync</span>
                 {pendingQueue.length > 0 && (
                   <span className={styles.tabQueueCount}>{pendingQueue.length}</span>
                 )}

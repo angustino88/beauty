@@ -202,7 +202,7 @@ export default function TelemetryDevicesPage() {
           }}
         />
         <ExpandTableButton<Device>
-          title="Sensors and gateways"
+          title="Sensors & gateways"
           columns={columns}
           rows={data?.data ?? []}
           rowKey={(record) => record.id}
@@ -231,7 +231,7 @@ export default function TelemetryDevicesPage() {
           // The alert above the table already says the list did not load.
           emptyText: isError ? <span /> : (
             <div className={styles.empty}>
-              <Typography.Title level={5}>No devices yet</Typography.Title>
+              <Typography.Title level={2} style={{ fontSize: 'var(--lm-text-md)' }}>No devices yet</Typography.Title>
               <Typography.Paragraph type="secondary">
                 Register the room's gateway PC, then add each converter or network meter and the sensors on its bus.
               </Typography.Paragraph>

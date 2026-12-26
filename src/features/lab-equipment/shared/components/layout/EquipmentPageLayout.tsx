@@ -124,7 +124,7 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
   onHistoryPageChange,
   scrollX = 2000,
   extraControls,
-  searchPlaceholder = 'Search by SKU, Name, Serial Number, etc.',
+  searchPlaceholder = 'Search by SKU, name, serial number, etc.',
   customSummary,
   detailValueLabels,
   defaultVisibleColumnKeys,
@@ -204,9 +204,9 @@ export default function EquipmentPageLayout<T extends { id: number | string }>({
 
   const inferredHistoryTitle = (() => {
     if (historyTitle) return historyTitle;
-    if (historyId == null) return `${title} Change History`;
+    if (historyId == null) return `${title} change history`;
     const matched = rows.find((row) => String(row.id) === String(historyId));
-    if (!matched) return `${title} Change History`;
+    if (!matched) return `${title} change history`;
 
     const record = matched as unknown as Record<string, unknown>;
     const sku = pickStringPath(record, ['sku', 'lab.sku']);

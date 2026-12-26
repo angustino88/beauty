@@ -15,7 +15,7 @@ export default function NotFound() {
       subTitle="The page you are looking for does not exist or may have been moved."
       extra={(
         <Button type="primary" onClick={() => navigate('/')}>
-          Return to Home
+          Return to home
         </Button>
       )}
     />

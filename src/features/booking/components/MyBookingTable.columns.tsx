@@ -158,7 +158,7 @@ export function buildMyBookingColumns({
           if (approvalStatus === 'pending') return null;
           const approvalBy = record.approval_by;
           const actionText = approvalStatus === 'approved' ? 'Approved' : 'Rejected';
-          if (!approvalBy) return `${actionText} by System`;
+          if (!approvalBy) return `${actionText} by system`;
           return (
             <span>
               {actionText} by <strong>{approvalBy.username.toUpperCase()}</strong> {approvalBy.display_name}
@@ -267,7 +267,7 @@ export function buildMyBookingColumns({
       ),
     },
     {
-      title: 'Created At',
+      title: 'Created at',
       dataIndex: 'created_at',
       width: 140,
       align: 'left',

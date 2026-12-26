@@ -18,15 +18,15 @@ import { RoomEnergyCard } from "./RoomEnergyCard";
 const NODE_KIND_OPTIONS: Array<{ value: DcimNodeKind; label: string }> = [
   { value: "ups", label: "UPS" },
   { value: "pdu", label: "Floor PDU" },
-  { value: "busway", label: "Overhead Busway" },
-  { value: "crac", label: "CRAC Cooling" },
-  { value: "crah", label: "CRAH Cooling" },
-  { value: "patch_panel", label: "Core Switch / Patch" },
-  { value: "cable_tray", label: "Overhead Cable Tray" },
-  { value: "in_row_cooler", label: "In-row Cooler" },
-  { value: "rear_door_hx", label: "Rear-door Heat Exchanger" },
-  { value: "fire_panel", label: "Fire Alarm / Suppression Panel" },
-  { value: "leak_sensor", label: "Leak Detection Sensor" },
+  { value: "busway", label: "Overhead busway" },
+  { value: "crac", label: "CRAC cooling" },
+  { value: "crah", label: "CRAH cooling" },
+  { value: "patch_panel", label: "Core switch / patch" },
+  { value: "cable_tray", label: "Overhead cable tray" },
+  { value: "in_row_cooler", label: "In-row cooler" },
+  { value: "rear_door_hx", label: "Rear-door heat exchanger" },
+  { value: "fire_panel", label: "Fire alarm / suppression panel" },
+  { value: "leak_sensor", label: "Leak detection sensor" },
 ];
 
 export function PowerCablesPanel({
@@ -185,15 +185,15 @@ export function PowerCablesPanel({
             </strong>
           </div>
           <div>
-            <span>IT LOAD</span>
+            <span>IT load</span>
             <strong>{((simulation?.totalItLoadW ?? 0) / 1000).toFixed(1)} kW</strong>
           </div>
           <div>
-            <span>FEED A (CYAN)</span>
+            <span>Feed A (cyan)</span>
             <strong style={{ color: "#38bdf8" }}>{(feedA / 1000).toFixed(1)} kW</strong>
           </div>
           <div>
-            <span>FEED B (AMBER)</span>
+            <span>Feed B (amber)</span>
             <strong style={{ color: "#f59e0b" }}>{(feedB / 1000).toFixed(1)} kW</strong>
           </div>
         </div>
@@ -222,7 +222,7 @@ export function PowerCablesPanel({
         <div className="dcim-energy-card dcim-feed-card" aria-label="Power feed redundancy">
           <div className="dcim-energy-head">
             <Zap size={13} />
-            <span>FEED REDUNDANCY · 2N</span>
+            <span>Feed redundancy · 2N</span>
             <em>
               {feeds.single.length + feeds.unfed.length === 0 ? "All dual-corded" : `${feeds.dual.length} of ${stations.length} dual-corded`}
             </em>
@@ -263,11 +263,11 @@ export function PowerCablesPanel({
         <div className="dcim-topo-empty">
           <Zap size={20} />
           <strong>No facility power/cable topology yet</strong>
-          <p>Scaffold a 2N UPS → PDU → Overhead Busway power chain, CRAC cooling units, fiber trunks, and containment.</p>
+          <p>Scaffold a 2N UPS → PDU → overhead busway power chain, CRAC cooling units, fiber trunks, and containment.</p>
           {canEdit && (
             <button type="button" className="dcim-btn-primary" disabled={busy} onClick={() => void runBootstrap(false)}>
               <Sparkles size={13} />
-              {busy ? "Scaffolding…" : "Bootstrap 2N Topology"}
+              {busy ? "Scaffolding…" : "Bootstrap 2N topology"}
             </button>
           )}
         </div>
@@ -278,7 +278,7 @@ export function PowerCablesPanel({
             <div className="dcim-spof-card">
               <div className="dcim-spof-head">
                 <AlertTriangle size={13} />
-                <span>{spofIds.length} Single-Point-of-Failure Station{spofIds.length > 1 ? "s" : ""}</span>
+                <span>{spofIds.length} Single-point-of-failure station{spofIds.length > 1 ? "s" : ""}</span>
               </div>
               <div className="dcim-spof-chips">
                 {spofIds.map((sid) => {
@@ -307,7 +307,7 @@ export function PowerCablesPanel({
 
           {/* Infrastructure Nodes */}
           <div className="dcim-subhead">
-            <span>FACILITY NODES ({nodes.length})</span>
+            <span>Facility nodes ({nodes.length})</span>
             {canEdit && (
               <div className="dcim-subhead-actions">
                 <button type="button" onClick={() => setShowAddNode((v) => !v)}>
@@ -391,7 +391,7 @@ export function PowerCablesPanel({
               {links.length > 0 && (
                 <button
                   type="button"
-                  title="Export full Cable & Power Schedule as CSV"
+                  title="Export full cable & power schedule as CSV"
                   onClick={() => {
                     const csv = buildCableScheduleCsv(
                       roomId ? `Room ${roomId}` : "Room",
@@ -459,7 +459,7 @@ export function PowerCablesPanel({
                 )}
               </div>
               <button type="submit" disabled={busy} className="dcim-btn-primary" style={{ marginTop: 6, width: "100%" }}>
-                Connect Circuit
+                Connect circuit
               </button>
             </form>
           )}

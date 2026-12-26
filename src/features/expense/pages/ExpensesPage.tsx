@@ -193,7 +193,7 @@ export const ExpensesPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Finance / Facility operations"
-        title="Facility expenses"
+        title="Expenses"
         description="Stay ahead of recurring obligations, supplier costs and payment activity across the lab."
         icon={<WalletOutlined />}
         actions={
@@ -207,7 +207,7 @@ export const ExpensesPage: React.FC = () => {
               icon={<PlusOutlined />}
               onClick={() => setIsCreateOpen(true)}
             >
-              New Expense
+              New expense
             </Button>
           </Space>
         }
@@ -377,7 +377,7 @@ export const ExpensesPage: React.FC = () => {
               <TableEmpty
                 title="No expenses yet"
                 description="Record a lab cost, such as a licence, a service contract or a repair."
-                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New Expense</Button>}
+                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New expense</Button>}
               />
             ),
           }}

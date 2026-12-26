@@ -998,7 +998,7 @@ export function StorageInspector({
       <header>
         <div>
           <small>
-            3D STORAGE INSPECTOR · SLOT {station.slotCode ?? "UNPLACED"}
+            3D storage inspector · slot {station.slotCode ?? "unplaced"}
             {data && (
               <>
                 {" · "}
@@ -1321,7 +1321,7 @@ export function StorageInspector({
             if (visibleActs.length === 0) return null;
             return (
               <section className="dcim-storage-section" aria-label="Doors, lids, and folding controls">
-                <h4>Doors, Lids &amp; Folding ({visibleActs.length})</h4>
+                <h4>Doors, lids &amp; folding ({visibleActs.length})</h4>
                 <ul className="dcim-actuator-strip">
                   {visibleActs.map((act) => {
                     const isOpen = openNodes.has(act.node);

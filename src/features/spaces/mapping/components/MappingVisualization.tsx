@@ -397,9 +397,9 @@ export const MappingVisualization = ({
             }}
           >
             <div className={styles.columnLabels} aria-hidden="true">
-              <span>Room Location</span>
-              <span>Station & Bench</span>
-              <span>Assigned Equipment & Software</span>
+              <span>Room location</span>
+              <span>Station & bench</span>
+              <span>Assigned equipment & software</span>
             </div>
 
             {loading ? (

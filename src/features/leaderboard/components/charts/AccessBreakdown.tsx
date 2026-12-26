@@ -20,7 +20,7 @@ export function AccessBreakdown({ office, home, unknown }: Props) {
     <div className={styles.container}>
       <div className={styles.icon}><EnvironmentOutlined /></div>
       <div className={styles.content}>
-        <div className={styles.label}>Access Location</div>
+        <div className={styles.label}>Access location</div>
         {empty ? <div className={styles.empty}>—</div> : (
           <>
             <div className={styles.bar} role="img" aria-label={parts.map((p) => `${p.label} ${toPercent(p.value, 0)}`).join(', ')}>

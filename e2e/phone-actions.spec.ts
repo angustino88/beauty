@@ -5,7 +5,7 @@ import { setupAuthenticatedSession } from './support/mocks';
 test.use({ viewport: { width: 360, height: 800 } });
 
 for (const { path, action } of [
-  { path: '/expenses', action: 'New Expense' },
+  { path: '/expenses', action: 'New expense' },
   { path: '/requisitions', action: 'New requisition' },
   { path: '/spaces/3d-models', action: 'Upload a model' },
 ]) {

@@ -87,7 +87,7 @@ function LicenseInventory() {
         options: table.restrictionOptions,
       },
       { name: 'serial_number', section: 'License terms', label: 'Serial number', type: 'text', help: "The vendor's license serial or ID, for example the Vector license ID. Lab computers match the licenses they find by it." },
-      { name: 'license_ID', section: 'License terms', label: 'License Key (write-only)', type: 'text', help: 'Write-only: stored securely and never shown again. Leave empty to keep the current key; type a new one to replace it.' },
+      { name: 'license_ID', section: 'License terms', label: 'License key (write-only)', type: 'text', help: 'Write-only: stored securely and never shown again. Leave empty to keep the current key; type a new one to replace it.' },
       {
         name: 'assigned_equipment_ids', section: 'License terms',
         label: 'License carrier',
@@ -249,7 +249,7 @@ function LicenseInventory() {
     <>
       <EquipmentPageLayout<ILicense>
         professionalTable
-        title="License"
+        title="Licenses"
         description="Software licenses, who holds them and when they run out."
         equipmentType="license"
         itemNoun="license"
@@ -308,7 +308,7 @@ function LicenseInventory() {
         </>}
         extraControls={<WorkbookImportButton />}
         showCreate={canManageLabOperations}
-        createLabel="New License"
+        createLabel="New license"
         onCreate={() => setModalOpen(true)}
         scrollX={3200}
         historyId={historyId}
@@ -321,7 +321,7 @@ function LicenseInventory() {
       <EquipmentFormModal
         open={modalOpen}
         mode="create"
-        title="New License"
+        title="New license"
         professionalForm
         initialValues={{ license_seats: 1 }}
         fields={[...ownership.fields, ...formFields]}

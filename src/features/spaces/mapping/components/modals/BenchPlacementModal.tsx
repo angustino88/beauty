@@ -119,7 +119,7 @@ export function BenchPlacementModal({
   return (
     <Modal
       open={open}
-      title={`Place Bench: ${row?.bench.name || row?.bench.sku || ""}`}
+      title={`Place bench: ${row?.bench.name || row?.bench.sku || ""}`}
       onCancel={onClose}
       onOk={handleSubmit}
       confirmLoading={saving}
@@ -130,7 +130,7 @@ export function BenchPlacementModal({
         <InlineAlert
           variant="info"
           style={{ marginBottom: 16 }}
-          title="Mapping hierarchy: Room → Station → Bench Slot"
+          title="Mapping hierarchy: Room → Station → Bench slot"
           description={
             row?.room
               ? `Current: ${row.room.name || row.room.sku}${row.station ? ` / ${row.station.name || row.station.sku}` : ""}${row.station_slot ? ` (Slot ${row.station_slot.slot_code})` : ""}`
@@ -154,7 +154,7 @@ export function BenchPlacementModal({
             rules={[{ required: false }]}
           >
             <Select
-              placeholder="Select Room (Optional filter)"
+              placeholder="Select room (optional filter)"
               options={roomOptions}
               loading={loadingFilters}
               showSearch
@@ -176,8 +176,8 @@ export function BenchPlacementModal({
             <Select
               placeholder={
                 selectedRoomId
-                  ? "Select Station in chosen room"
-                  : "Select Station (or choose room first)"
+                  ? "Select station in chosen room"
+                  : "Select station (or choose room first)"
               }
               options={stationOptions}
               loading={loadingStations || loadingFilters}
@@ -199,7 +199,7 @@ export function BenchPlacementModal({
           >
             <Select
               placeholder={
-                selectedStationId ? "Select Slot (optional)" : "Select a station first"
+                selectedStationId ? "Select slot (optional)" : "Select a station first"
               }
               options={slotOptions}
               optionLabelProp="selectedLabel"
@@ -219,7 +219,7 @@ export function BenchPlacementModal({
               loading={saving}
               disabled={!row?.station && !row?.bench.setup_location_id}
             >
-              Clear Station Placement
+              Clear station placement
             </Button>
           </Space>
         </Form>

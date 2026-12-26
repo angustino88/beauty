@@ -116,7 +116,7 @@ export const FinanceReportPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register}`}>
       <WorkspaceHero
         eyebrow="Finance / Analysis & reporting"
-        title="Financial overview"
+        title="Finance report"
         description="A clear view of cash flow, commitments and where your lab's resources are going."
         icon={<BarChartOutlined />}
       />

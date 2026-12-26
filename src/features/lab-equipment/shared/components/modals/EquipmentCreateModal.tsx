@@ -195,7 +195,7 @@ export default function EquipmentCreateModal({
             <p className="lm-ui-upload-drag-icon">
               <InboxOutlined />
             </p>
-            <p className="lm-ui-upload-text">Upload Image</p>
+            <p className="lm-ui-upload-text">Upload image</p>
             <p className="lm-ui-upload-hint">Click or drag file to this area to upload</p>
             <p className="lm-ui-upload-hint">Supported formats: JPG, JPEG, PNG, GIF, WEBP.</p>
           </Upload.Dragger>

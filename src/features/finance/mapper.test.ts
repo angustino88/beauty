@@ -62,7 +62,7 @@ test('mapFinancialReport normalizes summary, breakdowns, and ledger items', () =
 
   assert.equal(report.by_expense_type.length, 1);
   assert.equal(report.by_expense_type[0].expense_type, 'rent');
-  assert.equal(report.by_expense_type[0].expense_type_label, 'Rent / Lease');
+  assert.equal(report.by_expense_type[0].expense_type_label, 'Rent / lease');
 
   assert.equal(report.by_room.length, 1);
   assert.equal(report.by_room[0].room_name, 'Cleanroom 101');

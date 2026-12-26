@@ -217,7 +217,7 @@ export default function BenchPage() {
         createLabel="New bench"
         onCreate={() => setCreateModalOpen(true)}
         scrollX={1600}
-        searchPlaceholder="Search by SKU, Name..."
+        searchPlaceholder="Search by SKU, name..."
       />
 
       <EquipmentFormModal

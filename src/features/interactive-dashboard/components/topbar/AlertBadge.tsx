@@ -19,7 +19,7 @@ export function AlertBadge({ count, dotColor, label }: AlertBadgeProps) {
             <span style={{ fontFamily: theme.font, fontSize: '12px', fontWeight: 700, color: theme.text, letterSpacing: '0.04em' }}>
                 {count}
             </span>
-            <span style={{ ...upperLabel, letterSpacing: '0.12em' }}>{label}</span>
+            <span style={upperLabel}>{label}</span>
         </div>
     );
 }

@@ -839,7 +839,7 @@ export function Screen() {
                   type="button"
                   aria-pressed={galleryOpen}
                   disabled={!placedStations.some((s) => Boolean(s.capacity?.rack_units))}
-                  title="Open Multi-Rack Elevation Wall (all racks front & rear)"
+                  title="Open multi-rack elevation wall (all racks front & rear)"
                   onClick={() => setGalleryOpen(true)}
                 >
                   Elevations
@@ -924,7 +924,7 @@ export function Screen() {
                   setProjection(sceneProjection === "ortho" ? "perspective" : "ortho");
                 }}
                 aria-pressed={sceneProjection === "perspective"}
-                title="Switch Orthographic / Perspective camera (P)"
+                title="Switch orthographic / perspective camera (P)"
               >
                 <Compass size={14} />
                 {sceneProjection === "perspective" ? "Persp" : "Ortho"}
@@ -1104,7 +1104,7 @@ export function Screen() {
               <button
                 onClick={() => setThermalPalette((p) => (p === "classic" ? "viridis" : "classic"))}
                 aria-pressed={thermalPalette === "viridis"}
-                title="Switch between Classic and Colorblind-safe Viridis thermal ramp"
+                title="Switch between classic and colorblind-safe Viridis thermal ramp"
               >
                 {thermalPalette === "viridis" ? "Viridis" : "Classic"}
               </button>
@@ -1119,7 +1119,7 @@ export function Screen() {
               <button
                 onClick={() => {
                   const svg = roomFloorplanSvg({
-                    roomName: currentRoom?.name ?? "Lab Room",
+                    roomName: currentRoom?.name ?? "Lab room",
                     floor,
                     stations: placedStations,
                     zones: topology?.containment_zones ?? [],
@@ -1166,7 +1166,7 @@ export function Screen() {
           {simulation.hasActiveFailures && (
             <div className="dcim-sim-banner" role="status" aria-live="polite">
               <AlertTriangle size={15} />
-              <strong>What-If Fault Simulation</strong>
+              <strong>What-if fault simulation</strong>
               <span>
                 {simulatedFailedIds.size} failed · {simulation.blackoutStationIds.length} blackout ·{" "}
                 {simulation.overloadedNodeIds.length} overloaded ·{" "}
@@ -1468,12 +1468,12 @@ export function Screen() {
           {showShortcuts && (
             <div className="dcim-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts">
               <div className="dcim-shortcuts-head">
-                <strong>DCIM Shortcuts</strong>
+                <strong>DCIM shortcuts</strong>
                 <button type="button" aria-label="Close keyboard shortcuts" onClick={() => setShowShortcuts(false)}>✕</button>
               </div>
               <ul>
                 <li><kbd>1</kbd>–<kbd>4</kbd> <span>3D / Top / Front / Rear view</span></li>
-                <li><kbd>P</kbd> <span>Orthographic / Perspective</span></li>
+                <li><kbd>P</kbd> <span>Orthographic / perspective</span></li>
                 <li><kbd>F</kbd> <span>Fit full room</span></li>
                 <li><kbd>C</kbd> <span>Toggle 3D power & cables</span></li>
                 <li><kbd>Z</kbd> <span>Toggle hot/cold containment</span></li>
@@ -1642,7 +1642,7 @@ export function Screen() {
       </div>
       {galleryOpen && (
         <RackElevationGallery
-          roomName={currentRoom?.name ?? "Lab Room"}
+          roomName={currentRoom?.name ?? "Lab room"}
           stations={placedStations}
           onOpenRack={(stationId) => {
             setGalleryOpen(false);

@@ -143,7 +143,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
           <Descriptions.Item label="Supplier">
             {expense.supplier || '—'}
           </Descriptions.Item>
-          <Descriptions.Item label="Valid From">
+          <Descriptions.Item label="Valid from">
             {expense.valid_from}
           </Descriptions.Item>
           <Descriptions.Item label="Valid until">
@@ -195,7 +195,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
         <div style={{ marginTop: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <Typography.Title level={5} style={{ margin: 0 }}>
-              Payment & Settlement History
+              Payment & settlement history
             </Typography.Title>
             <Button
               type="primary"
@@ -203,7 +203,7 @@ export const ExpenseDetailDrawer: React.FC<ExpenseDetailDrawerProps> = ({
               size="small"
               onClick={() => setIsRecordPaymentOpen(true)}
             >
-              Record Payment
+              Record payment
             </Button>
           </div>
 

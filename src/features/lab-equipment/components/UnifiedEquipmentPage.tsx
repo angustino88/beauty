@@ -527,7 +527,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const historyTitle = useMemo(() => {
     if (historyId === null) return undefined;
     const found = listData?.data?.find((i) => i.id === historyId);
-    if (!found) return `${config.singular} #${historyId} Status History`;
+    if (!found) return `${config.singular} #${historyId} status history`;
     return `${found.sku || ''} | ${found.name || ''}`;
   }, [historyId, listData?.data, config.singular]);
 

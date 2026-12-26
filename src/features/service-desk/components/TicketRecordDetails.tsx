@@ -28,7 +28,7 @@ export function TicketRecordDetails({
 
   return (
     <div className={styles.sidebarSection}>
-      <h3 className={styles.sidebarSectionTitle}>Record Details</h3>
+      <h3 className={styles.sidebarSectionTitle}>Record details</h3>
       <dl className={styles.metaList}>
         <div className={styles.metaRow}>
           <dt>Requester</dt>
@@ -66,7 +66,7 @@ export function TicketRecordDetails({
 
       <div className={styles.fieldRow} style={{ marginTop: 4 }}>
         <div className={styles.fieldLabelRow}>
-          <span className={styles.fieldLabel}>External Reference</span>
+          <span className={styles.fieldLabel}>External reference</span>
           {canEditCoreFields && !isEditingExtRef && (
             <button
               type="button"
@@ -126,7 +126,7 @@ export function TicketRecordDetails({
 
       {(ticket.page_path || (ticket.client_context && Object.keys(ticket.client_context).length > 0)) && (
         <div className={styles.fieldRow} style={{ marginTop: 4 }}>
-          <span className={styles.fieldLabel}>Submission Context</span>
+          <span className={styles.fieldLabel}>Submission context</span>
           <dl className={styles.metaList}>
             {ticket.page_path && (
               <div className={styles.metaRow}>

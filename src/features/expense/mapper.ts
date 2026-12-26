@@ -19,13 +19,13 @@ export const EXPENSE_RESOURCE_KIND_LABELS: Record<ExpenseResourceKind, string> =
 };
 
 export const EXPENSE_TYPE_LABELS: Record<ExpenseTypeEnum, string> = {
-  rent: 'Rent / Lease',
+  rent: 'Rent / lease',
   utilities: 'Utilities',
   maintenance: 'Maintenance',
   calibration: 'Calibration',
   repair: 'Repair',
-  service_contract: 'Service Contract',
-  license_fee: 'License Fee',
+  service_contract: 'Service contract',
+  license_fee: 'License fee',
   insurance: 'Insurance',
   other: 'Other',
 };

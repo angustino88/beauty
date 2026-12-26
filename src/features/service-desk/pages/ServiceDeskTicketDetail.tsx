@@ -540,7 +540,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
         <nav className={styles.breadcrumb} aria-label="Breadcrumb">
           <Link to={{ pathname: '/service-desk', search: queueSearch }} className={styles.backLink}>
             <ArrowLeftOutlined />
-            <span>Service Desk</span>
+            <span>Service desk</span>
           </Link>
           <span className={styles.breadcrumbSep}>/</span>
           <span className={styles.breadcrumbKey}>{ticket.key}</span>
@@ -1247,7 +1247,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
             {/* Section 1: Workflow & Ownership */}
             <div className={styles.sidebarSection}>
               <h3 className={styles.sidebarSectionTitle}>
-                Workflow & Ownership
+                Workflow & ownership
               </h3>
 
               {/* Assignee Field */}
@@ -1422,7 +1422,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
             {/* Section 2: Classification & Triage */}
             <div className={styles.sidebarSection}>
               <h3 className={styles.sidebarSectionTitle}>
-                Classification & Triage
+                Classification & triage
               </h3>
 
               {/* Priority Field */}
@@ -1496,7 +1496,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
 
               {/* Request Type Field */}
               <div className={styles.fieldRow}>
-                <span className={styles.fieldLabel}>Request Type</span>
+                <span className={styles.fieldLabel}>Request type</span>
                 {canEditRequestText && !currentStatusMeta.isTerminal ? (
                   <Select<TicketTypeEnum>
                     aria-label="Request type"
@@ -1585,7 +1585,7 @@ function TicketDetail({ ticketKey: key }: { ticketKey: string }) {
 
               {/* Target Due Date Field */}
               <div className={styles.fieldRow}>
-                <span className={styles.fieldLabel}>Target Due Date</span>
+                <span className={styles.fieldLabel}>Target due date</span>
                 {canEditCoreFields && !currentStatusMeta.isTerminal ? (
                   <DatePicker
                     aria-label="Target due date"

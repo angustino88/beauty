@@ -57,23 +57,46 @@ test('mapping totals are dashes, not zeros, when nothing loaded', async ({ page 
 });
 
 test.describe('booking calendar', () => {
-  async function openCalendar(page: Page, answer: { bookings?: number; downtimes?: number }) {
-    const downtimeStates: (string | null)[] = [];
-    await setupAuthenticatedSession(page, { permissions: ['dashboard.read', 'bench_booking.manage_own'] });
+  const inTwoHours = () => new Date(Date.now() + 2 * 3_600_000).toISOString();
+  const DOWNTIME = {
+    id: 7,
+    bench_ids: [101],
+    scope: { value: 'station', label: 'Station' },
+    condition: { value: 'in_maintenance', label: 'In maintenance' },
+    reason: { value: 'calibration', label: 'Calibration' },
+    booking_access: { value: 'closed', label: 'Closed to all bookings' },
+    starts_at: new Date(Date.now() - 3_600_000).toISOString(),
+    ends_at: null as string | null,
+  };
+
+  async function openCalendar(page: Page, answer: {
+    bookings?: number; downtimes?: number; windows?: unknown[]; truncated?: boolean; permissions?: string[];
+  }) {
+    const asked: URLSearchParams[] = [];
+    const registerReads: string[] = [];
+    await setupAuthenticatedSession(page, {
+      permissions: ['dashboard.read', 'bench_booking.manage_own', ...(answer.permissions ?? [])],
+    });
     await page.route('**/api/labs/bench-bookings?**', (route) =>
       answer.bookings ? route.fulfill({ status: answer.bookings, json: {} }) : route.fallback());
-    await page.route('**/api/labs/downtimes?**', (route) => {
-      downtimeStates.push(new URL(route.request().url()).searchParams.get('state'));
-      return answer.downtimes ? route.fulfill({ status: answer.downtimes, json: {} }) : route.fallback();
+    await page.route('**/api/labs/benches/downtimes?**', (route) => {
+      asked.push(new URL(route.request().url()).searchParams);
+      return answer.downtimes
+        ? route.fulfill({ status: answer.downtimes, json: {} })
+        : route.fulfill({ json: { data: { is_truncated: answer.truncated ?? false, downtimes: answer.windows ?? [] } } });
     });
-    await page.route(/\/api\/labs\/benches\/101$/, (route) =>
-      route.fulfill({ json: { data: { id: 101, sku: 'BCH-ADAS-01', name: 'ADAS HIL Bench 01' } } }));
+    await page.route(/\/api\/labs\/downtimes/, (route) => {
+      registerReads.push(route.request().url());
+      return route.fulfill({ json: { data: {
+        ...DOWNTIME, resource: { type: 'station', id: 3 }, state: { value: 'current', label: 'Current' }, notes: 'Waiting for a probe',
+      } } });
+    });
     // The filter drops a linked bench the server does not offer, so it has to be among the choices.
     await page.route('**/api/labs/benches/booking-choices**', (route) =>
       route.fulfill({ json: { data: [{ id: 101, sku: 'BCH-ADAS-01', name: 'ADAS HIL Bench 01', computers: [] }] } }));
     await page.goto('/booking-calendar?bench_ids=101');
     await expect(page.getByRole('heading', { level: 1, name: 'Booking calendar' })).toBeVisible();
-    return { downtimeStates };
+    return { asked, registerReads };
   }
 
   test('says the schedule is incomplete when bookings fail', async ({ page }) => {
@@ -83,16 +106,37 @@ test.describe('booking calendar', () => {
     await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();
   });
 
-  test('tells a member that downtime is not shown, without an error', async ({ page }) => {
-    await openCalendar(page, { downtimes: 403 });
-    await expect(page.getByText('Maintenance and other downtime are not shown here.')).toBeVisible();
-    await expect(page.getByText('Unable to load the full schedule')).toHaveCount(0);
+  test('says the schedule is incomplete when downtime fails', async ({ page }) => {
+    await openCalendar(page, { downtimes: 500 });
+    await expect(page.getByText('Unable to load the full schedule')).toBeVisible();
   });
 
-  test('asks only for downtime that can still block a booking', async ({ page }) => {
-    const { downtimeStates } = await openCalendar(page, {});
-    await expect.poll(() => [...new Set(downtimeStates)].sort()).toEqual(['current', 'scheduled']);
+  test('says so when the server left downtime out', async ({ page }) => {
+    await openCalendar(page, { truncated: true });
+    await expect(page.getByText('Not every booking is shown')).toBeVisible();
+  });
+
+  test('shows a member when a bench is down, without the notes', async ({ page }) => {
+    const { asked, registerReads } = await openCalendar(page, { windows: [DOWNTIME] });
+    const event = page.locator('.lm-event-downtime').first();
+    await expect(event).toContainText('In maintenance');
+    await event.locator('[tabindex="0"]').first().hover();
+    await expect(page.getByText('Whole station')).toBeVisible();
+    await expect(page.getByText('Active now')).toBeVisible();
     await expect(page.getByText('Unable to load the full schedule')).toHaveCount(0);
+
+    // One bounded question, with offsets, and nothing a member is refused.
+    const [question] = asked;
+    expect(question.get('bench_id')).toBe('101');
+    expect(question.get('starts_at')).toMatch(/Z$/);
+    expect(Date.parse(question.get('ends_at')!)).toBeGreaterThan(Date.parse(question.get('starts_at')!));
+    expect(registerReads).toEqual([]);
+  });
+
+  test('shows a coordinator the notes as well', async ({ page }) => {
+    await openCalendar(page, { windows: [{ ...DOWNTIME, ends_at: inTwoHours() }], permissions: ['lab_operations.manage'] });
+    await page.locator('.lm-event-downtime [tabindex="0"]').first().hover();
+    await expect(page.getByText('Waiting for a probe')).toBeVisible();
   });
 });
 

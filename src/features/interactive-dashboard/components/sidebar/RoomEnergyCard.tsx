@@ -65,7 +65,7 @@ export function RoomEnergyCard({ roomId }: { roomId?: number }) {
     <div className="dcim-energy-card" aria-label="Metered room energy">
       <div className="dcim-energy-head">
         <Gauge size={13} />
-        <span>{hasFeed ? "FACILITY ENERGY · FEED METER" : "METERED ENERGY"}</span>
+        <span>{hasFeed ? "Facility energy · feed meter" : "Metered energy"}</span>
         {month.data && <em>{meters} meter channel{meters === 1 ? "" : "s"}</em>}
       </div>
       {month.isError || day.isError ? (
@@ -76,16 +76,16 @@ export function RoomEnergyCard({ roomId }: { roomId?: number }) {
         <>
           <div className="dcim-rollup-grid">
             <div>
-              <span>LAST 24 H</span>
+              <span>Last 24 h</span>
               <strong>{total(day.data)}</strong>
             </div>
             <div>
-              <span>LAST 30 DAYS</span>
+              <span>Last 30 days</span>
               <strong>{total(month.data)}</strong>
             </div>
             {itMonth != null && (
               <div>
-                <span>IT (RACK METERS), 30 D</span>
+                <span>IT (rack meters), 30 d</span>
                 <strong>{formatEnergy(String(itMonth), unit)}</strong>
               </div>
             )}

@@ -167,7 +167,7 @@ export default function RoomPage() {
       <EquipmentFormModal
         open={editingRoom !== null}
         mode="edit"
-        title={editingRoom ? `Edit Room ${editingRoom.sku}` : "Edit Room"}
+        title={editingRoom ? `Edit room ${editingRoom.sku}` : "Edit room"}
         professionalForm
         fields={formFields}
         onValuesChange={handleFormValues}

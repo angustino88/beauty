@@ -49,7 +49,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   computing: {
     key: 'computing',
     label: 'Computing',
-    singular: 'Computing Device',
+    singular: 'Computing device',
     description: 'Workstations, servers, mini PCs, and virtual instances',
     icon: React.createElement(LaptopOutlined),
     supportsTelemetry: true,
@@ -65,7 +65,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   },
   display: {
     key: 'display',
-    label: 'Display',
+    label: 'Displays',
     singular: 'Display',
     description: 'Monitors, screens, projection units, and head-mounted displays',
     icon: React.createElement(DesktopOutlined),
@@ -89,14 +89,14 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   debugging: {
     key: 'debugging',
     label: 'Debugging',
-    singular: 'Debug Hardware',
+    singular: 'Debug hardware',
     description: 'JTAG adapters, in-circuit emulators, logic analyzers, and debug probes',
     icon: React.createElement(BugOutlined),
   },
   networking: {
     key: 'networking',
     label: 'Networking',
-    singular: 'Network Device',
+    singular: 'Network device',
     description: 'Switches, routers, CAN/LIN adapters, Wi-Fi bridges, and interfaces',
     icon: React.createElement(ApiOutlined),
     extraFields: [
@@ -111,7 +111,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   power: {
     key: 'power',
     label: 'Power',
-    singular: 'Power Device',
+    singular: 'Power device',
     description: 'Programmable bench power supplies, loads, and battery simulators',
     icon: React.createElement(ThunderboltOutlined),
     extraFields: [
@@ -170,14 +170,14 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   laboratory: {
     key: 'laboratory',
     label: 'Laboratory',
-    singular: 'Laboratory Equipment',
+    singular: 'Laboratory equipment',
     description: 'Climate chambers, thermal cameras, soldering stations, and fume extractors',
     icon: React.createElement(BuildOutlined),
   },
   mechanical: {
     key: 'mechanical',
     label: 'Mechanical',
-    singular: 'Mechanical Device',
+    singular: 'Mechanical device',
     description: 'Fixtures, torque testers, automated test rigs, and chassis mounts',
     icon: React.createElement(SettingOutlined),
     extraFields: [
@@ -187,7 +187,7 @@ export const EQUIPMENT_CATEGORIES: Record<EquipmentCategoryKey, EquipmentCategor
   other: {
     key: 'other',
     label: 'Other',
-    singular: 'Other Resource',
+    singular: 'Other resource',
     description: 'Miscellaneous tools, safety gear, and unclassified equipment',
     icon: React.createElement(InboxOutlined),
   },

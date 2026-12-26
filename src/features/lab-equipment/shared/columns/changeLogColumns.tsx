@@ -37,14 +37,14 @@ export const createChangeLogColumns = (
     width: 100,
   },
   {
-    title: 'Changed On',
+    title: 'Changed on',
     key: 'created',
     align: 'center',
     width: 180,
     render: (_: unknown, record: IChangeLog) => formatDate(record.created ?? record.modified ?? null),
   },
   {
-    title: 'Changed By',
+    title: 'Changed by',
     key: 'changed_by',
     width: 160,
     render: (_: unknown, record: IChangeLog) => renderChangedBy(record),
