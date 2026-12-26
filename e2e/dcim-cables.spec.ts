@@ -3,7 +3,8 @@ import { openDataHall, topology } from './support/dataHall';
 
 // Cables of a room in the Power tab: every cable is listed and can be edited, and nothing is deleted unasked.
 
-// Without a graphics card the 3D scene keeps the page busy, and a dialog can take seconds to open.
+// Without a graphics card, as in CI, the 3D scene keeps the page busy and a click can take many seconds. Only the last
+// test needs the scene; the others run without WebGL.
 const expect = baseExpect.configure({ timeout: 20_000 });
 
 interface SentRequest {
@@ -19,6 +20,12 @@ async function openPowerTab(
   page: Page,
   { failSaves = 0, setup }: { failSaves?: number; setup?: (data: Topology) => void } = {},
 ) {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith('webgl') ? null : getContext.apply(this, [type, ...rest] as never);
+    } as typeof getContext;
+  });
   await page.setViewportSize({ width: 1680, height: 1000 });
   const state = topology();
   state.data.can_edit = true;
@@ -68,7 +75,7 @@ const FEEDER_A = { x: 496, y: 448 };
 /** The side of rack row B in the same view. */
 const RACK = { x: 740, y: 490 };
 
-test.beforeEach(() => test.setTimeout(120_000));
+test.beforeEach(() => test.setTimeout(60_000));
 
 test('lists every cable with both ends', async ({ page }) => {
   await openPowerTab(page);
@@ -238,22 +245,33 @@ test('adds the missing feeds of a rack, and retries only the one that failed', a
   ]);
 });
 
-test('a cable picked in the 3D view is marked in the list, and the other way round', async ({ page }) => {
+test('a row marks its cable, and a second click clears it', async ({ page }) => {
   await openPowerTab(page);
   const picked = page.locator('.dcim-cable-row button[aria-pressed="true"]');
   await page.getByRole('button', { name: /^power #2 / }).click();
   await expect(picked).toHaveCount(1);
   await page.getByRole('button', { name: /^power #2 / }).click();
   await expect(picked).toHaveCount(0);
+});
 
-  await page.getByRole('tab', { name: 'Assets' }).click();
-  await page.getByRole('button', { name: /^Labels/ }).click();
-  await page.mouse.click(FEEDER_A.x, FEEDER_A.y);
-  await expect(picked).toContainText('UPS-A → PDU-A');
+test('a cable picked in the 3D view is marked in the list, and a click in the scene keeps an open form', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  const state = topology();
+  state.data.can_edit = true;
+  await openDataHall(page, { getTopology: () => state });
+  await page.getByRole('button', { name: /^Labels/ }).click({ timeout: 60_000 });
+
+  const picked = page.locator('.dcim-cable-row button[aria-pressed="true"]');
+  await expect(async () => {
+    await page.mouse.click(FEEDER_A.x, FEEDER_A.y);
+    await expect(picked).toContainText('UPS-A → PDU-A', { timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
   await expect(picked).toBeInViewport();
 
-  // With a form open, a click in the scene keeps the form.
-  await page.getByRole('button', { name: 'Edit power #1', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit power #1', exact: true }).click({ timeout: 60_000 });
+  const form = page.getByRole('form', { name: 'Edit cable' });
+  await expect(form).toBeVisible();
   await page.mouse.click(RACK.x, RACK.y);
-  await expect(page.getByRole('form', { name: 'Edit cable' })).toBeVisible();
+  await expect(form).toBeVisible();
 });
