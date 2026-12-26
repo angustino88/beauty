@@ -59,7 +59,7 @@ export default function BenchSetupsPage() {
       title: 'Status',
       key: 'status',
       width: 130,
-      render: (_, row) => <StatusBadge tone={row.is_active ? 'success' : 'neutral'} label={row.is_active ? 'In use' : 'Not offered'} />,
+      render: (_, row) => <StatusBadge tone={row.is_active ? 'success' : 'neutral'} label={row.is_active ? 'Active' : 'Inactive'} />,
     },
     { title: 'Changed', key: 'updated', width: 130, render: (_, row) => formatDate(row.updated_at) },
     {

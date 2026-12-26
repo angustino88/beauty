@@ -1,6 +1,6 @@
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--lm-space-3); margin-bottom: var(--lm-space-4); }
 .search { width: min(320px, 100%); }
-.name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.name { display: flex; flex-direction: column; align-items: flex-start; text-align: start; gap: 2px; min-width: 0; }
 .name strong { font-weight: var(--lm-weight-strong); }
 .hint { margin: 0; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
 
@@ -17,7 +17,9 @@
 .connection { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 0.8fr) auto auto; align-items: center; gap: var(--lm-space-2); width: 100%; }
 @media (max-width: 575px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
-  .lineHead { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .lineHead { display: flex; flex-wrap: wrap; }
+  .lineHead > :nth-child(2) { flex: 1; width: auto; min-width: 0; }
+  .lineHead > :last-child { margin-left: auto; }
   .connection { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: var(--lm-space-3); border-bottom: 1px solid var(--lm-border); }
   .connection > span[aria-hidden] { display: none; }
   .connection > :global(.lm-ui-select) { grid-column: 1 / -1; }
