@@ -19,6 +19,10 @@ export const shortTypeLabel = (label: string) => label.replace(/ \(.*\)$/, '');
 
 /** The three things people look for at a glance; colour only repeats what the label says. */
 export type ConnectionTone = 'power' | 'data' | 'network' | 'measurement' | 'other';
+/** For the legend, in this order. */
+export const TONE_LABELS: readonly (readonly [ConnectionTone, string])[] = [
+  ['power', 'Power'], ['data', 'USB, debug, serial'], ['network', 'CAN, LIN, Ethernet'], ['measurement', 'Measurement'], ['other', 'Other'],
+];
 const TONES: Record<string, ConnectionTone> = {
   power: 'power',
   usb: 'data',

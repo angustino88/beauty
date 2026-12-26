@@ -54,7 +54,7 @@
   transition: color var(--lm-duration-fast) var(--lm-ease-standard), border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 .chip:hover { color: var(--lm-primary-fg); border-color: var(--lm-primary); }
-.chip:focus-visible, .lineLabel:focus-visible, .node:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
+.chip:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
 
 .tile {
   --tile: var(--connection, var(--lm-primary));
@@ -64,13 +64,15 @@
   width: 32px;
   height: 32px;
   color: color-mix(in srgb, var(--tile) 70%, var(--lm-text));
-  font-size: var(--lm-icon-md);
+  font-size: var(--lm-icon-lg);
   background: color-mix(in srgb, var(--tile) 14%, var(--lm-surface));
   border-radius: var(--lm-radius-md);
 }
+.tile.device { color: var(--lm-text-secondary); font-size: var(--lm-icon-lg); background: var(--lm-surface-muted); }
 .tile svg { width: 1em; height: 1em; }
 
 /* Diagram */
+.frame { position: relative; }
 .scroller {
   overflow-x: auto;
   background-color: var(--lm-surface-subtle);
@@ -79,42 +81,69 @@
   border-block: 1px solid var(--lm-border);
 }
 .scroller:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
-.canvas { position: relative; margin: var(--lm-space-4) auto; }
-/* Above the units, so that the ports sit on their edges. */
+.sheet { margin: var(--lm-space-2) auto; }
+.frame .sheet { margin-bottom: calc(var(--lm-space-8) + var(--lm-space-2)); }
+.canvas { position: relative; transform-origin: 0 0; }
+.tools {
+  position: absolute;
+  right: var(--lm-space-3);
+  bottom: var(--lm-space-3);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--lm-surface);
+  border: 1px solid var(--lm-border);
+  border-radius: var(--lm-radius-md);
+  box-shadow: var(--lm-shadow-sm);
+}
+/* Above the units, so that pins and arrows sit on their edges. */
 .lines { position: absolute; z-index: 1; inset: 0; overflow: visible; pointer-events: none; }
-.line, .halo, .flow { fill: none; stroke: var(--connection); stroke-linecap: round; }
-.line { stroke-width: 2; }
-.missing .line { stroke-dasharray: 2 6; }
-.halo { stroke-width: 10; opacity: 0; transition: opacity var(--lm-duration-base) var(--lm-ease-standard); }
-.active .halo { opacity: 0.18; }
+.line, .halo, .flow { fill: none; stroke: var(--connection); stroke-linejoin: round; }
+.line { stroke-width: 1.75; transition: stroke-width var(--lm-duration-fast) var(--lm-ease-standard); }
+.dashed .line { stroke-dasharray: 5 4; }
+.halo { stroke-width: 12; opacity: 0; transition: opacity var(--lm-duration-fast) var(--lm-ease-standard); }
+.clickable { pointer-events: stroke; cursor: pointer; }
+.clickable:hover .halo { opacity: 0.14; }
+.active .halo { opacity: 0.2; }
+.active .line { stroke-width: 2.25; }
 /* Small beads travel in the direction of the connection while it is selected. */
-.flow { stroke: var(--lm-surface); stroke-width: 2; stroke-dasharray: 3 13; opacity: 0; }
+.flow { stroke: var(--lm-surface); stroke-width: 1.5; stroke-dasharray: 3 13; opacity: 0; }
 .active .flow { opacity: 1; animation: flow 900ms linear infinite; }
-.active .flowBack { animation-direction: reverse; }
 .arrow { fill: var(--connection); }
-.port { fill: var(--lm-surface); stroke: var(--connection); stroke-width: 2; }
-.faded { opacity: 0.3; }
+.port { fill: var(--connection); stroke: var(--lm-surface); stroke-width: 1.5; }
+.faded { opacity: 0.4; }
+
 .node {
   position: absolute;
+  background: var(--lm-surface);
+  border: 1px solid var(--lm-border-strong);
+  border-radius: var(--lm-radius-md);
+  box-shadow: var(--lm-shadow-sm);
+  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), opacity var(--lm-duration-base) var(--lm-ease-standard);
+}
+.node:has(> button.nodeHead:hover) { border-color: var(--lm-primary); box-shadow: var(--lm-shadow-md); }
+.nodeSelected { border-color: var(--lm-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-primary) 22%, transparent); }
+.nodeMissing { background: var(--lm-warning-bg); border: 1px dashed var(--lm-warning-solid); box-shadow: none; }
+.nodeMissing:has(> button.nodeHead:hover) { border-color: var(--lm-warning-fg); box-shadow: none; }
+.nodeMissing .nodeKind { color: var(--lm-warning-fg); }
+.nodeMissing .nodeRule { background: var(--lm-warning-border); }
+.nodeHead {
   display: flex;
   align-items: center;
   gap: var(--lm-space-2);
-  padding: 0 var(--lm-space-3);
+  width: 100%;
+  padding: 0 var(--lm-space-2);
   color: var(--lm-text);
   font: inherit;
   text-align: left;
-  background: var(--lm-surface);
-  border: 1px solid var(--lm-border);
-  border-radius: var(--lm-radius-lg);
-  box-shadow: var(--lm-shadow-md);
-  cursor: pointer;
-  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard), box-shadow var(--lm-duration-fast) var(--lm-ease-standard), opacity var(--lm-duration-base) var(--lm-ease-standard);
+  background: none;
+  border: 0;
+  border-radius: inherit;
 }
-.node:hover { border-color: var(--lm-primary); }
-.node[aria-pressed='true'] { border-color: var(--lm-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lm-primary) 25%, transparent), var(--lm-shadow-md); }
-.nodeMissing { --connection: var(--lm-warning-solid); background: var(--lm-warning-bg); border: 1px dashed var(--lm-warning-solid); box-shadow: none; }
-.nodeMissing:hover { border-color: var(--lm-warning-fg); }
-.nodeMissing .nodeKind { color: var(--lm-warning-fg); }
+button.nodeHead, button.pin { cursor: pointer; }
+.nodeHead:focus-visible, .pin:focus-visible { outline: none; box-shadow: var(--lm-focus-ring); }
+.nodeRule { position: absolute; inset-inline: 0; height: 1px; background: var(--lm-border); }
 .nodeText { display: flex; flex-direction: column; min-width: 0; }
 .nodeKind, .nodeCode { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nodeCode { font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
@@ -122,43 +151,51 @@
 .nodeBadge {
   position: absolute;
   top: 0;
-  left: var(--lm-space-3);
-  display: flex;
-  align-items: center;
-  gap: var(--lm-space-1);
-  max-width: calc(100% - 2 * var(--lm-space-3));
-  padding: 0 var(--lm-space-2);
+  right: var(--lm-space-2);
+  max-width: calc(100% - 2 * var(--lm-space-2));
+  padding: 0 6px;
+  overflow: hidden;
   color: var(--lm-reserved-fg);
   font-size: var(--lm-text-overline);
   font-weight: var(--lm-weight-medium);
-  line-height: 18px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   background: var(--lm-reserved-bg);
   border: 1px solid var(--lm-reserved-border);
-  border-radius: var(--lm-radius-full);
-  transform: translateY(-65%);
+  border-radius: var(--lm-radius-xs);
+  transform: translateY(-55%);
 }
-.nodeBadge > span:last-child, .lineLabel > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lineLabels { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: var(--lm-space-1); transform: translate(-50%, -50%); }
-.lineLabel {
-  display: inline-flex;
+/* A pin: the type in the colour of its line, then the name of the port. */
+.pin {
+  position: absolute;
+  left: 0;
+  display: flex;
   align-items: center;
   gap: var(--lm-space-1);
-  max-width: 92px;
-  height: 24px;
-  padding: 0 var(--lm-space-2);
-  color: var(--lm-text);
+  max-width: 50%;
+  padding: 0 var(--lm-space-1) 0 10px;
+  color: var(--lm-text-secondary);
   font: inherit;
   font-size: var(--lm-text-overline);
-  font-weight: var(--lm-weight-medium);
-  background: color-mix(in srgb, var(--connection) 12%, var(--lm-surface));
-  border: 1px solid color-mix(in srgb, var(--connection) 45%, var(--lm-surface));
-  border-radius: var(--lm-radius-full);
-  cursor: pointer;
-  transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
+  background: none;
+  border: 0;
+  border-radius: var(--lm-radius-xs);
 }
-.lineLabel svg { flex: none; color: color-mix(in srgb, var(--connection) 70%, var(--lm-text)); }
-.lineLabel:hover, .lineLabel[aria-pressed='true'] { border-color: var(--connection); }
-.lineLabel.missing { color: var(--lm-warning-fg); background: var(--lm-warning-bg); border-style: dashed; }
+.pinRight { right: 0; left: auto; flex-direction: row-reverse; padding: 0 10px 0 var(--lm-space-1); }
+.pinNamed { max-width: 62%; }
+.pinAlone { max-width: 100%; }
+button.pin:hover, .pin[aria-pressed='true'] { background: color-mix(in srgb, var(--connection) 14%, transparent); }
+.pinType { flex: none; color: color-mix(in srgb, var(--connection) 60%, var(--lm-text)); font-weight: var(--lm-weight-strong); }
+.pinPort { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lm-space-1) var(--lm-space-4); }
+.legendItem { display: inline-flex; align-items: center; gap: 6px; color: var(--lm-text-secondary); font-size: var(--lm-text-xs); }
+.legendItem > i { width: 16px; border-top: 2px solid var(--connection); }
+.legendDashed > i { border-top-style: dashed; }
+.legend > .hint { flex-basis: 100%; }
+.large { overflow: clip; border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); }
+.large .scroller { border-top: 0; }
 
 /* List */
 .list { display: flex; flex-direction: column; gap: var(--lm-space-2); margin: 0; padding: 0; list-style: none; }

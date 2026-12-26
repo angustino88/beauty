@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Checkbox, Input, InputNumber, Select, Switch } from '@/components/ui/controls';
 import { FormDialog } from '@/components/ui/form-dialog';
 import { DeleteOutlined, PlusOutlined } from '@/shared/icons';
@@ -15,6 +15,7 @@ import {
   MAX_QUANTITY,
   draftOf,
   draftProblems,
+  draftSchematic,
   emptyConnection,
   emptyLine,
   lineName,
@@ -24,6 +25,7 @@ import {
   type DraftConnection,
   type DraftLine,
 } from './templateDraft';
+import { SetupSchematic } from './SetupSchematic';
 import styles from './SetupTemplates.module.css';
 
 const SEARCH_DELAY_MS = 300;
@@ -104,6 +106,7 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
     }
   };
 
+  const { lines, links } = useMemo(() => draftSchematic(draft), [draft]);
   const lineOptions = draft.lines.map((line, index) => ({ value: line.key, label: `${index + 1}. ${lineName(line, index)}` }));
   return (
     <FormDialog
@@ -156,6 +159,8 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
           <Switch checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} aria-label="Benches can choose this setup" />
           <span>Benches can choose this setup</span>
         </label>
+
+        {lines.length > 0 && <div className={styles.preview}><SetupSchematic label="Diagram of this setup" lines={lines} links={links} /></div>}
 
         <section className={styles.section} aria-label="Units">
           <h3>Units</h3>

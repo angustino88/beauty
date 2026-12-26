@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BenchSetupTemplateRead } from '@/shared/api/generated/api';
-import { draftOf, draftProblems, emptyConnection, lineName, toTemplateWrite, withCriterion, withoutLine } from './templateDraft.ts';
+import { draftOf, draftProblems, draftSchematic, emptyConnection, emptyLine, lineName, toTemplateWrite, withCriterion, withoutLine } from './templateDraft.ts';
 
 const item = (position: number, label: string, kind: string) => ({
   id: 100 + position, position, label, quantity: 1, is_optional: false, category: { id: 1, name: 'Equipment' },
@@ -56,4 +56,14 @@ test('a line without a label is called by its narrowest criterion', () => {
   const { lines } = draftOf(template);
   assert.deepEqual(lines.map(lineName), ['PC', 'Debugger', 'ECU']);
   assert.equal(lineName({ ...lines[0], label: '', criteria: {} }, 0), 'Line 1');
+});
+
+test('the diagram of a draft leaves out what is not filled in yet', () => {
+  const draft = draftOf(template);
+  const full = draftSchematic(draft);
+  assert.deepEqual(full.lines.map(({ name }) => name), ['PC', 'Debugger', 'ECU']);
+  assert.deepEqual(full.links.map(({ sourceId, targetId, type }) => [sourceId, targetId, type.label]), [[0, 1, 'USB'], [1, 2, 'Debug (JTAG/SWD)']]);
+  const blank = emptyLine();
+  const started = { ...draft, lines: [...draft.lines, blank], connections: [...draft.connections, emptyConnection(), { ...emptyConnection(), source: draft.lines[0].key, target: blank.key, type: 'usb' as const }] };
+  assert.deepEqual(draftSchematic(started), full);
 });

@@ -127,13 +127,29 @@ test('shows what is connected on a bench, also a shared supply from another benc
   await expect(selected).toContainText('Power supply · Stands at BN-002');
   await shot(page, 'bench-unit-selected');
   await expect(diagram.getByRole('button', { name: 'Connect OSC-002' })).toBeVisible();
-  // So does selecting a line.
+  // So does selecting a pin of one connection.
   await diagram.getByRole('button', { name: 'USB: PC-014 to DBG-007' }).click();
-  await expect(page.getByRole('list', { name: 'Connections of the selected line' }).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('list', { name: 'Selected connection' }).getByRole('listitem')).toHaveCount(1);
   await page.getByRole('button', { name: 'Clear selection' }).click();
-  await expect(page.getByRole('region', { name: 'Selected line' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Selected connection' })).toHaveCount(0);
   // The whole chain fits next to the page: nothing to scroll sideways.
   expect(await page.getByRole('group', { name: 'Connection diagram' }).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('the diagram zooms, and opens larger', async ({ page }) => {
+  await open(page, { poweredEcu: true });
+  await openConnections(page);
+  const zoom = page.getByRole('group', { name: 'Zoom' });
+  await expect(zoom.getByRole('button', { name: 'Fit to width' })).toHaveText('100%');
+  await zoom.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(zoom.getByRole('button', { name: 'Fit to width' })).toHaveText('115%');
+  await zoom.getByRole('button', { name: 'Fit to width' }).click();
+  await expect(zoom.getByRole('button', { name: 'Fit to width' })).toHaveText('100%');
+  await zoom.getByRole('button', { name: 'Open larger' }).click();
+  const large = page.getByRole('dialog', { name: 'Connections of BN-001' });
+  await large.getByRole('button', { name: 'Debug: DBG-007 to ECU-031' }).click();
+  await expect(large.getByRole('region', { name: 'Selected connection' })).toContainText('ECU-031');
+  await shot(page, 'bench-diagram-large');
 });
 
 test('disconnects a unit after asking', async ({ page }) => {
@@ -158,7 +174,7 @@ test('the setup check names the missing connection and starts it', async ({ page
   await expect(check.getByRole('progressbar', { name: 'Setup progress' })).toHaveAttribute('aria-valuenow', '5');
   // The diagram shows where it belongs, and starts it too.
   await shot(page, 'bench-diagram-missing');
-  await page.getByRole('button', { name: 'Add missing connection Power: Power supply to ECU-031' }).click();
+  await page.getByRole('button', { name: 'Add missing connection Power: Power supply to ECU-031', exact: true }).click();
   await expect(page.getByRole('dialog', { name: /connection/i }).getByRole('radio', { name: 'Power' })).toBeChecked();
   await page.keyboard.press('Escape');
   await check.scrollIntoViewIfNeeded();
@@ -171,7 +187,9 @@ test('the setup check names the missing connection and starts it', async ({ page
 
 test('a setup is created with its units and connections', async ({ page }) => {
   const backend = await open(page, { path: '/spaces/bench-setups' });
-  await expect(page.getByText(TEMPLATE.name)).toBeVisible();
+  const cards = page.getByRole('list', { name: 'Bench setups' });
+  await expect(cards.getByRole('listitem').filter({ hasText: TEMPLATE.name })).toHaveCount(1);
+  await expect(cards.getByRole('img', { name: new RegExp(`^Diagram of ${TEMPLATE.name}: .*\\(USB\\)`) })).toBeVisible();
   await shot(page, 'bench-setups');
   await page.getByRole('button', { name: 'New setup' }).click();
   const dialog = page.getByRole('dialog', { name: 'New bench setup' });
@@ -191,6 +209,7 @@ test('a setup is created with its units and connections', async ({ page }) => {
     await row.getByRole('combobox', { name: box }).click();
     await page.getByRole('option', { name: choice }).last().click();
   }
+  await expect(dialog.getByRole('img', { name: 'Diagram of this setup: Workstation to Debugger (USB)' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Create setup' }).click();
   await expect(dialog).toBeHidden();
   expect(backend.writes[0].body).toMatchObject({

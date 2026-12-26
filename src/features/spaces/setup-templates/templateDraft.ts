@@ -1,6 +1,8 @@
 import type { BenchSetupTemplateRead, BenchSetupTemplateWrite, ConnectionTypeEnum } from '@/shared/api/generated/api';
 import type { NamedReference } from '@/shared/utils/resourceReferences';
+import { CONNECTION_TYPE_LABELS } from '../connections/connectionText.ts';
 import type { Criterion } from './api';
+import type { SchematicLine, SchematicLink } from './SetupSchematic';
 
 /** The limits of the API; it refuses more. */
 export const MAX_LINES = 20;
@@ -98,6 +100,25 @@ export function lineName(line: DraftLine, index: number): string {
   if (line.label.trim()) return line.label.trim();
   const narrowest = [...CRITERIA].reverse().find(({ key }) => line.criteria[key]);
   return narrowest ? (line.criteria[narrowest.key]?.name ?? '') : `Line ${index + 1}`;
+}
+
+/** The form as a diagram: lines with a label or criterion, and connections that are filled in. */
+export function draftSchematic(draft: TemplateDraft): { lines: SchematicLine[]; links: SchematicLink[] } {
+  const idOf = new Map(draft.lines.map((line, index) => [line.key, index]));
+  const lines = draft.lines.flatMap((line, index): SchematicLine[] => {
+    const criteria = CRITERIA.flatMap(({ key }) => line.criteria[key]?.name ?? []);
+    if (!line.label.trim() && criteria.length === 0) return [];
+    const name = lineName(line, index);
+    const detail = criteria.filter((criterion) => criterion !== name).join(' · ');
+    return [{ id: index, name, detail: detail || undefined, quantity: line.quantity, isOptional: line.isOptional, kind: line.criteria.kind, category: line.criteria.category }];
+  });
+  const drawn = new Set(lines.map(({ id }) => id));
+  const links = draft.connections.flatMap(({ source, target, type, isOptional }, index): SchematicLink[] => {
+    const [from, to] = [idOf.get(source ?? ''), idOf.get(target ?? '')];
+    if (from === undefined || to === undefined || !type || !drawn.has(from) || !drawn.has(to)) return [];
+    return [{ id: index, sourceId: from, targetId: to, type: { value: type, label: CONNECTION_TYPE_LABELS[type] }, isOptional }];
+  });
+  return { lines, links };
 }
 
 /** What stops the save, in the order of the form; the API checks the same and more. */

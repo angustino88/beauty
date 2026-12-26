@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Button, Grid, Segmented } from '@/components/ui/controls';
+import { Button, Grid, Modal, Segmented, Tooltip } from '@/components/ui/controls';
 import { ContentLoader } from '@/shared/components/ContentLoader';
 import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
-import { CloseOutlined, PlusOutlined } from '@/shared/icons';
+import { CloseOutlined, ExpandOutlined, PlusOutlined } from '@/shared/icons';
 import { InlineAlert } from '@/shared/notifications';
 import type { BenchConnectionRead, EquipmentConnectionRead } from '@/shared/api/generated/api';
 import { cn } from '@/shared/lib/utils';
@@ -13,8 +13,8 @@ import { ConnectionDiagram, type Selection } from './ConnectionDiagram';
 import { ConnectionFormDialog, type ConnectionDraft } from './ConnectionFormDialog';
 import { ConnectionRow } from './ConnectionRow';
 import { SetupCheckPanel } from './SetupCheckPanel';
-import { UnitTile } from './connectionIcons';
-import { benchBadge, unitCode, unitLabel, whereabouts } from './connectionText';
+import { DeviceTile } from './connectionIcons';
+import { TONE_LABELS, benchBadge, connectionTone, unitCode, unitLabel, whereabouts } from './connectionText';
 import { missingLinks } from './setupCheck';
 import { useBenchSetupCheck } from './useBenchSetupCheck';
 import styles from './Connections.module.css';
@@ -29,6 +29,7 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
   const [chosenView, setView] = useState<View | null>(null);
   const view = chosenView ?? (isPhone ? 'list' : 'diagram');
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [isLarge, setLarge] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
 
   const data = currentData?.data;
@@ -43,14 +44,16 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
   if (!data) return <ContentLoader label="Loading connections" />;
 
   const unit = selection && 'unitId' in selection ? byId.get(selection.unitId) : undefined;
-  const between = selection && 'between' in selection ? selection.between : null;
+  const connectionId = selection && 'connectionId' in selection ? selection.connectionId : null;
   const ofSelection = unit
     ? connections.filter(({ source, target }) => source.id === unit.id || target.id === unit.id)
-    : between ? connections.filter(({ source, target }) => between.includes(source.id) && between.includes(target.id)) : [];
-  // A line whose connections are all gone is no longer there to be selected.
+    : connections.filter(({ id }) => id === connectionId);
+  // A connection that has ended is no longer there to be selected.
   const shown = unit || ofSelection.length > 0 ? selection : null;
   const connectedIds = new Set(connections.flatMap(({ source, target }) => [source.id, target.id]));
   const unconnected = units.filter(({ id }) => !connectedIds.has(id));
+  const tones = new Set(connections.map(({ connection_type: type }) => connectionTone(type.value)));
+  const legend = TONE_LABELS.filter(([tone]) => tones.has(tone));
   const isEmpty = connections.length === 0 && missing.length === 0;
   const placeOf = ({ source, target }: BenchConnectionRead) => [source, target]
     .map(({ id }) => byId.get(id))
@@ -65,6 +68,46 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
         <ConnectionRow key={connection.id} connection={connection} codeOf={codeOf} place={placeOf(connection)} onEdit={(row) => setEditing({ connection: row })} />
       ))}
     </ul>
+  );
+
+  const diagram = (inDialog: boolean) => (
+    <>
+      <ConnectionDiagram
+        units={units}
+        connections={connections}
+        missing={missing}
+        benchId={benchId}
+        selection={shown}
+        onSelect={setSelection}
+        onConnect={({ draft }) => setEditing({ draft })}
+        tools={!inDialog && (
+          <Tooltip title="Open larger">
+            <Button size="small" type="text" icon={<ExpandOutlined />} aria-label="Open larger" onClick={() => setLarge(true)} />
+          </Tooltip>
+        )}
+      />
+      {shown ? (
+        <section className={styles.inspector} aria-label={unit ? `Selected unit ${unitCode(unit)}` : 'Selected connection'}>
+          <div className={styles.inspectorHead}>
+            {unit && <DeviceTile kind={unit.kind} category={unit.category} />}
+            <div>
+              <h4>{unit ? unitLabel(unit) : 'Selected connection'}</h4>
+              {unit && <p className={styles.hint}>{unit.kind.name} · {whereabouts(unit, benchId)}</p>}
+            </div>
+            <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear selection" onClick={() => setSelection(null)} />
+          </div>
+          {ofSelection.length > 0
+            ? rows(ofSelection, unit ? `Connections of ${unitCode(unit)}` : 'Selected connection')
+            : <p className={styles.hint}>This unit is not connected yet.</p>}
+        </section>
+      ) : (
+        <div className={cn(styles.boardPart, styles.legend)}>
+          {legend.map(([tone, label]) => <span key={tone} className={cn(styles.legendItem, styles[tone])}><i aria-hidden="true" />{label}</span>)}
+          {missing.length > 0 && <span className={cn(styles.legendItem, styles.missing, styles.legendDashed)}><i aria-hidden="true" />Needed by the setup</span>}
+          <span className={styles.hint}>Arrows point to the unit that is fed or driven. Select a unit or a line for its details.</span>
+        </div>
+      )}
+    </>
   );
 
   return (
@@ -108,38 +151,7 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
             />
           </div>
         ) : view === 'diagram' ? (
-          <>
-            <ConnectionDiagram
-              units={units}
-              connections={connections}
-              missing={missing}
-              benchId={benchId}
-              selection={shown}
-              onSelect={setSelection}
-              onConnect={({ draft }) => setEditing({ draft })}
-            />
-            {!shown && (
-              <p className={cn(styles.boardPart, styles.hint)}>
-                Lines run from the supply or host to the unit it feeds or drives. Select a unit or a line to see its connections.
-                {missing.length > 0 && ' Dashed: needed by the setup, not connected yet.'}
-              </p>
-            )}
-            {shown && (
-              <section className={styles.inspector} aria-label={unit ? `Selected unit ${unitCode(unit)}` : 'Selected line'}>
-                <div className={styles.inspectorHead}>
-                  {unit && <UnitTile category={unit.category} />}
-                  <div>
-                    <h4>{unit ? unitLabel(unit) : countLabel(ofSelection.length, 'connection')}</h4>
-                    {unit && <p className={styles.hint}>{unit.kind.name} · {whereabouts(unit, benchId)}</p>}
-                  </div>
-                  <Button size="small" type="text" icon={<CloseOutlined />} aria-label="Clear selection" onClick={() => setSelection(null)} />
-                </div>
-                {ofSelection.length > 0
-                  ? rows(ofSelection, unit ? `Connections of ${unitCode(unit)}` : 'Connections of the selected line')
-                  : <p className={styles.hint}>This unit is not connected yet.</p>}
-              </section>
-            )}
-          </>
+          diagram(false)
         ) : <div className={styles.boardPart}>{rows(connections, 'Connections')}</div>}
         {unconnected.length > 0 && (
           <div className={styles.tray} role="group" aria-label="Units without a connection">
@@ -155,6 +167,9 @@ export function BenchConnectionsTab({ benchId, benchName }: { benchId: number; b
 
       <SetupCheckPanel benchId={benchId} onConnect={(draft) => setEditing({ draft })} />
 
+      <Modal open={isLarge} onCancel={() => setLarge(false)} title={`Connections of ${benchName}`} footer={null} width="min(1500px, 96vw)">
+        <div className={styles.large}>{isLarge && !isEmpty && diagram(true)}</div>
+      </Modal>
       {editing && (
         <ConnectionFormDialog units={units} place={benchName} draft={editing.draft} connection={editing.connection} onClose={() => setEditing(null)} />
       )}
