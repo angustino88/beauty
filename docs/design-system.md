@@ -180,7 +180,8 @@ a graphite page instead of near-black, softened text (body text about 12:1, not
 16:1, which avoids letters glowing on long sessions), almost-grey neutrals so
 the violet accent is the only purple on screen, and clearly stepped elevations
 (page → card → header/hover → popover) so fewer borders are needed. Status
-colours are slightly less saturated in dark mode so badges do not glare. Text on the primary is white in both themes. In
+colours are slightly less saturated in dark mode so badges do not glare, and their `-bg` fills are all one step
+lighter than the card, with matching borders, so no tone sinks into it. Text on the primary is white in both themes. In
 dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
@@ -210,15 +211,15 @@ Tabs and tags are styled once, app-wide, in
 ## Bench activity on the dashboard
 
 Bench activity has a fixed colour language of its own (`benchActivityTone` in
-`shared/status/statusTone.ts`). Red means the bench can't be used right now, as
-it does for broken equipment, so a bench that is only busy shows in blue:
+`shared/status/statusTone.ts`). Here red means someone is using the bench right
+now, the opposite of a free one, and blue means planned maintenance:
 
 | Status      | Colour | Tone      |
 | ----------- | ------ | --------- |
 | Free        | green  | `success` |
-| Active      | blue   | `info`    |
+| Active      | red    | `danger`  |
 | Inactive    | yellow | `warning` |
-| Maintaining | red    | `danger`  |
+| Maintaining | blue   | `info`    |
 | Offline     | grey   | `neutral` |
 
 Whether a bench is booked right now is a separate fact: it is shown as a cyan

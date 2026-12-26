@@ -41,7 +41,6 @@
   flex: 0 0 auto;
   width: 13px;
   height: 13px;
-  color: var(--tone-solid);
 }
 
 .label {
@@ -67,9 +66,9 @@
   height: 13px;
 }
 
-.success { --tone-fg: var(--lm-success-fg); --tone-solid: var(--lm-success-solid); --tone-bg: var(--lm-success-bg); --tone-border: var(--lm-success-border); }
-.danger { --tone-fg: var(--lm-danger-fg); --tone-solid: var(--lm-danger-solid); --tone-bg: var(--lm-danger-bg); --tone-border: var(--lm-danger-border); }
-.warning { --tone-fg: var(--lm-warning-fg); --tone-solid: var(--lm-warning-solid); --tone-bg: var(--lm-warning-bg); --tone-border: var(--lm-warning-border); }
-.info { --tone-fg: var(--lm-info-fg); --tone-solid: var(--lm-info-solid); --tone-bg: var(--lm-info-bg); --tone-border: var(--lm-info-border); }
-.reserved { --tone-fg: var(--lm-reserved-fg); --tone-solid: var(--lm-reserved-solid); --tone-bg: var(--lm-reserved-bg); --tone-border: var(--lm-reserved-border); }
-.neutral { --tone-fg: var(--lm-neutral-fg); --tone-solid: var(--lm-neutral-solid); --tone-bg: var(--lm-neutral-bg); --tone-border: var(--lm-neutral-border); }
+.success { --tone-fg: var(--lm-success-fg); --tone-bg: var(--lm-success-bg); --tone-border: var(--lm-success-border); }
+.danger { --tone-fg: var(--lm-danger-fg); --tone-bg: var(--lm-danger-bg); --tone-border: var(--lm-danger-border); }
+.warning { --tone-fg: var(--lm-warning-fg); --tone-bg: var(--lm-warning-bg); --tone-border: var(--lm-warning-border); }
+.info { --tone-fg: var(--lm-info-fg); --tone-bg: var(--lm-info-bg); --tone-border: var(--lm-info-border); }
+.reserved { --tone-fg: var(--lm-reserved-fg); --tone-bg: var(--lm-reserved-bg); --tone-border: var(--lm-reserved-border); }
+.neutral { --tone-fg: var(--lm-neutral-fg); --tone-bg: var(--lm-neutral-bg); --tone-border: var(--lm-neutral-border); }

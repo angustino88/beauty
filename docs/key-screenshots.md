@@ -1,4 +1,4 @@
-# Key management · Light and dark mode
+# Keys · Light and dark mode
 
 Desktop and mobile views of key booking. These images are generated from a mocked backend, so they never go stale silently:
 

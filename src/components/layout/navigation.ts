@@ -4,7 +4,8 @@ export type NavigationGroupKey =
   | 'overview'
   | 'booking'
   | 'inventory'
-  | 'operations'
+  | 'upkeep'
+  | 'monitoring'
   | 'finance'
   | 'support';
 
@@ -34,7 +35,8 @@ export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: s
   { key: 'overview', label: 'Workspace' },
   { key: 'booking', label: 'Reservations' },
   { key: 'inventory', label: 'Lab inventory' },
-  { key: 'operations', label: 'Operations' },
+  { key: 'upkeep', label: 'Audits & maintenance' },
+  { key: 'monitoring', label: 'Monitoring & analytics' },
   { key: 'finance', label: 'Procurement & finance' },
   { key: 'support', label: 'Support' },
 ];
@@ -58,8 +60,8 @@ export const navigationSections: NavigationSection[] = [
   { key: 'my-bookings', label: 'My bookings', group: 'booking', pages: [
     { path: '/my-bookings', label: 'My bookings', icon: 'my-bookings' },
   ] },
-  { key: 'keys', label: 'Key management', group: 'booking', requires: 'key_booking.manage_own', pages: [
-    { path: '/keys', label: 'Key management', icon: 'keys' },
+  { key: 'keys', label: 'Keys', group: 'booking', requires: 'key_booking.manage_own', pages: [
+    { path: '/keys', label: 'Keys', icon: 'keys' },
   ] },
   { key: 'spaces', label: 'Spaces', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
@@ -83,31 +85,31 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-equipment/other', label: 'Other', icon: 'other' },
     { path: '/lab-equipment/license', label: 'Licenses', icon: 'licenses' },
   ] },
-  { key: 'telemetry', label: 'Telemetry', group: 'operations', requires: 'lab_operations.manage', pages: [
+  { key: 'audit', label: 'Inventory audit', group: 'upkeep', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
+  ] },
+  { key: 'five-s', label: '5S audit', group: 'upkeep', requires: 'five_s_audit.conduct', pages: [
+    { path: '/five-s', label: '5S audit', icon: 'five-s' },
+  ] },
+  { key: 'maintenance', label: 'Maintenance', group: 'upkeep', requires: 'lab_operations.manage', pages: [
+    { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
+  ] },
+  { key: 'telemetry', label: 'Telemetry', group: 'monitoring', requires: 'lab_operations.manage', pages: [
     { path: '/telemetry/devices', label: 'Sensors & gateways', icon: 'telemetry-devices' },
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'audit', label: 'Inventory audit', group: 'inventory', requires: 'lab_operations.manage', pages: [
-    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
-  ] },
-  { key: 'five-s', label: '5S audit', group: 'inventory', requires: 'five_s_audit.conduct', pages: [
-    { path: '/five-s', label: '5S audit', icon: 'five-s' },
-  ] },
-  { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
+  { key: 'insights', label: 'Insights', group: 'monitoring', requires: 'lab_operations.manage', pages: [
+    { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
+    { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
   ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
-    { path: '/requisitions', label: 'Requisition management', icon: 'requisitions' },
-    { path: '/receiving', label: 'Receiving management', icon: 'receiving' },
+    { path: '/requisitions', label: 'Requisitions', icon: 'requisitions' },
+    { path: '/receiving', label: 'Receiving', icon: 'receiving' },
   ] },
   { key: 'finance', label: 'Finance', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
     { path: '/finance-report', label: 'Finance report', icon: 'finance-report' },
-  ] },
-  { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
-    { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
   ] },
   { key: 'get-started', label: 'Get started', group: 'support', pages: [
     { path: '/get-started', label: 'Get started', icon: 'get-started' },

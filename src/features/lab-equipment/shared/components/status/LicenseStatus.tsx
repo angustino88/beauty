@@ -4,20 +4,9 @@ import { Button, Form, Input, Modal, Select } from '@/components/ui/controls';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { licenseStatusLabel, licenseStatusTone, licenseStatusValue } from '../../../license/licenseStatus';
 
-// The states the API records (`POST /licenses/{id}/actions/change-status`), in the status tones
-// from docs/design-system.md so they follow the theme.
-const LICENSE_STATUS_META: Record<string, { label: string; bgColor: string; textColor: string }> = {
-  available: { label: 'Available', bgColor: 'var(--lm-success-solid)', textColor: 'var(--lm-on-primary)' },
-  assigned: { label: 'Assigned', bgColor: 'var(--lm-reserved-solid)', textColor: 'var(--lm-on-primary)' },
-  expired: { label: 'Expired', bgColor: 'var(--lm-danger-solid)', textColor: 'var(--lm-on-primary)' },
-  revoked: { label: 'Revoked', bgColor: 'var(--lm-danger-solid)', textColor: 'var(--lm-on-primary)' },
-  suspended: { label: 'Suspended', bgColor: 'var(--lm-warning-solid)', textColor: 'var(--lm-on-primary)' },
-};
-
-export { LICENSE_STATUS_META };
-
-export const LICENSE_STATUS_OPTIONS = Object.entries(LICENSE_STATUS_META).map(([value, { label }]) => ({
-  label,
+// The states the API records (`POST /licenses/{id}/actions/change-status`).
+export const LICENSE_STATUS_OPTIONS = ['available', 'assigned', 'expired', 'revoked', 'suspended'].map((value) => ({
+  label: licenseStatusLabel(value),
   value,
 }));
 
@@ -89,14 +78,13 @@ interface Props {
 export default function LicenseStatus({ status, isEditing, record, onStatusChange }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const normalized = licenseStatusValue(status);
-  const meta = LICENSE_STATUS_META[normalized];
   const tone = licenseStatusTone(normalized);
 
   if (isEditing && record) {
     return (
       <>
         <Button onClick={() => setIsOpen(true)}>
-          {meta?.label ?? licenseStatusLabel(status)}
+          {licenseStatusLabel(status)}
         </Button>
         {isOpen && (
           <UpdateLicenseStatusModal
@@ -114,6 +102,6 @@ export default function LicenseStatus({ status, isEditing, record, onStatusChang
   }
 
   return (
-    <StatusBadge tone={tone} label={meta?.label ?? licenseStatusLabel(status)} />
+    <StatusBadge tone={tone} label={licenseStatusLabel(status)} />
   );
 }

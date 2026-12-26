@@ -32,7 +32,7 @@ import type {
   LifecycleStatus,
   AccessPolicy,
 } from '@/features/spaces/shared/resourceStatus';
-import { LICENSE_STATUS_META } from '../status/LicenseStatus';
+import LicenseStatus from '../status/LicenseStatus';
 import styles from '../layout/EquipmentTable.module.css';
 import { buildEquipmentInfo } from '../../utils/parity';
 import { equipmentStatusValue } from '../../utils/equipmentStatus';
@@ -514,7 +514,6 @@ export default function EquipmentDetailsModal({
   const image = typeof record.image_url === 'string' && record.image_url ? record.image_url : undefined;
   const displayStatus = record.display_status ?? record.status;
   const statusType = equipmentStatusValue(displayStatus);
-  const statusMeta = LICENSE_STATUS_META[statusType.trim().toLowerCase()];
   const overviewItems = [
     ['Owner', record.owner],
   ] as Array<readonly [string, unknown]>;
@@ -596,13 +595,9 @@ export default function EquipmentDetailsModal({
       {!normalizedSpaceType && !isEquipment && (
         <div className={styles.detailsHero}>
           {statusType && (
-            <Tag
-              className={styles.detailsStatus}
-              style={{ backgroundColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)', borderColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)' }}
-            >
-              <span className={styles.statusIndicator} aria-hidden="true" />
-              {statusMeta?.label ?? humanize(statusType)}
-            </Tag>
+            <span className={styles.detailsStatus}>
+              <LicenseStatus status={statusType} />
+            </span>
           )}
           <div className={styles.equipmentImage}>
             {image ? (
