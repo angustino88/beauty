@@ -99,7 +99,7 @@ const member: GuideTrack = {
       pageLabel: 'Dashboard',
       minutes: 1,
       steps: [
-        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green and active ones in blue. Inactive, maintenance and offline have their own colours. Click a chip to show only those benches.' },
+        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green and active ones in red. Inactive, maintenance and offline have their own colours. Click a chip to show only those benches.' },
         { id: 'up-next', target: 'dashboard-up-next', title: 'Up next for you', body: 'Your coming bookings and your slot alerts. Click a tile to open it.' },
         { id: 'benches', target: 'dashboard-benches', title: 'Every bench, live', body: 'Star a bench to keep it near the top. Click a row to see its hardware and book it straight away.' },
         { id: '3d', target: 'nav:/dashboard/3d', title: 'The lab in 3D', body: 'The 3D dashboard shows the same benches on a floor plan, rack by rack. Its own button brings you back here.', phone: { target: 'dock-menu', body: 'Open Menu and choose 3D dashboard to see the same benches on a floor plan, rack by rack.' } },

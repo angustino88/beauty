@@ -210,15 +210,15 @@ Tabs and tags are styled once, app-wide, in
 ## Bench activity on the dashboard
 
 Bench activity has a fixed colour language of its own (`benchActivityTone` in
-`shared/status/statusTone.ts`). Red means the bench can't be used right now, as
-it does for broken equipment, so a bench that is only busy shows in blue:
+`shared/status/statusTone.ts`). Here red means someone is using the bench right
+now, the opposite of a free one, and blue means planned maintenance:
 
 | Status      | Colour | Tone      |
 | ----------- | ------ | --------- |
 | Free        | green  | `success` |
-| Active      | blue   | `info`    |
+| Active      | red    | `danger`  |
 | Inactive    | yellow | `warning` |
-| Maintaining | red    | `danger`  |
+| Maintaining | blue   | `info`    |
 | Offline     | grey   | `neutral` |
 
 Whether a bench is booked right now is a separate fact: it is shown as a cyan
