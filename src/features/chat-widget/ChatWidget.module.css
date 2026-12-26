@@ -118,9 +118,9 @@
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: var(--lm-primary);
+  background: var(--lm-surface);
   border-bottom: 1px solid var(--lm-border);
-  color: var(--lm-on-primary);
+  color: var(--lm-text);
 }
 
 .title {
@@ -139,13 +139,13 @@
 }
 
 .headerIconButton {
-  color: var(--lm-on-primary);
+  color: var(--lm-text-secondary);
   line-height: 1;
 }
 
 .headerIconButton:hover {
-  color: var(--lm-on-primary);
-  background: rgba(255, 255, 255, 0.16) !important;
+  color: var(--lm-text);
+  background: var(--lm-surface-muted) !important;
 }
 
 /* Message area: subtle paper fibers + vignette */
@@ -373,21 +373,17 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--lm-on-primary);
+  color: var(--lm-text-secondary);
   font-size: var(--lm-text-xs);
 }
 
-/* Mango stands on the header's lower edge. The sprite is 64 × 70 (2x), so its shoes are cut off. The tile is white
-   in both themes because the art's violet details (sleeping Zs, goggles) vanish on the violet header. */
+/* Mango stands on the line under the header. The sprite is 64 × 70 (2x) and its last art row is always empty,
+   so 68px puts the shoes on the line. No tile behind it: the header has the same background as the chat. */
 .mango {
   flex-shrink: 0;
-  align-self: flex-end;
-  width: 72px;
-  height: 60px;
-  padding: 0 4px;
+  width: 64px;
+  height: 68px;
   overflow: hidden;
-  border-radius: var(--lm-radius-md) var(--lm-radius-md) 0 0;
-  background: var(--lm-on-primary);
 }
 
 /* ── Thinking / agent status indicator ────────────────────── */
@@ -502,12 +498,12 @@
   box-shadow: 0 22px 60px var(--v-shadow) !important;
 }
 
-/* Header: flat olive ribbon */
+/* Header: same surface as the chat, so Mango stands in the panel */
 .header {
-  background: var(--v-olive) !important;
-  border-bottom: 1px solid rgba(255,255,255,0.18) !important;
-  color: rgba(255,255,255,0.96) !important;
-  padding: 8px 14px 0 !important;
+  background: var(--v-paper) !important;
+  border-bottom: 1px solid var(--lm-border) !important;
+  color: var(--v-ink) !important;
+  padding: 6px 14px 0 !important;
 }
 
 /* Title */
@@ -517,17 +513,18 @@
   letter-spacing: 0.01em !important;
 }
 
-/* Header icons: brass hover */
+/* Header icons */
 .headerIconButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255,255,255,0.96) !important;
+  color: var(--lm-text-secondary) !important;
   padding: 6px !important;
   border-radius: var(--lm-radius-md);
 }
 .headerIconButton:hover {
-  background: rgba(255, 255, 255, 0.16) !important;
+  color: var(--lm-text) !important;
+  background: var(--lm-surface-muted) !important;
 }
 
 /* Messages area: flat parchment */
