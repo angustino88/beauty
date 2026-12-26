@@ -60,16 +60,16 @@ export function SetupCheckPanel({ benchId, onConnect }: SetupCheckPanelProps) {
           disabled={bench.isLoading || saving}
           value={chosen?.id}
           options={options}
-          placeholder="Choose the setup this bench should follow"
-          notFoundContent={templates.isError ? 'Could not load the setups' : 'No active setup matches'}
+          placeholder="Choose the setup template this bench should follow"
+          notFoundContent={templates.isError ? 'Could not load the templates' : 'No active template matches'}
           onChange={(value) => void choose(value)}
         />
-        <Link to="/spaces/bench-setups">Manage setups</Link>
+        <Link to="/spaces/bench-setups">Manage setup templates</Link>
       </div>
       {bench.isError ? (
         <LoadError what="the setup of this bench" error={bench.error} onRetry={() => void bench.refetch()} />
       ) : !chosen ? (
-        !bench.isLoading && <p className={styles.hint} style={{ marginTop: 12 }}>Choose a setup to see which units and connections this bench still needs.</p>
+        !bench.isLoading && <p className={styles.hint} style={{ marginTop: 12 }}>Choose a setup template to see which units and connections this bench still needs.</p>
       ) : check.isError ? (
         <LoadError what="the setup check" error={check.error} onRetry={() => void check.refetch()} />
       ) : result ? (

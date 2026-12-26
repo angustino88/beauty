@@ -29,30 +29,30 @@ export default function BenchSetupsPage() {
   const handleDelete = async (template: BenchSetupTemplateRead) => {
     try {
       await remove({ templateId: template.id }).unwrap();
-      notify.success('Setup deleted', { description: template.name });
+      notify.success('Template deleted', { description: template.name });
     } catch (failure) {
-      notify.error('Unable to delete the setup', { description: getApiErrorMessage(failure, 'Please try again.') });
+      notify.error('Unable to delete the template', { description: getApiErrorMessage(failure, 'Please try again.') });
     }
   };
 
   const newButton = (
-    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ template: null })}>New setup</Button>
+    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({ template: null })}>New template</Button>
   );
   const empty = isError ? (
-    <LoadError what="the bench setups" error={error} onRetry={() => void refetch()} />
+    <LoadError what="the setup templates" error={error} onRetry={() => void refetch()} />
   ) : isFetching ? (
-    <ContentLoader label="Loading bench setups" />
+    <ContentLoader label="Loading setup templates" />
   ) : q ? (
-    <TableEmpty title="No matching setups" description="Nothing matches the search." action={<Button onClick={() => setSearch('')}>Clear search</Button>} />
+    <TableEmpty title="No matching templates" description="Nothing matches the search." action={<Button onClick={() => setSearch('')}>Clear search</Button>} />
   ) : (
-    <TableEmpty title="No bench setups yet" description="Describe what a kind of bench needs, then check your benches against it." action={newButton} />
+    <TableEmpty title="No setup templates yet" description="Describe what a kind of bench needs, then check your benches against it." action={newButton} />
   );
 
   return (
     <div>
       <PageHeader
-        title="Bench setups"
-        description="The units a kind of bench needs and what is connected to what. Choose a setup on a bench to see what is missing."
+        title="Setup templates"
+        description="The units a kind of bench needs and what is connected to what. Choose a template on a bench to see what is missing."
         controls={newButton}
       />
       <div className={styles.toolbar}>
@@ -60,15 +60,15 @@ export default function BenchSetupsPage() {
           allowClear
           className={styles.search}
           prefix={<SearchOutlined />}
-          placeholder="Search setups by name"
-          aria-label="Search setups by name"
+          placeholder="Search templates by name"
+          aria-label="Search templates by name"
           value={search}
           onChange={(event) => { setSearch(event.target.value); setPage(1); }}
         />
       </div>
-      {isError && rows.length > 0 && <StaleDataAlert what="the bench setups" onRetry={() => void refetch()} />}
+      {isError && rows.length > 0 && <StaleDataAlert what="the setup templates" onRetry={() => void refetch()} />}
       {rows.length === 0 ? empty : (
-        <ul className={styles.cards} aria-label="Bench setups" aria-busy={isFetching}>
+        <ul className={styles.cards} aria-label="Setup templates" aria-busy={isFetching}>
           {rows.map((row) => <SetupCard key={row.id} template={row} onEdit={() => setEditing({ template: row })} onDelete={() => handleDelete(row)} />)}
         </ul>
       )}

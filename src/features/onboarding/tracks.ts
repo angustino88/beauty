@@ -171,13 +171,13 @@ const coordinator: GuideTrack = {
     {
       id: 'bench-setups',
       icon: 'spaces',
-      title: 'Bench setups and connections',
+      title: 'Setup templates and connections',
       summary: 'What a bench needs, and what is connected to what.',
-      pageLabel: 'Bench setups',
+      pageLabel: 'Setup templates',
       minutes: 1,
       steps: [
-        { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A setup lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose a setup on a bench to see what is missing.' },
-        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench and its Connections tab to record which power supply feeds which ECU. Moving a unit to another place ends its connections.' },
+        { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A template lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose one on a bench to see what is missing there.' },
+        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench, go to Connections and select Add connection. Choose the unit that feeds or drives, the unit it goes to, and the type. Moving a unit to another place ends its connections.' },
       ],
     },
     {

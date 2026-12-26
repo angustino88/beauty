@@ -187,14 +187,14 @@ test('the setup check names the missing connection and starts it', async ({ page
 
 test('a setup is created with its units and connections', async ({ page }) => {
   const backend = await open(page, { path: '/spaces/bench-setups' });
-  const cards = page.getByRole('list', { name: 'Bench setups' });
+  const cards = page.getByRole('list', { name: 'Setup templates' });
   await expect(cards.getByRole('listitem').filter({ hasText: TEMPLATE.name })).toHaveCount(1);
   await expect(cards.getByRole('img', { name: new RegExp(`^Diagram of ${TEMPLATE.name}: .*\\(USB\\)`) })).toBeVisible();
   await shot(page, 'bench-setups');
-  await page.getByRole('button', { name: 'New setup' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New bench setup' });
-  await dialog.getByRole('button', { name: 'Create setup' }).click();
-  await expect(dialog.getByText('Give the setup a name.')).toBeVisible();
+  await page.getByRole('button', { name: 'New template' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New setup template' });
+  await dialog.getByRole('button', { name: 'Create template' }).click();
+  await expect(dialog.getByText('Give the template a name.')).toBeVisible();
   expect(backend.writes).toEqual([]);
 
   await dialog.getByLabel('Name', { exact: true }).fill('Debug pair');
@@ -209,8 +209,8 @@ test('a setup is created with its units and connections', async ({ page }) => {
     await row.getByRole('combobox', { name: box }).click();
     await page.getByRole('option', { name: choice }).last().click();
   }
-  await expect(dialog.getByRole('img', { name: 'Diagram of this setup: Workstation to Debugger (USB)' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Create setup' }).click();
+  await expect(dialog.getByRole('img', { name: 'Diagram of this template: Workstation to Debugger (USB)' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create template' }).click();
   await expect(dialog).toBeHidden();
   expect(backend.writes[0].body).toMatchObject({
     name: 'Debug pair',
@@ -222,7 +222,7 @@ test('a setup is created with its units and connections', async ({ page }) => {
 test('editing a setup shows its lines and connections', async ({ page }) => {
   await open(page, { path: '/spaces/bench-setups' });
   await page.getByRole('button', { name: `Edit ${TEMPLATE.name}` }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit bench setup' });
+  const dialog = page.getByRole('dialog', { name: 'Edit setup template' });
   await expect(dialog.getByRole('group', { name: /^Unit line/ })).toHaveCount(4);
   await expect(dialog.getByRole('group', { name: /^Connection \d/ })).toHaveCount(3);
   await shot(page, 'bench-setup-editor');
@@ -230,8 +230,8 @@ test('editing a setup shows its lines and connections', async ({ page }) => {
 
 test('a member sees neither the connections nor the setups', async ({ page }) => {
   await open(page, { permissions: ['dashboard.read'], path: '/spaces/bench-setups' });
-  await expect(page.getByRole('heading', { name: 'Bench setups' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Bench setups' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Setup templates' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Setup templates' })).toHaveCount(0);
 });
 
 test('fits a phone, and starts with the list', async ({ page }) => {

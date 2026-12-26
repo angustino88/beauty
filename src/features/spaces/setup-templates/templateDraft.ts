@@ -124,7 +124,7 @@ export function draftSchematic(draft: TemplateDraft): { lines: SchematicLine[]; 
 /** What stops the save, in the order of the form; the API checks the same and more. */
 export function draftProblems(draft: TemplateDraft): string[] {
   const problems: string[] = [];
-  if (!draft.name.trim()) problems.push('Give the setup a name.');
+  if (!draft.name.trim()) problems.push('Give the template a name.');
   if (draft.lines.length === 0) problems.push('Add at least one unit line.');
   draft.lines.forEach((line, index) => {
     if (Object.keys(line.criteria).length === 0) problems.push(`Unit line ${index + 1}: choose at least a category, kind, type, manufacturer or model.`);

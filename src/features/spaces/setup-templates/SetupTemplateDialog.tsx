@@ -72,7 +72,7 @@ function CriterionSelect({ criterion, label, line, onChange }: { criterion: Crit
 }
 
 interface SetupTemplateDialogProps {
-  /** null creates a new setup. */
+  /** null creates a new template. */
   template: BenchSetupTemplateRead | null;
   onClose: () => void;
 }
@@ -99,10 +99,10 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
     try {
       if (template) await replace({ templateId: template.id, benchSetupTemplateWrite }).unwrap();
       else await create({ benchSetupTemplateWrite }).unwrap();
-      notify.success(template ? 'Setup saved' : 'Setup created', { description: benchSetupTemplateWrite.name });
+      notify.success(template ? 'Template saved' : 'Template created', { description: benchSetupTemplateWrite.name });
       onClose();
     } catch (error) {
-      setProblems([getApiErrorMessage(error, 'Please check the setup and try again.')]);
+      setProblems([getApiErrorMessage(error, 'Please check the template and try again.')]);
     }
   };
 
@@ -112,9 +112,9 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
     <FormDialog
       open
       wide
-      title={template ? 'Edit bench setup' : 'New bench setup'}
+      title={template ? 'Edit setup template' : 'New setup template'}
       description="The units a kind of bench needs, and what is connected to what. Benches are checked against it."
-      submitLabel={template ? 'Save changes' : 'Create setup'}
+      submitLabel={template ? 'Save changes' : 'Create template'}
       busy={creating || replacing}
       onCancel={onClose}
       onSubmit={() => void save()}
@@ -123,7 +123,7 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
         {problems.length > 0 && (
           <InlineAlert
             variant="error"
-            title="This setup cannot be saved yet"
+            title="This template cannot be saved yet"
             description={problems.length === 1 ? problems[0] : <ul className={styles.problems}>{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
           />
         )}
@@ -156,11 +156,11 @@ export function SetupTemplateDialog({ template, onClose }: SetupTemplateDialogPr
           <Input.TextArea rows={2} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} />
         </label>
         <label className={styles.switch}>
-          <Switch checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} aria-label="Benches can choose this setup" />
-          <span>Benches can choose this setup</span>
+          <Switch checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} aria-label="Benches can choose this template" />
+          <span>Benches can choose this template</span>
         </label>
 
-        {lines.length > 0 && <div className={styles.preview}><SetupSchematic label="Diagram of this setup" lines={lines} links={links} /></div>}
+        {lines.length > 0 && <div className={styles.preview}><SetupSchematic label="Diagram of this template" lines={lines} links={links} /></div>}
 
         <section className={styles.section} aria-label="Units">
           <h3>Units</h3>
