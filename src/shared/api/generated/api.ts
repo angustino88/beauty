@@ -16699,9 +16699,9 @@ export type ConnectionTypeEnum =
   | "rf"
   | "other";
 export type BenchSetupTemplateConnectionWrite = {
-  /** Index in ``items`` (from 0) of the supply or host. */
+  /** Index in ``items`` (from 0) of the supply, host or sender. */
   source_position: number;
-  /** Index in ``items`` (from 0) of the consumer or device. */
+  /** Index in ``items`` (from 0) of the consumer, device or receiver. */
   target_position: number;
   connection_type: ConnectionTypeEnum;
   is_optional?: boolean;
@@ -17243,9 +17243,9 @@ export type BenchConnectionUnitRead = {
 export type BenchConnection = {};
 export type BenchConnectionRead = {
   id: number;
-  /** The supply (power) or the host (data). */
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
   source: RelationRead;
-  /** The consumer (power) or the device (data). */
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
   target: RelationRead;
   connection_type: ChoiceRead;
   source_port: string;
@@ -19596,9 +19596,9 @@ export type EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailRe
 export type EquipmentConnection = {};
 export type EquipmentConnectionRead = {
   id: number;
-  /** The supply (power) or the host (data). */
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
   source: RelationRead;
-  /** The consumer (power) or the device (data). */
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
   target: RelationRead;
   connection_type: ChoiceRead;
   source_port: string;
@@ -19622,9 +19622,9 @@ export type EquipmentConnectionWrite = {
   target_port?: string;
   cable_label?: string;
   note?: string;
-  /** The supply (power) or the host (data). */
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
   source_id: number;
-  /** The consumer (power) or the device (data). */
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
   target_id: number;
   connection_type: ConnectionTypeEnum;
 };
@@ -20187,9 +20187,9 @@ export type ConnectedEquipmentRead = {
 };
 export type UnitConnectionRead = {
   id: number;
-  /** The supply (power) or the host (data). */
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
   source: RelationRead;
-  /** The consumer (power) or the device (data). */
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
   target: RelationRead;
   connection_type: ChoiceRead;
   source_port: string;
