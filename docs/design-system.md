@@ -90,6 +90,10 @@ for font sizes, weights and corners.
    button. Empty because of filters: "No matching …" and a Clear filters
    button. Empty because nothing exists yet: "No … yet" and the create button
    the page already has, when the person may create.
+   **A failed request is not an empty list.** Check the query's error before the
+   empty state: `LoadError` (`@/shared/components/LoadError`) says what did not
+   load and offers Try again, and `StaleDataAlert` goes above rows that stayed on
+   screen after a failed refresh. Totals that did not load show a dash, never 0.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
    controls and decoration. Text people need to read, such as "Not set",
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.

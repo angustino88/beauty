@@ -10,6 +10,8 @@ import type { BenchBookingItem } from "../types";
 import styles from "@/components/tables/AppTable.module.css";
 import bookingStyles from './MyBookingTable.module.css';
 import { countLabel } from '@/shared/utils/countLabel';
+import { LoadError, StaleDataAlert } from "@/shared/components/LoadError";
+import { TableEmpty } from "@/shared/components/TableEmpty";
 
 interface MyBookingTableProps {
   search: string;
@@ -37,6 +39,7 @@ export const MyBookingTable = forwardRef<
   const {
     bookings,
     totalCount,
+    loadError,
     isFetching,
     currentPage,
     pageSize,
@@ -80,6 +83,7 @@ export const MyBookingTable = forwardRef<
 
   return (
     <>
+      {Boolean(loadError) && !isFetching && bookings.length > 0 && <StaleDataAlert what="your bookings" onRetry={() => void refetch()} />}
       <Table<BenchBookingItem>
         className={`${styles.table} ${bookingStyles.bookingTable}`}
         columns={columns}
@@ -89,6 +93,15 @@ export const MyBookingTable = forwardRef<
         rowKey="id"
         loading={{ spinning: isFetching, tip: "Loading..." }}
         onChange={handleTableChange}
+        locale={{
+          emptyText: isFetching ? <span /> : loadError ? (
+            <LoadError what="your bookings" error={loadError} onRetry={() => void refetch()} />
+          ) : search.trim() || Object.keys(filterParams).length ? (
+            <TableEmpty title="No matching bookings" description="Change the search, or use Reset to clear the filters." />
+          ) : (
+            <TableEmpty title="No bookings yet" description="Book a bench and it appears here." />
+          ),
+        }}
         pagination={{
           total: totalCount,
           pageSizeOptions: [5, 10, 20, 50],

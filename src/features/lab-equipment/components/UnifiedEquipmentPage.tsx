@@ -130,7 +130,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
   // Reference data
   const { data: facets } = useGetEquipmentFiltersQuery(config.key, NO_AUTO_REFRESH_QUERY_OPTIONS);
-  const { data: allReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery({}, NO_AUTO_REFRESH_QUERY_OPTIONS);
+  const { data: allReferenceData, error: referenceError, isFetching: isReferenceFetching, refetch: refetchReference } = useLabsEquipmentReferenceDataRetrieveQuery({}, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const category = allReferenceData?.data.categories.find((option) => option.key === config.key);
   const categoryId = category?.id;
   const calibratable = category?.capabilities.some(({ value }) => value === 'calibratable') ?? false;
@@ -213,6 +213,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
     data: listData,
     isLoading: isListLoading,
     isFetching: isListFetching,
+    error: listError,
     refetch: refetchList,
   } = useGetEquipmentListQuery(listParams, { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
 
@@ -964,8 +965,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         totalRecords={rows.length}
         clientPagination
         extraControls={<WorkbookImportButton />}
-        loading={isListLoading || isListFetching}
-        onRefetch={refetchList}
+        // The list waits for the category id from the reference data, so that request failing also means no list.
+        loading={isListLoading || isListFetching || (!categoryId && isReferenceFetching)}
+        loadError={categoryId ? listError : referenceError}
+        onRefetch={() => void (categoryId ? refetchList() : refetchReference())}
         page={page}
         pageSize={pageSize}
         onPageChange={(p, s) => {

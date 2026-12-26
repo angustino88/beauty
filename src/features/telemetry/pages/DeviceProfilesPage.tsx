@@ -16,6 +16,8 @@ import {
 import { Table } from '@/components/tables/Table';
 import { formatDateTime } from '@/shared/utils/formatDate';
 import { InlineAlert, notify } from '@/shared/notifications';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
+import { TableEmpty } from '@/shared/components/TableEmpty';
 import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, PlusOutlined, SearchOutlined } from '@/shared/icons';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -296,7 +298,7 @@ export default function DeviceProfilesPage() {
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search, 400).trim() || undefined;
   const [page, setPage] = useState(1);
-  const { data, isFetching } = useGetDeviceProfilesQuery({ status: status === 'all' ? undefined : status, q, page, page_size: 20 });
+  const { data, error, isFetching, refetch } = useGetDeviceProfilesQuery({ status: status === 'all' ? undefined : status, q, page, page_size: 20 });
   const [viewing, setViewing] = useState<DeviceProfile | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [base, setBase] = useState<DeviceProfile | null>(null);
@@ -324,11 +326,25 @@ export default function DeviceProfilesPage() {
           onChange={(event) => { setSearch(event.target.value); setPage(1); }}
         />
       </div>
+      {error && !isFetching && Boolean(data?.data.length) && <StaleDataAlert what="the device profiles" onRetry={() => void refetch()} />}
       <Table<DeviceProfile>
         rowKey="id"
         loading={isFetching}
         dataSource={data?.data ?? []}
         onRow={(profile) => ({ onClick: () => setViewing(profile), style: { cursor: 'pointer' } })}
+        locale={{
+          emptyText: isFetching ? <span /> : error ? (
+            <LoadError what="the device profiles" error={error} onRetry={() => void refetch()} />
+          ) : q || status !== 'all' ? (
+            <TableEmpty
+              title="No matching profiles"
+              description="Try another search, or clear the filters to see every profile."
+              action={<Button onClick={() => { setSearch(''); setStatus('all'); setPage(1); }}>Clear filters</Button>}
+            />
+          ) : (
+            <TableEmpty title="No device profiles yet" description="A profile tells the gateway how to read a sensor model." />
+          ),
+        }}
         pagination={{ current: page, pageSize: 20, total: data?.meta?.pagination?.count ?? 0, onChange: setPage }}
         columns={[
           {

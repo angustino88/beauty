@@ -13,8 +13,10 @@ import { LabTable } from '../components/tables/LabTable';
 import { LeaderboardDetailModal } from '../components/modals/LeaderboardDetailModal';
 import type { RankedPersonaItem, RankedLabItem } from '../types';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { LoadError } from '@/shared/components/LoadError';
 import styles from './Leaderboard.module.css';
 
+const EMPTY_ROWS: never[] = [];
 
 function rankItems<T>(data: T[]): (T & { rank: number })[] {
   return data.map((item, i) => ({ ...item, rank: i + 1 }));
@@ -42,8 +44,13 @@ export default function Leaderboard() {
   const currentUserId = useAppSelector((s) => s.me.id);
   const [exportLoading, setExportLoading] = useState(false);
 
-  const { data: personaData = [], isLoading: personaLoading } = useGetPersonaQuery(filter);
-  const { data: labData    = [], isLoading: labLoading    }   = useGetLabQuery(filter);
+  // `currentData`: after a period change fails, never show the previous period's ranking as the new one.
+  const personaQuery = useGetPersonaQuery(filter);
+  const labQuery = useGetLabQuery(filter);
+  const personaData = personaQuery.currentData ?? EMPTY_ROWS;
+  const labData = labQuery.currentData ?? EMPTY_ROWS;
+  const personaLoading = personaQuery.isFetching && !personaQuery.currentData;
+  const labLoading = labQuery.isFetching && !labQuery.currentData;
 
   const rankedPersona = useMemo(() => rankItems(personaData) as RankedPersonaItem[], [personaData]);
   const rankedLab     = useMemo(() => rankItems(labData)     as RankedLabItem[],     [labData]);
@@ -111,7 +118,9 @@ export default function Leaderboard() {
             label: <span className="lm-tab-label"><TeamOutlined />Members</span>,
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
-                {!personaLoading && rankedPersona.length === 0 ? (
+                {!personaLoading && personaQuery.error && rankedPersona.length === 0 ? (
+                  <LoadError what="the leaderboard" error={personaQuery.error} onRetry={() => void personaQuery.refetch()} />
+                ) : !personaLoading && rankedPersona.length === 0 ? (
                   <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data for the selected period" style={{ padding: 48 }} />
                 ) : (
                   <>
@@ -134,7 +143,9 @@ export default function Leaderboard() {
             label: <span className="lm-tab-label"><DesktopOutlined />Benches</span>,
             children: (
               <Card variant="borderless" className={styles.card} styles={{ body: { padding: 0 } }}>
-                {!labLoading && rankedLab.length === 0 ? (
+                {!labLoading && labQuery.error && rankedLab.length === 0 ? (
+                  <LoadError what="the leaderboard" error={labQuery.error} onRetry={() => void labQuery.refetch()} />
+                ) : !labLoading && rankedLab.length === 0 ? (
                   <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No data for the selected period" style={{ padding: 48 }} />
                 ) : (
                   <>

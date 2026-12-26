@@ -228,7 +228,8 @@ export default function TelemetryDevicesPage() {
           onChange: changePage,
         }}
         locale={{
-          emptyText: (
+          // The alert above the table already says the list did not load.
+          emptyText: isError ? <span /> : (
             <div className={styles.empty}>
               <Typography.Title level={5}>No devices yet</Typography.Title>
               <Typography.Paragraph type="secondary">

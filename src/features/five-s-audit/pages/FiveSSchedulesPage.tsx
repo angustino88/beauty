@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Table } from '@/components/tables/Table';
 import type { FiveSScheduleRead } from '@/shared/api/generated/api';
 import { confirmAction, getApiErrorMessage, notify } from '@/shared/notifications';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { formatDate } from '@/shared/utils/formatDate';
@@ -21,7 +22,7 @@ export default function FiveSSchedulesPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<FiveSScheduleRead | null | undefined>(undefined);
   const [update] = useUpdateFiveSScheduleMutation();
-  const { data, isLoading, isFetching } = useListFiveSSchedulesQuery({ isActive: active === 'active', page, pageSize: PAGE_SIZE });
+  const { data, error, isFetching, refetch } = useListFiveSSchedulesQuery({ isActive: active === 'active', page, pageSize: PAGE_SIZE });
 
   const columns = useMemo<ColumnsType<FiveSScheduleRead>>(() => {
     const toggle = (schedule: FiveSScheduleRead) => {
@@ -78,7 +79,7 @@ export default function FiveSSchedulesPage() {
         render: (_, row) => <span className={row.missed_count ? 'tw:font-semibold tw:text-danger-fg' : 'tw:tabular-nums'}>{row.missed_count}</span>,
       },
       {
-        title: '',
+        title: <span className="tw:sr-only">Actions</span>,
         key: 'actions',
         width: 200,
         render: (_, row) => (
@@ -120,7 +121,8 @@ export default function FiveSSchedulesPage() {
           { value: 'off', label: 'Switched off' },
         ]}
       />
-      {isLoading ? (
+      {error && !isFetching && Boolean(data?.rows.length) && <StaleDataAlert what="the schedules" onRetry={() => void refetch()} />}
+      {isFetching && !data ? (
         <TableSkeleton />
       ) : (
         <Table<FiveSScheduleRead>
@@ -131,7 +133,7 @@ export default function FiveSSchedulesPage() {
           loading={isFetching}
           pagination={{ current: page, pageSize: PAGE_SIZE, total: data?.count ?? 0, hideOnSinglePage: true, onChange: setPage }}
           locale={{
-            emptyText: (
+            emptyText: error ? <LoadError what="the schedules" error={error} onRetry={() => void refetch()} /> : (
               <TableEmpty
                 title={active === 'active' ? 'No schedules yet' : 'No switched-off schedules'}
                 description="Add a schedule to have audits created on a rhythm."

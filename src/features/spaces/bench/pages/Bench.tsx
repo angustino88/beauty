@@ -201,6 +201,7 @@ export default function BenchPage() {
         rows={table.rows}
         totalRecords={table.totalRecords}
         loading={table.isFetching}
+        loadError={table.loadError}
         onRefetch={table.refetch}
         page={table.page}
         pageSize={table.pageSize}

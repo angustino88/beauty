@@ -330,7 +330,7 @@ export const RequisitionsPage: React.FC = () => {
         description="Request goods for the lab, follow each requisition to delivery and confirm what arrived."
         icon={<ShopOutlined />}
         actions={
-          <Space>
+          <Space wrap>
             <DisplayCurrencySwitch />
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
@@ -359,7 +359,7 @@ export const RequisitionsPage: React.FC = () => {
       <section className={styles.surface} aria-label="Requisition register">
         <div className={styles.surfaceHeading}>
           <div><h2 className={styles.surfaceTitle}>Requisition register</h2><p className={styles.surfaceDescription}>Select a requisition to open it.</p></div>
-          <Space size={12}>
+          <Space size={12} wrap>
             <Segmented
               aria-label="Which requisitions"
               value={scope}

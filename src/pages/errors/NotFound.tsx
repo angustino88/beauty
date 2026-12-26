@@ -10,6 +10,7 @@ export default function NotFound() {
   return (
     <Result
       icon={<BuddyResultArt scene="notFound" />}
+      titleAs="h1"
       title="Page not found"
       subTitle="The page you are looking for does not exist or may have been moved."
       extra={(

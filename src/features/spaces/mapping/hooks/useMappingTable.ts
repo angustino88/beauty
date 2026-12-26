@@ -76,6 +76,7 @@ export function useMappingTable() {
     summary: listQuery.data?.summary ?? EMPTY_SUMMARY,
     loading: listQuery.isFetching,
     isLoading: listQuery.isLoading,
+    hasData: listQuery.data !== undefined,
     error: listQuery.isError && !pageGone,
     filterOptions: filterOptionsQuery.data ?? EMPTY_OPTIONS,
     refetch: listQuery.refetch,

@@ -7,6 +7,7 @@ import { useLazyGetBenchByIdQuery } from '@/features/spaces/bench/api';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { benchColor } from '../utils/benchColors';
 import { actualEnd, isOnSchedule } from '../utils/bookingTimes';
+import { rejectedOutcome, scheduleStateOf, worstOutcome, type ScheduleState } from '../utils/scheduleState';
 
 const CALENDAR_DATETIME_FORMAT = 'YYYY-MM-DDTHH:mm:ss';
 
@@ -16,7 +17,7 @@ export function useBookingCalendarEvents() {
   const [fetchBookings, { isFetching: isFetchingBookings }] = useLazyGetBenchBookingsQuery();
   const [fetchDowntimes, { isFetching: isFetchingDowntimes }] = useLazyGetDowntimesQuery();
   const [fetchBench, { isFetching: isFetchingBenches }] = useLazyGetBenchByIdQuery();
-  const [scheduleReady, setScheduleReady] = useState(false);
+  const [scheduleState, setScheduleState] = useState<ScheduleState>('pending');
   const lastFetchSeqRef = useRef(0);
 
   const fetchEvents = useCallback(
@@ -30,7 +31,7 @@ export function useBookingCalendarEvents() {
       options?: { fresh?: boolean },
     ) => {
       const preferCache = !options?.fresh;
-      setScheduleReady(false);
+      setScheduleState('pending');
       const fetchSeq = ++lastFetchSeqRef.current;
       if (!benchIds || benchIds.length === 0) {
         setBookingEvents([]);
@@ -59,7 +60,13 @@ export function useBookingCalendarEvents() {
         complete: pages.every(page => page.total_count <= page.data.length),
       }));
 
-      const downtimesPromise = fetchDowntimes({ page_size: 100 }, preferCache).unwrap();
+      // Only the windows that can still block a booking: past ones would use up the page and push live ones out.
+      const downtimesPromise = Promise.all(
+        (['current', 'scheduled'] as const).map((state) => fetchDowntimes({ state, page_size: 100 }, preferCache).unwrap()),
+      ).then((pages) => ({
+        data: pages.flatMap((page) => page.data),
+        complete: pages.every((page) => page.total <= page.data.length),
+      }));
 
       // A station or room downtime blocks only the benches set up on that station or in that room,
       // so each selected bench's station and room are needed to pick the windows that apply.
@@ -183,10 +190,21 @@ export function useBookingCalendarEvents() {
 
           setBookingEvents([...mappedBookings, ...mappedDowntimes]);
           // A truncated or failed request must never turn missing events into open time.
-          setScheduleReady(
-            bookingsRes.status === 'fulfilled' && bookingsRes.value.complete &&
-            downtimesRes.status === 'fulfilled' && downtimesRes.value.total <= downtimes.length &&
-            benches.length === benchIds.length,
+          setScheduleState(
+            scheduleStateOf(
+              bookingsRes.status === 'rejected'
+                ? rejectedOutcome(bookingsRes.reason)
+                : bookingsRes.value.complete ? 'complete' : 'truncated',
+              worstOutcome([
+                downtimesRes.status === 'rejected'
+                  ? rejectedOutcome(downtimesRes.reason)
+                  : downtimesRes.value.complete ? 'complete' : 'truncated',
+                // Without a bench's station and room, their downtime cannot be matched to it.
+                ...(benchesRes.status === 'fulfilled'
+                  ? benchesRes.value.flatMap((res) => (res.status === 'rejected' ? [rejectedOutcome(res.reason)] : []))
+                  : []),
+              ]),
+            ),
           );
         },
       );
@@ -195,7 +213,7 @@ export function useBookingCalendarEvents() {
   );
 
   return {
-    scheduleReady,
+    scheduleState,
     bookingEvents,
     isFetching: isFetchingBookings || isFetchingDowntimes || isFetchingBenches,
     fetchEvents,

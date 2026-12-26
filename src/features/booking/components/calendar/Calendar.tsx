@@ -234,6 +234,11 @@ export function Calendar({
           </Popover>
         </div>
       </div>
+      {benchIds.length === 0 && (
+        <div role="status" className="tw:my-2 tw:text-sm tw:text-text-secondary">
+          No bench selected. Choose one or more benches above to see their bookings.
+        </div>
+      )}
       {showOpenings && !!benchIds.length && (
         <div role="status" className={styles.hint}>
           {scheduleReady && range

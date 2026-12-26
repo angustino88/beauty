@@ -24,6 +24,7 @@ export default function SpaceOverview({ kind, activeStatuses, onStatusSelect }: 
     <>
       {isError && (
         <InlineAlert
+          className="tw:mb-2"
           variant="warning"
           title="Lifecycle totals are temporarily unavailable"
           onRetry={() => void refetch()}

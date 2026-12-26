@@ -258,6 +258,7 @@ function LicenseInventory() {
         rows={table.rows}
         totalRecords={table.totalRecords}
         loading={table.isFetching}
+        loadError={table.loadError}
         onRefetch={table.refetch}
         page={table.page}
         pageSize={table.pageSize}
@@ -272,6 +273,7 @@ function LicenseInventory() {
         customSummary={<>
           {table.statusSummaryError && (
             <InlineAlert
+              className="tw:mb-2"
               variant="warning"
               title="License status totals are temporarily unavailable"
               onRetry={() => void table.refetchStatusSummary()}
