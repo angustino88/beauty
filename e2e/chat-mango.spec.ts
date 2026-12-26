@@ -86,6 +86,29 @@ test('Mango changes what it does during a slow reply, and plugs the chat back in
   expect(afterLoss).toEqual(['plug', 'pushIn', 'standHappy', 'hop', 'standHappy', 'hop', 'standHappy', 'idle']);
 });
 
+test('Reconnect brings the chat back after an error or a dropped connection', async ({ page }) => {
+  const chat = await openChat(page);
+  chat.acceptSignIn();
+  const input = page.getByPlaceholder('Type a message');
+  await expect(input).toBeEnabled();
+
+  // The assistant reports an error and leaves its socket open.
+  chat.send({ type: 'error', message: 'The assistant could not complete that request.' });
+  await expect(input).toBeDisabled();
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(input).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Reconnect' })).toHaveCount(0);
+
+  await chat.drop();
+  await expect(page.getByText('The connection to the assistant was lost.')).toBeVisible();
+  await page.getByRole('button', { name: 'Reconnect' }).click();
+  await expect(input).toBeEnabled();
+  await input.fill('Book a bench');
+  await input.press('Enter');
+  chat.send({ type: 'bot_message', text: 'Which day?' });
+  await expect(page.getByText('Which day?')).toBeVisible();
+});
+
 test('Mango dresses for the season picked in the header, and undresses with it off', async ({ page }) => {
   const chat = await openChat(page);
   chat.acceptSignIn();

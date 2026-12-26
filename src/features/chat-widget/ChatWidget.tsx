@@ -39,6 +39,7 @@ const ConfiguredChatWidget: React.FC = () => {
     inputLocked,
     agentStatus,
     connect,
+    reconnect,
     disconnect,
     sendText,
   } = useChatWebSocket({
@@ -158,7 +159,7 @@ const ConfiguredChatWidget: React.FC = () => {
             variant="error"
             compact
             title={error}
-            onRetry={connect}
+            onRetry={reconnect}
             retryLabel="Reconnect"
           />
         </div>
