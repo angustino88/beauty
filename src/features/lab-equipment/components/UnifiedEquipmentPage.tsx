@@ -2,14 +2,15 @@ import { specificationColumns } from '../shared/columns/specificationColumns';
 import { useUrlSearch } from '@/shared/hooks/useUrlSearch';
 import { lastAuditColumn } from '@/shared/components/lastAuditColumn';
 import { SpaceLocationRow } from '@/features/spaces/shared/components/SpaceLocation';
-import React, { useState, useMemo, useCallback, type Key } from 'react';
+import React, { useState, useMemo, useCallback, useRef, type Key } from 'react';
 import { WorkbookImportButton } from '@/features/data-import';
 import { Tooltip, Popover, Progress } from '@/components/ui/controls';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { ColumnsType } from '@/components/ui/controls';
-import { CloudServerOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
+import { CloudServerOutlined, CopyOutlined, DesktopOutlined, SwapOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { EquipmentPlacementModal } from './EquipmentPlacementModal';
+import { CopyFromEquipment, type CopySourceRef } from './CopyFromEquipment';
 import type { EquipmentCategoryConfig } from '../categories/registry';
 import type {
   EquipmentItem,
@@ -23,6 +24,7 @@ import {
   useGetEquipmentFacetQuery,
   useGetEquipmentCatalogOptionsQuery,
   useGetEquipmentDetailQuery,
+  useLazyGetEquipmentDetailQuery,
   useCreateEquipmentMutation,
   useUpdateEquipmentMutation,
   useDeleteEquipmentMutation,
@@ -63,6 +65,7 @@ import {
 import { printDeviceLabel } from '../shared/utils/printLabel';
 import { dimensionsFromSize, equipmentSizeProblem, formatSize, sameSize, sizeFromDimensions } from '../shared/utils/dimensions';
 import { buildEquipmentFormFields, equipmentFormInitialValues } from '../shared/utils/formFields';
+import { equipmentCopyValues } from '../shared/utils/equipmentCopy';
 import { notifyEquipmentCreated, notifyEquipmentDeleted, notifyEquipmentUpdated } from '../shared/utils/equipmentNotifications';
 import { equipmentStatusTone, equipmentStatusValue } from '../shared/utils/equipmentStatus';
 import {
@@ -115,6 +118,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [formValues, setFormValues] = useState<Record<string, unknown>>({});
   const [formMode, setFormMode] = useState<'create' | 'edit'>('create');
   const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
+  // The unit a new one is copied from: chosen first, then loaded in full. `values` is worked out once per copy and
+  // kept, because a new object fills the form again and would undo the person's changes.
+  const [copySource, setCopySource] = useState<{ ref: CopySourceRef; item?: EquipmentItem; values?: Record<string, unknown> } | null>(null);
+  const copyRequest = useRef(0);
+  const [loadEquipmentDetail] = useLazyGetEquipmentDetailQuery();
+  const formRecord = editingItem ?? copySource?.item ?? null;
   const visualModel = useVisualModelField('equipment', editingItem?.id ?? null);
 
   const [statusModalOpen, setStatusModalOpen] = useState(false);
@@ -140,10 +149,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const { data: categoryReferenceData } = useLabsEquipmentReferenceDataRetrieveQuery(categoryId ? { categoryId } : skipToken, NO_AUTO_REFRESH_QUERY_OPTIONS);
   const refData = categoryReferenceData?.data ?? allReferenceData?.data;
   const { data: categorySummary, isLoading: summaryLoading } = useGetEquipmentSummaryQuery(categoryId ?? 0, { skip: !categoryId, ...NO_AUTO_REFRESH_QUERY_OPTIONS });
-  const { data: departmentOptions } = useLabsDepartmentsOptionsRetrieveQuery({ q: departmentSearch || undefined, includeIds: typeof editingItem?.department?.id === 'number' ? [editingItem.department.id] : undefined }, { skip: !formOpen });
+  const { data: departmentOptions } = useLabsDepartmentsOptionsRetrieveQuery({ q: departmentSearch || undefined, includeIds: typeof formRecord?.department?.id === 'number' ? [formRecord.department.id] : undefined }, { skip: !formOpen });
   const departmentId = Number(formValues.department_id) || undefined;
-  const groupIncludeIds = formMode === 'edit' && editingItem?.group?.id != null && Number(editingItem.department?.id) === departmentId
-    ? [editingItem.group.id]
+  const groupIncludeIds = formRecord?.group?.id != null && Number(formRecord.department?.id) === departmentId
+    ? [formRecord.group.id]
     : undefined;
   const { currentData: groupOptions } = useLabsGroupsOptionsRetrieveQuery({ departmentId, q: groupSearch || undefined, includeIds: groupIncludeIds }, { skip: !formOpen || !departmentId });
   const statusLocationArgs = { q: statusLocationSearch || undefined };
@@ -259,12 +268,40 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   const [changeLifecycle] = useChangeEquipmentLifecycleMutation();
 
   // Handlers
+  const clearCopySource = useCallback(() => {
+    copyRequest.current += 1; // a copy still loading is ignored
+    setCopySource(null);
+  }, []);
+
   const handleOpenCreate = useCallback(() => {
+    clearCopySource();
     setFormMode('create');
     setEditingItem(null);
     setFormValues({});
     setFormOpen(true);
-  }, []);
+  }, [clearCopySource]);
+
+  const owners = refData?.owners;
+  const handleCopyFrom = useCallback(async (ref: CopySourceRef) => {
+    const request = ++copyRequest.current;
+    setCopySource({ ref });
+    try {
+      // The list leaves out the notes, so the copy reads the unit itself.
+      const item = await loadEquipmentDetail({ category: config.key, id: ref.id }).unwrap();
+      if (copyRequest.current !== request) return;
+      const initial = equipmentFormInitialValues(item, config) ?? {};
+      setCopySource({ ref, item, values: equipmentCopyValues(initial, owners && new Set(owners.map(({ id }) => id))) });
+    } catch (error) {
+      if (copyRequest.current !== request) return;
+      setCopySource(null);
+      notify.error('Unable to copy this unit', { description: getApiErrorMessage(error, 'Choose it again, or fill in the form yourself.') });
+    }
+  }, [config, loadEquipmentDetail, owners]);
+
+  const handleDuplicate = useCallback((record: EquipmentItem) => {
+    handleOpenCreate();
+    void handleCopyFrom({ id: record.id, name: record.name, sku: record.sku });
+  }, [handleOpenCreate, handleCopyFrom]);
 
   const handleOpenEdit = useCallback(
     (id: number) => {
@@ -523,8 +560,9 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
 
         setFormOpen(false);
         setEditingItem(null);
+        clearCopySource();
     },
-    [createEquipment, updateEquipment, updateEquipmentImage, deleteEquipmentImage, config, formMode, editingItem, monitored, visualModel],
+    [clearCopySource, createEquipment, updateEquipment, updateEquipmentImage, deleteEquipmentImage, config, formMode, editingItem, monitored, visualModel],
   );
 
   // History modal title
@@ -538,10 +576,10 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
   // Form Fields Configuration matching the shared EquipmentFormModal with complete field parity
   const formFields = useMemo<FieldConfig[]>(() => buildEquipmentFormFields({
     config, formMode, refData, calibratable, monitored, departmentOptions: departmentOptions?.data, groupOptions: groupOptions?.data,
-    calibrationIntervalMonths: editingItem?.calibration_interval_months ?? null,
+    calibrationIntervalMonths: formRecord?.calibration_interval_months ?? null,
     kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions,
     onDepartmentSearch: setDepartmentSearch, onGroupSearch: setGroupSearch,
-  }), [config, formMode, refData, calibratable, monitored, editingItem?.calibration_interval_months, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
+  }), [config, formMode, refData, calibratable, monitored, formRecord?.calibration_interval_months, departmentOptions, groupOptions, kindFormOptions, typeFormOptions, manufacturerFormOptions, modelFormOptions]);
 
   // Initial values for editing
   const formInitialValues = useMemo(() => equipmentFormInitialValues(editingItem, config), [editingItem, config]);
@@ -564,6 +602,12 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
       },
       onPrint: (record) => printDeviceLabel(record),
       extraMenuItems: (record) => [
+        ...(canManageLabOperations ? [{
+          key: 'duplicate',
+          label: 'Duplicate',
+          icon: <CopyOutlined />,
+          onClick: () => handleDuplicate(record),
+        }] : []),
         ...(config.supportsAgent ? [{
           key: 'agent',
           label: 'Agent',
@@ -584,7 +628,7 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         },
       ],
     });
-  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleOpenDeleteModal, handleOpenStatus, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
+  }, [canManageLabOperations, isDeleting, isForceDeleting, handleOpenEdit, handleDuplicate, handleOpenDeleteModal, handleOpenStatus, setHistoryPage, setHistoryPageSize, setHistoryId, config.supportsAgent, openAgent]);
 
   // Columns definition matching complete field parity with all equipment fields
   const columns = useMemo<ColumnsType<EquipmentItem>>(() => {
@@ -1036,8 +1080,19 @@ export const UnifiedEquipmentPage: React.FC<UnifiedEquipmentPageProps> = ({ conf
         onCancel={() => {
           setFormOpen(false);
           setEditingItem(null);
+          clearCopySource();
         }}
         loading={isCreating || isUpdating}
+        intro={formMode === 'create' && (
+          <CopyFromEquipment
+            categoryId={categoryId}
+            source={copySource?.ref ?? null}
+            copying={copySource !== null && !copySource.item}
+            onSelect={(source) => void handleCopyFrom(source)}
+          />
+        )}
+        prefill={copySource?.values}
+        prefillLoading={copySource !== null && !copySource.item}
       />
 
       {config.supportsAgent && (
