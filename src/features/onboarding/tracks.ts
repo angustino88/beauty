@@ -83,12 +83,12 @@ const member: GuideTrack = {
       pageLabel: 'Any page',
       minutes: 1,
       steps: [
-        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, reservations, inventory and support. Pin a page you use often to keep it on top.', phone: { target: 'dock-menu', title: 'Every page lives in Menu', body: 'Menu at the bottom opens all pages, grouped by what you do. Home and Bookings are one tap away.' } },
+        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, bookings, inventory and support. Pin a page you use often to keep it on top.', phone: { target: 'dock-menu', title: 'Every page lives in Menu', body: 'Menu at the bottom opens all pages, grouped by what you do. Home and Bookings are one tap away.' } },
         { id: 'search', target: 'nav-search', title: 'Jump to any page', body: 'Search for a page by name. Ctrl K (⌘K on a Mac) opens it from anywhere.', phone: { target: 'dock-search', body: 'Tap Jump and type the name of the page you want.' } },
         { id: 'bell', target: 'header-notifications', title: 'Alerts and reminders', body: 'Booking reminders and other notices arrive here, with a count of what you have not read yet.' },
         { id: 'support', target: 'header-support', title: 'Ask for help or share feedback', body: 'Send feedback or report a problem from any page.' },
         { id: 'theme', target: 'header-theme', title: 'Light or dark', body: 'Switch the theme here. Your choice follows you to every open tab.' },
-        { id: 'guide', target: 'header-guide', title: 'Come back to this guide', body: 'Open Get Started again, or ask for a short guide of the page you are on.' },
+        { id: 'guide', target: 'header-guide', title: 'Come back to this guide', body: 'Open Get started again, or ask for a short guide of the page you are on.' },
       ],
     },
     {
