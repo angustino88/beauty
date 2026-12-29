@@ -13,6 +13,7 @@ export function StationLabel({
   simulatedDeltaC = 0,
   rackUnits,
   planRank,
+  passive = false,
 }: StationLabelProps) {
   const showSimTag = failoverState === "blackout" || failoverState === "failover" || simulatedDeltaC > 0.2;
   return (
@@ -24,7 +25,7 @@ export function StationLabel({
       }}
       aria-pressed={pinned}
       title={`${name}: ${status === "unknown" ? "Telemetry incomplete" : status}. Click to pin details.`}
-      style={{ borderLeftColor: STATUS_COLORS[status] }}
+      style={{ borderLeftColor: STATUS_COLORS[status], pointerEvents: passive ? "none" : undefined }}
     >
       <strong>
         {planRank ? <span className="dcim-label-rank">#{planRank} fit</span> : null}

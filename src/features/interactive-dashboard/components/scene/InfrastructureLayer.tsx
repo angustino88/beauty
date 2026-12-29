@@ -7,12 +7,22 @@ import type { FloorSpec } from '../../types';
 import { isCoolingKind, roomMmToScene, type SimulatedNodeState } from '../../utils/dcimSimulation';
 import { ImportedModel } from '../../models/ImportedModel';
 import { useVisualModel } from '../../models/useVisualModel';
+import { useSceneLabel } from '../../hooks/useSceneLabel';
+import { LABEL_ALWAYS, LABEL_PRIORITY, labelSize } from '../../utils/labelLayout';
+import { flatMaterial, surfaceMaterial, UNIT_BOX } from '../../utils/sceneMaterials';
+import { SharedMesh } from './SharedMesh';
 
 const FEED_COLORS: Record<PowerFeedBus, string> = {
   feed_a: '#38bdf8',
   feed_b: '#f59e0b',
   dual: '#a78bfa',
   none: '#64748b',
+};
+
+const ENCLOSURE_COLORS: Partial<Record<string, string>> = {
+  fire_panel: '#4a1d1d',
+  ups: '#1c293c',
+  patch_panel: '#251e3d',
 };
 
 function stateColor(sim: SimulatedNodeState): string {
@@ -66,6 +76,59 @@ function FaultBeacon({ y, color }: { y: number; color: string }) {
   );
 }
 
+/** Places of a cable tray's rungs along its length. */
+function rungs(length: number) {
+  const count = Math.max(4, Math.min(22, Math.round(length * 2.5)));
+  return Array.from({ length: count }, (_, index) => ((index + 0.5) / count - 0.5) * length);
+}
+
+function nodeReading({ node, state, utilization, ratedW, loadW }: SimulatedNodeState) {
+  if (state === 'failed') return 'TRIPPED';
+  if (state === 'overloaded') return `OVERLOAD ${Math.round((utilization ?? 0) * 100)}%`;
+  if (state === 'deenergized') return 'NO POWER';
+  return ratedW ? `${(loadW / 1000).toFixed(1)}/${(ratedW / 1000).toFixed(0)} kW` : node.kind.label;
+}
+
+function badgePriority(state: SimulatedNodeState['state'], selected: boolean) {
+  if (selected) return LABEL_ALWAYS;
+  if (state === 'failed' || state === 'overloaded') return LABEL_PRIORITY.critical;
+  return state === 'warning' || state === 'deenergized' ? LABEL_PRIORITY.warning : LABEL_PRIORITY.plain;
+}
+
+/** Code and load of a cabinet or tray. In a crowded view it gives way to more important labels. */
+function NodeBadge({ sim, accent, at, height, selected, hovered }: {
+  sim: SimulatedNodeState;
+  accent: string;
+  at: readonly [number, number, number];
+  height: number;
+  selected: boolean;
+  hovered: boolean;
+}) {
+  const { node, state } = sim;
+  const reading = nodeReading(sim);
+  const shown = useSceneLabel(
+    `node:${node.id}`,
+    [at[0], at[1] + height, at[2]],
+    labelSize([node.code, reading]),
+    badgePriority(state, selected),
+  );
+  if (!shown && !hovered) return null;
+  return (
+    <SceneHtml
+      key={shown ? 'placed' : 'hover'}
+      position={[0, height, 0]}
+      center
+      style={{ pointerEvents: 'none' }}
+      zIndexRange={shown ? [11, 0] : [20, 20]}
+    >
+      <div className={`dcim-infra-badge is-${state}`} style={{ borderLeftColor: accent }}>
+        <strong>{node.code}</strong>
+        <span>{reading}</span>
+      </div>
+    </SceneHtml>
+  );
+}
+
 function NodeMesh({
   sim,
   floor,
@@ -96,41 +159,38 @@ function NodeMesh({
   const accent = stateColor(sim);
   const kind = node.kind.value;
   const opacity = dimmed ? 0.25 : 1;
-  const transparent = dimmed;
   const util = sim.utilization != null ? Math.min(1.2, Math.max(0, sim.utilization)) : 0;
+  const alarm = sim.state === 'failed' || sim.state === 'overloaded';
 
   const model = useVisualModel(node.visual_model_id);
   // Plinth and body of a floor-standing cabinet; a library model replaces them when the node has one.
   const enclosure = (
     <>
-        {/* Base plinth */}
-        <mesh position={[0, 0.05, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w + 0.06, 0.1, d + 0.06]} />
-          <meshStandardMaterial color="#111e2e" metalness={0.5} roughness={0.5} transparent={transparent} opacity={opacity} />
-        </mesh>
-        {/* Main enclosure */}
-        <mesh position={[0, h / 2 + 0.04, 0]} castShadow receiveShadow>
-          <boxGeometry args={[w, h - 0.08, d]} />
-          <meshStandardMaterial
-            color={
-              isCoolingKind(kind)
-                ? '#1e3a4c'
-                : kind === 'fire_panel'
-                  ? '#4a1d1d'
-                  : kind === 'ups'
-                  ? '#1c293c'
-                  : kind === 'patch_panel'
-                    ? '#251e3d'
-                    : '#1b2d42'
-            }
-            metalness={0.55}
-            roughness={0.4}
-            emissive={selected || traced ? accent : sim.state === 'failed' || sim.state === 'overloaded' ? '#ef4444' : '#000000'}
-            emissiveIntensity={selected ? 0.28 : sim.state === 'failed' || sim.state === 'overloaded' ? 0.35 : traced ? 0.14 : 0}
-            transparent={transparent}
-            opacity={opacity}
-          />
-        </mesh>
+      {/* Base plinth */}
+      <SharedMesh
+        geometry={UNIT_BOX}
+        material={surfaceMaterial({ color: '#111e2e', metalness: 0.5, roughness: 0.5, opacity })}
+        position={[0, 0.05, 0]}
+        scale={[w + 0.06, 0.1, d + 0.06]}
+        castShadow
+        receiveShadow
+      />
+      {/* Main enclosure */}
+      <SharedMesh
+        geometry={UNIT_BOX}
+        material={surfaceMaterial({
+          color: isCoolingKind(kind) ? '#1e3a4c' : (ENCLOSURE_COLORS[kind] ?? '#1b2d42'),
+          metalness: 0.55,
+          roughness: 0.4,
+          emissive: selected || traced ? accent : alarm ? '#ef4444' : '#000000',
+          emissiveIntensity: selected ? 0.28 : alarm ? 0.35 : traced ? 0.14 : 0,
+          opacity,
+        })}
+        position={[0, h / 2 + 0.04, 0]}
+        scale={[w, h - 0.08, d]}
+        castShadow
+        receiveShadow
+      />
     </>
   );
 
@@ -159,50 +219,44 @@ function NodeMesh({
         <group position={[0, h / 2, 0]}>
           {/* Left & right rails */}
           {[-1, 1].map((side) => (
-            <mesh key={side} position={[0, 0, side * (d * 0.42)]} castShadow>
-              <boxGeometry args={[w, h * 0.85, Math.max(0.04, d * 0.16)]} />
-              <meshStandardMaterial
-                color={kind === 'busway' ? '#24364a' : '#475569'}
-                metalness={0.75}
-                roughness={0.35}
-                transparent={transparent}
-                opacity={opacity}
-              />
-            </mesh>
+            <SharedMesh
+              key={side}
+              geometry={UNIT_BOX}
+              material={surfaceMaterial({
+                color: kind === 'busway' ? '#24364a' : '#475569', metalness: 0.75, roughness: 0.35, opacity,
+              })}
+              position={[0, 0, side * (d * 0.42)]}
+              scale={[w, h * 0.85, Math.max(0.04, d * 0.16)]}
+              castShadow
+            />
           ))}
           {kind === 'busway' ? (
             /* Glowing copper/aluminum power bus bar strip */
-            <mesh position={[0, -h * 0.15, 0]}>
-              <boxGeometry args={[w * 0.98, h * 0.35, d * 0.5]} />
-              <meshStandardMaterial
-                color={accent}
-                emissive={accent}
-                emissiveIntensity={sim.state === 'failed' || sim.state === 'deenergized' ? 0.1 : selected || traced ? 1.8 : 0.85}
-                toneMapped={false}
-                transparent={transparent}
-                opacity={opacity}
-              />
-            </mesh>
+            <SharedMesh
+              geometry={UNIT_BOX}
+              material={surfaceMaterial({
+                color: accent,
+                metalness: 0,
+                roughness: 1,
+                emissive: accent,
+                emissiveIntensity: sim.state === 'failed' || sim.state === 'deenergized' ? 0.1 : selected || traced ? 1.8 : 0.85,
+                toneMapped: false,
+                opacity,
+              })}
+              position={[0, -h * 0.15, 0]}
+              scale={[w * 0.98, h * 0.35, d * 0.5]}
+            />
           ) : (
             /* Metallic ladder rungs */
-            (() => {
-              const rungCount = Math.max(4, Math.min(22, Math.round(w * 2.5)));
-              return Array.from({ length: rungCount }, (_, idx) => {
-                const frac = (idx + 0.5) / rungCount - 0.5;
-                return (
-                  <mesh key={idx} position={[frac * w, 0, 0]}>
-                    <boxGeometry args={[0.035, h * 0.45, d * 0.84]} />
-                    <meshStandardMaterial
-                      color="#64748b"
-                      metalness={0.8}
-                      roughness={0.3}
-                      transparent={transparent}
-                      opacity={opacity}
-                    />
-                  </mesh>
-                );
-              });
-            })()
+            rungs(w).map((x) => (
+              <SharedMesh
+                key={x}
+                geometry={UNIT_BOX}
+                material={surfaceMaterial({ color: '#64748b', metalness: 0.8, roughness: 0.3, opacity })}
+                position={[x, 0, 0]}
+                scale={[0.035, h * 0.45, d * 0.84]}
+              />
+            ))
           )}
         </group>
       ) : (
@@ -214,31 +268,30 @@ function NodeMesh({
             enclosure
           )}
           {/* Front vertical status & feed stripe */}
-          <mesh position={[-w * 0.36, h * 0.52, d / 2 + 0.012]}>
-            <boxGeometry args={[0.045, h * 0.78, 0.016]} />
-            <meshStandardMaterial
-              color={accent}
-              emissive={accent}
-              emissiveIntensity={sim.state === 'deenergized' ? 0.1 : 1.4}
-              toneMapped={false}
-              transparent={transparent}
-              opacity={opacity}
-            />
-          </mesh>
+          <SharedMesh
+            geometry={UNIT_BOX}
+            material={surfaceMaterial({
+              color: accent,
+              metalness: 0,
+              roughness: 1,
+              emissive: accent,
+              emissiveIntensity: sim.state === 'deenergized' ? 0.1 : 1.4,
+              toneMapped: false,
+              opacity,
+            })}
+            position={[-w * 0.36, h * 0.52, d / 2 + 0.012]}
+            scale={[0.045, h * 0.78, 0.016]}
+          />
           {/* Live load / utilization meter bar on cabinet front */}
           {sim.ratedW != null && (
             <group position={[w * 0.1, h * 0.56, d / 2 + 0.015]}>
-              <mesh>
-                <boxGeometry args={[w * 0.52, 0.08, 0.012]} />
-                <meshBasicMaterial color="#0b1523" />
-              </mesh>
-              <mesh position={[-(w * 0.5) * (1 - Math.min(1, util)) * 0.5, 0, 0.008]}>
-                <boxGeometry args={[Math.max(0.02, w * 0.5 * Math.min(1, util)), 0.055, 0.01]} />
-                <meshBasicMaterial
-                  color={util > 1 ? '#f43f5e' : util > 0.8 ? '#fbbf24' : '#34d399'}
-                  toneMapped={false}
-                />
-              </mesh>
+              <SharedMesh geometry={UNIT_BOX} material={flatMaterial('#0b1523')} scale={[w * 0.52, 0.08, 0.012]} />
+              <SharedMesh
+                geometry={UNIT_BOX}
+                material={flatMaterial(util > 1 ? '#f43f5e' : util > 0.8 ? '#fbbf24' : '#34d399')}
+                position={[-(w * 0.5) * (1 - Math.min(1, util)) * 0.5, 0, 0.008]}
+                scale={[Math.max(0.02, w * 0.5 * Math.min(1, util)), 0.055, 0.01]}
+              />
             </group>
           )}
           {/* CRAC / CRAH top discharge fan + intake grille */}
@@ -261,11 +314,11 @@ function NodeMesh({
             </>
           )}
           {/* Selection ring */}
-          {(selected || hovered || traced || sim.state === 'failed' || sim.state === 'overloaded') && (
+          {(selected || hovered || traced || alarm) && (
             <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <ringGeometry args={[Math.hypot(w, d) * 0.55, Math.hypot(w, d) * 0.55 + 0.07, 48]} />
               <meshBasicMaterial
-                color={sim.state === 'failed' || sim.state === 'overloaded' ? '#ef4444' : accent}
+                color={alarm ? '#ef4444' : accent}
                 toneMapped={false}
                 transparent
                 opacity={selected || sim.state === 'failed' ? 0.95 : 0.6}
@@ -276,27 +329,12 @@ function NodeMesh({
         </group>
       )}
 
-      {(sim.state === 'failed' || sim.state === 'overloaded') && (
+      {alarm && (
         <FaultBeacon y={h + 0.32} color={sim.state === 'failed' ? '#ef4444' : '#f43f5e'} />
       )}
 
-      {(showLabels || sim.state === 'failed' || sim.state === 'overloaded') && !dimmed && (
-        <SceneHtml position={[0, h + 0.26, 0]} center style={{ pointerEvents: 'none' }} zIndexRange={[11, 0]}>
-          <div className={`dcim-infra-badge is-${sim.state}`} style={{ borderLeftColor: accent }}>
-            <strong>{node.code}</strong>
-            <span>
-              {sim.state === 'failed'
-                ? 'TRIPPED'
-                : sim.state === 'overloaded'
-                  ? `OVERLOAD ${Math.round((sim.utilization ?? 0) * 100)}%`
-                  : sim.state === 'deenergized'
-                    ? 'NO POWER'
-                    : sim.ratedW
-                      ? `${(sim.loadW / 1000).toFixed(1)}/${(sim.ratedW / 1000).toFixed(0)} kW`
-                      : node.kind.label}
-            </span>
-          </div>
-        </SceneHtml>
+      {(showLabels || alarm) && !dimmed && (
+        <NodeBadge sim={sim} accent={accent} at={basePos} height={h + 0.26} selected={selected} hovered={hovered} />
       )}
     </group>
   );

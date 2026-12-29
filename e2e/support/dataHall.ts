@@ -352,15 +352,56 @@ export function history(url: string) {
 }
 
 /** Opens the 3D dashboard on the mocked data hall. */
+const LEVEL_LABELS = { ok: 'OK', critical: 'Critical' } as const;
+
+function sceneMetric(value: string, level: keyof typeof LEVEL_LABELS) {
+  return {
+    value, observed_at: NOW, is_stale: false, level: { value: level, label: LEVEL_LABELS[level] }, capacity: null, channel_count: 2,
+  };
+}
+
+/** The server's levels for the hall as a dashboard reader gets them: one rack is critical, no device configuration. */
+function telemetryScene(criticalRack: string) {
+  return {
+    data: {
+      room: {
+        id: ROOM.id, name: ROOM.name, level: { value: 'ok', label: 'OK' },
+        metrics: { temperature_c: sceneMetric('23.4000', 'ok'), humidity_percent: sceneMetric('46.0000', 'ok') },
+      },
+      stations: STATIONS.map((station) => {
+        const level = station.name === criticalRack ? 'critical' : 'ok';
+        return {
+          id: station.id, name: station.name, level: { value: level, label: LEVEL_LABELS[level] },
+          metrics: { temperature_c: sceneMetric('24.6000', level) },
+          children: { benches_with_telemetry: 0, equipment_with_telemetry: 0, worst_level: { value: 'ok', label: 'OK' } },
+        };
+      }),
+      devices: [],
+      gateway: null,
+      thresholds_version: 1,
+    },
+  };
+}
+
 export async function openDataHall(
   page: Page,
   {
     withPlan = false,
     placementReviewReady,
     getTopology = topology,
-  }: { withPlan?: boolean; placementReviewReady?: Promise<void>; getTopology?: typeof topology } = {},
+    criticalRack,
+  }: {
+    withPlan?: boolean;
+    placementReviewReady?: Promise<void>;
+    getTopology?: typeof topology;
+    /** Serves the room's telemetry scene, in which this rack is critical. */
+    criticalRack?: string;
+  } = {},
 ) {
   await setupAuthenticatedSession(page, { permissions: ['dashboard.read'] });
+  if (criticalRack) {
+    await page.route('**/api/labs/telemetry/rooms/*/scene', (route) => route.fulfill({ json: telemetryScene(criticalRack) }));
+  }
   await page.route('**/api/labs/rooms/*/dcim-topology', (route) => route.fulfill({ json: getTopology() }));
   await page.route('**/api/labs/rooms/*/placement-review**', async (route) => {
     await placementReviewReady;

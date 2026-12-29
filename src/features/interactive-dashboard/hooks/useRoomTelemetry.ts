@@ -13,14 +13,15 @@ import { nextRefreshDelay } from "../utils/refreshThrottle";
 const REFRESH_EVERY_MS = 2000;
 
 /**
- * The room's server-side scene (values, levels, gateway) for operators, kept current by the
+ * The room's server-side scene (values and levels; for operators the gateway too), kept current by the
  * `ws/telemetry/room/{id}` push: any telemetry message refetches the scene (leading-edge throttle); a level change
  * also refetches the room's DCIM topology summaries.
- * Readers get nothing here and keep the dashboard's own values and client-side thresholds.
+ * Null when the server sends no scene, as for a room of more than 200 stations: the dashboard then keeps its own
+ * values and client-side thresholds.
  */
-export function useRoomTelemetry(roomId: number | null, enabled: boolean) {
+export function useRoomTelemetry(roomId: number | null) {
   const dispatch = useAppDispatch();
-  const active = enabled && roomId != null;
+  const active = roomId != null;
   const scene = useGetRoomSceneQuery(active ? roomId : skipToken, { pollingInterval: 60_000 });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRefreshAt = useRef<number | null>(null);
