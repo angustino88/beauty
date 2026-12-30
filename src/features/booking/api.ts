@@ -14,7 +14,10 @@ import {
   mapBookingUpdateResponse,
   mapBenchOptions,
   mapBookingBenchChoices,
+  mapBenchDowntimes,
   mapProjectOptions,
+  toBookingInstant,
+  type BenchDowntimes,
   type BenchBookingCreateRequest,
   type BenchBookingUpdateRequest,
 } from './mapper';
@@ -170,6 +173,17 @@ export const bookingApi = baseApi.injectEndpoints({
       providesTags: [{ type: 'Bench', id: 'LIST' }],
     }),
 
+    // GET /api/labs/benches/downtimes — when up to 20 benches are down in at most 62 days, for everyone who can book.
+    // `start` and `end` are the calendar's local dates, like the bookings beside it.
+    getBenchDowntimes: build.query<BenchDowntimes, { benchIds: number[]; start: string; end: string }>({
+      query: ({ benchIds, start, end }) => ({
+        url: '/api/labs/benches/downtimes',
+        params: { bench_id: benchIds.join(','), starts_at: toBookingInstant(start), ends_at: toBookingInstant(end) },
+      }),
+      transformResponse: (res: unknown) => mapBenchDowntimes(res),
+      providesTags: [{ type: 'Downtime', id: 'LIST' }],
+    }),
+
     // GET /api/labs/lab-projects/options — selector options for lab projects
     getProjectOptions: build.query<IProjectOption[], void>({
       query: () => ({ url: '/api/labs/lab-projects/options' }),
@@ -193,5 +207,6 @@ export const {
   useCompleteBenchBookingMutation,
   useGetBenchOptionsQuery,
   useGetBookingBenchChoicesQuery,
+  useLazyGetBenchDowntimesQuery,
   useGetProjectOptionsQuery,
 } = bookingApi;

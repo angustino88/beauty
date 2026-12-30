@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { useGetLabEfficiencyQuery } from "../../api/chartEndpoints";
 import { analyticsColumnIndex, DEFAULT_DURATION } from "../../utils/charts";
 import { exportRowsToExcel } from "../../utils/export";
-import { getChartSubtitle } from "../../utils";
+import { getChartSubtitle, getPeriodError } from "../../utils";
 import type { ChartDurationParams } from "../../types";
 import { LabEfficiencyChart } from "../charts";
 import { OrderRankDateFilter } from "../filters";
@@ -20,25 +20,26 @@ export const LabEfficiencyCard = memo(function LabEfficiencyCard({
   onClose,
 }: Props) {
   const [filters, setFilters] = useState<ChartDurationParams>(DEFAULT_DURATION);
-  const { data, isFetching, isError, refetch } = useGetLabEfficiencyQuery(filters);
+  const { data, isFetching, isError, error, refetch } = useGetLabEfficiencyQuery(filters);
   return (
     <ChartCard
       id={2}
-      title="Computer utilization"
-      description="Logged-in hours per computer as a share of official working hours in the period."
+      title="Bench utilization"
+      description="Share of official working hours each bench was in use. Evenings and weekends are not counted, and overlapping logins count once."
       subtitle={getChartSubtitle(filters)}
       loading={isFetching}
       error={isError}
+      periodError={getPeriodError(error)}
       onRetry={refetch}
       component={<LabEfficiencyChart dataSource={data ?? []} />}
       onExport={
-        data
+        data && !isError
           ? () =>
               void exportRowsToExcel(
                 data,
                 analyticsColumnIndex.labEfficiency,
-                "Computer_utilization",
-                "Computer utilization",
+                "Bench_utilization",
+                "Bench utilization",
               )
           : undefined
       }

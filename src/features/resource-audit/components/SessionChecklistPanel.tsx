@@ -181,7 +181,7 @@ function SessionChecklistPanelImpl({
     <aside className={styles.checklistRail} aria-label="Session checklist" data-testid="session-checklist">
       <div className={styles.checklistHeader}>
         <div className={styles.checklistTopRow}>
-          <h3 className={styles.checklistTitle}>Session Checklist</h3>
+          <h3 className={styles.checklistTitle}>Session checklist</h3>
           <Segmented
             size="small"
             value={layoutMode}
@@ -354,7 +354,7 @@ function FlagMissingButton({ item, onSelectItem }: { item: AuditSessionItemRead;
       <button
         type="button"
         className={styles.flagBtn}
-        title="Flag as Missing"
+        title="Flag as missing"
         aria-label={`Flag ${item.expected_name || item.expected_sku} as missing`}
         onClick={() => selectForMissing(item, onSelectItem)}
       >

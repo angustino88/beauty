@@ -21,6 +21,10 @@
   justify-content: center;
   gap: 16px;
   margin-bottom: 20px;
+  font-size: var(--lm-text-2xl);
+  font-weight: var(--lm-weight-strong);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .divider {

@@ -95,8 +95,11 @@ export const mapEquipmentStatusSummary = (
   entries: item.entries ?? item.count,
 }));
 
+/** The server sends an efficiency as a fraction (0.43); charts and exports show a percentage (43). */
+const toPercent = (fraction: number) => Math.round(fraction * 1000) / 10;
+
 export const mapLabEfficiency = (response: LabsAnalyticsLabEfficiencyRetrieveApiResponse): LabEfficiencyChartEntry[] =>
-  response.data.map((item) => ({ ...item }));
+  response.data.map((item) => ({ ...item, efficiency: toPercent(item.efficiency) }));
 
 export const mapProjectUsage = (response: LabsAnalyticsProjectUsageRetrieveApiResponse): ProjectUsageChartEntry[] =>
   response.data.map((item) => ({ ...item }));
@@ -106,7 +109,8 @@ export const mapUserLabUsage = (response: LabsAnalyticsUserLabUsageRetrieveApiRe
 
 export const mapUserBookingEfficiency = (
   response: LabsAnalyticsUserBookingEfficiencyRetrieveApiResponse,
-): UserByBookingEfficiencyChartEntry[] => response.data.map((item) => ({ ...item }));
+): UserByBookingEfficiencyChartEntry[] =>
+  response.data.map((item) => ({ ...item, efficiency: toPercent(item.efficiency) }));
 
 export const mapLabUsageByTimeframe = (
   response: LabsAnalyticsLabUsageByTimeframeRetrieveApiResponse,

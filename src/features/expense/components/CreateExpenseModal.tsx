@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useGetLocationListQuery } from '@/shared/api/locationListApi';
 import {
   Modal,
   Form,
@@ -12,7 +13,6 @@ import dayjs from 'dayjs';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import {
   useLabsBenchesOptionsRetrieveQuery,
-  useLabsStationsOptionsRetrieveQuery,
 } from '@/shared/api/generated/api';
 import { usePagedOptions } from '@/shared/hooks/usePagedOptions';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
@@ -76,7 +76,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
   const { data: benchOptions, isFetching: loadingBenches } =
     useLabsBenchesOptionsRetrieveQuery({}, { skip: !open || selectedKind !== 'bench' });
   const { data: stationOptions, isFetching: loadingStations } =
-    useLabsStationsOptionsRetrieveQuery({}, { skip: !open || selectedKind !== 'station' });
+    useGetLocationListQuery('stations', { skip: !open || selectedKind !== 'station' });
 
   const equipmentPaged = usePagedOptions({
     path: '/api/labs/equipment',
@@ -117,7 +117,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
       }));
     }
     if (selectedKind === 'station') {
-      return (stationOptions?.data ?? []).map((item) => ({
+      return (stationOptions ?? []).map((item) => ({
         label: `${item.name}${item.sku ? ` (${item.sku})` : ''} — ID #${item.id}`,
         value: item.id,
       }));
@@ -276,7 +276,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
           <Form.Item
             name="valid_from"
-            label="Valid From"
+            label="Valid from"
             rules={[{ required: true, message: 'Please select start date' }]}
           >
             <DatePicker style={{ width: '100%' }} />
@@ -302,7 +302,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
         <div className={styles.formActions}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Create Expense
+            Create expense
           </Button>
         </div>
       </Form>

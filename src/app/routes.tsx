@@ -23,6 +23,8 @@ const AppLayout = lazy(() =>
 
 // Protected pages
 const Dashboard = lazy(() => import("@/features/dashboard/pages/Dashboard"));
+const SiteMapPage = lazy(() => import("@/features/interactive-dashboard/sites/pages/SiteMapPage"));
+const BuildingPage = lazy(() => import("@/features/interactive-dashboard/sites/pages/BuildingPage"));
 const InteractiveDashboard = lazy(
   () => import("@/features/interactive-dashboard/pages/InteractiveDashboard"),
 );
@@ -40,6 +42,7 @@ const VisualModels = lazy(
 const Station = lazy(() => import("@/features/spaces/station/pages/Station"));
 const Bench = lazy(() => import("@/features/spaces/bench/pages/Bench"));
 const Mapping = lazy(() => import("@/features/spaces/mapping/pages/Mapping"));
+const BenchSetups = lazy(() => import("@/features/spaces/setup-templates/BenchSetupsPage"));
 const License = lazy(
   () => import("@/features/lab-equipment/license/pages/License"),
 );
@@ -76,6 +79,9 @@ const ServiceDeskReports = lazy(
 );
 const ServiceDeskTicketDetail = lazy(
   () => import("@/features/service-desk/pages/ServiceDeskTicketDetail"),
+);
+const AssistantDocumentsPage = lazy(
+  () => import("@/features/assistant-documents/pages/AssistantDocumentsPage"),
 );
 const GetStarted = lazy(() => import("@/features/onboarding/pages/GetStarted"));
 const Leaderboard = lazy(
@@ -156,9 +162,9 @@ export default function AppRoutes() {
       <Route path="/about" element={<AuthRedirectPage />} />
 
       {/* Error pages */}
-      <Route path="/404" element={<NotFound />} />
-      <Route path="/500" element={<ServerError />} />
-      <Route path="/403" element={<AccessDenied />} />
+      <Route path="/404" element={<main><NotFound /></main>} />
+      <Route path="/500" element={<main><ServerError /></main>} />
+      <Route path="/403" element={<main><AccessDenied /></main>} />
 
       {/* All private pages share the AppLayout shell */}
       <Route
@@ -206,6 +212,14 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <Room />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/spaces/bench-setups"
+          element={
+            <PermissionRoute permission="lab_operations.manage">
+              <BenchSetups />
             </PermissionRoute>
           }
         />
@@ -479,6 +493,14 @@ export default function AppRoutes() {
         <Route path="/service-desk/:key" element={<ServiceDeskTicketDetail />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/get-started" element={<GetStarted />} />
+        <Route
+          path="/assistant-documents"
+          element={
+            <PermissionRoute permission="workbook.import">
+              <AssistantDocumentsPage />
+            </PermissionRoute>
+          }
+        />
       </Route>
 
       {/* Fullscreen layout */}
@@ -489,6 +511,8 @@ export default function AppRoutes() {
           </PrivateRoute>
         }
       >
+        <Route path="/dashboard/map" element={<SiteMapPage />} />
+        <Route path="/dashboard/map/buildings/:buildingId" element={<BuildingPage />} />
         <Route path="/dashboard/3d" element={<InteractiveDashboard />} />
         <Route path="/five-s/audits/:auditId/sheet" element={<FiveSSheetPage />} />
         <Route
@@ -499,7 +523,7 @@ export default function AppRoutes() {
 
       {/* Default redirects */}
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={<main><NotFound /></main>} />
     </Routes>
   );
 }

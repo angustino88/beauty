@@ -20,7 +20,8 @@ export type TooltipProps = Partial<Omit<HintProps, 'children' | 'overlay' | 'sty
   getPopupContainer?: (node: HTMLElement) => HTMLElement;
   rootClassName?: string;
 };
-const popupHost = (node: HTMLElement) => node.closest<HTMLElement>('[data-slot="dialog-content"]') ?? document.body;
+const popupHost = (node: HTMLElement) => node.closest<HTMLElement>('[data-slot="dialog-content"], [data-slot="sheet-content"]') ?? document.body;
+const isPopup = (type: unknown) => type === Tooltip || type === Popover || type === Popconfirm || type === Dropdown;
 function Floating({
   children,
   title,
@@ -42,7 +43,10 @@ function Floating({
   classNames,
 }: TooltipProps & { content?: R.ReactNode; rich?: boolean }) {
   if (!title && !content) return children;
-  const child = R.isValidElement(children) && !(children.props as Box).disabled ? children : <span>{children}</span>;
+  // A disabled button sends no events, and a popup inside another popup (a Popconfirm around a Tooltip) drops the
+  // handlers it is given: both need an element of their own to attach to.
+  const attaches = R.isValidElement(children) && !(children.props as Box).disabled && !isPopup(children.type);
+  const child = attaches ? children : <span>{children}</span>;
   return (
     <Hint
       defaultVisible={defaultOpen}
@@ -290,7 +294,8 @@ export function Modal({
       showCloseButton={!!closable}
       closeDisabled={!!confirmLoading || (typeof closable === 'object' && closable.disabled)}
       onEscapeKeyDown={(e) => {
-        if (!keyboard || confirmLoading || host.current?.querySelector('.lm-ui-select-open,.rc-picker-open'))
+        // The dialog hears Esc before the focused field does: a part that uses Esc itself says so.
+        if (!keyboard || confirmLoading || document.activeElement?.closest('[data-keeps-escape]') || host.current?.querySelector('.lm-ui-select-open,.rc-picker-open'))
           e.preventDefault();
       }}
       onPointerDownOutside={(e) => {

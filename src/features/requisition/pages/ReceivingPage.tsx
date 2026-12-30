@@ -14,6 +14,7 @@ import {
 } from '@/shared/icons';
 import dayjs from 'dayjs';
 import { MetricCard, WorkspaceHero } from '@/features/finance/components/FinanceWorkspace';
+import receivingStyles from './ReceivingPage.module.css';
 import styles from '@/features/finance/components/FinanceWorkspace.module.css';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { stackOnPhone } from '@/components/tables/stackOnPhone';
@@ -37,6 +38,7 @@ import { isRangeActive, type DayRange } from '@/shared/utils/dateRange';
 import { DateRangeFilter } from '@/shared/components/DateRangeFilter';
 import { MultiDeliveryModal } from '../components/MultiDeliveryModal';
 import { ReceiveForRequisition } from '../components/ReceiveForRequisition';
+import { firstLineIds, outstandingLinesOf } from '../outstandingLines';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 
@@ -53,7 +55,10 @@ function lineSummary(row: IGoodsReceiptRegisterRow): string {
   return rejected ? `${accepted} accepted · ${rejected} rejected` : `${accepted} accepted`;
 }
 
-/** Receiving Management: what is still expected, and every goods receipt (GRN) across requisitions. */
+/** A total that has not loaded, or could not, is a dash: a zero would say there is nothing to do. */
+const total = (count: number | undefined) => (count === undefined ? '—' : count.toLocaleString());
+
+/** The Receiving page: what is still expected, and every goods receipt (GRN) across requisitions. */
 export const ReceivingPage: React.FC = () => {
   const [view, setView] = useState<View>('awaiting');
   const navigate = useNavigate();
@@ -62,7 +67,7 @@ export const ReceivingPage: React.FC = () => {
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [receiveId, setReceiveId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(25);
   const [state, setState] = useState<StateFilter>('all');
   const [search, setSearch] = useState('');
   const [receivedRange, setReceivedRange] = useState<DayRange>({});
@@ -128,6 +133,9 @@ export const ReceivingPage: React.FC = () => {
   const all = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, receivable });
   const awaiting = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'awaiting_signature', receivable });
   const voided = useGetGoodsReceiptRegisterQuery({ page: 1, page_size: 1, state: 'voided', receivable });
+  const signedCount = all.data && awaiting.data && voided.data
+    ? Math.max(0, all.data.count - awaiting.data.count - voided.data.count)
+    : undefined;
   const { data: openRequisition } = useGetRequisitionByIdQuery(openRequisitionId ?? 0, { skip: openRequisitionId === null });
 
   const rows = pagedReceipts.data?.data ?? [];
@@ -169,15 +177,29 @@ export const ReceivingPage: React.FC = () => {
   const current = selected.map((line) => freshById.get(line.id) ?? line);
   const selectedRequisitions = new Set(current.map((line) => line.requisition.id)).size;
 
+  /** Select everything still expected on one requisition, also the lines on other pages. */
+  const [selectingId, setSelectingId] = useState<number | null>(null);
+  const selectRequisition = async (requisitionId: number) => {
+    setSelectingId(requisitionId);
+    try {
+      const lines = (await outstandingLinesOf([requisitionId], (query) => fetchLines(query).unwrap())).filter((line) => line.can_receive);
+      setSelected((previous) => [...previous.filter((line) => line.requisition.id !== requisitionId), ...lines]);
+    } catch (err) {
+      notify.error('Unable to select the lines', { description: getApiErrorMessage(err, 'Please try again.') });
+    } finally {
+      setSelectingId(null);
+    }
+  };
+  const selectedIn = (requisitionId: number) => current.filter((line) => line.requisition.id === requisitionId).length;
+  // The server lists a requisition's lines one after another: its number, dates and actions are shown once per block.
+  const blockStarts = firstLineIds(outstandingRows);
+  const once = (line: IOutstandingLine, content: React.ReactNode) =>
+    blockStarts.has(line.id) ? content : <div className={receivingStyles.repeated}>{content}</div>;
+
   /** Reload every selected line from the server: current versions and quantities, received lines dropped. */
   const refreshSelection = async (lines: IOutstandingLine[]): Promise<IOutstandingLine[]> => {
-    const requisitionIds = [...new Set(lines.map((line) => line.requisition.id))];
-    const results = await Promise.all(
-      requisitionIds.map((requisitionId) =>
-        fetchLines({ page: 1, page_size: 100, requisition_id: requisitionId }).unwrap(),
-      ),
-    );
-    const fresh = new Map(results.flatMap((result) => result.data).map((line) => [line.id, line]));
+    const latestLines = await outstandingLinesOf(lines.map((line) => line.requisition.id), (query) => fetchLines(query).unwrap());
+    const fresh = new Map(latestLines.map((line) => [line.id, line]));
     const next = lines.flatMap((line) => {
       const latest = fresh.get(line.id);
       return latest && latest.can_receive ? [latest] : [];
@@ -217,8 +239,8 @@ export const ReceivingPage: React.FC = () => {
     {
       title: 'Requisition',
       key: 'requisition',
-      width: 190,
-      render: (_, line) => (
+      width: 200,
+      render: (_, line) => once(line, (
         <div className={styles.keyCell}>
           <DocKey
             value={documentNumber(line.requisition.name)}
@@ -227,8 +249,23 @@ export const ReceivingPage: React.FC = () => {
             onClick={() => openRequisitionById(line.requisition.id)}
           />
           {(line.supplier || line.channel_label) && <div className={styles.rowMeta}>{line.supplier || line.channel_label}</div>}
+          {line.can_receive && (
+            <Button
+              size="small"
+              type="link"
+              className={receivingStyles.selectAll}
+              loading={selectingId === line.requisition.id}
+              onClick={() =>
+                selectedIn(line.requisition.id) > 0
+                  ? setSelected((previous) => previous.filter((row) => row.requisition.id !== line.requisition.id))
+                  : void selectRequisition(line.requisition.id)
+              }
+            >
+              {selectedIn(line.requisition.id) > 0 ? `Clear ${countLabel(selectedIn(line.requisition.id), 'line')}` : 'Select all its lines'}
+            </Button>
+          )}
         </div>
-      ),
+      )),
     },
     { title: 'Line', dataIndex: 'description', key: 'description' },
     {
@@ -248,24 +285,24 @@ export const ReceivingPage: React.FC = () => {
       title: 'Required date',
       key: 'needed_by_date',
       width: 170,
-      render: (_, line) => (
+      render: (_, line) => once(line, (
         <Space size={6} wrap>
           <span>{fmtDate(line.needed_by_date)}</span>
           {line.days_late ? <StatusBadge fit tone="danger" label={`${line.days_late} d late`} /> : null}
         </Space>
-      ),
+      )),
     },
     {
       title: 'Status',
       key: 'status',
-      width: 140,
-      render: (_, line) => <StatusBadge status={line.status} label={line.status_label} />,
+      width: 180,
+      render: (_, line) => once(line, <StatusBadge status={line.status} label={line.status_label} />),
     },
     {
       title: 'Actions',
       key: 'action',
       width: 110,
-      render: (_, line) => (
+      render: (_, line) => once(line, (
         <Tooltip title={line.can_receive ? undefined : 'Only the owner, its editors and storekeepers receive this requisition'}>
           <Button
             size="small"
@@ -277,12 +314,13 @@ export const ReceivingPage: React.FC = () => {
             Receive
           </Button>
         </Tooltip>
-      ),
+      )),
     },
   ];
 
   const receivableToggle = (
     <Checkbox
+      className={styles.checkFilter}
       checked={receivableOnly}
       onChange={(event) => {
         setReceivableOnly(event.target.checked);
@@ -364,68 +402,25 @@ export const ReceivingPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Receiving"
-        title="Receiving management"
+        title="Receiving"
         description="Every delivery the lab received, with its goods receipt note, quantities and signed record."
         icon={<ContainerOutlined />}
         actions={
-          <Space>
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
-              loading={view === 'receipts' ? isFetching : outstanding.isFetching}
-            >
-              Refresh
-            </Button>
-            {view === 'receipts' ? (
-              <ExpandTableButton<IGoodsReceiptRegisterRow>
-                title="Goods receipt register"
-                columns={columns}
-                rows={rows}
-                rowKey={(record) => record.id}
-                loading={isFetching}
-                pagination={{
-                page,
-                pageSize,
-                total: count,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-                itemLabel="receipt"
-                itemPlural="receipts"
-              />
-            ) : (
-              <ExpandTableButton<IOutstandingLine>
-                title="Lines awaiting delivery"
-                columns={outstandingColumns}
-                rows={outstandingRows}
-                rowKey={(record) => record.id}
-                loading={outstanding.isFetching}
-                pagination={{
-                page,
-                pageSize,
-                total: outstandingCount,
-                pageSizeOptions: [10, 25, 50, 100],
-                onChange: (nextPage, nextSize) => {
-                  setPage(nextPage);
-                  setPageSize(nextSize);
-                },
-              }}
-                itemLabel="line"
-                itemPlural="lines"
-              />
-            )}
-          </Space>
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={() => void (view === 'receipts' ? refetch() : outstanding.refetch())}
+            loading={view === 'receipts' ? isFetching : outstanding.isFetching}
+          >
+            Refresh
+          </Button>
         }
       />
 
       <div className={styles.metricGrid}>
-        <MetricCard label="Lines awaiting delivery" value={(awaitingLines.data?.count ?? 0).toLocaleString()} note={`${(overdueLines.data?.count ?? 0).toLocaleString()} past their required date`} icon={<ClockCircleOutlined />} />
-        <MetricCard label="Goods receipts" value={(all.data?.count ?? 0).toLocaleString()} note={`${(voided.data?.count ?? 0).toLocaleString()} voided, kept for the audit trail`} icon={<ContainerOutlined />} />
-        <MetricCard label="Awaiting signature" value={(awaiting.data?.count ?? 0).toLocaleString()} note="No signed record uploaded yet" icon={<FileSyncOutlined />} />
-        <MetricCard label="Signed" value={Math.max(0, (all.data?.count ?? 0) - (awaiting.data?.count ?? 0) - (voided.data?.count ?? 0)).toLocaleString()} note="Active receipts with a signed record" icon={<FileDoneOutlined />} />
+        <MetricCard label="Lines awaiting delivery" value={total(awaitingLines.data?.count)} note={`${total(overdueLines.data?.count)} past their required date`} icon={<ClockCircleOutlined />} />
+        <MetricCard label="Goods receipts" value={total(all.data?.count)} note={`${total(voided.data?.count)} voided, kept for the audit trail`} icon={<ContainerOutlined />} />
+        <MetricCard label="Awaiting signature" value={total(awaiting.data?.count)} note="No signed record uploaded yet" icon={<FileSyncOutlined />} />
+        <MetricCard label="Signed" value={total(signedCount)} note="Active receipts with a signed record" icon={<FileDoneOutlined />} />
       </div>
 
       <Segmented<View>
@@ -459,27 +454,39 @@ export const ReceivingPage: React.FC = () => {
                   ? 'Record one delivery'
                   : `Record one delivery (${current.length} line${current.length === 1 ? '' : 's'}, ${selectedRequisitions} requisition${selectedRequisitions === 1 ? '' : 's'})`}
               </Button>
+              <ExpandTableButton<IOutstandingLine>
+                title="Lines awaiting delivery"
+                columns={outstandingColumns}
+                rows={outstandingRows}
+                rowKey={(record) => record.id}
+                loading={outstanding.isFetching}
+                pagination={{
+                  page,
+                  pageSize,
+                  total: outstandingCount,
+                  pageSizeOptions: [10, 25, 50, 100],
+                  onChange: (nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextSize);
+                  },
+                }}
+                itemLabel="line"
+                itemPlural="lines"
+              />
             </Space>
           </div>
           <div className={styles.toolbar}>
-            <div className={styles.requisitionFilters}>
-              <FullTextSearch
-                placeholder="Search by RQN no., supplier or line..."
-                value={search}
-                onSearch={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                }}
-              />
-              <Checkbox
-                checked={overdueOnly}
-                onChange={(event) => {
-                  setOverdueOnly(event.target.checked);
-                  setPage(1);
-                }}
-              >
-                Overdue only
-              </Checkbox>
+            <div className={styles.toolbarRow}>
+              <div className={styles.filterSearch}>
+                <FullTextSearch
+                  placeholder="Search by RQN no., supplier or line..."
+                  value={search}
+                  onSearch={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
               <DateRangeFilter
                 label="Required by"
                 value={neededRange}
@@ -488,6 +495,16 @@ export const ReceivingPage: React.FC = () => {
                   setPage(1);
                 }}
               />
+              <Checkbox
+                className={styles.checkFilter}
+                checked={overdueOnly}
+                onChange={(event) => {
+                  setOverdueOnly(event.target.checked);
+                  setPage(1);
+                }}
+              >
+                Overdue only
+              </Checkbox>
               {receivableToggle}
             </div>
           </div>
@@ -507,7 +524,13 @@ export const ReceivingPage: React.FC = () => {
                   return _keys.map((key) => rows.find((row) => row?.id === key) ?? byId.get(Number(key))).filter((row): row is IOutstandingLine => Boolean(row));
                 }),
             }}
-            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : q || overdueOnly || isRangeActive(neededRange) ? (
+            locale={{ emptyText: outstanding.isFetching ? <TableSkeleton columns={7} label="Loading lines" /> : pagedLines.isError ? (
+              <TableEmpty
+                title="Unable to load the lines"
+                description={getApiErrorMessage(pagedLines.error, 'Check your connection and try again.')}
+                action={<Button onClick={() => void pagedLines.refetch()}>Try again</Button>}
+              />
+            ) : q || overdueOnly || isRangeActive(neededRange) ? (
               <TableEmpty
                 title="No matching lines"
                 description="No outstanding lines match these filters."
@@ -527,6 +550,7 @@ export const ReceivingPage: React.FC = () => {
               setPage(pagination.current ?? 1);
               setPageSize(pagination.pageSize ?? 10);
             }}
+            rowClassName={(line) => (blockStarts.has(line.id) ? receivingStyles.blockStart : '')}
             className={`${tableStyles.table} ${tableStyles.stackOnPhone} ${styles.tableWrap}`}
             scroll={{ x: 1000 }}
             size="middle"
@@ -539,10 +563,31 @@ export const ReceivingPage: React.FC = () => {
               <h2 className={styles.surfaceTitle}>Goods receipt register</h2>
               <p className={styles.surfaceDescription}>Select a receipt to open its requisition.</p>
             </div>
-            <span className={styles.count}>{countLabel(count, 'receipt')}</span>
+            <Space size={12}>
+              <span className={styles.count}>{countLabel(count, 'receipt')}</span>
+              <ExpandTableButton<IGoodsReceiptRegisterRow>
+                title="Goods receipt register"
+                columns={columns}
+                rows={rows}
+                rowKey={(record) => record.id}
+                loading={isFetching}
+                pagination={{
+                  page,
+                  pageSize,
+                  total: count,
+                  pageSizeOptions: [10, 25, 50, 100],
+                  onChange: (nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setPageSize(nextSize);
+                  },
+                }}
+                itemLabel="receipt"
+                itemPlural="receipts"
+              />
+            </Space>
           </div>
-          <div className={styles.toolbar}>
-            <div className={styles.requisitionFilters}>
+          <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
+            <div className={styles.toolbarRow}>
               <div className={styles.statusFilter}>
                 <Segmented<StateFilter>
                   value={state}
@@ -558,14 +603,18 @@ export const ReceivingPage: React.FC = () => {
                   ]}
                 />
               </div>
-              <FullTextSearch
-                placeholder="Search by GRN or RQN no., supplier, delivery note..."
-                value={search}
-                onSearch={(value) => {
-                  setSearch(value);
-                  setPage(1);
-                }}
-              />
+            </div>
+            <div className={styles.toolbarRow}>
+              <div className={styles.filterSearch}>
+                <FullTextSearch
+                  placeholder="Search by GRN or RQN no., supplier, delivery note..."
+                  value={search}
+                  onSearch={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                  }}
+                />
+              </div>
               <DateRangeFilter
                 label="Received"
                 value={receivedRange}
@@ -594,7 +643,13 @@ export const ReceivingPage: React.FC = () => {
                 }
               },
             })}
-            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : q || state !== 'all' || isRangeActive(receivedRange) ? (
+            locale={{ emptyText: isFetching ? <TableSkeleton columns={6} label="Loading goods receipts" /> : pagedReceipts.isError ? (
+              <TableEmpty
+                title="Unable to load the goods receipts"
+                description={getApiErrorMessage(pagedReceipts.error, 'Check your connection and try again.')}
+                action={<Button onClick={() => void refetch()}>Try again</Button>}
+              />
+            ) : q || state !== 'all' || isRangeActive(receivedRange) ? (
               <TableEmpty
                 title="No matching receipts"
                 description="No goods receipts match these filters."

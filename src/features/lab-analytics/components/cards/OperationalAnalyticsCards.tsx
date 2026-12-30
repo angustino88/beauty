@@ -12,6 +12,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { ChartEmpty, RankedList, formatNumber, useChartTheme } from '@/shared/charts';
 import { equipmentStatusLabel, equipmentStatusTone } from '@/features/lab-equipment/shared/utils/equipmentStatus';
 import { DEFAULT_DURATION, DEFAULT_TIMEZONE, lastShownDay, toDurationBounds } from '../../utils/charts';
+import { getPeriodError } from '../../utils/periodError';
 import styles from './OperationalAnalyticsCards.module.css';
 import type { EquipmentAvailabilityItemRead } from '@/shared/api/generated/api';
 import { ContentLoader } from '@/shared/components/ContentLoader';
@@ -29,6 +30,7 @@ export function OperationalAnalyticsCards() {
   const params = { endsAtGte: bounds.ends_at_gte, startsAtLt: bounds.starts_at_lt };
   const bookings = useLabsAnalyticsBookedVsUsedRetrieveQuery(params);
   const availability = useLabsAnalyticsEquipmentAvailabilityRetrieveQuery(params);
+  const bookingPeriodError = getPeriodError(bookings.error);
   const bookingData = bookings.currentData?.data;
   const equipmentData = availability.currentData?.data;
   const topBookedBenches = (bookingData?.benches ?? [])
@@ -54,6 +56,7 @@ export function OperationalAnalyticsCards() {
         <section className={styles.card}>
           <header><h3>Booked vs used hours</h3><span>How much booked bench time was actually used</span></header>
           {bookings.isFetching ? <ContentLoader rows={5} minHeight={180} label="Loading booking utilization" />
+            : bookingPeriodError ? <InlineAlert variant="error" title="This period cannot be shown" description={bookingPeriodError} />
             : bookings.isError ? <InlineAlert variant="error" title="Unable to load booking utilization" onRetry={() => void bookings.refetch()} />
               : bookingData ? (
                 <>

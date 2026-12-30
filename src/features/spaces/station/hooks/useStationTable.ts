@@ -48,6 +48,7 @@ export function useStationTable() {
     rows: rows as IStation[],
     totalRecords,
     isFetching: listQuery.isFetching,
+    loadError: listQuery.error,
     refetch: listQuery.refetch,
   };
 }

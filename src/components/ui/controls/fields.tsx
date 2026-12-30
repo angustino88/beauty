@@ -487,8 +487,12 @@ export function Select<V, O extends BaseOptionType = DefaultOptionType>({
   );
 }
 Select.Option = Option;
+/**
+ * A text field with suggestions. The text is always the option's `value`: a rich option `label` is for the menu only,
+ * otherwise it would be drawn in the field on top of the typed text.
+ */
 export function AutoComplete(p: SelectProps<string>) {
-  return <Select {...p} mode="combobox" />;
+  return <Select labelRender={({ value }) => value} {...p} mode="combobox" />;
 }
 const dateDefaults = {
   generateConfig: config,
@@ -526,6 +530,12 @@ export function DatePicker({ size, status, onChange, ...p }: Single) {
     />
   );
 }
+/** A range has two inputs but at most one <label>: name the ones a label or placeholder doesn't. */
+function RangeInput({ ref, ...p }: R.ComponentProps<'input'> & { 'date-range'?: string }) {
+  const name = p.id ? undefined : p.placeholder || (p['date-range'] === 'end' ? 'End' : 'Start');
+  return <input {...p} ref={ref} aria-label={p['aria-label'] ?? name} />;
+}
+const rangeComponents = { input: RangeInput };
 function Range({
   size,
   status,
@@ -536,6 +546,7 @@ function Range({
   return (
     <RangePicker
       {...dateDefaults}
+      components={rangeComponents}
       suffixIcon={p.picker === 'time' ? clockIcon : calendarIcon}
       separator={<ArrowRight size={14} aria-hidden="true" />}
       disabled={off}

@@ -24,17 +24,20 @@
 .stepper { display: flex; align-items: center; gap: 0; margin: 0; padding: 14px 24px; list-style: none; border-top: 1px solid var(--lm-border-subtle); background: var(--lm-surface-subtle); overflow-x: auto; }
 .stepper li { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); white-space: nowrap; }
 .stepper li:not(:last-child)::after { content: ''; display: block; width: 36px; height: 1px; margin: 0 12px; background: var(--lm-border-strong); }
-.dot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--lm-border-strong); background: var(--lm-surface); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; }
-.step_done { color: var(--lm-text-secondary); }
+.dot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--lm-border-strong); background: var(--lm-surface); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); font-variant-numeric: tabular-nums; line-height: 1; box-sizing: border-box; }
+.stepper .step_done { color: var(--lm-text-secondary); }
 .step_done .dot { border-color: var(--lm-primary); background: var(--lm-primary); color: var(--lm-on-primary); }
-.step_done:not(:last-child)::after { background: var(--lm-primary) !important; }
-.step_current { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
-.step_current .dot { border: 2px solid var(--lm-primary); color: var(--lm-primary-fg); box-shadow: 0 0 0 3px var(--lm-primary-bg); }
-.step_upcoming .dot { color: var(--lm-text-disabled); }
-.stepperCancelled li { color: var(--lm-text-tertiary); }
+.stepper .step_done:not(:last-child)::after { background: var(--lm-primary); }
+/* The step the requisition is at now, also when it is the last one and ticked off. */
+.stepper li[aria-current] { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
+.step_current .dot { border-color: var(--lm-primary); color: var(--lm-primary-fg); box-shadow: 0 0 0 1px var(--lm-primary), 0 0 0 4px var(--lm-primary-bg); }
+.step_upcoming .dot { color: var(--lm-text-tertiary); }
 .stepLabel { line-height: 1; }
 
 /* Next step / requirements */
+.nextNote { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 10px 24px; border-top: 1px solid var(--lm-border-subtle); font-size: var(--lm-text-sm); }
+.nextNote strong { color: var(--lm-text); font-weight: var(--lm-weight-strong); }
+.nextNote span { color: var(--lm-text-secondary); }
 .next, .nextReady { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 12px 24px; align-items: start; padding: 16px 24px; border-top: 1px solid var(--lm-border-subtle); }
 .next { box-shadow: inset 3px 0 0 var(--lm-warning-solid); }
 .nextReady { box-shadow: inset 3px 0 0 var(--lm-success-solid); }
@@ -52,7 +55,7 @@
 .reqTodo .reqLabel { color: var(--lm-text); font-weight: var(--lm-weight-medium); }
 
 /* Key figures */
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--lm-border-subtle); }
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; border-top: 1px solid var(--lm-border-subtle); }
 .fact { min-width: 0; padding: 14px 24px 16px; }
 .fact + .fact { border-left: 1px solid var(--lm-border-subtle); }
 .fact dt { margin-bottom: 4px; color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }
@@ -67,9 +70,14 @@
 
 @media (max-width: 767px) {
   .top { padding: 16px; }
-  .stepper, .next, .nextReady { padding-inline: 16px; }
+  .stepper, .next, .nextReady, .nextNote { padding-inline: 16px; }
+  /* All steps fit: the other steps show their number only (their name stays for screen readers). */
+  .stepper { overflow: visible; }
+  .stepper:not(.stepperCancelled) li:not([aria-current]) .stepLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stepper:not(.stepperCancelled) li { gap: 6px; }
+  .stepper:not(.stepperCancelled) li:not(:last-child)::after { width: 10px; margin: 0 5px; }
   .next, .nextReady { grid-template-columns: minmax(0, 1fr); }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fact { padding-inline: 16px; }
   .fact:nth-child(3) { border-left: 0; }
   .fact:nth-child(n + 3) { border-top: 1px solid var(--lm-border-subtle); }

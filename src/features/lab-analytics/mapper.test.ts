@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapSessionLogEntry, toSessionLogBounds } from './mapper.ts';
+import { mapLabEfficiency, mapSessionLogEntry, mapUserBookingEfficiency, toSessionLogBounds } from './mapper.ts';
 
 test('mapSessionLogEntry maps the verified booking with its project and slot', () => {
   const row = mapSessionLogEntry({
@@ -36,4 +36,17 @@ test('mapSessionLogEntry leaves booking null for ad hoc and unverified sessions'
 test('toSessionLogBounds sends the day after the last picked login day as the exclusive end', () => {
   assert.deepEqual(toSessionLogBounds('2026-01-01', '2026-01-31'), { login_at_gte: '2026-01-01', login_at_lt: '2026-02-01' });
   assert.deepEqual(toSessionLogBounds('2026-11-10', '2026-11-10'), { login_at_gte: '2026-11-10', login_at_lt: '2026-11-11' });
+});
+
+test('efficiency fractions from the server become the percentages the charts and exports show', () => {
+  const lab = (efficiency: number) => mapLabEfficiency({
+    data: [{ name: 'HIL-03', lab_name: 'HIL-03', computer_name: 'WS-1', efficiency, duration: 47.7, booking: 26 }],
+  })[0].efficiency;
+  const user = (efficiency: number) => mapUserBookingEfficiency({ data: [{ remote_user: 'carol', efficiency }] })[0].efficiency;
+
+  // 0.29 and 0.57 are not whole when multiplied by 100 in floating point.
+  for (const [fraction, percent] of [[0, 0], [0.29, 29], [0.43, 43], [0.57, 57], [1, 100]]) {
+    assert.equal(lab(fraction), percent);
+    assert.equal(user(fraction), percent);
+  }
 });

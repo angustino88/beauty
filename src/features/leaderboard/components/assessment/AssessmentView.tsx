@@ -8,7 +8,7 @@ import type { LeaderboardAssessment } from '../../types';
 import { AssessmentRadar } from './AssessmentRadar';
 import { KpiBulletList } from './KpiBulletList';
 import styles from './Assessment.module.css';
-import { periodDays, periodLastInstant } from '../../period';
+import { hasPreviousFigures, periodDays, periodLastInstant } from '../../period';
 
 const RATING_TONE: Record<string, StatusTone> = {
   exceeds: 'success', meets: 'info', partially_meets: 'warning', below: 'danger', insufficient_data: 'neutral',
@@ -130,7 +130,10 @@ export function AssessmentReport({ assessment, loading, error, audience }: Asses
   return (
     <div className={styles.report}>
       <div className={styles.reportMeta}>
-        <span>{period(assessment.period)} · compared with the previous {periodDays(assessment.period)} days</span>
+        <span>
+          {period(assessment.period)}
+          {hasPreviousFigures(assessment) && ` · compared with the previous ${periodDays(assessment.period)} days`}
+        </span>
         <span className={styles.restricted}><LockOutlined aria-hidden="true" /> {VISIBILITY[audience]}</span>
       </div>
 

@@ -9,6 +9,7 @@ Branch `claude/sleepy-planck-6eu46d` in both repos.
 
 - Prompts: `docs/dcim/prompts/` (rack station fix, room data hall, rack inspector, hi-res models).
 - Design reference for the room view: `docs/dcim/reference-images/` (`dcim-room-mockup.jpg` is the main one).
+- Site map and building view: `docs/dcim/site-map.md`.
 - Backend fields still missing: `docs/dcim-api-requests.md`. Do not invent them on the client; hide the feature.
 
 ## Status

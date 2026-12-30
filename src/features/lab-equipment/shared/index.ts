@@ -1,7 +1,6 @@
 export { default as LicenseStatus } from "./components/status/LicenseStatus";
 export {
   UpdateLicenseStatusModal,
-  LICENSE_STATUS_META,
   LICENSE_STATUS_OPTIONS,
 } from "./components/status/LicenseStatus";
 export { useGetUsersQuery } from "./api/dropdownApi";

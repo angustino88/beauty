@@ -60,7 +60,7 @@ export const AdhocChecklistPanel = memo(function AdhocChecklistPanel({
     <aside className={styles.checklistRail} aria-label="Inventory checklist">
       <div className={styles.checklistHeader}>
         <div className={styles.checklistTopRow}>
-          <h3 className={styles.checklistTitle}>Inventory Checklist</h3>
+          <h3 className={styles.checklistTitle}>Inventory checklist</h3>
           <Popconfirm
             title="Reset ad-hoc run?"
             description="Server audit records are kept."
@@ -187,7 +187,7 @@ const PendingRow = memo(function PendingRow({
           <button
             type="button"
             className={styles.flagBtn}
-            title="Flag as Missing"
+            title="Flag as missing"
             aria-label={`Flag ${label} as missing`}
             onClick={() => onInspect(item, true)}
           >

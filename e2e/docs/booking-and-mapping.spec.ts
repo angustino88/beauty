@@ -41,7 +41,6 @@ for (const theme of ['light', 'dark'] as const) {
       permissions: ['bench_booking.manage_own', 'bench_booking.manage_any'],
     });
     await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
-    await page.route(/dicebear\.com/, (route) => route.abort()); // use the built-in initials
     await page.route('**/labs/benches/booking-choices*', (route) =>
       route.fulfill({ json: { data: [{ ...bench, computers: [computer] }] } }),
     );
@@ -66,7 +65,6 @@ for (const theme of ['light', 'dark'] as const) {
   test(`day split by bench (${theme})`, async ({ page }) => {
     await setupAuthenticatedSession(page, { theme, permissions: ['bench_booking.manage_own'] });
     await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
-    await page.route(/dicebear\.com/, (route) => route.abort());
     const benches = [1, 2, 3].map((n) => ({
       id: 100 + n,
       sku: 'BN-00' + n,
@@ -177,7 +175,6 @@ for (const theme of ['light', 'dark'] as const) {
 test('incomplete booking data suppresses open time and focus reveals event details', async ({ page }) => {
   await setupAuthenticatedSession(page, { theme: 'dark', permissions: ['bench_booking.manage_own'] });
   await page.clock.setFixedTime(new Date('2026-12-16T10:00:00Z'));
-  await page.route(/dicebear\.com/, (route) => route.abort());
   await page.route('**/labs/benches/booking-choices*', (route) =>
     route.fulfill({ json: { data: [{ ...bench, computers: [computer] }] } }),
   );

@@ -34,7 +34,7 @@ function readDisplay(key: string) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
     // "Resource Day" was folded into Day, which splits by bench on its own.
-    const view = saved?.view === 'Resource Day' ? 'Day' : saved?.view;
+    const view = saved?.view === 'Resource day' ? 'Day' : saved?.view;
     if (Object.hasOwn(views, view)) {
       return { view: view as View, work: saved.work === true, weekends: saved.weekends !== false };
     }
@@ -234,6 +234,11 @@ export function Calendar({
           </Popover>
         </div>
       </div>
+      {benchIds.length === 0 && (
+        <div role="status" className="tw:my-2 tw:text-sm tw:text-text-secondary">
+          No bench selected. Choose one or more benches above to see their bookings.
+        </div>
+      )}
       {showOpenings && !!benchIds.length && (
         <div role="status" className={styles.hint}>
           {scheduleReady && range

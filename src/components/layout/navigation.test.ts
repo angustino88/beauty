@@ -4,6 +4,8 @@ import {
   findNavigationPage,
   getNavigationSections,
   groupNavigationSections,
+  navigationGroups,
+  navigationSections,
   searchNavigationPages,
   sidebarSections,
   splitHighlightSegments,
@@ -28,10 +30,17 @@ const holding = (...held: LabsPermission[]) => (permission: LabsPermission) => h
 test('regular users see only public navigation, including in search', () => {
   const sections = getNavigationSections(nobody);
   assert.deepEqual(sections.map(({ key }) => key), [
-    'dashboard', '3d-dashboard', 'leaderboard', 'booking-calendar', 'my-bookings', 'get-started', 'help',
+    'dashboard', '3d-dashboard', 'leaderboard', 'site-map', 'booking-calendar', 'my-bookings', 'get-started', 'help',
   ]);
   assert.equal(searchNavigationPages('equipment', sections).length, 0);
   assert.equal(findNavigationPage('/spaces/station', sections), undefined);
+});
+
+test('menu wording is in sentence case', () => {
+  const labels = [...navigationGroups, ...navigationSections, ...navigationSections.flatMap(({ pages }) => pages)]
+    .map(({ label }) => label);
+  // After the first word, a capital is allowed only in an abbreviation such as 3D or 5S.
+  assert.deepEqual(labels.filter((label) => !/^[A-Z\d]/.test(label) || /\s[A-Z][a-z]/.test(label)), []);
 });
 
 test('5S audit is listed for people who can conduct audits', () => {
@@ -43,6 +52,12 @@ test('5S audit is listed for people who can conduct audits', () => {
   assert.equal(findNavigationPage('/five-s/fixes', sections)?.page.path, '/five-s');
 });
 
+test('only lab administrators see the assistant documents', () => {
+  const path = '/assistant-documents';
+  assert.ok(findNavigationPage(path, getNavigationSections(holding('workbook.import'))));
+  assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+});
+
 test('key management needs the key booking permission', () => {
   const sections = getNavigationSections(holding('key_booking.manage_own'));
   assert.ok(sections.some(({ key }) => key === 'keys'));
@@ -51,16 +66,16 @@ test('key management needs the key booking permission', () => {
 
 test('coordinator navigation retains all destinations and promotes frequent pages', () => {
   const sections = getNavigationSections(everything);
-  assert.equal(sections.length, 17);
+  assert.equal(sections.length, 19);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 38);
+  assert.equal(paths.length, 41);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(sections.slice(0, 5).map(({ pages }) => pages[0].path), [
-    '/dashboard', '/dashboard/3d', '/leaderboard', '/booking-calendar', '/my-bookings',
+  assert.deepEqual(sections.slice(0, 6).map(({ pages }) => pages[0].path), [
+    '/dashboard', '/dashboard/3d', '/leaderboard', '/dashboard/map', '/booking-calendar', '/my-bookings',
   ]);
-  assert.ok(sections.slice(0, 5).every(({ pages }) => pages.length === 1));
-  assert.deepEqual(sections.slice(0, 3).map(({ pages }) => pages[0].icon), [
-    'dashboard', '3d-dashboard', 'leaderboard',
+  assert.ok(sections.slice(0, 6).every(({ pages }) => pages.length === 1));
+  assert.deepEqual(sections.slice(0, 4).map(({ pages }) => pages[0].icon), [
+    'dashboard', '3d-dashboard', 'leaderboard', 'site-map',
   ]);
   assert.ok(sections.every(({ pages }) => pages.every(({ icon }) => icon)));
 });
@@ -113,16 +128,16 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
 
   const allGroups = groupNavigationSections(getNavigationSections(everything));
   assert.deepEqual(allGroups.map(({ key }) => key), [
-    'overview', 'booking', 'inventory', 'operations', 'finance', 'support',
+    'overview', 'booking', 'inventory', 'upkeep', 'monitoring', 'finance', 'support',
   ]);
   const inventory = allGroups.find(({ key }) => key === 'inventory');
-  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'audit', 'five-s']);
-  const operationsGroup = allGroups.find(({ key }) => key === 'operations');
-  assert.deepEqual(operationsGroup?.sections.map(({ key }) => key), [
-    'telemetry', 'maintenance', 'insights',
-  ]);
+  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment']);
+  const upkeep = allGroups.find(({ key }) => key === 'upkeep');
+  assert.deepEqual(upkeep?.sections.map(({ key }) => key), ['audit', 'five-s', 'maintenance']);
+  const monitoring = allGroups.find(({ key }) => key === 'monitoring');
+  assert.deepEqual(monitoring?.sections.map(({ key }) => key), ['telemetry', 'insights']);
   const totalGroupedSections = allGroups.reduce((sum, group) => sum + group.sections.length, 0);
-  assert.equal(totalGroupedSections, 17);
+  assert.equal(totalGroupedSections, 19);
 });
 
 test('splitHighlightSegments highlights matched query terms case-insensitively', () => {

@@ -122,7 +122,7 @@ export const MultiDeliveryModal: React.FC<{
       <Form form={form} layout="vertical" onFinish={handleFinish} initialValues={{ received_at: dayjs(), document_type: 'delivery_note' }} preserve={false}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0 16px' }}>
           <Form.Item name="received_at" label="Received at" rules={[{ required: true }]}>
-            <DatePicker showTime style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs().endOf('day'))} />
+            <DatePicker showTime format="DD MMM YYYY, HH:mm" style={{ width: '100%' }} disabledDate={(d) => d.isAfter(dayjs().endOf('day'))} />
           </Form.Item>
           <Form.Item name="delivery_note_number" label="Delivery note no.">
             <Input maxLength={100} />

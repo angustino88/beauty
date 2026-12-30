@@ -656,7 +656,7 @@ export function BenchInspector({
           </section>
           {compartmentMode && actuators.length > 0 && (
             <section aria-label="Moving parts and folding">
-              <h3>Moving parts &amp; Folding <span>{actuators.filter(a => !a.linked).length}</span></h3>
+              <h3>Moving parts &amp; folding <span>{actuators.filter(a => !a.linked).length}</span></h3>
               <ul className="dcim-actuator-strip">
                 {actuators.filter(a => !a.linked).map(act => {
                   const isOpen = open.has(act.node);

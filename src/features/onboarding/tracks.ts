@@ -63,7 +63,7 @@ export const LAB_RULES: readonly string[] = [
   'A booking longer than 4 hours waits for a coordinator to approve it.',
   'Check in on the bench PC within 10 minutes of your booking start, using your booking code, or the booking lapses.',
   'Cancel a booking you no longer need, so someone else can take the bench.',
-  'Report a broken bench or instrument in the Service Desk, so it can be fixed and marked out of service.',
+  'Report a broken bench or instrument in the service desk, so it can be fixed and marked out of service.',
 ];
 
 const member: GuideTrack = {
@@ -83,12 +83,12 @@ const member: GuideTrack = {
       pageLabel: 'Any page',
       minutes: 1,
       steps: [
-        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, reservations, inventory and support. Pin a page you use often to keep it on top.', phone: { target: 'dock-menu', title: 'Every page lives in Menu', body: 'Menu at the bottom opens all pages, grouped by what you do. Home and Bookings are one tap away.' } },
+        { id: 'nav', path: '/dashboard', target: 'nav-main', title: 'Every page lives in the sidebar', body: 'Pages are grouped by what you do: your workspace, bookings, inventory and support. Pin a page you use often to keep it on top.', phone: { target: 'dock-menu', title: 'Every page lives in Menu', body: 'Menu at the bottom opens all pages, grouped by what you do. Home and Bookings are one tap away.' } },
         { id: 'search', target: 'nav-search', title: 'Jump to any page', body: 'Search for a page by name. Ctrl K (⌘K on a Mac) opens it from anywhere.', phone: { target: 'dock-search', body: 'Tap Jump and type the name of the page you want.' } },
         { id: 'bell', target: 'header-notifications', title: 'Alerts and reminders', body: 'Booking reminders and other notices arrive here, with a count of what you have not read yet.' },
         { id: 'support', target: 'header-support', title: 'Ask for help or share feedback', body: 'Send feedback or report a problem from any page.' },
         { id: 'theme', target: 'header-theme', title: 'Light or dark', body: 'Switch the theme here. Your choice follows you to every open tab.' },
-        { id: 'guide', target: 'header-guide', title: 'Come back to this guide', body: 'Open Get Started again, or ask for a short guide of the page you are on.' },
+        { id: 'guide', target: 'header-guide', title: 'Come back to this guide', body: 'Open Get started again, or ask for a short guide of the page you are on.' },
       ],
     },
     {
@@ -99,7 +99,7 @@ const member: GuideTrack = {
       pageLabel: 'Dashboard',
       minutes: 1,
       steps: [
-        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green and active ones in blue. Inactive, maintenance and offline have their own colours. Click a chip to show only those benches.' },
+        { id: 'summary', path: '/dashboard', target: 'dashboard-summary', title: 'Bench status at a glance', body: 'Free benches show in green and active ones in red. Inactive, maintenance and offline have their own colours. Click a chip to show only those benches.' },
         { id: 'up-next', target: 'dashboard-up-next', title: 'Up next for you', body: 'Your coming bookings and your slot alerts. Click a tile to open it.' },
         { id: 'benches', target: 'dashboard-benches', title: 'Every bench, live', body: 'Star a bench to keep it near the top. Click a row to see its hardware and book it straight away.' },
         { id: '3d', target: 'nav:/dashboard/3d', title: 'The lab in 3D', body: 'The 3D dashboard shows the same benches on a floor plan, rack by rack. Its own button brings you back here.', phone: { target: 'dock-menu', body: 'Open Menu and choose 3D dashboard to see the same benches on a floor plan, rack by rack.' } },
@@ -124,7 +124,7 @@ const member: GuideTrack = {
       id: 'help',
       icon: 'help',
       title: 'Your usage and getting help',
-      summary: 'The leaderboard, and reporting a fault in the Service Desk.',
+      summary: 'The leaderboard, and reporting a fault in the service desk.',
       pageLabel: 'Leaderboard',
       minutes: 1,
       steps: [
@@ -169,6 +169,18 @@ const coordinator: GuideTrack = {
       ],
     },
     {
+      id: 'bench-setups',
+      icon: 'spaces',
+      title: 'Setup templates and connections',
+      summary: 'What a bench needs, and what is connected to what.',
+      pageLabel: 'Setup templates',
+      minutes: 1,
+      steps: [
+        { id: 'setups', path: '/spaces/bench-setups', target: 'page-header', title: 'What a kind of bench needs', body: 'A template lists units, such as a PC, a debugger and a power supply, and how they are connected. Choose one on a bench to see what is missing there.' },
+        { id: 'connections', path: '/spaces/bench', target: 'page-header', title: 'What is connected to what', body: 'Open a bench, go to Connections and select Add connection. Choose the unit that feeds, drives or sends, the unit it goes to, and the type. Moving a unit to another place ends its connections.' },
+      ],
+    },
+    {
       id: 'equipment',
       icon: 'equipment',
       title: 'Equipment and licenses',
@@ -198,7 +210,7 @@ const coordinator: GuideTrack = {
       icon: 'chart',
       title: 'Usage and maintenance',
       summary: 'How benches and equipment are used, and service records that are due.',
-      pageLabel: 'Analytics',
+      pageLabel: 'Lab analytics',
       minutes: 1,
       steps: [
         { id: 'analytics', path: '/lab-analytics', target: 'page-header', title: 'How the lab is used', body: 'How benches and equipment are used over time.' },
@@ -210,7 +222,7 @@ const coordinator: GuideTrack = {
       icon: 'tickets',
       title: 'Handle tickets',
       summary: 'Triage the queue and log the time you spend.',
-      pageLabel: 'Service Desk',
+      pageLabel: 'Service desk',
       minutes: 1,
       steps: [
         { id: 'queue', path: '/service-desk', target: 'page-header', title: 'The ticket queue', body: 'Filter the queue, assign tickets and move them along. Members see only their own requests.' },
@@ -249,7 +261,7 @@ const admin: GuideTrack = {
   icon: 'admin',
   audience: 'Lab administrators',
   title: 'Lab administrator guide',
-  description: 'Importing the lab workbook and approving device profiles.',
+  description: 'Importing the lab workbook, approving device profiles and giving the chat assistant its documents.',
   requires: ['workbook.import'],
   hasRulesCheck: false,
   modules: [
@@ -261,8 +273,20 @@ const admin: GuideTrack = {
       pageLabel: 'Mapping',
       minutes: 1,
       steps: [
-        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches and equipment in from the lab data workbook. You see every change before it is applied.' },
+        { id: 'import', path: '/spaces/mapping', target: 'workbook-import', title: 'Import the lab workbook', body: 'Bring rooms, stations, benches, equipment and connections in from the lab data workbook. You see every change before it is applied.' },
         { id: 'profiles', path: '/telemetry/profiles', target: 'page-header', title: 'Approve device profiles', body: 'A profile says how to read a sensor model. Approve one after a bench test confirms it; until then sensors can\'t use it.' },
+      ],
+    },
+    {
+      id: 'assistant-documents',
+      icon: 'help',
+      title: 'Teach the chat assistant the lab rules',
+      summary: 'Upload the policies and procedures the assistant answers questions from.',
+      pageLabel: 'Assistant documents',
+      minutes: 1,
+      steps: [
+        { id: 'list', path: '/assistant-documents', target: 'page-header', title: 'What the assistant has read', body: 'The assistant answers questions about lab rules only from these documents, and names the one it used.' },
+        { id: 'upload', target: 'page-actions', title: 'Upload a policy', body: 'Add Word, PDF, Markdown or text files. Everyone who uses the assistant can ask about them, so leave out anything confidential.' },
       ],
     },
   ],

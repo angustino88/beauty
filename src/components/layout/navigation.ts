@@ -4,7 +4,8 @@ export type NavigationGroupKey =
   | 'overview'
   | 'booking'
   | 'inventory'
-  | 'operations'
+  | 'upkeep'
+  | 'monitoring'
   | 'finance'
   | 'support';
 
@@ -32,9 +33,10 @@ export interface NavigationGroup {
 
 export const navigationGroups: ReadonlyArray<{ key: NavigationGroupKey; label: string }> = [
   { key: 'overview', label: 'Workspace' },
-  { key: 'booking', label: 'Reservations' },
+  { key: 'booking', label: 'Bookings' },
   { key: 'inventory', label: 'Lab inventory' },
-  { key: 'operations', label: 'Operations' },
+  { key: 'upkeep', label: 'Audits & maintenance' },
+  { key: 'monitoring', label: 'Monitoring & analytics' },
   { key: 'finance', label: 'Procurement & finance' },
   { key: 'support', label: 'Support' },
 ];
@@ -49,25 +51,29 @@ export const navigationSections: NavigationSection[] = [
   { key: 'leaderboard', label: 'Leaderboard', group: 'overview', pages: [
     { path: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },
   ] },
+  { key: 'site-map', label: 'Site map', group: 'overview', pages: [
+    { path: '/dashboard/map', label: 'Site map', icon: 'site-map' },
+  ] },
   { key: 'booking-calendar', label: 'Booking calendar', group: 'booking', pages: [
     { path: '/booking-calendar', label: 'Booking calendar', icon: 'booking-calendar' },
   ] },
   { key: 'my-bookings', label: 'My bookings', group: 'booking', pages: [
     { path: '/my-bookings', label: 'My bookings', icon: 'my-bookings' },
   ] },
-  { key: 'keys', label: 'Key management', group: 'booking', requires: 'key_booking.manage_own', pages: [
-    { path: '/keys', label: 'Key management', icon: 'keys' },
+  { key: 'keys', label: 'Keys', group: 'booking', requires: 'key_booking.manage_own', pages: [
+    { path: '/keys', label: 'Keys', icon: 'keys' },
   ] },
   { key: 'spaces', label: 'Spaces', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/spaces/mapping', label: 'Mapping', icon: 'mapping' },
     { path: '/spaces/room', label: 'Rooms', icon: 'rooms' },
     { path: '/spaces/station', label: 'Stations', icon: 'stations' },
     { path: '/spaces/bench', label: 'Benches', icon: 'benches' },
+    { path: '/spaces/bench-setups', label: 'Setup templates', icon: 'bench-setups' },
     { path: '/spaces/3d-models', label: '3D models', icon: '3d-models' },
   ] },
   { key: 'equipment', label: 'Equipment', group: 'inventory', requires: 'lab_operations.manage', pages: [
     { path: '/lab-equipment/computing', label: 'Computing', icon: 'computing' },
-    { path: '/lab-equipment/display', label: 'Display', icon: 'display' },
+    { path: '/lab-equipment/display', label: 'Displays', icon: 'display' },
     { path: '/lab-equipment/debugging', label: 'Debugging', icon: 'debugging' },
     { path: '/lab-equipment/networking', label: 'Networking', icon: 'networking' },
     { path: '/lab-equipment/power', label: 'Power', icon: 'power' },
@@ -80,37 +86,41 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-equipment/other', label: 'Other', icon: 'other' },
     { path: '/lab-equipment/license', label: 'Licenses', icon: 'licenses' },
   ] },
-  { key: 'telemetry', label: 'Telemetry', group: 'operations', requires: 'lab_operations.manage', pages: [
+  { key: 'audit', label: 'Inventory audit', group: 'upkeep', requires: 'lab_operations.manage', pages: [
+    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
+  ] },
+  { key: 'five-s', label: '5S audit', group: 'upkeep', requires: 'five_s_audit.conduct', pages: [
+    { path: '/five-s', label: '5S audit', icon: 'five-s' },
+  ] },
+  { key: 'maintenance', label: 'Maintenance', group: 'upkeep', requires: 'lab_operations.manage', pages: [
+    { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
+  ] },
+  { key: 'telemetry', label: 'Telemetry', group: 'monitoring', requires: 'lab_operations.manage', pages: [
     { path: '/telemetry/devices', label: 'Sensors & gateways', icon: 'telemetry-devices' },
     { path: '/telemetry/profiles', label: 'Device profiles', icon: 'device-profiles' },
     { path: '/telemetry/thresholds', label: 'Thresholds', icon: 'telemetry-thresholds' },
   ] },
-  { key: 'audit', label: 'Inventory audit', group: 'inventory', requires: 'lab_operations.manage', pages: [
-    { path: '/audit', label: 'Inventory audit', icon: 'audit' },
-  ] },
-  { key: 'five-s', label: '5S audit', group: 'inventory', requires: 'five_s_audit.conduct', pages: [
-    { path: '/five-s', label: '5S audit', icon: 'five-s' },
-  ] },
-  { key: 'maintenance', label: 'Maintenance', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/maintenance', label: 'Maintenance', icon: 'maintenance' },
+  { key: 'insights', label: 'Insights', group: 'monitoring', requires: 'lab_operations.manage', pages: [
+    { path: '/lab-monitoring', label: 'Lab monitoring', icon: 'monitoring' },
+    { path: '/lab-analytics', label: 'Lab analytics', icon: 'analytics' },
   ] },
   { key: 'procurement', label: 'Procurement', group: 'finance', requires: PROCUREMENT_PERMISSIONS, pages: [
-    { path: '/requisitions', label: 'Requisition management', icon: 'requisitions' },
-    { path: '/receiving', label: 'Receiving management', icon: 'receiving' },
+    { path: '/requisitions', label: 'Requisitions', icon: 'requisitions' },
+    { path: '/receiving', label: 'Receiving', icon: 'receiving' },
   ] },
   { key: 'finance', label: 'Finance', group: 'finance', requires: 'finance.manage', pages: [
     { path: '/expenses', label: 'Expenses', icon: 'expenses' },
     { path: '/finance-report', label: 'Finance report', icon: 'finance-report' },
   ] },
-  { key: 'insights', label: 'Insights', group: 'operations', requires: 'lab_operations.manage', pages: [
-    { path: '/lab-analytics', label: 'Analytics', icon: 'analytics' },
-    { path: '/lab-monitoring', label: 'Monitoring', icon: 'monitoring' },
-  ] },
   { key: 'get-started', label: 'Get started', group: 'support', pages: [
     { path: '/get-started', label: 'Get started', icon: 'get-started' },
   ] },
   { key: 'help', label: 'Help', group: 'support', pages: [
-    { path: '/service-desk', label: 'Service Desk', icon: 'service-desk' },
+    { path: '/service-desk', label: 'Service desk', icon: 'service-desk' },
+  ] },
+  // Lab administrators; the chatbot's document endpoints check the same permission.
+  { key: 'assistant-documents', label: 'Assistant documents', group: 'support', requires: 'workbook.import', pages: [
+    { path: '/assistant-documents', label: 'Assistant documents', icon: 'assistant-documents' },
   ] },
 ];
 

@@ -90,6 +90,7 @@
 .customTableStyles :global(.benchName) {
   display: block;
   max-inline-size: 28ch;
+  min-block-size: 24px;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -111,6 +112,30 @@
 .customTableStyles :global(.benchName:focus-visible) {
   outline: 2px solid var(--lm-focus);
   outline-offset: 2px;
+}
+
+/* Every line has the height of the tallest control in it (the RDP button), so the lines of all cells align. */
+.customTableStyles :global(.computerLines) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.customTableStyles :global(.computerLines) > div {
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  height: var(--lm-control-md);
+  white-space: nowrap;
+}
+
+.customTableStyles :global(.computerText) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.customTableStyles :global(td[style*='center'] .computerLines) > div {
+  justify-content: center;
 }
 
 .customTableStyles :global(.benchGroup) {

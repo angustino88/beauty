@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Form, Input, InputNumber, Modal } from '@/components/ui/controls';
+import { Form, Input, InputNumber, Modal, Typography } from '@/components/ui/controls';
 import { Table } from '@/components/tables/Table';
 import { getApiErrorMessage, notify, InlineAlert } from '@/shared/notifications';
 import type { IRequisition, IRequisitionItem } from '../types';
@@ -7,11 +7,13 @@ import { useReviseRequisitionPricesMutation } from '../receivingApi';
 import { getRequisitionEtag } from '../mapper';
 import { ChangeEvidencePicker } from './ChangeEvidencePicker';
 import { inputPrecision } from '@/shared/currency';
+import { countLabel } from '@/shared/utils/countLabel';
+import { changedPrices, type PriceEdits } from '../prices';
+import { lineMatches } from '../receiptLines';
 
 interface FormValues {
   reason: string;
   total_amount?: number;
-  prices: Record<string, number | undefined>;
 }
 
 /** Record prices that became known after ordering, citing the invoice, quotation or confirmation. Audited. */
@@ -24,12 +26,15 @@ export const RevisePricesModal: React.FC<{
   const [form] = Form.useForm<FormValues>();
   const [revise, { isLoading }] = useReviseRequisitionPricesMutation();
   const [documentIds, setDocumentIds] = useState<number[]>([]);
+  // Kept here, not in the form: a long table takes rows that are scrolled away out of the page, fields included.
+  const [edits, setEdits] = useState<PriceEdits>({});
+  const [query, setQuery] = useState('');
+  const changes = changedPrices(items, edits);
+  const shown = items.filter((item, index) => lineMatches(item, index + 1, query));
   const [submitted, setSubmitted] = useState(false);
 
   const handleFinish = async (values: FormValues) => {
-    const lines = items
-      .filter((item) => values.prices?.[item.id] !== undefined && Number(values.prices[item.id]).toFixed(2) !== Number(item.unit_price).toFixed(2))
-      .map((item) => ({ item_id: item.id, unit_price: Number(values.prices[item.id]).toFixed(2) }));
+    const lines = changes;
     const total =
       values.total_amount !== undefined && Number(values.total_amount).toFixed(2) !== Number(requisition.total_amount).toFixed(2)
         ? Number(values.total_amount).toFixed(2)
@@ -66,14 +71,28 @@ export const RevisePricesModal: React.FC<{
         preserve={false}
         initialValues={{
           total_amount: Number(requisition.total_amount),
-          prices: Object.fromEntries(items.map((item) => [item.id, Number(item.unit_price)])),
         }}
       >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+          <Input
+            allowClear
+            style={{ maxWidth: 260 }}
+            placeholder="Find a line…"
+            aria-label="Find a line"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
+          />
+          <Typography.Text type="secondary" aria-live="polite">
+            {changes.length ? `${countLabel(changes.length, 'price')} changed` : countLabel(shown.length, 'line')}
+          </Typography.Text>
+        </div>
         <Table<IRequisitionItem>
           rowKey="id"
           size="small"
           pagination={false}
-          dataSource={items}
+          dataSource={shown}
+          locale={{ emptyText: 'No matching lines' }}
           columns={[
             { title: 'Line', dataIndex: 'description', key: 'description' },
             { title: 'Qty', dataIndex: 'quantity', key: 'quantity', width: 70 },
@@ -82,9 +101,15 @@ export const RevisePricesModal: React.FC<{
               key: 'price',
               width: 180,
               render: (_, item) => (
-                <Form.Item name={['prices', String(item.id)]} noStyle>
-                  <InputNumber min={0} step={inputPrecision(requisition.currency) ? 0.01 : 1} precision={inputPrecision(requisition.currency)} style={{ width: '100%' }} />
-                </Form.Item>
+                <InputNumber
+                  aria-label={`Unit price of ${item.description}`}
+                  min={0}
+                  step={inputPrecision(requisition.currency) ? 0.01 : 1}
+                  precision={inputPrecision(requisition.currency)}
+                  style={{ width: '100%' }}
+                  value={item.id in edits ? edits[item.id] : Number(item.unit_price)}
+                  onChange={(value) => setEdits((previous) => ({ ...previous, [item.id]: value === null ? null : Number(value) }))}
+                />
               ),
             },
           ]}

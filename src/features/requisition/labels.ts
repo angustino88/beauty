@@ -13,7 +13,7 @@ export const FIELD = {
   submissionDate: 'Submission date',
   lastModified: 'Last modified',
   estimatedAmount: 'Estimated amount',
-  receivedQuantity: 'Received quantity',
+  receivedQuantity: 'Received',
   documents: 'Documents',
   documentNo: 'Document no.',
   documentDate: 'Document date',

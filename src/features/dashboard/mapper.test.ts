@@ -134,6 +134,39 @@ test('mapDashboardSummaryResponse maps operational summary distributions', () =>
   assert.equal(result.utilization_rate, 68.5);
 });
 
+test('the status chips count benches, and fall back to the computer counts', () => {
+  const summary = { total_benches: 2, activity_distribution: { free: 3, offline: 1 } };
+  const withBenches = mapDashboardSummaryResponse({
+    data: { ...summary, bench_activity_distribution: { free: 2, offline: 1 } },
+  });
+  assert.deepEqual(withBenches.bench_activity_distribution, { free: 2, offline: 1 });
+  assert.deepEqual(withBenches.activity_distribution, { free: 3, offline: 1 });
+  assert.deepEqual(mapDashboardSummaryResponse({ data: summary }).bench_activity_distribution, { free: 3, offline: 1 });
+});
+
+test('every computer of a bench is kept, in order, on the row and on the detail', () => {
+  const computers = [
+    { id: 1, name: 'PC-A', activity_status: 'active', ip_address: '192.0.2.1' },
+    { id: 2, name: 'PC-B', activity_status: 'offline', status_started_at: '2026-11-19T06:00:00Z' },
+  ];
+  const row = mapDashboardBench({ id: 5, computing: computers[0], computers });
+  assert.deepEqual(row.computers.map((c) => [c.id, c.activity_status]), [[1, 'active'], [2, 'offline']]);
+  assert.equal(row.computing?.id, 1);
+
+  const detail = mapBenchDetailResponse({ data: { id: 5, computing: computers[0], computers } });
+  assert.deepEqual(detail.computers.map((c) => c.name), ['PC-A', 'PC-B']);
+  assert.equal(detail.computers[1].status_started_at, '2026-11-19T06:00:00Z');
+  assert.equal(detail.computing?.id, 1);
+});
+
+test('an API without the computers list still gives the one computer', () => {
+  const computing = { id: 1, name: 'PC-A', activity_status: 'free' };
+  assert.deepEqual(mapDashboardBench({ id: 5, computing }).computers.map((c) => c.id), [1]);
+  assert.deepEqual(mapBenchDetailResponse({ data: { id: 5, computing } }).computers.map((c) => c.id), [1]);
+  assert.deepEqual(mapDashboardBench({ id: 5, computing: null }).computers, []);
+  assert.deepEqual(mapBenchDetailResponse({ data: { id: 5, computing: null, computers: [] } }).computers, []);
+});
+
 test('mapBenchGroupsResponse extracts groups from SchemaRead3 format', () => {
   const payload = {
     data: [

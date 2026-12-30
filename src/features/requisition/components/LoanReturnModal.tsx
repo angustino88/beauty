@@ -66,7 +66,7 @@ export const LoanReturnModal: React.FC<{ open: boolean; requisition: IRequisitio
           variant="warning"
           style={{ marginBottom: 12 }}
           title={`${countLabel(allocated, 'resource')} ${allocated === 1 ? 'is' : 'are'} still registered against this loan.`}
-          description="Remove those links first (Line items → expand a line); they describe equipment the lab no longer holds."
+          description="Remove those links first (Line items → “linked” in the Assets column); they describe equipment the lab no longer holds."
         />
       )}
       <Form form={form} layout="vertical" onFinish={handleFinish} initialValues={{ returned_at: dayjs() }} preserve={false}>

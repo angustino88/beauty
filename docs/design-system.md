@@ -19,7 +19,12 @@ theme. The root element selects the active palette.
    are green and License labels are rose in both themes. The Mapping table uses neutral count buttons for equipment and licenses.
 5. **Labels are written in sentence case.** Group labels, eyebrows and field
    captions use `--lm-text-xs` at medium or strong weight, never forced
-   uppercase or letter-spacing, so they read like the rest of the app.
+   uppercase or letter-spacing, so they read like the rest of the app. Menu
+   entries, page titles, buttons, dialogs and table headers follow the same
+   rule: "New booking", not "New Booking". Product names and abbreviations keep
+   their capitals. A menu entry and the title of the page it opens use the same
+   words. Column headings in exported files stay as they are, because people
+   build spreadsheets on them.
 6. **Charts** use `--lm-chart-1..8` (violet first) via `useChartTheme()`; status
    charts use the status tones so a colour means the same thing everywhere.
 
@@ -90,6 +95,10 @@ for font sizes, weights and corners.
    button. Empty because of filters: "No matching …" and a Clear filters
    button. Empty because nothing exists yet: "No … yet" and the create button
    the page already has, when the person may create.
+   **A failed request is not an empty list.** Check the query's error before the
+   empty state: `LoadError` (`@/shared/components/LoadError`) says what did not
+   load and offers Try again, and `StaleDataAlert` goes above rows that stayed on
+   screen after a failed refresh. Totals that did not load show a dash, never 0.
 8. **Disabled text colour** (`--lm-text-disabled`) is only for disabled
    controls and decoration. Text people need to read, such as "Not set",
    uses `--lm-text-tertiary`, which meets 4.5:1 in both themes.
@@ -134,7 +143,7 @@ for font sizes, weights and corners.
     only change colours.
 16. **Document numbers look the same everywhere.** Ticket keys, requisition
     and receipt numbers use `DocKey` (`src/shared/components/DocKey`): the
-    small monospace pill from the Service Desk queue. Pass `to` when it opens
+    small monospace pill from the service desk queue. Pass `to` when it opens
     a page and `onClick` when it opens a drawer. Show the number only; a
     person's name or the supplier goes on its own line under it. Counts use
     `countLabel` so one item reads "1 requisition", not "1 requisitions".
@@ -180,7 +189,8 @@ a graphite page instead of near-black, softened text (body text about 12:1, not
 16:1, which avoids letters glowing on long sessions), almost-grey neutrals so
 the violet accent is the only purple on screen, and clearly stepped elevations
 (page → card → header/hover → popover) so fewer borders are needed. Status
-colours are slightly less saturated in dark mode so badges do not glare. Text on the primary is white in both themes. In
+colours are slightly less saturated in dark mode so badges do not glare, and their `-bg` fills are all one step
+lighter than the card, with matching borders, so no tone sinks into it. Text on the primary is white in both themes. In
 dark mode, buttons use `--lm-primary` and text/links use the lighter
 `--lm-primary-fg`. Type is Inter (self-hosted variable font) in weights 400, 500
 and 600; numbers that line up use `tabular-nums`.
@@ -210,15 +220,15 @@ Tabs and tags are styled once, app-wide, in
 ## Bench activity on the dashboard
 
 Bench activity has a fixed colour language of its own (`benchActivityTone` in
-`shared/status/statusTone.ts`). Red means the bench can't be used right now, as
-it does for broken equipment, so a bench that is only busy shows in blue:
+`shared/status/statusTone.ts`). Here red means someone is using the bench right
+now, the opposite of a free one, and blue means planned maintenance:
 
 | Status      | Colour | Tone      |
 | ----------- | ------ | --------- |
 | Free        | green  | `success` |
-| Active      | blue   | `info`    |
+| Active      | red    | `danger`  |
 | Inactive    | yellow | `warning` |
-| Maintaining | red    | `danger`  |
+| Maintaining | blue   | `info`    |
 | Offline     | grey   | `neutral` |
 
 Whether a bench is booked right now is a separate fact: it is shown as a cyan
@@ -242,7 +252,9 @@ The header carries 9 code-split themes organized into **4 Base Seasons**
 
 A pack only decorates the header via `--lm-season-*` tokens switched by
 `html[data-season]` in `src/shared/styles/tokens.css`: buttons, links and
-status colours across the rest of the app never change with the season. All
+status colours across the rest of the app never change with the season. The one
+other thing that follows it is Mango in the chat assistant, who dresses for the
+same season (`usePageSeason()`; outfits in `src/features/pixel-buddy/README.md`). All
 animations use GPU-composited transforms and automatically pause when
 `prefers-reduced-motion: reduce` is enabled or when paused in the header
 switcher. Set `VITE_SEASON` (or `?season=`) to `spring`, `summer`, `autumn`,

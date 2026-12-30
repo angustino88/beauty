@@ -3,7 +3,7 @@ import type { FiveSAutoSourceEnum, FiveSCheckInput, FiveSCheckRead, FiveSPhotoRu
 import { PILLARS } from './pillars.ts';
 
 export const PHOTO_RULE_OPTIONS: { value: FiveSPhotoRuleEnum; label: string }[] = [
-  { value: 'never', label: 'No photo' },
+  { value: 'never', label: 'Photo optional' },
   { value: 'on_low', label: 'Photo on a low score' },
   { value: 'always', label: 'Always a photo' },
 ];
@@ -48,7 +48,7 @@ export function toEditable(checks: readonly FiveSCheckRead[]): EditableCheck[] {
 }
 
 export function emptyCheck(pillar: FiveSPillarEnum): EditableCheck {
-  return { key: newKey(), pillar, prompt: '', guidance: '', weight: 1, photo_rule: 'on_low', is_critical: false, auto_source: 'none' };
+  return { key: newKey(), pillar, prompt: '', guidance: '', weight: 1, photo_rule: 'never', is_critical: false, auto_source: 'none' };
 }
 
 /** The request body: checks in pillar order, each pillar keeping the order shown. */

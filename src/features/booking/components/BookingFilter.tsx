@@ -113,6 +113,7 @@ export const BookingFilter: React.FC<BookingFilterProps> = ({ form, name = 'benc
     >
       <Form.Item name={name} style={{ margin: 0, flex: 1, minWidth: 220 }}>
         <Select
+          aria-label="Benches"
           mode="multiple"
           showSearch
           allowClear

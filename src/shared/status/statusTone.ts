@@ -159,10 +159,9 @@ export function serviceDeskTicketPriorityTone(priority: unknown): StatusTone {
 
 /**
  * Bench activity on the dashboard has its own, fixed colour language: free =
- * green, active (someone working) = blue, inactive (logged in but idle) =
- * yellow, maintaining = red, offline = grey. Red means "you can't use this
- * bench", as it does for broken or out-of-service resources, so a bench that is
- * simply busy no longer looks like a fault. Whether a bench is booked is a
+ * green, active (someone working) = red, inactive (logged in but idle) =
+ * yellow, maintaining = blue, offline = grey. Red here means "taken right now",
+ * the opposite of a free bench, not a fault. Whether a bench is booked is a
  * separate fact and is shown next to the status, not by its colour.
  *
  * Free, active, inactive and offline are what the computer's agent reports.
@@ -173,10 +172,10 @@ export function serviceDeskTicketPriorityTone(priority: unknown): StatusTone {
 const BENCH_ACTIVITY_TONES: Record<string, StatusTone> = {
   free: 'success',
   online: 'success',
-  active: 'info',
+  active: 'danger',
   inactive: 'warning',
-  maintaining: 'danger',
-  maintenance: 'danger',
+  maintaining: 'info',
+  maintenance: 'info',
   offline: 'neutral',
 };
 

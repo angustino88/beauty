@@ -1,3 +1,4 @@
+import type { BenchDowntimeRead } from '../../shared/api/generated/api.ts';
 import type {
   BenchBookingItem,
   IBenchBookingListParams,
@@ -285,6 +286,24 @@ export function mapBookingBenchChoices(response: unknown): IBookingBenchChoice[]
           hostname: text(computer.hostname),
         })),
     }));
+}
+
+export type BenchDowntimes = { downtimes: BenchDowntimeRead[]; complete: boolean };
+
+/** Windows of several answers as one list: a room's window comes back once per group of benches asked for. */
+export function mergeBenchDowntimes(answers: readonly BenchDowntimes[]): BenchDowntimes {
+  const byId = new Map<number, BenchDowntimeRead>();
+  for (const downtime of answers.flatMap((answer) => answer.downtimes)) {
+    const seen = byId.get(downtime.id);
+    byId.set(downtime.id, seen ? { ...seen, bench_ids: [...new Set([...seen.bench_ids, ...downtime.bench_ids])] } : downtime);
+  }
+  return { downtimes: [...byId.values()], complete: answers.every((answer) => answer.complete) };
+}
+
+export function mapBenchDowntimes(response: unknown): BenchDowntimes {
+  const data = (response as { data?: { downtimes?: unknown; is_truncated?: unknown } } | null)?.data;
+  if (!Array.isArray(data?.downtimes)) throw new TypeError('The downtime answer has no list.');
+  return { downtimes: data.downtimes as BenchDowntimeRead[], complete: data.is_truncated !== true };
 }
 
 export function mapBenchOptions(response: unknown): IBenchOption[] {

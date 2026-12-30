@@ -1,44 +1,45 @@
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
 import type { EventInput } from '@fullcalendar/core';
-import { useLazyGetBenchBookingsQuery } from '../api';
-import { useLazyGetDowntimesQuery } from '@/features/spaces/shared/downtimeApi';
-import { useLazyGetBenchByIdQuery } from '@/features/spaces/bench/api';
+import { useLazyGetBenchBookingsQuery, useLazyGetBenchDowntimesQuery } from '../api';
 import { useAuthState } from '@/features/auth/hooks/useAuthState';
 import { benchColor } from '../utils/benchColors';
 import { actualEnd, isOnSchedule } from '../utils/bookingTimes';
+import { mergeBenchDowntimes } from '../mapper';
+import { scheduleStateOf, type LoadOutcome, type ScheduleState } from '../utils/scheduleState';
 
 const CALENDAR_DATETIME_FORMAT = 'YYYY-MM-DDTHH:mm:ss';
+/** The most benches the server answers downtime for in one request. */
+const DOWNTIME_BENCHES = 20;
+
+const outcomeOf = (result: PromiseSettledResult<{ complete: boolean }>): LoadOutcome =>
+  result.status === 'rejected' ? 'failed' : result.value.complete ? 'complete' : 'truncated';
 
 export function useBookingCalendarEvents() {
   const { id: myUserId } = useAuthState();
   const [bookingEvents, setBookingEvents] = useState<EventInput[]>([]);
   const [fetchBookings, { isFetching: isFetchingBookings }] = useLazyGetBenchBookingsQuery();
-  const [fetchDowntimes, { isFetching: isFetchingDowntimes }] = useLazyGetDowntimesQuery();
-  const [fetchBench, { isFetching: isFetchingBenches }] = useLazyGetBenchByIdQuery();
-  const [scheduleReady, setScheduleReady] = useState(false);
+  const [fetchDowntimes, { isFetching: isFetchingDowntimes }] = useLazyGetBenchDowntimesQuery();
+  const [scheduleState, setScheduleState] = useState<ScheduleState>('pending');
   const lastFetchSeqRef = useRef(0);
 
   const fetchEvents = useCallback(
     (
       benchIds: number[],
-      dateRange?: {
-        start?: string;
-        end?: string;
-      },
+      dateRange?: { start: string; end: string },
       /** `fresh`: ask the server again instead of reusing cached pages (the Refresh button). */
       options?: { fresh?: boolean },
     ) => {
       const preferCache = !options?.fresh;
-      setScheduleReady(false);
+      setScheduleState('pending');
       const fetchSeq = ++lastFetchSeqRef.current;
       if (!benchIds || benchIds.length === 0) {
         setBookingEvents([]);
         return;
       }
-
-      const endsAtGte = dateRange?.start;
-      const startsAtLt = dateRange?.end;
+      // The calendar reports its period once it is on screen, and asks again then.
+      if (!dateRange) return;
+      const { start, end } = dateRange;
 
       // The list filters on one bench per request, so each visible bench is fetched separately.
       const bookingsPromise = Promise.all(
@@ -48,8 +49,8 @@ export function useBookingCalendarEvents() {
               view_side: 'booking_calendar',
               bench_id: [benchId],
               page_size: 100,
-              ends_at_gte: endsAtGte,
-              starts_at_lt: startsAtLt,
+              ends_at_gte: start,
+              starts_at_lt: end,
             },
             preferCache,
           ).unwrap(),
@@ -59,33 +60,21 @@ export function useBookingCalendarEvents() {
         complete: pages.every(page => page.total_count <= page.data.length),
       }));
 
-      const downtimesPromise = fetchDowntimes({ page_size: 100 }, preferCache).unwrap();
+      // The server matches each window to the benches it covers: their own, their station's and their room's.
+      const benchGroups = Array.from({ length: Math.ceil(benchIds.length / DOWNTIME_BENCHES) }, (_, index) =>
+        benchIds.slice(index * DOWNTIME_BENCHES, (index + 1) * DOWNTIME_BENCHES));
+      const downtimesPromise = Promise.all(
+        benchGroups.map((group) => fetchDowntimes({ benchIds: group, start, end }, preferCache).unwrap()),
+      ).then(mergeBenchDowntimes);
 
-      // A station or room downtime blocks only the benches set up on that station or in that room,
-      // so each selected bench's station and room are needed to pick the windows that apply.
-      const benchesPromise = Promise.allSettled(
-        benchIds.map((benchId) => fetchBench(benchId, true).unwrap()),
-      );
-
-      void Promise.allSettled([bookingsPromise, downtimesPromise, benchesPromise]).then(
-        ([bookingsRes, downtimesRes, benchesRes]) => {
+      void Promise.allSettled([bookingsPromise, downtimesPromise]).then(
+        ([bookingsRes, downtimesRes]) => {
           if (fetchSeq !== lastFetchSeqRef.current) return;
 
           const bookings =
             bookingsRes.status === 'fulfilled' ? bookingsRes.value.data : [];
           const downtimes =
-            downtimesRes.status === 'fulfilled' ? downtimesRes.value.data : [];
-          const benches =
-            benchesRes.status === 'fulfilled'
-              ? benchesRes.value.flatMap((res) => (res.status === 'fulfilled' ? [res.value] : []))
-              : [];
-          const stationIds = new Set(
-            benches.flatMap((b) => {
-              const id = b.station?.id ?? b.setup_location_id;
-              return id != null ? [id] : [];
-            }),
-          );
-          const roomIds = new Set(benches.flatMap((b) => (b.room?.id != null ? [b.room.id] : [])));
+            downtimesRes.status === 'fulfilled' ? downtimesRes.value.downtimes : [];
 
           const mappedBookings: EventInput[] = bookings.flatMap((booking) => {
             // A cancelled, expired or rejected booking freed its slot: it is not on the schedule.
@@ -99,7 +88,7 @@ export function useBookingCalendarEvents() {
             const isMine = myUserId !== null && booking.creator?.id === myUserId;
 
             const diffHours = dayjs(endStr).diff(dayjs(startStr), 'hours');
-            const projectName = booking.project?.name || 'Unknown Project';
+            const projectName = booking.project?.name || 'Unknown project';
             const reason = booking.reason || '';
 
             return [
@@ -126,78 +115,45 @@ export function useBookingCalendarEvents() {
             ];
           });
 
-          // Section 7: Grey out downtime windows in calendar
-          const mappedDowntimes: EventInput[] = downtimes
-            .filter((d) => d.state === 'scheduled' || d.state === 'current')
-            .filter((d) => {
-              if (d.resource.type === 'bench') return benchIds.includes(d.resource.id);
-              if (d.resource.type === 'station') return stationIds.has(d.resource.id);
-              if (d.resource.type === 'room') return roomIds.has(d.resource.id);
-              // Equipment downtime does not block a bench booking.
-              return false;
-            })
-            .flatMap((d) => {
-              const startStr = d.starts_at;
-              const endStr =
-                d.ends_at ??
-                dayjs(startsAtLt ?? startStr).add(14, 'day').format(CALENDAR_DATETIME_FORMAT);
-              const condLabel =
-                d.condition.label ||
-                (d.condition.value === 'out_of_service'
-                  ? 'Out of service'
-                  : 'In maintenance');
-              const reasonLabel = d.reason.label || d.reason.value;
-
-              return [
-                {
-                  id: `downtime-${d.id}`,
-                  title: condLabel,
-                  start: startStr,
-                  end: endStr,
-                  classNames: [
-                    'lm-event',
-                    'lm-event-downtime',
-                    d.condition.value === 'out_of_service' ? 'lm-event-downtime-oos' : 'lm-event-downtime-maint',
-                  ],
-                  allDay: false,
-                  editable: false,
-                  extendedProps: {
-                    isDowntime: true,
-                    benchIds: d.resource.type === 'bench' ? [d.resource.id] : benches
-                      .filter(b => (d.resource.type === 'station' ? b.station?.id ?? b.setup_location_id : b.room?.id) === d.resource.id)
-                      .map(b => b.id),
-                    downtimeId: d.id,
-                    condition: condLabel,
-                    conditionValue: d.condition.value,
-                    reason: reasonLabel,
-                    notes: d.notes,
-                    openEnded: !d.ends_at,
-                    state: d.state,
-                    resourceType: d.resource.type,
-                    resourceId: d.resource.id,
-                    labOperatorsMayBook: d.booking_access.value === 'lab_operators',
-                  },
-                },
-              ];
-            });
+          const mappedDowntimes: EventInput[] = downtimes.map((downtime) => ({
+            id: `downtime-${downtime.id}`,
+            title: downtime.condition.label,
+            start: downtime.starts_at,
+            // Without a known end it runs on past what is on screen.
+            end: downtime.ends_at ?? dayjs(end).add(1, 'day').format(CALENDAR_DATETIME_FORMAT),
+            classNames: [
+              'lm-event',
+              'lm-event-downtime',
+              downtime.condition.value === 'out_of_service' ? 'lm-event-downtime-oos' : 'lm-event-downtime-maint',
+            ],
+            allDay: false,
+            editable: false,
+            extendedProps: {
+              isDowntime: true,
+              benchIds: downtime.bench_ids,
+              downtimeId: downtime.id,
+              condition: downtime.condition.label,
+              conditionValue: downtime.condition.value,
+              reason: downtime.reason.label,
+              openEnded: !downtime.ends_at,
+              scope: downtime.scope.value,
+              labOperatorsMayBook: downtime.booking_access.value === 'lab_operators',
+            },
+          }));
 
           setBookingEvents([...mappedBookings, ...mappedDowntimes]);
           // A truncated or failed request must never turn missing events into open time.
-          setScheduleReady(
-            bookingsRes.status === 'fulfilled' && bookingsRes.value.complete &&
-            downtimesRes.status === 'fulfilled' && downtimesRes.value.total <= downtimes.length &&
-            benches.length === benchIds.length,
-          );
+          setScheduleState(scheduleStateOf(outcomeOf(bookingsRes), outcomeOf(downtimesRes)));
         },
       );
     },
-    [fetchBookings, fetchDowntimes, fetchBench, myUserId],
+    [fetchBookings, fetchDowntimes, myUserId],
   );
 
   return {
-    scheduleReady,
+    scheduleState,
     bookingEvents,
-    isFetching: isFetchingBookings || isFetchingDowntimes || isFetchingBenches,
+    isFetching: isFetchingBookings || isFetchingDowntimes,
     fetchEvents,
   };
 }

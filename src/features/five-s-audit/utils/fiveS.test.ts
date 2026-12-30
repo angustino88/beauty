@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnswerSaveQueue, mergeAnswer, type AnswerBody } from './answerSaves.ts';
-import { bandFor, pillarPercent, previewScore, roundHalfUp, scoreMeaning, type ScoreInput } from './scoring.ts';
+import { bandFor, photoRuleText, pillarPercent, previewScore, roundHalfUp, scoreMeaning, type ScoreInput } from './scoring.ts';
 import { formatPhotoNumbers, isAcceptedPhotoFile, parsePhotoNumbers, sortDroppedFiles } from './photoNumbers.ts';
 import { entryKeyAction } from './keyboardEntry.ts';
 import { blockerLines, firstProblem, isSubmittable, photoNeeded, submitBlockers, uploadLine } from './submitBlockers.ts';
@@ -35,9 +35,12 @@ test('band edges and the critical cap', () => {
   assert.equal(bandFor(60, 80, 60), 'needs_work');
   assert.equal(bandFor(80, 80, 60), 'good');
   const perfect = PILLAR_VALUES.map((p) => a(p, 5));
-  const capped = previewScore([...perfect, a('shine', 2, 3, { isCritical: true })], PILLAR_VALUES, 80, 60);
-  assert.equal(capped.band, 'needs_work');
-  assert.equal(capped.cappedByCritical, true);
+  for (const score of [2, 4]) {
+    const capped = previewScore([...perfect, a('shine', score, 1, { isCritical: true })], PILLAR_VALUES, 80, 60);
+    assert.equal(capped.band, 'needs_work');
+    assert.equal(capped.cappedByCritical, true);
+  }
+  assert.equal(previewScore([...perfect, a('shine', 5, 3, { isCritical: true })], PILLAR_VALUES, 80, 60).band, 'good');
   assert.equal(previewScore([], PILLAR_VALUES, 80, 60).totalPct, null);
 });
 
@@ -213,6 +216,10 @@ test('score meanings follow the scoring rule on the sheet', () => {
   assert.equal(scoreMeaning(2, 'on_low', 2), 'Three problems; needs a photo');
   assert.equal(scoreMeaning(0, 'never', 2), 'Five or more problems');
   assert.equal(scoreMeaning(5, 'always', 2), 'No problems; needs a photo');
+  assert.equal(photoRuleText('never', 4), '');
+  assert.equal(photoRuleText('on_low', 4), 'Photo needed if there is a problem');
+  assert.equal(photoRuleText('on_low', 2), 'Photo needed if score is 2 or less');
+  assert.equal(photoRuleText('always', 2), 'Photo always needed');
 });
 
 test('a scanned label opens exactly one place, never a near match', () => {

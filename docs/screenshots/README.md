@@ -19,6 +19,7 @@ pull request as the UI change. The suite is excluded from `npm run test:e2e`.
 | `command-palette-{light,dark}.png` | Quick-jump command palette |
 | `access-denied.png` | Page shown without the required permission |
 | `login.png` | Sign-in page |
+| `site-map/*.png` | [Site map](../dcim/site-map.md); `03-east-sea.png` is taken by hand |
 | `keys-*.png` | Key management; see [key-screenshots.md](../key-screenshots.md) |
 
 The 3D / DCIM, inventory-audit and interactive-storage screenshots were removed: they were captured by hand with

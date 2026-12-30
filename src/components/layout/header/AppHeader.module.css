@@ -308,12 +308,16 @@
   align-items: center;
   padding-left: 10px;
   border-left: 1px solid var(--lm-border-subtle);
-  color: var(--lm-text-tertiary);
+  color: var(--lm-text-secondary);
+  font-size: var(--lm-text-md);
+  font-weight: var(--lm-weight-strong);
 }
 
-.partnerLogo svg {
-  width: auto;
-  height: 24px;
+.partnerLogo > span {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Season switcher popover panel (2-column modern theme grid) */
@@ -549,6 +553,15 @@
 
   .brandGroup {
     margin-right: auto;
+  }
+
+  /* The season's name doesn't fit beside the actions; its icon stays. */
+  .seasonChip {
+    padding-right: 4px;
+  }
+
+  .seasonChipLabel {
+    display: none;
   }
 }
 

@@ -32,7 +32,7 @@
 .facet { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 10px 12px; background: var(--lm-surface); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-md); }
 .facetLabel { color: var(--lm-text-tertiary); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-medium); }
 .facetValue { display: inline-flex; align-items: center; gap: 7px; color: var(--tone-fg); font-size: var(--lm-text-sm); font-weight: var(--lm-weight-strong); }
-.facetValue :global(.lm-icon), .facetValue svg { color: var(--tone-solid); font-size: var(--lm-text-sm); width: 14px; height: 14px; }
+.facetValue :global(.lm-icon), .facetValue svg { font-size: var(--lm-text-sm); width: 14px; height: 14px; }
 
 /* Stats & meters */
 .statGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
@@ -81,8 +81,8 @@
 .linkedLink { color: var(--lm-primary-fg); text-decoration: none; }
 .linkedLink:hover { text-decoration: underline; }
 .linkedMeta { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }
-.linkedPill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--lm-radius-full); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); color: var(--lm-text-secondary); background: var(--lm-surface-muted); border: 1px solid var(--lm-border-subtle); white-space: nowrap; }
-.linkedPillAccent { color: var(--lm-primary-fg); background: color-mix(in srgb, var(--lm-primary) 10%, var(--lm-surface)); border-color: color-mix(in srgb, var(--lm-primary) 28%, var(--lm-border)); }
+.linkedPill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: var(--lm-radius-full); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); color: var(--lm-neutral-fg); background: var(--lm-neutral-bg); border: 1px solid var(--lm-neutral-border); white-space: nowrap; }
+.linkedPillAccent { color: var(--lm-primary-fg); background: var(--lm-primary-bg); border-color: var(--lm-primary-border); }
 .linkedEmpty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 14px; color: var(--lm-text-tertiary); font-size: var(--lm-text-sm); background: var(--lm-surface-subtle); border: 1px dashed var(--lm-border); border-radius: var(--lm-radius-md); text-align: center; }
 .code { flex: 0 0 auto; padding: 2px 6px; color: var(--lm-text-secondary); font-family: var(--lm-font-mono); font-size: var(--lm-text-overline); font-weight: var(--lm-weight-strong); background: var(--lm-surface-muted); border: 1px solid var(--lm-border); border-radius: var(--lm-radius-sm); }
 

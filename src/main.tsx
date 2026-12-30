@@ -7,14 +7,14 @@ import { store } from "./app/store";
 import { msalInstance } from "./features/auth/msalConfig";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { installClientTelemetry, reportClientError } from "@/shared/lib/telemetry";
-import { initErrorTracking } from "@/shared/lib/errorTracking";
+import { initErrorTracking, isErrorTrackingLoadFailure } from "@/shared/lib/errorTracking";
 import { installWebVitalsTelemetry } from "@/shared/lib/webVitals";
 import { installInputModality } from "@/shared/lib/inputModality";
 import App from "./App.tsx";
 import "./index.css";
 
 // First, so errors during start-up are reported too. Off unless VITE_SENTRY_DSN is set.
-initErrorTracking();
+void initErrorTracking();
 installWebVitalsTelemetry();
 
 try {
@@ -29,13 +29,22 @@ installClientTelemetry();
 installInputModality();
 
 const CHUNK_RELOAD_KEY = "labmango:chunk-reload-attempted";
+const CHUNK_RELOAD_PAUSE_MS = 60_000;
+
+/** A file missing after a deployment is fixed by a reload. At most one a minute, so a file that stays missing can't loop. */
+function reloadForMissingChunk(error: unknown, source: string) {
+  reportClientError("chunk_preload_error", error, source);
+  const now = Date.now();
+  if (now - Number(sessionStorage.getItem(CHUNK_RELOAD_KEY)) < CHUNK_RELOAD_PAUSE_MS) return;
+  sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
+  window.location.reload();
+}
 
 window.addEventListener("vite:preloadError", (event) => {
+  // Error tracking is optional (and often blocked by browser extensions): the app runs without it.
+  if (isErrorTrackingLoadFailure(event.payload?.message ?? "")) return;
   event.preventDefault();
-  reportClientError("chunk_preload_error", event.payload ?? "Vite preload error", "vite:preloadError");
-  if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === "1") return;
-  sessionStorage.setItem(CHUNK_RELOAD_KEY, "1");
-  window.location.reload();
+  reloadForMissingChunk(event.payload ?? "Vite preload error", "vite:preloadError");
 });
 
 window.addEventListener("error", (event) => {
@@ -43,15 +52,8 @@ window.addEventListener("error", (event) => {
     event.message?.includes("Loading chunk") ||
     event.message?.includes("ChunkLoadError")
   ) {
-    reportClientError("chunk_preload_error", event.message, "window:error");
-    if (sessionStorage.getItem(CHUNK_RELOAD_KEY) === "1") return;
-    sessionStorage.setItem(CHUNK_RELOAD_KEY, "1");
-    window.location.reload();
+    reloadForMissingChunk(event.message, "window:error");
   }
-});
-
-window.addEventListener("load", () => {
-  sessionStorage.removeItem(CHUNK_RELOAD_KEY);
 });
 
 createRoot(document.getElementById("root")!).render(

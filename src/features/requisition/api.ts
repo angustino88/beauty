@@ -110,7 +110,11 @@ export const requisitionApi = baseApi.injectEndpoints({
         const envelope = (res as { data?: unknown })?.data ?? res;
         return mapRequisition(envelope);
       },
-      providesTags: (_res, _err, requisitionId) => [{ type: 'Requisition', id: requisitionId }],
+      providesTags: (_res, _err, requisitionId) => [
+        { type: 'Requisition', id: requisitionId },
+        // Reloads the open requisition alone: the register also holds the plain id, for each row.
+        { type: 'Requisition', id: `detail-${requisitionId}` },
+      ],
     }),
 
     getRequisitionPriorities: build.query<IRequisitionPriority[], void>({
@@ -430,7 +434,11 @@ export const requisitionApi = baseApi.injectEndpoints({
       ],
     }),
 
-    /** The sheet's writes: many line edits, new lines and removals in one transaction, each on its own version. */
+    /**
+     * The sheet's writes: many line edits, new lines and removals in one transaction, each on its own version.
+     * It invalidates nothing: the sheet shows the answer at once, and the drawer reloads the rest once per change
+     * (when the live message arrives, or directly without a connection) instead of twice.
+     */
     applyRequisitionLineChanges: build.mutation<ILineChangesResult, { requisitionId: number; body: BatchBody }>({
       query: ({ requisitionId, body }) => ({
         url: `/api/labs/requisitions/${requisitionId}/actions/apply-line-changes`,
@@ -438,11 +446,6 @@ export const requisitionApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: (res: unknown) => mapLineChangesResult(res),
-      invalidatesTags: (_res, _err, { requisitionId }) => [
-        { type: 'Requisition', id: `items-${requisitionId}` },
-        { type: 'Requisition', id: requisitionId },
-        { type: 'Requisition', id: 'LIST' },
-      ],
     }),
 
     /** Heartbeat while a requisition is open; never invalidates (the caller refetches on a version change). */

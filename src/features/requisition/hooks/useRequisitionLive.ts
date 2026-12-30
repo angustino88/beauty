@@ -14,6 +14,8 @@ const CHANGE_HIGHLIGHT_MS = 4_000;
 const SELECTION_REPORT_DELAY_MS = 250;
 /** A burst of changes (a paste, several people) reloads once. */
 const RELOAD_COALESCE_MS = 150;
+/** While connected, a version that stays behind this long means a live message was lost. */
+const LOST_MESSAGE_MS = 5_000;
 const NOBODY: IUserRef[] = [];
 const NO_EDITS: IRequisitionEditing[] = [];
 
@@ -35,6 +37,8 @@ interface Options {
   requisitionId: number;
   open: boolean;
   loadedVersion: number | undefined;
+  /** The header is being reloaded: a newer version seen meanwhile is probably the one on its way. */
+  reloading: boolean;
   currentUserId: number | null | undefined;
   /** The cell this person is editing, shared with everyone who has the requisition open. */
   editing: EditingCell | null;
@@ -63,6 +67,7 @@ export function useRequisitionLive({
   requisitionId,
   open,
   loadedVersion,
+  reloading,
   currentUserId,
   editing,
   onRemoteChange,
@@ -79,9 +84,20 @@ export function useRequisitionLive({
   const [connection, setConnection] = useState<{ id: number; open: boolean }>({ id: 0, open: false });
   const connected = connection.id === requisitionId && connection.open;
 
+  const behind = useRef<{ version: number; at: number } | null>(null);
   const applyBeat = useEffectEvent((id: number, result: { version: number; online: IUserRef[]; editing: IRequisitionEditing[] }) => {
     setSeen({ id, online: result.online, editing: result.editing });
-    if (!connected && typeof loadedVersion === 'number' && result.version !== loadedVersion) onRemoteChange();
+    if (typeof loadedVersion !== 'number' || result.version === loadedVersion) {
+      behind.current = null;
+      return;
+    }
+    if (reloading) return;
+    // Connected, the live message normally reloads this version in a moment.
+    if (connected && behind.current?.version !== loadedVersion) behind.current = { version: loadedVersion, at: Date.now() };
+    if (!connected || Date.now() - (behind.current?.at ?? 0) > LOST_MESSAGE_MS) {
+      behind.current = null;
+      onRemoteChange();
+    }
   });
 
   // Report presence (and the cell being edited) now, every 10 seconds, and when the tab becomes visible again.

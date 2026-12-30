@@ -59,7 +59,7 @@ export default function ServiceDeskReports() {
       <PageHeader
         title="Service desk reports"
         description="Response and resolution targets, backlog, and the resources that fail most."
-        controls={<Link to="/service-desk" className={styles.backLink}><ArrowLeftOutlined /><span>Service Desk</span></Link>}
+        controls={<Link to="/service-desk" className={styles.backLink}><ArrowLeftOutlined /><span>Service desk</span></Link>}
       />
       {!canSee ? (
         <InlineAlert variant="info" title="Reports are available to service desk staff" />

@@ -71,14 +71,14 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
       };
 
       await allocateResource({ requisitionItemId, body: payload }).unwrap();
-      notify.success('Resource allocated', {
+      notify.success('Asset linked', {
         description: `Linked ${values.resource_kind} #${values.resource_id} to this line item.`,
       });
       form.resetFields();
       onClose();
       onSuccess?.();
     } catch (err) {
-      notify.error('Unable to allocate resource', {
+      notify.error('Unable to link the asset', {
         description: getApiErrorMessage(err, 'Please review the selection and try again.'),
       });
     }
@@ -147,13 +147,13 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
     <Modal
       title={
         <div>
-          <span>Allocate Physical Resource</span>
+          <span>Link asset</span>
           <Typography.Paragraph
             type="secondary"
             ellipsis
             style={{ margin: 0, fontSize: 'var(--lm-text-sm)', fontWeight: 'normal' }}
           >
-            Line Item: <strong>{itemDescription}</strong>
+            Line item: <strong>{itemDescription}</strong>
           </Typography.Paragraph>
         </div>
       }
@@ -251,7 +251,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
 
         <Form.Item
           name="acquisition_price"
-          label={`Unit Acquisition Price (${currency})`}
+          label={`Unit acquisition price (${currency})`}
           rules={[{ required: true, message: 'Please specify acquisition price' }]}
           extra="This value will be audited and recorded as the official acquisition price on the resource."
         >
@@ -266,7 +266,7 @@ export const AllocateResourceModal: React.FC<AllocateResourceModalProps> = ({
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Allocate to Requisition Line
+            Link asset
           </Button>
         </div>
       </Form>

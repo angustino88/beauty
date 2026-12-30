@@ -38,11 +38,16 @@ export interface LabEquipmentStatusSummary {
   entries: number;
 }
 
+/** Bench utilization: one row per bench. */
 export interface LabEfficiencyChartEntry {
+  /** The bench. */
   lab_name: string;
+  /** Every computer that reported sessions on the bench, separated by commas. */
   computer_name: string;
+  /** Official working hours the bench was in use. */
   duration: number;
   booking: number;
+  /** Percentage, 0 to 100. */
   efficiency: number;
 }
 
@@ -60,6 +65,7 @@ export interface UserByLabUsageChartEntry {
 export interface UserByBookingEfficiencyChartEntry {
   remote_user: string;
   remote_user_displayname?: string | null;
+  /** Percentage, 0 to 100. */
   efficiency: number;
 }
 

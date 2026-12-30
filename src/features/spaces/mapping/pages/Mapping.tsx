@@ -106,18 +106,20 @@ export default function MappingPage() {
   };
 
   const { summary } = table;
+  // A failed first load has no totals: show a dash, never a zero.
+  const summaryKnown = table.hasData;
   const equippedShare = summary.benches ? Math.round((summary.fully_mapped / summary.benches) * 100) : 0;
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Lab equipment mapping" description="Find benches by placement, equipment, or mapping status." />
+      <PageHeader title="Mapping" description="Find benches by placement, equipment, or mapping status." />
 
       <section className={styles.kpis} aria-label="Mapping summary">
         <div className={styles.kpiTotal}>
           <span className={styles.kpiLabel}>Benches</span>
-          <strong>{table.isLoading ? "—" : summary.benches}</strong>
+          <strong>{summaryKnown ? summary.benches : "—"}</strong>
           <span className={styles.kpiHint}>
-            {table.isLoading ? " " : `${equippedShare}% placed & equipped · ${summary.equipment} ${summary.equipment === 1 ? "unit" : "units"}`}
+            {!summaryKnown ? " " : `${equippedShare}% placed & equipped · ${summary.equipment} ${summary.equipment === 1 ? "unit" : "units"}`}
           </span>
           <span className={styles.kpiBar} aria-hidden="true">
             <span style={{ width: `${equippedShare}%` }} />
@@ -137,7 +139,7 @@ export default function MappingPage() {
               <Icon aria-hidden="true" />
               {label}
             </span>
-            <strong>{table.isLoading ? "—" : summary[state]}</strong>
+            <strong>{summaryKnown ? summary[state] : "—"}</strong>
             <span className={styles.kpiHint}>{hint}</span>
           </button>
         ))}
@@ -233,7 +235,7 @@ export default function MappingPage() {
             scroll={{ x: 1045 }}
             onChange={handleTableChange}
             locale={{
-              emptyText: table.loading && table.rows.length === 0 ? <span style={{ display: "none" }} /> : (
+              emptyText: (table.loading || table.error) && table.rows.length === 0 ? <span style={{ display: "none" }} /> : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
                   description={hasFilters ? "No bench matches the search and filters." : "No benches yet."}>
                   {hasFilters && <Button onClick={resetFilters}>Reset filters</Button>}

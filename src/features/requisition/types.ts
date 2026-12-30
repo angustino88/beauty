@@ -442,7 +442,7 @@ export interface IGoodsReceipt {
   record_url: string;
 }
 
-/** A row of the Receiving Management register: a goods receipt and the requisition it belongs to. */
+/** A row of the Receiving page's register: a goods receipt and the requisition it belongs to. */
 export interface IGoodsReceiptRegisterRow extends IGoodsReceipt {
   /** `name` is the requisition number and supplier ("RQN-000042 · Acme"). */
   requisition: { id: number; name: string };

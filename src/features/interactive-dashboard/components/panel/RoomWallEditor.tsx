@@ -332,7 +332,7 @@ export function RoomWallEditor({
     >
       <header>
         <div>
-          <small>ROOM PLAN · WALLS, DOORS, WINDOWS, COLUMNS AND STATIONS</small>
+          <small>Room plan · walls, doors, windows, columns and stations</small>
           <h2>{roomName ?? "Room"}</h2>
         </div>
         <div className="dcim-inspector-controls" role="toolbar" aria-label="Wall tools">

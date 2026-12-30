@@ -1,6 +1,6 @@
-type EnvRecord = Record<string, string | boolean | undefined>;
+export type EnvRecord = Record<string, string | boolean | undefined>;
 
-function readViteEnv(): EnvRecord {
+export function readViteEnv(): EnvRecord {
   return ((import.meta as unknown as { env?: EnvRecord }).env ?? {}) as EnvRecord;
 }
 
@@ -55,6 +55,15 @@ export function resolveChatbotWsUrl(env: EnvRecord = readViteEnv()): string | nu
   const raw = readString(env, 'VITE_WS_URL_CHATBOT').replace(/\/+$/, '');
   if (!raw || !isValidUrl(raw, ['ws:', 'wss:'])) return null;
   return `${raw}/booking`;
+}
+
+/**
+ * Returns the chatbot's HTTP address, next to its WebSocket one (`wss://chat.example.com/ws` →
+ * `https://chat.example.com`), or `null` when the chatbot is not configured.
+ */
+export function resolveChatbotHttpUrl(env: EnvRecord = readViteEnv()): string | null {
+  const ws = resolveChatbotWsUrl(env);
+  return ws && ws.replace(/\/booking$/, '').replace(/\/ws$/, '').replace(/^ws/i, 'http');
 }
 
 /** Optional external help/instructions URL shown on authentication error screens. */

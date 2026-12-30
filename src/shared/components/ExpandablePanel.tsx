@@ -55,6 +55,7 @@ export const ExpandablePanel: React.FC<ExpandablePanelProps> = ({ expanded, onCl
               ref={dialogRef}
               className={styles.dialog}
               role="dialog"
+              data-keeps-escape
               aria-modal="true"
               aria-labelledby="expandable-panel-title"
               tabIndex={-1}

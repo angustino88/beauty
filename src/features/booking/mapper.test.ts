@@ -7,6 +7,9 @@ import {
   mapProjectOptions,
   mapBenchOptions,
   mapBookingBenchChoices,
+  mapBenchDowntimes,
+  mergeBenchDowntimes,
+  type BenchDowntimes,
 } from './mapper.ts';
 import {
   extractBookingErrorMessage,
@@ -245,4 +248,22 @@ test('mapBookingBenchChoices keeps the server order and the computers of each be
   assert.deepEqual(choices.map((bench) => bench.id), [7, 3]);
   assert.deepEqual(choices[0].computers, [{ id: 70, sku: 'PC-70', name: 'HCM-RADAR-PC01', hostname: 'hcm-radar-01' }]);
   assert.deepEqual(choices[1].computers, []);
+});
+
+test('bench downtime keeps the windows and whether the server left any out', () => {
+  const window = { id: 1, bench_ids: [7] };
+  assert.deepEqual(mapBenchDowntimes({ data: { downtimes: [window], is_truncated: false } }), { downtimes: [window], complete: true });
+  assert.equal(mapBenchDowntimes({ data: { downtimes: [], is_truncated: true } }).complete, false);
+  // An answer without the list must fail the request, not look like a bench that is never down.
+  assert.throws(() => mapBenchDowntimes({ data: {} }));
+});
+
+test('a window that covers benches of two requests is drawn once, for all of them', () => {
+  const window = (id: number, bench_ids: number[]) => ({ id, bench_ids }) as BenchDowntimes['downtimes'][number];
+  const merged = mergeBenchDowntimes([
+    { downtimes: [window(1, [7]), window(2, [7])], complete: true },
+    { downtimes: [window(1, [30])], complete: false },
+  ]);
+  assert.deepEqual(merged.downtimes, [window(1, [7, 30]), window(2, [7])]);
+  assert.equal(merged.complete, false);
 });

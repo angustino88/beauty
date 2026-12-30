@@ -21,6 +21,8 @@ import { SpaceDetailSummary } from '@/features/spaces/shared/components/SpaceDet
 import { EquipmentCompactSummary } from './EquipmentCompactSummary';
 import { EquipmentHardwareIds } from '@/features/lab-equipment/devices/EquipmentHardwareIds';
 import { LicenseObservedPanel } from '@/features/lab-equipment/license-checks';
+import { BenchConnectionsTab } from '@/features/spaces/connections/BenchConnectionsTab';
+import { UnitConnections } from '@/features/spaces/connections/UnitConnections';
 import { DowntimeTab } from '@/features/spaces/shared/components/DowntimeTab';
 import { PlaceFiveSTab } from '@/features/five-s-audit/components/PlaceFiveSTab';
 import { ResourceTickets } from '@/features/service-desk/components/ResourceTickets';
@@ -32,7 +34,7 @@ import type {
   LifecycleStatus,
   AccessPolicy,
 } from '@/features/spaces/shared/resourceStatus';
-import { LICENSE_STATUS_META } from '../status/LicenseStatus';
+import LicenseStatus from '../status/LicenseStatus';
 import styles from '../layout/EquipmentTable.module.css';
 import { buildEquipmentInfo } from '../../utils/parity';
 import { equipmentStatusValue } from '../../utils/equipmentStatus';
@@ -143,7 +145,7 @@ const FIELD_LABELS: Record<string, string> = {
   ip_address: 'IP address',
   mac_address: 'MAC address',
   os_name: 'Operating system',
-  rdp_file: 'RDP File',
+  rdp_file: 'RDP file',
   system_info: 'System information',
   lab_equipment_list: 'Assigned labs',
   current_capacity: 'Capacity used',
@@ -514,7 +516,6 @@ export default function EquipmentDetailsModal({
   const image = typeof record.image_url === 'string' && record.image_url ? record.image_url : undefined;
   const displayStatus = record.display_status ?? record.status;
   const statusType = equipmentStatusValue(displayStatus);
-  const statusMeta = LICENSE_STATUS_META[statusType.trim().toLowerCase()];
   const overviewItems = [
     ['Owner', record.owner],
   ] as Array<readonly [string, unknown]>;
@@ -596,13 +597,9 @@ export default function EquipmentDetailsModal({
       {!normalizedSpaceType && !isEquipment && (
         <div className={styles.detailsHero}>
           {statusType && (
-            <Tag
-              className={styles.detailsStatus}
-              style={{ backgroundColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)', borderColor: statusMeta?.bgColor ?? 'var(--lm-neutral-solid)' }}
-            >
-              <span className={styles.statusIndicator} aria-hidden="true" />
-              {statusMeta?.label ?? humanize(statusType)}
-            </Tag>
+            <span className={styles.detailsStatus}>
+              <LicenseStatus status={statusType} />
+            </span>
           )}
           <div className={styles.equipmentImage}>
             {image ? (
@@ -655,6 +652,13 @@ export default function EquipmentDetailsModal({
                   />
                 ),
               },
+              ...(normalizedSpaceType === 'bench' && canManageLabOperations && Number.isFinite(recordId)
+                ? [{
+                    key: 'connections',
+                    label: 'Connections',
+                    children: <BenchConnectionsTab benchId={recordId} benchName={name} />,
+                  }]
+                : []),
               {
                 key: 'downtime',
                 label: 'Downtime',
@@ -718,6 +722,9 @@ export default function EquipmentDetailsModal({
               mappingError={equipmentMappingQuery.isError}
               onRetryMapping={() => void equipmentMappingQuery.refetch()}
             />
+            {canManageLabOperations && Number.isFinite(recordId) && (
+              <UnitConnections key={recordId} unit={{ id: recordId, sku: sku ?? '', name }} benchId={connectedMappingRows[0]?.bench.id} />
+            )}
             {Number.isFinite(recordId) && (
               <CalibrationSummary
                 record={record}
@@ -813,9 +820,9 @@ export default function EquipmentDetailsModal({
                       ? renderInformation(String(value ?? ''))
                       : label === 'Status'
                         ? <EquipmentStatus status={displayStatus} />
-                        : label === 'Disk Usage' || label === 'Disk usage'
+                        : label === 'Disk usage' || label === 'Disk usage'
                           ? renderDiskUsage(value)
-                          : label === 'System information' || label === 'System Info'
+                          : label === 'System information' || label === 'System info'
                             ? renderSystemInformation(value)
                             : label === 'Assigned labs'
                               ? renderAssignedLabs(value)

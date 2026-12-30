@@ -70,7 +70,7 @@ export const RecordExpensePaymentModal: React.FC<RecordExpensePaymentModalProps>
 
   return (
     <Modal
-      title={`Record Payment for: "${expenseName}"`}
+      title={`Record payment for: "${expenseName}"`}
       open={open}
       onCancel={onClose}
       footer={null}
@@ -126,7 +126,7 @@ export const RecordExpensePaymentModal: React.FC<RecordExpensePaymentModalProps>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
           <Button onClick={onClose}>Cancel</Button>
           <Button type="primary" htmlType="submit" loading={isLoading}>
-            Record Payment
+            Record payment
           </Button>
         </div>
       </Form>

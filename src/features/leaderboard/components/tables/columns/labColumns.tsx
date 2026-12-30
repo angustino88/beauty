@@ -56,7 +56,7 @@ export const labColumns: ColumnsType<Row> = [
     render: (score: number | null) => <ScoreValue score={score} />,
   },
   rateColumn('availability', 'Availability', 'Share of the period without recorded downtime. Target 95%.'),
-  rateColumn('utilization_rate', 'Utilization', 'Share of available hours with at least one active session (8 h per weekday less downtime). Target 60%.'),
+  rateColumn('utilization_rate', 'Utilization', 'Share of available working hours (Mon–Fri 09:00–17:00, less downtime) with at least one active session. Target 70%.'),
   rateColumn('booking_fill', 'Booking occupancy', 'Share of available hours reserved by bookings. Target 50%.', 168),
   rateColumn('reserved_unused_rate', 'Unused booking rate', 'Share of booked time with no session: no-shows and time not released. Lower is better; target 10% or less.', 176),
   {

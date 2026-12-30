@@ -8,6 +8,8 @@ import type {
 import type {
   BenchGroup,
   DashboardBench,
+  DashboardComputer,
+  DashboardDetailComputer,
   DashboardBenchDetail,
   DashboardPageResponse,
   DashboardSummaryResponse,
@@ -33,6 +35,24 @@ const asNullableString = (value: unknown): string | null =>
 
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
+function mapDashboardComputer(dto: unknown): DashboardComputer {
+  const computer = asRecord(dto);
+  return {
+    id: asNumber(computer.id),
+    sku: asString(computer.sku),
+    name: asString(computer.name),
+    ip_address: asNullableString(computer.ip_address),
+    os_name: asString(computer.os_name),
+    rdp_file_url: asNullableString(computer.rdp_file_url),
+    activity_status: asString(computer.activity_status),
+    remote_user: asString(computer.remote_user),
+    remote_user_display_name: asString(computer.remote_user_display_name),
+    remote_computer: asNullableString(computer.remote_computer),
+    remote_ip: asNullableString(computer.remote_ip),
+    status_started_at: asNullableString(computer.status_started_at),
+  };
+}
+
 // ─── Map Dashboard Bench Item ─────────────────────────────────────────────────
 
 export function mapDashboardBench(
@@ -44,7 +64,8 @@ export function mapDashboardBench(
   const benchType = item.bench_type ? asRecord(item.bench_type) : null;
   const booking = item.current_booking ? asRecord(item.current_booking) : null;
   const bookingUser = booking?.user ? asRecord(booking.user) : null;
-  const computing = item.computing ? asRecord(item.computing) : null;
+  // Without `computers`, the single `computing` object is all there is.
+  const computers = asArray(item.computers ?? (item.computing ? [item.computing] : [])).map(mapDashboardComputer);
 
   const samples = asArray(item.samples).map((s) => {
     const rec = asRecord(s);
@@ -106,22 +127,8 @@ export function mapDashboardBench(
             : null,
         }
       : null,
-    computing: computing
-      ? {
-          id: asNumber(computing.id),
-          sku: asString(computing.sku),
-          name: asString(computing.name),
-          ip_address: asNullableString(computing.ip_address),
-          os_name: asString(computing.os_name),
-          rdp_file_url: asNullableString(computing.rdp_file_url),
-          activity_status: asString(computing.activity_status),
-          remote_user: asString(computing.remote_user),
-          remote_user_display_name: asString(computing.remote_user_display_name),
-          remote_computer: asNullableString(computing.remote_computer),
-          remote_ip: asNullableString(computing.remote_ip),
-          status_started_at: asNullableString(computing.status_started_at),
-        }
-      : null,
+    computing: computers[0] ?? null,
+    computers,
     samples,
     licenses,
     assigned_equipment_count: asNumber(item.assigned_equipment_count),
@@ -169,6 +176,13 @@ export function mapDashboardSummaryResponse(
     return acc;
   }, {});
 
+  // Without the bench counts, the computer counts are the closest there is.
+  const benchActivityDistribution = summary.bench_activity_distribution
+    ? Object.fromEntries(
+        Object.entries(asRecord(summary.bench_activity_distribution)).map(([key, value]) => [key, asNumber(value)]),
+      )
+    : activityDistribution;
+
   return {
     total_benches: totalBenches,
     active_bookings_count: activeBookings,
@@ -178,6 +192,7 @@ export function mapDashboardSummaryResponse(
       Object.entries(asRecord(summary.condition_distribution)).map(([key, value]) => [key, asNumber(value)]),
     ),
     activity_distribution: activityDistribution,
+    bench_activity_distribution: benchActivityDistribution,
     utilization_rate: utilizationRate,
     // Compatibility fields
     total: totalBenches,
@@ -218,6 +233,19 @@ function locationRelations(location: Record<string, unknown>) {
   };
 }
 
+function mapDetailComputer(dto: unknown): DashboardDetailComputer {
+  const computer = asRecord(dto);
+  return {
+    id: asNumber(computer.id),
+    sku: asString(computer.sku),
+    name: asString(computer.name),
+    activity_status: asString(computer.activity_status),
+    last_agent_report_at: asNullableString(computer.last_agent_report_at),
+    is_stale: computer.is_stale != null ? Boolean(computer.is_stale) : null,
+    status_started_at: asNullableString(computer.status_started_at),
+  };
+}
+
 export function mapBenchDetailResponse(
   dto: LabsDashboardBenchesRetrieveByBenchIdApiResponse | RecordValue,
 ): DashboardBenchDetail {
@@ -228,13 +256,9 @@ export function mapBenchDetailResponse(
   const benchType = source.bench_type ? asRecord(source.bench_type) : null;
   const location = source.location ? asRecord(source.location) : null;
   const currentBooking = source.current_booking ? asRecord(source.current_booking) : null;
-  const computing = source.computing ? asRecord(source.computing) : null;
+  const computers = asArray(source.computers ?? (source.computing ? [source.computing] : [])).map(mapDetailComputer);
   const equipmentByCategory = asArray(source.equipment_by_category);
   const upcomingBookings = asArray(source.upcoming_bookings);
-
-
-  const activityStatus = computing ? asString(computing.activity_status) : '';
-  const statusStartedAt = computing ? asNullableString(computing.status_started_at) : null;
 
   return {
     id: asNumber(source.id),
@@ -271,17 +295,8 @@ export function mapBenchDetailResponse(
           status: asString(currentBooking.status),
         }
       : null,
-    computing: computing
-      ? {
-          id: asNumber(computing.id),
-          sku: asString(computing.sku),
-          name: asString(computing.name),
-          activity_status: activityStatus,
-          last_agent_report_at: asNullableString(computing.last_agent_report_at),
-          is_stale: computing.is_stale != null ? Boolean(computing.is_stale) : null,
-          status_started_at: statusStartedAt,
-        }
-      : null,
+    computing: computers[0] ?? null,
+    computers,
     samples: asArray(source.samples).map((s) => {
       const rec = asRecord(s);
       return { id: asNumber(rec.id), sku: asString(rec.sku), name: asString(rec.name) };

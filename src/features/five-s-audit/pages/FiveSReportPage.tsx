@@ -19,6 +19,7 @@ import { PillarBars, ScoreRadar, ScoreTrend } from '../components/ScoreCharts';
 import { checkNumbers, groupByPillar, pillarColor } from '../utils/pillars';
 import { PrintArea } from '../components/PrintArea';
 import { auditPath, FIVE_S_HOME } from '../utils/paths';
+import { LOW_SCORE } from '../utils/scoring';
 import { auditSubtitle } from '../utils/targets';
 
 function userName(user: { display_name?: string | null; username: string } | null | undefined) {
@@ -141,7 +142,7 @@ export default function FiveSReportPage() {
           <span className="tw:text-sm tw:text-text-secondary">Score</span>
           <span className="tw:text-display-lg tw:font-semibold tw:tabular-nums">{scored ? `${audit.total_pct}%` : '–'}</span>
           <BandBadge band={audit.band} fit />
-          {audit.is_capped_by_critical && <span className="tw:text-xs tw:text-warning-fg">Capped at needs work: a critical check scored 2 or lower.</span>}
+          {audit.is_capped_by_critical && <span className="tw:text-xs tw:text-warning-fg">Capped at needs work: a safety check has a problem.</span>}
           {change !== null && (
             <span className={change >= 0 ? 'tw:text-sm tw:text-success-fg' : 'tw:text-sm tw:text-danger-fg'}>
               {change > 0 ? '+' : ''}
@@ -213,14 +214,14 @@ export default function FiveSReportPage() {
               {items.map((answer) => {
                 const number = numbers.get(answer.id) ?? 0;
                 const photos = photosOf(answer.id);
-                const low = !answer.is_not_applicable && answer.score !== null && answer.score <= audit.template_rules.photo_threshold;
+                const low = !answer.is_not_applicable && answer.score !== null && answer.score <= LOW_SCORE;
                 return (
                   <li key={answer.id} className="tw:flex tw:gap-3 tw:p-3">
                     <span className="tw:w-6 tw:text-right tw:text-sm tw:tabular-nums tw:text-text-secondary">{number}</span>
                     <div className="tw:flex tw:flex-1 tw:flex-col tw:gap-1">
                       <span className="tw:text-sm">
                         {answer.prompt}
-                        {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:text-danger-fg">Critical</span>}
+                        {answer.is_critical && <span className="tw:ml-2 tw:text-xs tw:text-danger-fg">Safety</span>}
                       </span>
                       {answer.remark && <span className="tw:text-sm tw:text-text-secondary">{answer.remark}</span>}
                       {audit.capabilities.can_raise_fix && (

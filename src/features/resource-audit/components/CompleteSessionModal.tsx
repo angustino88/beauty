@@ -65,7 +65,7 @@ export function CompleteSessionModal({
 
   return (
     <Modal
-      title={isCompleted ? 'Audit Session Completed' : 'Complete Audit Session'}
+      title={isCompleted ? 'Audit session completed' : 'Complete audit session'}
       open={open}
       onCancel={handleClose}
       width={560}
@@ -106,7 +106,7 @@ export function CompleteSessionModal({
             ]
           : [
               <Button key="cancel" onClick={handleClose}>
-                Keep Scanning
+                Keep scanning
               </Button>,
               ...(hasQueuedScans
                 ? [
@@ -129,8 +129,8 @@ export function CompleteSessionModal({
                 data-testid="confirm-complete-session"
               >
                 {session.pending_count > 0
-                  ? `Complete & Mark ${session.pending_count} Missing`
-                  : 'Complete Session'}
+                  ? `Complete & mark ${session.pending_count} missing`
+                  : 'Complete session'}
               </Button>,
             ]
       }
@@ -204,7 +204,7 @@ export function CompleteSessionModal({
             <CheckCircle2 size={16} aria-hidden="true" />
             <span>
               Session closed. {activeData.missing_count > 0
-                ? `${activeData.missing_count} missing audit record${activeData.missing_count === 1 ? '' : 's'} written to Audit Log.`
+                ? `${activeData.missing_count} missing audit record${activeData.missing_count === 1 ? '' : 's'} written to audit log.`
                 : 'Zero missing items.'}
             </span>
           </div>

@@ -1,20 +1,25 @@
 import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
 
 interface FullTextSearchProps {
   /** Controlled value from parent — used to sync when parent resets (e.g. clearAllFilters) */
   value: string;
-  /** Submit on Enter or Search. Clearing resets results immediately. */
+  /** Called as the user types (once typing pauses), at once on Enter, and at once when cleared. */
   onSearch: (value: string) => void;
   placeholder?: string;
   className?: string;
 }
 
+/** How long typing has to pause before the search runs. */
+const SEARCH_DELAY_MS = 400;
+
 export function FullTextSearch({ value, onSearch, placeholder, className }: FullTextSearchProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // Keep the input mounted when a search is applied, including keyboard focus and selection.
   const [draft, setDraft] = useState(value);
@@ -24,10 +29,22 @@ export function FullTextSearch({ value, onSearch, placeholder, className }: Full
     setDraft(value);
   }
 
+  /** Run the search now, or once typing pauses; skip it when the text hasn't changed. */
+  function submit(text: string, now: boolean) {
+    window.clearTimeout(timer.current);
+    if (now) {
+      if (text !== value) onSearch(text);
+      return;
+    }
+    timer.current = window.setTimeout(() => {
+      if (text !== value) onSearch(text);
+    }, SEARCH_DELAY_MS);
+  }
+
   function clear() {
     setDraft('');
     inputRef.current?.focus();
-    if (value) onSearch('');
+    submit('', true);
   }
 
   return (
@@ -40,13 +57,15 @@ export function FullTextSearch({ value, onSearch, placeholder, className }: Full
           value={draft}
           enterKeyHint="search"
           onChange={(event) => {
-            setDraft(event.target.value);
-            if (!event.target.value && value) onSearch('');
+            const next = event.target.value;
+            setDraft(next);
+            submit(next, !next);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
             if (event.key === 'Enter') {
               event.preventDefault();
+              window.clearTimeout(timer.current);
               onSearch(draft);
             } else if (event.key === 'Escape' && draft) {
               event.preventDefault();
@@ -67,7 +86,6 @@ export function FullTextSearch({ value, onSearch, placeholder, className }: Full
           ><X /></Button>
         )}
       </div>
-      <Button variant="outline" onClick={() => onSearch(draft)}>Search</Button>
     </div>
   );
 }

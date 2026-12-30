@@ -2,7 +2,7 @@ import { Layout, Tooltip } from '@/components/ui/controls';
 import { MessageSquarePlus, Moon, Sun } from 'lucide-react';
 import React, { Suspense, lazy, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LogoBosch, LogoLabMango } from '@/components/svg';
+import { CompanyMark, LogoLabMango } from '@/components/svg';
 import { useSeasonController } from '@/shared/season';
 import { useTheme } from '@/shared/theme/ThemeContext';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
@@ -19,7 +19,7 @@ const FeedbackModal = lazy(() => import('@/features/service-desk/components/Feed
 /**
  * Application header: brand lockup, seasonal badge + code-split animated stage,
  * cohesive utility menu rail (notifications, service desk/feedback, seasonal theme
- * switcher, dark/light toggle), and partner logo.
+ * switcher, dark/light toggle), and the company name.
  */
 const AppHeader = () => {
   const [showGame, setShowGame] = useState(false);
@@ -81,7 +81,7 @@ const AppHeader = () => {
           </Tooltip>
         </div>
         <span className={styles.partnerLogo}>
-          <LogoBosch />
+          <CompanyMark />
         </span>
       </div>
 

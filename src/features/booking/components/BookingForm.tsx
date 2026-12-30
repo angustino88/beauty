@@ -5,7 +5,6 @@ import {
   Form,
   type FormInstance,
   type FormProps,
-  Input,
   Row,
   Select,
   Skeleton,
@@ -166,7 +165,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
       const toMinute = endDayjs.startOf('minute');
       if (fromMinute.isAfter(toMinute) || toMinute.diff(fromMinute, 'minute') < 10) {
         form.setFields([
-          { name: 'ends_at', errors: ['To Datetime must be at least 10min after From Datetime!'] },
+          { name: 'ends_at', errors: ['The end must be at least 10 minutes after the start.'] },
         ]);
       } else {
         form.setFields([{ name: 'ends_at', errors: [] }]);
@@ -269,9 +268,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({ form, formProps }) => 
                   onChange={(val) => {
                     form.setFieldValue('reason', val);
                   }}
-                >
-                  <Input showCount placeholder="Select or enter a booking reason" maxLength={32} />
-                </AutoComplete>
+                  placeholder="Select or enter a booking reason"
+                />
               </Form.Item>
             </Col>
           </Row>

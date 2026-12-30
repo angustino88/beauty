@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Avatar, Tooltip } from '@/components/ui/controls';
 import { useGetAvatarByUsernameQuery } from '@/shared/api/userAvatarApi';
-import { getAvatarUrl } from '@/shared/utils/avatar';
+import { normalizeAvatarUrl } from '@/shared/utils/avatar';
 import { avatarInitials, avatarTone } from '@/shared/utils/avatarIdentity';
 
 export interface UserAvatarProps {
@@ -20,8 +20,7 @@ export interface UserAvatarProps {
 }
 
 /**
- * The one user avatar: the user's photo, else a generated picture seeded by username,
- * else (offline or the image fails) coloured initials. Same person, same look everywhere.
+ * The one user avatar: the user's photo, else (no photo, or it fails to load) coloured initials. Same person, same look everywhere.
  */
 export function UserAvatar({
   username,
@@ -43,8 +42,8 @@ export function UserAvatar({
     refetchOnMountOrArgChange: false,
   });
   const src = useMemo(
-    () => getAvatarUrl(avatarUrl ?? lookedUp ?? null, user || name) ?? undefined,
-    [avatarUrl, lookedUp, name, user],
+    () => normalizeAvatarUrl(avatarUrl ?? lookedUp) ?? undefined,
+    [avatarUrl, lookedUp],
   );
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const activeSrc = src && src !== failedSrc ? src : undefined;

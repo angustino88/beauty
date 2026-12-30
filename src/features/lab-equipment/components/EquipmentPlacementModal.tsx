@@ -9,6 +9,7 @@ import {
   type EquipmentPlacementWrite,
 } from '@/shared/api/generated/api';
 import { locationPickerArgs } from '@/shared/api/locationPickers';
+import { MoveEndsConnections } from '@/features/spaces/connections/MoveEndsConnections';
 import { getApiErrorMessage, notify } from '@/shared/notifications';
 import type { EquipmentItem } from '../types/equipment';
 
@@ -169,6 +170,7 @@ export function EquipmentPlacementModal({
         </>
       )}
     >
+      {item && <MoveEndsConnections unitId={item.id} />}
       <Form form={form} layout="vertical" onFinish={(values) => void handleFinish(values)}>
         <Form.Item name="target" label="Location type" rules={[{ required: true }]}>
           <Select

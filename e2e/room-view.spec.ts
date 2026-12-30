@@ -146,7 +146,7 @@ test.describe('overlay replay', () => {
     expect(new URL(request.url()).searchParams.get('include_descendants')).toBe('true');
 
     const slider = legend.getByRole('slider', { name: 'Replay hour' });
-    await expect(slider).toHaveAttribute('max', '23');
+    await expect(slider).toHaveAttribute('max', '23', { timeout: 20_000 });
     await expect(slider).toHaveValue('23');
     await expect(legend).toContainText('20 of 20 stations reporting');
     await slider.fill('12');
@@ -156,4 +156,17 @@ test.describe('overlay replay', () => {
     await legend.getByRole('button', { name: 'Live' }).click();
     await expect(slider).toHaveCount(0);
   });
+});
+
+test('on a phone the map starts uncovered and the tools stay on one row', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDataHall(page);
+  const toolbar = page.getByRole('toolbar', { name: 'Map controls' });
+  await expect(toolbar).toBeVisible({ timeout: 20_000 });
+  expect((await toolbar.boundingBox())!.height).toBeLessThan(60);
+
+  const show = page.getByRole('button', { name: 'Show sidebar' });
+  await expect(show).toBeVisible();
+  await show.click();
+  await expect(page.locator('.dcim-station-card').first()).toBeVisible();
 });

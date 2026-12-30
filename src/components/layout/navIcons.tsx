@@ -4,6 +4,7 @@ import {
   Armchair,
   BarChart3,
   BellRing,
+  BookOpenText,
   Box,
   Boxes,
   Bug,
@@ -18,6 +19,7 @@ import {
   DoorOpen,
   FlaskConical,
   Gauge,
+  Globe,
   KeyRound,
   LayoutDashboard,
   LifeBuoy,
@@ -38,6 +40,7 @@ import {
   TestTube2,
   Trophy,
   Wallet,
+  Workflow,
   Wrench,
   Zap,
 } from 'lucide-react';
@@ -64,6 +67,7 @@ export const navSectionIcons: Record<string, React.ReactNode> = {
 
 export const navPageIcons: Record<string, React.ReactNode> = {
   dashboard: <LayoutDashboard {...ICON_PROPS} />,
+  'site-map': <Globe {...ICON_PROPS} />,
   '3d-dashboard': <Box {...ICON_PROPS} />,
   leaderboard: <Trophy {...ICON_PROPS} />,
   keys: <KeyRound {...ICON_PROPS} />,
@@ -73,6 +77,7 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   rooms: <DoorOpen {...ICON_PROPS} />,
   stations: <Server {...ICON_PROPS} />,
   benches: <FlaskConical {...ICON_PROPS} />,
+  'bench-setups': <Workflow {...ICON_PROPS} />,
   '3d-models': <Boxes {...ICON_PROPS} />,
   computing: <Cpu {...ICON_PROPS} />,
   display: <Monitor {...ICON_PROPS} />,
@@ -100,5 +105,6 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   analytics: <BarChart3 {...ICON_PROPS} />,
   monitoring: <ShieldCheck {...ICON_PROPS} />,
   'get-started': <Compass {...ICON_PROPS} />,
+  'assistant-documents': <BookOpenText {...ICON_PROPS} />,
   'service-desk': <LifeBuoy {...ICON_PROPS} />,
 };

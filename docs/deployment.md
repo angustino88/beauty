@@ -45,6 +45,7 @@ more than one workspace".
 |---|---|---|
 | `VITE_API_MODE` | build and nginx | `direct` or `router` |
 | `VITE_API_URL`, `VITE_ROUTER_URL` | build | empty = same origin |
+| `VITE_COMPANY_NAME`, `VITE_COMPANY_EMAIL_DOMAIN` | build | company shown in the app and on printed labels (default Bosch), and the domain that completes usernames into email addresses |
 | `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI`, `VITE_APP_URL` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
 | `BACKEND_UPSTREAM` | nginx | backend URL for direct mode, e.g. `https://host.docker.internal:8443` |
 | `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com`; on the same server `https://host.docker.internal:9443` (the Router's `ROUTER_HTTPS_PORT`; it cannot also use 443) |
@@ -54,6 +55,8 @@ more than one workspace".
 | `SSL_DIR`, `SSL_CERT_NAME` | nginx | certificate `$SSL_DIR/$SSL_CERT_NAME.crt` and `.key` (default `./ssl_certificates/labmango.*`) |
 | `DEV_PROXY_TARGET` | `npm run dev` | where the Vite dev server proxies the API paths |
 | `VITE_SENTRY_DSN`, `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE` | build | error tracking with the company GlitchTip: DSN of its *frontend* project (empty = off), environment (default `production`), release |
+| `VITE_WS_URL_CHATBOT` | build | chat assistant, up to `/ws`, e.g. `wss://chat.example.com/ws`; empty = no assistant |
+| `CHATBOT_ORIGIN` | nginx | the assistant's `https://` origin, e.g. `https://chat.example.com`, added to the CSP `connect-src` for the Assistant documents page. The assistant must also list this site in its own `CORS_ALLOWED_ORIGINS` |
 | `ERROR_TRACKING_ORIGIN` | nginx | GlitchTip origin, e.g. `https://glitchtip.example.com`, added to the CSP `connect-src`; set it with `VITE_SENTRY_DSN`, or the browser blocks the reports |
 
 `VITE_*` values are compiled into the bundle: rebuild after changing them. The nginx values apply on restart.
@@ -105,9 +108,8 @@ here (the default), and set `UPSTREAM_SSL_NAME` to the host name in the Router's
 
 ## 7. Single mode (one backend, no Router): full setup
 
-The complete walkthrough, with the backend's settings, the first administrator and roles, is the backend's
-[single-mode guide](https://github.com/angustino88/lab-mango/blob/main/scripts/deploy/single-mode.md). The
-frontend part:
+The backend's own setup, with its configuration and deployment, is described in `scripts/deploy/README.md` of the
+backend repository. The frontend part:
 
 ```bash
 cp .env.example .env

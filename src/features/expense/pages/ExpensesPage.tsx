@@ -36,6 +36,7 @@ import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseDetailDrawer } from '../components/ExpenseDetailDrawer';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { stackOnPhone } from '@/components/tables/stackOnPhone';
+import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
 import { countLabel } from '@/shared/utils/countLabel';
@@ -61,6 +62,7 @@ export const ExpensesPage: React.FC = () => {
   const {
     data: expenseData,
     isFetching: expensesLoading,
+    error: expensesError,
     refetch,
   } = useGetFacilityExpensesQuery({
     roomId: selectedRoomId,
@@ -191,15 +193,38 @@ export const ExpensesPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Finance / Facility operations"
-        title="Facility expenses"
+        title="Expenses"
         description="Stay ahead of recurring obligations, supplier costs and payment activity across the lab."
         icon={<WalletOutlined />}
         actions={
-          <Space>
+          <Space wrap>
             <DisplayCurrencySwitch />
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={expensesLoading}>
               Refresh
             </Button>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => setIsCreateOpen(true)}
+            >
+              New expense
+            </Button>
+          </Space>
+        }
+      />
+
+      <div className={styles.metricGrid}>
+        <MetricCard label="Expenses" value={expenseData ? totalCount.toLocaleString() : '—'} note="Obligations in the register" icon={<WalletOutlined />} />
+        <MetricCard label="Listed commitments" value={kpiValue(kpis.totals)} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="var(--lm-info-fg)" tint="var(--lm-info-bg)" />
+        <MetricCard label="Monthly commitments" value={kpiValue(kpis.monthlyTotals)} note="Monthly items on this page" icon={<CalendarOutlined />} accent="var(--lm-primary-fg)" tint="var(--lm-primary-bg)" />
+        <MetricCard label="Active agreements" value={expenseData ? kpis.activeContracts.toLocaleString() : '—'} note="Current items on this page" icon={<ApartmentOutlined />} accent="var(--lm-warning-fg)" tint="var(--lm-warning-bg)" />
+      </div>
+
+      <section className={styles.surface} aria-label="Facility expense register">
+        <div className={styles.surfaceHeading}>
+          <div><h2 className={styles.surfaceTitle}>Expense register</h2><p className={styles.surfaceDescription}>Filter by resource type, room, category or billing cycle to find an obligation.</p></div>
+          <Space size={12}>
+            {expenseData && <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>}
             <ExpandTableButton<IExpense>
               title="Expenses"
               columns={columns}
@@ -219,28 +244,7 @@ export const ExpensesPage: React.FC = () => {
               itemLabel="expense"
               itemPlural="expenses"
             />
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setIsCreateOpen(true)}
-            >
-              New Expense
-            </Button>
           </Space>
-        }
-      />
-
-      <div className={styles.metricGrid}>
-        <MetricCard label="Expenses" value={totalCount.toLocaleString()} note="Obligations in the register" icon={<WalletOutlined />} />
-        <MetricCard label="Listed commitments" value={kpiValue(kpis.totals)} note="Current page · across billing cycles" icon={<DollarOutlined />} accent="var(--lm-info-fg)" tint="var(--lm-info-bg)" />
-        <MetricCard label="Monthly commitments" value={kpiValue(kpis.monthlyTotals)} note="Monthly items on this page" icon={<CalendarOutlined />} accent="var(--lm-primary-fg)" tint="var(--lm-primary-bg)" />
-        <MetricCard label="Active agreements" value={kpis.activeContracts.toLocaleString()} note="Current items on this page" icon={<ApartmentOutlined />} accent="var(--lm-warning-fg)" tint="var(--lm-warning-bg)" />
-      </div>
-
-      <section className={styles.surface} aria-label="Facility expense register">
-        <div className={styles.surfaceHeading}>
-          <div><h2 className={styles.surfaceTitle}>Expense register</h2><p className={styles.surfaceDescription}>Filter by resource type, room, category or billing cycle to find an obligation.</p></div>
-          <span className={styles.count}>{countLabel(totalCount, 'expense')}</span>
         </div>
         <div className={styles.toolbar}>
           <div className={styles.filters}>
@@ -343,6 +347,7 @@ export const ExpensesPage: React.FC = () => {
           {search && <Typography.Text className={styles.toolbarMeta}>{filteredExpenses.length} matching on this page</Typography.Text>}
         </div>
 
+        {Boolean(expensesError) && !expensesLoading && rawExpenses.length > 0 && <StaleDataAlert what="the expenses" onRetry={() => void refetch()} />}
         <Table
           rowKey="id"
           columns={stackOnPhone(columns)}
@@ -360,7 +365,9 @@ export const ExpensesPage: React.FC = () => {
           })}
           loading={expensesLoading && filteredExpenses.length > 0}
           locale={{
-            emptyText: expensesLoading ? <TableSkeleton columns={6} label="Loading expenses" /> : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
+            emptyText: expensesLoading ? <TableSkeleton columns={6} label="Loading expenses" /> : expensesError && rawExpenses.length === 0 ? (
+              <LoadError what="the expenses" error={expensesError} onRetry={() => void refetch()} />
+            ) : search || typeFilter || periodFilter || selectedResourceKind || selectedRoomId ? (
               <TableEmpty
                 title="No matching expenses"
                 description="Try another search, or clear the filters to see every expense."
@@ -370,7 +377,7 @@ export const ExpensesPage: React.FC = () => {
               <TableEmpty
                 title="No expenses yet"
                 description="Record a lab cost, such as a licence, a service contract or a repair."
-                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New Expense</Button>}
+                action={<Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>New expense</Button>}
               />
             ),
           }}

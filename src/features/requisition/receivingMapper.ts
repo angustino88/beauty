@@ -2,6 +2,7 @@
  * Wire → UI mappers for goods receipts (GRN), evidence documents and the requisition audit trail.
  * The API wraps enums as `{value, label}` (ENU-1) and relations as `{id, name}`; the UI keeps flat fields.
  */
+import { COMPANY } from '../../shared/config/company.ts';
 import type {
   IChoice,
   IRequisitionAuditEvent,
@@ -469,7 +470,7 @@ export const SOURCING_CHANNEL_OPTIONS: SourcingChannelOption[] = [
     hint: 'Needs a donation agreement.',
     counterparty: 'Donor', needs: 'Donation agreement or contract',
     steps: ['Draft', 'Donation accepted', 'Received'],
-    counterpartyPlaceholder: 'e.g. Bosch Foundation', referencePlaceholder: 'e.g. DON-2026-004',
+    counterpartyPlaceholder: `e.g. ${COMPANY.name} Foundation`, referencePlaceholder: 'e.g. DON-2026-004',
   },
   {
     value: 'internal_transfer', label: 'Internal transfer', short: 'Transfer',

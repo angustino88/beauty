@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrangeView, describeChange, fillTarget, planFill, rangeOf, rowsInView } from './sheet.ts';
+import { arrangeView, describeChange, fillTarget, isViewActive, planFill, rangeOf, rowsInView } from './sheet.ts';
 import { restorableChanges, QUEUE_TTL_MS } from './sheetSync.ts';
 import { mapLineCellChanges } from './mapper.ts';
 import type { IRequisitionItem } from './types';
@@ -104,4 +104,18 @@ test('cell history reads who changed a cell and words it for people', () => {
   assert.equal(describeChange(change, 3, now), 'Changed by You · 3 min ago');
   assert.equal(describeChange({ ...change, actor: null, is_creation: true }, 1, now), 'Added by an API client · 3 min ago');
   assert.equal(mapLineCellChanges({ data: [{}] }).length, 0);
+});
+
+test('the search finds lines by any word in them, and the missing view keeps lines without a value', () => {
+  const lines = [
+    line(1, { description: 'BNC cable 2 m', notes: 'blue' }),
+    line(2, { description: 'Oscilloscope probe', purpose: '' }),
+    line(3, { description: 'Power cable', purpose: undefined }),
+  ];
+  assert.deepEqual(arrangeView(lines, { sort: null, filters: {}, search: 'cable BLUE' }, priorities), [1]);
+  assert.deepEqual(arrangeView(lines, { sort: null, filters: {}, search: '  ' }, priorities), [1, 2, 3]);
+  assert.deepEqual(arrangeView(lines, { sort: null, filters: {}, missing: 'purpose' }, priorities), [2, 3]);
+  assert.deepEqual(arrangeView(lines, { sort: null, filters: {}, search: 'cable', missing: 'purpose' }, priorities), [3]);
+  assert.equal(isViewActive({ sort: null, filters: {}, search: ' ' }), false);
+  assert.equal(isViewActive({ sort: null, filters: {}, missing: 'purpose' }), true);
 });

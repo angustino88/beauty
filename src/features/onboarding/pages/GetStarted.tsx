@@ -327,11 +327,11 @@ function HelpCard() {
       <div className="tw:min-w-[220px] tw:flex-1">
         <h2 className="tw:m-0 tw:text-md tw:font-strong tw:text-foreground">Still looking for something?</h2>
         <p className="tw:m-0 tw:mt-0.5 tw:text-sm tw:text-text-secondary">
-          Press <kbd className="tw:rounded-xs tw:border tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-1 tw:font-mono tw:text-xs">{shortcut()}</kbd> to jump to any page, or ask the lab team in the Service Desk.
+          Press <kbd className="tw:rounded-xs tw:border tw:border-solid tw:border-border tw:bg-surface-subtle tw:px-1 tw:font-mono tw:text-xs">{shortcut()}</kbd> to jump to any page, or ask the lab team in the service desk.
         </p>
       </div>
       <Link to="/service-desk" className={buttonVariants({ variant: 'outline' })}>
-        Open the Service Desk
+        Open the service desk
       </Link>
     </Card>
   );

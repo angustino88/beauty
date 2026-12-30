@@ -43,7 +43,7 @@ export function WeeklyUsageHeatmap({ data, loading }: WeeklyUsageHeatmapProps) {
   if (loading) {
     return (
       <div className={styles.container}>
-        <div className={styles.title}>Weekly Usage (hours)</div>
+        <div className={styles.title}>Usage by weekday (hours)</div>
         <div className={styles.loading}>
           {Array.from({ length: 7 }).map((_, i) => (
             <Skeleton.Input key={i} active block style={{ height: 66 }} />
@@ -58,7 +58,7 @@ export function WeeklyUsageHeatmap({ data, loading }: WeeklyUsageHeatmapProps) {
 
   return (
     <div className={styles.container}>
-      <div className={styles.title}>Weekly Usage (hours)</div>
+      <div className={styles.title}>Usage by weekday (hours)</div>
       <div className={styles.grid}>
         {Object.entries(WEEKDAY_LABELS).map(([weekday, label]) => {
           const day = Number(weekday);

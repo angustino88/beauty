@@ -1328,6 +1328,14 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.patchedBenchPlacement,
       }),
     }),
+    labsBenchesConnectionsRetrieveByBenchId: build.query<
+      LabsBenchesConnectionsRetrieveByBenchIdApiResponse,
+      LabsBenchesConnectionsRetrieveByBenchIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/benches/${queryArg.benchId}/connections`,
+      }),
+    }),
     labsBenchesEquipmentRetrieveByBenchId: build.query<
       LabsBenchesEquipmentRetrieveByBenchIdApiResponse,
       LabsBenchesEquipmentRetrieveByBenchIdApiArg
@@ -1412,6 +1420,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/assessment`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -1424,6 +1433,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/profile`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -1453,6 +1463,11 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/benches/${queryArg.id}/weekly-usage`,
+        params: {
+          all_time: queryArg.allTime,
+          date_gte: queryArg.dateGte,
+          date_lt: queryArg.dateLt,
+        },
       }),
     }),
     labsBenchesMappingRetrieveByResourceId: build.query<
@@ -1505,6 +1520,19 @@ const injectedRtkApi = api.injectEndpoints({
           has_computing: queryArg.hasComputing,
           include_ids: queryArg.includeIds,
           q: queryArg.q,
+        },
+      }),
+    }),
+    labsBenchesDowntimesRetrieve: build.query<
+      LabsBenchesDowntimesRetrieveApiResponse,
+      LabsBenchesDowntimesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/benches/downtimes`,
+        params: {
+          bench_id: queryArg.benchId,
+          ends_at: queryArg.endsAt,
+          starts_at: queryArg.startsAt,
         },
       }),
     }),
@@ -1634,12 +1662,32 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsBuildingsCreate: build.mutation<
+      LabsBuildingsCreateApiResponse,
+      LabsBuildingsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/buildings`,
+        method: "POST",
+        body: queryArg.buildingWrite,
+      }),
+    }),
     labsBuildingsRetrieveByBuildingId: build.query<
       LabsBuildingsRetrieveByBuildingIdApiResponse,
       LabsBuildingsRetrieveByBuildingIdApiArg
     >({
       query: (queryArg) => ({
         url: `/api/labs/buildings/${queryArg.buildingId}`,
+      }),
+    }),
+    labsBuildingsPartialUpdateByBuildingId: build.mutation<
+      LabsBuildingsPartialUpdateByBuildingIdApiResponse,
+      LabsBuildingsPartialUpdateByBuildingIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/buildings/${queryArg.buildingId}`,
+        method: "PATCH",
+        body: queryArg.patchedBuildingWrite,
       }),
     }),
     labsBuildingsOptionsRetrieve: build.query<
@@ -1760,6 +1808,26 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/dashboard/benches/${queryArg.benchId}`,
+      }),
+    }),
+    labsDashboardBuildingsRetrieve: build.query<
+      LabsDashboardBuildingsRetrieveApiResponse,
+      LabsDashboardBuildingsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dashboard/buildings`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    labsDashboardBuildingsRetrieveByBuildingId: build.query<
+      LabsDashboardBuildingsRetrieveByBuildingIdApiResponse,
+      LabsDashboardBuildingsRetrieveByBuildingIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dashboard/buildings/${queryArg.buildingId}`,
       }),
     }),
     labsDashboardRoomsRetrieve: build.query<
@@ -2092,6 +2160,44 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    labsEquipmentConnectionsCreate: build.mutation<
+      LabsEquipmentConnectionsCreateApiResponse,
+      LabsEquipmentConnectionsCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections`,
+        method: "POST",
+        body: queryArg.equipmentConnectionWrite,
+      }),
+    }),
+    labsEquipmentConnectionsRetrieveByConnectionId: build.query<
+      LabsEquipmentConnectionsRetrieveByConnectionIdApiResponse,
+      LabsEquipmentConnectionsRetrieveByConnectionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections/${queryArg.connectionId}`,
+      }),
+    }),
+    labsEquipmentConnectionsPartialUpdateByConnectionId: build.mutation<
+      LabsEquipmentConnectionsPartialUpdateByConnectionIdApiResponse,
+      LabsEquipmentConnectionsPartialUpdateByConnectionIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment-connections/${queryArg.connectionId}`,
+        method: "PATCH",
+        body: queryArg.patchedEquipmentConnectionLabels,
+      }),
+    }),
+    labsEquipmentConnectionsActionsDisconnectCreateByConnectionId:
+      build.mutation<
+        LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiResponse,
+        LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labs/equipment-connections/${queryArg.connectionId}/actions/disconnect`,
+          method: "POST",
+        }),
+      }),
     labsEquipmentKindsRetrieve: build.query<
       LabsEquipmentKindsRetrieveApiResponse,
       LabsEquipmentKindsRetrieveApiArg
@@ -2452,6 +2558,19 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/equipment/${queryArg.equipmentId}/activity`,
+      }),
+    }),
+    labsEquipmentConnectionsRetrieveByEquipmentId: build.query<
+      LabsEquipmentConnectionsRetrieveByEquipmentIdApiResponse,
+      LabsEquipmentConnectionsRetrieveByEquipmentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/equipment/${queryArg.equipmentId}/connections`,
+        params: {
+          include_ended: queryArg.includeEnded,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
       }),
     }),
     labsEquipmentHardwareIdsRetrieveByEquipmentId: build.query<
@@ -4255,6 +4374,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/export`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
           type: queryArg["type"],
@@ -4268,6 +4388,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/lab`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4280,6 +4401,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/persona`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4292,6 +4414,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/assessment`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4304,6 +4427,7 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/profile`,
         params: {
+          all_time: queryArg.allTime,
           date_gte: queryArg.dateGte,
           date_lt: queryArg.dateLt,
         },
@@ -4315,6 +4439,11 @@ const injectedRtkApi = api.injectEndpoints({
     >({
       query: (queryArg) => ({
         url: `/api/labs/leaderboard/users/${queryArg.id}/weekly-usage`,
+        params: {
+          all_time: queryArg.allTime,
+          date_gte: queryArg.dateGte,
+          date_lt: queryArg.dateLt,
+        },
       }),
     }),
     labsLicenseCategoriesRetrieve: build.query<
@@ -8482,9 +8611,9 @@ export type LabsAnalyticsBenchGroupRetrieveApiArg = void;
 export type LabsAnalyticsBookedVsUsedRetrieveApiResponse =
   /** status 200  */ BookedVsUsedAnalyticsSerializersBookedVsUsedDetailResponseRead;
 export type LabsAnalyticsBookedVsUsedRetrieveApiArg = {
-  /** Window start (included): counts bookings, sessions and equipment states whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts bookings and sessions whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
-  /** Window end (excluded): counts bookings, sessions and equipment states whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window end (excluded): counts bookings and sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
 };
 export type LabsAnalyticsBookingRetrieveApiResponse =
@@ -8562,12 +8691,12 @@ export type LabsAnalyticsLabCountRetrieveApiArg = {
 export type LabsAnalyticsLabEfficiencyRetrieveApiResponse =
   /** status 200  */ LabEfficiencySerializersLabEfficiencyListResponse;
 export type LabsAnalyticsLabEfficiencyRetrieveApiArg = {
-  /** Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); only their time inside the window and inside official working hours counts, and one with none is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   endsAtGte: string;
   /** * `asc` - asc
    * `desc` - desc */
   order?: "asc" | "desc";
-  /** Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
+  /** Window end (excluded): counts sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)). */
   startsAtLt: string;
   top?: number;
 };
@@ -9218,6 +9347,11 @@ export type LabsBenchesActionsPlacePartialUpdateByBenchIdApiArg = {
   benchId: number;
   patchedBenchPlacement: PatchedBenchPlacement;
 };
+export type LabsBenchesConnectionsRetrieveByBenchIdApiResponse =
+  /** status 200  */ BenchConnectionsConnectionsBenchConnectionsDetailResponseRead;
+export type LabsBenchesConnectionsRetrieveByBenchIdApiArg = {
+  benchId: number;
+};
 export type LabsBenchesEquipmentRetrieveByBenchIdApiResponse =
   /** status 200  */ BenchEquipmentListSerializersBenchSetupEquipmentPaginatedResponseRead;
 export type LabsBenchesEquipmentRetrieveByBenchIdApiArg = {
@@ -9283,18 +9417,22 @@ export type LabsBenchesLayoutUpdateByBenchIdApiArg = {
 export type LabsBenchesAssessmentRetrieveByIdApiResponse =
   /** status 200  */ BenchAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsBenchesAssessmentRetrieveByIdApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsBenchesProfileRetrieveByIdApiResponse =
   /** status 200  */ LabProfileSerializersLabProfileDetailResponse;
 export type LabsBenchesProfileRetrieveByIdApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
@@ -9312,6 +9450,12 @@ export type LabsBenchesVisualModelUpdateByIdApiArg = {
 export type LabsBenchesWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ LabWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsBenchesWeeklyUsageRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
+  dateGte?: string;
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  dateLt?: string;
   id: number;
 };
 export type LabsBenchesMappingRetrieveByResourceIdApiResponse =
@@ -9360,6 +9504,16 @@ export type LabsBenchesBookingChoicesRetrieveApiArg = {
   includeIds?: number[];
   /** Search text (1 to 100 characters). */
   q?: string;
+};
+export type LabsBenchesDowntimesRetrieveApiResponse =
+  /** status 200  */ BenchDowntimesSerializersBenchDowntimeResultDetailResponseRead;
+export type LabsBenchesDowntimesRetrieveApiArg = {
+  /** The benches to look at: comma-separated ids, at most 20. */
+  benchId: string;
+  /** Window end (exclusive). The window is at most 62 days. */
+  endsAt: string;
+  /** Window start, RFC 3339 with offset. */
+  startsAt: string;
 };
 export type LabsBenchesFiltersRetrieveApiResponse =
   /** status 200  */ BenchFiltersFilteringFilterMetadataDetailResponse;
@@ -9442,10 +9596,21 @@ export type LabsBuildingsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type LabsBuildingsCreateApiResponse =
+  /** status 201  */ BuildingCreateGeoSerializersBuildingDetailResponseRead;
+export type LabsBuildingsCreateApiArg = {
+  buildingWrite: BuildingWrite;
+};
 export type LabsBuildingsRetrieveByBuildingIdApiResponse =
   /** status 200  */ BuildingCatalogDetailGeoSerializersBuildingDetailResponseRead;
 export type LabsBuildingsRetrieveByBuildingIdApiArg = {
   buildingId: number;
+};
+export type LabsBuildingsPartialUpdateByBuildingIdApiResponse =
+  /** status 200  */ BuildingUpdateGeoSerializersBuildingDetailResponseRead;
+export type LabsBuildingsPartialUpdateByBuildingIdApiArg = {
+  buildingId: number;
+  patchedBuildingWrite: PatchedBuildingWrite;
 };
 export type LabsBuildingsOptionsRetrieveApiResponse =
   /** status 200 Standard selector options list */ CatalogOptionListRead;
@@ -9550,8 +9715,19 @@ export type LabsDashboardBenchesRetrieveByBenchIdApiResponse =
 export type LabsDashboardBenchesRetrieveByBenchIdApiArg = {
   benchId: number;
 };
+export type LabsDashboardBuildingsRetrieveApiResponse =
+  /** status 200  */ DashboardBuildingListSerializersDashboardBuildingPaginatedResponseRead;
+export type LabsDashboardBuildingsRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+};
+export type LabsDashboardBuildingsRetrieveByBuildingIdApiResponse =
+  /** status 200  */ DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponseRead;
+export type LabsDashboardBuildingsRetrieveByBuildingIdApiArg = {
+  buildingId: number;
+};
 export type LabsDashboardRoomsRetrieveApiResponse =
-  /** status 200  */ DashboardRoomListSerializersNamedReferencePaginatedResponseRead;
+  /** status 200  */ DashboardRoomListSerializersDashboardRoomPaginatedResponseRead;
 export type LabsDashboardRoomsRetrieveApiArg = {
   page?: number;
   pageSize?: number;
@@ -9777,6 +9953,28 @@ export type LabsEquipmentCategoriesOptionsRetrieveApiArg = {
   /** Search text (1 to 100 characters). */
   q?: string;
 };
+export type LabsEquipmentConnectionsCreateApiResponse =
+  /** status 201  */ EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsCreateApiArg = {
+  equipmentConnectionWrite: EquipmentConnectionWrite;
+};
+export type LabsEquipmentConnectionsRetrieveByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsRetrieveByConnectionIdApiArg = {
+  connectionId: number;
+};
+export type LabsEquipmentConnectionsPartialUpdateByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsPartialUpdateByConnectionIdApiArg = {
+  connectionId: number;
+  patchedEquipmentConnectionLabels: PatchedEquipmentConnectionLabels;
+};
+export type LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiResponse =
+  /** status 200  */ EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponseRead;
+export type LabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdApiArg =
+  {
+    connectionId: number;
+  };
 export type LabsEquipmentKindsRetrieveApiResponse =
   /** status 200  */ EquipmentKindCatalogListSerializersEquipmentKindPaginatedResponseRead;
 export type LabsEquipmentKindsRetrieveApiArg = {
@@ -10017,6 +10215,15 @@ export type LabsEquipmentActivityRetrieveByEquipmentIdApiResponse =
   /** status 200  */ ComputingActivityDetailApiComputingActivityDetailResponseRead;
 export type LabsEquipmentActivityRetrieveByEquipmentIdApiArg = {
   equipmentId: number;
+};
+export type LabsEquipmentConnectionsRetrieveByEquipmentIdApiResponse =
+  /** status 200  */ UnitConnectionListConnectionsUnitConnectionPaginatedResponseRead;
+export type LabsEquipmentConnectionsRetrieveByEquipmentIdApiArg = {
+  equipmentId: number;
+  /** Also list connections that have ended, after the active ones. */
+  includeEnded?: boolean;
+  page?: number;
+  pageSize?: number;
 };
 export type LabsEquipmentHardwareIdsRetrieveByEquipmentIdApiResponse =
   /** status 200  */ EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponseRead;
@@ -11363,11 +11570,13 @@ export type LabsLabSessionsRetrieveApiArg = {
   userId?: number;
 };
 export type LabsLeaderboardExportRetrieveApiResponse =
-  /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponse;
+  /** status 200  */ LeaderboardExportSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardExportRetrieveApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   /** * `persona` - persona
    * `lab` - lab */
@@ -11376,40 +11585,54 @@ export type LabsLeaderboardExportRetrieveApiArg = {
 export type LabsLeaderboardLabRetrieveApiResponse =
   /** status 200  */ LeaderboardLabSerializersLeaderboardLabListResponse;
 export type LabsLeaderboardLabRetrieveApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
 };
 export type LabsLeaderboardPersonaRetrieveApiResponse =
-  /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponse;
+  /** status 200  */ LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead;
 export type LabsLeaderboardPersonaRetrieveApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
 };
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiResponse =
   /** status 200  */ UserAssessmentSerializersAssessmentDetailResponseRead;
 export type LabsLeaderboardUsersAssessmentRetrieveByIdApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsLeaderboardUsersProfileRetrieveByIdApiResponse =
   /** status 200  */ UserProfileSerializersUserProfileDetailResponse;
 export type LabsLeaderboardUsersProfileRetrieveByIdApiArg = {
-  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). */
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
   dateGte?: string;
-  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
   dateLt?: string;
   id: number;
 };
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiResponse =
   /** status 200  */ UserWeeklyUsageSerializersWeeklyUsageSlotListResponse;
 export type LabsLeaderboardUsersWeeklyUsageRetrieveByIdApiArg = {
+  /** true: from the day of the lab's first recorded session until now, at most 1830 days. The last 30 days when no session is recorded. Not together with date_gte or date_lt. */
+  allTime?: boolean;
+  /** Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). Default: 30 days ago. The window covers at most 1830 days. */
+  dateGte?: string;
+  /** Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11. */
+  dateLt?: string;
   id: number;
 };
 export type LabsLicenseCategoriesRetrieveApiResponse =
@@ -15269,11 +15492,17 @@ export type LabCountAnalyticsResponse = {
   data: LabCountAnalyticsResponsePayload;
 };
 export type LabEfficiency = {
+  /** The bench, or "No bench" for a computer that stood on none. */
   name: string;
+  /** Same value as `name`. */
   lab_name: string;
+  /** The bench's computers used in official working hours, in name order, separated by commas. For display: a name can itself hold a comma. */
   computer_name: string;
+  /** Bench utilization: `duration` divided by the official working hours in the window, 0-1. */
   efficiency: number;
+  /** Official working hours in the window (Mon-Fri 09:00-17:00 lab time) with someone logged in on the bench; sessions that overlap count once. A bench with none has no row. */
   duration: number;
+  /** Different booking codes used on the bench in official working hours. */
   booking: number;
 };
 export type LabEfficiencySerializersLabEfficiencyListResponse = {
@@ -16401,6 +16630,16 @@ export type BenchSetupTemplateItemRead = {
   /** The criteria as one line of text. */
   criteria: string;
 };
+export type BenchSetupTemplateConnection = {};
+export type BenchSetupTemplateConnectionRead = {
+  id: number;
+  /** Position of the line that feeds or drives. */
+  source_position: number;
+  /** Position of the line that is fed or driven. */
+  target_position: number;
+  connection_type: ChoiceRead;
+  is_optional: boolean;
+};
 export type BenchSetupTemplateRead = {
   id: number;
   name: string;
@@ -16408,6 +16647,8 @@ export type BenchSetupTemplateRead = {
   bench_type: LabsNamedReferenceRead | null;
   is_active: boolean;
   items: BenchSetupTemplateItemRead[];
+  /** Connections the set-up needs between its lines. */
+  connections: BenchSetupTemplateConnectionRead[];
   created_at: string;
   updated_at: string;
 };
@@ -16439,12 +16680,45 @@ export type BenchSetupTemplateItemWrite = {
   manufacturer_id?: number | null;
   product_model_id?: number | null;
 };
+export type ConnectionTypeEnum =
+  | "power"
+  | "ac_power"
+  | "wire"
+  | "ground"
+  | "usb"
+  | "debug"
+  | "serial"
+  | "can"
+  | "lin"
+  | "flexray"
+  | "ethernet_t1"
+  | "ethernet"
+  | "fiber"
+  | "wifi"
+  | "bluetooth"
+  | "video"
+  | "camera_link"
+  | "measurement"
+  | "digital_io"
+  | "trigger"
+  | "rf"
+  | "other";
+export type BenchSetupTemplateConnectionWrite = {
+  /** Index in ``items`` (from 0) of the supply, host or sender. */
+  source_position: number;
+  /** Index in ``items`` (from 0) of the consumer, device or receiver. */
+  target_position: number;
+  connection_type: ConnectionTypeEnum;
+  is_optional?: boolean;
+};
 export type BenchSetupTemplateWrite = {
   name: string;
   description?: string;
   bench_type_id?: number | null;
   is_active?: boolean;
   items: BenchSetupTemplateItemWrite[];
+  /** Left out of a replace, the stored connections are kept while their lines are recognisable; otherwise the request is refused. */
+  connections?: BenchSetupTemplateConnectionWrite[];
 };
 export type BenchSetupTemplateDetailSetupTemplatesBenchSetupTemplateDetailResponse =
   {
@@ -16505,10 +16779,12 @@ export type BenchSetupCandidateRead = {
 };
 export type BenchSetupLineCheckRead = {
   item: BenchSetupTemplateItemRead;
-  /** on_bench (already set up), available (the inventory can fill it) or short (it cannot). */
+  /** on_bench (already set up, on the bench or connected to it), available (the inventory can fill it) or short (it cannot). */
   status: string;
   missing: number;
   on_bench: BenchSetupUnitRead[];
+  /** Units that stand elsewhere and are connected to a unit on the bench. */
+  connected: BenchSetupUnitRead[];
   /** Units to add, closest first. */
   ready: BenchSetupCandidateRead[];
   /** Every ready unit matching the line. */
@@ -16517,12 +16793,22 @@ export type BenchSetupLineCheckRead = {
   with_problems: BenchSetupCandidateRead[];
   with_problems_count: number;
 };
+export type BenchSetupConnectionCheck = {};
+export type BenchSetupConnectionCheckRead = {
+  connection: BenchSetupTemplateConnectionRead;
+  status: ChoiceRead;
+  /** Units that lack this connection. */
+  units_without: BenchSetupUnitRead[];
+};
 export type BenchSetupCheckRead = {
   template: LabsNamedReferenceRead;
   bench: LabsNamedReferenceRead | null;
   /** Every required line is on the bench or can be filled from the inventory. */
   is_ready: boolean;
+  /** Every required connection is in place; null without a bench. */
+  is_connected: boolean | null;
   lines: BenchSetupLineCheckRead[];
+  connections: BenchSetupConnectionCheckRead[];
 };
 export type BenchSetupTemplateCheckSetupTemplatesBenchSetupCheckDetailResponse =
   {
@@ -16648,6 +16934,8 @@ export type BenchRead = {
   last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
+  /** The set-up the bench is meant to follow. */
+  setup_template: LabsNamedReferenceRead | null;
   description: string;
   documentation_url: string;
   setup_location: LabsUidNamedReferenceRead | null;
@@ -16704,6 +16992,8 @@ export type BenchCreate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -16739,6 +17029,8 @@ export type BenchResourceDetailRead = {
   last_audit: ResourceLastAuditRead | null;
   type: LabsNamedReferenceRead | null;
   bench_group: LabsNamedReferenceRead | null;
+  /** The set-up the bench is meant to follow. */
+  setup_template: LabsNamedReferenceRead | null;
   description: string;
   documentation_url: string;
   setup_location: LabsUidNamedReferenceRead | null;
@@ -16791,6 +17083,8 @@ export type BenchUpdate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -16826,6 +17120,8 @@ export type PatchedBenchUpdate = {
   remark?: string;
   type_id?: number | null;
   bench_group_id?: number | null;
+  /** The set-up the bench is meant to follow. Left out of a PUT, it does not change. */
+  setup_template_id?: number | null;
   description?: string;
   documentation_url?: string;
   setup_location_id?: number | null;
@@ -16910,6 +17206,75 @@ export type BenchPlacementSerializersBenchDetailResponseRead = {
 export type PatchedBenchPlacement = {
   setup_location_id?: number | null;
   station_slot_id?: number | null;
+};
+export type BenchConnections = {};
+export type BenchConnectionUnit = {};
+export type EquipmentPlacement = {};
+export type EquipmentPlacementRead = {
+  id: number;
+  /** Which target is set; ``note`` means an untracked place described by location_note. */
+  target_type: ChoiceRead;
+  bench: LabsUidNamedReferenceRead | null;
+  station: LabsUidNamedReferenceRead | null;
+  room: LabsUidNamedReferenceRead | null;
+  location_note: string;
+  role: string;
+  position: number;
+  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
+  storage_compartment: string;
+  /** Lowest rack unit (1 = bottom). */
+  rack_unit: number | null;
+  rack_unit_height: number | null;
+  rack_face: ChoiceRead | null;
+  mount_type: ChoiceRead | null;
+  zero_u_side: ChoiceRead | null;
+  /** Depth from the mounting face. */
+  depth_mm: number | null;
+  /** For a unit on a shelf: how far behind the mounting face its front sits. */
+  shelf_offset_mm: number | null;
+  placed_at: string;
+};
+export type BenchConnectionUnitRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  category: LabsNamedReferenceRead;
+  kind: LabsNamedReferenceRead;
+  placement: EquipmentPlacementRead | null;
+  /** Other benches with a unit connected to this one. */
+  other_benches: LabsNamedReferenceRead[];
+};
+export type BenchConnection = {};
+export type BenchConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+};
+export type BenchConnectionsRead = {
+  bench: LabsNamedReferenceRead;
+  /** Units on the bench first, then connected units from elsewhere. */
+  equipment: BenchConnectionUnitRead[];
+  /** Active connections only. */
+  connections: BenchConnectionRead[];
+  /** The bench has more than 200 units or connections; the rest is left out. */
+  is_truncated: boolean;
+};
+export type BenchConnectionsConnectionsBenchConnectionsDetailResponse = {
+  data: BenchConnections;
+};
+export type BenchConnectionsConnectionsBenchConnectionsDetailResponseRead = {
+  data: BenchConnectionsRead;
 };
 export type BenchEquipmentListSerializersBenchSetupEquipmentPagination = {
   count: number;
@@ -17098,26 +17463,31 @@ export type LeaderboardAssessmentPeriod = {
   ends_at: string;
 };
 export type LeaderboardAssessmentKpi = {
-  /** 0-1; null when the KPI does not apply. */
+  /** In the unit; null when the KPI does not apply. */
   value: number | null;
-  /** Same KPI in the previous period. */
+  /** Same KPI in the previous period; null with all_time=true. */
   previous_value: number | null;
-  /** 0-1 target; a ceiling when is_higher_better is false. */
-  target: number;
+  /** Target in the unit; a ceiling when is_higher_better is false. */
+  target: number | null;
+  /** Progress to the target, 0-1, as scored. */
+  attainment: number | null;
   is_higher_better: boolean;
-  /** Weight in the overall score. */
+  /** Weight in the overall score (all headline KPIs weigh 1). */
   weight: number;
 };
 export type LeaderboardAssessmentKpiRead = {
   kpi: ChoiceRead;
-  /** 0-1; null when the KPI does not apply. */
+  unit: ChoiceRead;
+  /** In the unit; null when the KPI does not apply. */
   value: number | null;
-  /** Same KPI in the previous period. */
+  /** Same KPI in the previous period; null with all_time=true. */
   previous_value: number | null;
-  /** 0-1 target; a ceiling when is_higher_better is false. */
-  target: number;
+  /** Target in the unit; a ceiling when is_higher_better is false. */
+  target: number | null;
+  /** Progress to the target, 0-1, as scored. */
+  attainment: number | null;
   is_higher_better: boolean;
-  /** Weight in the overall score. */
+  /** Weight in the overall score (all headline KPIs weigh 1). */
   weight: number;
   status: ChoiceRead;
 };
@@ -17145,9 +17515,9 @@ export type LeaderboardAssessmentDevelopmentAreaRead = {
 export type LeaderboardAssessment = {
   period: LeaderboardAssessmentPeriod;
   previous_period: LeaderboardAssessmentPeriod;
-  /** Weighted KPI score 0-100; null with too little data. */
+  /** KPI score 0-100; null with too little data. */
   score: number | null;
-  /** Score of the previous period. */
+  /** Score of `previous_period`; null with all_time=true, which does not evaluate that period. */
   previous_score: number | null;
   summary: string;
   total_sessions: number;
@@ -17160,9 +17530,9 @@ export type LeaderboardAssessmentRead = {
   period: LeaderboardAssessmentPeriod;
   previous_period: LeaderboardAssessmentPeriod;
   rating: ChoiceRead;
-  /** Weighted KPI score 0-100; null with too little data. */
+  /** KPI score 0-100; null with too little data. */
   score: number | null;
-  /** Score of the previous period. */
+  /** Score of `previous_period`; null with all_time=true, which does not evaluate that period. */
   previous_score: number | null;
   summary: string;
   total_sessions: number;
@@ -17645,6 +18015,35 @@ export type BookingBenchChoiceRead = {
 export type BookingBenchChoicesRead = {
   data: BookingBenchChoiceRead[];
 };
+export type BenchDowntimeResult = {};
+export type BenchDowntime = {};
+export type BenchDowntimeRead = {
+  id: number;
+  /** The asked benches this window covers. */
+  bench_ids: number[];
+  /** What is down: the bench itself, its station or its room. */
+  scope: LabsChoiceReferenceRead;
+  condition: LabsChoiceReferenceRead;
+  reason: LabsChoiceReferenceRead;
+  /** Who may still book the benches in the window. */
+  booking_access: LabsChoiceReferenceRead;
+  starts_at: string;
+  /** Null while the end is not known. */
+  ends_at: string | null;
+};
+export type BenchDowntimeResultRead = {
+  window_starts_at: string;
+  window_ends_at: string;
+  /** More windows matched than were returned. */
+  is_truncated: boolean;
+  downtimes: BenchDowntimeRead[];
+};
+export type BenchDowntimesSerializersBenchDowntimeResultDetailResponse = {
+  data: BenchDowntimeResult;
+};
+export type BenchDowntimesSerializersBenchDowntimeResultDetailResponseRead = {
+  data: BenchDowntimeResultRead;
+};
 export type FilterMetadata = {
   filters: {
     [key: string]: any;
@@ -17797,11 +18196,20 @@ export type BuildingCatalogItem = {
   name: string;
   address?: string;
 };
+export type LabsCoordinates = {
+  latitude: number;
+  longitude: number;
+};
 export type BuildingCatalogItemRead = {
   id: number;
   name: string;
   address?: string;
   city: LabsNamedReferenceRead | null;
+  coordinates: LabsCoordinates | null;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  created_at: string;
+  updated_at: string;
 };
 export type BuildingCatalogItemWrite = {
   name: string;
@@ -17820,6 +18228,25 @@ export type BuildingCatalogListGeoSerializersBuildingPaginatedResponseWrite = {
   meta: BuildingCatalogListGeoSerializersBuildingPaginationMeta;
   data: BuildingCatalogItemWrite[];
 };
+export type BuildingCreateGeoSerializersBuildingDetailResponse = {
+  data: BuildingCatalogItem;
+};
+export type BuildingCreateGeoSerializersBuildingDetailResponseRead = {
+  data: BuildingCatalogItemRead;
+};
+export type BuildingCreateGeoSerializersBuildingDetailResponseWrite = {
+  data: BuildingCatalogItemWrite;
+};
+export type BuildingWrite = {
+  /** Unique in its city. */
+  name: string;
+  city_id: number;
+  address?: string;
+  /** Both numbers together; null takes the building off the map. */
+  coordinates?: LabsCoordinates | null;
+  /** IANA name, e.g. Asia/Ho_Chi_Minh. */
+  timezone?: string | null;
+};
 export type BuildingCatalogDetailGeoSerializersBuildingDetailResponse = {
   data: BuildingCatalogItem;
 };
@@ -17828,6 +18255,25 @@ export type BuildingCatalogDetailGeoSerializersBuildingDetailResponseRead = {
 };
 export type BuildingCatalogDetailGeoSerializersBuildingDetailResponseWrite = {
   data: BuildingCatalogItemWrite;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponse = {
+  data: BuildingCatalogItem;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponseRead = {
+  data: BuildingCatalogItemRead;
+};
+export type BuildingUpdateGeoSerializersBuildingDetailResponseWrite = {
+  data: BuildingCatalogItemWrite;
+};
+export type PatchedBuildingWrite = {
+  /** Unique in its city. */
+  name?: string;
+  city_id?: number;
+  address?: string;
+  /** Both numbers together; null takes the building off the map. */
+  coordinates?: LabsCoordinates | null;
+  /** IANA name, e.g. Asia/Ho_Chi_Minh. */
+  timezone?: string | null;
 };
 export type CityCatalogListGeoSerializersCityPagination = {
   count: number;
@@ -18002,7 +18448,10 @@ export type DashboardBench = {
   location: DashboardLocation | null;
   is_favorite?: boolean;
   current_booking: DashboardBooking | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputing | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputing[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18020,7 +18469,10 @@ export type DashboardBenchRead = {
   location: DashboardLocationRead | null;
   is_favorite?: boolean;
   current_booking: DashboardBooking | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputing | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputing[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18102,7 +18554,10 @@ export type DashboardBenchDetail = {
   location: DashboardLocation | null;
   is_favorite?: boolean;
   current_booking: DashboardBookingDetail | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputingDetail | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputingDetail[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18125,7 +18580,10 @@ export type DashboardBenchDetailRead = {
   location: DashboardLocationRead | null;
   is_favorite?: boolean;
   current_booking: DashboardBookingDetail | null;
+  /** The first computer of `computers`; null when the bench has none. */
   computing: DashboardComputingDetail | null;
+  /** Every computer on the bench, in the order of its position there. */
+  computers: DashboardComputingDetail[];
   samples: DashboardEquipmentReference[];
   licenses: DashboardEquipmentReference[];
   assigned_equipment_count: number;
@@ -18145,23 +18603,151 @@ export type DashboardBenchDetailDataSerializersDashboardBenchDetailDetailRespons
   {
     data: DashboardBenchDetailRead;
   };
-export type DashboardRoomListSerializersNamedReferencePagination = {
+export type DashboardBuildingListSerializersDashboardBuildingPagination = {
   count: number;
   page: number;
   page_size: number;
   next: string | null;
   previous: string | null;
 };
-export type DashboardRoomListSerializersNamedReferencePaginationMeta = {
-  pagination: DashboardRoomListSerializersNamedReferencePagination;
+export type DashboardBuildingListSerializersDashboardBuildingPaginationMeta = {
+  pagination: DashboardBuildingListSerializersDashboardBuildingPagination;
 };
-export type DashboardRoomListSerializersNamedReferencePaginatedResponse = {
-  meta: DashboardRoomListSerializersNamedReferencePaginationMeta;
-  data: LabsNamedReference[];
+export type DashboardBuilding = {};
+export type DashboardBuildingRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  name: string;
+  address: string;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  coordinates: LabsCoordinates | null;
+  city: LabsNamedReferenceRead | null;
+  country: LabsNamedReferenceRead | null;
+  room_count: number;
+  critical_room_count: number;
+  warning_room_count: number;
+  /** Rooms in which nothing reports. */
+  unknown_room_count: number;
 };
-export type DashboardRoomListSerializersNamedReferencePaginatedResponseRead = {
-  meta: DashboardRoomListSerializersNamedReferencePaginationMeta;
-  data: LabsNamedReferenceRead[];
+export type DashboardBuildingListSerializersDashboardBuildingPaginatedResponse =
+  {
+    meta: DashboardBuildingListSerializersDashboardBuildingPaginationMeta;
+    data: DashboardBuilding[];
+  };
+export type DashboardBuildingListSerializersDashboardBuildingPaginatedResponseRead =
+  {
+    meta: DashboardBuildingListSerializersDashboardBuildingPaginationMeta;
+    data: DashboardBuildingRead[];
+  };
+export type DashboardBuildingDetail = {};
+export type DashboardBuildingFloor = {};
+export type DashboardBuildingRoom = {};
+export type DashboardBuildingRoomRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  sku: string;
+  name: string;
+  length_m: number | null;
+  width_m: number | null;
+  temperature_c: number | null;
+  humidity_percent: number | null;
+};
+export type DashboardBuildingFloorRead = {
+  /** 0 = ground floor, negative = basement. Null when the rooms' floor text names no storey. */
+  number: number | null;
+  name: string;
+  level: ChoiceRead;
+  rooms: DashboardBuildingRoomRead[];
+};
+export type DashboardBuildingDetailRead = {
+  id: number;
+  level: ChoiceRead;
+  station_count: number;
+  rack_count: number;
+  rack_units_total: number;
+  rack_units_used: number;
+  /** Null when no power meter reports. */
+  power_w: number | null;
+  /** Null when not recorded. */
+  power_capacity_w: number | null;
+  /** Power used of capacity, over the rooms that have both; can exceed 100. Null when none has. */
+  power_usage_percent: number | null;
+  /** Newest temperature, humidity or power reading of the last 15 minutes. */
+  observed_at: string | null;
+  name: string;
+  address: string;
+  /** IANA name; null when not recorded. */
+  timezone: string | null;
+  coordinates: LabsCoordinates | null;
+  city: LabsNamedReferenceRead | null;
+  country: LabsNamedReferenceRead | null;
+  room_count: number;
+  critical_room_count: number;
+  warning_room_count: number;
+  /** Rooms in which nothing reports. */
+  unknown_room_count: number;
+  /** Top storey first; floors without a number last. */
+  floors: DashboardBuildingFloorRead[];
+};
+export type DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponse =
+  {
+    data: DashboardBuildingDetail;
+  };
+export type DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponseRead =
+  {
+    data: DashboardBuildingDetailRead;
+  };
+export type DashboardRoomListSerializersDashboardRoomPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type DashboardRoomListSerializersDashboardRoomPaginationMeta = {
+  pagination: DashboardRoomListSerializersDashboardRoomPagination;
+};
+export type DashboardRoom = {};
+export type DashboardRoomRead = {
+  id: number;
+  name: string;
+  /** Null when the room has no building. */
+  building: LabsNamedReferenceRead | null;
+  /** Display name of the floor; null when not recorded. */
+  floor_name: string | null;
+};
+export type DashboardRoomListSerializersDashboardRoomPaginatedResponse = {
+  meta: DashboardRoomListSerializersDashboardRoomPaginationMeta;
+  data: DashboardRoom[];
+};
+export type DashboardRoomListSerializersDashboardRoomPaginatedResponseRead = {
+  meta: DashboardRoomListSerializersDashboardRoomPaginationMeta;
+  data: DashboardRoomRead[];
 };
 export type FloorplanData = {
   rooms: MappingRoom[];
@@ -18217,6 +18803,10 @@ export type DashboardOperationalSummary = {
   };
   /** Breakdown of computing equipment counts by operational activity status. */
   activity_distribution: {
+    [key: string]: number;
+  };
+  /** For each activity status, the number of benches with at least one computer in it: what the activity_status filter lists. A bench whose computers differ counts under each of their statuses, so the values can add up to more than total_benches. */
+  bench_activity_distribution: {
     [key: string]: number;
   };
   /** Percentage of benches currently reserved or in-progress. */
@@ -18683,31 +19273,6 @@ export type EquipmentCollectionApiViewCollectionEquipmentItemPaginationMeta = {
   pagination: EquipmentCollectionApiViewCollectionEquipmentItemPagination;
 };
 export type EquipmentItem = {};
-export type EquipmentPlacement = {};
-export type EquipmentPlacementRead = {
-  id: number;
-  /** Which target is set; ``note`` means an untracked place described by location_note. */
-  target_type: ChoiceRead;
-  bench: LabsUidNamedReferenceRead | null;
-  station: LabsUidNamedReferenceRead | null;
-  room: LabsUidNamedReferenceRead | null;
-  location_note: string;
-  role: string;
-  position: number;
-  /** Compartment ID (drawer, shelf, locker, tray) within a storage station. */
-  storage_compartment: string;
-  /** Lowest rack unit (1 = bottom). */
-  rack_unit: number | null;
-  rack_unit_height: number | null;
-  rack_face: ChoiceRead | null;
-  mount_type: ChoiceRead | null;
-  zero_u_side: ChoiceRead | null;
-  /** Depth from the mounting face. */
-  depth_mm: number | null;
-  /** For a unit on a shelf: how far behind the mounting face its front sits. */
-  shelf_offset_mm: number | null;
-  placed_at: string;
-};
 export type EquipmentLoan = {};
 export type EquipmentLoanRead = {
   id: number;
@@ -19032,6 +19597,71 @@ export type EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailRe
 export type EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailResponseRead =
   {
     data: EquipmentCategoryRead;
+  };
+export type EquipmentConnection = {};
+export type EquipmentConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+};
+export type EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type EquipmentConnectionWrite = {
+  source_port?: string;
+  target_port?: string;
+  cable_label?: string;
+  note?: string;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source_id: number;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target_id: number;
+  connection_type: ConnectionTypeEnum;
+};
+export type EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
+  };
+export type PatchedEquipmentConnectionLabels = {
+  source_port?: string;
+  target_port?: string;
+  cable_label?: string;
+  note?: string;
+};
+export type EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse =
+  {
+    data: EquipmentConnection;
+  };
+export type EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponseRead =
+  {
+    data: EquipmentConnectionRead;
   };
 export type EquipmentKindCatalogListSerializersEquipmentKindPagination = {
   count: number;
@@ -19475,6 +20105,7 @@ export type EquipmentForceDeleteReleasedRead = {
   loans: number;
   license_assignments: number;
   bookings: number;
+  connections: number;
 };
 export type EquipmentForceDeleteResultRead = {
   id: number;
@@ -19537,6 +20168,52 @@ export type ComputingActivityDetailApiComputingActivityDetailResponse = {
 };
 export type ComputingActivityDetailApiComputingActivityDetailResponseRead = {
   data: ComputingActivityRead;
+};
+export type UnitConnectionListConnectionsUnitConnectionPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginationMeta = {
+  pagination: UnitConnectionListConnectionsUnitConnectionPagination;
+};
+export type UnitConnection = {};
+export type ConnectedEquipment = {};
+export type ConnectedEquipmentRead = {
+  id: number;
+  uid: string;
+  sku: string;
+  name: string;
+  category: LabsNamedReferenceRead;
+  kind: LabsNamedReferenceRead;
+  placement: EquipmentPlacementRead | null;
+};
+export type UnitConnectionRead = {
+  id: number;
+  /** The supply (power), the host (data) or the unit that sends (video, signals). */
+  source: RelationRead;
+  /** The consumer (power), the device (data) or the unit that receives (video, signals). */
+  target: RelationRead;
+  connection_type: ChoiceRead;
+  source_port: string;
+  target_port: string;
+  cable_label: string;
+  note: string;
+  connected_at: string;
+  disconnected_at: string | null;
+  end_reason: ChoiceRead | null;
+  /** The unit at the other end. */
+  connected_equipment: ConnectedEquipmentRead;
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginatedResponse = {
+  meta: UnitConnectionListConnectionsUnitConnectionPaginationMeta;
+  data: UnitConnection[];
+};
+export type UnitConnectionListConnectionsUnitConnectionPaginatedResponseRead = {
+  meta: UnitConnectionListConnectionsUnitConnectionPaginationMeta;
+  data: UnitConnectionRead[];
 };
 export type EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination = {
   count: number;
@@ -22694,18 +23371,83 @@ export type LeaderboardPersona = {
   username: string;
   display_name?: string;
   avatar?: string | null;
-  points: number;
-  wfo_rate?: number;
-  wfh_rate?: number;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Elapsed time of the member's valid remote sessions, concurrent sessions counted once. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Finished bookings with session time inside the slot against finished bookings, 0-1; null without finished bookings. */
+  booking_attendance: number | null;
+  /** Finished bookings (slot over or completed). */
+  resolved_bookings: number;
+  /** Finished bookings used inside the slot. */
+  attended_bookings: number;
+  /** Booked hours released early by completing the booking. */
+  released_hours: number;
+  /** Remote from Office: sessions from a named office computer against all sessions, 0-1. */
+  office_session_rate: number | null;
+  /** Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1. */
+  home_session_rate: number | null;
+  /** Sessions of unknown origin against all sessions, 0-1. */
+  unknown_location_rate: number | null;
   extended_hours_rate?: number;
-  /** Active lab time against 8 hours per weekday, 0-1. */
-  usage_efficiency?: number;
   /** Active time against total session time, 0-1; null without sessions. */
   active_rate?: number | null;
   /** Sessions without a verified booking against all sessions, 0-1; null without sessions. */
   ad_hoc_rate?: number | null;
-  /** Attended bookings (at least one session) against approved bookings that have started, 0-1; null without bookings. */
-  booking_compliance?: number | null;
+  /** Booked time actually used against booked time, 0-1; null without bookings. */
+  booking_utilization?: number | null;
+  /** Session time inside the booked slot against all time of booked sessions, 0-1; null when no booking was attended. */
+  slot_adherence?: number | null;
+  /** Bookings with no session. */
+  no_show_bookings?: number;
+  /** Unused booked time after the last session that was released by completing the booking early, against all such unused time, 0-1; null when no booking had unused time left. */
+  early_release_rate?: number | null;
+  /** Booked minutes left after the last session that stayed reserved (not released). */
+  idle_reserved_minutes?: number;
+  last_remote_at?: string | null;
+  labs_accessed?: number;
+  total_bookings?: number;
+  total_sessions: number;
+  total_usage_minutes?: number;
+  /** Active minutes in sessions. */
+  active_usage_minutes?: number;
+  avg_session_minutes?: number;
+  longest_session_minutes?: number;
+  top_projects?: string[];
+};
+export type LeaderboardPersonaRead = {
+  id: number;
+  username: string;
+  display_name?: string;
+  avatar?: string | null;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Elapsed time of the member's valid remote sessions, concurrent sessions counted once. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Finished bookings with session time inside the slot against finished bookings, 0-1; null without finished bookings. */
+  booking_attendance: number | null;
+  /** Finished bookings (slot over or completed). */
+  resolved_bookings: number;
+  /** Finished bookings used inside the slot. */
+  attended_bookings: number;
+  /** Booked hours released early by completing the booking. */
+  released_hours: number;
+  access_location: ChoiceRead;
+  /** Remote from Office: sessions from a named office computer against all sessions, 0-1. */
+  office_session_rate: number | null;
+  /** Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1. */
+  home_session_rate: number | null;
+  /** Sessions of unknown origin against all sessions, 0-1. */
+  unknown_location_rate: number | null;
+  extended_hours_rate?: number;
+  /** Active time against total session time, 0-1; null without sessions. */
+  active_rate?: number | null;
+  /** Sessions without a verified booking against all sessions, 0-1; null without sessions. */
+  ad_hoc_rate?: number | null;
   /** Booked time actually used against booked time, 0-1; null without bookings. */
   booking_utilization?: number | null;
   /** Session time inside the booked slot against all time of booked sessions, 0-1; null when no booking was attended. */
@@ -22730,19 +23472,41 @@ export type LeaderboardPersona = {
 export type LeaderboardExportSerializersLeaderboardPersonaListResponse = {
   data: LeaderboardPersona[];
 };
+export type LeaderboardExportSerializersLeaderboardPersonaListResponseRead = {
+  data: LeaderboardPersonaRead[];
+};
 export type LeaderboardLab = {
   id: number;
   name: string;
-  points: number;
+  /** Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking order. Null with too little evidence in the period. */
+  score: number | null;
+  /** Session time on the bench; concurrent sessions by different members each count. */
+  session_hours: number;
+  /** Session Hours target of the period (configured, else the lab median). */
+  session_hours_target: number | null;
+  /** Share of the period without recorded bench downtime, 0-1. */
+  availability: number | null;
+  /** Booked hours held but not used (no-shows and unreleased time) against held hours, 0-1; null without bookings. */
+  reserved_unused_rate: number | null;
+  /** Held booking minutes without a session. */
+  reserved_unused_minutes: number;
+  /** Minutes the bookings held the bench, up to completion. */
+  held_minutes: number;
+  /** 8 hours per weekday of the period. */
+  nominal_minutes: number;
+  /** Nominal minutes less the downtime share. */
+  available_minutes: number;
+  resolved_bookings?: number;
+  booking_attendance?: number | null;
   total_sessions: number;
   active_users?: number;
   last_remote_at?: string | null;
   /** Active minutes on the bench. */
   total_usage_minutes?: number;
-  /** Active time against 8 hours per weekday, 0-1. */
-  utilization_rate?: number;
-  /** Booked time against 8 hours per weekday, 0-1. */
-  booking_fill?: number;
+  /** Official working time (Mon-Fri 09:00-17:00 lab time) with at least one session, concurrent sessions once, against available minutes, 0-1. */
+  utilization_rate: number | null;
+  /** Booking Occupancy: held booking minutes against available minutes, 0-1. */
+  booking_fill: number | null;
   total_bookings?: number;
   /** Bookings with no session. */
   no_show_bookings?: number;
@@ -22750,11 +23514,10 @@ export type LeaderboardLab = {
   early_release_rate?: number | null;
   /** Booked minutes left after the last session that stayed reserved (not released). */
   idle_reserved_minutes?: number;
-  /** Attended bookings against approved bookings that have started, 0-1; null without bookings. */
-  booking_compliance?: number | null;
   /** Booked time actually used against booked time, 0-1; null without bookings. */
   booking_utilization?: number | null;
-  downtime_minutes?: number;
+  /** Recorded bench downtime in the period. */
+  downtime_minutes: number;
   top_projects?: string[];
 };
 export type LeaderboardLabSerializersLeaderboardLabListResponse = {
@@ -22762,6 +23525,9 @@ export type LeaderboardLabSerializersLeaderboardLabListResponse = {
 };
 export type LeaderboardPersonaSerializersLeaderboardPersonaListResponse = {
   data: LeaderboardPersona[];
+};
+export type LeaderboardPersonaSerializersLeaderboardPersonaListResponseRead = {
+  data: LeaderboardPersonaRead[];
 };
 export type UserAssessmentSerializersAssessmentDetailResponse = {
   data: LeaderboardAssessment;
@@ -22774,7 +23540,8 @@ export type UserProfile = {
   username: string;
   display_name?: string;
   total_sessions: number;
-  points: number;
+  /** Scorecard score 0-100; null with too little evidence. */
+  score: number | null;
   top_projects?: string[];
 };
 export type UserProfileSerializersUserProfileDetailResponse = {
@@ -30745,6 +31512,7 @@ export const {
   useLabsBenchesActionsForceDeleteCreateByBenchIdMutation,
   useLabsBenchesActionsPlaceCreateByBenchIdMutation,
   useLabsBenchesActionsPlacePartialUpdateByBenchIdMutation,
+  useLabsBenchesConnectionsRetrieveByBenchIdQuery,
   useLabsBenchesEquipmentRetrieveByBenchIdQuery,
   useLabsBenchesEquipmentCandidatesRetrieveByBenchIdQuery,
   useLabsBenchesImageRetrieveByBenchIdQuery,
@@ -30760,6 +31528,7 @@ export const {
   useLabsBenchesMappingRetrieveByResourceIdQuery,
   useLabsBenchesAvailabilityRetrieveQuery,
   useLabsBenchesBookingChoicesRetrieveQuery,
+  useLabsBenchesDowntimesRetrieveQuery,
   useLabsBenchesFiltersRetrieveQuery,
   useLabsBenchesOptionsRetrieveQuery,
   useLabsBenchesReferenceDataRetrieveQuery,
@@ -30771,7 +31540,9 @@ export const {
   useLabsBenchesReferenceDataTypesRetrieveByReferenceIdQuery,
   useLabsBenchesStatusSummaryRetrieveQuery,
   useLabsBuildingsRetrieveQuery,
+  useLabsBuildingsCreateMutation,
   useLabsBuildingsRetrieveByBuildingIdQuery,
+  useLabsBuildingsPartialUpdateByBuildingIdMutation,
   useLabsBuildingsOptionsRetrieveQuery,
   useLabsCitiesRetrieveQuery,
   useLabsCitiesRetrieveByCityIdQuery,
@@ -30782,6 +31553,8 @@ export const {
   useLabsCurrenciesRetrieveQuery,
   useLabsDashboardRetrieveQuery,
   useLabsDashboardBenchesRetrieveByBenchIdQuery,
+  useLabsDashboardBuildingsRetrieveQuery,
+  useLabsDashboardBuildingsRetrieveByBuildingIdQuery,
   useLabsDashboardRoomsRetrieveQuery,
   useLabsDashboardRoomsLayoutRetrieveByResourceIdQuery,
   useLabsDashboardSummaryRetrieveQuery,
@@ -30811,6 +31584,10 @@ export const {
   useLabsEquipmentCategoriesVisualModelRetrieveByIdQuery,
   useLabsEquipmentCategoriesVisualModelUpdateByIdMutation,
   useLabsEquipmentCategoriesOptionsRetrieveQuery,
+  useLabsEquipmentConnectionsCreateMutation,
+  useLabsEquipmentConnectionsRetrieveByConnectionIdQuery,
+  useLabsEquipmentConnectionsPartialUpdateByConnectionIdMutation,
+  useLabsEquipmentConnectionsActionsDisconnectCreateByConnectionIdMutation,
   useLabsEquipmentKindsRetrieveQuery,
   useLabsEquipmentKindsRetrieveByKindIdQuery,
   useLabsEquipmentKindsOptionsRetrieveQuery,
@@ -30843,6 +31620,7 @@ export const {
   useLabsEquipmentActionsHandOverCreateByEquipmentIdMutation,
   useLabsEquipmentActionsReturnCreateByEquipmentIdMutation,
   useLabsEquipmentActivityRetrieveByEquipmentIdQuery,
+  useLabsEquipmentConnectionsRetrieveByEquipmentIdQuery,
   useLabsEquipmentHardwareIdsRetrieveByEquipmentIdQuery,
   useLabsEquipmentHardwareIdsCreateByEquipmentIdMutation,
   useLabsEquipmentHardwareIdsDestroyByEquipmentIdHardwareIdIdMutation,

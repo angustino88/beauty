@@ -1,3 +1,4 @@
+import { LOCATION_PICKER_PAGE_SIZE } from '@/shared/api/locationPickers';
 import { baseApi } from '@/shared/lib/api';
 import type {
   Channel,
@@ -241,6 +242,11 @@ export const telemetryApi = baseApi.injectEndpoints({
     getTargetOptions: build.query<OptionItem[], { type: TargetType; q?: string; room_id?: number }>({
       query: ({ type, q, room_id }) => {
         const path = { room: 'rooms', station: 'stations', bench: 'benches', equipment: 'equipment' }[type];
+        // Rooms and stations answer the selector only with a search or a parent (OPT-11): list them until then.
+        const needsFilter = type === 'room' || type === 'station';
+        if (needsFilter && !q && !room_id) {
+          return `/api/labs/${path}${query({ ordering: 'name', page_size: LOCATION_PICKER_PAGE_SIZE })}`;
+        }
         return `/api/labs/${path}/options${query({ q, room_id })}`;
       },
       transformResponse: (response: Page<OptionItem>) => response.data,

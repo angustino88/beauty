@@ -41,6 +41,10 @@ const BLOCKER_DESCRIPTIONS: Record<string, ForceEffectItem> = {
     title: 'Active license seat(s)',
     detail: 'Released back to their license pools.',
   },
+  connection: {
+    title: 'Active connection(s) to other units',
+    detail: 'Ended; they stay in the history of the other units.',
+  },
   booking: {
     title: 'Active booking(s) / reservation(s)',
     detail: 'Cancelled with your operator audit reason.',
@@ -50,7 +54,7 @@ const BLOCKER_DESCRIPTIONS: Record<string, ForceEffectItem> = {
 const ALL_FORCE_EFFECTS: ForceEffectItem[] = [
   {
     title: 'Unassign bench or resting placement',
-    detail: 'Removes any active bench assignment or room/station placement.',
+    detail: 'Removes any active bench assignment or room/station placement, and ends connections to other units.',
   },
   {
     title: 'Close active loan & release licenses',

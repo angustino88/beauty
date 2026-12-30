@@ -65,7 +65,11 @@ export const analyticsChartApi = baseApi.injectEndpoints({
     }),
 
     getLabUsageByTimeframe: build.query<LabUsageByTimeFrameChartEntry[], ChartDurationParams>({
-      query: (params) => ({ url: `${analyticsBase}/lab-usage-by-timeframe`, params }),
+      // Time slots are not ranked: the endpoint refuses `top` and `order`.
+      query: ({ ends_at_gte, starts_at_lt }) => ({
+        url: `${analyticsBase}/lab-usage-by-timeframe`,
+        params: { ends_at_gte, starts_at_lt },
+      }),
       transformResponse: (res: LabsAnalyticsLabUsageByTimeframeRetrieveApiResponse) => mapLabUsageByTimeframe(res),
       providesTags: ['Analytics'],
     }),

@@ -28,5 +28,7 @@ test('lineMatches searches text and the line number', () => {
   assert.equal(lineMatches(item, 12, 'gloves'), true);
   assert.equal(lineMatches(item, 12, 'culture'), true);
   assert.equal(lineMatches(item, 12, '#12'), true);
+  assert.equal(lineMatches(item, 12, 'culture gloves'), true);
   assert.equal(lineMatches(item, 12, 'pipette'), false);
+  assert.equal(lineMatches(item, 12, 'gloves pipette'), false);
 });

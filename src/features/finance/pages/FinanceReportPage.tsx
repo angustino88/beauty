@@ -44,10 +44,10 @@ export const FinanceReportPage: React.FC = () => {
   const [selectedRoomId, setSelectedRoomId] = useState<number | undefined>(undefined);
   const [activeTab, setActiveTab] = useState('trends');
 
-  // Default to 6-month window
+  // Default to a 6-month window that ends today: the picker takes no future dates.
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs]>([
     dayjs().subtract(5, 'month').startOf('month'),
-    dayjs().endOf('month'),
+    dayjs(),
   ]);
 
   const { data: rooms = [] } = useGetExpenseRoomsQuery();
@@ -116,7 +116,7 @@ export const FinanceReportPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register}`}>
       <WorkspaceHero
         eyebrow="Finance / Analysis & reporting"
-        title="Financial overview"
+        title="Finance report"
         description="A clear view of cash flow, commitments and where your lab's resources are going."
         icon={<BarChartOutlined />}
       />

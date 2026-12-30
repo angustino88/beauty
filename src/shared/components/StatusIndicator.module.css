@@ -35,7 +35,6 @@
 .icon {
   display: inline-flex;
   flex: 0 0 auto;
-  color: var(--indicator-accent);
   font-size: var(--lm-text-xs);
 }
 
@@ -43,7 +42,7 @@
   flex: 0 0 auto;
   width: 7px;
   height: 7px;
-  background: var(--indicator-accent);
+  background: color-mix(in srgb, var(--indicator-accent), var(--indicator-text));
   border-radius: 50%;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--indicator-accent) 18%, transparent);
 }

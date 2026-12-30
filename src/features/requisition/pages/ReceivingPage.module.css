@@ -1,0 +1,7 @@
+/* Lines awaiting delivery, one block per requisition: its number, dates and actions show on its first line. On a
+   phone every line is its own card, so each card keeps them. */
+.selectAll { height: auto; padding: 0; font-size: var(--lm-text-xs); }
+@media (min-width: 576px) {
+  .repeated { display: none; }
+  .blockStart > td { border-top: 1px solid var(--lm-border-strong); }
+}

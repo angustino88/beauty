@@ -1546,7 +1546,7 @@
 }
 
 .userAvatar :global(.lm-ui-avatar) {
-  display: block;
+  display: grid;
   transition: border-color var(--lm-duration-fast) var(--lm-ease-standard);
 }
 
@@ -1632,7 +1632,7 @@
 }
 
 .accountMenuAvatar :global(.lm-ui-avatar) {
-  display: block;
+  display: grid;
 }
 
 .accountStatusDot {
@@ -1896,9 +1896,7 @@
     padding: 5px;
     border-radius: var(--lm-radius-lg);
     border: 1px solid var(--lm-border);
-    background: color-mix(in srgb, var(--lm-surface-raised) 88%, transparent);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    background: var(--lm-surface-raised);
     box-shadow: var(--lm-shadow-lg);
   }
 }

@@ -1,5 +1,5 @@
 import FullCalendar from '@fullcalendar/react';
-import type { EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
+import type { DayCellMountArg, EventContentArg, EventInput, FormatterInput } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -17,6 +17,11 @@ import type { BenchBookingItem } from '../../types';
 
 // One 24-hour time format for the time axis and its events ("13:00"), as in the rest of the app.
 const CALENDAR_TIME_FORMAT: FormatterInput = { hour: '2-digit', minute: '2-digit', hour12: false };
+
+/** The hours scroll inside the calendar: a focusable first day lets the keyboard scroll them without bookings too. */
+const focusableFirstDay = ({ el, date, view }: DayCellMountArg) => {
+  if (el.classList.contains('fc-timegrid-col') && date.getTime() === view.activeStart.getTime()) el.tabIndex = 0;
+};
 
 type CalendarEventContentProps = {
   arg: EventContentArg;
@@ -89,6 +94,9 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     </div>
   );
 
+  // A list row is as wide as the calendar, so nothing fits beside it.
+  const detailsPlacement = isListView ? 'bottomLeft' : 'right';
+
   if (event.extendedProps?.isDowntime) {
     const props = event.extendedProps as DowntimeEventInfo;
     const outOfService = props.conditionValue === 'out_of_service';
@@ -116,7 +124,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
     return (
       <Popover
         trigger={['hover', 'focus']}
-        placement="right"
+        placement={detailsPlacement}
         styles={{ container: { padding: 0 } }}
         content={<DowntimeEventDetail info={{ ...props, start: event.start, end: event.end }} />}
       >
@@ -141,7 +149,7 @@ const CalendarEventContent = ({ arg, refetchBooking, focused = false, onFocusClo
           listedBooking={event.extendedProps?.booking as BenchBookingItem | undefined}
         />
       )}
-      placement="right"
+      placement={detailsPlacement}
     >
       {cloneElement(content, { tabIndex: 0, 'aria-label': [timeText, event.title, creatorLabel].filter(Boolean).join(', ') })}
     </Popover>
@@ -203,6 +211,7 @@ const CustomizedFullCalendar = ({
       slotLabelFormat={CALENDAR_TIME_FORMAT}
       eventTimeFormat={CALENDAR_TIME_FORMAT}
       timeZone="local"
+      dayCellDidMount={focusableFirstDay}
       datesSet={(info) => {
         setTitle(info.view.title);
         onDatesSet?.({

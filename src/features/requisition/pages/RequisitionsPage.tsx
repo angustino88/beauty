@@ -134,7 +134,8 @@ export const RequisitionsPage: React.FC = () => {
   const every = useGetEveryRequisitionQuery(serverFilters, { skip: !clientSide });
   const isFetching = clientSide ? every.isFetching : paged.isFetching;
   const refetch = clientSide ? every.refetch : paged.refetch;
-  const { data: summary } = useGetRequisitionRegisterSummaryQuery({
+  const loadError = clientSide ? every.error : paged.error;
+  const { data: summary, isError: summaryFailed } = useGetRequisitionRegisterSummaryQuery({
     shared_with_me: scope === 'shared',
     q: debouncedSearch || undefined,
     ...sourceFilter,
@@ -314,7 +315,7 @@ export const RequisitionsPage: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      width: 160,
+      width: 184,
       render: (status: string, record: IRequisition) => {
         return <StatusBadge tone={requisitionStatusTone(status)} label={record.status_label || requisitionStatusLabel(status)} />;
       },
@@ -325,15 +326,53 @@ export const RequisitionsPage: React.FC = () => {
     <div className={`${styles.workspace} ${styles.register} ${tableStyles.registerPage}`}>
       <WorkspaceHero
         eyebrow="Procurement / Requisitions"
-        title="Requisition management"
+        title="Requisitions"
         description="Request goods for the lab, follow each requisition to delivery and confirm what arrived."
         icon={<ShopOutlined />}
         actions={
-          <Space>
+          <Space wrap>
             <DisplayCurrencySwitch />
             <Button icon={<ReloadOutlined />} onClick={() => void refetch()} loading={isFetching}>
               Refresh
             </Button>
+            {(canRequest || transferOnly) && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
+                {transferOnly ? 'New internal transfer' : 'New requisition'}
+              </Button>
+            )}
+          </Space>
+        }
+      />
+
+      <div className={styles.metricGrid}>
+        <MetricCard label="Requisitions" value={summaryFailed ? '—' : (summary?.total_count ?? totalCount).toLocaleString()} note={summaryFailed ? 'Unable to load the totals' : `${countLabel(summary?.status_counts.draft ?? 0, 'draft')} not yet sent`} icon={<OrderedListOutlined />} />
+        <MetricCard label="Awaiting delivery" value={summaryFailed ? '—' : (summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={summaryFailed ? '—' : `${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
+        <MetricCard
+          label={FIELD.estimatedAmount}
+          value={amountCard.value}
+          note={amountCard.note}
+          icon={<DollarOutlined />}
+        />
+        <MetricCard label="Vendors" value={summaryFailed ? '—' : (summary?.supplier_count ?? 0).toLocaleString()} note={summaryFailed ? '—' : `${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
+      </div>
+
+      <section className={styles.surface} aria-label="Requisition register">
+        <div className={styles.surfaceHeading}>
+          <div><h2 className={styles.surfaceTitle}>Requisition register</h2><p className={styles.surfaceDescription}>Select a requisition to open it.</p></div>
+          <Space size={12} wrap>
+            <Segmented
+              aria-label="Which requisitions"
+              value={scope}
+              onChange={(val) => {
+                setScope(val as 'all' | 'shared');
+                setPage(1);
+              }}
+              options={[
+                { label: 'All', value: 'all' },
+                { label: 'Shared with me', value: 'shared' },
+              ]}
+            />
+            <span className={styles.count}>{countLabel(totalCount, 'requisition')}</span>
             <ExpandTableButton<IRequisition>
               title="Requisitions"
               columns={columns}
@@ -353,48 +392,10 @@ export const RequisitionsPage: React.FC = () => {
               itemLabel="requisition"
               itemPlural="requisitions"
             />
-            {(canRequest || transferOnly) && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsCreateOpen(true)}>
-                {transferOnly ? 'New internal transfer' : 'New requisition'}
-              </Button>
-            )}
-          </Space>
-        }
-      />
-
-      <div className={styles.metricGrid}>
-        <MetricCard label="Requisitions" value={(summary?.total_count ?? totalCount).toLocaleString()} note={`${countLabel(summary?.status_counts.draft ?? 0, 'draft')} not yet sent`} icon={<OrderedListOutlined />} />
-        <MetricCard label="Awaiting delivery" value={(summary?.awaiting_delivery_count ?? 0).toLocaleString()} note={`${(summary?.overdue_count ?? 0).toLocaleString()} overdue`} icon={<ClockCircleOutlined />} />
-        <MetricCard
-          label={FIELD.estimatedAmount}
-          value={amountCard.value}
-          note={amountCard.note}
-          icon={<DollarOutlined />}
-        />
-        <MetricCard label="Vendors" value={(summary?.supplier_count ?? 0).toLocaleString()} note={`${(summary?.line_count ?? 0).toLocaleString()} line items`} icon={<SafetyCertificateOutlined />} />
-      </div>
-
-      <section className={styles.surface} aria-label="Requisition register">
-        <div className={styles.surfaceHeading}>
-          <div><h2 className={styles.surfaceTitle}>Requisition register</h2><p className={styles.surfaceDescription}>Select a requisition to open it.</p></div>
-          <Space size={12}>
-            <Segmented
-              aria-label="Which requisitions"
-              value={scope}
-              onChange={(val) => {
-                setScope(val as 'all' | 'shared');
-                setPage(1);
-              }}
-              options={[
-                { label: 'All', value: 'all' },
-                { label: 'Shared with me', value: 'shared' },
-              ]}
-            />
-            <span className={styles.count}>{countLabel(totalCount, 'requisition')}</span>
           </Space>
         </div>
-        <div className={styles.toolbar}>
-          <div className={styles.requisitionFilters}>
+        <div className={`${styles.toolbar} ${styles.toolbarStack}`}>
+          <div className={styles.toolbarRow}>
             <div className={styles.statusFilter}>
               <Segmented
                 value={statusFilter}
@@ -416,15 +417,18 @@ export const RequisitionsPage: React.FC = () => {
                 })}
               />
             </div>
-            <Checkbox
-              checked={overdueOnly}
-              onChange={(event) => {
-                setOverdueOnly(event.target.checked);
-                setPage(1);
-              }}
-            >
-              Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
-            </Checkbox>
+          </div>
+          <div className={styles.toolbarRow}>
+            <div className={styles.filterSearch}>
+              <FullTextSearch
+                placeholder="Search by requisition no., vendor, PO #, notes or item..."
+                value={search}
+                onSearch={(val) => {
+                  setSearch(val);
+                  setPage(1);
+                }}
+              />
+            </div>
             <DateRangeFilter
               label="Requested"
               value={requestRange}
@@ -462,14 +466,16 @@ export const RequisitionsPage: React.FC = () => {
                 }}
               />
             )}
-            <FullTextSearch
-              placeholder="Search by requisition no., vendor, PO #, notes or item..."
-              value={search}
-              onSearch={(val) => {
-                setSearch(val);
+            <Checkbox
+              className={styles.checkFilter}
+              checked={overdueOnly}
+              onChange={(event) => {
+                setOverdueOnly(event.target.checked);
                 setPage(1);
               }}
-            />
+            >
+              Overdue only{summary?.overdue_count ? ` (${summary.overdue_count})` : ''}
+            </Checkbox>
           </div>
           {debouncedSearch && (
             <Typography.Text type="secondary" className={styles.filterSummary}>
@@ -503,7 +509,13 @@ export const RequisitionsPage: React.FC = () => {
           }}
           onChange={handleTableChange}
           locale={{
-            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading requisitions" /> : filtered ? (
+            emptyText: isFetching ? <TableSkeleton columns={7} label="Loading requisitions" /> : loadError ? (
+              <TableEmpty
+                title="Unable to load the requisitions"
+                description={getApiErrorMessage(loadError, 'Check your connection and try again.')}
+                action={<Button onClick={() => void refetch()}>Try again</Button>}
+              />
+            ) : filtered ? (
               <TableEmpty
                 title="No matching requisitions"
                 description="Try another search, or clear the filters to see every requisition."
@@ -532,7 +544,7 @@ export const RequisitionsPage: React.FC = () => {
         transferOnly={transferOnly}
         open={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        onSuccess={() => void refetch()}
+        onSuccess={setSelectedRequisition}
       />
 
       <EditRequisitionDraftModal

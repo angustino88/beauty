@@ -1,41 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Button,
-  Dropdown,
   Modal,
   Segmented,
-  Select,
   Tabs,
-  Tooltip,
   type InputRef,
   type MenuProps,
 } from '@/components/ui/controls';
 import {
   Ban,
-  CheckCircle2,
   CloudOff,
-  Download,
-  FolderTree,
   History,
-  MoreHorizontal,
   Play,
-  Plus,
-  RefreshCw,
   ScanBarcode,
   SlidersHorizontal,
-  UploadCloud,
-  Volume2,
-  VolumeX,
   Zap,
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import { PageHeader } from '@/components/layout/PageHeader';
-import type {
-  AuditSessionItemRead,
-  AuditSessionRead,
-  ResourceLookupMatchRead,
-} from '@/shared/api/generated/api';
-import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { AuditSessionItemRead, AuditSessionRead } from '@/shared/api/generated/api';
 import { InlineAlert, getApiErrorMessage, notify } from '@/shared/notifications';
 import {
   useCancelAuditSessionMutation,
@@ -46,7 +28,6 @@ import {
   useListAuditSessionItemsQuery,
   useListAuditSessionsQuery,
 } from '../api';
-import { AuditResourceBadge } from '../components/AuditBadges';
 import { AuditLogTab } from '../components/AuditLogTab';
 import { AdhocChecklistPanel } from '../components/AdhocChecklistPanel';
 import { AuditQueueTab } from '../components/AuditQueueTab';
@@ -66,7 +47,6 @@ import {
 import { useAuditSync } from '../hooks/useAuditSync';
 import { useUsbBarcodeScanner } from '../hooks/useUsbBarcodeScanner';
 import {
-  AUDIT_RESOURCE_TYPE_OPTIONS,
   type AuditContainerKind,
   type AuditResult,
   type AuditableResourceType,
@@ -75,13 +55,7 @@ import {
   type SessionAuditEntry,
 } from '../types';
 import { playAuditFeedbackTone } from '../utils/auditFeedback';
-import {
-  formatAuditResultLabel,
-  formatScopeKindLabel,
-  formatSessionStatusLabel,
-  normalizeAuditResourceType,
-  sessionStatusTone,
-} from '../utils/auditPresentation';
+import { formatAuditResultLabel, formatSessionStatusLabel } from '../utils/auditPresentation';
 import {
   buildMissingItemsCsv,
   buildReconciliationCsv,
@@ -100,7 +74,19 @@ import {
   parseScanPayload,
   resolveSessionSyncStatus,
 } from '../utils/parseScanPayload';
+import { downloadCsvFile } from '../utils/downloadCsv';
+import {
+  catalogItemToTarget,
+  lookupMatchToTarget,
+  sessionItemToTarget,
+  targetKey,
+} from '../utils/auditTargets';
+import { useStableCallback } from '../hooks/useStableCallback';
 import styles from './ResourceAuditPage.module.css';
+import { ScanMatchList, RapidPassCard, ScanStandby } from '../components/ScanStage';
+import { AdhocScopeBar } from '../components/AdhocScopeBar';
+import { AuditSessionBar } from '../components/AuditSessionBar';
+import { AuditHeaderControls } from '../components/AuditHeaderControls';
 
 const SCAN_INPUT_ID = 'lm-audit-scan-input';
 const SOUND_PREF_KEY = 'lm:audit:sound';
@@ -109,70 +95,6 @@ const ACTIVE_SESSION_ID_KEY = 'lm:audit:activeSessionId:v1';
 const MAX_STORED_SESSION_ENTRIES = 400;
 
 type ScanMode = 'inspect' | 'rapid';
-
-function catalogItemToTarget(item: CatalogResource, matchKind?: string): ResolvedAuditTarget {
-  return {
-    uid: item.uid,
-    id: item.id,
-    sku: item.sku,
-    name: item.name,
-    resourceType: item.resourceType,
-    serialNumber: item.serialNumber,
-    status: item.status,
-    condition: item.condition,
-    location: item.location,
-    expiresAt: item.expiresAt,
-    source: 'catalog',
-    matchKind,
-  };
-}
-
-function sessionItemToTarget(
-  item: AuditSessionItemRead,
-  catalogItem?: CatalogResource,
-): ResolvedAuditTarget {
-  if (catalogItem) {
-    return {
-      ...catalogItemToTarget(catalogItem, 'session'),
-      source: 'session',
-    };
-  }
-  return {
-    uid: item.resource_uid,
-    id: item.resource_object_id,
-    sku: item.expected_sku ?? '',
-    name: item.expected_name ?? item.expected_sku ?? item.resource_uid.slice(0, 8),
-    resourceType: normalizeAuditResourceType(item.resource_type?.value),
-    serialNumber: item.expected_serial_number ?? '',
-    status: '',
-    condition: '',
-    location: item.expected_location_path ?? '',
-    expiresAt: null,
-    source: 'session',
-  };
-}
-
-function lookupMatchToTarget(match: ResourceLookupMatchRead): ResolvedAuditTarget {
-  const resourceType = normalizeAuditResourceType(match.type?.value);
-  return {
-    uid: match.resource?.uid ?? null,
-    id: match.resource?.id,
-    sku: match.sku ?? '',
-    name: match.resource?.name ?? match.sku ?? '',
-    resourceType,
-    serialNumber: '',
-    status: '',
-    condition: '',
-    location: match.context ?? '',
-    expiresAt: null,
-    source: 'lookup',
-    matchKind: match.match?.value,
-  };
-}
-
-function targetKey(target: ResolvedAuditTarget): string {
-  return (target.uid || target.sku || target.name).toLowerCase();
-}
 
 function loadStoredSession(): SessionAuditEntry[] {
   if (typeof window === 'undefined') return [];
@@ -196,30 +118,6 @@ function loadStoredActiveSessionId(): number | null {
   } catch {
     return null;
   }
-}
-
-function downloadCsvFile(csv: string, filename: string) {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-/**
- * Returns a callback with a stable identity that always invokes the latest `fn`.
- * Lets memoized children (checklist rows, item card) skip re-rendering on every keystroke/scan.
- */
-function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
-  const ref = useRef(fn);
-  useLayoutEffect(() => {
-    ref.current = fn;
-  });
-  return useCallback((...args: A) => ref.current(...args), []);
 }
 
 export default function ResourceAuditPage() {
@@ -772,7 +670,7 @@ export default function ResourceAuditPage() {
       notify.success('Audit session completed', {
         description:
           updated.missing_count > 0
-            ? `${updated.missing_count} missing item${updated.missing_count === 1 ? '' : 's'} recorded in Audit Log.`
+            ? `${updated.missing_count} missing item${updated.missing_count === 1 ? '' : 's'} recorded in the audit log.`
             : 'All expected items audited.',
       });
       return updated;
@@ -789,7 +687,7 @@ export default function ResourceAuditPage() {
     Modal.confirm({
       title: `Cancel "${activeSession.title}"?`,
       content:
-        'Already recorded scans remain in the Audit Log. Remaining pending items will NOT be marked as Missing.',
+        'Already recorded scans remain in the audit log. Remaining pending items will NOT be marked as Missing.',
       okText: 'Cancel session',
       okButtonProps: { danger: true },
       cancelText: 'Keep open',
@@ -835,7 +733,7 @@ export default function ResourceAuditPage() {
   const adHocExportMenuItems: MenuProps['items'] = [
     {
       key: 'reconciliation',
-      label: `Full Inventory Report (${reconciliation.expectedTotal})`,
+      label: `Full inventory report (${reconciliation.expectedTotal})`,
       disabled: reconciliation.expectedTotal === 0 && resolvedSessionEntries.length === 0,
       onClick: () => {
         downloadCsvFile(
@@ -847,7 +745,7 @@ export default function ResourceAuditPage() {
     },
     {
       key: 'missing',
-      label: `Missing Items Only (${reconciliation.missingCount})`,
+      label: `Missing items only (${reconciliation.missingCount})`,
       disabled: reconciliation.missingCount === 0,
       onClick: () => {
         downloadCsvFile(
@@ -859,7 +757,7 @@ export default function ResourceAuditPage() {
     },
     {
       key: 'session',
-      label: `Ad-hoc Scans (${resolvedSessionEntries.length})`,
+      label: `Ad-hoc scans (${resolvedSessionEntries.length})`,
       disabled: resolvedSessionEntries.length === 0,
       onClick: () => {
         downloadCsvFile(
@@ -875,13 +773,13 @@ export default function ResourceAuditPage() {
     ? [
         {
           key: 'session-full',
-          label: `Full Session Report (${activeSessionItems.length})`,
+          label: `Full session report (${activeSessionItems.length})`,
           disabled: activeSessionItems.length === 0,
           onClick: handleExportSessionFull,
         },
         {
           key: 'session-missing',
-          label: `Pending / Missing Only (${activeSession.pending_count + activeSession.missing_count})`,
+          label: `Pending / missing only (${activeSession.pending_count + activeSession.missing_count})`,
           disabled: activeSession.pending_count + activeSession.missing_count === 0,
           onClick: handleExportSessionMissing,
         },
@@ -907,7 +805,7 @@ export default function ResourceAuditPage() {
           ? [
               {
                 key: 'followup',
-                label: `Start Follow-up (${activeSession.missing_count + activeSession.fail_count})`,
+                label: `Start follow-up (${activeSession.missing_count + activeSession.fail_count})`,
                 icon: <Play size={14} />,
                 onClick: () =>
                   openStartModal({
@@ -920,7 +818,7 @@ export default function ResourceAuditPage() {
           : []),
         {
           key: 'switch-adhoc',
-          label: 'Switch to Ad-hoc Mode',
+          label: 'Switch to ad-hoc mode',
           onClick: () => {
             setActiveSessionId(null);
             setActiveTarget(null);
@@ -1014,17 +912,6 @@ export default function ResourceAuditPage() {
 
   // Metrics for top bar (Session mode vs Ad-hoc mode)
   const sessionStats = activeSessionSummary ?? activeSession;
-  const sessionDenom = Math.max(1, sessionStats?.expected_count ?? 1);
-  const sessionPassPct = ((sessionStats?.pass_count ?? 0) / sessionDenom) * 100;
-  const sessionFailPct = ((sessionStats?.fail_count ?? 0) / sessionDenom) * 100;
-  const sessionMissingPct = ((sessionStats?.missing_count ?? 0) / sessionDenom) * 100;
-  const sessionNotAssessedPct = ((sessionStats?.not_assessed_count ?? 0) / sessionDenom) * 100;
-
-  const adHocDenom = Math.max(1, reconciliation.expectedTotal);
-  const adHocPassPct = (reconciliation.passCount / adHocDenom) * 100;
-  const adHocFailPct = (reconciliation.failCount / adHocDenom) * 100;
-  const adHocWarnPct = (reconciliation.notAssessedCount / adHocDenom) * 100;
-
   const combinedIssues = useMemo(
     () => [...reconciliation.issueEntries, ...reconciliation.outOfScopeEntries],
     [reconciliation.issueEntries, reconciliation.outOfScopeEntries],
@@ -1056,7 +943,7 @@ export default function ResourceAuditPage() {
     }
     groups.push({
       label: 'Quick mode',
-      options: [{ value: 'adhoc', label: 'Ad-hoc Quick Scan (no session)' }],
+      options: [{ value: 'adhoc', label: 'Ad-hoc quick scan (no session)' }],
     });
     return groups;
   }, [closedSessions, openSessions]);
@@ -1134,64 +1021,18 @@ export default function ResourceAuditPage() {
         wrapControls
         style={{ controls: { flex: '0 1 auto' } }}
         controls={(
-          <div className={styles.headerControls}>
-            <Tooltip
-              title={
-                isOnline
-                  ? catalogStats.lastSyncAt
-                    ? `Catalog synced ${dayjs(catalogStats.lastSyncAt).format('DD MMM, HH:mm')} — click to refresh`
-                    : 'Download catalog for offline scanning'
-                  : 'Offline mode'
-              }
-            >
-              <button
-                type="button"
-                className={styles.syncStatusPill}
-                disabled={!isOnline || isSyncingCatalog}
-                onClick={() => void syncCatalog()}
-              >
-                <span
-                  className={`${styles.statusDot} ${!isOnline ? styles.statusDotOffline : ''}`}
-                  aria-hidden="true"
-                />
-                <span>{isOnline ? 'Online' : 'Offline'}</span>
-                <span className={styles.pillDivider} aria-hidden="true" />
-                <RefreshCw
-                  size={14}
-                  aria-hidden="true"
-                  className={isSyncingCatalog ? styles.spinIcon : undefined}
-                />
-                <span className={styles.pillCount}>
-                  {isSyncingCatalog
-                    ? `Syncing p.${Math.max(1, syncPagesLoaded)}`
-                    : `${catalogStats.total.toLocaleString()} items`}
-                </span>
-              </button>
-            </Tooltip>
-
-            {pendingQueue.length > 0 && (
-              <Button
-                size="middle"
-                type="primary"
-                icon={<UploadCloud size={14} />}
-                loading={isFlushingQueue}
-                disabled={!isOnline}
-                onClick={() => void flushQueue()}
-              >
-                Sync {pendingQueue.length}
-              </Button>
-            )}
-
-            <Tooltip title={soundEnabled ? 'Mute sound' : 'Unmute sound'}>
-              <Button
-                size="middle"
-                icon={soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-                aria-label={soundEnabled ? 'Mute scanner sound' : 'Unmute scanner sound'}
-                aria-pressed={soundEnabled}
-                onClick={toggleSound}
-              />
-            </Tooltip>
-          </div>
+          <AuditHeaderControls
+            isOnline={isOnline}
+            catalogStats={catalogStats}
+            isSyncingCatalog={isSyncingCatalog}
+            syncCatalog={syncCatalog}
+            syncPagesLoaded={syncPagesLoaded}
+            pendingQueue={pendingQueue}
+            isFlushingQueue={isFlushingQueue}
+            flushQueue={flushQueue}
+            soundEnabled={soundEnabled}
+            toggleSound={toggleSound}
+          />
         )}
       />
 
@@ -1219,298 +1060,35 @@ export default function ResourceAuditPage() {
               <>
                 {/* SESSION CONTROL STRIP (Active AuditSession vs Ad-hoc Quick Mode) */}
                 {activeSession ? (
-                  <div
-                    className={styles.sessionBar}
-                    role="region"
-                    aria-label="Active audit session"
-                    data-testid="active-session-bar"
-                  >
-                    <div className={styles.sessionBarHeader}>
-                      <div className={styles.sessionBarLeft}>
-                        <Select<number | 'adhoc'>
-                          size="middle"
-                          style={{ minWidth: 210, maxWidth: 290 }}
-                          value={activeSession.id}
-                          onChange={(val) => {
-                            if (val === 'adhoc') {
-                              setActiveSessionId(null);
-                            } else {
-                              setActiveSessionId(val);
-                            }
-                            setActiveTarget(null);
-                          }}
-                          options={sessionSwitcherOptions}
-                          aria-label="Switch audit session"
-                        />
-
-                        <StatusBadge
-                          fit
-                          tone={sessionStatusTone(activeSession.status?.value)}
-                          label={formatSessionStatusLabel(
-                            activeSession.status?.value,
-                            activeSession.status?.label,
-                          )}
-                          className={styles.compactStatusBadge}
-                        />
-
-                        <span className={styles.sessionScopeChip}>
-                          <FolderTree size={14} aria-hidden="true" />
-                          <span>
-                            {formatScopeKindLabel(
-                              activeSession.scope_kind?.value,
-                              activeSession.scope_kind?.label,
-                            )}
-                          </span>
-                        </span>
-                      </div>
-
-                      <div className={styles.sessionBarActions}>
-                        <Tooltip title="Start another audit session">
-                          <Button
-                            size="middle"
-                            icon={<Plus size={14} />}
-                            onClick={() => openStartModal(null)}
-                            aria-label="Start new audit session"
-                          >
-                            New
-                          </Button>
-                        </Tooltip>
-                        <Dropdown menu={{ items: sessionExportMenuItems }} trigger={['click']}>
-                          <Button size="middle" icon={<Download size={14} />}>
-                            Export
-                          </Button>
-                        </Dropdown>
-
-                        {isActiveSessionOpen ? (
-                          <Button
-                            size="middle"
-                            type="primary"
-                            icon={<CheckCircle2 size={14} />}
-                            onClick={() => setCompleteModalOpen(true)}
-                            data-testid="complete-session-btn"
-                          >
-                            Complete
-                          </Button>
-                        ) : activeSession.status?.value === 'completed'
-                          && activeSession.missing_count + activeSession.fail_count > 0 ? (
-                            <Button
-                              size="middle"
-                              type="primary"
-                              icon={<Play size={14} />}
-                              onClick={() =>
-                                openStartModal({
-                                  scopeKind: 'custom',
-                                  sourceSessionId: activeSession.id,
-                                  title: `Follow-up: ${activeSession.title}`,
-                                })
-                              }
-                            >
-                              Follow-up ({activeSession.missing_count + activeSession.fail_count})
-                            </Button>
-                          ) : null}
-
-                        <Dropdown menu={{ items: sessionOverflowMenuItems }} trigger={['click']}>
-                          <Button
-                            size="middle"
-                            icon={<MoreHorizontal size={16} />}
-                            aria-label="Session options"
-                          />
-                        </Dropdown>
-                      </div>
-                    </div>
-
-                    <div className={styles.sessionProgressRow}>
-                      <div
-                        className={styles.sessionProgressTrack}
-                        role="progressbar"
-                        aria-label="Session audit progress"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={sessionStats?.progress_pct ?? 0}
-                      >
-                        {sessionPassPct > 0 && (
-                          <div className={styles.ratioSegPass} style={{ width: `${sessionPassPct}%` }} />
-                        )}
-                        {sessionFailPct > 0 && (
-                          <div className={styles.ratioSegFail} style={{ width: `${sessionFailPct}%` }} />
-                        )}
-                        {sessionMissingPct > 0 && (
-                          <div className={styles.ratioSegWarn} style={{ width: `${sessionMissingPct}%` }} />
-                        )}
-                        {sessionNotAssessedPct > 0 && (
-                          <div className={styles.ratioSegMuted} style={{ width: `${sessionNotAssessedPct}%` }} />
-                        )}
-                      </div>
-
-                      <div className={styles.sessionLegend}>
-                        <span className={styles.sessionLegendItem}>
-                          <span className={`${styles.legendDot} ${styles.legendDotPass}`} aria-hidden="true" />
-                          <strong>{sessionStats?.pass_count ?? 0}</strong> Pass
-                        </span>
-                        <span className={styles.sessionLegendItem}>
-                          <span className={`${styles.legendDot} ${styles.legendDotFail}`} aria-hidden="true" />
-                          <strong>{sessionStats?.fail_count ?? 0}</strong> Fail
-                        </span>
-                        <span className={styles.sessionLegendItem}>
-                          <span className={`${styles.legendDot} ${styles.legendDotWarn}`} aria-hidden="true" />
-                          <strong>{sessionStats?.missing_count ?? 0}</strong> Missing
-                        </span>
-                        {(sessionStats?.not_assessed_count ?? 0) > 0 && (
-                          <span className={styles.sessionLegendItem}>
-                            <span className={`${styles.legendDot} ${styles.legendDotMuted}`} aria-hidden="true" />
-                            <strong>{sessionStats?.not_assessed_count ?? 0}</strong> N/A
-                          </span>
-                        )}
-                        {isActiveSessionOpen && (
-                          <span className={styles.sessionLegendItem}>
-                            <span className={`${styles.legendDot} ${styles.legendDotPending}`} aria-hidden="true" />
-                            <strong>{sessionStats?.pending_count ?? 0}</strong> Pending
-                          </span>
-                        )}
-                        {(sessionStats?.unexpected_count ?? 0) > 0 && (
-                          <span className={`${styles.sessionLegendItem} ${styles.sessionLegendExtra}`}>
-                            <strong>{sessionStats?.unexpected_count ?? 0}</strong> Extra
-                          </span>
-                        )}
-                      </div>
-
-                      <span className={styles.sessionProgressLabel}>
-                        <strong>{sessionStats?.audited_count ?? 0}</strong>/{sessionStats?.expected_count ?? 0}
-                        <span className={styles.sessionProgressPct}>{sessionStats?.progress_pct ?? 0}%</span>
-                      </span>
-                    </div>
-                  </div>
+                  <AuditSessionBar
+                    activeSession={activeSession}
+                    setActiveSessionId={setActiveSessionId}
+                    setActiveTarget={setActiveTarget}
+                    sessionSwitcherOptions={sessionSwitcherOptions}
+                    openStartModal={openStartModal}
+                    sessionExportMenuItems={sessionExportMenuItems}
+                    isActiveSessionOpen={isActiveSessionOpen}
+                    setCompleteModalOpen={setCompleteModalOpen}
+                    sessionOverflowMenuItems={sessionOverflowMenuItems}
+                    sessionStats={sessionStats}
+                  />
                 ) : (
-                  <div
-                    className={styles.summaryStrip}
-                    role="region"
-                    aria-label="Audit session and scope bar"
-                    data-testid="adhoc-scope-bar"
-                  >
-                    <div className={styles.scopeControls}>
-                      <Button
-                        type="primary"
-                        size="middle"
-                        icon={<Play size={14} />}
-                        disabled={!isOnline}
-                        onClick={() => openStartModal(null)}
-                        data-testid="open-start-session-btn"
-                      >
-                        Start audit session
-                      </Button>
-
-                      {allSessions.length > 0 && (
-                        <Select<number>
-                          size="middle"
-                          style={{ minWidth: 185, maxWidth: 245 }}
-                          placeholder={
-                            openSessions.length > 0
-                              ? `Resume open (${openSessions.length})`
-                              : 'Recent sessions'
-                          }
-                          value={undefined}
-                          onChange={(sid) => {
-                            setActiveSessionId(sid);
-                            setActiveTarget(null);
-                          }}
-                          options={sessionSwitcherOptions.filter((g) => g.label !== 'Quick mode')}
-                          aria-label="Resume existing audit session"
-                        />
-                      )}
-
-                      <Select
-                        allowClear
-                        showSearch
-                        size="middle"
-                        style={{ minWidth: 165, maxWidth: 215 }}
-                        placeholder="Quick location"
-                        value={scopeLocation}
-                        onChange={setScopeLocation}
-                        options={locationOptions.map((loc) => ({
-                          value: loc.value,
-                          label: `${loc.value} (${loc.count})`,
-                        }))}
-                        aria-label="Filter ad-hoc view by location"
-                      />
-                      <Select
-                        allowClear
-                        size="middle"
-                        style={{ width: 124 }}
-                        placeholder="All types"
-                        value={scopeType}
-                        onChange={(val) => setScopeType(val as AuditableResourceType | undefined)}
-                        options={AUDIT_RESOURCE_TYPE_OPTIONS.map((o) => ({
-                          value: o.value,
-                          label: o.label,
-                        }))}
-                        aria-label="Filter ad-hoc view by asset type"
-                      />
-                    </div>
-
-                    <div className={styles.summaryMetrics}>
-                      <div className={styles.metricGroup}>
-                        <span className={styles.metricItem}>
-                          <span className={`${styles.metricNum} ${styles.metricPass}`}>
-                            {reconciliation.passCount}
-                          </span>
-                          <span>Verified</span>
-                        </span>
-                        <span className={styles.metricItem}>
-                          <span
-                            className={`${styles.metricNum} ${
-                              reconciliation.issueCount > 0 ? styles.metricFail : ''
-                            }`}
-                          >
-                            {reconciliation.issueCount}
-                          </span>
-                          <span>Issues</span>
-                        </span>
-                        <span className={styles.metricItem}>
-                          <span
-                            className={`${styles.metricNum} ${
-                              reconciliation.missingCount > 0 ? styles.metricWarn : styles.metricPass
-                            }`}
-                          >
-                            {reconciliation.missingCount}
-                          </span>
-                          <span>Unscanned</span>
-                        </span>
-                      </div>
-
-                      <div className={styles.progressCompact}>
-                        <div className={styles.progressTrack} aria-hidden="true">
-                          {adHocPassPct > 0 && (
-                            <div
-                              className={styles.ratioSegPass}
-                              style={{ width: `${adHocPassPct}%` }}
-                            />
-                          )}
-                          {adHocFailPct > 0 && (
-                            <div
-                              className={styles.ratioSegFail}
-                              style={{ width: `${adHocFailPct}%` }}
-                            />
-                          )}
-                          {adHocWarnPct > 0 && (
-                            <div
-                              className={styles.ratioSegMuted}
-                              style={{ width: `${adHocWarnPct}%` }}
-                            />
-                          )}
-                        </div>
-                        <span className={styles.progressLabel}>
-                          {reconciliation.auditedCount}/{reconciliation.expectedTotal} (
-                          {reconciliation.progressPct}%)
-                        </span>
-                      </div>
-
-                      <Dropdown menu={{ items: adHocExportMenuItems }} trigger={['click']}>
-                        <Button size="middle" icon={<Download size={14} />}>
-                          Export
-                        </Button>
-                      </Dropdown>
-                    </div>
-                  </div>
+                  <AdhocScopeBar
+                    isOnline={isOnline}
+                    openStartModal={openStartModal}
+                    allSessions={allSessions}
+                    openSessions={openSessions}
+                    setActiveSessionId={setActiveSessionId}
+                    setActiveTarget={setActiveTarget}
+                    sessionSwitcherOptions={sessionSwitcherOptions}
+                    scopeLocation={scopeLocation}
+                    setScopeLocation={setScopeLocation}
+                    locationOptions={locationOptions}
+                    scopeType={scopeType}
+                    setScopeType={setScopeType}
+                    reconciliation={reconciliation}
+                    adHocExportMenuItems={adHocExportMenuItems}
+                  />
                 )}
 
                 <div className={styles.scannerWorkspace}>
@@ -1589,45 +1167,14 @@ export default function ResourceAuditPage() {
                       )}
 
                       {candidates.length > 0 && (
-                        <div aria-label="Matching resources">
-                          <div className={styles.candidateHeader}>
-                            <span className={styles.sectionEyebrow}>
-                              Matches ({candidates.length})
-                            </span>
-                            <Button
-                              size="small"
-                              type="text"
-                              onClick={() => {
-                                setCandidates([]);
-                                focusScanInput();
-                              }}
-                            >
-                              Clear
-                            </Button>
-                          </div>
-                          <div className={styles.candidateList}>
-                            {candidates.map((item, index) => (
-                              <button
-                                key={targetKey(item)}
-                                type="button"
-                                className={`${styles.candidateButton} ${index === candidateIndex ? styles.candidateButtonActive : ''}`}
-                                onMouseEnter={() => setCandidateIndex(index)}
-                                onClick={() => void selectTarget(item, false)}
-                              >
-                                <div className={styles.candidateMeta}>
-                                  <span className={styles.candidateTitle}>
-                                    {item.name || item.sku}
-                                  </span>
-                                  <span className={styles.candidateSub}>
-                                    <span className={styles.mono}>{item.sku || item.uid?.slice(0, 8)}</span>
-                                    {item.location ? ` · ${item.location}` : ''}
-                                  </span>
-                                </div>
-                                <AuditResourceBadge type={item.resourceType} compact />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
+                        <ScanMatchList
+                          candidates={candidates}
+                          setCandidates={setCandidates}
+                          focusScanInput={focusScanInput}
+                          candidateIndex={candidateIndex}
+                          setCandidateIndex={setCandidateIndex}
+                          selectTarget={selectTarget}
+                        />
                       )}
 
                       {(isLookingUp || isRecording) && !activeTarget ? (
@@ -1654,119 +1201,19 @@ export default function ResourceAuditPage() {
                           onClearTarget={handleClearActiveTarget}
                         />
                       ) : lookupError ? null : candidates.length === 0 && rapidPassMode && lastRapidEntry ? (
-                        <div className={styles.rapidLastCard} data-testid="rapid-pass-hud">
-                          <div className={styles.rapidLastIdentity}>
-                            <span className={styles.rapidCheckIcon} aria-hidden="true">
-                              <CheckCircle2 size={16} />
-                            </span>
-                            <div>
-                              <div className={styles.rapidLastTitle}>
-                                {lastRapidEntry.target.name || lastRapidEntry.target.sku}
-                              </div>
-                              <div className={styles.rapidLastMeta}>
-                                <AuditResourceBadge type={lastRapidEntry.target.resourceType} compact />
-                                <span className={styles.mono}>{lastRapidEntry.target.sku}</span>
-                                {lastRapidEntry.target.location && (
-                                  <span>· {lastRapidEntry.target.location}</span>
-                                )}
-                                <span>· {dayjs(lastRapidEntry.auditedAt).format('HH:mm:ss')}</span>
-                              </div>
-                            </div>
-                          </div>
-                          <Button
-                            size="small"
-                            onClick={() =>
-                              openTargetForInspection(lastRapidEntry.target, {
-                                initialResult: 'FAIL',
-                              })
-                            }
-                          >
-                            Edit
-                          </Button>
-                        </div>
+                        <RapidPassCard
+                          lastRapidEntry={lastRapidEntry}
+                          openTargetForInspection={openTargetForInspection}
+                        />
                       ) : candidates.length === 0 ? (
-                        <div className={styles.standbyMinimal}>
-                          <span
-                            className={`${styles.standbyIcon} ${rapidPassMode ? styles.standbyIconRapid : ''}`}
-                            aria-hidden="true"
-                          >
-                            {rapidPassMode ? <Zap size={20} /> : <ScanBarcode size={20} />}
-                          </span>
-                          <h3 className={styles.standbyTitle}>
-                            {activeSession
-                              ? isActiveSessionClosed
-                                ? `${activeSession.title} (${formatSessionStatusLabel(activeSession.status?.value)})`
-                                : rapidPassMode
-                                  ? `Rapid-Pass: ${activeSession.title}`
-                                  : `Scanning: ${activeSession.title}`
-                              : rapidPassMode
-                                ? 'Ready for Rapid-Pass scan'
-                                : 'Ready to scan'}
-                          </h3>
-                          <span className={styles.standbySub}>
-                            {activeSession
-                              ? isActiveSessionClosed
-                                ? 'Select any item in the checklist to review its recorded audit'
-                                : 'Scan a label with a USB scanner or camera, or select a checklist item.'
-                              : 'Use a USB scanner or camera. Scan a room or bench QR code to audit its setup.'}
-                          </span>
-
-                          {activeSession && activeSessionSummary?.by_type && activeSessionSummary.by_type.length > 0 ? (
-                            <div className={styles.typeBreakdownGrid}>
-                              {activeSessionSummary.by_type.map((bucket) => {
-                                const audited = bucket.expected_count - bucket.pending_count;
-                                return (
-                                  <div
-                                    key={bucket.resource_type?.value ?? 'other'}
-                                    className={styles.typeBreakdownCard}
-                                    style={{ cursor: 'default' }}
-                                  >
-                                    <div className={styles.typeBreakdownTop}>
-                                      <AuditResourceBadge type={bucket.resource_type?.value} compact />
-                                      <span className={styles.typeBreakdownCounts}>
-                                        {audited}/{bucket.expected_count}
-                                      </span>
-                                    </div>
-                                    <span className={styles.typeBreakdownMissing}>
-                                      {bucket.missing_count > 0
-                                        ? `${bucket.missing_count} missing`
-                                        : bucket.pending_count === 0
-                                          ? 'Complete'
-                                          : `${bucket.pending_count} pending`}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : !activeSession && reconciliation.byType.length > 0 ? (
-                            <div className={styles.typeBreakdownGrid}>
-                              {reconciliation.byType.map((bucket) => (
-                                <button
-                                  key={bucket.resourceType}
-                                  type="button"
-                                  className={styles.typeBreakdownCard}
-                                  onClick={() =>
-                                    setScopeType((cur) =>
-                                      cur === bucket.resourceType ? undefined : bucket.resourceType,
-                                    )
-                                  }
-                                >
-                                  <div className={styles.typeBreakdownTop}>
-                                    <AuditResourceBadge type={bucket.resourceType} compact />
-                                    <span className={styles.typeBreakdownCounts}>
-                                      {bucket.audited}/{bucket.expected}
-                                    </span>
-                                  </div>
-                                  <span className={styles.typeBreakdownMissing}>
-                                    {bucket.missing === 0
-                                      ? 'Complete'
-                                      : `${bucket.missing} unscanned`}
-                                  </span>
-                                </button>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
+                        <ScanStandby
+                          rapidPassMode={rapidPassMode}
+                          activeSession={activeSession}
+                          isActiveSessionClosed={isActiveSessionClosed}
+                          activeSessionSummary={activeSessionSummary}
+                          reconciliation={reconciliation}
+                          setScopeType={setScopeType}
+                        />
                       ) : null}
                     </div>
                   </div>
@@ -1800,7 +1247,7 @@ export default function ResourceAuditPage() {
             label: (
               <span className="lm-tab-label">
                 <History size={14} aria-hidden="true" />
-                <span>Audit Log</span>
+                <span>Audit log</span>
               </span>
             ),
             children: (
@@ -1815,7 +1262,7 @@ export default function ResourceAuditPage() {
             label: (
               <span className="lm-tab-label">
                 <CloudOff size={14} aria-hidden="true" />
-                <span>Offline &amp; Sync</span>
+                <span>Offline &amp; sync</span>
                 {pendingQueue.length > 0 && (
                   <span className={styles.tabQueueCount}>{pendingQueue.length}</span>
                 )}

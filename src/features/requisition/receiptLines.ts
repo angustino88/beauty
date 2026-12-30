@@ -43,10 +43,11 @@ export function receiptSummary(lines: readonly ReceiptLineState[]): { lines: num
   };
 }
 
-/** Line search: description, purpose, notes or the line number ("12" or "#12"). */
+/** Line search: every word must be in the description, purpose or notes; "12" or "#12" also finds line 12. */
 export function lineMatches(item: Pick<IRequisitionItem, 'description' | 'purpose' | 'notes'>, lineNumber: number, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   if (q.replace(/^#/, '') === String(lineNumber)) return true;
-  return [item.description, item.purpose, item.notes].some((text) => text?.toLowerCase().includes(q));
+  const text = [item.description, item.purpose, item.notes].join(' ').toLowerCase();
+  return q.split(/\s+/).every((word) => text.includes(word));
 }

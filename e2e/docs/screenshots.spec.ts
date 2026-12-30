@@ -3,21 +3,16 @@
 // Output goes to docs/screenshots/. Commit the changed images together with the UI change they show.
 import { test, type Page } from '@playwright/test';
 import { MEMBER_KEYS, mockKeyApi, setupAuthenticatedSession, type KeyMock } from '../support/mocks';
+import { EDITOR, setupSites } from '../support/sites';
 
 const OUT = 'docs/screenshots';
 const themes = ['light', 'dark'] as const;
-
-const AVATAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cbd5e1"/></svg>';
 
 async function shoot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400); // let entrance animations settle
   await page.screenshot({ path: `${OUT}/${name}.png`, animations: 'disabled' });
 }
-
-test.beforeEach(async ({ page }) => {
-  await page.route(/dicebear\.com/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: AVATAR }));
-});
 
 for (const theme of themes) {
   test(`dashboard (${theme})`, async ({ page }) => {
@@ -128,3 +123,34 @@ for (const theme of themes) {
     await shoot(page, `keys-mobile-booking-${theme}`);
   });
 }
+
+test.describe('site map', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('site map and building', async ({ page }) => {
+    await setupSites(page, EDITOR);
+    await page.goto('/dashboard/map');
+    await page.locator('.site-map-canvas[data-ready="true"]').waitFor();
+    await shoot(page, 'site-map/01-site-map');
+    await page.goto('/dashboard/map/buildings/1');
+    await page.getByRole('link', { name: 'Data Hall 01' }).waitFor();
+    await shoot(page, 'site-map/02-building');
+  });
+
+  test('adding a building', async ({ page }) => {
+    await setupSites(page, EDITOR);
+    await page.goto('/dashboard/map');
+    await page.locator('.site-map-canvas[data-ready="true"]').waitFor();
+    await page.getByRole('button', { name: 'Add building' }).click();
+    const editor = page.locator('.site-editor');
+    await editor.getByLabel('Name').fill('DN-LAB');
+    await editor.getByLabel('Country').fill('Vietnam');
+    await editor.getByLabel('City').fill('Da Nang');
+    await editor.getByLabel('Address').fill('12 Example Street');
+    await page.locator('.site-map-scale').getByText('100 km').waitFor();
+    await page.waitForTimeout(500);
+    const map = (await page.locator('.site-map').boundingBox())!;
+    await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2); // the map is centred on the city
+    await shoot(page, 'site-map/04-add-building');
+  });
+});

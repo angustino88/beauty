@@ -53,6 +53,9 @@ export default defineConfig(({ mode }) => {
               // Libraries shared by the shell and the controls. Grouped ahead of the rc-component
               // groups, which take their dependencies with them, so a page that needs dayjs or an
               // icon doesn't load the date picker's chunk to get it.
+              // Loaded only when VITE_SENTRY_DSN is set. Named by purpose: blockers drop files called "sentry".
+              // Lowest priority, so React and other shared packages stay in their own chunks.
+              { name: 'vendor-errors', test: /[\\/]node_modules[\\/]@sentry[\\/]/, priority: 20 },
               { name: 'vendor-dayjs', test: /[\\/]node_modules[\\/]dayjs[\\/]/, priority: 45 },
               { name: 'vendor-ui', test: /[\\/]node_modules[\\/](clsx|tailwind-merge|class-variance-authority)[\\/]/, priority: 45 },
               // rc-component: shared plumbing in one chunk; each heavy control (date picker, table, form,

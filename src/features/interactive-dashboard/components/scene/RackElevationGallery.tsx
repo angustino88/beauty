@@ -69,7 +69,7 @@ export function RackElevationGallery({
     <dialog ref={ref} className="dcim-gallery-dialog" aria-label={`${roomName} Rack Elevation Gallery`} onCancel={onClose}>
       <header className="dcim-gallery-header">
         <div>
-          <small>MULTI-RACK ELEVATION WALL · {racks.length} {racks.length === 1 ? "RACK" : "RACKS"}</small>
+          <small>Multi-rack elevation wall · {racks.length} {racks.length === 1 ? "rack" : "racks"}</small>
           <h2>{roomName} — Elevations</h2>
         </div>
         <div className="dcim-inspector-controls">
@@ -84,13 +84,13 @@ export function RackElevationGallery({
           </label>
           {(["both", "front", "rear"] as const).map((mode) => (
             <button key={mode} type="button" aria-pressed={face === mode} onClick={() => setFace(mode)}>
-              {mode === "both" ? "Front + Rear" : mode === "front" ? "Front" : "Rear"}
+              {mode === "both" ? "Front + rear" : mode === "front" ? "Front" : "Rear"}
             </button>
           ))}
           {racks.length > 0 && (
             <button type="button" onClick={exportAllSvgs}>
               <Download size={13} />
-              Export All
+              Export all
             </button>
           )}
           <button type="button" autoFocus onClick={onClose}>

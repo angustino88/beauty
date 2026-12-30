@@ -1,9 +1,5 @@
 import { getApiBaseUrl, joinUrl } from '../lib/backendTarget';
 
-export function getBotttsAvatarUrl(username: string): string {
-  return `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(username)}`;
-}
-
 export function normalizeAvatarUrl(url?: string | null): string | null {
   if (typeof url !== 'string') return null;
   const t = url.trim();
@@ -26,18 +22,4 @@ export function normalizeAvatarUrl(url?: string | null): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Returns a safe avatar URL.
- * - If `avatarUrl` is a valid http/https URL, normalizes it to https.
- * - Otherwise falls back to DiceBear Bottts using `username` as seed.
- */
-export function  getAvatarUrl(avatarUrl?: string | null, username?: string | null): string | null {
-  const normalized = normalizeAvatarUrl(avatarUrl);
-  if (normalized) return normalized;
-
-  if (typeof username !== 'string') return null;
-  const seed = username.trim();
-  return seed ? getBotttsAvatarUrl(seed) : null;
 }

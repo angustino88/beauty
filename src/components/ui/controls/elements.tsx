@@ -564,13 +564,14 @@ const toneBox = {
 
 export function Result({
   title,
+  titleAs: Title = 'h2',
   subTitle,
   extra,
   icon,
   status,
   style,
   className,
-}: Box & { subTitle?: React.ReactNode; extra?: React.ReactNode; icon?: React.ReactNode; status?: string | number }) {
+}: Box & { /** `h1` when the result is the whole page. */ titleAs?: 'h1' | 'h2'; subTitle?: React.ReactNode; extra?: React.ReactNode; icon?: React.ReactNode; status?: string | number }) {
   const tone = toneOf(status);
   const Icon = toneIcons[tone];
   const code = status != null && /^\d{3}$/.test(String(status)) ? String(status) : null;
@@ -584,7 +585,7 @@ export function Result({
             <Icon className="tw:size-6" />
           </span>
         ))}
-      {(title ?? (code ? null : status)) != null && <h2 className="tw:heading">{title ?? status}</h2>}
+      {(title ?? (code ? null : status)) != null && <Title className="tw:heading">{title ?? status}</Title>}
       {subTitle != null && <p className="tw:m-0 tw:max-w-[52ch] tw:text-md tw:text-text-secondary">{subTitle}</p>}
       {extra != null && <div className="tw:mt-2 tw:flex tw:flex-wrap tw:justify-center tw:gap-2">{extra}</div>}
     </div>

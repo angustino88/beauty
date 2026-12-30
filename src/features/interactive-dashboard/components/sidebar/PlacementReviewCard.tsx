@@ -26,7 +26,7 @@ export function PlacementReviewCard({ roomId, onSelect }: { roomId?: number; onS
     <div className="dcim-energy-card dcim-placement-card" aria-label="Floor placement review" aria-busy={isFetching}>
       <div className="dcim-energy-head">
         <Ruler size={13} />
-        <span>FLOOR PLACEMENT · TIA-942</span>
+        <span>Floor placement · TIA-942</span>
         {summary && (
           <em>
             {summary.error_count + summary.warning_count === 0

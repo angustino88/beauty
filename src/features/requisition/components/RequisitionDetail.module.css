@@ -1,5 +1,5 @@
 .drawer :global(.lm-ui-drawer-body) { padding: 0; background: var(--lm-surface-subtle); }
-.drawer :global(.lm-ui-drawer-header) { padding: 18px 24px; border-bottom: 1px solid var(--lm-border); }
+.drawer :global([data-slot='dialog-header']) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 64px 12px 24px; border-bottom: 1px solid var(--lm-border); }
 .header { display: flex; flex-direction: column; gap: 3px; }
 .header small { color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-medium); }
 .header strong { color: var(--lm-text); font-size: var(--lm-text-xl); font-weight: var(--lm-weight-strong); }
@@ -83,3 +83,17 @@
   .tabs { padding-inline: 12px; }
   .supplier { font-size: var(--lm-text-xl); }
 }
+
+/* The details heading opens and closes them; closed, it shows the justification on one line. */
+.panelHeading h3 { min-width: 0; flex: 1 1 auto; }
+.disclosure { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: var(--lm-radius-xs); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.disclosure:focus-visible { outline: 2px solid var(--lm-focus); outline-offset: 2px; }
+.disclosureHint { min-width: 0; overflow: hidden; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); font-weight: var(--lm-weight-regular); text-overflow: ellipsis; white-space: nowrap; }
+.panelHeading:has(+ [hidden]) { padding-block: 10px; border-bottom: 0; }
+.lineSearch { width: 200px; }
+
+.linkedList { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 360px; }
+.linkedList ul { display: flex; flex-direction: column; gap: 4px; width: 100%; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.linkedList li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--lm-text-sm); }
+.linkedList li > span { min-width: 0; overflow-wrap: anywhere; }
+.linkedList small { display: block; color: var(--lm-text-tertiary); font-size: var(--lm-text-xs); }

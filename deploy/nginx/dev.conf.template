@@ -9,6 +9,11 @@ map "" $error_tracking_origin {
     default "${ERROR_TRACKING_ORIGIN}";
 }
 
+# Chatbot origin the browser may call over HTTP (CSP connect-src); empty when there is no chatbot.
+map "" $chatbot_origin {
+    default "${CHATBOT_ORIGIN}";
+}
+
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;

@@ -1,3 +1,4 @@
+import { COMPANY, companyEmail } from '@/shared/config/company';
 import { Button, Popconfirm, Popover, Tooltip, Upload, type UploadProps } from '@/components/ui/controls';
 import { CloudUploadOutlined, DeleteOutlined, LoadingOutlined, LogoutOutlined, SwapOutlined } from '@/shared/icons';
 import { ChevronsUpDown } from 'lucide-react';
@@ -55,7 +56,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
 
   const hasRealAvatar = !!avatar;
   const accountName = displayName.trim() || username;
-  const accountEmail = username.includes('@') ? username : `${username}@bosch.com`;
+  const accountEmail = companyEmail(username, COMPANY);
   const primaryRole = useMemo(() => formatRoleLabel(roles), [roles]);
 
   const beforeUpload = (file: File): boolean | typeof Upload.LIST_IGNORE | Promise<boolean | typeof Upload.LIST_IGNORE> => {
@@ -212,7 +213,7 @@ const UserAvatarToggle: React.FC<UserAvatarToggleProps> = ({
         {hasRealAvatar && (
           <Popconfirm
             title="Remove avatar?"
-            description="Your generated avatar will be used instead."
+            description="Your initials will be shown instead."
             okText="Remove"
             okButtonProps={{ danger: true }}
             onConfirm={handleRemove}

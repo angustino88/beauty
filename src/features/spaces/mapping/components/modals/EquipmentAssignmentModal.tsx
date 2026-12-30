@@ -1,3 +1,4 @@
+import { skipToken } from "@reduxjs/toolkit/query";
 import { Link } from "react-router-dom";
 import {
   Button,
@@ -17,6 +18,9 @@ import {
 } from "@/components/ui/controls";
 import { getApiErrorMessage, notify } from "@/shared/notifications";
 import { DeleteOutlined, PlusOutlined } from "@/shared/icons";
+import { MoveEndsConnections } from "@/features/spaces/connections/MoveEndsConnections";
+import { useBenchConnectionsQuery } from "@/features/spaces/connections/api";
+import { connectedUnitsText, unitCode } from "@/features/spaces/connections/connectionText";
 import { ResourceBadge } from "@/components/display/ResourceBadge";
 import { usePagedOptions } from "@/shared/hooks/usePagedOptions";
 import {
@@ -60,6 +64,15 @@ export function EquipmentAssignmentModal({
 
   const [assignEquipment, { isLoading: assigning }] = useAssignEquipmentMutation();
   const [unassignEquipment, { isLoading: unassigning }] = useUnassignEquipmentMutation();
+
+  const chosenEquipmentId = Form.useWatch("equipmentId", form);
+
+  // Leaving the bench ends a unit's connections; the confirmation names them.
+  const { currentData: connected } = useBenchConnectionsQuery(open && row ? { benchId: row.id } : skipToken);
+  const endsWith = (equipmentId: number) => {
+    const units = new Map((connected?.data.equipment ?? []).map((unit) => [unit.id, unit]));
+    return connectedUnitsText(equipmentId, connected?.data.connections ?? [], (id) => unitCode(units.get(id)));
+  };
 
   const handleAssign = async () => {
     if (!row) return;
@@ -107,7 +120,7 @@ export function EquipmentAssignmentModal({
   return (
     <Modal
       open={open}
-      title={`Manage Equipment: ${row?.bench.name || row?.bench.sku || ""}`}
+      title={`Manage equipment: ${row?.bench.name || row?.bench.sku || ""}`}
       onCancel={onClose}
       footer={[
         <Button key="close" type="primary" onClick={onClose}>
@@ -118,7 +131,7 @@ export function EquipmentAssignmentModal({
       destroyOnHidden
     >
       <div style={{ marginTop: 12 }}>
-        <h4 style={{ marginBottom: 8, fontSize: 'var(--lm-text-sm)' }}>Assigned Equipment ({row?.equipment.length ?? 0})</h4>
+        <h4 style={{ marginBottom: 8, fontSize: 'var(--lm-text-sm)' }}>Assigned equipment ({row?.equipment.length ?? 0})</h4>
         {(!row?.equipment || row.equipment.length === 0) ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -141,7 +154,9 @@ export function EquipmentAssignmentModal({
                     <Popconfirm
                       key="unassign"
                       title={`Unassign ${item.name || item.sku}?`}
-                      description="This will detach the equipment from this bench."
+                      description={endsWith(item.id)
+                        ? `This also ends its connections to ${endsWith(item.id)}. They stay in the history.`
+                        : "This will detach the equipment from this bench."}
                       onConfirm={() => handleUnassign(item)}
                       okText="Unassign"
                       cancelText="Cancel"
@@ -199,6 +214,8 @@ export function EquipmentAssignmentModal({
                 allowClear
               />
             </Form.Item>
+
+            {chosenEquipmentId && <MoveEndsConnections unitId={chosenEquipmentId} />}
 
             <Space align="start" style={{ width: "100%" }}>
               <Form.Item name="role" label="Role (e.g. host, display, accessory)" initialValue="default">
