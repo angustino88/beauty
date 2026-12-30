@@ -28,18 +28,28 @@ export function softwareTarget(command: Pick<AgentCommand, 'params'>): string {
   return [command.params.package_name, command.params.version].filter(Boolean).join(' ');
 }
 
+/** "2.0", "2.0.0" and "2.0.0.0" are one version to Chocolatey; build metadata and letter case do not count either. */
+export function isSameVersion(left: string | undefined, right: string | undefined): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  const normal = (value: string) => {
+    const [, numbers, rest] = /^([\d.]*)([^+]*)/.exec(value.trim().toLowerCase()) as RegExpExecArray;
+    return numbers.split('.').map(Number).join('.').replace(/(\.0)+$/, '') + rest;
+  };
+  return normal(left) === normal(right);
+}
+
 /**
  * The version to offer first: the newest one that can be installed, a pre-release only when there is nothing else.
  * `versions` is newest first, as the server sends it. The installed version is never offered.
  */
 export function suggestedVersion(versions: readonly SoftwareVersion[], installed?: string): string | undefined {
-  const usable = versions.filter((row) => row.is_installable && row.version !== installed);
+  const usable = versions.filter((row) => row.is_installable && !isSameVersion(row.version, installed));
   return (usable.find((row) => !row.is_prerelease) ?? usable[0])?.version;
 }
 
 /** True when `chosen` comes after `installed` in the server's newest-first list; false when either is not listed. */
 export function isDowngrade(versions: readonly SoftwareVersion[], installed: string | undefined, chosen: string | undefined): boolean {
-  const from = versions.findIndex((row) => row.version === installed);
+  const from = versions.findIndex((row) => isSameVersion(row.version, installed));
   const to = versions.findIndex((row) => row.version === chosen);
   return from >= 0 && to > from;
 }
@@ -125,13 +135,13 @@ export function notReadyText(reason: { value: string; label: string }): { title:
   }
 }
 
-/** How long after a finished job the installed list is still expected to change. */
+/** How long after a finished job a new installed list is still expected. */
 const REPORT_WAIT_MS = 2 * 60_000;
 
 /**
- * The agent sends its installed list just after the result of a job. True while that list is still older than the
- * last software job it carried out, so the panel keeps asking for it, for at most two minutes. `now` is when the list
- * was last read.
+ * The agent sends its installed list once the installer has ended, just before the result of the job. When that failed
+ * it sends the list a little later. True while the list is older than the start of the last software job, so the panel
+ * keeps asking for it, for at most two minutes after the job. `now` is when the list was last read.
  */
 export function isListBehind(
   commands: readonly Pick<AgentCommand, 'action' | 'status' | 'acked_at' | 'completed_at'>[],
@@ -140,10 +150,10 @@ export function isListBehind(
 ): boolean {
   const finished = commands
     .filter((row) => isSoftwareAction(row.action.value) && !isOpenCommand(row) && row.acked_at && row.completed_at)
-    .map((row) => Date.parse(row.completed_at as string));
+    .map((row) => ({ started: Date.parse(row.acked_at as string), ended: Date.parse(row.completed_at as string) }));
   if (finished.length === 0) return false;
-  const last = Math.max(...finished);
-  return now - last < REPORT_WAIT_MS && (!reportedAt || Date.parse(reportedAt) < last);
+  const last = finished.reduce((a, b) => (b.ended > a.ended ? b : a));
+  return now - last.ended < REPORT_WAIT_MS && (!reportedAt || Date.parse(reportedAt) < last.started);
 }
 
 export interface SoftwareResult {

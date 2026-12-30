@@ -273,7 +273,8 @@ export function commandRequest(values: {
 
 /**
  * The Idempotency-Key for an attempt: kept while the body is the same, so a retry after a lost
- * response replays the first answer instead of queueing a second restart; new once the body changes.
+ * response replays the first answer instead of queueing a second restart; new once the body changes
+ * or the server refused (`isRefused`).
  */
 export function replayKey(
   previous: { body: string; key: string } | null,
@@ -286,6 +287,15 @@ export function replayKey(
 
 type UnknownRecord = Record<string, unknown>;
 export const isRecord = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * The server answered with a refusal, so nothing was queued. It repeats that answer for the same key, also after the
+ * reason is gone, so the next attempt needs a new one. Not for `request_in_progress`: the first attempt may still succeed.
+ */
+export function isRefused(error: unknown): boolean {
+  if (!isRecord(error) || typeof error.status !== 'number') return false;
+  return error.status >= 400 && error.status < 500 && commandErrorCode(error) !== 'request_in_progress';
+}
 
 /** `{error: {code}}` of an RTK Query error, if any. */
 export function commandErrorCode(error: unknown): string | null {

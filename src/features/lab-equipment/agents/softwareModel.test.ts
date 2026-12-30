@@ -5,6 +5,7 @@ import {
   catalogProblem,
   isDowngrade,
   isListBehind,
+  isSameVersion,
   needsRestart,
   notReadyText,
   softwareErrorText,
@@ -28,6 +29,17 @@ test('the newest stable version that can be installed is offered first', () => {
   assert.equal(suggestedVersion([VERSIONS[0]]), '3.0.0-beta');
   assert.equal(suggestedVersion([VERSIONS[1]]), undefined);
   assert.equal(suggestedVersion([]), undefined);
+});
+
+test('versions are compared as Chocolatey does', () => {
+  for (const [left, right] of [['2.0', '2.0.0'], ['2.0.0.0', '2'], ['1.0-RC1', '1.0.0-rc1'], ['1.02', '1.2'], ['1.0+abc', '1.0']]) {
+    assert.equal(isSameVersion(left, right), true, `${left} ${right}`);
+  }
+  for (const [left, right] of [['2.0', '2.0.1'], ['10.0', '1.0'], ['1.0', '1.0-rc1'], ['1.0', undefined]]) {
+    assert.equal(isSameVersion(left, right), false, `${left} ${right}`);
+  }
+  assert.equal(suggestedVersion(VERSIONS, '2.0'), '1.0.0');
+  assert.equal(isDowngrade(VERSIONS, '2.0', '1.0.0'), true);
 });
 
 test('a downgrade is read from the order of the list, not from the version text', () => {
@@ -71,7 +83,7 @@ test('the state of the package list is explained, an unknown code included', () 
   assert.equal(notReadyText({ value: 'later', label: 'A newer reason' }).description, 'A newer reason');
 });
 
-test('the installed list is behind until the agent reports after its last software job', () => {
+test('the installed list is behind until the agent reports after it started its last software job', () => {
   const at = (time: string) => Date.parse(`2026-12-30T${time}Z`);
   const job = (extra = {}) => ({
     action: { value: 'install_software', label: 'Install software' }, status: { value: 'succeeded', label: 'Succeeded' },
@@ -79,6 +91,7 @@ test('the installed list is behind until the agent reports after its last softwa
   });
   assert.equal(isListBehind([job()], '2026-12-30T09:00:00Z', at('10:01:05')), true);
   assert.equal(isListBehind([job()], null, at('10:01:05')), true);
+  assert.equal(isListBehind([job()], '2026-12-30T10:00:59Z', at('10:01:05')), false); // sent just before the result
   assert.equal(isListBehind([job()], '2026-12-30T10:01:02Z', at('10:01:05')), false);
   assert.equal(isListBehind([job()], '2026-12-30T09:00:00Z', at('10:04:00')), false); // stop asking after two minutes
   assert.equal(isListBehind([job({ acked_at: null })], '2026-12-30T09:00:00Z', at('10:01:05')), false); // never ran

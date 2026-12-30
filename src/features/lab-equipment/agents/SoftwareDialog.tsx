@@ -7,8 +7,8 @@ import { InlineAlert, notify } from '@/shared/notifications';
 import { formatDate } from '@/shared/utils/formatDate';
 import { agentErrorMessage, useGetSoftwarePackageQuery, useQueueAgentCommandMutation } from './agentApi';
 import { BookingOverride } from './BookingOverride';
-import { RESTART_LIMITS, TTL_OPTIONS, bookingConflict, replayKey, type BookingConflict } from './commandModel';
-import { isDowngrade, softwareErrorText, softwareRequest, suggestedVersion, type SoftwareTask, type SoftwareVersion } from './softwareModel';
+import { RESTART_LIMITS, TTL_OPTIONS, bookingConflict, isRefused, replayKey, type BookingConflict } from './commandModel';
+import { isDowngrade, isSameVersion, softwareErrorText, softwareRequest, suggestedVersion, type SoftwareTask, type SoftwareVersion } from './softwareModel';
 import styles from './ComputingAgent.module.css';
 
 interface SoftwareValues {
@@ -29,8 +29,8 @@ function versionLabel(row: SoftwareVersion, installed: string | undefined): stri
   const notes = [
     row.published_at ? formatDate(row.published_at) : '',
     row.is_prerelease ? 'pre-release' : '',
-    row.version === installed ? 'installed now' : '',
-    row.is_installable ? '' : 'cannot be installed: the repository gives no checksum',
+    isSameVersion(row.version, installed) ? 'installed now' : '',
+    row.is_installable ? '' : 'cannot be installed: no checksum or file address',
   ].filter(Boolean);
   return [row.version, ...notes].join(' · ');
 }
@@ -99,6 +99,7 @@ export function SoftwareDialog({ agentId, computerLabel, task, installed, onClos
       });
       onClose();
     } catch (error) {
+      if (isRefused(error)) replay.current = null;
       const conflict = bookingConflict(error);
       if (conflict) {
         setBooking(conflict);
@@ -166,7 +167,7 @@ export function SoftwareDialog({ agentId, computerLabel, task, installed, onClos
                 options={versions.map((row) => ({
                   value: row.version,
                   label: versionLabel(row, current),
-                  disabled: !row.is_installable || row.version === current,
+                  disabled: !row.is_installable || isSameVersion(row.version, current),
                 }))}
                 onChange={(value) => { setChosen(value); setProblem(''); }}
               />

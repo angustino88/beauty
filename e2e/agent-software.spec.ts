@@ -214,6 +214,28 @@ test('removing during a booking needs a reason', async ({ page }) => {
   expect(writes[1].key).not.toEqual(writes[0].key);
 });
 
+test('the same job can be tried again after a refusal', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  const { writes } = await mockSoftware(page);
+  const keys: (string | null)[] = [];
+  // The backend repeats its answer for a key it has seen.
+  await page.route('**/api/agents/55/commands', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    keys.push(route.request().headers()['idempotency-key'] ?? null);
+    if (keys.at(-1) !== keys[0]) return route.fallback();
+    return route.fulfill({ status: 409, json: { error: { code: 'command_already_open', message: 'Open.', details: [] } } });
+  });
+  const panel = await openSoftwareTab(page);
+  await panel.getByRole('button', { name: 'Remove 7zip' }).click();
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Remove 7zip from' });
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByText('Removal of 7zip queued')).toBeVisible();
+  expect(new Set(keys).size).toBe(2);
+  expect(writes).toHaveLength(1);
+});
+
 test('says why a computer or the repository cannot be used', async ({ page }) => {
   await setupAuthenticatedSession(page, { permissions: managerPermissions });
   await mockSoftware(page, {
@@ -238,7 +260,7 @@ test('the job list covers all computers, filters by outcome and shows the instal
         result: { exit_code: 3010, output: 'The install of git was successful.', duration_ms: 109000, is_reboot_required: true, is_truncated: false, is_timed_out: false },
       }),
       job('a', 'remove_software', choice('failed', 'Failed'), {
-        ...DONE, params: { package_name: 'old-tool' }, result_code: 'not_installed', result_detail: 'old-tool is not installed.', equipment: { id: 202, name: 'PC-ADAS-02' },
+        ...DONE, params: { package_name: 'old-tool' }, result_code: 'still_installed', result_detail: 'old-tool 1.0.0 is still installed.', equipment: { id: 202, name: 'PC-ADAS-02' },
       }),
     ],
   });
@@ -246,7 +268,7 @@ test('the job list covers all computers, filters by outcome and shows the instal
   const table = page.getByRole('table', { name: 'Software jobs' });
   await expect(table.getByText('git 2.47.1')).toBeVisible();
   await expect(table.getByText('restart the computer to finish')).toBeVisible();
-  await expect(table.getByText('old-tool is not installed.')).toBeVisible();
+  await expect(table.getByText('old-tool 1.0.0 is still installed.')).toBeVisible();
   expect(new URLSearchParams(listRequests[0]).get('agent_id')).toBe('55');
   expect(new URLSearchParams(listRequests[0]).get('action')).toBe('install_software,remove_software');
 
@@ -258,7 +280,7 @@ test('the job list covers all computers, filters by outcome and shows the instal
 
   await page.getByRole('radio', { name: 'Not completed' }).check();
   await expect(table.getByText('git 2.47.1')).toHaveCount(0);
-  await expect(table.getByText('old-tool is not installed.')).toBeVisible();
+  await expect(table.getByText('old-tool 1.0.0 is still installed.')).toBeVisible();
   await page.getByRole('radio', { name: 'Running' }).check();
   await expect(page.getByText('No matching jobs')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();

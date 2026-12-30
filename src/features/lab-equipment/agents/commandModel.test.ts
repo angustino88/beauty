@@ -9,6 +9,7 @@ import {
   isOpenCommand,
   openCommand,
   replayKey,
+  isRefused,
   restartErrorText,
   commandRequest,
   commandStatus as statusOf,
@@ -107,6 +108,15 @@ test('replayKey keeps the key for the same body and renews it for a new body', (
   assert.equal(first.key, 'key-1');
   assert.equal(replayKey(first, { a: 1 }, next), first);
   assert.equal(replayKey(first, { a: 2 }, next).key, 'key-2');
+});
+
+test('a refusal ends the use of a key; a lost answer or a first attempt still at work does not', () => {
+  assert.equal(isRefused({ status: 409, data: { error: { code: 'command_already_open' } } }), true);
+  assert.equal(isRefused({ status: 422, data: {} }), true);
+  assert.equal(isRefused({ status: 409, data: { error: { code: 'request_in_progress' } } }), false);
+  assert.equal(isRefused({ status: 503, data: {} }), false);
+  assert.equal(isRefused({ status: 'FETCH_ERROR', error: 'offline' }), false);
+  assert.equal(isRefused(new Error('x')), false);
 });
 
 test('bookingConflict reads the refusal details', () => {

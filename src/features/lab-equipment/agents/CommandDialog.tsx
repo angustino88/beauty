@@ -13,6 +13,7 @@ import {
   actionInfo,
   bookingConflict,
   commandRequest,
+  isRefused,
   replayKey,
   restartErrorText,
   type BookingConflict,
@@ -103,6 +104,7 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
       });
       close();
     } catch (error) {
+      if (isRefused(error)) replay.current = null;
       const conflict = bookingConflict(error);
       if (conflict) {
         setBooking(conflict);

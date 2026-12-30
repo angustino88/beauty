@@ -14907,7 +14907,7 @@ export type PackageFileAddress = {};
 export type PackageFileAddressRead = {
   name: string;
   version: string;
-  /** Empty when the repository no longer lists the file. */
+  /** Always below feed_url. Empty when the repository no longer lists the file there. */
   url: string;
 };
 export type PackageAccessRead = {
