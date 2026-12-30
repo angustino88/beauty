@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openDataHall } from './support/dataHall';
+import { expectReadableLabels } from './support/labels';
 import { openStation } from './support/rackStation';
 
 // The label toggles hide every name tag, the selected item's included: selection keeps its outline.
@@ -34,7 +35,9 @@ test('Labels off hides the selected station label in the room view', async ({ pa
   const infraBadges = page.locator('.dcim-infra-badge');
   const toggle = page.getByRole('button', { name: /^Labels/ });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
-  await expect(stationLabels).toHaveCount(20, { timeout: 20_000 });
+  // From this far the twenty racks have no room for twenty labels: those that show can all be read.
+  await expect(stationLabels.first()).toBeVisible({ timeout: 20_000 });
+  await expectReadableLabels(page);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');

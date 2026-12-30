@@ -226,6 +226,8 @@ export interface StationLabelProps {
   rackUnits?: { used: number; total: number } | null;
   /** Rank among the racks that fit the planner's find-space request (1 = best). */
   planRank?: number | null;
+  /** Lets the pointer through: a label that is only there while the pointer is on its station. */
+  passive?: boolean;
 }
 
 /** Props for the floating action button group. */

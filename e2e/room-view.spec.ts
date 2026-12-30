@@ -87,6 +87,18 @@ test.describe('data hall view', () => {
   });
 });
 
+test('a dashboard reader sees the alert levels and room values the server worked out', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  await openDataHall(page, { criticalRack: 'Rack A05' });
+  // The browser's own limits call 24.6 °C healthy; this lab's threshold does not.
+  await expect(page.getByTitle('Inspect critical alerts')).toHaveText(/1\s*Crit/, { timeout: 20_000 });
+  await expect(page.getByTitle('Filter healthy stations')).toHaveText(/19\s*OK/);
+  await expect(page.getByText('23.4', { exact: false }).first()).toBeVisible();
+  // A critical rack keeps its label where there is no room for all.
+  await expect(page.locator('.dcim-station-label').filter({ hasText: 'Rack A05' })).toBeVisible({ timeout: 30_000 });
+});
+
 test('searching a floor tile waits for placement review and opens the rack', async ({ page }) => {
   test.setTimeout(120_000);
   const { promise, resolve } = Promise.withResolvers<void>();

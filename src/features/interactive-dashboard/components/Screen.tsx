@@ -21,7 +21,7 @@ import { RackElevationGallery } from "./scene/RackElevationGallery";
 import { GlobalAssetSearch, type AssetSearchResult } from "./hud/GlobalAssetSearch";
 import { MiniMap } from "./hud/MiniMap";
 import { roomTourStops, WALK_FOV_DEG } from "../utils/roomTour";
-import { normalise, overlayDomain, overlayValue } from "../utils/overlays";
+import { overlayDomain, overlayValue } from "../utils/overlays";
 import {
   computeRoomRollup,
   deriveStationAlerts,
@@ -51,7 +51,9 @@ import { useCableSelection } from "../hooks/useCableSelection";
 import { useFloorFinish } from "../hooks/useFloorFinish";
 import { useEditMode } from "../hooks/useEditMode";
 import { useRoomReplay } from "../hooks/useRoomReplay";
-import { StationBox } from "./scene/StationBox";
+import { StationLayer } from "./scene/StationLayer";
+import { SceneBatch } from "./scene/SceneBatch";
+import { SceneLabels } from "./scene/SceneLabels";
 import { SlotGridOverlay } from "./scene/SlotGridOverlay";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { useGetRoomPlacementReviewQuery, useLazyGetRoomPlacementReviewQuery } from "../api/placementReviewApi";
@@ -66,6 +68,7 @@ import { ensureAnimations } from "../animations";
 import { useRoomFailures } from "../hooks/useRoomFailures";
 import { useRoomMeasurements } from "../hooks/useRoomMeasurements";
 import { useRoomView } from "../hooks/useRoomView";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 import { usePermission } from "@/features/auth/hooks/useCan";
 import { ErrorBoundary } from "@/components/errors/ErrorBoundary";
 import { reportClientError } from "@/shared/lib/telemetry";
@@ -172,6 +175,7 @@ export function Screen() {
     useRoomFailures(currentRoom?.id, topology);
   const { measurements, addMeasurement, clearMeasurements } = useRoomMeasurements(currentRoom?.id);
 
+  const reducedMotion = useReducedMotion();
   const view = useRoomView();
   const {
     preset,
@@ -320,6 +324,10 @@ export function Screen() {
     [isCableFormOpen, selectStation],
   );
   const selectedStation = visibleStations.find((station) => station.id === selectedId) ?? null;
+  const handleDragState = useCallback((stationId: number, dragging: boolean) => {
+    setDraggingStationId(dragging ? stationId : null);
+    if (!dragging) setNearestSlotCode(null);
+  }, []);
   const focus = focusSelected && selectedStation?.position ? selectedStation.position : null;
   const roomReplay = useRoomReplay(currentRoom?.id, overlay, visibleStations);
   const heatStations = roomReplay.stations;
@@ -812,6 +820,7 @@ export function Screen() {
               touring,
               hasActiveFailures: simulation.hasActiveFailures,
               covered: inspectorOpen || galleryOpen,
+              reducedMotion,
             })}
             shadows={{ type: THREE.PCFSoftShadowMap }}
             dpr={[1, 2]}
@@ -931,29 +940,14 @@ export function Screen() {
               )}
             </Suspense>
             {showPowerCables && !isEditMode && topology && (
-              <>
-                <InfrastructureLayer
-                  nodes={topology.nodes}
-                  nodesById={simulation.nodesById}
-                  floor={floor}
-                  selectedNodeId={selectedNodeId}
-                  tracedNodeIds={circuitTrace.nodeIds}
-                  showLabels={showLabels}
-                  onSelectNode={(id) => {
-                    if (!isCableFormOpen) selectNode(id);
-                  }}
-                  hiddenKinds={hiddenKinds}
-                  showClearanceZones={showClearanceZones}
-                />
-                <CableTracingLayer
-                  links={topology.links}
-                  linksById={simulation.linksById}
-                  tracedLinkIds={circuitTrace.linkIds}
-                  filterType={cableFilter}
-                  hiddenLinkId={cablePreview?.linkId}
-                  onSelectLink={measureMode || isCableFormOpen ? undefined : selectLink}
-                />
-              </>
+              <CableTracingLayer
+                links={topology.links}
+                linksById={simulation.linksById}
+                tracedLinkIds={circuitTrace.linkIds}
+                filterType={cableFilter}
+                hiddenLinkId={cablePreview?.linkId}
+                onSelectLink={measureMode || isCableFormOpen ? undefined : selectLink}
+              />
             )}
             {cablePreview && !isEditMode && <CablePreviewLayer preview={cablePreview} />}
             {!isEditMode && (
@@ -973,58 +967,56 @@ export function Screen() {
               draggingStationId={draggingStationId}
               stations={visibleStations}
             />
-            <Suspense fallback={null}>
-              {placedStations.map((station) => {
-                const simStation = simulation.stationsById[station.id];
-                const replayStation = heatStations.find((s) => s.id === station.id) ?? station;
-                const spotlightDimmed = spotlightIds != null && !spotlightIds.has(station.id);
-                return (
-                  <StationBox
-                    key={`${station.id}-${resetKey}-${isEditMode ? "edit" : "view"}`}
-                    station={station}
-                    selected={sceneSelection === station.id}
-                    onSelect={selectStationInScene}
+            <SceneLabels>
+              <SceneBatch>
+                {showPowerCables && !isEditMode && topology && (
+                  <InfrastructureLayer
+                    nodes={topology.nodes}
+                    nodesById={simulation.nodesById}
+                    floor={floor}
+                    selectedNodeId={selectedNodeId}
+                    tracedNodeIds={circuitTrace.nodeIds}
                     showLabels={showLabels}
-                    colorMode={colorMode}
-                    slots={slotAnchors}
-                    isEditMode={isEditMode}
-                    isDeleteMode={isDeleteMode}
-                    onMove={handleMove}
-                    onDelete={handleDelete}
-                    onDragStateChange={(id, dragging) => {
-                      setDraggingStationId(dragging ? id : null);
-                      if (!dragging) setNearestSlotCode(null);
+                    onSelectNode={(id) => {
+                      if (!isCableFormOpen) selectNode(id);
                     }}
-                    onNearestSlotChange={setNearestSlotCode}
-                    pinned={pinnedIds.includes(station.id)}
-                    onTogglePin={togglePin}
-                    overlayLevel={(() => {
-                      // During a What-If cooling failure or 24h replay, show that value.
-                      const simulated = overlay === "temperature" ? simStation?.simulatedTempC : null;
-                      const value = simulated ?? overlayValue(replayStation, overlay);
-                      return value == null || isEditMode ? null : normalise(value, domain);
-                    })()}
-                    xrayMode={xrayMode}
-                    showBeacon={layers.beacons}
-                    planRank={planRanks?.get(station.id) ?? null}
-                    planMatch={
-                      matchedIds
-                        ? matchedIds.has(station.id)
-                          ? "match"
-                          : "excluded"
-                        : null
-                    }
-                    dimmed={spotlightDimmed || (!touring && sceneSelection !== station.id && focus !== null)}
-                    failoverState={simStation?.failoverState}
-                    simulatedDeltaC={simStation?.deltaTempC}
-                    traced={circuitTrace.stationIds.has(station.id)}
+                    hiddenKinds={hiddenKinds}
+                    showClearanceZones={showClearanceZones}
                   />
-                );
-              })}
-            </Suspense>
-            {layers.findings && showLabels && !isEditMode && !touring && (
-              <FindingMarkers review={roomReview} stations={placedStations} onSelect={selectStation} />
-            )}
+                )}
+                <StationLayer
+                  stations={placedStations}
+                  readings={heatStations}
+                  overlay={overlay}
+                  domain={domain}
+                  simulated={simulation.stationsById}
+                  selectedId={sceneSelection}
+                  onSelect={selectStationInScene}
+                  pinnedIds={pinnedIds}
+                  onTogglePin={togglePin}
+                  tracedIds={circuitTrace.stationIds}
+                  dimOthers={!touring && focus !== null}
+                  spotlightIds={spotlightIds}
+                  matchedIds={matchedIds}
+                  planRanks={planRanks}
+                  slots={slotAnchors}
+                  isEditMode={isEditMode}
+                  isDeleteMode={isDeleteMode}
+                  resetKey={resetKey}
+                  onMove={handleMove}
+                  onDelete={handleDelete}
+                  onDragStateChange={handleDragState}
+                  onNearestSlotChange={setNearestSlotCode}
+                  showLabels={showLabels}
+                  colorMode={colorMode}
+                  xrayMode={xrayMode}
+                  showBeacon={layers.beacons}
+                />
+              </SceneBatch>
+              {layers.findings && showLabels && !isEditMode && !touring && (
+                <FindingMarkers review={roomReview} stations={placedStations} onSelect={selectStation} />
+              )}
+            </SceneLabels>
             {touring ? (
               <TourWalker stop={tourStation} stations={placedStations} geometry={roomPlan?.geometry} floor={floor} />
             ) : (

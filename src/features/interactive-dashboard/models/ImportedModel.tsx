@@ -4,6 +4,7 @@ import { useThree } from "@react-three/fiber";
 import { Box3, Matrix4, Vector3 } from "three";
 import { markModelLoaded, pickModelFile, type ModelFile, type VisualModel } from "./resolve";
 import { useDetailLifetime, useModelDetail } from "./modelDetail";
+import { useBatchedModel } from "../hooks/useBatchedMeshes";
 import { DRACO_DECODER_PATH, withKtx2 } from "./decoders";
 import { readRackZone, type RackZone } from "./rackZone";
 import type { StorageCompartment } from "./api";
@@ -118,6 +119,7 @@ function LoadedModel({
       footprint: [size.x * scale[0], size.z * scale[2]] as [number, number],
     };
   }, [scene, model.rotation, model.scale, model.storageSpec, w, h, d, fitFootprint, fitHeight, exactAxes]);
+  useBatchedModel(object);
   return (
     <group
       position={fitFootprint ? [0, 0, 0] : [

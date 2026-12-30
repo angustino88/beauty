@@ -30,7 +30,8 @@ ENV VITE_COMPANY_NAME=$VITE_COMPANY_NAME VITE_COMPANY_EMAIL_DOMAIN=$VITE_COMPANY
     VITE_HELP_URL=$VITE_HELP_URL VITE_TELEMETRY_ENDPOINT=$VITE_TELEMETRY_ENDPOINT \
     VITE_SENTRY_DSN=$VITE_SENTRY_DSN VITE_SENTRY_ENVIRONMENT=$VITE_SENTRY_ENVIRONMENT \
     VITE_SENTRY_RELEASE=$VITE_SENTRY_RELEASE
-RUN npm run build:app
+# The type check uses about 2.2 GB of heap, and Node allows itself only about 2 GB on many machines.
+RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build:app
 
 FROM nginx:1.27.3-alpine
 LABEL org.opencontainers.image.title="labmango-frontend"

@@ -1,8 +1,10 @@
 import { SceneHtml } from "./SceneHtml";
 import { memo } from "react";
-import type { RoomPlacementReview } from "../../api/placementReviewApi";
+import type { PlacementSeverity, RoomPlacementReview } from "../../api/placementReviewApi";
 import type { StationData } from "../../types";
 import { SCENE_FLOOR_Y } from "../../utils/dcimSimulation";
+import { useSceneLabel } from "../../hooks/useSceneLabel";
+import { LABEL_PRIORITY, labelSize } from "../../utils/labelLayout";
 import { SEVERITY_COLOR, findingLabel, sortFindings, worstSeverity } from "../../utils/placementReview";
 
 /**
@@ -28,30 +30,62 @@ export const FindingMarkers = memo(function FindingMarkers({
         const worst = worstSeverity(entry.findings);
         if (!station?.position || worst === "ok") return null;
         const findings = sortFindings(entry.findings).filter((finding) => finding.severity.value !== "info");
-        const [first] = findings;
         const height = station.dimensions[1];
         return (
-          <SceneHtml
+          <FindingMarker
             key={entry.station_id}
+            id={entry.station_id}
+            name={entry.name}
             position={[station.position[0], SCENE_FLOOR_Y + height + 0.55, station.position[2]]}
-            center
-            zIndexRange={[12, 0]}
-          >
-            <button
-              type="button"
-              className={`dcim-finding-marker is-${worst}`}
-              style={{ borderColor: SEVERITY_COLOR[worst] }}
-              onClick={() => onSelect(entry.station_id)}
-              title={findings.map((finding) => finding.message).join("\n")}
-              aria-label={`${entry.name}: ${findings.length} placement ${findings.length === 1 ? "finding" : "findings"}, ${first.message}`}
-            >
-              <span aria-hidden="true">{worst === "error" ? "✕" : "▲"}</span>
-              {findingLabel(first.code)}
-              {findings.length > 1 ? ` +${findings.length - 1}` : ""}
-            </button>
-          </SceneHtml>
+            findings={findings}
+            worst={worst}
+            onSelect={onSelect}
+          />
         );
       })}
     </group>
   );
 });
+
+type Finding = RoomPlacementReview["stations"][number]["findings"][number];
+
+function FindingMarker({
+  id,
+  name,
+  position,
+  findings,
+  worst,
+  onSelect,
+}: {
+  id: number;
+  name: string;
+  position: [number, number, number];
+  findings: Finding[];
+  worst: PlacementSeverity;
+  onSelect: (stationId: number) => void;
+}) {
+  const [first] = findings;
+  const text = `${findingLabel(first.code)}${findings.length > 1 ? ` +${findings.length - 1}` : ""}`;
+  const shown = useSceneLabel(
+    `finding:${id}`,
+    position,
+    labelSize([`▲ ${text}`], { padX: 26 }),
+    worst === "error" ? LABEL_PRIORITY.critical : LABEL_PRIORITY.finding,
+  );
+  if (!shown) return null;
+  return (
+    <SceneHtml position={position} center zIndexRange={[12, 0]}>
+      <button
+        type="button"
+        className={`dcim-finding-marker is-${worst}`}
+        style={{ borderColor: SEVERITY_COLOR[worst] }}
+        onClick={() => onSelect(id)}
+        title={findings.map((finding) => finding.message).join("\n")}
+        aria-label={`${name}: ${findings.length} placement ${findings.length === 1 ? "finding" : "findings"}, ${first.message}`}
+      >
+        <span aria-hidden="true">{worst === "error" ? "✕" : "▲"}</span>
+        {text}
+      </button>
+    </SceneHtml>
+  );
+}

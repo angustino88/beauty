@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import {
   Bloom,
   EffectComposer,
@@ -8,6 +8,7 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
+import { FloorShadows } from "./FloorShadows";
 
 export type RenderQuality = "high" | "standard";
 
@@ -24,15 +25,7 @@ export function SceneLighting({ floorSize }: { floorSize: number }) {
         <Lightformer form="rect" intensity={0.8} color="#6ee7f9" position={[8, 2, -4]} rotation-y={-Math.PI / 2} scale={[10, 2, 1]} />
         <Lightformer form="ring" intensity={1.5} color="#ffffff" position={[4, 5, 6]} scale={3} />
       </Environment>
-      <ContactShadows
-        position={[0, -1.395, 0.5]}
-        scale={floorSize}
-        resolution={1024}
-        far={4}
-        blur={2.4}
-        opacity={0.55}
-        color="#020617"
-      />
+      <FloorShadows floorSize={floorSize} />
     </>
   );
 }
