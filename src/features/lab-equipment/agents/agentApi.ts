@@ -3,11 +3,13 @@ import { getApiErrorMessage } from '@/shared/notifications';
 import type {
   AgentDetailResponseRead,
   AgentListResponseRead,
+  AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead,
   EnrollmentGrantIssuedResponse,
   EnrollmentGrantListResponseRead,
   EnrollmentGrantResponseRead,
+  SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead,
 } from '@/shared/api/generated/api';
-import type { AgentCommandListResponse, AgentCommandResponse, CommandRequest } from './commandModel';
+import type { AgentCommandListResponse, AgentCommandOverview, AgentCommandResponse, CommandRequest } from './commandModel';
 
 /**
  * Operator endpoints for computing agents (`/api/agents`). Handwritten over the generated types so
@@ -95,14 +97,35 @@ export const agentApi = baseApi.injectEndpoints({
         headers: { 'Idempotency-Key': idempotencyKey },
         body,
       }),
-      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }],
+      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }, { type: 'AgentCommand', id: 'ALL' }],
     }),
     cancelAgentCommand: build.mutation<AgentCommandResponse, { agentId: number; commandId: string }>({
       query: ({ agentId, commandId }) => ({
         url: `/api/agents/${agentId}/commands/${commandId}/actions/cancel`,
         method: 'POST',
       }),
-      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }],
+      invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }, { type: 'AgentCommand', id: 'ALL' }],
+    }),
+    /** Commands of all computers, newest first; `action` and `status` are comma-separated lists. */
+    getAllAgentCommands: build.query<
+      { data: AgentCommandOverview[]; meta: { pagination: { count: number } } },
+      { action: string; status?: string; agentId?: number; page: number; pageSize: number }
+    >({
+      query: ({ action, status, agentId, page, pageSize }) => ({
+        url: '/api/agent-commands',
+        params: { action, status, agent_id: agentId, page, page_size: pageSize },
+      }),
+      providesTags: [{ type: 'AgentCommand', id: 'ALL' }],
+    }),
+    /** What is installed on one computer, compared with the software repository. */
+    getAgentSoftware: build.query<AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead, { agentId: number }>({
+      query: ({ agentId }) => ({ url: `/api/agents/${agentId}/software` }),
+      providesTags: (_result, _error, { agentId }) => [{ type: 'AgentSoftware' as const, id: agentId }],
+    }),
+    /** One package of the software repository with its versions, newest first. */
+    getSoftwarePackage: build.query<SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead, { packageId: number }>({
+      query: ({ packageId }) => ({ url: `/api/software-packages/${packageId}` }),
+      providesTags: (_result, _error, { packageId }) => [{ type: 'SoftwarePackage' as const, id: packageId }],
     }),
   }),
 });
@@ -118,6 +141,9 @@ export const {
   useGetAgentCommandQuery,
   useQueueAgentCommandMutation,
   useCancelAgentCommandMutation,
+  useGetAllAgentCommandsQuery,
+  useGetAgentSoftwareQuery,
+  useGetSoftwarePackageQuery,
 } = agentApi;
 
 /** The backend's `{error: {message}}` envelope, or a sanitized fallback. */

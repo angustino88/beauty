@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button, Dropdown, Modal, Popconfirm, Spin, Tooltip, Typography } from '@/components/ui/controls';
+import { Button, Dropdown, Modal, Popconfirm, Spin, Tabs, Tooltip, Typography } from '@/components/ui/controls';
 import { confirmAction, notify } from '@/shared/notifications';
-import { CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@/shared/icons';
+import { AppstoreOutlined, CheckCircleFilled, DownOutlined, ExclamationCircleFilled, LaptopOutlined, PoweroffOutlined, StopOutlined, SyncOutlined } from '@/shared/icons';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import type { EnrollmentGrantRead } from '@/shared/api/generated/api';
@@ -23,12 +23,15 @@ import {
 import { agentStatus, currentAgent, formatCountdown, isLive, setupPhase, shortUid, type AgentTone } from './agentModel';
 import { AgentSetup, type IssuedGrant, type SetupMode } from './AgentSetup';
 import { RemoteActions } from './AgentCommands';
+import { SoftwarePanel } from './SoftwarePanel';
 import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
 dayjs.extend(relativeTime);
 
 const AGENT_DIALOG_WS_EVENTS = ['agent_state_changed', 'computer_status_change'] as const;
+
+type AgentTab = 'overview' | 'software';
 
 export interface AgentComputer {
   id: number;
@@ -55,8 +58,9 @@ interface ActivityItem { key: string; at: string; tone: AgentTone; text: ReactNo
  * activity); the setup view walks through Download, Configure and Verify while the footer reports
  * progress live over WebSocket. Render with `key={computer?.id}` so the in-memory grant is forgotten on close.
  */
-export function ComputingAgentDialog({ computer, onClose }: {
+export function ComputingAgentDialog({ computer, initialTab = 'overview', onClose }: {
   computer: AgentComputer | null;
+  initialTab?: AgentTab;
   onClose: () => void;
 }) {
   const canManageAgents = usePermission('agent.manage');
@@ -64,6 +68,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
   const [issued, setIssued] = useState<IssuedGrant | null>(null);
   const [view, setView] = useState<'auto' | 'info' | 'setup'>('auto');
   const [recovering, setRecovering] = useState(false);
+  const [tab, setTab] = useState<AgentTab>(initialTab);
   const [showAllActivity, setShowAllActivity] = useState(false);
 
   const agentsArgs = { equipmentIds: computer ? [computer.id] : [] };
@@ -206,6 +211,49 @@ export function ComputingAgentDialog({ computer, onClose }: {
     </div>
   );
 
+  const canManageSoftware = live && state === 'active' && canManageAgents;
+  const overview = (
+    <>
+      {live && (
+        <section>
+          <h4 className={styles.sectionTitle}>Details</h4>
+          <dl className={styles.rows}>
+            <div><dt>Agent ID</dt><dd><Mono value={live.agent_uid} /></dd></div>
+            <div><dt>State</dt><dd>{live.state.label}</dd></div>
+            {live.key_algorithm && (
+              <div><dt>Key</dt><dd className={styles.keyValue}>{live.key_algorithm.label}{live.key_storage && <span className={styles.chip}>{live.key_storage.label}</span>}</dd></div>
+            )}
+            {live.fingerprint && <div><dt>Device fingerprint</dt><dd><Mono value={live.fingerprint} /></dd></div>}
+            {live.enrolled_at && <div><dt>Enrolled</dt><dd>{formatTime(live.enrolled_at)}</dd></div>}
+          </dl>
+        </section>
+      )}
+
+      {canManageSoftware && <RemoteActions agentId={live.id} computerLabel={title} />}
+
+      {activity.length > 0 && (
+        <section>
+          <h4 className={styles.sectionTitle}>Activity</h4>
+          <ul className={styles.activity}>
+            {visibleActivity.map((item) => (
+              <li key={item.key}>
+                <i className={`${styles.activityDot} ${styles[item.tone]}`} aria-hidden="true" />
+                <span className={styles.activityText}>{item.text}{item.meta && <span className={styles.activityMeta}> {item.meta}</span>}</span>
+                {item.action}
+                <span className={styles.activityTime}><Ago value={item.at} /></span>
+              </li>
+            ))}
+          </ul>
+          {activity.length > 4 && (
+            <Button type="link" size="small" className={styles.inlineAction} onClick={() => setShowAllActivity((value) => !value)}>
+              {showAllActivity ? 'Show less' : `Show all ${activity.length}`}
+            </Button>
+          )}
+        </section>
+      )}
+    </>
+  );
+
   const infoView = (
     <div className={styles.info}>
       <dl className={styles.strip}>
@@ -230,43 +278,17 @@ export function ComputingAgentDialog({ computer, onClose }: {
         </div>
       )}
 
-      {live && (
-        <section>
-          <h4 className={styles.sectionTitle}>Details</h4>
-          <dl className={styles.rows}>
-            <div><dt>Agent ID</dt><dd><Mono value={live.agent_uid} /></dd></div>
-            <div><dt>State</dt><dd>{live.state.label}</dd></div>
-            {live.key_algorithm && (
-              <div><dt>Key</dt><dd className={styles.keyValue}>{live.key_algorithm.label}{live.key_storage && <span className={styles.chip}>{live.key_storage.label}</span>}</dd></div>
-            )}
-            {live.fingerprint && <div><dt>Device fingerprint</dt><dd><Mono value={live.fingerprint} /></dd></div>}
-            {live.enrolled_at && <div><dt>Enrolled</dt><dd>{formatTime(live.enrolled_at)}</dd></div>}
-          </dl>
-        </section>
-      )}
-
-      {live && state === 'active' && canManageAgents && <RemoteActions agentId={live.id} computerLabel={title} />}
-
-      {activity.length > 0 && (
-        <section>
-          <h4 className={styles.sectionTitle}>Activity</h4>
-          <ul className={styles.activity}>
-            {visibleActivity.map((item) => (
-              <li key={item.key}>
-                <i className={`${styles.activityDot} ${styles[item.tone]}`} aria-hidden="true" />
-                <span className={styles.activityText}>{item.text}{item.meta && <span className={styles.activityMeta}> {item.meta}</span>}</span>
-                {item.action}
-                <span className={styles.activityTime}><Ago value={item.at} /></span>
-              </li>
-            ))}
-          </ul>
-          {activity.length > 4 && (
-            <Button type="link" size="small" className={styles.inlineAction} onClick={() => setShowAllActivity((value) => !value)}>
-              {showAllActivity ? 'Show less' : `Show all ${activity.length}`}
-            </Button>
-          )}
-        </section>
-      )}
+      {canManageSoftware ? (
+        <Tabs
+          activeKey={tab}
+          onChange={(key) => setTab(key as AgentTab)}
+          destroyOnHidden
+          items={[
+            { key: 'overview', label: <span className="lm-tab-label"><LaptopOutlined />Overview</span>, children: <div className={styles.info}>{overview}</div> },
+            { key: 'software', label: <span className="lm-tab-label"><AppstoreOutlined />Software</span>, children: <SoftwarePanel agentId={live.id} computerLabel={title} onLeave={onClose} /> },
+          ]}
+        />
+      ) : overview}
     </div>
   );
 
@@ -317,7 +339,7 @@ export function ComputingAgentDialog({ computer, onClose }: {
     <Modal
       open={open}
       onCancel={onClose}
-      width={resolvedView === 'setup' ? 680 : live && state === 'active' && canManageAgents ? 760 : 560}
+      width={resolvedView === 'setup' ? 680 : canManageSoftware ? 760 : 560}
       destroyOnHidden
       rootClassName={styles.dialog}
       title={header}

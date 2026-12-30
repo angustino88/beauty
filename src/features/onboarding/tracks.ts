@@ -194,6 +194,19 @@ const coordinator: GuideTrack = {
       ],
     },
     {
+      id: 'software',
+      icon: 'equipment',
+      title: 'Install software on lab computers',
+      summary: 'Install, update or remove software on a computer without going to it.',
+      pageLabel: 'Computing',
+      minutes: 1,
+      steps: [
+        { id: 'computer', path: '/lab-equipment/computing', target: 'page-header', title: 'Start from the computer', body: 'Select the agent of a computer, then its Software tab. It lists what is installed and what has an update, and has the Install software button.' },
+        { id: 'booking', title: 'A booking comes first', body: 'While someone has the computer booked, Lab Mango asks for a reason before it installs or removes anything.' },
+        { id: 'jobs', path: '/software-jobs', target: 'page-header', title: 'Every job in one list', body: 'See what was installed or removed on every computer, who asked for it and how it ended.' },
+      ],
+    },
+    {
       id: 'monitoring',
       icon: 'monitor',
       title: 'Watch the lab',

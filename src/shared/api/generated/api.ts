@@ -1,6 +1,16 @@
 import { baseApi as api } from "@/shared/lib/api";
 const injectedRtkApi = api.injectEndpoints({
   endpoints: (build) => ({
+    agentAppKeyUpdate: build.mutation<
+      AgentAppKeyUpdateApiResponse,
+      AgentAppKeyUpdateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/agent/app-key`,
+        method: "PUT",
+        body: queryArg.agentAppKey,
+      }),
+    }),
     agentCheckInBooking: build.mutation<
       AgentCheckInBookingApiResponse,
       AgentCheckInBookingApiArg
@@ -40,6 +50,40 @@ const injectedRtkApi = api.injectEndpoints({
         method: "POST",
         body: queryArg.agentBookingValidationRequest,
       }),
+    }),
+    agentCommandKeysRetrieve: build.query<
+      AgentCommandKeysRetrieveApiResponse,
+      AgentCommandKeysRetrieveApiArg
+    >({
+      query: () => ({ url: `/agent/command-keys` }),
+    }),
+    agentCommandsActionsAuthorizeDownloadCreateByCommandId: build.mutation<
+      AgentCommandsActionsAuthorizeDownloadCreateByCommandIdApiResponse,
+      AgentCommandsActionsAuthorizeDownloadCreateByCommandIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/agent/commands/${queryArg.commandId}/actions/authorize-download`,
+        method: "POST",
+      }),
+    }),
+    agentCommandsActionsReportCreateByCommandId: build.mutation<
+      AgentCommandsActionsReportCreateByCommandIdApiResponse,
+      AgentCommandsActionsReportCreateByCommandIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/agent/commands/${queryArg.commandId}/actions/report`,
+        method: "POST",
+        body: queryArg.agentCommandReport,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    agentCommandsActionsClaimCreate: build.mutation<
+      AgentCommandsActionsClaimCreateApiResponse,
+      AgentCommandsActionsClaimCreateApiArg
+    >({
+      query: () => ({ url: `/agent/commands/actions/claim`, method: "POST" }),
     }),
     agentDeviceObservationsActionsReportCreate: build.mutation<
       AgentDeviceObservationsActionsReportCreateApiResponse,
@@ -129,6 +173,16 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.agentSessionLogReport,
       }),
     }),
+    agentSoftwareUpdate: build.mutation<
+      AgentSoftwareUpdateApiResponse,
+      AgentSoftwareUpdateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/agent/software`,
+        method: "PUT",
+        body: queryArg.agentSoftwareReport,
+      }),
+    }),
     agentReportStorageQuotas: build.mutation<
       AgentReportStorageQuotasApiResponse,
       AgentReportStorageQuotasApiArg
@@ -188,6 +242,21 @@ const injectedRtkApi = api.injectEndpoints({
         body: queryArg.aadLogin,
       }),
     }),
+    agentCommandsRetrieve: build.query<
+      AgentCommandsRetrieveApiResponse,
+      AgentCommandsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agent-commands`,
+        params: {
+          action: queryArg.action,
+          agent_id: queryArg.agentId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          status: queryArg.status,
+        },
+      }),
+    }),
     listAgents: build.query<ListAgentsApiResponse, ListAgentsApiArg>({
       query: (queryArg) => ({
         url: `/api/agents`,
@@ -208,6 +277,56 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/agents`,
         method: "POST",
         body: queryArg.createAgentGrantRequest,
+      }),
+    }),
+    agentsCommandsRetrieveByAgentId: build.query<
+      AgentsCommandsRetrieveByAgentIdApiResponse,
+      AgentsCommandsRetrieveByAgentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agents/${queryArg.agentId}/commands`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+        },
+      }),
+    }),
+    agentsCommandsCreateByAgentId: build.mutation<
+      AgentsCommandsCreateByAgentIdApiResponse,
+      AgentsCommandsCreateByAgentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agents/${queryArg.agentId}/commands`,
+        method: "POST",
+        body: queryArg.agentCommandCreate,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    agentsCommandsRetrieveByAgentIdCommandId: build.query<
+      AgentsCommandsRetrieveByAgentIdCommandIdApiResponse,
+      AgentsCommandsRetrieveByAgentIdCommandIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agents/${queryArg.agentId}/commands/${queryArg.commandId}`,
+      }),
+    }),
+    agentsCommandsActionsCancelCreateByAgentIdCommandId: build.mutation<
+      AgentsCommandsActionsCancelCreateByAgentIdCommandIdApiResponse,
+      AgentsCommandsActionsCancelCreateByAgentIdCommandIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agents/${queryArg.agentId}/commands/${queryArg.commandId}/actions/cancel`,
+        method: "POST",
+      }),
+    }),
+    agentsSoftwareRetrieveByAgentId: build.query<
+      AgentsSoftwareRetrieveByAgentIdApiResponse,
+      AgentsSoftwareRetrieveByAgentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/agents/${queryArg.agentId}/software`,
       }),
     }),
     getAgentDetail: build.query<
@@ -8269,6 +8388,25 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    softwarePackagesRetrieve: build.query<
+      SoftwarePackagesRetrieveApiResponse,
+      SoftwarePackagesRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-packages`,
+        params: {
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+        },
+      }),
+    }),
+    softwarePackagesRetrieveById: build.query<
+      SoftwarePackagesRetrieveByIdApiResponse,
+      SoftwarePackagesRetrieveByIdApiArg
+    >({
+      query: (queryArg) => ({ url: `/api/software-packages/${queryArg.id}` }),
+    }),
     userGroupsRetrieve: build.query<
       UserGroupsRetrieveApiResponse,
       UserGroupsRetrieveApiArg
@@ -8442,6 +8580,11 @@ const injectedRtkApi = api.injectEndpoints({
   overrideExisting: false,
 });
 export { injectedRtkApi as generatedApi };
+export type AgentAppKeyUpdateApiResponse =
+  /** status 200  */ AgentAppKeySetAppKeyAgentAppKeyResultDetailResponse;
+export type AgentAppKeyUpdateApiArg = {
+  agentAppKey: AgentAppKey;
+};
 export type AgentCheckInBookingApiResponse =
   /** status 200 Check-in result */ AgentBookingCheckInResponse;
 export type AgentCheckInBookingApiArg = {
@@ -8462,6 +8605,25 @@ export type AgentValidateBookingApiResponse =
 export type AgentValidateBookingApiArg = {
   agentBookingValidationRequest: AgentBookingValidationRequest;
 };
+export type AgentCommandKeysRetrieveApiResponse =
+  /** status 200  */ AgentCommandKeysSerializersAgentCommandKeyListResponseRead;
+export type AgentCommandKeysRetrieveApiArg = void;
+export type AgentCommandsActionsAuthorizeDownloadCreateByCommandIdApiResponse =
+  /** status 200  */ AgentPackageAccessSerializersPackageAccessDetailResponseRead;
+export type AgentCommandsActionsAuthorizeDownloadCreateByCommandIdApiArg = {
+  commandId: string;
+};
+export type AgentCommandsActionsReportCreateByCommandIdApiResponse =
+  /** status 200  */ AgentCommandReportSerializersAgentCommandReportResultDetailResponseRead;
+export type AgentCommandsActionsReportCreateByCommandIdApiArg = {
+  /** Optional. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`. */
+  "Idempotency-Key"?: string;
+  commandId: string;
+  agentCommandReport: AgentCommandReport;
+};
+export type AgentCommandsActionsClaimCreateApiResponse =
+  /** status 200  */ AgentCommandClaimSerializersAgentCommandEnvelopeListResponseRead;
+export type AgentCommandsActionsClaimCreateApiArg = void;
 export type AgentDeviceObservationsActionsReportCreateApiResponse =
   /** status 200  */ AgentDeviceObservationsObservationSerializersObservationAcknowledgmentDetailResponseRead;
 export type AgentDeviceObservationsActionsReportCreateApiArg = {
@@ -8470,7 +8632,7 @@ export type AgentDeviceObservationsActionsReportCreateApiArg = {
   deviceObservationReport: DeviceObservationReport;
 };
 export type EnrollAgentApiResponse =
-  /** status 201 Agent successfully enrolled */ AgentDetailResponseRead;
+  /** status 201 Agent successfully enrolled */ AgentEnrollmentResponseRead;
 export type EnrollAgentApiArg = {
   enrollAgentRequest: EnrollAgentRequest;
 };
@@ -8512,6 +8674,11 @@ export type AgentRecordSessionLogApiResponse =
 export type AgentRecordSessionLogApiArg = {
   agentSessionLogReport: AgentSessionLogReport;
 };
+export type AgentSoftwareUpdateApiResponse =
+  /** status 200  */ AgentSoftwareReportSerializersAgentSoftwareReportResultDetailResponseRead;
+export type AgentSoftwareUpdateApiArg = {
+  agentSoftwareReport: AgentSoftwareReport;
+};
 export type AgentReportStorageQuotasApiResponse =
   /** status 200 Storage quotas processed */ AgentStorageQuotaResponse;
 export type AgentReportStorageQuotasApiArg = {
@@ -8542,6 +8709,17 @@ export type AadLoginCreateApiResponse =
 export type AadLoginCreateApiArg = {
   aadLogin: AadLoginWrite;
 };
+export type AgentCommandsRetrieveApiResponse =
+  /** status 200  */ AgentCommandOverviewListSerializersCommandOverviewPaginatedResponseRead;
+export type AgentCommandsRetrieveApiArg = {
+  /** Comma-separated actions, for example install_software,remove_software. */
+  action?: string;
+  agentId?: number;
+  page?: number;
+  pageSize?: number;
+  /** Comma-separated statuses. */
+  status?: string;
+};
 export type ListAgentsApiResponse =
   /** status 200 Page of agents */ AgentListResponseRead;
 export type ListAgentsApiArg = {
@@ -8560,6 +8738,38 @@ export type CreateAgentGrantApiResponse =
   /** status 201 Enrollment grant issued */ EnrollmentGrantIssuedResponse;
 export type CreateAgentGrantApiArg = {
   createAgentGrantRequest: CreateAgentGrantRequest;
+};
+export type AgentsCommandsRetrieveByAgentIdApiResponse =
+  /** status 200  */ AgentCommandListSerializersAgentCommandSummaryPaginatedResponseRead;
+export type AgentsCommandsRetrieveByAgentIdApiArg = {
+  agentId: number;
+  page?: number;
+  pageSize?: number;
+};
+export type AgentsCommandsCreateByAgentIdApiResponse =
+  /** status 201  */ AgentCommandCreateSerializersAgentCommandDetailResponseRead;
+export type AgentsCommandsCreateByAgentIdApiArg = {
+  /** Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`. */
+  "Idempotency-Key": string;
+  agentId: number;
+  agentCommandCreate: AgentCommandCreate;
+};
+export type AgentsCommandsRetrieveByAgentIdCommandIdApiResponse =
+  /** status 200  */ AgentCommandDetailSerializersAgentCommandDetailResponseRead;
+export type AgentsCommandsRetrieveByAgentIdCommandIdApiArg = {
+  agentId: number;
+  commandId: string;
+};
+export type AgentsCommandsActionsCancelCreateByAgentIdCommandIdApiResponse =
+  /** status 200  */ AgentCommandCancelSerializersAgentCommandDetailResponseRead;
+export type AgentsCommandsActionsCancelCreateByAgentIdCommandIdApiArg = {
+  agentId: number;
+  commandId: string;
+};
+export type AgentsSoftwareRetrieveByAgentIdApiResponse =
+  /** status 200  */ AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead;
+export type AgentsSoftwareRetrieveByAgentIdApiArg = {
+  agentId: number;
 };
 export type GetAgentDetailApiResponse =
   /** status 200 Agent detail */ AgentDetailResponseRead;
@@ -14397,6 +14607,19 @@ export type ServiceDeskWorkLogsSummaryRetrieveApiArg = {
   teamId?: number;
   ticketKey?: string;
 };
+export type SoftwarePackagesRetrieveApiResponse =
+  /** status 200  */ SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponseRead;
+export type SoftwarePackagesRetrieveApiArg = {
+  page?: number;
+  pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+};
+export type SoftwarePackagesRetrieveByIdApiResponse =
+  /** status 200  */ SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead;
+export type SoftwarePackagesRetrieveByIdApiArg = {
+  id: number;
+};
 export type UserGroupsRetrieveApiResponse =
   /** status 200  */ UserGroupListApiUserGroupPaginatedResponseRead;
 export type UserGroupsRetrieveApiArg = {
@@ -14504,6 +14727,28 @@ export type GetInternalSnapshotApiArg = {
   /** Page limit (1..5000) */
   limit?: number;
 };
+export type AgentAppKeyResult = {
+  agent_uid: string;
+  app_public_key_sha256: string;
+};
+export type AgentAppKeySetAppKeyAgentAppKeyResultDetailResponse = {
+  data: AgentAppKeyResult;
+};
+export type ProblemDetail = {
+  code: string;
+  message: string;
+  details: {
+    [key: string]: any;
+  }[];
+  request_id: string;
+};
+export type ProblemResponseEnvelope = {
+  error: ProblemDetail;
+};
+export type AgentAppKey = {
+  /** base64url DER SubjectPublicKeyInfo, Ed25519. */
+  public_key: string;
+};
 export type CodeEnum =
   | "not_found"
   | "computer_not_placed"
@@ -14567,17 +14812,6 @@ export type ErrorBody = {
 };
 export type ErrorEnvelope = {
   error: ErrorBody;
-};
-export type ProblemDetail = {
-  code: string;
-  message: string;
-  details: {
-    [key: string]: any;
-  }[];
-  request_id: string;
-};
-export type ProblemResponseEnvelope = {
-  error: ProblemDetail;
 };
 export type AgentBookingValidationRequest = {
   booking_code: string;
@@ -14656,15 +14890,96 @@ export type AgentBookingValidationData = {
 export type AgentBookingValidationResponse = {
   data: AgentBookingValidationData;
 };
-export type ObservationAcknowledgment = {
-  batch_key: string;
-  sequence: number;
-  received_at: string;
+export type AgentCommandKey = {};
+export type AgentCommandKeyRead = {
+  key_id: string;
+  /** base64url DER SubjectPublicKeyInfo, Ed25519. */
+  public_key: string;
 };
+export type AgentCommandKeysSerializersAgentCommandKeyListResponse = {
+  data: AgentCommandKey[];
+};
+export type AgentCommandKeysSerializersAgentCommandKeyListResponseRead = {
+  data: AgentCommandKeyRead[];
+};
+export type PackageAccess = {};
+export type PackageFileAddress = {};
+export type PackageFileAddressRead = {
+  name: string;
+  version: string;
+  /** Empty when the repository no longer lists the file. */
+  url: string;
+};
+export type PackageAccessRead = {
+  feed_url: string;
+  /** Value of the Authorization header. Send it only to the host of feed_url. */
+  authorization: string;
+  files: PackageFileAddressRead[];
+};
+export type AgentPackageAccessSerializersPackageAccessDetailResponse = {
+  data: PackageAccess;
+};
+export type AgentPackageAccessSerializersPackageAccessDetailResponseRead = {
+  data: PackageAccessRead;
+};
+export type AgentCommandReportResult = {};
 export type Choice = {};
 export type ChoiceRead = {
   value: string;
   label: string;
+};
+export type AgentCommandReportResultRead = {
+  command_id: string;
+  status: ChoiceRead;
+};
+export type AgentCommandReportSerializersAgentCommandReportResultDetailResponse =
+  {
+    data: AgentCommandReportResult;
+  };
+export type AgentCommandReportSerializersAgentCommandReportResultDetailResponseRead =
+  {
+    data: AgentCommandReportResultRead;
+  };
+export type AgentCommandReportStatusEnum =
+  "acked" | "reboot_pending" | "succeeded" | "failed" | "rejected_by_agent";
+export type AgentCommandReport = {
+  status: AgentCommandReportStatusEnum;
+  /** When the computer last booted; required for reboot_pending, and for succeeded of a restart. */
+  boot_time?: string | null;
+  result_code?: string;
+  detail?: string;
+  /** Required with succeeded for collect_logs, list_processes, run_command, install_software and remove_software; allowed with failed for the last three; refused otherwise. */
+  result?: {
+    [key: string]: any;
+  } | null;
+};
+export type AgentCommandEnvelope = {};
+export type AgentCommandEnvelopeRead = {
+  v: number;
+  backend_key: string;
+  agent_uid: string;
+  command_id: string;
+  action: string;
+  params: {
+    [key: string]: any;
+  };
+  /** Signed as written: UTC, whole seconds, `Z`. */
+  issued_at: string;
+  /** Signed as written: UTC, whole seconds, `Z`. */
+  expires_at: string;
+  key_id: string;
+  sig: string;
+};
+export type AgentCommandClaimSerializersAgentCommandEnvelopeListResponse = {
+  data: AgentCommandEnvelope[];
+};
+export type AgentCommandClaimSerializersAgentCommandEnvelopeListResponseRead = {
+  data: AgentCommandEnvelopeRead[];
+};
+export type ObservationAcknowledgment = {
+  batch_key: string;
+  sequence: number;
+  received_at: string;
 };
 export type ObservationAcknowledgmentRead = {
   batch_key: string;
@@ -14704,13 +15019,18 @@ export type DeviceObservationReport = {
   is_complete: boolean;
   devices: DeviceObservation[];
 };
-export type AgentIdentity = {};
+export type AgentEnrollmentData = {};
 export type LabsNamedReference = {};
 export type LabsNamedReferenceRead = {
   id: number;
   name: string;
 };
-export type AgentIdentityRead = {
+export type AgentCommandVerifyKey = {
+  key_id: string;
+  /** base64url DER SubjectPublicKeyInfo, Ed25519. */
+  public_key: string;
+};
+export type AgentEnrollmentDataRead = {
   id: number;
   agent_uid: string;
   equipment: LabsNamedReferenceRead | null;
@@ -14725,12 +15045,14 @@ export type AgentIdentityRead = {
   enrolled_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Keys that sign this backend's commands; pin them. Empty when remote commands are not configured. */
+  command_verify_keys: AgentCommandVerifyKey[];
 };
-export type AgentDetailResponse = {
-  data: AgentIdentity;
+export type AgentEnrollmentResponse = {
+  data: AgentEnrollmentData;
 };
-export type AgentDetailResponseRead = {
-  data: AgentIdentityRead;
+export type AgentEnrollmentResponseRead = {
+  data: AgentEnrollmentDataRead;
 };
 export type KeyStorageEnum = "tpm" | "os_keystore" | "software";
 export type EnrollAgentRequest = {
@@ -14866,6 +15188,8 @@ export type PatchedAgentComputingProfileReport = {
 export type AgentHeartbeatResponseData = {
   status: string;
   last_seen_at: string;
+  /** Signed commands waiting for this agent; when above 0, claim them at the commands_claim endpoint. */
+  pending_commands: number;
 };
 export type AgentHeartbeatResponse = {
   data: AgentHeartbeatResponseData;
@@ -15021,6 +15345,35 @@ export type AgentSessionLogReport = {
   /** Empty for a temp login (no booking). */
   booking_code?: string | null;
   agent_version?: string;
+};
+export type AgentSoftwareReportResult = {};
+export type AgentSoftwareReportResultRead = {
+  reported_at: string;
+};
+export type AgentSoftwareReportSerializersAgentSoftwareReportResultDetailResponse =
+  {
+    data: AgentSoftwareReportResult;
+  };
+export type AgentSoftwareReportSerializersAgentSoftwareReportResultDetailResponseRead =
+  {
+    data: AgentSoftwareReportResultRead;
+  };
+export type ReportedPackage = {
+  name: string;
+  version: string;
+};
+export type SoftwareNotReadyReasonEnum =
+  "chocolatey_missing" | "tls_not_verified" | "unsafe_permissions";
+export type BlankEnum = "";
+export type AgentSoftwareReport = {
+  packages: ReportedPackage[];
+  chocolatey_version?: string;
+  /** Why this computer cannot install software; empty when it can.
+    
+    * `chocolatey_missing` - Chocolatey is not installed on this computer
+    * `tls_not_verified` - The agent does not verify the server's certificate
+    * `unsafe_permissions` - A folder the agent needs can be changed by users of this computer */
+  not_ready_reason?: SoftwareNotReadyReasonEnum | BlankEnum;
 };
 export type AgentStorageQuotaData = {
   recorded: number;
@@ -15200,6 +15553,78 @@ export type AadLoginWrite = {
   /** The browser's random secret; the ID token's nonce is base64url(SHA-256(nonce_secret)). */
   nonce_secret: string;
 };
+export type AgentCommandOverviewListSerializersCommandOverviewPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AgentCommandOverviewListSerializersCommandOverviewPaginationMeta = {
+  pagination: AgentCommandOverviewListSerializersCommandOverviewPagination;
+};
+export type AgentCommandOverview = {};
+export type UserReference = {};
+export type UserReferenceRead = {
+  id: number;
+  username: string;
+  display_name: string;
+};
+export type Relation = {};
+export type RelationRead = {
+  id: number;
+  name: string;
+};
+export type AgentCommandOverviewRead = {
+  id: string;
+  action: ChoiceRead;
+  status: ChoiceRead;
+  params: {
+    [key: string]: any;
+  };
+  is_booking_override: boolean;
+  reason: string;
+  created_by: UserReferenceRead;
+  cancelled_by: UserReferenceRead | null;
+  created_at: string;
+  expires_at: string;
+  dispatched_at: string | null;
+  acked_at: string | null;
+  completed_at: string | null;
+  result_code: string;
+  result_detail: string;
+  /** Whether the command's detail carries a `result`. */
+  has_result: boolean;
+  agent_id: number;
+  equipment: RelationRead;
+};
+export type AgentCommandOverviewListSerializersCommandOverviewPaginatedResponse =
+  {
+    meta: AgentCommandOverviewListSerializersCommandOverviewPaginationMeta;
+    data: AgentCommandOverview[];
+  };
+export type AgentCommandOverviewListSerializersCommandOverviewPaginatedResponseRead =
+  {
+    meta: AgentCommandOverviewListSerializersCommandOverviewPaginationMeta;
+    data: AgentCommandOverviewRead[];
+  };
+export type AgentIdentity = {};
+export type AgentIdentityRead = {
+  id: number;
+  agent_uid: string;
+  equipment: LabsNamedReferenceRead | null;
+  state: ChoiceRead;
+  /** Liveness of an active agent from last_seen_at: online, delayed or offline (also offline before the first heartbeat). Null while pending and once revoked or decommissioned; read state then. */
+  health: ChoiceRead | null;
+  key_algorithm: ChoiceRead | null;
+  key_storage: ChoiceRead | null;
+  fingerprint: string;
+  agent_version: string;
+  last_seen_at: string | null;
+  enrolled_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
 export type PaginationMeta = {
   count: number;
   page: number;
@@ -15231,11 +15656,185 @@ export type CreateAgentGrantRequest = {
   equipment_uid: string;
   ttl_minutes?: number;
 };
-export type UserReference = {};
-export type UserReferenceRead = {
-  id: number;
-  username: string;
-  display_name: string;
+export type AgentCommandListSerializersAgentCommandSummaryPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type AgentCommandListSerializersAgentCommandSummaryPaginationMeta = {
+  pagination: AgentCommandListSerializersAgentCommandSummaryPagination;
+};
+export type AgentCommandSummary = {};
+export type AgentCommandSummaryRead = {
+  id: string;
+  action: ChoiceRead;
+  status: ChoiceRead;
+  params: {
+    [key: string]: any;
+  };
+  is_booking_override: boolean;
+  reason: string;
+  created_by: UserReferenceRead;
+  cancelled_by: UserReferenceRead | null;
+  created_at: string;
+  expires_at: string;
+  dispatched_at: string | null;
+  acked_at: string | null;
+  completed_at: string | null;
+  result_code: string;
+  result_detail: string;
+  /** Whether the command's detail carries a `result`. */
+  has_result: boolean;
+};
+export type AgentCommandListSerializersAgentCommandSummaryPaginatedResponse = {
+  meta: AgentCommandListSerializersAgentCommandSummaryPaginationMeta;
+  data: AgentCommandSummary[];
+};
+export type AgentCommandListSerializersAgentCommandSummaryPaginatedResponseRead =
+  {
+    meta: AgentCommandListSerializersAgentCommandSummaryPaginationMeta;
+    data: AgentCommandSummaryRead[];
+  };
+export type AgentCommand = {};
+export type AgentCommandRead = {
+  id: string;
+  action: ChoiceRead;
+  status: ChoiceRead;
+  params: {
+    [key: string]: any;
+  };
+  is_booking_override: boolean;
+  reason: string;
+  created_by: UserReferenceRead;
+  cancelled_by: UserReferenceRead | null;
+  created_at: string;
+  expires_at: string;
+  dispatched_at: string | null;
+  acked_at: string | null;
+  completed_at: string | null;
+  result_code: string;
+  result_detail: string;
+  /** Whether the command's detail carries a `result`. */
+  has_result: boolean;
+  /** What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed out), install_software and remove_software {exit_code, output, duration_ms, is_reboot_required, is_truncated, is_timed_out} (also on failed). Null otherwise. */
+  result: {
+    [key: string]: any;
+  } | null;
+};
+export type AgentCommandCreateSerializersAgentCommandDetailResponse = {
+  data: AgentCommand;
+};
+export type AgentCommandCreateSerializersAgentCommandDetailResponseRead = {
+  data: AgentCommandRead;
+};
+export type AgentCommandActionEnum =
+  | "restart"
+  | "shutdown"
+  | "logoff"
+  | "lock"
+  | "restart_agent"
+  | "collect_logs"
+  | "list_processes"
+  | "run_command"
+  | "install_software"
+  | "remove_software";
+export type AgentCommandShellEnum = "cmd" | "powershell";
+export type AgentCommandParams = {
+  /** restart, shutdown, logoff: seconds between the Windows warning and the action (default 30). */
+  delay_seconds?: number;
+  /** restart, shutdown, logoff: shown to the signed-in user in the warning. */
+  notify_message?: string;
+  /** collect_logs: how many of the last lines of the agent log (default 500). */
+  lines?: number;
+  /** run_command: cmd.exe or Windows PowerShell (default cmd).
+    
+    * `cmd` - cmd
+    * `powershell` - powershell */
+  shell?: AgentCommandShellEnum;
+  /** run_command: the command line, run once as the agent service (SYSTEM). Required for run_command. */
+  command_line?: string;
+  /** run_command: the agent stops the command and everything it started after this many seconds (default 60). */
+  timeout_seconds?: number;
+  /** install_software, remove_software: the package's name in the repository. Required for both. */
+  package_name?: string;
+  /** install_software: the version the computer should have. Installs, upgrades or downgrades to it. Required for install_software. */
+  version?: string;
+};
+export type AgentCommandCreate = {
+  /** restart, shutdown, logoff, lock, install_software and remove_software affect the signed-in user and are refused during an in-progress booking unless is_booking_override is sent with a reason. shutdown and run_command always need a reason. collect_logs, list_processes and run_command return a result. run_command runs any command line as the agent service (SYSTEM). install_software and remove_software use only packages of the configured repository and need a computer whose agent has reported that it is ready.
+    
+    * `restart` - Restart
+    * `shutdown` - Shut down
+    * `logoff` - Log off user
+    * `lock` - Lock screen
+    * `restart_agent` - Restart agent
+    * `collect_logs` - Get agent log
+    * `list_processes` - List processes
+    * `run_command` - Run command
+    * `install_software` - Install software
+    * `remove_software` - Remove software */
+  action: AgentCommandActionEnum;
+  params?: AgentCommandParams;
+  /** How long the command waits for the agent; after that it expires and never runs. */
+  ttl_seconds?: number;
+  /** Run even though a booking is in progress on this computer. Needs a reason. */
+  is_booking_override?: boolean;
+  reason?: string;
+};
+export type AgentCommandDetailSerializersAgentCommandDetailResponse = {
+  data: AgentCommand;
+};
+export type AgentCommandDetailSerializersAgentCommandDetailResponseRead = {
+  data: AgentCommandRead;
+};
+export type AgentCommandCancelSerializersAgentCommandDetailResponse = {
+  data: AgentCommand;
+};
+export type AgentCommandCancelSerializersAgentCommandDetailResponseRead = {
+  data: AgentCommandRead;
+};
+export type AgentSoftware = {};
+export type InstalledPackage = {};
+export type InstalledPackageRead = {
+  /** Software package whose versions can be installed; null when none can. */
+  package_id: number | null;
+  name: string;
+  title: string;
+  version: string;
+  /** Newest version in the repository; null when it is not there. */
+  latest_version: string | null;
+  has_update: boolean;
+  /** Lab Mango never changes this package (the agent itself and Chocolatey). */
+  is_protected: boolean;
+};
+export type SoftwareCatalogStatus = {};
+export type SoftwareCatalogStatusRead = {
+  is_configured: boolean;
+  synced_at: string | null;
+  /** Why the last read of the repository failed; empty when it worked. */
+  error_code: string;
+};
+export type AgentSoftwareRead = {
+  /** Null until the agent has reported its software once. */
+  reported_at: string | null;
+  chocolatey_version: string;
+  not_ready_reason: ChoiceRead | null;
+  packages: InstalledPackageRead[];
+  catalog: SoftwareCatalogStatusRead;
+};
+export type AgentSoftwareDetailSerializersAgentSoftwareDetailResponse = {
+  data: AgentSoftware;
+};
+export type AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead = {
+  data: AgentSoftwareRead;
+};
+export type AgentDetailResponse = {
+  data: AgentIdentity;
+};
+export type AgentDetailResponseRead = {
+  data: AgentIdentityRead;
 };
 export type EnrollmentGrant = {
   id: number;
@@ -15731,11 +16330,6 @@ export type AuditSession = {
   notes?: string;
   started_at?: string;
   completed_at?: string | null;
-};
-export type Relation = {};
-export type RelationRead = {
-  id: number;
-  name: string;
 };
 export type AuditSessionRead = {
   id: number;
@@ -16982,7 +17576,6 @@ export type BenchCreateSerializersBenchDetailResponseRead = {
   data: BenchRead;
 };
 export type RackFaceEnum = "front" | "rear";
-export type BlankEnum = "";
 export type BenchCreate = {
   sku: string;
   name?: string;
@@ -31112,6 +31705,62 @@ export type WorkLogReportSummaryWorkLogsWorkLogReportSummaryDetailResponseRead =
   {
     data: WorkLogReportSummaryRead;
   };
+export type SoftwarePackageListSerializersSoftwarePackageSummaryPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta =
+  {
+    pagination: SoftwarePackageListSerializersSoftwarePackageSummaryPagination;
+  };
+export type SoftwarePackageSummary = {};
+export type SoftwarePackageSummaryRead = {
+  id: number;
+  /** Package ID in the repository; use it to install. */
+  name: string;
+  title: string;
+  summary: string;
+  latest_version: string;
+};
+export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse =
+  {
+    meta: SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta;
+    data: SoftwarePackageSummary[];
+  };
+export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponseRead =
+  {
+    meta: SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta;
+    data: SoftwarePackageSummaryRead[];
+  };
+export type SoftwarePackage = {};
+export type SoftwareVersion = {};
+export type SoftwareVersionRead = {
+  version: string;
+  published_at: string | null;
+  is_prerelease: boolean;
+  /** False when the repository gives no SHA-512, which the agent needs to check the file. */
+  is_installable: boolean;
+};
+export type SoftwarePackageRead = {
+  id: number;
+  /** Package ID in the repository; use it to install. */
+  name: string;
+  title: string;
+  summary: string;
+  latest_version: string;
+  /** Listed versions, newest first. */
+  versions: SoftwareVersionRead[];
+};
+export type SoftwarePackageDetailSerializersSoftwarePackageDetailResponse = {
+  data: SoftwarePackage;
+};
+export type SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead =
+  {
+    data: SoftwarePackageRead;
+  };
 export type UserGroupListApiUserGroupPagination = {
   count: number;
   page: number;
@@ -31389,10 +32038,15 @@ export type SnapshotResponse = {
   data: SnapshotResponseData;
 };
 export const {
+  useAgentAppKeyUpdateMutation,
   useAgentCheckInBookingMutation,
   useAgentCompleteBookingMutation,
   useAgentExtendBookingMutation,
   useAgentValidateBookingMutation,
+  useAgentCommandKeysRetrieveQuery,
+  useAgentCommandsActionsAuthorizeDownloadCreateByCommandIdMutation,
+  useAgentCommandsActionsReportCreateByCommandIdMutation,
+  useAgentCommandsActionsClaimCreateMutation,
   useAgentDeviceObservationsActionsReportCreateMutation,
   useEnrollAgentMutation,
   useAgentReportActivityMutation,
@@ -31403,14 +32057,21 @@ export const {
   useAgentLicenseChecksActionsReportCreateByCheckKeyMutation,
   useAgentMonitoringPolicyRetrieveQuery,
   useAgentRecordSessionLogMutation,
+  useAgentSoftwareUpdateMutation,
   useAgentReportStorageQuotasMutation,
   useAgentTelemetryConfigRetrieveQuery,
   useAgentTelemetryDiscoveriesCreateMutation,
   useAgentTelemetrySamplesBulkCreateMutation,
   useAgentCheckUserAccessMutation,
   useAadLoginCreateMutation,
+  useAgentCommandsRetrieveQuery,
   useListAgentsQuery,
   useCreateAgentGrantMutation,
+  useAgentsCommandsRetrieveByAgentIdQuery,
+  useAgentsCommandsCreateByAgentIdMutation,
+  useAgentsCommandsRetrieveByAgentIdCommandIdQuery,
+  useAgentsCommandsActionsCancelCreateByAgentIdCommandIdMutation,
+  useAgentsSoftwareRetrieveByAgentIdQuery,
   useGetAgentDetailQuery,
   useDecommissionAgentMutation,
   useRevokeAgentMutation,
@@ -32135,6 +32796,8 @@ export const {
   useServiceDeskWorkLogsRetrieveQuery,
   useServiceDeskWorkLogsContributorsRetrieveQuery,
   useServiceDeskWorkLogsSummaryRetrieveQuery,
+  useSoftwarePackagesRetrieveQuery,
+  useSoftwarePackagesRetrieveByIdQuery,
   useUserGroupsRetrieveQuery,
   useUserGroupsUsersRetrieveByGroupIdQuery,
   useUsersRetrieveQuery,

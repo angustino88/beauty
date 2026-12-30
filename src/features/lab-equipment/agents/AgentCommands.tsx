@@ -1,15 +1,19 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { Button, Input, Modal, Tabs, Tooltip } from '@/components/ui/controls';
+import { Button, Input, Modal, Tabs, Tooltip, type ColumnsType } from '@/components/ui/controls';
+import tableStyles from '@/components/tables/AppTable.module.css';
+import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { Table } from '@/components/tables/Table';
-import { confirmAction, notify } from '@/shared/notifications';
+import { notify } from '@/shared/notifications';
 import {
   ApiOutlined,
   CheckOutlined,
   CloseOutlined,
   ConsoleOutlined,
   CopyOutlined,
+  DeleteOutlined,
+  DownloadOutlined,
   FileTextOutlined,
   LockOutlined,
   LogoutOutlined,
@@ -21,7 +25,7 @@ import {
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { cn } from '@/shared/lib/utils';
 import { userLabel } from '@/shared/utils/userRef';
-import { agentApi, agentErrorMessage, useCancelAgentCommandMutation, useGetAgentCommandQuery, useGetAgentCommandsQuery } from './agentApi';
+import { agentErrorMessage, useGetAgentCommandQuery } from './agentApi';
 import { formatCountdown } from './agentModel';
 import {
   ACTION_GROUPS,
@@ -36,23 +40,24 @@ import {
   formatDelay,
   formatDuration,
   hasViewableResult,
+  isSoftwareAction,
   isCancellable,
   logResult,
-  openCommand,
   processResult,
-  restartErrorText,
   type AgentCommand,
   type CommandAction,
+  type RemoteAction,
   type ProcessRow,
 } from './commandModel';
 import { CommandDialog } from './CommandDialog';
+import { SoftwareResultView } from './SoftwareResultView';
+import { needsRestart, softwareResult, softwareTarget } from './softwareModel';
+import { useAgentCommands, useCancelCommand } from './useAgentCommands';
 import { useCountdown } from './useCountdown';
 import styles from './ComputingAgent.module.css';
 
 dayjs.extend(relativeTime);
 
-/** Commands have no WebSocket event yet, so the list polls while one is running. */
-const COMMAND_POLL_MS = 3000;
 const HISTORY_ROWS = 5;
 
 const ICONS: Record<CommandAction, ReactNode> = {
@@ -64,32 +69,30 @@ const ICONS: Record<CommandAction, ReactNode> = {
   list_processes: <UnorderedListOutlined />,
   collect_logs: <FileTextOutlined />,
   restart_agent: <ApiOutlined />,
+  install_software: <DownloadOutlined />,
+  remove_software: <DeleteOutlined />,
 };
 
-/**
- * The commands of one active agent. Reads the cached list first (no subscription) to decide whether
- * the subscription polls, so polling stops on its own once the last command finishes.
- */
-function useAgentCommands(agentId: number) {
-  const args = { agentId };
-  const cached = agentApi.endpoints.getAgentCommands.useQueryState(args);
-  const running = openCommand(cached.data?.data ?? []);
-  const query = useGetAgentCommandsQuery(args, { pollingInterval: running ? COMMAND_POLL_MS : 0 });
-  return { commands: query.data?.data ?? [], running: openCommand(query.data?.data ?? []), refetch: query.refetch };
-}
-
-const Ago = ({ value }: { value: string }) => (
+export const Ago = ({ value }: { value: string }) => (
   <Tooltip title={dayjs(value).format('DD MMM YYYY, HH:mm:ss')}><span>{dayjs(value).fromNow()}</span></Tooltip>
 );
 
 /** One line that says what a command did: its label, and the command line or the warning delay. */
-function CommandSummary({ command }: { command: AgentCommand }) {
+export function CommandSummary({ command }: { command: AgentCommand }) {
   if (command.action.value === 'run_command') {
     const shell = SHELL_OPTIONS.find((row) => row.value === command.params.shell)?.label ?? 'Command Prompt';
     return (
       <span className={styles.summary}>
         <span className={styles.summaryLabel}>{shell}</span>
         <code className={styles.summaryCode} title={command.params.command_line}>{commandLineSummary(command.params.command_line)}</code>
+      </span>
+    );
+  }
+  if (isSoftwareAction(command.action.value)) {
+    return (
+      <span className={styles.summary}>
+        <span className={styles.summaryLabel}>{command.action.value === 'install_software' ? 'Install' : 'Remove'}</span>
+        <span className={styles.mono}>{softwareTarget(command)}</span>
       </span>
     );
   }
@@ -109,31 +112,10 @@ function CommandSummary({ command }: { command: AgentCommand }) {
  */
 export function RemoteActions({ agentId, computerLabel }: { agentId: number; computerLabel: string }) {
   const { commands, running, refetch } = useAgentCommands(agentId);
-  const [cancelCommand, cancelState] = useCancelAgentCommandMutation();
-  const [action, setAction] = useState<CommandAction | null>(null);
+  const { cancel, isCancelling } = useCancelCommand(refetch);
+  const [action, setAction] = useState<RemoteAction | null>(null);
   const [viewing, setViewing] = useState<AgentCommand | null>(null);
   const [showAll, setShowAll] = useState(false);
-
-  const cancel = (command: AgentCommand) => {
-    confirmAction({
-      title: `Cancel this ${command.action.label.toLowerCase()}?`,
-      description: 'The agent has not accepted it yet, so nothing happens on the computer.',
-      confirmText: 'Cancel command',
-      cancelText: 'Keep it',
-      variant: 'danger',
-      onConfirm: async () => {
-        try {
-          await cancelCommand({ agentId, commandId: command.id }).unwrap();
-          notify.success('Command cancelled');
-        } catch (error) {
-          notify.error('Unable to cancel the command', {
-            description: restartErrorText(error) ?? agentErrorMessage(error, 'Please try again.'),
-          });
-          refetch();
-        }
-      },
-    });
-  };
 
   const finished = commands.filter((command) => command.id !== running?.id);
   const rows = showAll ? finished : finished.slice(0, HISTORY_ROWS);
@@ -147,7 +129,7 @@ export function RemoteActions({ agentId, computerLabel }: { agentId: number; com
         </Tooltip>
       </div>
 
-      {running && <CommandTracker command={running} cancelling={cancelState.isLoading} onCancel={() => cancel(running)} />}
+      {running && <CommandTracker command={running} cancelling={isCancelling} onCancel={() => cancel(agentId, running)} />}
 
       <div className={styles.actionGroups}>
         {ACTION_GROUPS.map((group) => (
@@ -187,53 +169,7 @@ export function RemoteActions({ agentId, computerLabel }: { agentId: number; com
               </Button>
             )}
           </div>
-          <Table<AgentCommand>
-            size="small"
-            rowKey="id"
-            aria-label="Recent commands"
-            className={styles.historyTable}
-            dataSource={rows}
-            pagination={false}
-            columns={[
-              {
-                title: 'Status',
-                key: 'status',
-                width: 132,
-                render: (_: unknown, command: AgentCommand) => {
-                  const shown = commandStatus(command);
-                  return <StatusBadge tone={shown.tone} label={shown.label} title={shown.hint || shown.label} fit className={styles.commandBadge} />;
-                },
-              },
-              {
-                title: 'Command',
-                key: 'command',
-                render: (_: unknown, command: AgentCommand) => (
-                  <div className={styles.historyCommand}>
-                    <CommandSummary command={command} />
-                    <HistoryMeta command={command} />
-                  </div>
-                ),
-              },
-              {
-                title: 'When',
-                key: 'when',
-                width: 112,
-                render: (_: unknown, command: AgentCommand) => <span className={styles.muted}><Ago value={command.completed_at ?? command.created_at} /></span>,
-              },
-              {
-                title: <span className="tw:sr-only">Actions</span>,
-                key: 'actions',
-                width: 64,
-                align: 'right' as const,
-                render: (_: unknown, command: AgentCommand) =>
-                  hasViewableResult(command) ? (
-                    <Button type="link" size="small" className={styles.inlineAction} onClick={() => setViewing(command)} aria-label={`View result of ${command.action.label}`}>
-                      View
-                    </Button>
-                  ) : null,
-              },
-            ]}
-          />
+          <CommandHistoryTable label="Recent commands" commands={rows} onView={setViewing} />
         </div>
       )}
 
@@ -243,7 +179,65 @@ export function RemoteActions({ agentId, computerLabel }: { agentId: number; com
   );
 }
 
-function HistoryMeta({ command }: { command: AgentCommand }) {
+/** Finished commands, newest first: outcome, what it did, who sent it, and its result where it kept one. */
+export function CommandHistoryTable({ label, commands, onView }: {
+  label: string;
+  commands: AgentCommand[];
+  onView: (command: AgentCommand) => void;
+}) {
+  return (
+    <Table<AgentCommand>
+      size="small"
+      rowKey="id"
+      aria-label={label}
+      className={cn(styles.historyTable, tableStyles.stackOnPhone)}
+      dataSource={commands}
+      pagination={false}
+      columns={stackOnPhone([
+        {
+          title: 'Status',
+          key: 'status',
+          width: 132,
+          render: (_: unknown, command: AgentCommand) => {
+            const shown = commandStatus(command);
+            return <StatusBadge tone={shown.tone} label={shown.label} title={shown.hint || shown.label} fit className={styles.commandBadge} />;
+          },
+        },
+        {
+          title: 'Command',
+          key: 'command',
+          render: (_: unknown, command: AgentCommand) => (
+            <div className={styles.historyCommand}>
+              <CommandSummary command={command} />
+              <HistoryMeta command={command} />
+            </div>
+          ),
+        },
+        {
+          title: 'When',
+          key: 'when',
+          width: 112,
+          render: (_: unknown, command: AgentCommand) => <span className={styles.muted}><Ago value={command.completed_at ?? command.created_at} /></span>,
+        },
+        {
+          title: <span className="tw:sr-only">Actions</span>,
+          mobileLabel: '',
+          key: 'actions',
+          width: 64,
+          align: 'right' as const,
+          render: (_: unknown, command: AgentCommand) =>
+            hasViewableResult(command) ? (
+              <Button type="link" size="small" className={styles.inlineAction} onClick={() => onView(command)} aria-label={`View result of ${command.action.label}`}>
+                View
+              </Button>
+            ) : null,
+        },
+      ] as ColumnsType<AgentCommand>)}
+    />
+  );
+}
+
+export function HistoryMeta({ command }: { command: AgentCommand }) {
   const by = userLabel(command.created_by);
   const cancelledBy = userLabel(command.cancelled_by);
   const exitCode = exitCodeOf(command);
@@ -258,13 +252,14 @@ function HistoryMeta({ command }: { command: AgentCommand }) {
   } else if (command.reason) {
     parts.push(<Tooltip key="reason" title={command.reason}><span className={styles.metaLink}>reason given</span></Tooltip>);
   }
+  if (needsRestart(command)) parts.push(<span key="restart" className={styles.restartNote}>restart the computer to finish</span>);
   if (problem && !isTimedOut) parts.push(<span key="problem">{problem}</span>);
   if (isTimedOut) parts.push(<span key="timeout">stopped at the time limit</span>);
   return <span className={styles.historyMeta}>{parts.flatMap((part, index) => (index ? [<span key={`dot${index}`} aria-hidden="true"> · </span>, part] : [part]))}</span>;
 }
 
 /** The running command as steps: Queued, Picked up, the action, the outcome. Cancel until the agent accepts it. */
-function CommandTracker({ command, cancelling, onCancel }: { command: AgentCommand; cancelling: boolean; onCancel: () => void }) {
+export function CommandTracker({ command, cancelling, onCancel }: { command: AgentCommand; cancelling: boolean; onCancel: () => void }) {
   const steps = commandSteps(command);
   const due = dueAt(command);
   const remaining = useCountdown(due ?? undefined);
@@ -306,7 +301,7 @@ function CommandTracker({ command, cancelling, onCancel }: { command: AgentComma
  * The log tail, the process list or the command output a command returned, fetched when opened.
  * Agent data: shown as text only.
  */
-function CommandResultDialog({ agentId, command, computerLabel, onClose }: {
+export function CommandResultDialog({ agentId, command, computerLabel, onClose }: {
   agentId: number;
   command: AgentCommand | null;
   computerLabel: string;
@@ -319,6 +314,7 @@ function CommandResultDialog({ agentId, command, computerLabel, onClose }: {
   const log = useMemo(() => (action === 'collect_logs' ? logResult(result) : null), [action, result]);
   const processes = useMemo(() => (action === 'list_processes' ? processResult(result) : null), [action, result]);
   const output = useMemo(() => (action === 'run_command' ? commandOutput(result) : null), [action, result]);
+  const software = useMemo(() => (action && isSoftwareAction(action) ? softwareResult(result) : null), [action, result]);
   const query = filter.trim().toLowerCase();
   const rows = useMemo(
     () => (processes?.processes ?? []).filter((row) => !query || row.name.toLowerCase().includes(query) || row.user.toLowerCase().includes(query)),
@@ -334,14 +330,15 @@ function CommandResultDialog({ agentId, command, computerLabel, onClose }: {
   return (
     <Modal
       open={Boolean(command)}
-      title={command ? `${command.action.value === 'run_command' ? 'Command output' : command.action.label}: ${computerLabel}` : ''}
-      width={action === 'run_command' ? 860 : action === 'list_processes' ? 820 : 900}
+      title={command ? `${action === 'run_command' ? 'Command output' : command.action.label}: ${computerLabel}` : ''}
+      width={action === 'run_command' || software ? 860 : action === 'list_processes' ? 820 : 900}
       footer={null}
       onCancel={close}
       destroyOnHidden
     >
       {command && output && <CommandOutputView command={command} output={output} />}
-      {!log && !processes && !output && (
+      {command && software && <SoftwareResultView command={command} result={software} />}
+      {!log && !processes && !output && !software && (
         <ResultState
           loading={detail.isFetching}
           error={detail.isError ? agentErrorMessage(detail.error, 'Unable to load the result.') : null}
