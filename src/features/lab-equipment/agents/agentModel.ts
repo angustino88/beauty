@@ -109,6 +109,9 @@ export function shortUid(uid: string): string {
 export type SetupOs = 'windows' | 'linux' | 'macos';
 export type SetupArch = 'x64' | 'arm64';
 
+/** The packages the agent's release workflow builds; for the others there is nothing to download. */
+export const PACKAGED_ARCHITECTURES: Record<SetupOs, readonly SetupArch[]> = { windows: ['x64'], linux: ['x64'], macos: [] };
+
 export interface ScriptLine { kind: 'comment' | 'command'; text: string }
 export interface ScriptSection {
   key: 'download' | 'configure' | 'verify';
@@ -146,9 +149,9 @@ export interface SetupContext {
   /** `--url` for enroll (see {@link agentServerUrl}); a placeholder is shown when it is not configured. */
   serverUrl?: string;
   agentUid: string;
-  /** Agent executable name (`VITE_AGENT_CLI`). */
+  /** Agent executable name on Linux and macOS (`VITE_AGENT_CLI`); on Windows it is always `LabMango.exe`. */
   cli: string;
-  /** Folder that holds one release's packages (`VITE_AGENT_DOWNLOAD_URL`); no download step without it. */
+  /** Folder that holds one release's packages (`VITE_AGENT_DOWNLOAD_URL`); no download step without it or over plain HTTP. */
   downloadUrl?: string;
   /** The one-time grant; the configure step is left out until one is issued. */
   grant?: string;
@@ -160,28 +163,40 @@ const command = (text: string): ScriptLine => ({ kind: 'command', text });
 const wrapped = (windows: boolean, ...parts: string[]): ScriptLine =>
   command(parts.join(windows ? ' `\n    ' : ' \\\n    '));
 
+/** The package runs as SYSTEM or root, so it is only fetched over HTTPS (or from this computer in development). */
+export function isTrustedDownload(url: string): boolean {
+  if (!URL.canParse(url)) return false;
+  const { protocol, hostname, username, password } = new URL(url);
+  if (username || password) return false; // "http://localhost:x@other.example" names another host
+  return protocol === 'https:' || (protocol === 'http:' && ['localhost', '127.0.0.1'].includes(hostname));
+}
+
+/** A single-quoted PowerShell string. */
+const quoted = (text: string): string => `'${text.replace(/'/g, "''")}'`;
+
 /** Download → Configure → Verify, in the shape of self-hosted CI runner setup pages. */
 export function setupScript(ctx: SetupContext): ScriptSection[] {
   const url = ctx.serverUrl?.replace(/\/+$/, '') || SERVER_URL_PLACEHOLDER;
   const windows = ctx.os === 'windows';
   const shell = windows ? 'PowerShell' : 'Shell';
   const prompt = windows ? 'PS>' : '$';
-  const exe = windows ? `.\\${ctx.cli}.exe` : `./${ctx.cli}`;
+  const exe = windows ? '.\\LabMango.exe' : `./${ctx.cli}`;
   const root = ctx.os === 'linux' ? 'sudo ' : '';
-  const svc = windows ? '' : 'sudo ';
   const sections: ScriptSection[] = [];
 
-  if (ctx.downloadUrl) {
+  if (ctx.downloadUrl && isTrustedDownload(ctx.downloadUrl) && PACKAGED_ARCHITECTURES[ctx.os].includes(ctx.arch)) {
     const base = ctx.downloadUrl.replace(/\/+$/, '');
-    const pkg = `${ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
+    // The release workflow of the agent publishes the packages under these names.
+    const pkg = `${windows ? 'labmango-agent' : ctx.cli}-${windows ? 'win' : ctx.os === 'macos' ? 'osx' : 'linux'}-${ctx.arch}.${windows ? 'zip' : 'tar.gz'}`;
     const lines = windows
       ? [
-        comment('Create a folder under the drive root'),
-        command(`mkdir C:\\${ctx.cli}; cd C:\\${ctx.cli}`),
+        comment('Skip this step if the agent is already installed. In PowerShell run as administrator: create a folder'),
+        // Below Program Files only administrators can change files; the service runs this program as SYSTEM.
+        command('mkdir "$env:ProgramFiles\\LabMango"; cd "$env:ProgramFiles\\LabMango"'),
         comment('Download the latest agent package'),
-        wrapped(true, 'Invoke-WebRequest', `-Uri ${base}/${pkg}`, `-OutFile ${ctx.cli}.zip`),
+        wrapped(true, 'Invoke-WebRequest -UseBasicParsing', `-Uri ${base}/${pkg}`, '-OutFile LabMango.zip'),
         comment('Extract the installer'),
-        command(`Expand-Archive -Path .\\${ctx.cli}.zip -DestinationPath .`),
+        command('Expand-Archive -Path .\\LabMango.zip -DestinationPath .; Remove-Item .\\LabMango.zip'),
       ]
       : [
         comment('Create a folder'),
@@ -201,16 +216,34 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
       shell,
       prompt,
       lines: [
-        comment('Enroll this computer. The grant works once and expires soon.'),
-        wrapped(
-          windows,
-          `${root}${exe} enroll`,
-          `--url ${url}`,
-          `--agent-uid ${ctx.agentUid}`,
-          `--grant ${ctx.grant}`,
-        ),
-        comment('Install and start the background service'),
-        command(`${svc}${exe} service install --start`),
+        comment(windows
+          ? 'In PowerShell run as administrator: enroll this computer. The grant works once and expires soon.'
+          : 'Enroll this computer. The grant works once and expires soon.'),
+        ...(windows ? [
+          comment('Go to the folder of the agent; change the path if it is installed elsewhere'),
+          command('cd "$env:ProgramFiles\\LabMango"'),
+        ] : []),
+        // The Windows program has no console of its own; called by name, PowerShell would not wait for it.
+        windows
+          ? wrapped(
+            true,
+            `$enroll = Start-Process ${exe} -NoNewWindow -Wait -PassThru -ArgumentList`,
+            quoted(`enroll --url ${url} --agent-uid ${ctx.agentUid} --grant ${ctx.grant}`),
+          )
+          : wrapped(
+            false,
+            `${root}${exe} enroll`,
+            `--url ${url}`,
+            `--agent-uid ${ctx.agentUid}`,
+            `--grant ${ctx.grant}`,
+          ),
+        comment(windows
+          ? 'Install and start the background service and the desktop app'
+          : 'Install and start the background service'),
+        command(windows
+          // 6: already enrolled; 7: enrolled, but the desktop app still needs "service connect-app".
+          ? 'if ($enroll.ExitCode -in 0, 6, 7) { .\\_internal\\setup.bat install --start --quiet }'
+          : `sudo ${exe} service install --start`),
       ],
     });
   }
@@ -220,7 +253,9 @@ export function setupScript(ctx: SetupContext): ScriptSection[] {
     title: 'Verify',
     shell,
     prompt,
-    lines: [comment('Show enrollment, service and heartbeat status'), command(`${root}${exe} status`)],
+    lines: [comment('Show enrollment, service and heartbeat status'), command(windows
+      ? `Start-Process ${exe} -NoNewWindow -Wait -ArgumentList 'status'`
+      : `${root}${exe} status`)],
   });
   return sections;
 }

@@ -135,9 +135,10 @@ import {
 import { createIcon } from './createIcon';
 
 export type { AppIconProps } from './createIcon';
-import { Apple, Terminal } from 'lucide-react';
+import { Apple, SquareTerminal, Terminal } from 'lucide-react';
 export const AppleOutlined = createIcon(Apple, 'apple');
 export const LinuxOutlined = createIcon(Terminal, 'linux');
+export const ConsoleOutlined = createIcon(SquareTerminal, 'console');
 export const WindowsOutlined = createIcon(PanelsTopLeft, 'windows');
 
 export const PlusOutlined = createIcon(Plus, 'plus');

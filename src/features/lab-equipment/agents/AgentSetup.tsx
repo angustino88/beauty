@@ -6,6 +6,7 @@ import type { AgentIdentityRead } from '@/shared/api/generated/api';
 import { CodeBlock } from './CodeBlock';
 import {
   agentServerUrl,
+  PACKAGED_ARCHITECTURES,
   setupScript,
   stubScript,
   type SetupArch,
@@ -49,7 +50,9 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
   onGenerate: (ttlMinutes: number) => void;
 }) {
   const [os, setOs] = useState<SetupOs>(guessOs);
-  const [arch, setArch] = useState<SetupArch>('x64');
+  const [chosenArch, setArch] = useState<SetupArch>('x64');
+  const archs = PACKAGED_ARCHITECTURES[os];
+  const arch = archs.includes(chosenArch) ? chosenArch : archs[0] ?? 'x64';
   const [ttl, setTtl] = useState(15);
   const [showStub, setShowStub] = useState(false);
 
@@ -90,15 +93,17 @@ export function AgentSetup({ agent, grant, mode, generating, onGenerate }: {
             ))}
           </Radio.Group>
         </div>
-        <div>
-          <div className={styles.label}>Architecture</div>
-          <Select<SetupArch>
-            value={arch}
-            onChange={setArch}
-            style={{ width: 110 }}
-            options={[{ value: 'x64', label: 'x64' }, { value: 'arm64', label: 'ARM64' }]}
-          />
-        </div>
+        {archs.length > 0 && (
+          <div>
+            <div className={styles.label}>Architecture</div>
+            <Select<SetupArch>
+              value={arch}
+              onChange={setArch}
+              style={{ width: 110 }}
+              options={archs.map((value) => ({ value, label: value === 'arm64' ? 'ARM64' : value }))}
+            />
+          </div>
+        )}
       </div>
 
       {!serverUrl && (
