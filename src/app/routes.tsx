@@ -92,6 +92,9 @@ const Leaderboard = lazy(
 const TelemetryDevicesPage = lazy(
   () => import("@/features/telemetry/pages/TelemetryDevicesPage"),
 );
+const SoftwareJobsPage = lazy(
+  () => import("@/features/lab-equipment/agents/SoftwareJobsPage"),
+);
 const DeviceProfilesPage = lazy(
   () => import("@/features/telemetry/pages/DeviceProfilesPage"),
 );
@@ -244,6 +247,16 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="lab_operations.manage">
               <VisualModels />
+            </PermissionRoute>
+          }
+        />
+
+        {/* Software jobs of all computers (the Software tab of one computer is in its agent dialog) */}
+        <Route
+          path="/software-jobs"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <SoftwareJobsPage />
             </PermissionRoute>
           }
         />

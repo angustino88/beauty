@@ -252,6 +252,11 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
   text-overflow: ellipsis; white-space: nowrap;
 }
 
+/* Software tab */
+.softwareHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--lm-text-sm); }
+.packageActions { display: inline-flex; gap: 12px; }
+.restartNote { color: var(--lm-warning-fg); }
+
 /* Command prompt dialog */
 .shellRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 16px; }
 .shellItem { flex: 1 1 auto; }

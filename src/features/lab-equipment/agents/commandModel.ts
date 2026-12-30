@@ -46,12 +46,21 @@ export interface CommandParams {
   shell?: CommandShell;
   command_line?: string;
   timeout_seconds?: number;
+  package_name?: string;
+  version?: string;
 }
 
 export interface AgentCommandListResponse { data: AgentCommand[] }
 export interface AgentCommandResponse { data: AgentCommandDetail }
 
-export type CommandAction =
+/** One command as the list over all computers returns it (`GET /api/agent-commands`). */
+export interface AgentCommandOverview extends AgentCommand {
+  agent_id: number;
+  equipment: { id: number; name: string };
+}
+
+/** The actions offered as tiles under Remote actions. */
+export type RemoteAction =
   | 'restart'
   | 'shutdown'
   | 'logoff'
@@ -60,6 +69,11 @@ export type CommandAction =
   | 'collect_logs'
   | 'list_processes'
   | 'run_command';
+
+/** Sent from the Software tab; see `softwareModel.ts`. */
+export type SoftwareAction = 'install_software' | 'remove_software';
+
+export type CommandAction = RemoteAction | SoftwareAction;
 
 export type ActionGroup = 'power' | 'session' | 'diagnostics';
 
@@ -71,7 +85,6 @@ export const ACTION_GROUPS: readonly { value: ActionGroup; label: string; hint: 
 
 export interface ActionInfo {
   value: CommandAction;
-  group: ActionGroup;
   label: string;
   /** Shown in the menu under the label. */
   hint: string;
@@ -86,7 +99,7 @@ export interface ActionInfo {
 }
 
 /** Same rules as the backend's `ACTION_RULES`. */
-export const COMMAND_ACTIONS: readonly ActionInfo[] = [
+export const COMMAND_ACTIONS: readonly (ActionInfo & { value: RemoteAction; group: ActionGroup })[] = [
   { value: 'restart', group: 'power', label: 'Restart', hint: 'Warning, then restart', affectsUser: true, reasonRequired: false, warns: true, returnsResult: false, runningLabel: 'Restarting' },
   { value: 'shutdown', group: 'power', label: 'Shut down', hint: 'No remote power-on', affectsUser: true, reasonRequired: true, warns: true, returnsResult: false, runningLabel: 'Shutting down' },
   { value: 'logoff', group: 'session', label: 'Log off user', hint: 'Warning, then sign out', affectsUser: true, reasonRequired: false, warns: true, returnsResult: false },
@@ -97,8 +110,18 @@ export const COMMAND_ACTIONS: readonly ActionInfo[] = [
   { value: 'restart_agent', group: 'diagnostics', label: 'Restart agent', hint: 'Only the LabMango service', affectsUser: false, reasonRequired: false, warns: false, returnsResult: false },
 ];
 
+/** Same rules as the backend's `ACTION_RULES`. An installer can restart or close programs, so both affect the user. */
+export const SOFTWARE_ACTIONS: readonly (ActionInfo & { value: SoftwareAction })[] = [
+  { value: 'install_software', label: 'Install software', hint: 'From the software repository', affectsUser: true, reasonRequired: false, warns: false, returnsResult: true },
+  { value: 'remove_software', label: 'Remove software', hint: 'Uninstalls one package', affectsUser: true, reasonRequired: false, warns: false, returnsResult: true },
+];
+
 export function actionInfo(action: string): ActionInfo | undefined {
-  return COMMAND_ACTIONS.find((row) => row.value === action);
+  return [...COMMAND_ACTIONS, ...SOFTWARE_ACTIONS].find((row) => row.value === action);
+}
+
+export function isSoftwareAction(action: string): action is SoftwareAction {
+  return SOFTWARE_ACTIONS.some((row) => row.value === action);
 }
 
 export interface CommandRequest {
@@ -250,7 +273,8 @@ export function commandRequest(values: {
 
 /**
  * The Idempotency-Key for an attempt: kept while the body is the same, so a retry after a lost
- * response replays the first answer instead of queueing a second restart; new once the body changes.
+ * response replays the first answer instead of queueing a second restart; new once the body changes
+ * or the server refused (`isRefused`).
  */
 export function replayKey(
   previous: { body: string; key: string } | null,
@@ -262,7 +286,16 @@ export function replayKey(
 }
 
 type UnknownRecord = Record<string, unknown>;
-const isRecord = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isRecord = (value: unknown): value is UnknownRecord => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * The server answered with a refusal, so nothing was queued. It repeats that answer for the same key, also after the
+ * reason is gone, so the next attempt needs a new one. Not for `request_in_progress`: the first attempt may still succeed.
+ */
+export function isRefused(error: unknown): boolean {
+  if (!isRecord(error) || typeof error.status !== 'number') return false;
+  return error.status >= 400 && error.status < 500 && commandErrorCode(error) !== 'request_in_progress';
+}
 
 /** `{error: {code}}` of an RTK Query error, if any. */
 export function commandErrorCode(error: unknown): string | null {
@@ -393,6 +426,13 @@ const DONE_LABEL: Partial<Record<CommandAction, string>> = {
   logoff: 'Signed out',
   lock: 'Locked',
   restart_agent: 'Agent back',
+  install_software: 'Installed',
+  remove_software: 'Removed',
+};
+const WORKING_LABEL: Partial<Record<CommandAction, string>> = {
+  run_command: 'Running',
+  install_software: 'Installing',
+  remove_software: 'Removing',
 };
 const BAD_END = new Set(['failed', 'timed_out', 'expired', 'cancelled', 'rejected_by_agent']);
 
@@ -403,7 +443,7 @@ const BAD_END = new Set(['failed', 'timed_out', 'expired', 'cancelled', 'rejecte
 export function commandSteps(command: Pick<AgentCommand, 'action' | 'status' | 'params' | 'created_at' | 'dispatched_at' | 'acked_at' | 'completed_at'>): CommandStep[] {
   const status = command.status.value;
   const info = actionInfo(command.action.value);
-  const middle = info?.warns ? 'Warning the user' : command.action.value === 'run_command' ? 'Running' : 'Carrying out';
+  const middle = info?.warns ? 'Warning the user' : WORKING_LABEL[command.action.value as CommandAction] ?? 'Carrying out';
   const order = ['queued', 'dispatched', 'acked', 'end'];
   const reached = status === 'queued' ? 0 : status === 'dispatched' ? 1 : status === 'acked' || status === 'reboot_pending' ? 2 : 3;
   const failedAt = BAD_END.has(status)

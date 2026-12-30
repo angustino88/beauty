@@ -9,6 +9,7 @@ import {
   isOpenCommand,
   openCommand,
   replayKey,
+  isRefused,
   restartErrorText,
   commandRequest,
   commandStatus as statusOf,
@@ -22,6 +23,8 @@ import {
   exitCodeOf,
   COMMAND_ACTIONS,
   ACTION_GROUPS,
+  SOFTWARE_ACTIONS,
+  isSoftwareAction,
 } from './commandModel.ts';
 
 const status = (value: string) => ({ status: { value, label: value } });
@@ -105,6 +108,15 @@ test('replayKey keeps the key for the same body and renews it for a new body', (
   assert.equal(first.key, 'key-1');
   assert.equal(replayKey(first, { a: 1 }, next), first);
   assert.equal(replayKey(first, { a: 2 }, next).key, 'key-2');
+});
+
+test('a refusal ends the use of a key; a lost answer or a first attempt still at work does not', () => {
+  assert.equal(isRefused({ status: 409, data: { error: { code: 'command_already_open' } } }), true);
+  assert.equal(isRefused({ status: 422, data: {} }), true);
+  assert.equal(isRefused({ status: 409, data: { error: { code: 'request_in_progress' } } }), false);
+  assert.equal(isRefused({ status: 503, data: {} }), false);
+  assert.equal(isRefused({ status: 'FETCH_ERROR', error: 'offline' }), false);
+  assert.equal(isRefused(new Error('x')), false);
 });
 
 test('bookingConflict reads the refusal details', () => {
@@ -210,4 +222,20 @@ test('a warned action is due at acked_at plus its delay', () => {
   assert.equal(dueAt({ acked_at: null, params: { delay_seconds: 30 } }), null);
   assert.equal(dueAt({ acked_at: '2026-12-21T10:00:00Z', params: {} }), null);
   assert.equal(dueAt({ acked_at: '2026-12-21T10:00:00Z', params: { delay_seconds: 30 } }), '2026-12-21T10:00:30.000Z');
+});
+
+test('software jobs are known commands, but not tiles under Remote actions', () => {
+  const tiles = new Set<string>(COMMAND_ACTIONS.map((row) => row.value));
+  for (const { value } of SOFTWARE_ACTIONS) {
+    assert.equal(isSoftwareAction(value), true);
+    assert.equal(tiles.has(value), false);
+    assert.equal(hasViewableResult({ action: { value, label: value }, has_result: true }), true);
+  }
+  assert.equal(isSoftwareAction('restart'), false);
+  const job = (action: string, state: string) => commandSteps({
+    action: { value: action, label: action }, status: { value: state, label: state }, params: {},
+    created_at: '2026-12-21T10:00:00Z', dispatched_at: null, acked_at: null, completed_at: null,
+  }).map((step) => step.label);
+  assert.deepEqual(job('install_software', 'acked'), ['Queued', 'Picked up', 'Installing', 'Installed']);
+  assert.deepEqual(job('remove_software', 'acked'), ['Queued', 'Picked up', 'Removing', 'Removed']);
 });

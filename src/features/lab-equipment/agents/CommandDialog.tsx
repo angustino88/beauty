@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import dayjs from 'dayjs';
-import { Checkbox, Form, Input, Modal, Segmented, Select } from '@/components/ui/controls';
+import { Form, Input, Modal, Segmented, Select } from '@/components/ui/controls';
 import { InlineAlert, notify } from '@/shared/notifications';
 import { agentErrorMessage, useQueueAgentCommandMutation } from './agentApi';
+import { BookingOverride } from './BookingOverride';
 import {
   DELAY_OPTIONS,
   LINE_OPTIONS,
@@ -13,10 +13,11 @@ import {
   actionInfo,
   bookingConflict,
   commandRequest,
+  isRefused,
   replayKey,
   restartErrorText,
   type BookingConflict,
-  type CommandAction,
+  type RemoteAction,
   type CommandShell,
 } from './commandModel';
 import styles from './ComputingAgent.module.css';
@@ -33,7 +34,7 @@ interface CommandValues {
   reason?: string;
 }
 
-const LEAD: Record<CommandAction, string> = {
+const LEAD: Record<RemoteAction, string> = {
   restart: 'The signed-in user sees a Windows warning, then the computer restarts. Unsaved work on it is lost.',
   shutdown: 'The signed-in user sees a Windows warning, then the computer powers off. Nobody can turn it back on remotely: someone has to press the power button.',
   logoff: 'The signed-in user sees a warning, then is signed out. Unsaved work in their programs is lost.',
@@ -44,7 +45,7 @@ const LEAD: Record<CommandAction, string> = {
   run_command: '',
 };
 
-const OK_TEXT: Record<CommandAction, string> = {
+const OK_TEXT: Record<RemoteAction, string> = {
   restart: 'Restart',
   shutdown: 'Shut down',
   logoff: 'Log off',
@@ -63,7 +64,7 @@ const OK_TEXT: Record<CommandAction, string> = {
 export function CommandDialog({ agentId, computerLabel, action, onClose }: {
   agentId: number;
   computerLabel: string;
-  action: CommandAction | null;
+  action: RemoteAction | null;
   onClose: () => void;
 }) {
   const [form] = Form.useForm<CommandValues>();
@@ -103,6 +104,7 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
       });
       close();
     } catch (error) {
+      if (isRefused(error)) replay.current = null;
       const conflict = bookingConflict(error);
       if (conflict) {
         setBooking(conflict);
@@ -215,27 +217,12 @@ export function CommandDialog({ agentId, computerLabel, action, onClose }: {
             <Select options={TTL_OPTIONS} />
           </Form.Item>
           {booking && (
-            <>
-              <InlineAlert
-                variant="warning"
-                title="Someone is using this computer"
-                description={`Booking ${booking.bookingCode || ''}${booking.holder ? ` by ${booking.holder}` : ''} is in progress${
-                  booking.endsAt ? ` until ${dayjs(booking.endsAt).format('DD MMM YYYY, HH:mm')}` : ''
-                }.`}
-              />
-              <Form.Item name="override" valuePropName="checked" style={{ marginTop: 12 }}>
-                <Checkbox>{`${OK_TEXT[action]} anyway`}</Checkbox>
-              </Form.Item>
-              {override && !info.reasonRequired && (
-                <Form.Item
-                  name="reason"
-                  label="Reason"
-                  rules={[{ required: true, whitespace: true, message: 'Say why this cannot wait.' }]}
-                >
-                  <Input.TextArea rows={2} maxLength={RESTART_LIMITS.reason} placeholder="The computer is frozen and the user asked for it." />
-                </Form.Item>
-              )}
-            </>
+            <BookingOverride
+              booking={booking}
+              okText={OK_TEXT[action]}
+              askReason={Boolean(override) && !info.reasonRequired}
+              placeholder="The computer is frozen and the user asked for it."
+            />
           )}
           {problem && <InlineAlert variant="error" title={problem} />}
         </Form>
