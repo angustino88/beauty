@@ -237,7 +237,7 @@ export function RoomSceneToolbar({
         <button
           onClick={() => setShowLabels((value) => !value)}
           aria-pressed={showLabels}
-          title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay."
+          title="Show or hide every label in the room: stations, findings, infrastructure and the floor ruler (L). Pinned labels and alarms stay. Where labels would cover each other the less important one waits until you zoom in or point at it."
         >
           <Eye size={14} />
           Labels

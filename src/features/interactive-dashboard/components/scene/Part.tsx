@@ -1,10 +1,11 @@
-import { BoxGeometry, MeshStandardMaterial } from "three";
+import { MeshStandardMaterial } from "three";
+import { UNIT_BOX } from "../../utils/sceneMaterials";
+import { SharedMesh } from "./SharedMesh";
 
 type Vector = [number, number, number];
 
 // Every schematic part is a scaled unit box. Sharing one geometry and one material per colour keeps GPU memory
 // and shader programs constant however many stations, benches and devices a room shows.
-const UNIT_BOX = new BoxGeometry(1, 1, 1);
 const materials = new Map<string, MeshStandardMaterial>();
 
 function material(color: string, glow: boolean, overlay: boolean) {
@@ -43,7 +44,7 @@ export function Part({
   overlay?: boolean;
 }) {
   return (
-    <mesh
+    <SharedMesh
       position={position}
       scale={size}
       geometry={UNIT_BOX}

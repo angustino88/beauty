@@ -43,3 +43,9 @@ test('the room stops rendering while an inspector covers it, even with animated 
     'never',
   );
 });
+
+test('with reduced motion only the walk through the room draws every frame', () => {
+  const animated = { showAirflow: true, showCables: true, showVolumetric: true, touring: false, hasActiveFailures: true, reducedMotion: true };
+  assert.equal(resolveDcimFrameloop(animated), 'demand');
+  assert.equal(resolveDcimFrameloop({ ...animated, touring: true }), 'always');
+});

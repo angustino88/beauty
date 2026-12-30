@@ -6,6 +6,8 @@ export interface DcimFrameloopSignals {
   hasActiveFailures: boolean;
   /** A full-screen inspector covers the room: nothing behind it needs frames. */
   covered?: boolean;
+  /** The person asked their system for less movement: cables, airflow and pulses stand still. */
+  reducedMotion?: boolean;
 }
 
 /**
@@ -18,14 +20,9 @@ export interface DcimFrameloopSignals {
  */
 export function resolveDcimFrameloop(signals: DcimFrameloopSignals): 'always' | 'demand' | 'never' {
   if (signals.covered) return 'never';
-  if (
-    signals.showAirflow
-    || signals.showCables
-    || signals.showVolumetric
-    || signals.touring
-    || signals.hasActiveFailures
-  ) {
-    return 'always';
-  }
+  // The walk needs every frame: it moves because the person walks.
+  if (signals.touring) return 'always';
+  if (signals.reducedMotion) return 'demand';
+  if (signals.showAirflow || signals.showCables || signals.showVolumetric || signals.hasActiveFailures) return 'always';
   return 'demand';
 }

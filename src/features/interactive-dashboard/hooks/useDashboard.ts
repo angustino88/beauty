@@ -167,7 +167,7 @@ export function useDashboard() {
     refetch: refetchLayout,
   } = useGetRoomDashboardLayoutQuery(currentRoom ? { id: currentRoom.id, reader: !operator } : skipToken);
 
-  const scene = useRoomTelemetry(currentRoom?.id ?? null, operator);
+  const scene = useRoomTelemetry(currentRoom?.id ?? null);
   const sceneStations = useMemo(
     () => new Map((scene?.stations ?? []).map((row) => [row.id, row])),
     [scene?.stations],

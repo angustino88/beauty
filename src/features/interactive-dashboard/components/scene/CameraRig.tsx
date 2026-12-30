@@ -1,15 +1,15 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import type { FloorSpec } from "../../types";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { isometricDirection, isometricFitDistance } from "../../utils/cameraFit";
 
 export type CameraPreset = "isometric" | "top" | "front" | "rear";
 export type CameraProjection = "ortho" | "perspective";
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 const ROOM_TARGET = new Vector3(0, -0.3, 0.5);
 /** Share of the canvas height that the overlays leave clear in the room overview. */
 const OVERVIEW_CLEAR_SHARE = 0.68;
@@ -48,14 +48,7 @@ export function CameraRig({
   const invalidate = useThree((state) => state.invalidate);
   const goal = useRef<{ position: Vector3; target: Vector3; zoom: number } | null>(null);
   const firstFrame = useRef(true);
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
-
-  useEffect(() => {
-    const preference = window.matchMedia(REDUCED_MOTION);
-    const handleChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    preference.addEventListener("change", handleChange);
-    return () => preference.removeEventListener("change", handleChange);
-  }, []);
+  const reducedMotion = useReducedMotion();
 
   const focusKey = focus ? focus.join(",") : "room";
   useEffect(() => {

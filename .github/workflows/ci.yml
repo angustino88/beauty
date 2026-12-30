@@ -10,6 +10,11 @@ concurrency:
   group: frontend-ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The type check, which the build runs too, uses about 2.2 GB. Node allows itself about 2 GB on these runners and then
+  # sometimes stops with "heap out of memory". The runners have 16 GB.
+  NODE_OPTIONS: --max-old-space-size=4096
+
 jobs:
   verify:
     name: Typecheck, Lint, Unit Tests & Build

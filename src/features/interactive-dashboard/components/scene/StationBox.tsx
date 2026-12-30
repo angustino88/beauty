@@ -3,11 +3,15 @@ import { memo, Suspense, useEffect, useRef, useState } from "react";
 import { StationBeacon } from "./StationBeacon";
 import { MetricColumn } from "./MetricColumn";
 import { StationModel } from "./StationModel";
+import { StationNameTag } from "./StationNameTag";
+import { SharedMesh } from "./SharedMesh";
 import { STATUS_COLORS, TYPE_COLORS } from "../../utils/stationVisual";
 import { heatHex } from "../../utils/overlays";
+import {
+  colorStep, shellEdgeMaterial, shellMaterial, tintMaterial, UNIT_BOX, UNIT_PLANE,
+} from "../../utils/sceneMaterials";
 import type { StationBoxProps } from "../../types";
 import { useDragStation } from "../../hooks/useDragStation";
-import { StationLabel } from "../hud/StationLabel";
 import { StationDragHint } from "../hud/StationDragHint";
 
 const deleteBtnStyle: React.CSSProperties = {
@@ -105,7 +109,7 @@ function StationBoxComponent({
         : planMatch === "match"
           ? "#10b981"
           : overlayLevel != null
-            ? heatHex(overlayLevel)
+            ? heatHex(colorStep(overlayLevel))
             : color;
   const ringColor = isBlackout
     ? "#ef4444"
@@ -134,27 +138,26 @@ function StationBoxComponent({
       onPointerOut={() => setHovered(false)}
     >
       {/* Footprint */}
-      <mesh position={[0, -1.385, 0]} rotation={[-Math.PI / 2, 0, station.rotation]}>
-        <planeGeometry args={footprint} />
-        <meshBasicMaterial
-          color={isBlackout ? "#ef4444" : isFailover ? "#fb923c" : planMatch === "match" ? "#10b981" : selected ? "#38bdf8" : color}
-          transparent
-          opacity={
-            effectiveDimmed
-              ? 0.04
-              : isBlackout
-                ? 0.45
-                : isFailover || planMatch === "match"
-                  ? 0.36
-                  : selected || traced
-                    ? 0.32
-                    : hovered
-                      ? 0.26
-                      : 0.12
-          }
-          depthWrite={false}
-        />
-      </mesh>
+      <SharedMesh
+        geometry={UNIT_PLANE}
+        material={tintMaterial(
+          isBlackout ? "#ef4444" : isFailover ? "#fb923c" : planMatch === "match" ? "#10b981" : selected ? "#38bdf8" : color,
+          effectiveDimmed
+            ? 0.04
+            : isBlackout
+              ? 0.45
+              : isFailover || planMatch === "match"
+                ? 0.36
+                : selected || traced
+                  ? 0.32
+                  : hovered
+                    ? 0.26
+                    : 0.12,
+        )}
+        position={[0, -1.385, 0]}
+        rotation={[-Math.PI / 2, 0, station.rotation]}
+        scale={[footprint[0], footprint[1], 1]}
+      />
       {(selected || hovered || traced || planMatch === "match" || isBlackout || isFailover) && (
         <mesh position={[0, -1.38, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[ringRadius, ringRadius + 0.09, 64]} />
@@ -170,28 +173,20 @@ function StationBoxComponent({
       {/* Analytical / X-Ray Choropleth Shell (also illuminates blackout racks in What-If mode) */}
       {(xrayMode || isBlackout) && !isEditMode && (
         <group position={[0, -1.4 + footH / 2, 0]} rotation={[0, station.rotation, 0]}>
-          <mesh>
-            <boxGeometry args={[footW + 0.06, footH + 0.04, footD + 0.06]} />
-            <meshStandardMaterial
-              color={xrayColor}
-              emissive={xrayColor}
-              emissiveIntensity={effectiveDimmed ? 0.15 : isBlackout ? 1.15 : 0.75}
-              transparent
-              opacity={effectiveDimmed ? 0.06 : isBlackout ? 0.34 : 0.28}
-              depthWrite={false}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh>
-            <boxGeometry args={[footW + 0.07, footH + 0.05, footD + 0.07]} />
-            <meshBasicMaterial
-              color={xrayColor}
-              wireframe
-              transparent
-              opacity={effectiveDimmed ? 0.12 : 0.6}
-              toneMapped={false}
-            />
-          </mesh>
+          <SharedMesh
+            geometry={UNIT_BOX}
+            material={shellMaterial(
+              xrayColor,
+              effectiveDimmed ? 0.06 : isBlackout ? 0.34 : 0.28,
+              effectiveDimmed ? 0.15 : isBlackout ? 1.15 : 0.75,
+            )}
+            scale={[footW + 0.06, footH + 0.04, footD + 0.06]}
+          />
+          <SharedMesh
+            geometry={UNIT_BOX}
+            material={shellEdgeMaterial(xrayColor, effectiveDimmed ? 0.12 : 0.6)}
+            scale={[footW + 0.07, footH + 0.05, footD + 0.07]}
+          />
         </group>
       )}
       {showBeacon && (isBlackout || isFailover || station.status !== "unknown") && (
@@ -231,25 +226,16 @@ function StationBoxComponent({
         // Labels off hides every label but a pinned one and an alarm (blackout, failover).
         (showLabels || pinned || isBlackout || isFailover) &&
         !effectiveDimmed && (
-          <SceneHtml position={[0, station.dimensions[1] - 1.1, 0]} center style={{ pointerEvents: "none" }} zIndexRange={[10, 0]}>
-            <StationLabel
-              name={station.name}
-              temperature={station.temperature != null ? station.temperature + simulatedDeltaC : null}
-              humidity={station.humidity}
-              powerUsage={isBlackout ? 0 : station.powerUsage}
-              status={isBlackout ? "critical" : isFailover ? "warning" : station.status}
-              pinned={pinned || selected}
-              onTogglePin={() => onTogglePin(station.id)}
-              failoverState={failoverState}
-              simulatedDeltaC={simulatedDeltaC}
-              rackUnits={
-                station.capacity?.rack_units
-                  ? { used: station.capacity.rack_units_used ?? 0, total: station.capacity.rack_units }
-                  : null
-              }
-              planRank={planRank}
-            />
-          </SceneHtml>
+          <StationNameTag
+            station={station}
+            open={pinned || selected}
+            hovered={hovered}
+            status={isBlackout ? "critical" : isFailover ? "warning" : station.status}
+            failoverState={failoverState}
+            simulatedDeltaC={simulatedDeltaC}
+            planRank={planRank}
+            onTogglePin={onTogglePin}
+          />
         )}
     </group>
   );

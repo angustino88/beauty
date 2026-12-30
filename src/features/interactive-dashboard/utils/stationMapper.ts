@@ -95,7 +95,7 @@ function sceneNumber(value: string | null | undefined): number | null {
 }
 
 /**
- * Replaces a station's values and status with the server's room scene (operators only): the server applies
+ * Replaces a station's values and status with the server's room scene: the server applies
  * the configured thresholds, so the colours match every other client. Power arrives in watts; the 3D view
  * shows kW. Without a scene row the station keeps the client-side fallback.
  */
