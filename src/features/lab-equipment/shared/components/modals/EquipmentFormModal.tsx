@@ -18,6 +18,7 @@ import { filterResourceOption } from '@/components/inputs/ResourceOption';
 import { isEquipmentErrorNotified } from '../../utils/equipmentNotifications';
 import { parseFormApiError } from '../../utils/formApiError';
 import { buildEditFormValues, computeAsyncInitialPatch, isRecord } from '../../utils/formInitialSync';
+import { prefillFormValues } from '../../utils/equipmentCopy';
 import {
     formatAdditionalSummary,
     partitionFormSections,
@@ -96,6 +97,12 @@ export interface EquipmentFormModalProps {
     onValuesChange?: (values: Record<string, unknown>) => void;
     loading?:        boolean;
     professionalForm?: boolean;
+    /** Shown above the fields. */
+    intro?:          React.ReactNode;
+    /** Create mode: values to put in the open form. Applied once per object; fields it does not name keep their value. */
+    prefill?:        Record<string, unknown> | null;
+    /** A prefill is on its way: the form cannot be submitted yet. */
+    prefillLoading?: boolean;
 }
 
 /** Resource options carry a one-line `selectedLabel` for the closed select (their list label has two lines). */
@@ -291,6 +298,7 @@ export default function EquipmentFormModal({
     onSubmit, onCancel, loading = false,
     onValuesChange,
     professionalForm = false,
+    intro, prefill, prefillLoading = false,
 }: EquipmentFormModalProps) {
     const [form]         = Form.useForm();
     const [imageFile,     setImageFile]     = useState<File | null>(null);
@@ -364,6 +372,14 @@ export default function EquipmentFormModal({
             valuesChangeRef.current?.({ ...initialValues });
         }
     }, [open, mode, initialValues, fields, form, professionalForm]);
+
+    // After the effect above, which resets the form when it opens.
+    useEffect(() => {
+        if (!open || mode !== 'create' || !prefill) return;
+        form.setFieldsValue(prefillFormValues(fieldsRef.current, prefill));
+        valuesChangeRef.current?.(form.getFieldsValue(true) as Record<string, unknown>);
+        setDetailsOpen(true);
+    }, [open, mode, prefill, form]);
 
     const handleOk = async () => {
         let submittedValues: Record<string, unknown> | undefined;
@@ -546,9 +562,11 @@ export default function EquipmentFormModal({
                 }
             }}
             busy={loading || submitting}
+            submitDisabled={prefillLoading}
             wide
             submitLabel={mode === 'create' ? 'Create' : 'Save changes'}
         >
+            {intro}
             <Form
                 form={form}
                 initialValues={mode === 'create' ? initialValues : undefined}

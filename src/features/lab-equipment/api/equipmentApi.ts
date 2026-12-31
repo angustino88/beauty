@@ -314,6 +314,7 @@ generatedApi.enhanceEndpoints({
 export const {
   useGetEquipmentListQuery,
   useGetEquipmentDetailQuery,
+  useLazyGetEquipmentDetailQuery,
   useLazyGetEquipmentListQuery,
   useGetEquipmentSummaryQuery,
   useGetEquipmentReferenceDataQuery,
