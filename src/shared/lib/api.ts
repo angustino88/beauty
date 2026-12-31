@@ -167,7 +167,7 @@ export const baseApi = createApi({
     'Equipment',
     'ResourceMapping', 'Bench', 'Station', 'Room', 'Site', 'DcimTopology', 'License', 'ChangeLog',
     // Computing agents
-    'Agent', 'AgentGrant', 'AgentCommand', 'AgentSoftware', 'SoftwarePackage',
+    'Agent', 'AgentGrant', 'AgentCommand', 'AgentSoftware', 'SoftwarePackage', 'SoftwareJob', 'SoftwareRule',
     // Dashboard
     'LabDevice', 'DashboardStats',
     // Booking

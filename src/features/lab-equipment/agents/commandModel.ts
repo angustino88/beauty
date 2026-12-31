@@ -53,12 +53,6 @@ export interface CommandParams {
 export interface AgentCommandListResponse { data: AgentCommand[] }
 export interface AgentCommandResponse { data: AgentCommandDetail }
 
-/** One command as the list over all computers returns it (`GET /api/agent-commands`). */
-export interface AgentCommandOverview extends AgentCommand {
-  agent_id: number;
-  equipment: { id: number; name: string };
-}
-
 /** The actions offered as tiles under Remote actions. */
 export type RemoteAction =
   | 'restart'
@@ -70,7 +64,7 @@ export type RemoteAction =
   | 'list_processes'
   | 'run_command';
 
-/** Sent from the Software tab; see `softwareModel.ts`. */
+/** Sent from the Software page, which queues them as jobs; see `softwareModel.ts`. */
 export type SoftwareAction = 'install_software' | 'remove_software';
 
 export type CommandAction = RemoteAction | SoftwareAction;
@@ -186,7 +180,7 @@ const CANCELLABLE = new Set(['queued', 'dispatched']);
 const STATUS: Record<string, { tone: AgentTone; hint: string }> = {
   queued: { tone: 'info', hint: 'Waiting for the agent to pick it up at its next heartbeat.' },
   dispatched: { tone: 'info', hint: 'The agent picked it up and is checking the signature.' },
-  acked: { tone: 'warning', hint: 'The agent accepted it and is carrying it out.' },
+  acked: { tone: 'info', hint: 'The agent accepted it and is carrying it out.' },
   reboot_pending: { tone: 'warning', hint: 'The computer is restarting.' },
   succeeded: { tone: 'success', hint: 'The agent carried it out and reported back.' },
   failed: { tone: 'danger', hint: 'The agent tried, and it did not work.' },

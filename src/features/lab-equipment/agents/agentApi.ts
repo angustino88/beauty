@@ -7,9 +7,56 @@ import type {
   EnrollmentGrantIssuedResponse,
   EnrollmentGrantListResponseRead,
   EnrollmentGrantResponseRead,
+  SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead,
+  SoftwareBatchComputerListSerializersBatchComputerPaginatedResponseRead,
+  SoftwareBatchCreate,
+  SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead,
+  SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead,
+  SoftwareBatchListSerializersSoftwareBatchPaginatedResponseRead,
+  SoftwareBatchRetrySerializersSoftwareBatchDetailResponseRead,
+  SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead,
+  SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead,
+  SoftwareOverviewDetailSerializersSoftwareOverviewDetailResponseRead,
   SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead,
+  SoftwarePackageListSerializersComparedPackagePaginatedResponseRead,
+  SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponseRead,
+  SoftwareRuleCreate,
+  SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponseRead,
+  SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead,
+  SoftwareRuleListSerializersSoftwareRulePaginatedResponseRead,
 } from '@/shared/api/generated/api';
-import type { AgentCommandListResponse, AgentCommandOverview, AgentCommandResponse, CommandRequest } from './commandModel';
+import type { AgentCommandListResponse, AgentCommandResponse, CommandRequest } from './commandModel';
+import type { DeploymentOrigin, DeploymentState } from './deploymentModel';
+import type { ComputerAvailability, RuleComputerState, SoftwarePresence } from './softwareModel';
+
+export interface SoftwarePackageFilter {
+  /** Compare with these computers; without them with every computer of the lab. */
+  agentIds?: number[];
+  presence?: SoftwarePresence;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface SoftwareComputerFilter {
+  agentIds?: number[];
+  availability?: ComputerAvailability;
+  /** The packages whose version on each computer is wanted. */
+  packageIds?: number[];
+  /** Only computers with software that is older than it should be; with `packageIds`: that need one of these. */
+  isOutdated?: boolean;
+  search?: string;
+  page?: number;
+  pageSize: number;
+}
+
+export interface DeploymentFilter {
+  states?: readonly DeploymentState[];
+  origin?: DeploymentOrigin;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
 
 /**
  * Operator endpoints for computing agents (`/api/agents`). Handwritten over the generated types so
@@ -106,17 +153,6 @@ export const agentApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }, { type: 'AgentCommand', id: 'ALL' }],
     }),
-    /** Commands of all computers, newest first; `action` and `status` are comma-separated lists. */
-    getAllAgentCommands: build.query<
-      { data: AgentCommandOverview[]; meta: { pagination: { count: number } } },
-      { action: string; status?: string; agentId?: number; page: number; pageSize: number }
-    >({
-      query: ({ action, status, agentId, page, pageSize }) => ({
-        url: '/api/agent-commands',
-        params: { action, status, agent_id: agentId, page, page_size: pageSize },
-      }),
-      providesTags: [{ type: 'AgentCommand', id: 'ALL' }],
-    }),
     /** What is installed on one computer, compared with the software repository. */
     getAgentSoftware: build.query<AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead, { agentId: number }>({
       query: ({ agentId }) => ({ url: `/api/agents/${agentId}/software` }),
@@ -126,6 +162,134 @@ export const agentApi = baseApi.injectEndpoints({
     getSoftwarePackage: build.query<SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead, { packageId: number }>({
       query: ({ packageId }) => ({ url: `/api/software-packages/${packageId}` }),
       providesTags: (_result, _error, { packageId }) => [{ type: 'SoftwarePackage' as const, id: packageId }],
+    }),
+    /** Packages that can be installed, by name, with what the computers in `agentIds` have of each. */
+    getSoftwarePackages: build.query<SoftwarePackageListSerializersComparedPackagePaginatedResponseRead, SoftwarePackageFilter>({
+      query: ({ agentIds, presence, search, page, pageSize }) => ({
+        url: '/api/software-packages',
+        params: { agent_ids: agentIds?.join(',') || undefined, presence, q: search || undefined, page, page_size: pageSize },
+      }),
+      providesTags: [{ type: 'SoftwarePackage', id: 'LIST' }],
+    }),
+    /** Computers with an active agent, by name, with how much of their software is out of date. */
+    getSoftwareComputers: build.query<SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead, SoftwareComputerFilter>({
+      query: ({ agentIds, availability, packageIds, isOutdated, search, page, pageSize }) => ({
+        url: '/api/software-computers',
+        params: {
+          agent_ids: agentIds?.join(','),
+          availability,
+          package_ids: packageIds?.join(',') || undefined,
+          is_outdated: isOutdated,
+          q: search || undefined,
+          page,
+          page_size: pageSize,
+        },
+      }),
+      providesTags: [{ type: 'Agent', id: 'LIST' }, { type: 'AgentSoftware', id: 'LIST' }],
+    }),
+    /** How fresh the package list is. */
+    getSoftwareCatalog: build.query<SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead, void>({
+      query: () => ({ url: '/api/software-catalog' }),
+      providesTags: [{ type: 'SoftwarePackage', id: 'LIST' }],
+    }),
+    /** The numbers of the whole lab, and what needs somebody. */
+    getSoftwareOverview: build.query<SoftwareOverviewDetailSerializersSoftwareOverviewDetailResponseRead, void>({
+      query: () => ({ url: '/api/software-overview' }),
+      providesTags: [{ type: 'SoftwarePackage', id: 'LIST' }, { type: 'AgentSoftware', id: 'LIST' }, 'SoftwareJob', 'SoftwareRule'],
+    }),
+    /** Installs or removes several packages on several computers; the server works through them. */
+    createSoftwareBatch: build.mutation<
+      SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead,
+      { body: SoftwareBatchCreate; idempotencyKey: string }
+    >({
+      query: ({ body, idempotencyKey }) => ({
+        url: '/api/software-batches',
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+      }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
+    }),
+    /** Requests, the newest first, with how their computers are doing. */
+    getSoftwareBatches: build.query<SoftwareBatchListSerializersSoftwareBatchPaginatedResponseRead, DeploymentFilter>({
+      query: ({ states, origin, search, page, pageSize }) => ({
+        url: '/api/software-batches',
+        params: { states: states?.join(','), origin, q: search || undefined, page, page_size: pageSize },
+      }),
+      providesTags: ['SoftwareJob'],
+    }),
+    getSoftwareBatch: build.query<SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead, { batchId: string }>({
+      query: ({ batchId }) => ({ url: `/api/software-batches/${batchId}` }),
+      providesTags: ['SoftwareJob'],
+    }),
+    cancelSoftwareBatch: build.mutation<SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead, { batchId: string }>({
+      query: ({ batchId }) => ({ url: `/api/software-batches/${batchId}/actions/cancel`, method: 'POST' }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
+    }),
+    /** How each computer of a request is doing, by name, with its jobs in running order. */
+    getSoftwareBatchComputers: build.query<
+      SoftwareBatchComputerListSerializersBatchComputerPaginatedResponseRead,
+      { batchId: string; page: number; pageSize: number }
+    >({
+      query: ({ batchId, page, pageSize }) => ({
+        url: `/api/software-batches/${batchId}/computers`,
+        params: { page, page_size: pageSize },
+      }),
+      providesTags: ['SoftwareJob'],
+    }),
+    /** Asks again for what failed, only on the computers where it failed. Returns the new request. */
+    retrySoftwareBatch: build.mutation<
+      SoftwareBatchRetrySerializersSoftwareBatchDetailResponseRead,
+      { batchId: string; idempotencyKey: string }
+    >({
+      query: ({ batchId, idempotencyKey }) => ({
+        url: `/api/software-batches/${batchId}/actions/retry`,
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
+    }),
+    /** Rules that keep software up to date, by package, with how many computers are in each state. */
+    getSoftwareRules: build.query<SoftwareRuleListSerializersSoftwareRulePaginatedResponseRead, { page: number; pageSize: number }>({
+      query: ({ page, pageSize }) => ({ url: '/api/software-rules', params: { page, page_size: pageSize } }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** One rule with the computers it names. */
+    getSoftwareRule: build.query<SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead, { ruleId: string }>({
+      query: ({ ruleId }) => ({ url: `/api/software-rules/${ruleId}` }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** How each computer stands to a rule, by name. */
+    getSoftwareRuleComputers: build.query<
+      SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponseRead,
+      { ruleId: string; state?: RuleComputerState; page: number; pageSize: number }
+    >({
+      query: ({ ruleId, state, page, pageSize }) => ({
+        url: `/api/software-rules/${ruleId}/computers`,
+        params: { state, page, page_size: pageSize },
+      }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** Saves a rule. A change is a new rule that ends the old one (`replaces_id`), so two people cannot overwrite each other. */
+    createSoftwareRule: build.mutation<
+      SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponseRead,
+      { body: SoftwareRuleCreate; idempotencyKey: string }
+    >({
+      query: ({ body, idempotencyKey }) => ({
+        url: '/api/software-rules',
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+      }),
+      invalidatesTags: ['SoftwareRule', 'SoftwareJob'],
+    }),
+    /** Pausing and ending also cancel the rule's jobs that no computer has begun. */
+    actOnSoftwareRule: build.mutation<
+      SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead,
+      { ruleId: string; action: 'pause' | 'resume' | 'end' }
+    >({
+      query: ({ ruleId, action }) => ({ url: `/api/software-rules/${ruleId}/actions/${action}`, method: 'POST' }),
+      invalidatesTags: ['SoftwareRule', 'SoftwareJob', 'AgentCommand'],
     }),
   }),
 });
@@ -141,9 +305,23 @@ export const {
   useGetAgentCommandQuery,
   useQueueAgentCommandMutation,
   useCancelAgentCommandMutation,
-  useGetAllAgentCommandsQuery,
   useGetAgentSoftwareQuery,
   useGetSoftwarePackageQuery,
+  useGetSoftwarePackagesQuery,
+  useGetSoftwareComputersQuery,
+  useGetSoftwareCatalogQuery,
+  useCreateSoftwareBatchMutation,
+  useGetSoftwareBatchQuery,
+  useCancelSoftwareBatchMutation,
+  useGetSoftwareOverviewQuery,
+  useGetSoftwareBatchesQuery,
+  useGetSoftwareBatchComputersQuery,
+  useRetrySoftwareBatchMutation,
+  useGetSoftwareRulesQuery,
+  useGetSoftwareRuleQuery,
+  useGetSoftwareRuleComputersQuery,
+  useCreateSoftwareRuleMutation,
+  useActOnSoftwareRuleMutation,
 } = agentApi;
 
 /** The backend's `{error: {message}}` envelope, or a sanitized fallback. */

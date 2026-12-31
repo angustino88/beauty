@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MOCK_USER, setupAuthenticatedSession } from './support/mocks';
+import { STATE, computer, jobCommand, mockSoftwareApi, mockSoftwareRules, softwareJob } from './support/software';
 
 const choice = (value: string, label: string) => ({ value, label });
-const operator = { id: 7, username: 'alex.chen', display_name: 'Alex Chen' };
 const equipment = { id: 201, name: 'PC-ADAS-01' };
 const managerPermissions = [...MOCK_USER.data.effective_permissions.labs.map((row) => row.value), 'agent.manage'];
 
@@ -26,46 +26,10 @@ const installed = (name: string, version: string, extra: Record<string, unknown>
   package_id: null, name, title: '', version, latest_version: null, has_update: false, is_protected: false, ...extra,
 });
 
-const version = (value: string, extra: Record<string, unknown> = {}) => ({
-  version: value, published_at: '2026-11-20T00:00:00Z', is_prerelease: false, is_installable: true, ...extra,
-});
+const RESULT = { exit_code: 3010, output: 'The install of git was successful.', duration_ms: 109000, is_reboot_required: true, is_truncated: false };
 
-const PACKAGES = [
-  { id: 1, name: '7zip', title: '7-Zip', summary: 'File archiver.', latest_version: '24.8.0', versions: [version('24.8.0'), version('23.1.0'), version('22.1.0')] },
-  { id: 2, name: 'git', title: 'Git', summary: 'Version control.', latest_version: '2.47.1', versions: [version('2.48.0-rc1', { is_prerelease: true }), version('2.47.1'), version('2.40.0', { is_installable: false })] },
-];
-
-function job(id: string, action: string, status: ReturnType<typeof choice>, extra: Record<string, unknown> = {}) {
-  return {
-    id,
-    action: choice(action, action === 'install_software' ? 'Install software' : 'Remove software'),
-    result: null as unknown,
-    status,
-    params: { package_name: 'git', version: '2.47.1' } as Record<string, unknown>,
-    is_booking_override: false,
-    reason: '',
-    created_by: operator,
-    cancelled_by: null,
-    created_at: '2026-12-21T10:00:00Z',
-    expires_at: '2026-12-21T10:05:00Z',
-    dispatched_at: null as string | null,
-    acked_at: null as string | null,
-    completed_at: null as string | null,
-    result_code: '',
-    result_detail: '',
-    agent_id: 55,
-    equipment,
-    ...extra,
-  };
-}
-
-const DONE = { dispatched_at: '2026-12-21T10:00:10Z', acked_at: '2026-12-21T10:00:11Z', completed_at: '2026-12-21T10:02:00Z' };
-
-/** The agent, software and job endpoints of one active agent. `overview` replaces parts of the installed list answer. */
-async function mockSoftware(page: Page, { overview = {} as Record<string, unknown>, booked = false, seed = [] as ReturnType<typeof job>[] } = {}) {
-  const jobs = [...seed];
-  const writes: { body: unknown; key: string | null }[] = [];
-  const listRequests: string[] = [];
+/** One active agent and what its computer has. `overview` replaces parts of the installed list. */
+async function mockAgent(page: Page, overview: Record<string, unknown> = {}) {
   const software = {
     reported_at: new Date().toISOString(),
     chocolatey_version: '2.5.1',
@@ -78,225 +42,317 @@ async function mockSoftware(page: Page, { overview = {} as Record<string, unknow
     catalog: { is_configured: true, synced_at: '2026-12-21T09:00:00Z', error_code: '' },
     ...overview,
   };
-  const listed = (rows: typeof jobs) => rows.map(({ result, ...row }) => ({ ...row, has_result: result !== null }));
-  const paged = (rows: unknown[]) => ({ data: rows, meta: { pagination: { count: rows.length, next: null } } });
-
-  await page.route('**/api/agents**', async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname.replace(/^.*\/api\/agents/, '');
-    if (path === '') return route.fulfill({ json: paged([AGENT]) });
+  await page.route('**/api/agents**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace(/^.*\/api\/agents/, '');
     if (path === '/55/software') return route.fulfill({ json: { data: software } });
-    if (path === '/55/commands' && request.method() === 'GET') return route.fulfill({ json: paged(listed(jobs)) });
-    if (path === '/55/commands') {
-      const body = request.postDataJSON() as { action: string; params: Record<string, unknown>; is_booking_override?: boolean; reason?: string };
-      writes.push({ body, key: request.headers()['idempotency-key'] ?? null });
-      if (booked && !body.is_booking_override) {
-        return route.fulfill({
-          status: 409,
-          json: { error: { code: 'booking_in_progress', message: 'Booked.', details: [
-            { field: 'booking_code', code: 'booking_in_progress', message: 'BK-0042' },
-            { field: 'holder', code: 'booking_in_progress', message: 'Ana Lee' },
-            { field: 'ends_at', code: 'booking_in_progress', message: '2026-12-21T12:00:00Z' },
-          ] } },
-        });
-      }
-      const created = job(`j-${jobs.length + 1}`, body.action, choice('queued', 'Queued'), { params: body.params });
-      jobs.unshift(created);
-      return route.fulfill({ status: 201, json: { data: created } });
-    }
-    const detail = /^\/55\/commands\/([^/]+)$/.exec(path);
-    if (detail) return route.fulfill({ json: { data: { ...jobs.find((row) => row.id === detail[1]), has_result: true } } });
-    const cancel = /^\/55\/commands\/([^/]+)\/actions\/cancel$/.exec(path);
-    if (cancel) {
-      const index = jobs.findIndex((row) => row.id === cancel[1]);
-      jobs[index] = { ...jobs[index], status: choice('cancelled', 'Cancelled'), completed_at: '2026-12-21T10:01:00Z' };
-      return route.fulfill({ json: { data: jobs[index] } });
-    }
-    return route.fulfill({ json: paged([]) });
+    const detail = /^\/\d+\/commands\/([^/]+)$/.exec(path);
+    if (detail) return route.fulfill({ json: { data: { id: detail[1], result: RESULT } } });
+    const rows = path === '' ? [AGENT] : [];
+    return route.fulfill({ json: { data: rows, meta: { pagination: { count: rows.length, next: null } } } });
   });
-  await page.route('**/api/software-packages**', async (route) => {
-    const url = new URL(route.request().url());
-    const id = Number(/\/software-packages\/(\d+)/.exec(url.pathname)?.[1]);
-    if (id) return route.fulfill({ json: { data: PACKAGES.find((row) => row.id === id) } });
-    const q = (url.searchParams.get('q') ?? '').toLowerCase();
-    return route.fulfill({ json: paged(PACKAGES.filter((row) => row.name.includes(q)).map((row) => ({ ...row, versions: undefined }))) });
-  });
-  await page.route('**/api/agent-commands**', async (route) => {
-    const params = new URL(route.request().url()).searchParams;
-    listRequests.push(params.toString());
-    const statuses = params.get('status')?.split(',');
-    return route.fulfill({ json: paged(listed(jobs).filter((row) => !statuses || statuses.includes(row.status.value))) });
-  });
-  return { writes, listRequests };
 }
 
-async function openSoftwareTab(page: Page) {
+const table = (page: Page, name: string) => page.getByRole('table', { name, exact: true });
+const row = (page: Page, tableName: string, name: string) => table(page, tableName).getByRole('row').filter({ hasText: name });
+/** The rows with data: not the hidden one that measures the columns, and not an opened detail. */
+const dataRows = (page: Page, name: string) => table(page, name).locator('tr.lm-ui-table-row');
+const summary = (page: Page) => page.getByRole('region', { name: 'Summary' });
+const next = (page: Page, name: string) => summary(page).getByRole('button', { name }).click();
+const confirm = (page: Page, name: string) => page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name }).click();
+
+/** Two packages on three computers: one is done, one failed, and one waits. */
+const mixed = () => [
+  softwareJob('a1', 55, '7zip', { batch_id: 'b-9', version: '24.8.0', state: STATE.succeeded, can_cancel: false, has_result: true, command: jobCommand('c1', 'succeeded'), completed_at: '2026-12-21T10:02:00Z' }),
+  softwareJob('a2', 55, 'git', { batch_id: 'b-9', version: '2.47.1', state: STATE.succeeded, can_cancel: false, has_result: true, command: jobCommand('c2', 'succeeded'), completed_at: '2026-12-21T10:04:00Z' }),
+  softwareJob('b1', 56, '7zip', { batch_id: 'b-9', version: '24.8.0', state: STATE.succeeded, can_cancel: false, has_result: true, command: jobCommand('c3', 'succeeded'), completed_at: '2026-12-21T10:02:00Z' }),
+  softwareJob('b2', 56, 'git', {
+    batch_id: 'b-9', version: '2.47.1', state: STATE.not_completed, can_cancel: false, has_result: true, completed_at: '2026-12-21T10:03:00Z',
+    command: jobCommand('c4', 'failed', { result_code: 'install_failed', result_detail: 'The installer ended with code 1603.' }),
+  }),
+  softwareJob('c1', 57, '7zip', { batch_id: 'b-9', version: '24.8.0', waits_for: choice('computer_offline', 'The computer is offline') }),
+  softwareJob('c2', 57, 'git', { batch_id: 'b-9', version: '2.47.1', waits_for: choice('computer_offline', 'The computer is offline') }),
+];
+
+test('deploys packages from the catalog to several computers and follows them to the end', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockAgent(page);
+  const api = await mockSoftwareApi(page);
+  await page.goto('/software/catalog');
+  await expect(row(page, 'Software', '7-Zip')).toContainText('3 of 4');
+  await expect(row(page, 'Software', '7-Zip')).toContainText('2 outdated');
+  await expect(row(page, 'Software', 'PuTTY')).toContainText('No computer');
+  await page.getByRole('radio', { name: 'Updates 2' }).check();
+  await expect(row(page, 'Software', 'Version control')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Choose 7-Zip' }).check();
+  await page.getByRole('radio', { name: 'All 8' }).check();
+  await page.getByRole('checkbox', { name: 'Choose Wireshark' }).check();
+  await expect(page.getByText('2 selected')).toBeVisible(); // the first one is kept while the list changes
+  await page.getByRole('status').getByRole('button', { name: 'Deploy' }).click();
+
+  // The packages are chosen, so it starts with the computers.
+  await expect(page).toHaveURL(/\/software\/deployments\/new$/);
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('23.1.0');
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('24.8.0');
+  await expect(row(page, 'Computers', 'PC-RADAR-02')).toContainText('Chocolatey is not installed on this computer.');
+  await expect(page.getByRole('checkbox', { name: 'Choose PC-RADAR-02' })).toBeDisabled();
+  await next(page, 'Next: options');
+  await expect(summary(page).getByRole('alert')).toHaveText('Choose at least one computer.');
+  await page.getByRole('checkbox', { name: 'Choose PC-ADAS-01' }).check();
+  await page.getByRole('checkbox', { name: 'Choose PC-RADAR-01' }).check();
+  await expect(summary(page).getByText(/^PC-RADAR-01 is offline\./)).toBeVisible();
+  await next(page, 'Next: options');
+  await next(page, 'Next: review');
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText('PC-ADAS-01, PC-RADAR-01');
+  await expect(summary(page).getByText('4 changes: 2 packages on 2 computers.')).toBeVisible();
+  expect(api.writes).toHaveLength(0);
+  await next(page, 'Start deployment');
+
+  await expect(page).toHaveURL(/\/software\/deployments\/b-1$/);
+  await expect(page.getByRole('heading', { name: /^7-Zip 24\.8\.0 and 1 more/ })).toBeVisible();
+  expect(api.writes).toHaveLength(1);
+  expect(api.writes[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(api.writes[0].body).toEqual({
+    agent_ids: [55, 57],
+    changes: [
+      { action: 'install_software', package_name: '7zip', version: '24.8.0' },
+      { action: 'install_software', package_name: 'wireshark', version: '4.4.2' },
+    ],
+  });
+  for (const job of api.jobs) Object.assign(job, { state: STATE.running, can_cancel: false, command: jobCommand(job.id, 'acked') });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('In progress');
+  for (const job of api.jobs) Object.assign(job, { state: STATE.succeeded, command: jobCommand(job.id, 'succeeded'), completed_at: '2026-12-21T10:02:00Z' });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Completed', { timeout: 10_000 }); // it follows by itself
+  await expect(page.getByText('2 of 2 computers done')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancel the rest' })).toHaveCount(0);
+});
+
+test('chooses an older version, removes with a confirmation, and needs a reason during a booking', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockAgent(page);
+  const api = await mockSoftwareApi(page);
+  await page.goto('/software/deployments/new?agents=55');
+  await next(page, 'Next: computers');
+  await expect(summary(page).getByRole('alert')).toHaveText('Choose at least one package.');
+  await expect(row(page, 'Software', '7-Zip')).toContainText('23.1.0'); // what this computer has
+  await page.getByRole('checkbox', { name: 'Choose 7-Zip' }).check();
+  await summary(page).getByRole('combobox', { name: 'What to do with 7-Zip' }).click();
+  await page.locator('.lm-ui-select-item-option', { hasText: 'Install 22.1.0' }).click();
+  await page.getByRole('checkbox', { name: 'Choose Git' }).check();
+  await summary(page).getByRole('combobox', { name: 'What to do with Git' }).click();
+  await page.locator('.lm-ui-select-item-option', { hasText: 'Remove' }).last().click();
+  // What did not come from the repository can only be removed; what Lab Mango needs cannot.
+  const others = page.getByRole('list', { name: 'Other packages' });
+  await others.getByRole('button', { name: 'Remove local-driver' }).click();
+  await expect(others.getByRole('button', { name: /chocolatey/ })).toHaveCount(0);
+
+  await next(page, 'Next: computers');
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('22.1.0');
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('removed');
+  await next(page, 'Next: options');
+  await page.getByRole('radio', { name: 'Install anyway' }).check();
+  await next(page, 'Next: review');
+  await expect(summary(page).getByRole('alert')).toHaveText('Say why this cannot wait.');
+  await page.getByRole('textbox', { name: 'Reason' }).fill('Ana asked for it');
+  await next(page, 'Next: review');
+  await next(page, 'Start deployment');
+  expect(api.writes).toHaveLength(0);
+  await confirm(page, 'Remove and start');
+  await expect(page).toHaveURL(/\/software\/deployments\/b-1$/);
+  expect(api.writes[0].body).toEqual({
+    agent_ids: [55],
+    changes: [
+      { action: 'install_software', package_name: '7zip', version: '22.1.0' },
+      { action: 'remove_software', package_name: 'git' },
+      { action: 'remove_software', package_name: 'local-driver' },
+    ],
+    is_booking_override: true,
+    reason: 'Ana asked for it',
+  });
+});
+
+test('says what is wrong, leaves out a computer that is not ready, and starts again with a new key', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  const api = await mockSoftwareApi(page, { catalog: { error_code: 'access_denied' } });
+  const keys: (string | null)[] = [];
+  await page.route('**/api/software-batches', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    keys.push(route.request().headers()['idempotency-key'] ?? null);
+    if (keys.length > 1) return route.fallback();
+    return route.fulfill({ status: 422, json: { error: { code: 'validation_failed', message: 'Invalid.', details: [
+      { field: 'changes.0.version', code: 'invalid', message: 'The repository has no putty 0.82.0 that can be installed.' },
+    ] } } });
+  });
+  await page.goto('/software/deployments/new?agents=57,58');
+  await expect(page.getByText(/refused the server's access token/)).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Choose PuTTY' }).check();
+  await next(page, 'Next: computers');
+  await expect(page.getByText('Left out: PC-RADAR-02')).toBeVisible();
+  await next(page, 'Next: options');
+  await next(page, 'Next: review');
+  await next(page, 'Start deployment');
+  await expect(summary(page).getByRole('alert')).toContainText('The repository has no putty 0.82.0');
+  await next(page, 'Start deployment');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Waiting');
+  expect(new Set(keys).size).toBe(2);
+  expect(api.writes[0].body.agent_ids).toEqual([57]);
+
+  await page.getByRole('button', { name: 'Cancel the rest' }).click();
+  await confirm(page, 'Cancel the rest');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Cancelled');
+});
+
+test('one deployment shows what happened where, why something failed, and tries it again', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockAgent(page);
+  const api = await mockSoftwareApi(page, { seed: mixed() });
+  await page.goto('/software/deployments/b-9');
+  await expect(page.getByText('1 of 3 computers done')).toBeVisible();
+  const computers = table(page, 'Computers');
+  await expect(dataRows(page, 'Computers').first()).toContainText('PC-ADAS-02'); // the failed one first
+  await expect(computers.getByText('Git 2.47.1: The installer ended with code 1603.')).toBeVisible();
+  await expect(computers.getByLabel('End of the installer output')).toHaveText('The install of git was successful.');
+  await expect(computers.getByText('Offline. It starts when the computer is back.')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Waiting 1/ }).click();
+  await expect(computers.getByText('PC-ADAS-02')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Waiting 1/ }).click();
+  await computers.getByRole('button', { name: /^7-Zip 24\.8\.0 on PC-ADAS-01: Succeeded/ }).click();
+  const result = page.getByRole('dialog').filter({ hasText: 'PC-ADAS-01' });
+  await expect(result.getByLabel('Installer output')).toHaveText('The install of git was successful.');
+  await result.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('tab', { name: 'Packages (2)' }).click();
+  await expect(row(page, 'Packages', 'Git')).toContainText('1 of 3 done, 1 failed');
+
+  await page.getByRole('tab', { name: 'Computers (3)' }).click();
+  await page.getByRole('button', { name: 'Try Git 2.47.1 on PC-ADAS-02 again' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/b-1$/);
+  expect(api.writes[0].body).toEqual({ agent_ids: [56], changes: [{ action: 'install_software', package_name: 'git', version: '2.47.1' }] });
+
+  await page.goto('/software/deployments/b-9');
+  await page.getByRole('button', { name: 'Retry failed' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/b-9-again$/);
+  expect(api.retries).toEqual(['b-9']);
+});
+
+test('the list of deployments filters, searches and opens one', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  const api = await mockSoftwareApi(page, {
+    seed: [
+      ...mixed(),
+      softwareJob('d1', 55, 'putty', { batch_id: 'b-8', version: '0.82.0', state: STATE.not_completed, can_cancel: false, result_detail: 'This version is not in the repository.' }),
+      softwareJob('e1', 56, 'vscode', { batch_id: 'b-7', version: '1.96.2', state: STATE.succeeded, can_cancel: false }),
+    ],
+    batches: { 'b-7': { rule_id: 'r-1' } },
+  });
+  await page.goto('/software-jobs'); // the old address
+  await expect(page).toHaveURL(/\/software\/deployments$/);
+  const rows = dataRows(page, 'Deployments');
+  await expect(rows).toHaveCount(3);
+  await expect(row(page, 'Deployments', '7-Zip 24.8.0')).toContainText('3 computers');
+  await page.getByRole('radio', { name: 'Failed 1' }).check();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('PuTTY 0.82.0');
+  await page.getByRole('radio', { name: 'All', exact: true }).check();
+  await page.getByRole('combobox', { name: 'Started by' }).click();
+  await page.locator('.lm-ui-select-item-option', { hasText: 'Automatic updates' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Visual Studio Code 1.96.2');
+  await page.getByRole('textbox', { name: 'Search deployments' }).or(page.getByRole('searchbox', { name: 'Search deployments' })).fill('nothing');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows).toHaveCount(3);
+  await rows.filter({ hasText: 'PuTTY' }).getByRole('button', { name: 'Actions for PuTTY 0.82.0' }).click();
+  await page.getByRole('menuitem', { name: 'Retry failed' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/b-8-again$/);
+  expect(api.retries).toEqual(['b-8']);
+});
+
+test('the overview shows the numbers and leads to what needs somebody', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockSoftwareApi(page, { seed: mixed() });
+  await page.goto('/software');
+  const numbers = page.getByRole('region', { name: 'Numbers' });
+  await expect(numbers.getByText('50%')).toBeVisible();
+  await expect(numbers.getByText('3 of 6 installations')).toBeVisible();
+  await expect(numbers.getByText('2 ready')).toBeVisible();
+  const attention = page.getByRole('region', { name: 'Needs attention' });
+  await expect(attention.getByText('PC-RADAR-02 cannot install software')).toBeVisible();
+  await attention.getByRole('link', { name: 'Open: Git 2.47.1 failed on 1 computer' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/b-9$/);
+  await page.goBack();
+  await numbers.getByRole('link', { name: 'See updates' }).click();
+  await expect(page.getByRole('radio', { name: 'Updates 2' })).toBeChecked();
+});
+
+test('the computers page filters, and deploys to the ticked ones', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockAgent(page);
+  await mockSoftwareApi(page, { computers: [
+    computer(55, 'PC-ADAS-01', { booking_ends_at: '2026-12-21T15:00:00Z' }), computer(56, 'PC-ADAS-02'),
+    computer(57, 'PC-RADAR-01', { availability: choice('offline', 'Offline') }),
+  ] });
+  await page.goto('/software/computers');
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('2 outdated');
+  await expect(row(page, 'Computers', 'PC-ADAS-01')).toContainText('In use until');
+  await expect(row(page, 'Computers', 'PC-ADAS-02')).toContainText('Up to date');
+  await page.getByRole('radio', { name: 'Offline 1' }).check();
+  await expect(dataRows(page, 'Computers')).toHaveCount(1);
+  await page.getByRole('radio', { name: 'All 3' }).check();
+  await page.getByRole('button', { name: 'PC-ADAS-01', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('tab', { name: 'Software' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('checkbox', { name: 'Choose PC-ADAS-01' }).check();
+  await page.getByRole('checkbox', { name: 'Choose PC-ADAS-02' }).check();
+  await page.getByRole('button', { name: 'Deploy software' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/new\?agents=55(,|%2C)56$/);
+  await expect(summary(page).getByText('PC-ADAS-01, PC-ADAS-02')).toBeVisible();
+});
+
+test('several packages of the catalog are updated automatically in one step', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockSoftwareApi(page, { managed: { git: [{ id: 'r-1', version: null, scope: choice('installed', ''), is_paused: false }] } });
+  const rules = await mockSoftwareRules(page, []);
+  await page.goto('/software/catalog');
+  await expect(row(page, 'Software', 'Version control')).toContainText('Always the newest');
+  for (const name of ['7-Zip', 'Git', 'Visual Studio Code']) await page.getByRole('checkbox', { name: `Choose ${name}` }).check();
+  await page.getByRole('button', { name: 'Update automatically' }).click();
+  await expect(page.getByText('Keep 2 packages at the newest version?')).toBeVisible(); // Git is already
+  await confirm(page, 'Update automatically');
+  await expect.poll(() => rules.writes.map((write) => write.body)).toEqual([
+    { package_name: '7zip', scope: 'installed' }, { package_name: 'vscode', scope: 'installed' },
+  ]);
+});
+
+test('the Software tab of a computer shows what it has and leads to a new deployment', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: managerPermissions });
+  await mockSoftwareApi(page);
+  await mockAgent(page, { not_ready_reason: choice('chocolatey_missing', 'Chocolatey is not installed on this computer') });
   await page.goto('/lab-equipment/computing');
   await page.getByRole('button', { name: 'Agent: Online' }).first().click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Last heartbeat' });
   await dialog.getByRole('tab', { name: 'Software' }).click();
-  return dialog.getByRole('region', { name: 'Software' });
-}
-
-test('installs a package found in the repository and follows the job', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  const { writes } = await mockSoftware(page);
-  const panel = await openSoftwareTab(page);
+  const panel = dialog.getByRole('region', { name: 'Software' });
   await expect(panel.getByText('3 packages · 1 update available')).toBeVisible();
-
-  await panel.getByRole('button', { name: 'Install software' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Install software on' });
-  await expect(dialog.getByRole('button', { name: 'Install', exact: true })).toBeDisabled();
-  await dialog.getByRole('combobox', { name: 'Package' }).fill('git');
-  await page.getByRole('option', { name: 'Git' }).or(page.locator('.lm-ui-select-item-option', { hasText: 'Git' })).last().click();
-  // The newest stable version is chosen; the pre-release and the one without a checksum are not.
-  await expect(dialog.getByText(/^2\.47\.1 · 20 Nov 2026$/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Install', exact: true }).click();
-
-  await expect(page.getByText('git 2.47.1 queued')).toBeVisible();
-  expect(writes).toHaveLength(1);
-  expect(writes[0].body).toEqual({ action: 'install_software', params: { package_name: 'git', version: '2.47.1' }, ttl_seconds: 300 });
-  expect(writes[0].key).toMatch(/^[0-9a-f-]{36}$/);
-
-  // One job at a time: nothing else can start until it ends or is cancelled.
-  const tracker = panel.getByRole('status', { name: 'Running command' });
-  await expect(tracker.getByText('git 2.47.1')).toBeVisible();
-  await expect(tracker.getByText('Installing')).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Install software' })).toBeDisabled();
-  await expect(panel.getByRole('button', { name: 'Update 7zip' })).toBeDisabled();
-  await tracker.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('button', { name: 'Cancel command' }).click();
-  await expect(tracker).toHaveCount(0);
-  await expect(panel.getByRole('button', { name: 'Install software' })).toBeEnabled();
-});
-
-test('changes a version, warns about an older one, and leaves protected packages alone', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  const { writes } = await mockSoftware(page);
-  const panel = await openSoftwareTab(page);
-  await expect(panel.getByRole('button', { name: /chocolatey/ })).toHaveCount(0);
-  // Not in the repository: it can be removed, but there is no version to change to.
-  await expect(panel.getByRole('button', { name: 'Remove local-driver' })).toBeEnabled();
-  await expect(panel.getByRole('button', { name: /(Update|Change version of) local-driver/ })).toHaveCount(0);
-
-  await panel.getByRole('button', { name: 'Update 7zip' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Change the version of 7zip' });
-  await expect(dialog.getByText('23.1.0 is installed now.')).toBeVisible();
-  await expect(dialog.getByText(/^24\.8\.0 · 20 Nov 2026$/)).toBeVisible();
-  await dialog.getByRole('combobox', { name: 'Version' }).click();
-  await page.locator('.lm-ui-select-item-option', { hasText: '22.1.0' }).click();
-  await expect(dialog.getByText('22.1.0 is older than 23.1.0')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Change version', exact: true }).click();
-  await expect(page.getByText('7zip 22.1.0 queued')).toBeVisible();
-  expect(writes.map((row) => row.body)).toEqual([
-    { action: 'install_software', params: { package_name: '7zip', version: '22.1.0' }, ttl_seconds: 300 },
-  ]);
-});
-
-test('removing during a booking needs a reason', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  const { writes } = await mockSoftware(page, { booked: true });
-  const panel = await openSoftwareTab(page);
-  await panel.getByRole('button', { name: 'Remove 7zip' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Remove 7zip from' });
-  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(dialog.getByText('Someone is using this computer')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Remove', exact: true })).toBeDisabled();
-  await dialog.getByText('Remove anyway', { exact: true }).click();
-  await dialog.getByRole('button', { name: 'Remove anyway' }).click();
-  await expect(dialog.getByText('Say why this cannot wait.')).toBeVisible();
-  await dialog.getByRole('textbox', { name: 'Reason' }).fill('Ana asked for it');
-  await dialog.getByRole('button', { name: 'Remove anyway' }).click();
-  await expect(page.getByText('Removal of 7zip queued')).toBeVisible();
-  expect(writes[1].body).toEqual({
-    action: 'remove_software', params: { package_name: '7zip' }, ttl_seconds: 300, is_booking_override: true, reason: 'Ana asked for it',
-  });
-  expect(writes[1].key).not.toEqual(writes[0].key);
-});
-
-test('the same job can be tried again after a refusal', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  const { writes } = await mockSoftware(page);
-  const keys: (string | null)[] = [];
-  // The backend repeats its answer for a key it has seen.
-  await page.route('**/api/agents/55/commands', async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    keys.push(route.request().headers()['idempotency-key'] ?? null);
-    if (keys.at(-1) !== keys[0]) return route.fallback();
-    return route.fulfill({ status: 409, json: { error: { code: 'command_already_open', message: 'Open.', details: [] } } });
-  });
-  const panel = await openSoftwareTab(page);
-  await panel.getByRole('button', { name: 'Remove 7zip' }).click();
-  const dialog = page.getByRole('dialog').filter({ hasText: 'Remove 7zip from' });
-  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(page.getByText('Removal of 7zip queued')).toBeVisible();
-  expect(new Set(keys).size).toBe(2);
-  expect(writes).toHaveLength(1);
-});
-
-test('says why a computer or the repository cannot be used', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  await mockSoftware(page, {
-    overview: {
-      not_ready_reason: choice('chocolatey_missing', 'Chocolatey is not installed on this computer'),
-      catalog: { is_configured: true, synced_at: '2026-12-21T09:00:00Z', error_code: 'access_denied' },
-    },
-  });
-  const panel = await openSoftwareTab(page);
   await expect(panel.getByText('This computer cannot install software yet')).toBeVisible();
-  await expect(panel.getByText(/refused the server's access token/)).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Install software' })).toBeDisabled();
-  await expect(panel.getByRole('button', { name: 'Remove 7zip' })).toBeDisabled();
+  await panel.getByRole('button', { name: 'Install or remove' }).click();
+  await expect(page).toHaveURL(/\/software\/deployments\/new\?agents=55$/);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'New deployment', exact: true })).toBeVisible();
 });
 
-test('the job list covers all computers, filters by outcome and shows the installer output', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: managerPermissions });
-  const { listRequests } = await mockSoftware(page, {
-    seed: [
-      job('b', 'install_software', choice('succeeded', 'Succeeded'), {
-        ...DONE, result_code: 'reboot_required', result_detail: 'git 2.47.1 is installed.',
-        result: { exit_code: 3010, output: 'The install of git was successful.', duration_ms: 109000, is_reboot_required: true, is_truncated: false, is_timed_out: false },
-      }),
-      job('a', 'remove_software', choice('failed', 'Failed'), {
-        ...DONE, params: { package_name: 'old-tool' }, result_code: 'still_installed', result_detail: 'old-tool 1.0.0 is still installed.', equipment: { id: 202, name: 'PC-ADAS-02' },
-      }),
-    ],
-  });
-  await page.goto('/software-jobs?agent=55&computer=PC-ADAS-01');
-  const table = page.getByRole('table', { name: 'Software jobs' });
-  await expect(table.getByText('git 2.47.1')).toBeVisible();
-  await expect(table.getByText('restart the computer to finish')).toBeVisible();
-  await expect(table.getByText('old-tool 1.0.0 is still installed.')).toBeVisible();
-  expect(new URLSearchParams(listRequests[0]).get('agent_id')).toBe('55');
-  expect(new URLSearchParams(listRequests[0]).get('action')).toBe('install_software,remove_software');
-
-  await page.getByRole('button', { name: 'View result on PC-ADAS-01' }).click();
-  const result = page.getByRole('dialog').filter({ hasText: 'Install software: PC-ADAS-01' });
-  await expect(result.getByText('Restart the computer to finish')).toBeVisible();
-  await expect(result.getByLabel('Installer output')).toHaveText('The install of git was successful.');
-  await result.getByRole('button', { name: 'Close' }).click();
-
-  await page.getByRole('radio', { name: 'Not completed' }).check();
-  await expect(table.getByText('git 2.47.1')).toHaveCount(0);
-  await expect(table.getByText('old-tool 1.0.0 is still installed.')).toBeVisible();
-  await page.getByRole('radio', { name: 'Running' }).check();
-  await expect(page.getByText('No matching jobs')).toBeVisible();
-  await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(table.getByText('git 2.47.1')).toBeVisible();
-  expect(new URLSearchParams(listRequests.at(-1)).get('agent_id')).toBeNull();
-});
-
-test('without agent.manage there is no Software tab and no job list', async ({ page }) => {
-  await setupAuthenticatedSession(page, { permissions: MOCK_USER.data.effective_permissions.labs.map((row) => row.value) });
-  const { listRequests } = await mockSoftware(page);
+test('without agent.manage there is no Software tab and no software page', async ({ page }) => {
+  await setupAuthenticatedSession(page, { permissions: MOCK_USER.data.effective_permissions.labs.map((item) => item.value) });
+  await mockAgent(page);
+  const api = await mockSoftwareApi(page);
   await page.goto('/lab-equipment/computing');
   await page.getByRole('button', { name: 'Agent: Online' }).first().click();
   const dialog = page.getByRole('dialog').filter({ hasText: 'Last heartbeat' });
   await expect(dialog.getByText('Details')).toBeVisible();
   await expect(dialog.getByRole('tab')).toHaveCount(0);
-  await page.goto('/software-jobs');
-  await expect(page.getByRole('heading', { name: 'Software jobs' })).toHaveCount(0);
-  expect(listRequests).toHaveLength(0);
+  for (const path of ['', '/catalog', '/computers', '/deployments', '/deployments/new', '/deployments/b-1', '/updates']) {
+    await page.goto(`/software${path}`);
+    await expect(page.getByText('Lab Mango').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^(Software|Deployment|New deployment|Automatic updates)/ })).toHaveCount(0);
+  }
+  expect(api.requests).toHaveLength(0);
 });

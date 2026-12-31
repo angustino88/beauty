@@ -86,8 +86,12 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-equipment/other', label: 'Other', icon: 'other' },
     { path: '/lab-equipment/license', label: 'Licenses', icon: 'licenses' },
   ] },
-  { key: 'software-jobs', label: 'Software jobs', group: 'inventory', requires: 'agent.manage', pages: [
-    { path: '/software-jobs', label: 'Software jobs', icon: 'software-jobs' },
+  { key: 'software', label: 'Software', group: 'inventory', requires: 'agent.manage', pages: [
+    { path: '/software', label: 'Overview', icon: 'software-overview' },
+    { path: '/software/catalog', label: 'Catalog', icon: 'software-catalog' },
+    { path: '/software/computers', label: 'Computers', icon: 'software-computers' },
+    { path: '/software/deployments', label: 'Deployments', icon: 'software-deployments' },
+    { path: '/software/updates', label: 'Automatic updates', icon: 'software-updates' },
   ] },
   { key: 'audit', label: 'Inventory audit', group: 'upkeep', requires: 'lab_operations.manage', pages: [
     { path: '/audit', label: 'Inventory audit', icon: 'audit' },

@@ -57,6 +57,7 @@ import {
   Globe,
   Grid2x2Plus,
   Grid3x3,
+  Hand,
   HardDrive,
   Headset,
   History,
@@ -67,6 +68,7 @@ import {
   Key,
   Landmark,
   Laptop,
+  LayoutDashboard,
   Layers,
   LayoutGrid,
   Link,
@@ -84,14 +86,19 @@ import {
   Monitor,
   Network,
   PanelsTopLeft,
+  Package,
   Paperclip,
   Pencil,
   Plug,
+  Pause,
+  Pin,
+  Play,
   Plus,
   Power,
   Printer,
   Radar,
   Redo2,
+  Rocket,
   RefreshCw,
   RotateCw,
   Save,
@@ -239,6 +246,9 @@ export const UserAddOutlined = createIcon(UserPlus, 'user-add');
 export const UpOutlined = createIcon(ChevronUp, 'up');
 export const UnorderedListOutlined = createIcon(List, 'unordered-list');
 export const TagsOutlined = createIcon(Tags, 'tags');
+export const PauseOutlined = createIcon(Pause, 'pause');
+export const PlayOutlined = createIcon(Play, 'play');
+export const PushpinOutlined = createIcon(Pin, 'pushpin');
 export const SyncOutlined = createIcon(RefreshCw, 'sync');
 export const ShopOutlined = createIcon(Store, 'shop');
 export const SaveOutlined = createIcon(Save, 'save');
@@ -282,3 +292,7 @@ export const BlockOutlined = createIcon(Layers, 'block');
 export const BellFilled = createIcon(Bell, 'bell', { filled: true });
 export const ArrowDownOutlined = createIcon(ArrowDown, 'arrow-down');
 export const AppstoreAddOutlined = createIcon(Grid2x2Plus, 'appstore-add');
+export const RocketOutlined = createIcon(Rocket, 'rocket');
+export const HandOutlined = createIcon(Hand, 'hand');
+export const PackageOutlined = createIcon(Package, 'package');
+export const DashboardOutlined = createIcon(LayoutDashboard, 'dashboard');

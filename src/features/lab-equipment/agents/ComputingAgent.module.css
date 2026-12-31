@@ -254,7 +254,6 @@ html[data-theme='dark'] .chip { background: var(--lm-surface-raised); }
 
 /* Software tab */
 .softwareHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--lm-text-sm); }
-.packageActions { display: inline-flex; gap: 12px; }
 .restartNote { color: var(--lm-warning-fg); }
 
 /* Command prompt dialog */
