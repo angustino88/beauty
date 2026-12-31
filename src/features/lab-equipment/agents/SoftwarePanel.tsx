@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Input, Tooltip, type ColumnsType } from '@/components/ui/controls';
+import { Button, Input, type ColumnsType } from '@/components/ui/controls';
 import tableStyles from '@/components/tables/AppTable.module.css';
 import { stackOnPhone } from '@/components/tables/stackOnPhone';
 import { Table } from '@/components/tables/Table';
@@ -16,8 +16,7 @@ import { countLabel } from '@/shared/utils/countLabel';
 import { agentApi, useGetAgentSoftwareQuery } from './agentApi';
 import { Ago, CommandHistoryTable, CommandResultDialog, CommandTracker } from './AgentCommands';
 import { isSoftwareAction, type AgentCommand } from './commandModel';
-import { SoftwareDialog } from './SoftwareDialog';
-import { catalogProblem, isListBehind, notReadyText, type SoftwareTask } from './softwareModel';
+import { catalogProblem, isListBehind, notReadyText } from './softwareModel';
 import { COMMAND_POLL_MS, useAgentCommands, useCancelCommand } from './useAgentCommands';
 import styles from './ComputingAgent.module.css';
 
@@ -33,19 +32,18 @@ function useInstalledSoftware(agentId: number, commands: readonly AgentCommand[]
 }
 
 /**
- * The Software tab of one computer: what is installed, what has an update, and install, change version and remove.
- * One job runs at a time, because the backend allows one open command per agent.
+ * The Software tab of one computer: what is installed, what has an update, and what ran last. Changes are made on the
+ * Software page, which opens with this computer chosen.
  */
 export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
   agentId: number;
   computerLabel: string;
-  /** The person goes to the job list: close the dialog, which stays open when it was opened from that page. */
+  /** The person goes to another page: close the dialog, which stays open when it was opened from that page. */
   onLeave: () => void;
 }) {
   const { commands, running, refetch: refetchCommands } = useAgentCommands(agentId);
   const { cancel, isCancelling } = useCancelCommand(refetchCommands);
   const software = useInstalledSoftware(agentId, commands);
-  const [task, setTask] = useState<SoftwareTask | null>(null);
   const [viewing, setViewing] = useState<AgentCommand | null>(null);
   const [filter, setFilter] = useState('');
 
@@ -58,10 +56,6 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
 
   const catalog = catalogProblem(data.catalog);
   const notReady = data.not_ready_reason ? notReadyText(data.not_ready_reason) : null;
-  const blocked = running
-    ? 'A command is still running on this computer.'
-    : !data.reported_at || notReady ? 'This computer cannot install software yet.' : '';
-  const installBlocked = blocked || (data.catalog.is_configured ? '' : 'The software repository is not connected yet.');
   const query = filter.trim().toLowerCase();
   const rows = data.packages.filter((row) => !query || row.name.toLowerCase().includes(query) || row.title.toLowerCase().includes(query));
   const updates = data.packages.filter((row) => row.has_update && !row.is_protected).length;
@@ -80,13 +74,9 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
             </>
           )}
         </span>
-        <Tooltip title={installBlocked || undefined}>
-          <span>
-            <Button type="primary" icon={<DownloadOutlined />} disabled={Boolean(installBlocked)} onClick={() => setTask({ kind: 'install' })}>
-              Install software
-            </Button>
-          </span>
-        </Tooltip>
+        <Link to={`/software?agents=${agentId}`} onClick={onLeave}>
+          <Button type="primary" icon={<DownloadOutlined />}>Install or remove</Button>
+        </Link>
       </div>
 
       {software.isError && <StaleDataAlert what="the software of this computer" onRetry={() => void software.refetch()} />}
@@ -159,15 +149,6 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
                       : row.has_update ? <StatusBadge tone="info" label={`${row.latest_version} available`} fit />
                         : <span className={styles.muted}>Up to date</span>,
               },
-              {
-                title: <span className="tw:sr-only">Actions</span>,
-                mobileLabel: '',
-                key: 'actions',
-                width: 190,
-                align: 'right' as const,
-                render: (_: unknown, row: InstalledPackageRead) =>
-                  row.is_protected ? null : <PackageActions row={row} installBlocked={installBlocked} blocked={blocked} onTask={setTask} />,
-              },
             ] as ColumnsType<InstalledPackageRead>)}
           />
         </>
@@ -185,48 +166,7 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
         </div>
       )}
 
-      {task && (
-        <SoftwareDialog agentId={agentId} computerLabel={computerLabel} task={task} installed={data.packages} onClose={() => setTask(null)} />
-      )}
       <CommandResultDialog agentId={agentId} command={viewing} computerLabel={computerLabel} onClose={() => setViewing(null)} />
     </section>
-  );
-}
-
-function PackageActions({ row, installBlocked, blocked, onTask }: {
-  row: InstalledPackageRead;
-  installBlocked: string;
-  blocked: string;
-  onTask: (task: SoftwareTask) => void;
-}) {
-  const { package_id: packageId, name, version: installed, latest_version: latest } = row;
-  return (
-    <span className={styles.packageActions}>
-      {packageId !== null && (
-        <Button
-          type="link"
-          size="small"
-          className={styles.inlineAction}
-          disabled={Boolean(installBlocked)}
-          title={installBlocked || undefined}
-          aria-label={row.has_update ? `Update ${name}` : `Change version of ${name}`}
-          onClick={() => onTask({ kind: 'change', name, installed, packageId, version: row.has_update && latest ? latest : undefined })}
-        >
-          {row.has_update ? 'Update' : 'Change version'}
-        </Button>
-      )}
-      <Button
-        type="link"
-        size="small"
-        danger
-        className={styles.inlineAction}
-        disabled={Boolean(blocked)}
-        title={blocked || undefined}
-        aria-label={`Remove ${name}`}
-        onClick={() => onTask({ kind: 'remove', name, installed })}
-      >
-        Remove
-      </Button>
-    </span>
   );
 }

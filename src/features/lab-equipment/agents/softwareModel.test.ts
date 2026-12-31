@@ -1,18 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  JOB_STATUSES,
+  batchProgress,
+  batchRequest,
   catalogProblem,
+  choiceHint,
+  computerNote,
+  installedText,
   isDowngrade,
   isListBehind,
+  isReady,
   isSameVersion,
+  jobCommand,
+  jobProblem,
+  jobStatus,
   needsRestart,
   notReadyText,
+  parseAgentIds,
   softwareErrorText,
-  softwareRequest,
   softwareResult,
   softwareTarget,
-  suggestedVersion,
+  type SoftwareChoice,
+  type SoftwareJob,
 } from './softwareModel.ts';
 
 const version = (value: string, extra = {}) => ({ version: value, published_at: null, is_prerelease: false, is_installable: true, ...extra });
@@ -23,14 +32,6 @@ const VERSIONS = [
   version('1.0.0'),
 ];
 
-test('the newest stable version that can be installed is offered first', () => {
-  assert.equal(suggestedVersion(VERSIONS), '2.0.0');
-  assert.equal(suggestedVersion(VERSIONS, '2.0.0'), '1.0.0'); // never the installed one
-  assert.equal(suggestedVersion([VERSIONS[0]]), '3.0.0-beta');
-  assert.equal(suggestedVersion([VERSIONS[1]]), undefined);
-  assert.equal(suggestedVersion([]), undefined);
-});
-
 test('versions are compared as Chocolatey does', () => {
   for (const [left, right] of [['2.0', '2.0.0'], ['2.0.0.0', '2'], ['1.0-RC1', '1.0.0-rc1'], ['1.02', '1.2'], ['1.0+abc', '1.0']]) {
     assert.equal(isSameVersion(left, right), true, `${left} ${right}`);
@@ -38,7 +39,6 @@ test('versions are compared as Chocolatey does', () => {
   for (const [left, right] of [['2.0', '2.0.1'], ['10.0', '1.0'], ['1.0', '1.0-rc1'], ['1.0', undefined]]) {
     assert.equal(isSameVersion(left, right), false, `${left} ${right}`);
   }
-  assert.equal(suggestedVersion(VERSIONS, '2.0'), '1.0.0');
   assert.equal(isDowngrade(VERSIONS, '2.0', '1.0.0'), true);
 });
 
@@ -49,13 +49,79 @@ test('a downgrade is read from the order of the list, not from the version text'
   assert.equal(isDowngrade(VERSIONS, undefined, '1.0.0'), false);
 });
 
-test('the request carries only what its action takes, and a reason only with an override', () => {
-  assert.deepEqual(softwareRequest({ action: 'install_software', packageName: 'git', version: '2.0.0', ttlSeconds: 300, override: false, reason: 'x' }), {
-    action: 'install_software', params: { package_name: 'git', version: '2.0.0' }, ttl_seconds: 300,
+const install: SoftwareChoice = { name: 'git', title: 'Git', packageId: 2, action: 'install_software', version: '2.0.0' };
+const removal: SoftwareChoice = { ...install, action: 'remove_software' };
+const on = (agent: number, installed: string) => ({ agent_id: agent, version: installed, has_update: false });
+
+test('the request carries a version only for an installation, and a reason only with an override', () => {
+  assert.deepEqual(batchRequest({ agentIds: [5, 6], choices: [install, { ...removal, name: 'old' }], override: false, reason: 'x' }), {
+    agent_ids: [5, 6],
+    changes: [{ action: 'install_software', package_name: 'git', version: '2.0.0' }, { action: 'remove_software', package_name: 'old' }],
   });
-  assert.deepEqual(softwareRequest({ action: 'remove_software', packageName: 'git', version: '2.0.0', ttlSeconds: 60, override: true, reason: ' Asked by the user ' }), {
-    action: 'remove_software', params: { package_name: 'git' }, ttl_seconds: 60, is_booking_override: true, reason: 'Asked by the user',
+  assert.deepEqual(batchRequest({ agentIds: [5], choices: [removal], override: true, reason: ' Asked by the user ' }), {
+    agent_ids: [5], changes: [{ action: 'remove_software', package_name: 'git' }], is_booking_override: true, reason: 'Asked by the user',
   });
+});
+
+test('computers in the address are read as positive numbers, each once and at most 50', () => {
+  assert.deepEqual(parseAgentIds('55,56,55,x,-1,0,1.5,'), [55, 56]);
+  assert.deepEqual(parseAgentIds(null), []);
+  assert.equal(parseAgentIds(Array.from({ length: 60 }, (_, index) => index + 1).join(',')).length, 50);
+});
+
+test('what the computers have is said once for all, or for how many', () => {
+  assert.equal(installedText([], 3), '');
+  assert.equal(installedText([on(1, '2.0')], 1), '2.0');
+  assert.equal(installedText([on(1, '2.0'), on(2, '2.0')], 3), '2.0 on 2 of 3');
+  assert.equal(installedText([on(1, '1.0'), on(2, '2.0')], 2), '2 versions');
+  assert.equal(choiceHint(install, [on(1, '2.0')], 1), 'Already installed in this version.');
+  assert.match(choiceHint(install, [on(1, '2.0'), on(2, '1.0')], 3), /on 1 of 3/);
+  assert.equal(choiceHint(install, [on(1, '1.0')], 1), '');
+  assert.match(choiceHint(removal, [on(1, '1.0')], 2), /1 of 2/);
+  assert.equal(choiceHint(removal, [on(1, '1.0')], 1), '');
+  assert.equal(choiceHint(removal, [], 0), '');
+});
+
+test('a computer is left out only when it cannot install; an offline one gets its chance', () => {
+  const health = { value: 'online', label: 'Online' };
+  const computer = { health, reported_at: '2026-12-30T08:00:00Z', not_ready_reason: null };
+  assert.equal(isReady(computer), true);
+  assert.equal(computerNote(computer), null);
+  const offline = { ...computer, health: { value: 'offline', label: 'Offline' } };
+  assert.equal(isReady(offline), true);
+  assert.deepEqual(computerNote(offline)?.isLeftOut, false);
+  for (const blocked of [{ ...computer, reported_at: null }, { ...offline, not_ready_reason: { value: 'x', label: 'Chocolatey is missing' } }]) {
+    assert.equal(isReady(blocked), false);
+    assert.equal(computerNote(blocked)?.isLeftOut, true);
+  }
+});
+
+test('a job shows its command, or why it has none', () => {
+  const choice = (value: string) => ({ value, label: value });
+  const job: SoftwareJob = {
+    id: 'j', agent_id: 5, equipment: { id: 1, name: 'PC' }, action: choice('install_software'), package_name: 'git', version: '2.0.0',
+    state: choice('waiting'), result_code: '', result_detail: '', has_result: false, created_by: null, cancelled_by: null,
+    created_at: '2026-12-30T08:00:00Z', completed_at: null, command: null,
+  };
+  assert.equal(jobCommand(job), null);
+  assert.equal(jobStatus(job).label, 'Waiting');
+  const skipped = { ...job, state: choice('not_completed'), result_detail: 'Someone is using it.' };
+  assert.equal(jobStatus(skipped).label, 'Not started');
+  assert.equal(jobProblem(skipped), 'Someone is using it.');
+  const cancelled = { ...skipped, result_detail: '', cancelled_by: { id: 1, username: 'a', display_name: 'A' } };
+  assert.equal(jobStatus(cancelled).label, 'Cancelled');
+  assert.equal(jobProblem(cancelled), '');
+  const command = { id: 'c', status: choice('failed'), expires_at: '', acked_at: null, completed_at: null, result_code: 'x', result_detail: 'Exit code 1.' };
+  const failed = { ...job, state: choice('not_completed'), command };
+  assert.equal(jobStatus(failed).label, 'failed');
+  assert.equal(jobProblem(failed), 'Exit code 1.');
+  assert.deepEqual(jobCommand(failed)?.params, { package_name: 'git', version: '2.0.0' });
+  assert.equal(jobProblem({ ...failed, state: choice('succeeded') }), '');
+});
+
+test('progress counts every job that has ended', () => {
+  assert.deepEqual(batchProgress({ waiting: 1, running: 1, succeeded: 3, not_completed: 1 }), { total: 6, done: 4, percent: 66, isOver: false });
+  assert.deepEqual(batchProgress({ waiting: 0, running: 0, succeeded: 2, not_completed: 1 }), { total: 3, done: 3, percent: 100, isOver: true });
 });
 
 test('field errors are shown as their own sentences; other errors keep the API message', () => {
@@ -68,7 +134,6 @@ test('field errors are shown as their own sentences; other errors keep the API m
     'This version is not in the repository.',
   );
   assert.match(softwareErrorText(error(503, 'feature_unavailable')) ?? '', /not set up/);
-  assert.match(softwareErrorText(error(409, 'command_already_open')) ?? '', /still running/);
   assert.equal(softwareErrorText(error(409, 'software_not_ready')), null);
   assert.equal(softwareErrorText(undefined), null);
 });
@@ -110,16 +175,11 @@ test('results are validated before they are shown', () => {
   assert.equal(softwareResult(null), null);
 });
 
-test('labels, the restart note and the status filter', () => {
+test('labels and the restart note', () => {
   assert.equal(softwareTarget({ params: { package_name: 'git', version: '2.0.0' } }), 'git 2.0.0');
   assert.equal(softwareTarget({ params: { package_name: 'git' } }), 'git');
   const done = (action: string, code: string) => ({ action: { value: action, label: action }, status: { value: 'succeeded', label: 'Succeeded' }, result_code: code });
   assert.equal(needsRestart(done('install_software', 'reboot_required')), true);
   assert.equal(needsRestart(done('install_software', 'installed')), false);
   assert.equal(needsRestart(done('restart', 'reboot_required')), false);
-  // Every backend status is behind exactly one of the choices.
-  const statuses = [JOB_STATUSES.running, JOB_STATUSES.succeeded, JOB_STATUSES.failed].flatMap((value) => value?.split(',') ?? []);
-  assert.deepEqual([...statuses].sort(), [
-    'acked', 'cancelled', 'dispatched', 'expired', 'failed', 'queued', 'reboot_pending', 'rejected_by_agent', 'succeeded', 'timed_out',
-  ]);
 });

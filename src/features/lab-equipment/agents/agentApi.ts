@@ -7,9 +7,27 @@ import type {
   EnrollmentGrantIssuedResponse,
   EnrollmentGrantListResponseRead,
   EnrollmentGrantResponseRead,
+  SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead,
+  SoftwareBatchCreate,
+  SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead,
+  SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead,
+  SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead,
+  SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead,
+  SoftwareJobCancelSerializersSoftwareJobDetailResponseRead,
+  SoftwareJobListSerializersSoftwareJobPaginatedResponseRead,
   SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead,
+  SoftwarePackageListSerializersComparedPackagePaginatedResponseRead,
 } from '@/shared/api/generated/api';
-import type { AgentCommandListResponse, AgentCommandOverview, AgentCommandResponse, CommandRequest } from './commandModel';
+import type { AgentCommandListResponse, AgentCommandResponse, CommandRequest } from './commandModel';
+import type { SoftwareJobState, SoftwarePresence } from './softwareModel';
+
+export interface SoftwarePackageFilter {
+  agentIds: number[];
+  presence?: SoftwarePresence;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
 
 /**
  * Operator endpoints for computing agents (`/api/agents`). Handwritten over the generated types so
@@ -106,17 +124,6 @@ export const agentApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { agentId }) => [{ type: 'AgentCommand', id: agentId }, { type: 'AgentCommand', id: 'ALL' }],
     }),
-    /** Commands of all computers, newest first; `action` and `status` are comma-separated lists. */
-    getAllAgentCommands: build.query<
-      { data: AgentCommandOverview[]; meta: { pagination: { count: number } } },
-      { action: string; status?: string; agentId?: number; page: number; pageSize: number }
-    >({
-      query: ({ action, status, agentId, page, pageSize }) => ({
-        url: '/api/agent-commands',
-        params: { action, status, agent_id: agentId, page, page_size: pageSize },
-      }),
-      providesTags: [{ type: 'AgentCommand', id: 'ALL' }],
-    }),
     /** What is installed on one computer, compared with the software repository. */
     getAgentSoftware: build.query<AgentSoftwareDetailSerializersAgentSoftwareDetailResponseRead, { agentId: number }>({
       query: ({ agentId }) => ({ url: `/api/agents/${agentId}/software` }),
@@ -126,6 +133,66 @@ export const agentApi = baseApi.injectEndpoints({
     getSoftwarePackage: build.query<SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead, { packageId: number }>({
       query: ({ packageId }) => ({ url: `/api/software-packages/${packageId}` }),
       providesTags: (_result, _error, { packageId }) => [{ type: 'SoftwarePackage' as const, id: packageId }],
+    }),
+    /** Packages that can be installed, by name, with what the computers in `agentIds` have of each. */
+    getSoftwarePackages: build.query<SoftwarePackageListSerializersComparedPackagePaginatedResponseRead, SoftwarePackageFilter>({
+      query: ({ agentIds, presence, search, page, pageSize }) => ({
+        url: '/api/software-packages',
+        params: { agent_ids: agentIds.join(',') || undefined, presence, q: search || undefined, page, page_size: pageSize },
+      }),
+      providesTags: [{ type: 'SoftwarePackage', id: 'LIST' }],
+    }),
+    /** Computers with an active agent, by name: all that match `search`, or exactly those in `agentIds`. */
+    getSoftwareComputers: build.query<
+      SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead,
+      { agentIds?: number[]; search?: string; page?: number; pageSize: number }
+    >({
+      query: ({ agentIds, search, page, pageSize }) => ({
+        url: '/api/software-computers',
+        params: { agent_ids: agentIds?.join(','), q: search || undefined, page, page_size: pageSize },
+      }),
+      providesTags: [{ type: 'Agent', id: 'LIST' }, { type: 'AgentSoftware', id: 'LIST' }],
+    }),
+    /** How fresh the package list is. */
+    getSoftwareCatalog: build.query<SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead, void>({
+      query: () => ({ url: '/api/software-catalog' }),
+      providesTags: [{ type: 'SoftwarePackage', id: 'LIST' }],
+    }),
+    /** Installs or removes several packages on several computers; the server works through them. */
+    createSoftwareBatch: build.mutation<
+      SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead,
+      { body: SoftwareBatchCreate; idempotencyKey: string }
+    >({
+      query: ({ body, idempotencyKey }) => ({
+        url: '/api/software-batches',
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+      }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
+    }),
+    getSoftwareBatch: build.query<SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead, { batchId: string }>({
+      query: ({ batchId }) => ({ url: `/api/software-batches/${batchId}` }),
+      providesTags: ['SoftwareJob'],
+    }),
+    cancelSoftwareBatch: build.mutation<SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead, { batchId: string }>({
+      query: ({ batchId }) => ({ url: `/api/software-batches/${batchId}/actions/cancel`, method: 'POST' }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
+    }),
+    /** Jobs of all computers, the newest request first and in running order within it. */
+    getSoftwareJobs: build.query<
+      SoftwareJobListSerializersSoftwareJobPaginatedResponseRead,
+      { state?: SoftwareJobState; batchId?: string; agentId?: number; page: number; pageSize: number }
+    >({
+      query: ({ state, batchId, agentId, page, pageSize }) => ({
+        url: '/api/software-jobs',
+        params: { state, batch_id: batchId, agent_id: agentId, page, page_size: pageSize },
+      }),
+      providesTags: ['SoftwareJob'],
+    }),
+    cancelSoftwareJob: build.mutation<SoftwareJobCancelSerializersSoftwareJobDetailResponseRead, { jobId: string }>({
+      query: ({ jobId }) => ({ url: `/api/software-jobs/${jobId}/actions/cancel`, method: 'POST' }),
+      invalidatesTags: ['SoftwareJob', 'AgentCommand'],
     }),
   }),
 });
@@ -141,9 +208,16 @@ export const {
   useGetAgentCommandQuery,
   useQueueAgentCommandMutation,
   useCancelAgentCommandMutation,
-  useGetAllAgentCommandsQuery,
   useGetAgentSoftwareQuery,
   useGetSoftwarePackageQuery,
+  useGetSoftwarePackagesQuery,
+  useGetSoftwareComputersQuery,
+  useGetSoftwareCatalogQuery,
+  useCreateSoftwareBatchMutation,
+  useGetSoftwareBatchQuery,
+  useCancelSoftwareBatchMutation,
+  useGetSoftwareJobsQuery,
+  useCancelSoftwareJobMutation,
 } = agentApi;
 
 /** The backend's `{error: {message}}` envelope, or a sanitized fallback. */

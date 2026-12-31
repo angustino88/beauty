@@ -1,20 +1,22 @@
 /**
- * Pure helpers for software installation (backend `core/agents/features/software/docs/spec.md`). No React or API
- * imports, so it runs under `node --test`. The server decides what may be installed: it owns the package list, the
- * versions and their order, and signs the job.
+ * Pure helpers for software installation (backend `core/agents/features/software/docs/spec.md` and
+ * `core/agents/features/software_jobs/docs/spec.md`). No React or API imports, so it runs under `node --test`. The
+ * server decides what may be installed: it owns the package list, the versions and their order, and runs the jobs.
  */
 
 import {
-  RESTART_LIMITS,
   commandErrorCode,
+  commandStatus,
   isOpenCommand,
   isRecord,
   isSoftwareAction,
   type AgentCommand,
-  type CommandRequest,
   type SoftwareAction,
 } from './commandModel.ts';
+import type { AgentTone } from './agentModel.ts';
 import { normalizeApiError } from '../../../shared/notifications/apiError.ts';
+
+interface Choice { value: string; label: string }
 
 export interface SoftwareVersion {
   version: string;
@@ -38,15 +40,6 @@ export function isSameVersion(left: string | undefined, right: string | undefine
   return normal(left) === normal(right);
 }
 
-/**
- * The version to offer first: the newest one that can be installed, a pre-release only when there is nothing else.
- * `versions` is newest first, as the server sends it. The installed version is never offered.
- */
-export function suggestedVersion(versions: readonly SoftwareVersion[], installed?: string): string | undefined {
-  const usable = versions.filter((row) => row.is_installable && !isSameVersion(row.version, installed));
-  return (usable.find((row) => !row.is_prerelease) ?? usable[0])?.version;
-}
-
 /** True when `chosen` comes after `installed` in the server's newest-first list; false when either is not listed. */
 export function isDowngrade(versions: readonly SoftwareVersion[], installed: string | undefined, chosen: string | undefined): boolean {
   const from = versions.findIndex((row) => isSameVersion(row.version, installed));
@@ -54,39 +47,89 @@ export function isDowngrade(versions: readonly SoftwareVersion[], installed: str
   return from >= 0 && to > from;
 }
 
-export function softwareRequest(values: {
-  action: SoftwareAction;
-  packageName: string;
-  version?: string;
-  ttlSeconds: number;
-  override?: boolean;
-  reason?: string;
-}): CommandRequest {
-  const body: CommandRequest = {
-    action: values.action,
-    params: {
-      package_name: values.packageName,
-      ...(values.action === 'install_software' ? { version: values.version ?? '' } : {}),
-    },
-    ttl_seconds: values.ttlSeconds ?? RESTART_LIMITS.defaultTtl,
-  };
-  if (values.override) {
-    body.is_booking_override = true;
-    body.reason = values.reason?.trim() ?? '';
-  }
-  return body;
+/** Same limits as the backend's `software_jobs/contracts.py`. */
+export const BATCH_LIMITS = { computers: 50, packages: 20, jobs: 500 } as const;
+
+interface SoftwareComputer {
+  health: Choice;
+  reported_at: string | null;
+  not_ready_reason: Choice | null;
 }
 
-/** A sentence for the errors the software dialog explains itself; null for the rest (shown as the API message). */
-export function softwareErrorText(error: unknown): string | null {
-  switch (commandErrorCode(error)) {
-    case 'feature_unavailable': return 'Software installation is not set up on this server yet.';
-    case 'agent_not_active': return 'The agent is no longer active. Re-enroll it first.';
-    case 'command_already_open': return 'A command for this computer is still running. Wait for it to finish or cancel it.';
-    case 'rate_limited': return 'You have sent too many commands. Try again in a few minutes.';
-    default: break;
+/** Can take software. An offline computer can: it gets half an hour to answer. */
+export function isReady(computer: SoftwareComputer): boolean {
+  return computer.reported_at !== null && computer.not_ready_reason === null;
+}
+
+/** What to know about a chosen computer, and whether it is left out; null when it is online and ready. */
+export function computerNote(computer: SoftwareComputer): { text: string; isLeftOut: boolean } | null {
+  if (computer.not_ready_reason) return { text: `${computer.not_ready_reason.label}.`, isLeftOut: true };
+  if (!computer.reported_at) return { text: 'Its agent has not reported any software yet. It may need a newer version.', isLeftOut: true };
+  return computer.health.value === 'online' ? null : { text: `${computer.health.label}. It starts when it is back within 30 minutes.`, isLeftOut: false };
+}
+
+export type SoftwarePresence = 'installed' | 'not_installed' | 'update_available';
+export type SoftwareJobState = 'waiting' | 'running' | 'succeeded' | 'not_completed';
+
+/** One line of "Changes": a package to install in a version, or to remove. */
+export interface SoftwareChoice {
+  name: string;
+  title: string;
+  /** Opens the list of versions; null for a package that is not in the repository and can only be removed. */
+  packageId: number | null;
+  action: SoftwareAction;
+  version: string;
+}
+
+export interface PackageOnComputer { agent_id: number; version: string; has_update: boolean }
+
+/** "24.8.0", "24.8.0 on 2 of 3" or "3 versions on 3 of 5": what the chosen computers have of one package. */
+export function installedText(found: readonly PackageOnComputer[], computers: number): string {
+  if (found.length === 0) return '';
+  const versions = [...new Set(found.map((row) => row.version))];
+  const what = versions.length === 1 ? versions[0] : `${versions.length} versions`;
+  return found.length === computers ? what : `${what} on ${found.length} of ${computers}`;
+}
+
+/**
+ * What a job would do on the computers: they may have the package already, in this version or not. Empty when there is
+ * nothing worth saying.
+ */
+export function choiceHint(choice: SoftwareChoice, found: readonly PackageOnComputer[], computers: number): string {
+  if (computers === 0) return '';
+  if (choice.action === 'remove_software') {
+    return found.length === computers ? '' : `Installed on ${found.length} of ${computers} computers.`;
   }
-  // 422: the reason is on the field (`package_name`, `version` or `files`), not in the general message.
+  const same = found.filter((row) => isSameVersion(row.version, choice.version)).length;
+  if (same === 0) return '';
+  return same === computers ? 'Already installed in this version.' : `Already installed in this version on ${same} of ${computers}.`;
+}
+
+/** The agents in `?agents=55,56`: positive numbers, each once, at most what one request takes. */
+export function parseAgentIds(value: string | null): number[] {
+  const ids = (value ?? '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
+  return [...new Set(ids)].slice(0, BATCH_LIMITS.computers);
+}
+
+export function batchRequest(values: {
+  agentIds: readonly number[];
+  choices: readonly SoftwareChoice[];
+  override: boolean;
+  reason: string;
+}) {
+  return {
+    agent_ids: [...values.agentIds],
+    changes: values.choices.map(({ action, name, version }) => (
+      action === 'install_software' ? { action, package_name: name, version } : { action, package_name: name }
+    )),
+    ...(values.override ? { is_booking_override: true, reason: values.reason.trim() } : {}),
+  };
+}
+
+/** A sentence for the errors the Software page explains itself; null for the rest (shown as the API message). */
+export function softwareErrorText(error: unknown): string | null {
+  if (commandErrorCode(error) === 'feature_unavailable') return 'Software installation is not set up on this server yet.';
+  // 422: the reason is on the field, not in the general message.
   const { status, fields } = normalizeApiError(error);
   return status === 422 && fields.length > 0 ? [...new Set(fields.map((row) => row.message))].join(' ') : null;
 }
@@ -181,20 +224,67 @@ export function needsRestart(command: Pick<AgentCommand, 'action' | 'status' | '
   return isSoftwareAction(command.action.value) && command.status.value === 'succeeded' && command.result_code === 'reboot_required';
 }
 
-/** What the software dialog is asked to do. */
-export type SoftwareTask =
-  | { kind: 'install' }
-  | { kind: 'change'; name: string; installed: string; packageId: number; version?: string }
-  | { kind: 'remove'; name: string; installed: string };
+type JobCommand = Pick<AgentCommand, 'id' | 'status' | 'expires_at' | 'acked_at' | 'completed_at' | 'result_code' | 'result_detail'>;
 
-export type JobState = 'all' | 'running' | 'succeeded' | 'failed';
+/** One job as `GET /api/software-jobs` returns it: one package on one computer. */
+export interface SoftwareJob {
+  id: string;
+  agent_id: number;
+  equipment: { id: number; name: string };
+  action: Choice;
+  package_name: string;
+  version: string;
+  state: Choice;
+  result_code: string;
+  result_detail: string;
+  has_result: boolean;
+  created_by: AgentCommand['created_by'];
+  cancelled_by: AgentCommand['cancelled_by'];
+  created_at: string;
+  completed_at: string | null;
+  command: JobCommand | null;
+}
 
-/** The backend statuses behind each choice of the job list's status filter. */
-export const JOB_STATUSES: Record<JobState, string | undefined> = {
-  all: undefined,
-  running: 'queued,dispatched,acked,reboot_pending',
-  succeeded: 'succeeded',
-  failed: 'failed,timed_out,expired,cancelled,rejected_by_agent',
-};
+/** The command a started job became, in the shape the command views take; null while it waits or never started. */
+export function jobCommand(job: SoftwareJob): AgentCommand | null {
+  if (!job.command) return null;
+  return {
+    ...job.command,
+    action: job.action,
+    params: { package_name: job.package_name, ...(job.version ? { version: job.version } : {}) },
+    is_booking_override: false,
+    reason: '',
+    created_by: job.created_by,
+    cancelled_by: job.cancelled_by,
+    created_at: job.created_at,
+    dispatched_at: null,
+    has_result: job.has_result,
+  };
+}
 
-export const SOFTWARE_ACTION_FILTER = 'install_software,remove_software';
+/** The badge of a job: that of its command, or why it has none. */
+export function jobStatus(job: SoftwareJob): { label: string; tone: AgentTone; hint: string } {
+  const command = jobCommand(job);
+  if (command) return commandStatus(command);
+  if (job.state.value === 'waiting') {
+    return { label: 'Waiting', tone: 'neutral', hint: 'It starts when the computer has finished what comes before it.' };
+  }
+  if (job.cancelled_by) return { label: 'Cancelled', tone: 'neutral', hint: 'Cancelled before it started.' };
+  return { label: 'Not started', tone: 'warning', hint: job.result_detail };
+}
+
+/** Why a job ended without success, in one sentence; empty for the others. */
+export function jobProblem(job: SoftwareJob): string {
+  if (job.state.value !== 'not_completed') return '';
+  if (job.command) return job.command.result_detail || commandStatus(job.command).hint;
+  return job.cancelled_by ? '' : job.result_detail;
+}
+
+export interface JobCounts { waiting: number; running: number; succeeded: number; not_completed: number }
+
+/** Progress of a request in whole jobs: `done` counts everything that has ended, well or not. */
+export function batchProgress(counts: JobCounts): { total: number; done: number; percent: number; isOver: boolean } {
+  const done = counts.succeeded + counts.not_completed;
+  const total = done + counts.waiting + counts.running;
+  return { total, done, percent: total ? Math.floor((done / total) * 100) : 0, isOver: done === total };
+}

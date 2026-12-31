@@ -26,7 +26,7 @@ export const pageIcons: Record<string, React.ReactNode> = {
   debugging: <BugOutlined />, networking: <ApiOutlined />, power: <ThunderboltOutlined />,
   accessories: <AppstoreOutlined />, samples: <ExperimentOutlined />, furniture: <SkinOutlined />,
   instruments: <ToolOutlined />, laboratory: <BuildOutlined />, mechanical: <SettingOutlined />,
-  other: <InboxOutlined />, licenses: <FileProtectOutlined />, 'software-jobs': <DownloadOutlined />,
+  other: <InboxOutlined />, licenses: <FileProtectOutlined />, software: <DownloadOutlined />, 'software-jobs': <HistoryOutlined />,
   requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
   'service-desk': <CustomerServiceOutlined />, 'get-started': <ProfileOutlined />, 'assistant-documents': <FileTextOutlined />,

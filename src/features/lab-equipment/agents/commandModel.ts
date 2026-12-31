@@ -53,12 +53,6 @@ export interface CommandParams {
 export interface AgentCommandListResponse { data: AgentCommand[] }
 export interface AgentCommandResponse { data: AgentCommandDetail }
 
-/** One command as the list over all computers returns it (`GET /api/agent-commands`). */
-export interface AgentCommandOverview extends AgentCommand {
-  agent_id: number;
-  equipment: { id: number; name: string };
-}
-
 /** The actions offered as tiles under Remote actions. */
 export type RemoteAction =
   | 'restart'
@@ -70,7 +64,7 @@ export type RemoteAction =
   | 'list_processes'
   | 'run_command';
 
-/** Sent from the Software tab; see `softwareModel.ts`. */
+/** Sent from the Software page, which queues them as jobs; see `softwareModel.ts`. */
 export type SoftwareAction = 'install_software' | 'remove_software';
 
 export type CommandAction = RemoteAction | SoftwareAction;

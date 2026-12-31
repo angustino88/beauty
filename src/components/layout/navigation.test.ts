@@ -58,10 +58,11 @@ test('only lab administrators see the assistant documents', () => {
   assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
 });
 
-test('software jobs need the agent permission, not the inventory one', () => {
-  const path = '/software-jobs';
-  assert.ok(findNavigationPage(path, getNavigationSections(holding('agent.manage'))));
-  assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+test('software needs the agent permission, not the inventory one', () => {
+  for (const path of ['/software', '/software-jobs']) {
+    assert.equal(findNavigationPage(path, getNavigationSections(holding('agent.manage')))?.page.path, path);
+    assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+  }
 });
 
 test('key management needs the key booking permission', () => {
@@ -74,7 +75,7 @@ test('coordinator navigation retains all destinations and promotes frequent page
   const sections = getNavigationSections(everything);
   assert.equal(sections.length, 20);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 42);
+  assert.equal(paths.length, 43);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 6).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/dashboard/map', '/booking-calendar', '/my-bookings',
@@ -137,7 +138,7 @@ test('groupNavigationSections organizes sections into non-empty domain groups', 
     'overview', 'booking', 'inventory', 'upkeep', 'monitoring', 'finance', 'support',
   ]);
   const inventory = allGroups.find(({ key }) => key === 'inventory');
-  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'software-jobs']);
+  assert.deepEqual(inventory?.sections.map(({ key }) => key), ['spaces', 'equipment', 'software']);
   const upkeep = allGroups.find(({ key }) => key === 'upkeep');
   assert.deepEqual(upkeep?.sections.map(({ key }) => key), ['audit', 'five-s', 'maintenance']);
   const monitoring = allGroups.find(({ key }) => key === 'monitoring');

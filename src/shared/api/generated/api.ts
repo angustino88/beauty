@@ -8388,6 +8388,80 @@ const injectedRtkApi = api.injectEndpoints({
         },
       }),
     }),
+    softwareBatchesCreate: build.mutation<
+      SoftwareBatchesCreateApiResponse,
+      SoftwareBatchesCreateApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-batches`,
+        method: "POST",
+        body: queryArg.softwareBatchCreate,
+        headers: {
+          "Idempotency-Key": queryArg["Idempotency-Key"],
+        },
+      }),
+    }),
+    softwareBatchesRetrieveByBatchId: build.query<
+      SoftwareBatchesRetrieveByBatchIdApiResponse,
+      SoftwareBatchesRetrieveByBatchIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-batches/${queryArg.batchId}`,
+      }),
+    }),
+    softwareBatchesActionsCancelCreateByBatchId: build.mutation<
+      SoftwareBatchesActionsCancelCreateByBatchIdApiResponse,
+      SoftwareBatchesActionsCancelCreateByBatchIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-batches/${queryArg.batchId}/actions/cancel`,
+        method: "POST",
+      }),
+    }),
+    softwareCatalogRetrieve: build.query<
+      SoftwareCatalogRetrieveApiResponse,
+      SoftwareCatalogRetrieveApiArg
+    >({
+      query: () => ({ url: `/api/software-catalog` }),
+    }),
+    softwareComputersRetrieve: build.query<
+      SoftwareComputersRetrieveApiResponse,
+      SoftwareComputersRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-computers`,
+        params: {
+          agent_ids: queryArg.agentIds,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          q: queryArg.q,
+        },
+      }),
+    }),
+    softwareJobsRetrieve: build.query<
+      SoftwareJobsRetrieveApiResponse,
+      SoftwareJobsRetrieveApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-jobs`,
+        params: {
+          agent_id: queryArg.agentId,
+          batch_id: queryArg.batchId,
+          page: queryArg.page,
+          page_size: queryArg.pageSize,
+          state: queryArg.state,
+        },
+      }),
+    }),
+    softwareJobsActionsCancelCreateByJobId: build.mutation<
+      SoftwareJobsActionsCancelCreateByJobIdApiResponse,
+      SoftwareJobsActionsCancelCreateByJobIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/software-jobs/${queryArg.jobId}/actions/cancel`,
+        method: "POST",
+      }),
+    }),
     softwarePackagesRetrieve: build.query<
       SoftwarePackagesRetrieveApiResponse,
       SoftwarePackagesRetrieveApiArg
@@ -8395,8 +8469,10 @@ const injectedRtkApi = api.injectEndpoints({
       query: (queryArg) => ({
         url: `/api/software-packages`,
         params: {
+          agent_ids: queryArg.agentIds,
           page: queryArg.page,
           page_size: queryArg.pageSize,
+          presence: queryArg.presence,
           q: queryArg.q,
         },
       }),
@@ -14607,11 +14683,66 @@ export type ServiceDeskWorkLogsSummaryRetrieveApiArg = {
   teamId?: number;
   ticketKey?: string;
 };
-export type SoftwarePackagesRetrieveApiResponse =
-  /** status 200  */ SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponseRead;
-export type SoftwarePackagesRetrieveApiArg = {
+export type SoftwareBatchesCreateApiResponse =
+  /** status 201  */ SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead;
+export type SoftwareBatchesCreateApiArg = {
+  /** Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`. */
+  "Idempotency-Key": string;
+  softwareBatchCreate: SoftwareBatchCreate;
+};
+export type SoftwareBatchesRetrieveByBatchIdApiResponse =
+  /** status 200  */ SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead;
+export type SoftwareBatchesRetrieveByBatchIdApiArg = {
+  batchId: string;
+};
+export type SoftwareBatchesActionsCancelCreateByBatchIdApiResponse =
+  /** status 200  */ SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead;
+export type SoftwareBatchesActionsCancelCreateByBatchIdApiArg = {
+  batchId: string;
+};
+export type SoftwareCatalogRetrieveApiResponse =
+  /** status 200  */ SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead;
+export type SoftwareCatalogRetrieveApiArg = void;
+export type SoftwareComputersRetrieveApiResponse =
+  /** status 200  */ SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead;
+export type SoftwareComputersRetrieveApiArg = {
+  agentIds?: string;
   page?: number;
   pageSize?: number;
+  /** Free-text search term. */
+  q?: string;
+};
+export type SoftwareJobsRetrieveApiResponse =
+  /** status 200  */ SoftwareJobListSerializersSoftwareJobPaginatedResponseRead;
+export type SoftwareJobsRetrieveApiArg = {
+  agentId?: number;
+  batchId?: string;
+  page?: number;
+  pageSize?: number;
+  /** * `waiting` - Waiting
+   * `running` - Running
+   * `succeeded` - Succeeded
+   * `not_completed` - Not completed */
+  state?: "waiting" | "running" | "succeeded" | "not_completed";
+};
+export type SoftwareJobsActionsCancelCreateByJobIdApiResponse =
+  /** status 200  */ SoftwareJobCancelSerializersSoftwareJobDetailResponseRead;
+export type SoftwareJobsActionsCancelCreateByJobIdApiArg = {
+  jobId: string;
+};
+export type SoftwarePackagesRetrieveApiResponse =
+  /** status 200  */ SoftwarePackageListSerializersComparedPackagePaginatedResponseRead;
+export type SoftwarePackagesRetrieveApiArg = {
+  /** Comma-separated agents whose computers the packages are compared with (`computers`). */
+  agentIds?: string;
+  page?: number;
+  pageSize?: number;
+  /** Needs agent_ids. installed: on at least one of these computers; not_installed: missing on at least one; update_available: older than the repository's on at least one.
+    
+    * `installed` - Installed
+    * `not_installed` - Not installed
+    * `update_available` - Update available */
+  presence?: "installed" | "not_installed" | "update_available";
   /** Free-text search term. */
   q?: string;
 };
@@ -31705,35 +31836,187 @@ export type WorkLogReportSummaryWorkLogsWorkLogReportSummaryDetailResponseRead =
   {
     data: WorkLogReportSummaryRead;
   };
-export type SoftwarePackageListSerializersSoftwarePackageSummaryPagination = {
+export type SoftwareBatch = {};
+export type SoftwareJobCounts = {};
+export type SoftwareJobCountsRead = {
+  waiting: number;
+  running: number;
+  succeeded: number;
+  not_completed: number;
+};
+export type SoftwareBatchRead = {
+  id: string;
+  is_booking_override: boolean;
+  reason: string;
+  created_by: UserReferenceRead;
+  created_at: string;
+  job_counts: SoftwareJobCountsRead;
+};
+export type SoftwareBatchCreateSerializersSoftwareBatchDetailResponse = {
+  data: SoftwareBatch;
+};
+export type SoftwareBatchCreateSerializersSoftwareBatchDetailResponseRead = {
+  data: SoftwareBatchRead;
+};
+export type SoftwareChangeActionEnum = "install_software" | "remove_software";
+export type SoftwareChange = {
+  action: SoftwareChangeActionEnum;
+  package_name: string;
+  /** install_software: the version the computers should have. Refused for remove_software. */
+  version?: string;
+};
+export type SoftwareBatchCreate = {
+  /** Agents of the computers. */
+  agent_ids: number[];
+  /** Done on every computer, one after the other in this order. At most 500 jobs (computers times packages). */
+  changes: SoftwareChange[];
+  /** Also change computers with a booking in progress. Needs a reason. Without it they are skipped. */
+  is_booking_override?: boolean;
+  reason?: string;
+};
+export type SoftwareBatchDetailSerializersSoftwareBatchDetailResponse = {
+  data: SoftwareBatch;
+};
+export type SoftwareBatchDetailSerializersSoftwareBatchDetailResponseRead = {
+  data: SoftwareBatchRead;
+};
+export type SoftwareBatchCancelSerializersSoftwareBatchDetailResponse = {
+  data: SoftwareBatch;
+};
+export type SoftwareBatchCancelSerializersSoftwareBatchDetailResponseRead = {
+  data: SoftwareBatchRead;
+};
+export type SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponse =
+  {
+    data: SoftwareCatalogStatus;
+  };
+export type SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponseRead =
+  {
+    data: SoftwareCatalogStatusRead;
+  };
+export type SoftwareComputerListSerializersSoftwareComputerPagination = {
   count: number;
   page: number;
   page_size: number;
   next: string | null;
   previous: string | null;
 };
-export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta =
+export type SoftwareComputerListSerializersSoftwareComputerPaginationMeta = {
+  pagination: SoftwareComputerListSerializersSoftwareComputerPagination;
+};
+export type SoftwareComputer = {};
+export type SoftwareComputerRead = {
+  agent_id: number;
+  equipment: RelationRead;
+  sku: string;
+  health: ChoiceRead;
+  /** Null until the agent has reported its software once; it cannot install before that. */
+  reported_at: string | null;
+  not_ready_reason: ChoiceRead | null;
+};
+export type SoftwareComputerListSerializersSoftwareComputerPaginatedResponse = {
+  meta: SoftwareComputerListSerializersSoftwareComputerPaginationMeta;
+  data: SoftwareComputer[];
+};
+export type SoftwareComputerListSerializersSoftwareComputerPaginatedResponseRead =
   {
-    pagination: SoftwarePackageListSerializersSoftwarePackageSummaryPagination;
+    meta: SoftwareComputerListSerializersSoftwareComputerPaginationMeta;
+    data: SoftwareComputerRead[];
   };
-export type SoftwarePackageSummary = {};
-export type SoftwarePackageSummaryRead = {
+export type SoftwareJobListSerializersSoftwareJobPagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type SoftwareJobListSerializersSoftwareJobPaginationMeta = {
+  pagination: SoftwareJobListSerializersSoftwareJobPagination;
+};
+export type SoftwareJob = {};
+export type SoftwareJobCommand = {};
+export type SoftwareJobCommandRead = {
+  id: string;
+  status: ChoiceRead;
+  expires_at: string;
+  acked_at: string | null;
+  completed_at: string | null;
+  result_code: string;
+  result_detail: string;
+};
+export type SoftwareJobRead = {
+  id: string;
+  batch_id: string;
+  agent_id: number;
+  equipment: RelationRead;
+  action: ChoiceRead;
+  package_name: string;
+  /** Empty for a removal. */
+  version: string;
+  state: ChoiceRead;
+  /** Whether the computer has not begun this job. */
+  can_cancel: boolean;
+  /** Why the job never started. */
+  result_code: string;
+  result_detail: string;
+  /** Whether the command's detail carries a `result`. */
+  has_result: boolean;
+  created_by: UserReferenceRead;
+  cancelled_by: UserReferenceRead | null;
+  created_at: string;
+  /** When a job that never started was given up. */
+  completed_at: string | null;
+  command: SoftwareJobCommandRead | null;
+};
+export type SoftwareJobListSerializersSoftwareJobPaginatedResponse = {
+  meta: SoftwareJobListSerializersSoftwareJobPaginationMeta;
+  data: SoftwareJob[];
+};
+export type SoftwareJobListSerializersSoftwareJobPaginatedResponseRead = {
+  meta: SoftwareJobListSerializersSoftwareJobPaginationMeta;
+  data: SoftwareJobRead[];
+};
+export type SoftwareJobCancelSerializersSoftwareJobDetailResponse = {
+  data: SoftwareJob;
+};
+export type SoftwareJobCancelSerializersSoftwareJobDetailResponseRead = {
+  data: SoftwareJobRead;
+};
+export type SoftwarePackageListSerializersComparedPackagePagination = {
+  count: number;
+  page: number;
+  page_size: number;
+  next: string | null;
+  previous: string | null;
+};
+export type SoftwarePackageListSerializersComparedPackagePaginationMeta = {
+  pagination: SoftwarePackageListSerializersComparedPackagePagination;
+};
+export type ComparedPackage = {};
+export type PackageOnComputer = {};
+export type PackageOnComputerRead = {
+  agent_id: number;
+  version: string;
+  has_update: boolean;
+};
+export type ComparedPackageRead = {
   id: number;
   /** Package ID in the repository; use it to install. */
   name: string;
   title: string;
   summary: string;
   latest_version: string;
+  /** Which of the computers in agent_ids have this package. */
+  computers: PackageOnComputerRead[];
 };
-export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse =
+export type SoftwarePackageListSerializersComparedPackagePaginatedResponse = {
+  meta: SoftwarePackageListSerializersComparedPackagePaginationMeta;
+  data: ComparedPackage[];
+};
+export type SoftwarePackageListSerializersComparedPackagePaginatedResponseRead =
   {
-    meta: SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta;
-    data: SoftwarePackageSummary[];
-  };
-export type SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponseRead =
-  {
-    meta: SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta;
-    data: SoftwarePackageSummaryRead[];
+    meta: SoftwarePackageListSerializersComparedPackagePaginationMeta;
+    data: ComparedPackageRead[];
   };
 export type SoftwarePackage = {};
 export type SoftwareVersion = {};
@@ -32796,6 +33079,13 @@ export const {
   useServiceDeskWorkLogsRetrieveQuery,
   useServiceDeskWorkLogsContributorsRetrieveQuery,
   useServiceDeskWorkLogsSummaryRetrieveQuery,
+  useSoftwareBatchesCreateMutation,
+  useSoftwareBatchesRetrieveByBatchIdQuery,
+  useSoftwareBatchesActionsCancelCreateByBatchIdMutation,
+  useSoftwareCatalogRetrieveQuery,
+  useSoftwareComputersRetrieveQuery,
+  useSoftwareJobsRetrieveQuery,
+  useSoftwareJobsActionsCancelCreateByJobIdMutation,
   useSoftwarePackagesRetrieveQuery,
   useSoftwarePackagesRetrieveByIdQuery,
   useUserGroupsRetrieveQuery,
