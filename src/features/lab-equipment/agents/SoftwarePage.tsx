@@ -3,7 +3,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { HistoryOutlined } from '@/shared/icons';
+import { HistoryOutlined, SyncOutlined } from '@/shared/icons';
 import { InlineAlert } from '@/shared/notifications';
 import { countLabel } from '@/shared/utils/countLabel';
 import { useGetSoftwareCatalogQuery, useGetSoftwareComputersQuery } from './agentApi';
@@ -66,9 +66,14 @@ export default function SoftwarePage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        title="Software"
+        title="Install software"
         description="Install, update or remove software on the lab computers."
-        controls={<Link to="/software-jobs"><Button icon={<HistoryOutlined />}>Software jobs</Button></Link>}
+        controls={(
+          <>
+            <Link to="/software-rules"><Button icon={<SyncOutlined />}>Automatic updates</Button></Link>
+            <Link to="/software-jobs"><Button icon={<HistoryOutlined />}>Software jobs</Button></Link>
+          </>
+        )}
       />
       {catalog && (
         <InlineAlert

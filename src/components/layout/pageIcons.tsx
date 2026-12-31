@@ -4,7 +4,7 @@ import {
   BugOutlined, CalendarOutlined, ContainerOutlined, CustomerServiceOutlined, DatabaseOutlined,
   DesktopOutlined, DownloadOutlined, ExperimentOutlined, FileProtectOutlined, FileTextOutlined, HeatMapOutlined,
   HistoryOutlined, HomeOutlined, InboxOutlined, LaptopOutlined, LayoutOutlined,
-  PieChartOutlined, SafetyOutlined, SettingOutlined, ShoppingCartOutlined, SkinOutlined,
+  PieChartOutlined, SafetyOutlined, SettingOutlined, ShoppingCartOutlined, SkinOutlined, SyncOutlined,
   ThunderboltOutlined, ToolOutlined, TrophyOutlined, WalletOutlined, WifiOutlined, ProfileOutlined, AlertOutlined,
 } from '@/shared/icons';
 import { navigationSections } from './navigation';
@@ -14,6 +14,7 @@ export const sectionIcons: Record<string, React.ReactNode> = {
   spaces: <BankOutlined />,
   equipment: <DesktopOutlined />, procurement: <ShoppingCartOutlined />, finance: <WalletOutlined />,
   insights: <BarChartOutlined />,
+  software: <DownloadOutlined />,
   telemetry: <WifiOutlined />,
 };
 
@@ -26,7 +27,7 @@ export const pageIcons: Record<string, React.ReactNode> = {
   debugging: <BugOutlined />, networking: <ApiOutlined />, power: <ThunderboltOutlined />,
   accessories: <AppstoreOutlined />, samples: <ExperimentOutlined />, furniture: <SkinOutlined />,
   instruments: <ToolOutlined />, laboratory: <BuildOutlined />, mechanical: <SettingOutlined />,
-  other: <InboxOutlined />, licenses: <FileProtectOutlined />, software: <DownloadOutlined />, 'software-jobs': <HistoryOutlined />,
+  other: <InboxOutlined />, licenses: <FileProtectOutlined />, software: <DownloadOutlined />, 'software-rules': <SyncOutlined />, 'software-jobs': <HistoryOutlined />,
   requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
   'service-desk': <CustomerServiceOutlined />, 'get-started': <ProfileOutlined />, 'assistant-documents': <FileTextOutlined />,

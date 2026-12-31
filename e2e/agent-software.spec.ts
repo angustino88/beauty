@@ -98,10 +98,10 @@ test('installs several packages on several computers and follows them to the end
   });
 
   for (const job of api.jobs) Object.assign(job, { state: STATE.succeeded, can_cancel: false, command: jobCommand(job.id, 'succeeded') });
-  Object.assign(api.jobs[2], { state: STATE.not_completed, command: null, result_detail: 'Booking BK-0042 by Ana Lee is in progress.' });
+  Object.assign(api.jobs[2], { state: STATE.not_completed, command: null, result_detail: 'This version is not in the repository.' });
   api.has[55] = { ...api.has[55], '7zip': '24.8.0' };
   await expect(progress.getByRole('heading', { name: 'Finished, 1 not completed' })).toBeVisible({ timeout: 10_000 });
-  await expect(progress.getByText('Booking BK-0042 by Ana Lee is in progress.')).toBeVisible();
+  await expect(progress.getByText('This version is not in the repository.')).toBeVisible();
   await expect(row(page, '7-Zip')).not.toContainText('2 versions'); // the list is read again
   await page.reload();
   await expect(progress.getByRole('heading', { name: 'Finished, 1 not completed' })).toBeVisible();
@@ -168,6 +168,9 @@ test('says what is wrong, leaves out a computer that is not ready, and tries aga
   await apply.click();
   const progress = page.getByRole('region', { name: 'Progress' });
   await expect(progress).toBeVisible();
+  Object.assign(api.jobs[0], { waits_for: choice('computer_offline', 'The computer is offline') });
+  await expect(progress.getByRole('heading', { name: 'Waiting for computers' })).toBeVisible({ timeout: 10_000 });
+  await expect(progress.getByText('Offline. It starts when the computer is back.')).toBeVisible();
   expect(new Set(keys).size).toBe(2);
   expect(api.writes[0].body.agent_ids).toEqual([57]);
 
@@ -202,8 +205,8 @@ test('the job list covers all computers, filters, cancels and shows the installe
       softwareJob('a', 55, 'git', {
         version: '2.47.1', state: STATE.succeeded, can_cancel: false, has_result: true, command: jobCommand('c-a', 'succeeded', { result_code: 'reboot_required' }),
       }),
-      softwareJob('b', 56, 'old-tool', { state: STATE.not_completed, can_cancel: false, result_detail: 'Booking BK-0042 is in progress.' }),
-      softwareJob('c', 56, 'putty', { version: '0.82.0' }),
+      softwareJob('b', 56, 'old-tool', { state: STATE.not_completed, can_cancel: false, result_detail: 'This version is not in the repository.' }),
+      softwareJob('c', 56, 'putty', { version: '0.82.0', waits_for: choice('computer_in_use', 'The computer is in use') }),
     ],
   });
   await page.goto('/software-jobs?agent=55&computer=PC-ADAS-01');
@@ -222,7 +225,8 @@ test('the job list covers all computers, filters, cancels and shows the installe
   await page.getByRole('radio', { name: 'Running' }).check();
   await expect(page.getByText('No matching jobs')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(table.getByText('Booking BK-0042 is in progress.')).toBeVisible();
+  await expect(table.getByText('This version is not in the repository.')).toBeVisible();
+  await expect(table.getByText('In use. It starts when the booking ends.')).toBeVisible();
   await expect(table.getByText('Not started')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel job on PC-ADAS-02' }).click();
   await page.getByRole('button', { name: 'Cancel job', exact: true }).click();
@@ -238,9 +242,9 @@ test('without agent.manage there is no Software tab, page or job list', async ({
   const dialog = page.getByRole('dialog').filter({ hasText: 'Last heartbeat' });
   await expect(dialog.getByText('Details')).toBeVisible();
   await expect(dialog.getByRole('tab')).toHaveCount(0);
-  for (const path of ['/software', '/software-jobs']) {
+  for (const path of ['/software', '/software-jobs', '/software-rules']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: /^Software/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^(Software|Automatic updates)/ })).toHaveCount(0);
   }
   expect(api.requests).toHaveLength(0);
 });

@@ -4,6 +4,8 @@ import { openCommand, restartErrorText, type AgentCommand } from './commandModel
 
 /** Commands have no WebSocket event yet, so the lists poll while one is running. */
 export const COMMAND_POLL_MS = 3000;
+/** Nothing on the page changes within seconds, for example while every computer is offline or in use. */
+export const IDLE_POLL_MS = 30_000;
 
 /**
  * The commands of one active agent. Reads the cached list first (no subscription) to decide whether

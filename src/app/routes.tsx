@@ -98,6 +98,9 @@ const SoftwarePage = lazy(
 const SoftwareJobsPage = lazy(
   () => import("@/features/lab-equipment/agents/SoftwareJobsPage"),
 );
+const SoftwareRulesPage = lazy(
+  () => import("@/features/lab-equipment/agents/SoftwareRulesPage"),
+);
 const DeviceProfilesPage = lazy(
   () => import("@/features/telemetry/pages/DeviceProfilesPage"),
 );
@@ -268,6 +271,14 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="agent.manage">
               <SoftwareJobsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/software-rules"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <SoftwareRulesPage />
             </PermissionRoute>
           }
         />

@@ -34,6 +34,7 @@ import {
   PieChart,
   Radio,
   Receipt,
+  RefreshCw,
   ScanBarcode,
   Server,
   ShieldCheck,
@@ -58,6 +59,7 @@ const ICON_PROPS = { size: 16, 'aria-hidden': true as const };
 export const navSectionIcons: Record<string, React.ReactNode> = {
   spaces: <Building2 {...ICON_PROPS} />,
   equipment: <Cpu {...ICON_PROPS} />,
+  software: <Download {...ICON_PROPS} />,
   telemetry: <Radio {...ICON_PROPS} />,
   audit: <ScanBarcode {...ICON_PROPS} />,
   'five-s': <ClipboardCheck {...ICON_PROPS} />,
@@ -95,6 +97,7 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   other: <Package {...ICON_PROPS} />,
   licenses: <KeyRound {...ICON_PROPS} />,
   software: <Download {...ICON_PROPS} />,
+  'software-rules': <RefreshCw {...ICON_PROPS} />,
   'software-jobs': <History {...ICON_PROPS} />,
   'telemetry-devices': <Radio {...ICON_PROPS} />,
   'device-profiles': <SlidersHorizontal {...ICON_PROPS} />,

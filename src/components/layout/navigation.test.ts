@@ -59,7 +59,7 @@ test('only lab administrators see the assistant documents', () => {
 });
 
 test('software needs the agent permission, not the inventory one', () => {
-  for (const path of ['/software', '/software-jobs']) {
+  for (const path of ['/software', '/software-rules', '/software-jobs']) {
     assert.equal(findNavigationPage(path, getNavigationSections(holding('agent.manage')))?.page.path, path);
     assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
   }
@@ -75,7 +75,7 @@ test('coordinator navigation retains all destinations and promotes frequent page
   const sections = getNavigationSections(everything);
   assert.equal(sections.length, 20);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 43);
+  assert.equal(paths.length, 44);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 6).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/dashboard/map', '/booking-calendar', '/my-bookings',

@@ -180,7 +180,7 @@ const CANCELLABLE = new Set(['queued', 'dispatched']);
 const STATUS: Record<string, { tone: AgentTone; hint: string }> = {
   queued: { tone: 'info', hint: 'Waiting for the agent to pick it up at its next heartbeat.' },
   dispatched: { tone: 'info', hint: 'The agent picked it up and is checking the signature.' },
-  acked: { tone: 'warning', hint: 'The agent accepted it and is carrying it out.' },
+  acked: { tone: 'info', hint: 'The agent accepted it and is carrying it out.' },
   reboot_pending: { tone: 'warning', hint: 'The computer is restarting.' },
   succeeded: { tone: 'success', hint: 'The agent carried it out and reported back.' },
   failed: { tone: 'danger', hint: 'The agent tried, and it did not work.' },

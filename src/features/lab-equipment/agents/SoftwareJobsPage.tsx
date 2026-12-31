@@ -17,8 +17,8 @@ import type { SoftwareJobRead } from '@/shared/api/generated/api';
 import { agentApi, agentErrorMessage, useCancelSoftwareJobMutation, useGetSoftwareJobsQuery } from './agentApi';
 import { CommandResultDialog, CommandSummary, HistoryMeta } from './AgentCommands';
 import { ComputingAgentDialog, type AgentComputer } from './ComputingAgentDialog';
-import { jobCommand, jobStatus, type SoftwareJobState } from './softwareModel';
-import { COMMAND_POLL_MS } from './useAgentCommands';
+import { isWaitingForComputers, jobCommand, jobStatus, jobWaitText, type SoftwareJobState } from './softwareModel';
+import { COMMAND_POLL_MS, IDLE_POLL_MS } from './useAgentCommands';
 import styles from './ComputingAgent.module.css';
 
 const PAGE_SIZE = 20;
@@ -41,7 +41,7 @@ export default function SoftwareJobsPage() {
   const cached = agentApi.endpoints.getSoftwareJobs.useQueryState(args);
   const isMoving = cached.data?.data.some((job) => job.state.value === 'waiting' || job.state.value === 'running');
   const { data, currentData, error, isFetching, refetch } = useGetSoftwareJobsQuery(args, {
-    pollingInterval: isMoving ? COMMAND_POLL_MS : 0,
+    pollingInterval: !isMoving ? 0 : isWaitingForComputers(cached.data?.data ?? []) ? IDLE_POLL_MS : COMMAND_POLL_MS,
     refetchOnMountOrArgChange: true,
   });
   const cancel = useCancelJob(() => void refetch());
@@ -182,7 +182,7 @@ function JobSummary({ job }: { job: SoftwareJobRead }) {
         <span className={styles.mono}>{[job.package_name, job.version].filter(Boolean).join(' ')}</span>
       </span>
       <span className={styles.historyMeta}>
-        {[by && `by ${by}`, cancelledBy && `cancelled by ${cancelledBy}`, job.result_detail].filter(Boolean).join(' · ')}
+        {[by && `by ${by}`, cancelledBy && `cancelled by ${cancelledBy}`, job.result_detail || jobWaitText(job)].filter(Boolean).join(' · ')}
       </span>
     </>
   );

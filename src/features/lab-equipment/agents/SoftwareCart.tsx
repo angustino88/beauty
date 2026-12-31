@@ -103,7 +103,7 @@ export function SoftwareCart({ choices, found, computers, onChange, onChooseComp
       <fieldset className={styles.inUse}>
         <legend>If someone is using a computer</legend>
         <Radio.Group value={override} onChange={(event) => { setOverride(event.target.value === true); setIsReasonMissing(false); }}>
-          <Radio value={false}>Skip that computer</Radio>
+          <Radio value={false}>Wait until the booking ends</Radio>
           <Radio value={true}>Install anyway</Radio>
         </Radio.Group>
         {override && (
@@ -125,7 +125,7 @@ export function SoftwareCart({ choices, found, computers, onChange, onChooseComp
       {offline.length > 0 && (
         <p className={styles.note}>
           {offline.length === 1 ? `${offline[0].equipment.name} is not online.` : `${countLabel(offline.length, 'computer')} are not online.`}
-          {' '}Without an answer within 30 minutes, nothing is changed there.
+          {' '}The change waits there for up to 7 days.
         </p>
       )}
       {jobs > BATCH_LIMITS.jobs && <InlineAlert variant="warning" title={`${jobs} jobs are too many at once`} description={`Choose fewer computers or packages, at most ${BATCH_LIMITS.jobs} jobs.`} />}

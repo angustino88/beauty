@@ -6,6 +6,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { countLabel } from '@/shared/utils/countLabel';
+import type { SoftwareComputerRead } from '@/shared/api/generated/api';
 import { useGetSoftwareComputersQuery } from './agentApi';
 import { BATCH_LIMITS, computerNote, isReady } from './softwareModel';
 import styles from './Software.module.css';
@@ -13,8 +14,14 @@ import styles from './Software.module.css';
 const PAGE_SIZE = 100;
 const HEALTH_TONE: Record<string, 'success' | 'warning' | 'neutral'> = { online: 'success', delayed: 'warning' };
 
-/** Choose the computers to work on. Those that cannot install software are listed with the reason. */
-export function ComputerPicker({ chosen, onChoose, onClose }: {
+/**
+ * Choose computers. Those that cannot install software are listed with the reason; `allowNotReady` lets them be chosen
+ * too, for a rule that reaches them once they can.
+ */
+export function ComputerPicker({ title = 'Choose computers', limit = BATCH_LIMITS.computers, allowNotReady = false, chosen, onChoose, onClose }: {
+  title?: string;
+  limit?: number;
+  allowNotReady?: boolean;
   chosen: readonly number[];
   onChoose: (agentIds: number[]) => void;
   onClose: () => void;
@@ -28,20 +35,21 @@ export function ComputerPicker({ chosen, onChoose, onClose }: {
   );
   const rows = data?.data ?? [];
   const total = data?.meta.pagination.count ?? 0;
-  const usable = rows.filter(isReady).map((row) => row.agent_id);
+  const canUse = (row: SoftwareComputerRead) => allowNotReady || isReady(row);
+  const usable = rows.filter(canUse).map((row) => row.agent_id);
   const allPicked = usable.length > 0 && usable.every((id) => picked.includes(id));
-  const isFull = picked.length >= BATCH_LIMITS.computers;
+  const isFull = picked.length >= limit;
 
   const toggle = (id: number, on: boolean) => setPicked((ids) => (on ? [...ids, id] : ids.filter((row) => row !== id)));
   const toggleAll = (on: boolean) => setPicked((ids) => {
     const others = ids.filter((id) => !usable.includes(id));
-    return on ? [...others, ...usable].slice(0, BATCH_LIMITS.computers) : others;
+    return on ? [...others, ...usable].slice(0, limit) : others;
   });
 
   return (
     <Modal
       open
-      title="Choose computers"
+      title={title}
       width={640}
       okText={picked.length ? `Use ${countLabel(picked.length, 'computer')}` : 'Use computers'}
       okButtonProps={{ disabled: picked.length === 0 }}
@@ -91,7 +99,7 @@ export function ComputerPicker({ chosen, onChoose, onClose }: {
                   <Checkbox
                     className={styles.pickerRow}
                     checked={isPicked}
-                    disabled={!isPicked && (!isReady(row) || isFull)}
+                    disabled={!isPicked && (!canUse(row) || isFull)}
                     onChange={(event) => toggle(row.agent_id, event.target.checked)}
                   >
                     <span className={styles.pickerText}>

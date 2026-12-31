@@ -11,8 +11,8 @@ import { cn } from '@/shared/lib/utils';
 import { notify, confirmAction } from '@/shared/notifications';
 import { countLabel } from '@/shared/utils/countLabel';
 import { agentApi, agentErrorMessage, useCancelSoftwareBatchMutation, useGetSoftwareBatchQuery, useGetSoftwareJobsQuery } from './agentApi';
-import { batchProgress, jobProblem, jobStatus } from './softwareModel';
-import { COMMAND_POLL_MS } from './useAgentCommands';
+import { batchProgress, isWaitingForComputers, jobProblem, jobStatus, jobWaitText } from './softwareModel';
+import { COMMAND_POLL_MS, IDLE_POLL_MS } from './useAgentCommands';
 import styles from './Software.module.css';
 
 const PAGE_SIZE = 10;
@@ -23,7 +23,9 @@ export function SoftwareBatchProgress({ batchId, onDone }: { batchId: string; on
   const [page, setPage] = useState(1);
   const cached = agentApi.endpoints.getSoftwareBatch.useQueryState({ batchId });
   const isOver = cached.data ? batchProgress(cached.data.data.job_counts).isOver : false;
-  const pollingInterval = isOver ? 0 : COMMAND_POLL_MS;
+  const cachedJobs = agentApi.endpoints.getSoftwareJobs.useQueryState({ batchId, page, pageSize: PAGE_SIZE });
+  const isIdle = isWaitingForComputers(cachedJobs.data?.data ?? []) && !cached.data?.data.job_counts.running;
+  const pollingInterval = isOver ? 0 : isIdle ? IDLE_POLL_MS : COMMAND_POLL_MS;
   const batchQuery = useGetSoftwareBatchQuery({ batchId }, { pollingInterval, refetchOnMountOrArgChange: true });
   const jobsQuery = useGetSoftwareJobsQuery({ batchId, page, pageSize: PAGE_SIZE }, { pollingInterval, refetchOnMountOrArgChange: true });
   const [cancelBatch, cancelState] = useCancelSoftwareBatchMutation();
@@ -73,7 +75,7 @@ export function SoftwareBatchProgress({ batchId, onDone }: { batchId: string; on
         </span>
         <div className={styles.cartItemText}>
           <h2 className={styles.cartTitle}>
-            {!progress.isOver ? 'Working on it' : failed ? `Finished, ${failed} not completed` : 'All done'}
+            {!progress.isOver ? (isIdle ? 'Waiting for computers' : 'Working on it') : failed ? `Finished, ${failed} not completed` : 'All done'}
           </h2>
           <span className={styles.meta}>
             {progress.isOver
@@ -106,13 +108,13 @@ export function SoftwareBatchProgress({ batchId, onDone }: { batchId: string; on
 
 function JobLine({ job }: { job: SoftwareJobRead }) {
   const status = jobStatus(job);
-  const problem = jobProblem(job);
+  const problem = jobProblem(job) || jobWaitText(job);
   return (
     <li>
       <div className={styles.jobText}>
         <span className={styles.name}>{job.equipment.name}</span>
         <span className={styles.meta}>
-          {job.action.value === 'install_software' ? 'Install' : 'Remove'} <span className={styles.mono}>{[job.package_name, job.version].filter(Boolean).join(' ')}</span>
+          {job.action.value === 'install_software' ? 'Install' : 'Remove'} <span className={styles.version}>{[job.package_name, job.version].filter(Boolean).join(' ')}</span>
         </span>
         {problem && <span className={styles.problem}>{problem}</span>}
       </div>

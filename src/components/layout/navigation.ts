@@ -87,7 +87,8 @@ export const navigationSections: NavigationSection[] = [
     { path: '/lab-equipment/license', label: 'Licenses', icon: 'licenses' },
   ] },
   { key: 'software', label: 'Software', group: 'inventory', requires: 'agent.manage', pages: [
-    { path: '/software', label: 'Software', icon: 'software' },
+    { path: '/software', label: 'Install software', icon: 'software' },
+    { path: '/software-rules', label: 'Automatic updates', icon: 'software-rules' },
     { path: '/software-jobs', label: 'Software jobs', icon: 'software-jobs' },
   ] },
   { key: 'audit', label: 'Inventory audit', group: 'upkeep', requires: 'lab_operations.manage', pages: [

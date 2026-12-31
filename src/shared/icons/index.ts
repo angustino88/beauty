@@ -87,6 +87,9 @@ import {
   Paperclip,
   Pencil,
   Plug,
+  Pause,
+  Pin,
+  Play,
   Plus,
   Power,
   Printer,
@@ -239,6 +242,9 @@ export const UserAddOutlined = createIcon(UserPlus, 'user-add');
 export const UpOutlined = createIcon(ChevronUp, 'up');
 export const UnorderedListOutlined = createIcon(List, 'unordered-list');
 export const TagsOutlined = createIcon(Tags, 'tags');
+export const PauseOutlined = createIcon(Pause, 'pause');
+export const PlayOutlined = createIcon(Play, 'play');
+export const PushpinOutlined = createIcon(Pin, 'pushpin');
 export const SyncOutlined = createIcon(RefreshCw, 'sync');
 export const ShopOutlined = createIcon(Store, 'shop');
 export const SaveOutlined = createIcon(Save, 'save');

@@ -9,11 +9,13 @@ import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { DeleteOutlined } from '@/shared/icons';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 import { cn } from '@/shared/lib/utils';
 import { notify } from '@/shared/notifications';
 import { countLabel } from '@/shared/utils/countLabel';
 import { useGetAgentSoftwareQuery, useGetSoftwarePackagesQuery } from './agentApi';
+import { PackageName, RowAction } from './SoftwareParts';
 import { BATCH_LIMITS, installedText, type PackageOnComputer, type SoftwareChoice, type SoftwarePresence } from './softwareModel';
 import styles from './Software.module.css';
 
@@ -68,16 +70,16 @@ export function SoftwarePackages({ agentIds, single, choices, onToggle, onChoose
       title: 'Package',
       mobileLabel: '',
       key: 'name',
-      render: (_: unknown, row: ComparedPackageRead) => <PackageName name={row.name} title={row.title} summary={row.summary} />,
+      render: (_: unknown, row: ComparedPackageRead) => <PackageName name={row.name} title={row.title} detail={row.summary} />,
     },
     ...(hasComputers ? [{
       title: 'Installed',
       key: 'installed',
-      width: 170,
+      width: 210,
       render: (_: unknown, row: ComparedPackageRead) => (
         <span className={styles.installed}>
-          {row.computers.length ? <span className={styles.mono}>{installedText(row.computers, agentIds.length)}</span> : <span className={styles.muted}>No</span>}
-          {row.computers.some((item) => item.has_update) && <StatusBadge tone="info" label="Update" fit />}
+          {row.computers.length ? <span className={styles.version}>{installedText(row.computers, agentIds.length)}</span> : <span className={styles.muted}>Not installed</span>}
+          {row.computers.some((item) => item.has_update) && <StatusBadge tone="info" label="Update available" fit />}
         </span>
       ),
     }] : []),
@@ -85,13 +87,13 @@ export function SoftwarePackages({ agentIds, single, choices, onToggle, onChoose
       title: 'Newest',
       key: 'latest',
       width: 110,
-      render: (_: unknown, row: ComparedPackageRead) => <span className={styles.mono}>{row.latest_version}</span>,
+      render: (_: unknown, row: ComparedPackageRead) => <span className={styles.version}>{row.latest_version}</span>,
     },
     {
       title: <span className="tw:sr-only">Actions</span>,
       mobileLabel: '',
       key: 'actions',
-      width: 150,
+      width: 110,
       align: 'right' as const,
       render: (_: unknown, row: ComparedPackageRead) => (
         <RemoveButton
@@ -110,16 +112,10 @@ export function SoftwarePackages({ agentIds, single, choices, onToggle, onChoose
   return (
     <section className={cn(styles.card, styles.packages)} aria-label="Packages">
       <div className={styles.toolbar}>
-        <Input.Search
-          allowClear
-          aria-label="Search packages"
-          placeholder="Search packages"
-          className={styles.search}
-          value={text}
-          onChange={(event) => { setText(event.target.value); setPage(1); }}
-        />
+        <h2 className={styles.cardTitle}>Packages {data && <span className={styles.count}>{data.meta.pagination.count}</span>}</h2>
         <Segmented<Filter>
           aria-label="Show packages"
+          className={styles.filter}
           value={shown}
           options={[
             { value: 'all', label: 'All' },
@@ -128,6 +124,14 @@ export function SoftwarePackages({ agentIds, single, choices, onToggle, onChoose
             { value: 'update_available', label: 'Updates', disabled: !hasComputers },
           ]}
           onChange={(value) => { setFilter(value); setPage(1); }}
+        />
+        <Input.Search
+          allowClear
+          aria-label="Search packages"
+          placeholder="Search packages"
+          className={styles.search}
+          value={text}
+          onChange={(event) => { setText(event.target.value); setPage(1); }}
         />
       </div>
       {!hasComputers && (
@@ -169,19 +173,6 @@ export function SoftwarePackages({ agentIds, single, choices, onToggle, onChoose
   );
 }
 
-function PackageName({ name, title, summary }: { name: string; title: string; summary?: string }) {
-  const shown = title || name;
-  return (
-    <span className={styles.package}>
-      <span className={styles.letter} aria-hidden="true">{shown.replace(/[^\p{L}\p{N}]/gu, '').charAt(0).toUpperCase() || '?'}</span>
-      <span className={styles.packageText}>
-        <span className={styles.name}>{shown}{shown.toLowerCase() !== name.toLowerCase() && <span className={styles.id}>{name}</span>}</span>
-        {summary && <span className={styles.meta} title={summary}>{summary}</span>}
-      </span>
-    </span>
-  );
-}
-
 /** Adds the removal of a package to the changes, or takes it out again. Nothing for a package that is nowhere. */
 function RemoveButton({ choice, current, found, isFull, onToggle }: {
   choice: SoftwareChoice;
@@ -193,9 +184,14 @@ function RemoveButton({ choice, current, found, isFull, onToggle }: {
   if (current?.action === 'remove_software') return <StatusBadge tone="danger" label="To remove" fit />;
   if (found.length === 0) return null;
   return (
-    <Button type="link" size="small" danger disabled={isFull && !current} aria-label={`Remove ${choice.title}`} onClick={() => onToggle(choice, true, found)}>
-      Remove
-    </Button>
+    <RowAction
+      label={`Remove ${choice.title}`}
+      hint={`Remove from ${countLabel(found.length, 'computer')}`}
+      icon={<DeleteOutlined />}
+      danger
+      disabled={isFull && !current}
+      onClick={() => onToggle(choice, true, found)}
+    />
   );
 }
 
@@ -219,8 +215,8 @@ function OtherPackages({ computer, search, chosen, isFull, onToggle }: {
           const found = [{ agent_id: computer.agent_id, version: row.version, has_update: false }];
           return (
             <li key={row.name}>
-              <PackageName name={row.name} title={row.title} summary={row.is_protected ? 'Needed by Lab Mango, cannot be changed here' : 'Not in the software repository'} />
-              <span className={styles.mono}>{row.version}</span>
+              <PackageName name={row.name} title={row.title} detail={row.is_protected ? 'Needed by Lab Mango, cannot be changed here' : 'Not in the software repository'} />
+              <span className={styles.version}>{row.version}</span>
               {!row.is_protected && (
                 <RemoveButton
                   choice={{ name: row.name, title: row.title || row.name, packageId: null, action: 'remove_software', version: '' }}

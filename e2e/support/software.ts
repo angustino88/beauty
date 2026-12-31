@@ -48,6 +48,7 @@ export function softwareJob(id: string, agentId: number, packageName: string, ex
     package_name: packageName,
     version: '',
     state: choice('waiting', 'Waiting'),
+    waits_for: null as ReturnType<typeof choice> | null,
     can_cancel: true,
     result_code: '',
     result_detail: '',
@@ -82,6 +83,61 @@ interface BatchBody {
   changes: { action: string; package_name: string; version?: string }[];
   is_booking_override?: boolean;
   reason?: string;
+}
+
+const RULE_STATE = { current: 'Up to date', updating: 'Updating', waiting: 'Waiting', failed: 'Failed' };
+
+/** How one computer stands to a rule. */
+export const ruleComputer = (agentId: number, state: keyof typeof RULE_STATE, extra: Record<string, unknown> = {}) => ({
+  agent_id: agentId,
+  equipment: COMPUTERS.find((row) => row.agent_id === agentId)?.equipment ?? { id: agentId, name: `PC-${agentId}` },
+  is_test: false, installed_version: '1.0.0', state: choice(state, RULE_STATE[state]), waits_for: null as ReturnType<typeof choice> | null, detail: null as string | null, ...extra,
+});
+
+export type MockRule = ReturnType<typeof softwareRule>;
+
+export function softwareRule(id: string, packageName: string, computers: ReturnType<typeof ruleComputer>[], extra: Record<string, unknown> = {}) {
+  const found = PACKAGES.find((row) => row.name === packageName);
+  const count = (state: string) => computers.filter((row) => row.state.value === state).length;
+  return {
+    id, package_name: packageName, title: found?.title ?? null, version: null as string | null, target_version: found?.latest_version ?? null,
+    scope: choice('installed', 'Every computer that has it'), is_paused: false, problem: null as ReturnType<typeof choice> | null,
+    computer_counts: { current: count('current'), updating: count('updating'), waiting: count('waiting'), failed: count('failed') },
+    created_by: OPERATOR, created_at: '2026-12-21T10:00:00Z', updated_by: OPERATOR, updated_at: '2026-12-21T10:00:00Z', ended_at: null as string | null,
+    agent_ids: [] as number[], test_agent_ids: [] as number[], computers, ...extra,
+  };
+}
+
+/** Mocks the rules. `rules` is what the server knows. */
+export async function mockSoftwareRules(page: Page, seed: MockRule[] = []) {
+  const rules = [...seed];
+  const writes: { body: Record<string, unknown>; key: string | null }[] = [];
+  await page.route('**/api/software-rules**', (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const [, id, part, action] = url.pathname.replace(/^.*\/api\/software-rules/, '').split('/');
+    if (!id && request.method() === 'POST') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      writes.push({ body, key: request.headers()['idempotency-key'] ?? null });
+      const old = rules.findIndex((row) => row.id === body.replaces_id);
+      const rule = softwareRule(`r-new-${writes.length}`, String(body.package_name), old >= 0 ? rules[old].computers : [ruleComputer(55, 'updating')], {
+        version: body.version ?? null, agent_ids: body.agent_ids ?? [], test_agent_ids: body.test_agent_ids ?? [],
+        scope: choice(String(body.scope), body.scope === 'selected' ? 'Chosen computers' : 'Every computer that has it'),
+      });
+      rules.splice(old >= 0 ? old : rules.length, old >= 0 ? 1 : 0, rule);
+      return route.fulfill({ status: 201, json: { data: rule } });
+    }
+    const rule = rules.find((row) => row.id === id) as MockRule;
+    if (part === 'actions') {
+      if (action === 'end') rules.splice(rules.indexOf(rule), 1);
+      else rule.is_paused = action === 'pause';
+    }
+    const rows = !id ? rules : part === 'computers'
+      ? rule.computers.filter((row) => !url.searchParams.get('state') || row.state.value === url.searchParams.get('state'))
+      : null;
+    return route.fulfill({ json: rows ? { data: rows, meta: { pagination: { count: rows.length, next: null } } } : { data: rule } });
+  });
+  return { rules, writes };
 }
 
 /** Mocks the software endpoints. `jobs` is what the server knows: change it to let the work go on. */

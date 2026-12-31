@@ -11,15 +11,23 @@ import {
   isListBehind,
   isReady,
   isSameVersion,
+  isWaitingForComputers,
   jobCommand,
   jobProblem,
   jobStatus,
+  jobWaitText,
   needsRestart,
   notReadyText,
   parseAgentIds,
+  ruleComputerStatus,
+  ruleErrors,
+  ruleProgress,
+  ruleRequest,
+  ruleStatus,
   softwareErrorText,
   softwareResult,
   softwareTarget,
+  type RuleDraft,
   type SoftwareChoice,
   type SoftwareJob,
 } from './softwareModel.ts';
@@ -100,7 +108,7 @@ test('a job shows its command, or why it has none', () => {
   const choice = (value: string) => ({ value, label: value });
   const job: SoftwareJob = {
     id: 'j', agent_id: 5, equipment: { id: 1, name: 'PC' }, action: choice('install_software'), package_name: 'git', version: '2.0.0',
-    state: choice('waiting'), result_code: '', result_detail: '', has_result: false, created_by: null, cancelled_by: null,
+    state: choice('waiting'), waits_for: null, result_code: '', result_detail: '', has_result: false, created_by: null, cancelled_by: null,
     created_at: '2026-12-30T08:00:00Z', completed_at: null, command: null,
   };
   assert.equal(jobCommand(job), null);
@@ -117,6 +125,66 @@ test('a job shows its command, or why it has none', () => {
   assert.equal(jobProblem(failed), 'Exit code 1.');
   assert.deepEqual(jobCommand(failed)?.params, { package_name: 'git', version: '2.0.0' });
   assert.equal(jobProblem({ ...failed, state: choice('succeeded') }), '');
+});
+
+test('a waiting job says what it waits for, also when an earlier command was never collected', () => {
+  const choice = (value: string) => ({ value, label: value });
+  const waiting = (reason: string | null) => ({ state: choice('waiting'), waits_for: reason ? choice(reason) : null });
+  assert.equal(jobWaitText(waiting('computer_offline')), 'Offline. It starts when the computer is back.');
+  assert.equal(jobWaitText(waiting('something_new')), 'something_new.');
+  assert.equal(jobWaitText(waiting(null)), '');
+  assert.equal(jobWaitText({ ...waiting('computer_offline'), state: choice('running') }), '');
+  const job: SoftwareJob = {
+    id: 'j', agent_id: 5, equipment: { id: 1, name: 'PC' }, action: choice('install_software'), package_name: 'git', version: '2.0.0',
+    ...waiting('computer_offline'), result_code: '', result_detail: '', has_result: false, created_by: null, cancelled_by: null,
+    created_at: '2026-12-30T08:00:00Z', completed_at: null,
+    command: { id: 'c', status: choice('expired'), expires_at: '', acked_at: null, completed_at: null, result_code: 'expired', result_detail: '' },
+  };
+  assert.equal(jobStatus(job).label, 'Waiting');
+  assert.equal(isWaitingForComputers([waiting('computer_in_use'), { state: choice('succeeded'), waits_for: null }]), true);
+  assert.equal(isWaitingForComputers([waiting('computer_in_use'), waiting(null)]), false);
+  assert.equal(isWaitingForComputers([{ state: choice('succeeded'), waits_for: null }]), false);
+});
+
+test('a rule shows first what needs a person', () => {
+  const choice = (value: string) => ({ value, label: value });
+  const counts = { current: 0, updating: 0, waiting: 0, failed: 0 };
+  const rule = (values: Partial<typeof counts>, extra = {}) => ({ is_paused: false, problem: null, computer_counts: { ...counts, ...values }, ...extra });
+  assert.equal(ruleStatus(rule({ failed: 2, updating: 1 })).label, '2 failed');
+  assert.equal(ruleStatus(rule({ failed: 2 }, { problem: choice('version_not_offered') })).label, 'Needs attention');
+  assert.equal(ruleStatus(rule({ failed: 2 }, { problem: choice('version_not_offered'), is_paused: true })).label, 'Paused');
+  assert.equal(ruleStatus(rule({ updating: 1, waiting: 3 })).label, 'Updating');
+  assert.equal(ruleStatus(rule({ waiting: 3 })).label, 'Waiting');
+  assert.equal(ruleStatus(rule({ current: 3 })).label, 'Up to date');
+  assert.deepEqual(ruleProgress({ ...counts, current: 2, waiting: 1 }), { total: 3, percent: 66, text: '2 of 3 up to date' });
+  assert.equal(ruleProgress(counts).text, 'No computer has it');
+});
+
+test('a computer of a rule says why it does not have the version yet', () => {
+  const choice = (value: string) => ({ value, label: value });
+  const computer = (state: string, waits: string | null = null, detail = '') => ({ state: choice(state), waits_for: waits ? choice(waits) : null, detail });
+  assert.equal(ruleComputerStatus(computer('failed', null, 'Exit code 1.')).text, 'Exit code 1.');
+  assert.equal(ruleComputerStatus(computer('waiting', 'test_computers')).text, 'The test computers get this version first.');
+  assert.equal(ruleComputerStatus(computer('waiting')).text, 'It starts within a few minutes.');
+  assert.equal(ruleComputerStatus(computer('waiting', 'something_new')).text, 'something_new.');
+  assert.equal(ruleComputerStatus(computer('waiting', 'service_stopped')).text, 'The Lab Mango service on this computer is not running. It is updated when the service is back.');
+  assert.equal(ruleComputerStatus({ ...computer('failed'), detail: null }).text, '');
+  assert.equal(ruleComputerStatus(computer('current')).text, '');
+});
+
+test('a rule request holds only what counts for the chosen kind of rule', () => {
+  const draft: RuleDraft = {
+    package: { name: 'git', title: 'Git', packageId: 3 }, isFixed: false, version: '2.40.0', isSelected: false, agentIds: [5, 6], hasTest: true, testIds: [5],
+  };
+  assert.deepEqual(ruleRequest(draft, null), { package_name: 'git', scope: 'installed', test_agent_ids: [5] });
+  assert.deepEqual(ruleRequest({ ...draft, isFixed: true, isSelected: true }, 'r-1'), {
+    package_name: 'git', scope: 'selected', version: '2.40.0', agent_ids: [5, 6], replaces_id: 'r-1',
+  });
+  assert.deepEqual(ruleErrors(draft), {});
+  assert.deepEqual(Object.keys(ruleErrors({ ...draft, package: null, isFixed: true, version: '', isSelected: true, agentIds: [] })), ['package', 'version', 'agentIds']);
+  assert.ok(ruleErrors({ ...draft, testIds: [] }).testIds);
+  assert.ok(ruleErrors({ ...draft, isSelected: true, testIds: [7] }).testIds);
+  assert.deepEqual(ruleErrors({ ...draft, isSelected: true }), {});
 });
 
 test('progress counts every job that has ended', () => {

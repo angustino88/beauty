@@ -17,9 +17,14 @@ import type {
   SoftwareJobListSerializersSoftwareJobPaginatedResponseRead,
   SoftwarePackageDetailSerializersSoftwarePackageDetailResponseRead,
   SoftwarePackageListSerializersComparedPackagePaginatedResponseRead,
+  SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponseRead,
+  SoftwareRuleCreate,
+  SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponseRead,
+  SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead,
+  SoftwareRuleListSerializersSoftwareRulePaginatedResponseRead,
 } from '@/shared/api/generated/api';
 import type { AgentCommandListResponse, AgentCommandResponse, CommandRequest } from './commandModel';
-import type { SoftwareJobState, SoftwarePresence } from './softwareModel';
+import type { RuleComputerState, SoftwareJobState, SoftwarePresence } from './softwareModel';
 
 export interface SoftwarePackageFilter {
   agentIds: number[];
@@ -194,6 +199,48 @@ export const agentApi = baseApi.injectEndpoints({
       query: ({ jobId }) => ({ url: `/api/software-jobs/${jobId}/actions/cancel`, method: 'POST' }),
       invalidatesTags: ['SoftwareJob', 'AgentCommand'],
     }),
+    /** Rules that keep software up to date, by package, with how many computers are in each state. */
+    getSoftwareRules: build.query<SoftwareRuleListSerializersSoftwareRulePaginatedResponseRead, { page: number; pageSize: number }>({
+      query: ({ page, pageSize }) => ({ url: '/api/software-rules', params: { page, page_size: pageSize } }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** One rule with the computers it names. */
+    getSoftwareRule: build.query<SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead, { ruleId: string }>({
+      query: ({ ruleId }) => ({ url: `/api/software-rules/${ruleId}` }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** How each computer stands to a rule, by name. */
+    getSoftwareRuleComputers: build.query<
+      SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponseRead,
+      { ruleId: string; state?: RuleComputerState; page: number; pageSize: number }
+    >({
+      query: ({ ruleId, state, page, pageSize }) => ({
+        url: `/api/software-rules/${ruleId}/computers`,
+        params: { state, page, page_size: pageSize },
+      }),
+      providesTags: ['SoftwareRule'],
+    }),
+    /** Saves a rule. A change is a new rule that ends the old one (`replaces_id`), so two people cannot overwrite each other. */
+    createSoftwareRule: build.mutation<
+      SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponseRead,
+      { body: SoftwareRuleCreate; idempotencyKey: string }
+    >({
+      query: ({ body, idempotencyKey }) => ({
+        url: '/api/software-rules',
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body,
+      }),
+      invalidatesTags: ['SoftwareRule', 'SoftwareJob'],
+    }),
+    /** Pausing and ending also cancel the rule's jobs that no computer has begun. */
+    actOnSoftwareRule: build.mutation<
+      SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponseRead,
+      { ruleId: string; action: 'pause' | 'resume' | 'end' }
+    >({
+      query: ({ ruleId, action }) => ({ url: `/api/software-rules/${ruleId}/actions/${action}`, method: 'POST' }),
+      invalidatesTags: ['SoftwareRule', 'SoftwareJob', 'AgentCommand'],
+    }),
   }),
 });
 
@@ -218,6 +265,11 @@ export const {
   useCancelSoftwareBatchMutation,
   useGetSoftwareJobsQuery,
   useCancelSoftwareJobMutation,
+  useGetSoftwareRulesQuery,
+  useGetSoftwareRuleQuery,
+  useGetSoftwareRuleComputersQuery,
+  useCreateSoftwareRuleMutation,
+  useActOnSoftwareRuleMutation,
 } = agentApi;
 
 /** The backend's `{error: {message}}` envelope, or a sanitized fallback. */

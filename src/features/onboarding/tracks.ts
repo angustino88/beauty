@@ -202,7 +202,8 @@ const coordinator: GuideTrack = {
       minutes: 1,
       steps: [
         { id: 'computer', path: '/software', target: 'page-header', title: 'Computers first, then packages', body: 'Choose one or more computers, then tick the packages they need. The list shows what they have and what has an update. Apply starts everything together.' },
-        { id: 'booking', title: 'A booking comes first', body: 'A computer that someone has booked is skipped, unless you give a reason to go ahead.' },
+        { id: 'booking', title: 'A booking comes first', body: 'On a computer that someone has booked, the change waits until the booking ends, unless you give a reason to go ahead. A computer that is switched off gets it when it is back.' },
+        { id: 'updates', path: '/software-rules', target: 'page-header', title: 'Updates without asking', body: 'Keep a program at the newest or at one version. New versions can go to a few test computers first, and you see which computers are done.' },
         { id: 'jobs', path: '/software-jobs', target: 'page-header', title: 'Every job in one list', body: 'See what was installed or removed on every computer, who asked for it and how it ended.' },
       ],
     },

@@ -56,7 +56,7 @@ interface SoftwareComputer {
   not_ready_reason: Choice | null;
 }
 
-/** Can take software. An offline computer can: it gets half an hour to answer. */
+/** Can take software. An offline computer can: the change waits there until it is back. */
 export function isReady(computer: SoftwareComputer): boolean {
   return computer.reported_at !== null && computer.not_ready_reason === null;
 }
@@ -65,7 +65,7 @@ export function isReady(computer: SoftwareComputer): boolean {
 export function computerNote(computer: SoftwareComputer): { text: string; isLeftOut: boolean } | null {
   if (computer.not_ready_reason) return { text: `${computer.not_ready_reason.label}.`, isLeftOut: true };
   if (!computer.reported_at) return { text: 'Its agent has not reported any software yet. It may need a newer version.', isLeftOut: true };
-  return computer.health.value === 'online' ? null : { text: `${computer.health.label}. It starts when it is back within 30 minutes.`, isLeftOut: false };
+  return computer.health.value === 'online' ? null : { text: `${computer.health.label}. The change waits until it is back.`, isLeftOut: false };
 }
 
 export type SoftwarePresence = 'installed' | 'not_installed' | 'update_available';
@@ -235,6 +235,8 @@ export interface SoftwareJob {
   package_name: string;
   version: string;
   state: Choice;
+  /** What a waiting job waits for; null when its turn comes by itself. */
+  waits_for: Choice | null;
   result_code: string;
   result_detail: string;
   has_result: boolean;
@@ -245,9 +247,12 @@ export interface SoftwareJob {
   command: JobCommand | null;
 }
 
-/** The command a started job became, in the shape the command views take; null while it waits or never started. */
+/**
+ * The command a started job became, in the shape the command views take; null while it waits or never started. A job
+ * whose command the computer never collected waits again, so that command says nothing about it.
+ */
 export function jobCommand(job: SoftwareJob): AgentCommand | null {
-  if (!job.command) return null;
+  if (!job.command || job.state.value === 'waiting') return null;
   return {
     ...job.command,
     action: job.action,
@@ -267,10 +272,28 @@ export function jobStatus(job: SoftwareJob): { label: string; tone: AgentTone; h
   const command = jobCommand(job);
   if (command) return commandStatus(command);
   if (job.state.value === 'waiting') {
-    return { label: 'Waiting', tone: 'neutral', hint: 'It starts when the computer has finished what comes before it.' };
+    return { label: 'Waiting', tone: 'neutral', hint: jobWaitText(job) || 'It starts when the computer has finished what comes before it.' };
   }
   if (job.cancelled_by) return { label: 'Cancelled', tone: 'neutral', hint: 'Cancelled before it started.' };
   return { label: 'Not started', tone: 'warning', hint: job.result_detail };
+}
+
+const WAIT_TEXT: Record<string, string> = {
+  computer_offline: 'Offline. It starts when the computer is back.',
+  service_stopped: 'The Lab Mango service on this computer is not running. It starts when the service is back.',
+  computer_in_use: 'In use. It starts when the booking ends.',
+};
+
+/** What a waiting job waits for, in one sentence; empty when its turn comes by itself. */
+export function jobWaitText(job: Pick<SoftwareJob, 'state' | 'waits_for'>): string {
+  if (job.state.value !== 'waiting' || !job.waits_for) return '';
+  return WAIT_TEXT[job.waits_for.value] ?? `${job.waits_for.label}.`;
+}
+
+/** True when nothing on the page can change within seconds: every open job waits for its computer. */
+export function isWaitingForComputers(jobs: readonly Pick<SoftwareJob, 'state' | 'waits_for'>[]): boolean {
+  const open = jobs.filter((job) => job.state.value === 'waiting' || job.state.value === 'running');
+  return open.length > 0 && open.every((job) => jobWaitText(job) !== '');
 }
 
 /** Why a job ended without success, in one sentence; empty for the others. */
@@ -287,4 +310,134 @@ export function batchProgress(counts: JobCounts): { total: number; done: number;
   const done = counts.succeeded + counts.not_completed;
   const total = done + counts.waiting + counts.running;
   return { total, done, percent: total ? Math.floor((done / total) * 100) : 0, isOver: done === total };
+}
+
+/** Same limits as the backend's `software_rules/contracts.py`. */
+export const RULE_LIMITS = { computers: 500 } as const;
+
+export type RuleComputerState = 'current' | 'updating' | 'waiting' | 'failed';
+
+export interface RuleCounts { current: number; updating: number; waiting: number; failed: number }
+
+interface RuleState { is_paused: boolean; problem: Choice | null; computer_counts: RuleCounts }
+
+export const RULE_STATES: { value: RuleComputerState; label: string; hint: string }[] = [
+  { value: 'current', label: 'Up to date', hint: 'Has the wanted version' },
+  { value: 'updating', label: 'Updating', hint: 'Being installed now' },
+  { value: 'waiting', label: 'Waiting', hint: 'Off, in use, or not its turn yet' },
+  { value: 'failed', label: 'Failed', hint: 'Needs a look' },
+];
+
+export type RuleGroup = 'attention' | 'moving' | 'current' | 'paused';
+
+/** Where a rule belongs when the list is filtered. */
+export function ruleGroup(rule: RuleState): RuleGroup {
+  const { failed, updating, waiting } = rule.computer_counts;
+  if (rule.is_paused) return 'paused';
+  if (rule.problem || failed > 0) return 'attention';
+  return updating > 0 || waiting > 0 ? 'moving' : 'current';
+}
+
+/** The computers of several rules together: a computer with two programs counts twice. */
+export function sumCounts(rules: readonly RuleState[]): RuleCounts {
+  const sum: RuleCounts = { current: 0, updating: 0, waiting: 0, failed: 0 };
+  for (const { computer_counts: counts } of rules) {
+    for (const { value } of RULE_STATES) sum[value] += counts[value];
+  }
+  return sum;
+}
+
+/** The badge of a rule. What needs a person comes first. */
+export function ruleStatus(rule: RuleState): { label: string; tone: AgentTone; hint: string } {
+  if (rule.is_paused) return { label: 'Paused', tone: 'neutral', hint: 'Nothing is updated until you resume it.' };
+  if (rule.problem) return { label: 'Needs attention', tone: 'warning', hint: ruleProblemText(rule.problem) };
+  const { failed, updating, waiting } = rule.computer_counts;
+  if (failed > 0) return { label: `${failed} failed`, tone: 'danger', hint: 'It is not tried again by itself. Open it to see why.' };
+  if (updating > 0) return { label: 'Updating', tone: 'info', hint: '' };
+  if (waiting > 0) return { label: 'Waiting', tone: 'neutral', hint: 'Open it to see what the computers wait for.' };
+  return { label: 'Up to date', tone: 'success', hint: '' };
+}
+
+const PROBLEM_TEXT: Record<string, string> = {
+  version_not_offered: 'The repository does not have this version any more. Choose another one.',
+  author_lost_access: 'The person who saved it may no longer manage software. Open it and save it again to take it over.',
+  not_saved_here: 'Lab Mango cannot confirm who saved this. Open it and save it again.',
+  test_computer_missing: 'None of the test computers has this package. Choose other test computers.',
+};
+
+export function ruleProblemText(problem: Choice): string {
+  return PROBLEM_TEXT[problem.value] ?? `${problem.label}.`;
+}
+
+/** "12 of 15 up to date", or what to say when the rule has no computer. */
+export function ruleProgress(counts: RuleCounts): { total: number; percent: number; text: string } {
+  const total = counts.current + counts.updating + counts.waiting + counts.failed;
+  if (total === 0) return { total, percent: 0, text: 'No computer has it' };
+  return { total, percent: Math.floor((counts.current / total) * 100), text: `${counts.current} of ${total} up to date` };
+}
+
+/** The badge of one computer of a rule, with what it waits for or why it failed. */
+export function ruleComputerStatus(computer: { state: Choice; waits_for: Choice | null; detail: string | null }): { label: string; tone: AgentTone; text: string } {
+  const tone = ({ current: 'success', updating: 'info', failed: 'danger' } as Record<string, AgentTone>)[computer.state.value] ?? 'neutral';
+  if (computer.state.value === 'failed') return { label: computer.state.label, tone, text: computer.detail ?? '' };
+  if (computer.state.value !== 'waiting') return { label: computer.state.label, tone, text: '' };
+  const text = computer.waits_for ? RULE_WAIT_TEXT[computer.waits_for.value] ?? `${computer.waits_for.label}.` : 'It starts within a few minutes.';
+  return { label: computer.state.label, tone, text };
+}
+
+const RULE_WAIT_TEXT: Record<string, string> = {
+  computer_offline: 'Offline. It is updated when it is back.',
+  service_stopped: 'The Lab Mango service on this computer is not running. It is updated when the service is back.',
+  computer_in_use: 'In use. It is updated after the booking.',
+  computer_not_ready: 'It cannot install software yet. Open its agent to see why.',
+  test_computers: 'The test computers get this version first.',
+  rule_problem: 'Nothing is updated at the moment.',
+  rule_inactive: 'The updates are paused.',
+};
+
+/** What the rule dialog holds. `version` counts only while `isFixed`, the chosen computers only while `isSelected`. */
+export interface RuleDraft {
+  package: { name: string; title: string; packageId: number | null } | null;
+  isFixed: boolean;
+  version: string;
+  isSelected: boolean;
+  agentIds: number[];
+  hasTest: boolean;
+  testIds: number[];
+}
+
+export type RuleField = 'package' | 'version' | 'agentIds' | 'testIds';
+
+/** What is still missing, by field. The server checks the rest. */
+export function ruleErrors(draft: RuleDraft): Partial<Record<RuleField, string>> {
+  const errors: Partial<Record<RuleField, string>> = {};
+  if (!draft.package) errors.package = 'Choose the software.';
+  if (draft.isFixed && !draft.version) errors.version = 'Choose the version.';
+  if (draft.isSelected && draft.agentIds.length === 0) errors.agentIds = 'Choose at least one computer.';
+  if (!draft.isFixed && draft.hasTest) {
+    if (draft.testIds.length === 0) errors.testIds = 'Choose at least one test computer.';
+    else if (draft.isSelected && draft.testIds.some((id) => !draft.agentIds.includes(id))) errors.testIds = 'The test computers must be among the chosen computers.';
+  }
+  return errors;
+}
+
+export function ruleRequest(draft: RuleDraft, replacesId: string | null) {
+  return {
+    package_name: draft.package?.name ?? '',
+    scope: draft.isSelected ? ('selected' as const) : ('installed' as const),
+    ...(draft.isFixed ? { version: draft.version } : {}),
+    ...(draft.isSelected ? { agent_ids: [...draft.agentIds] } : {}),
+    ...(!draft.isFixed && draft.hasTest ? { test_agent_ids: [...draft.testIds] } : {}),
+    ...(replacesId ? { replaces_id: replacesId } : {}),
+  };
+}
+
+/** A sentence for the errors of saving a rule that need more than the API message; null for the rest. */
+export function ruleErrorText(error: unknown): string | null {
+  switch (commandErrorCode(error)) {
+    case 'rule_ended':
+    case 'invalid_state_transition': return 'Somebody else changed or ended this rule meanwhile. Close this window and open the rule again.';
+    case 'rule_overlap': return 'Another rule already covers this software on these computers. Change that rule instead.';
+    default: return softwareErrorText(error);
+  }
 }
