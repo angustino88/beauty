@@ -1,28 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  batchProgress,
+  availabilityStatus,
   batchRequest,
   catalogProblem,
-  choiceHint,
   computerNote,
-  installedText,
+  installNewest,
   isDowngrade,
   isListBehind,
   isReady,
   isSameVersion,
-  isWaitingForComputers,
   jobCommand,
   jobProblem,
   jobStatus,
   jobWaitText,
   needsRestart,
   notReadyText,
-  parseAgentIds,
+  parseIds,
   ruleComputerStatus,
   ruleErrors,
   ruleProgress,
   ruleRequest,
+  ruleStateCounts,
   ruleStatus,
   softwareErrorText,
   softwareResult,
@@ -59,7 +58,6 @@ test('a downgrade is read from the order of the list, not from the version text'
 
 const install: SoftwareChoice = { name: 'git', title: 'Git', packageId: 2, action: 'install_software', version: '2.0.0' };
 const removal: SoftwareChoice = { ...install, action: 'remove_software' };
-const on = (agent: number, installed: string) => ({ agent_id: agent, version: installed, has_update: false });
 
 test('the request carries a version only for an installation, and a reason only with an override', () => {
   assert.deepEqual(batchRequest({ agentIds: [5, 6], choices: [install, { ...removal, name: 'old' }], override: false, reason: 'x' }), {
@@ -72,36 +70,38 @@ test('the request carries a version only for an installation, and a reason only 
 });
 
 test('computers in the address are read as positive numbers, each once and at most 50', () => {
-  assert.deepEqual(parseAgentIds('55,56,55,x,-1,0,1.5,'), [55, 56]);
-  assert.deepEqual(parseAgentIds(null), []);
-  assert.equal(parseAgentIds(Array.from({ length: 60 }, (_, index) => index + 1).join(',')).length, 50);
+  assert.deepEqual(parseIds('55,56,55,x,-1,0,1.5,'), [55, 56]);
+  assert.deepEqual(parseIds(null), []);
+  assert.equal(parseIds(Array.from({ length: 60 }, (_, index) => index + 1).join(',')).length, 50);
 });
 
-test('what the computers have is said once for all, or for how many', () => {
-  assert.equal(installedText([], 3), '');
-  assert.equal(installedText([on(1, '2.0')], 1), '2.0');
-  assert.equal(installedText([on(1, '2.0'), on(2, '2.0')], 3), '2.0 on 2 of 3');
-  assert.equal(installedText([on(1, '1.0'), on(2, '2.0')], 2), '2 versions');
-  assert.equal(choiceHint(install, [on(1, '2.0')], 1), 'Already installed in this version.');
-  assert.match(choiceHint(install, [on(1, '2.0'), on(2, '1.0')], 3), /on 1 of 3/);
-  assert.equal(choiceHint(install, [on(1, '1.0')], 1), '');
-  assert.match(choiceHint(removal, [on(1, '1.0')], 2), /1 of 2/);
-  assert.equal(choiceHint(removal, [on(1, '1.0')], 1), '');
-  assert.equal(choiceHint(removal, [], 0), '');
-});
-
-test('a computer is left out only when it cannot install; an offline one gets its chance', () => {
-  const health = { value: 'online', label: 'Online' };
-  const computer = { health, reported_at: '2026-12-30T08:00:00Z', not_ready_reason: null };
+test('a computer can take software when it is ready, also while it is offline', () => {
+  const time = () => '15:00';
+  const computer = {
+    health: { value: 'online', label: 'Online' }, availability: { value: 'ready', label: 'Ready' }, reported_at: '2026-12-30T08:00:00Z',
+    not_ready_reason: null, booking_ends_at: null,
+  };
   assert.equal(isReady(computer), true);
-  assert.equal(computerNote(computer), null);
-  const offline = { ...computer, health: { value: 'offline', label: 'Offline' } };
+  assert.equal(computerNote(computer, time), '');
+  assert.deepEqual(availabilityStatus(computer), { label: 'Online', tone: 'success' });
+  assert.equal(computerNote({ ...computer, booking_ends_at: '2026-12-30T15:00:00Z' }, time), 'In use until 15:00.');
+  const offline = { ...computer, availability: { value: 'offline', label: 'Offline' } };
   assert.equal(isReady(offline), true);
-  assert.deepEqual(computerNote(offline)?.isLeftOut, false);
-  for (const blocked of [{ ...computer, reported_at: null }, { ...offline, not_ready_reason: { value: 'x', label: 'Chocolatey is missing' } }]) {
-    assert.equal(isReady(blocked), false);
-    assert.equal(computerNote(blocked)?.isLeftOut, true);
-  }
+  assert.equal(computerNote(offline, time), 'Offline.');
+  const blocked = { ...offline, not_ready_reason: { value: 'x', label: 'Chocolatey is missing' }, availability: { value: 'not_ready', label: 'Not ready' } };
+  assert.equal(isReady(blocked), false);
+  assert.equal(computerNote(blocked, time), 'Chocolatey is missing.');
+  assert.equal(availabilityStatus(blocked).tone, 'warning');
+  assert.equal(isReady({ ...computer, reported_at: null }), false);
+});
+
+test('a package is asked for in its newest version, and has a name without a title', () => {
+  assert.deepEqual(installNewest({ id: 2, name: 'git', title: '', latest_version: '2.0.0' }), { ...install, title: 'git' });
+});
+
+test('the states of a rule are counted in the order of the bar', () => {
+  const counts = ruleStateCounts({ current: 4, updating: 3, waiting: 2, failed: 1 });
+  assert.deepEqual(counts.map((row) => [row.value, row.count]), [['current', 4], ['updating', 3], ['waiting', 2], ['failed', 1]]);
 });
 
 test('a job shows its command, or why it has none', () => {
@@ -141,9 +141,6 @@ test('a waiting job says what it waits for, also when an earlier command was nev
     command: { id: 'c', status: choice('expired'), expires_at: '', acked_at: null, completed_at: null, result_code: 'expired', result_detail: '' },
   };
   assert.equal(jobStatus(job).label, 'Waiting');
-  assert.equal(isWaitingForComputers([waiting('computer_in_use'), { state: choice('succeeded'), waits_for: null }]), true);
-  assert.equal(isWaitingForComputers([waiting('computer_in_use'), waiting(null)]), false);
-  assert.equal(isWaitingForComputers([{ state: choice('succeeded'), waits_for: null }]), false);
 });
 
 test('a rule shows first what needs a person', () => {
@@ -185,11 +182,6 @@ test('a rule request holds only what counts for the chosen kind of rule', () => 
   assert.ok(ruleErrors({ ...draft, testIds: [] }).testIds);
   assert.ok(ruleErrors({ ...draft, isSelected: true, testIds: [7] }).testIds);
   assert.deepEqual(ruleErrors({ ...draft, isSelected: true }), {});
-});
-
-test('progress counts every job that has ended', () => {
-  assert.deepEqual(batchProgress({ waiting: 1, running: 1, succeeded: 3, not_completed: 1 }), { total: 6, done: 4, percent: 66, isOver: false });
-  assert.deepEqual(batchProgress({ waiting: 0, running: 0, succeeded: 2, not_completed: 1 }), { total: 3, done: 3, percent: 100, isOver: true });
 });
 
 test('field errors are shown as their own sentences; other errors keep the API message', () => {

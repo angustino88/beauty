@@ -92,11 +92,23 @@ const Leaderboard = lazy(
 const TelemetryDevicesPage = lazy(
   () => import("@/features/telemetry/pages/TelemetryDevicesPage"),
 );
-const SoftwarePage = lazy(
-  () => import("@/features/lab-equipment/agents/SoftwarePage"),
+const SoftwareOverviewPage = lazy(
+  () => import("@/features/lab-equipment/agents/SoftwareOverviewPage"),
 );
-const SoftwareJobsPage = lazy(
-  () => import("@/features/lab-equipment/agents/SoftwareJobsPage"),
+const SoftwareCatalogPage = lazy(
+  () => import("@/features/lab-equipment/agents/SoftwareCatalogPage"),
+);
+const SoftwareComputersPage = lazy(
+  () => import("@/features/lab-equipment/agents/SoftwareComputersPage"),
+);
+const DeploymentsPage = lazy(
+  () => import("@/features/lab-equipment/agents/DeploymentsPage"),
+);
+const NewDeploymentPage = lazy(
+  () => import("@/features/lab-equipment/agents/NewDeploymentPage"),
+);
+const DeploymentPage = lazy(
+  () => import("@/features/lab-equipment/agents/DeploymentPage"),
 );
 const SoftwareRulesPage = lazy(
   () => import("@/features/lab-equipment/agents/SoftwareRulesPage"),
@@ -257,31 +269,64 @@ export default function AppRoutes() {
           }
         />
 
-        {/* Software on the lab computers, and every job of it (what one computer has is also in its agent dialog) */}
+        {/* Software on the lab computers (what one computer has is also in its agent dialog) */}
         <Route
           path="/software"
           element={
             <PermissionRoute permission="agent.manage">
-              <SoftwarePage />
+              <SoftwareOverviewPage />
             </PermissionRoute>
           }
         />
         <Route
-          path="/software-jobs"
+          path="/software/catalog"
           element={
             <PermissionRoute permission="agent.manage">
-              <SoftwareJobsPage />
+              <SoftwareCatalogPage />
             </PermissionRoute>
           }
         />
         <Route
-          path="/software-rules"
+          path="/software/computers"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <SoftwareComputersPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/software/deployments"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <DeploymentsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/software/deployments/new"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <NewDeploymentPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/software/deployments/:batchId"
+          element={
+            <PermissionRoute permission="agent.manage">
+              <DeploymentPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/software/updates"
           element={
             <PermissionRoute permission="agent.manage">
               <SoftwareRulesPage />
             </PermissionRoute>
           }
         />
+        <Route path="/software-jobs" element={<Navigate to="/software/deployments" replace />} />
 
         {/* Telemetry (coordinator + admin; approving profiles is admin-only on the server) */}
         <Route path="/telemetry" element={<Navigate to="/telemetry/devices" replace />} />

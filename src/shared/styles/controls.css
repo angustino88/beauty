@@ -289,6 +289,10 @@
     z-index: 1500;
     max-width: calc(100vw - 16px);
   }
+  /* Near the edge of the window it would wrap to fit, get taller than measured, and cover its button. */
+  .lm-ui-tooltip {
+    width: max-content;
+  }
   .lm-ui-tooltip-hidden,
   .lm-ui-popover-hidden,
   .lm-ui-select-dropdown-hidden,

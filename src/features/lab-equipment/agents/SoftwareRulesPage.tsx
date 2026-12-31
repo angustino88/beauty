@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useSearchParams } from 'react-router-dom';
 import { Button, Input, Segmented, type ColumnsType } from '@/components/ui/controls';
 import { PageHeader } from '@/components/layout/PageHeader';
 import tableStyles from '@/components/tables/AppTable.module.css';
@@ -9,13 +10,15 @@ import { LoadError, StaleDataAlert } from '@/shared/components/LoadError';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
-import { DeleteOutlined, EditOutlined, HistoryOutlined, PauseOutlined, PlayOutlined, PlusOutlined, PushpinOutlined, SyncOutlined } from '@/shared/icons';
+import { DeleteOutlined, EditOutlined, PauseOutlined, PlayOutlined, PlusOutlined, PushpinOutlined, ReloadOutlined, SyncOutlined } from '@/shared/icons';
 import { cn } from '@/shared/lib/utils';
 import { InlineAlert, confirmAction, notify } from '@/shared/notifications';
+import { countLabel } from '@/shared/utils/countLabel';
 import type { SoftwareRuleRead } from '@/shared/api/generated/api';
-import { agentApi, agentErrorMessage, useActOnSoftwareRuleMutation, useGetSoftwareCatalogQuery, useGetSoftwareRulesQuery } from './agentApi';
-import { catalogProblem, ruleErrorText, ruleGroup, ruleProgress, ruleStatus, sumCounts, type RuleGroup } from './softwareModel';
+import { agentApi, agentErrorMessage, useActOnSoftwareRuleMutation, useGetSoftwareCatalogQuery, useGetSoftwareRuleQuery, useGetSoftwareRulesQuery } from './agentApi';
+import { catalogProblem, ruleErrorText, ruleGroup, ruleProgress, ruleStateCounts, ruleStatus, sumCounts, type RuleGroup } from './softwareModel';
 import { PackageName, RowAction, StateBar, StateOverview } from './SoftwareParts';
+import { scrollWidth } from './tableWidth';
 import { SoftwareRuleComputers } from './SoftwareRuleComputers';
 import { SoftwareRuleDialog } from './SoftwareRuleDialog';
 import { COMMAND_POLL_MS, IDLE_POLL_MS } from './useAgentCommands';
@@ -36,7 +39,10 @@ export default function SoftwareRulesPage() {
   const [text, setText] = useState('');
   const [group, setGroup] = useState<'all' | RuleGroup>('all');
   const [editing, setEditing] = useState<{ ruleId: string | null } | null>(null);
-  const [viewing, setViewing] = useState<SoftwareRuleRead | null>(null);
+  /** `?rule=<id>` opens a rule, so other pages can link to it. */
+  const [params, setParams] = useSearchParams();
+  const viewingId = params.get('rule');
+  const setViewing = (rule: SoftwareRuleRead | null) => setParams(rule ? { rule: rule.id } : {}, { replace: true });
 
   const args = { page, pageSize: PAGE_SIZE };
   const cached = agentApi.endpoints.getSoftwareRules.useQueryState(args);
@@ -50,9 +56,13 @@ export default function SoftwareRulesPage() {
   const { pause, resume, end, busyId } = useRuleActions();
 
   const rules = data?.data ?? [];
+  const linked = useGetSoftwareRuleQuery(viewingId ? { ruleId: viewingId } : skipToken).currentData?.data;
+  const viewing = viewingId ? rules.find((rule) => rule.id === viewingId) ?? linked : undefined;
   const total = data?.meta.pagination.count ?? 0;
   const query = text.trim().toLowerCase();
   const rows = rules.filter((rule) => (group === 'all' || ruleGroup(rule) === group) && `${rule.title ?? ''} ${rule.package_name}`.toLowerCase().includes(query));
+  const counts = sumCounts(rules);
+  const progress = ruleProgress(counts);
   const clear = () => { setText(''); setGroup('all'); };
   const add = () => setEditing({ ruleId: null });
 
@@ -85,7 +95,7 @@ export default function SoftwareRulesPage() {
         return (
           <div className={styles.ruleProgress}>
             <span className={styles.version}>{progress.text}</span>
-            {progress.total > 0 && <StateBar counts={rule.computer_counts} label={rule.title || rule.package_name} />}
+            {progress.total > 0 && <StateBar states={ruleStateCounts(rule.computer_counts)} label={rule.title || rule.package_name} />}
             <span className={styles.meta}>{rule.scope.value === 'selected' ? 'Chosen computers' : 'Every computer that has it'}</span>
           </div>
         );
@@ -134,7 +144,7 @@ export default function SoftwareRulesPage() {
         description="Software that Lab Mango keeps up to date on the lab computers. Never during a booking."
         controls={(
           <>
-            <Link to="/software-jobs"><Button icon={<HistoryOutlined />}>Software jobs</Button></Link>
+            <Button icon={<ReloadOutlined />} loading={isFetching && Boolean(data)} onClick={() => void refetch()}>Refresh</Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={add}>Add software</Button>
           </>
         )}
@@ -144,7 +154,12 @@ export default function SoftwareRulesPage() {
       )}
       {rules.length > 0 && total <= rules.length && (
         <section className={cn(styles.card, styles.summaryCard)} aria-label="Overview">
-          <StateOverview counts={sumCounts(rules)} lead="installations up to date" />
+          <StateOverview
+            states={ruleStateCounts(counts)}
+            percent={progress.total ? progress.percent : null}
+            lead={progress.total ? `${counts.current} of ${countLabel(progress.total, 'installation')} up to date` : 'No computers yet'}
+            label="Installations"
+          />
         </section>
       )}
       {Boolean(error) && !isFetching && rules.length > 0 && <StaleDataAlert what="the automatic updates" onRetry={() => void refetch()} />}
@@ -171,6 +186,7 @@ export default function SoftwareRulesPage() {
           className={cn(styles.table, tableStyles.stackOnPhone, rules.length > 0 && styles.clickable)}
           dataSource={rows}
           columns={columns}
+          scroll={scrollWidth(columns)}
           onRow={(rule) => ({ onClick: () => setViewing(rule) })}
           pagination={{ current: page, pageSize: PAGE_SIZE, total, onChange: setPage, showSizeChanger: false, hideOnSinglePage: true }}
           locale={{
@@ -190,7 +206,8 @@ export default function SoftwareRulesPage() {
       </section>
       {viewing && !editing && (
         <SoftwareRuleComputers
-          rule={rules.find((rule) => rule.id === viewing.id) ?? viewing}
+          key={viewing.id}
+          rule={viewing}
           isBusy={busyId === viewing.id}
           onEdit={() => { setViewing(null); setEditing({ ruleId: viewing.id }); }}
           onPause={pause}

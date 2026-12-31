@@ -17,7 +17,7 @@ import { userLabel } from '@/shared/utils/userRef';
 import type { SoftwareRuleComputerRead, SoftwareRuleRead } from '@/shared/api/generated/api';
 import { useGetSoftwareRuleComputersQuery, useGetSoftwareRuleQuery } from './agentApi';
 import { StateOverview } from './SoftwareParts';
-import { isSameVersion, ruleComputerStatus, ruleProblemText, type RuleComputerState } from './softwareModel';
+import { isSameVersion, ruleComputerStatus, ruleProblemText, ruleProgress, ruleStateCounts, type RuleComputerState } from './softwareModel';
 import { COMMAND_POLL_MS, IDLE_POLL_MS } from './useAgentCommands';
 import styles from './Software.module.css';
 
@@ -41,6 +41,7 @@ export function SoftwareRuleComputers({ rule, isBusy, onEdit, onPause, onResume,
   const detail = useGetSoftwareRuleQuery({ ruleId: rule.id }, { refetchOnMountOrArgChange: true }).currentData?.data;
   const tests = detail?.test_agent_ids.length ?? 0;
   const by = userLabel(rule.updated_by);
+  const progress = ruleProgress(rule.computer_counts);
 
   const columns = stackOnPhone([
     {
@@ -99,7 +100,14 @@ export function SoftwareRuleComputers({ rule, isBusy, onEdit, onPause, onResume,
       <div className={styles.details}>
         {rule.is_paused && <InlineAlert variant="info" title={by ? `Paused by ${by}` : 'Paused'} description="Nothing is updated until you resume it." />}
         {rule.problem && !rule.is_paused && <InlineAlert variant="warning" title="Nothing is updated at the moment" description={ruleProblemText(rule.problem)} />}
-        <StateOverview counts={rule.computer_counts} lead="computers up to date" selected={state} onSelect={(value) => { setState(value); setPage(1); }} />
+        <StateOverview
+          states={ruleStateCounts(rule.computer_counts)}
+          percent={progress.total ? progress.percent : null}
+          lead={progress.total ? `${rule.computer_counts.current} of ${countLabel(progress.total, 'computer')} up to date` : 'No computers yet'}
+          label="Computers"
+          selected={state}
+          onSelect={(value) => { setState(value); setPage(1); }}
+        />
         <DetailSection title="Settings" icon={<SettingOutlined />}>
           <PropertyList items={[
             ['Version', rule.version ? `Stays on ${rule.version}` : `Always the newest${rule.target_version ? `, now ${rule.target_version}` : ''}`],

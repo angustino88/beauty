@@ -201,10 +201,11 @@ const coordinator: GuideTrack = {
       pageLabel: 'Software',
       minutes: 1,
       steps: [
-        { id: 'computer', path: '/software', target: 'page-header', title: 'Computers first, then packages', body: 'Choose one or more computers, then tick the packages they need. The list shows what they have and what has an update. Apply starts everything together.' },
+        { id: 'overview', path: '/software', target: 'page-header', title: 'Where the lab stands', body: 'See how much software is up to date, what is being installed, and what needs somebody.' },
+        { id: 'computer', path: '/software/catalog', target: 'page-header', title: 'What, where and when', body: 'Tick the software and choose Deploy, then tick the computers. Each one shows the version it has and the one it gets. Start deployment does the rest.' },
         { id: 'booking', title: 'A booking comes first', body: 'On a computer that someone has booked, the change waits until the booking ends, unless you give a reason to go ahead. A computer that is switched off gets it when it is back.' },
-        { id: 'updates', path: '/software-rules', target: 'page-header', title: 'Updates without asking', body: 'Keep a program at the newest or at one version. New versions can go to a few test computers first, and you see which computers are done.' },
-        { id: 'jobs', path: '/software-jobs', target: 'page-header', title: 'Every job in one list', body: 'See what was installed or removed on every computer, who asked for it and how it ended.' },
+        { id: 'jobs', path: '/software/deployments', target: 'page-header', title: 'Every deployment in one list', body: 'Open one to see each computer, what the installer wrote, and to try again what failed.' },
+        { id: 'updates', path: '/software/updates', target: 'page-header', title: 'Updates without asking', body: 'Keep a program at the newest or at one version. New versions can go to a few test computers first, and you see which computers are done.' },
       ],
     },
     {

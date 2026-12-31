@@ -57,6 +57,7 @@ import {
   Globe,
   Grid2x2Plus,
   Grid3x3,
+  Hand,
   HardDrive,
   Headset,
   History,
@@ -67,6 +68,7 @@ import {
   Key,
   Landmark,
   Laptop,
+  LayoutDashboard,
   Layers,
   LayoutGrid,
   Link,
@@ -84,6 +86,7 @@ import {
   Monitor,
   Network,
   PanelsTopLeft,
+  Package,
   Paperclip,
   Pencil,
   Plug,
@@ -95,6 +98,7 @@ import {
   Printer,
   Radar,
   Redo2,
+  Rocket,
   RefreshCw,
   RotateCw,
   Save,
@@ -288,3 +292,7 @@ export const BlockOutlined = createIcon(Layers, 'block');
 export const BellFilled = createIcon(Bell, 'bell', { filled: true });
 export const ArrowDownOutlined = createIcon(ArrowDown, 'arrow-down');
 export const AppstoreAddOutlined = createIcon(Grid2x2Plus, 'appstore-add');
+export const RocketOutlined = createIcon(Rocket, 'rocket');
+export const HandOutlined = createIcon(Hand, 'hand');
+export const PackageOutlined = createIcon(Package, 'package');
+export const DashboardOutlined = createIcon(LayoutDashboard, 'dashboard');

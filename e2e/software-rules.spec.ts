@@ -17,7 +17,7 @@ async function open(page: Page, rules: ReturnType<typeof seed>) {
   await setupAuthenticatedSession(page, { permissions });
   await mockSoftwareApi(page);
   const api = await mockSoftwareRules(page, rules);
-  await page.goto('/software-rules');
+  await page.goto('/software/updates');
   await expect(page.getByRole('heading', { name: 'Automatic updates', exact: true })).toBeVisible();
   return api;
 }
@@ -59,11 +59,12 @@ test('shows how every computer stands and why one failed', async ({ page }) => {
   await expect(table(page).getByText('1 failed')).toBeVisible();
   await table(page).getByRole('button', { name: 'Git', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Git' });
-  await expect(dialog.getByRole('listitem')).toHaveCount(3);
+  const rows = dialog.getByRole('table', { name: 'Computers' }).locator('tr.lm-ui-table-row');
+  await expect(rows).toHaveCount(3);
   await expect(dialog.getByText('Offline. It is updated when it is back.')).toBeVisible();
-  await expect(dialog.getByRole('listitem').filter({ hasText: 'PC-ADAS-01' }).getByText('Test')).toBeVisible();
-  await dialog.getByRole('radio', { name: 'Failed 1' }).check();
-  await expect(dialog.getByRole('listitem')).toHaveCount(1);
+  await expect(rows.filter({ hasText: 'PC-ADAS-01' }).getByText('Test')).toBeVisible();
+  await dialog.getByRole('button', { name: /^Failed 1/ }).click();
+  await expect(rows).toHaveCount(1);
   await expect(dialog.getByText('The installer ended with code 1603.')).toBeVisible();
 });
 
@@ -83,7 +84,7 @@ test('changes a rule to a fixed version on chosen computers', async ({ page }) =
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(dialog).toHaveCount(0);
   expect(api.writes[0].body).toEqual({ package_name: 'git', scope: 'selected', version: '2.47.1', agent_ids: [56], replaces_id: 'r-1' });
-  await expect(table(page).getByText('Stays on')).toBeVisible();
+  await expect(table(page).getByText('Stays on this version')).toBeVisible();
 });
 
 test('says when somebody else changed the rule meanwhile', async ({ page }) => {
@@ -110,4 +111,15 @@ test('pauses, resumes and stops', async ({ page }) => {
   await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: 'Stop updating' }).click();
   await expect(page.getByText('Nothing is updated automatically yet')).toBeVisible();
   expect(api.rules).toHaveLength(0);
+});
+
+test('another page can open a rule, which also says who lost its agent', async ({ page }) => {
+  const rules = seed();
+  rules[0].without_agent = [{ equipment: { id: 9, name: 'PC-OLD-01' }, is_test: false }];
+  await setupAuthenticatedSession(page, { permissions });
+  await mockSoftwareApi(page);
+  await mockSoftwareRules(page, rules);
+  await page.goto('/software/updates?rule=r-1');
+  await page.getByRole('dialog', { name: 'Git' }).getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('dialog', { name: 'Change updates of Git' }).getByText('PC-OLD-01 has no agent any more')).toBeVisible();
 });

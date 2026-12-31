@@ -4,6 +4,8 @@ import styles from './StepIndicator.module.css';
 
 export interface StepIndicatorItem {
   title: string;
+  /** One short line under the title: what it asks, or what was chosen. */
+  detail?: string;
 }
 
 interface StepIndicatorProps {
@@ -41,6 +43,7 @@ export function StepIndicator({ items, current, busy = false, label = 'Progress'
             <span className={styles.title}>
               {item.title}
               <span className={styles.srOnly}>{`, ${STATE_TEXT[state]}`}</span>
+              {item.detail && <span className={styles.detail}>{item.detail}</span>}
             </span>
           </li>
         );

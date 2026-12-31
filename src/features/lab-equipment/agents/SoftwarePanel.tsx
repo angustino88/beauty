@@ -74,7 +74,7 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
             </>
           )}
         </span>
-        <Link to={`/software?agents=${agentId}`} onClick={onLeave}>
+        <Link to={`/software/deployments/new?agents=${agentId}`} onClick={onLeave}>
           <Button type="primary" icon={<DownloadOutlined />}>Install or remove</Button>
         </Link>
       </div>
@@ -158,7 +158,7 @@ export function SoftwarePanel({ agentId, computerLabel, onLeave }: {
         <div className={styles.history}>
           <div className={styles.historyHead}>
             <span>Recent software jobs</span>
-            <Link to={`/software-jobs?${new URLSearchParams({ agent: String(agentId), computer: computerLabel })}`} onClick={onLeave}>
+            <Link to={`/software/deployments?q=${encodeURIComponent(computerLabel)}`} onClick={onLeave}>
               All jobs of this computer
             </Link>
           </div>

@@ -9,6 +9,7 @@ import { countLabel } from '@/shared/utils/countLabel';
 import type { SoftwareComputerRead } from '@/shared/api/generated/api';
 import { useGetSoftwareComputersQuery } from './agentApi';
 import { BATCH_LIMITS, computerNote, isReady } from './softwareModel';
+import { shortTime } from './useDeployments';
 import styles from './Software.module.css';
 
 const PAGE_SIZE = 100;
@@ -93,7 +94,7 @@ export function ComputerPicker({ title = 'Choose computers', limit = BATCH_LIMIT
           <ul className={styles.pickerList} aria-label="Computers" aria-busy={isFetching && !currentData}>
             {rows.map((row) => {
               const isPicked = picked.includes(row.agent_id);
-              const note = computerNote(row);
+              const note = computerNote(row, shortTime);
               return (
                 <li key={row.agent_id}>
                   <Checkbox
@@ -104,7 +105,7 @@ export function ComputerPicker({ title = 'Choose computers', limit = BATCH_LIMIT
                   >
                     <span className={styles.pickerText}>
                       <span className={styles.name}>{row.equipment.name}</span>
-                      <span className={styles.meta}>{note?.isLeftOut ? note.text : row.sku}</span>
+                      <span className={styles.meta}>{note && !isReady(row) ? note : row.sku}</span>
                     </span>
                   </Checkbox>
                   <StatusBadge tone={HEALTH_TONE[row.health.value] ?? 'neutral'} label={row.health.label} fit />

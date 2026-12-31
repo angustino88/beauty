@@ -61,16 +61,27 @@ export function isReady(computer: SoftwareComputer): boolean {
   return computer.reported_at !== null && computer.not_ready_reason === null;
 }
 
-/** What to know about a chosen computer, and whether it is left out; null when it is online and ready. */
-export function computerNote(computer: SoftwareComputer): { text: string; isLeftOut: boolean } | null {
-  if (computer.not_ready_reason) return { text: `${computer.not_ready_reason.label}.`, isLeftOut: true };
-  if (!computer.reported_at) return { text: 'Its agent has not reported any software yet. It may need a newer version.', isLeftOut: true };
-  return computer.health.value === 'online' ? null : { text: `${computer.health.label}. The change waits until it is back.`, isLeftOut: false };
+/** What to know about a computer before software goes there; empty when it is online and ready. */
+export function computerNote(computer: SoftwareComputer & { availability: Choice; booking_ends_at: string | null }, time: (value: string) => string): string {
+  if (computer.not_ready_reason) return `${computer.not_ready_reason.label}.`;
+  if (!computer.reported_at) return 'Its agent has not reported any software yet. It may need a newer version.';
+  return [
+    computer.booking_ends_at && `In use until ${time(computer.booking_ends_at)}.`,
+    computer.availability.value === 'offline' && 'Offline.',
+  ].filter(Boolean).join(' ');
+}
+
+export type ComputerAvailability = 'ready' | 'offline' | 'not_ready';
+
+const AVAILABILITY_TONE: Record<string, AgentTone> = { ready: 'success', offline: 'neutral', not_ready: 'warning' };
+
+/** The badge that says whether a computer can get software now. */
+export function availabilityStatus(computer: { availability: Choice }): { label: string; tone: AgentTone } {
+  const { value, label } = computer.availability;
+  return { label: value === 'ready' ? 'Online' : label, tone: AVAILABILITY_TONE[value] ?? 'neutral' };
 }
 
 export type SoftwarePresence = 'installed' | 'not_installed' | 'update_available';
-export type SoftwareJobState = 'waiting' | 'running' | 'succeeded' | 'not_completed';
-
 /** One line of "Changes": a package to install in a version, or to remove. */
 export interface SoftwareChoice {
   name: string;
@@ -81,32 +92,13 @@ export interface SoftwareChoice {
   version: string;
 }
 
-export interface PackageOnComputer { agent_id: number; version: string; has_update: boolean }
-
-/** "24.8.0", "24.8.0 on 2 of 3" or "3 versions on 3 of 5": what the chosen computers have of one package. */
-export function installedText(found: readonly PackageOnComputer[], computers: number): string {
-  if (found.length === 0) return '';
-  const versions = [...new Set(found.map((row) => row.version))];
-  const what = versions.length === 1 ? versions[0] : `${versions.length} versions`;
-  return found.length === computers ? what : `${what} on ${found.length} of ${computers}`;
+/** The change that brings the newest version of a package. */
+export function installNewest(row: { id: number; name: string; title: string; latest_version: string }): SoftwareChoice {
+  return { name: row.name, title: row.title || row.name, packageId: row.id, action: 'install_software', version: row.latest_version };
 }
 
-/**
- * What a job would do on the computers: they may have the package already, in this version or not. Empty when there is
- * nothing worth saying.
- */
-export function choiceHint(choice: SoftwareChoice, found: readonly PackageOnComputer[], computers: number): string {
-  if (computers === 0) return '';
-  if (choice.action === 'remove_software') {
-    return found.length === computers ? '' : `Installed on ${found.length} of ${computers} computers.`;
-  }
-  const same = found.filter((row) => isSameVersion(row.version, choice.version)).length;
-  if (same === 0) return '';
-  return same === computers ? 'Already installed in this version.' : `Already installed in this version on ${same} of ${computers}.`;
-}
-
-/** The agents in `?agents=55,56`: positive numbers, each once, at most what one request takes. */
-export function parseAgentIds(value: string | null): number[] {
+/** The ids in `?agents=55,56`: positive numbers, each once, at most what one request takes. */
+export function parseIds(value: string | null): number[] {
   const ids = (value ?? '').split(',').map(Number).filter((id) => Number.isSafeInteger(id) && id > 0);
   return [...new Set(ids)].slice(0, BATCH_LIMITS.computers);
 }
@@ -290,12 +282,6 @@ export function jobWaitText(job: Pick<SoftwareJob, 'state' | 'waits_for'>): stri
   return WAIT_TEXT[job.waits_for.value] ?? `${job.waits_for.label}.`;
 }
 
-/** True when nothing on the page can change within seconds: every open job waits for its computer. */
-export function isWaitingForComputers(jobs: readonly Pick<SoftwareJob, 'state' | 'waits_for'>[]): boolean {
-  const open = jobs.filter((job) => job.state.value === 'waiting' || job.state.value === 'running');
-  return open.length > 0 && open.every((job) => jobWaitText(job) !== '');
-}
-
 /** Why a job ended without success, in one sentence; empty for the others. */
 export function jobProblem(job: SoftwareJob): string {
   if (job.state.value !== 'not_completed') return '';
@@ -303,21 +289,12 @@ export function jobProblem(job: SoftwareJob): string {
   return job.cancelled_by ? '' : job.result_detail;
 }
 
-export interface JobCounts { waiting: number; running: number; succeeded: number; not_completed: number }
-
-/** Progress of a request in whole jobs: `done` counts everything that has ended, well or not. */
-export function batchProgress(counts: JobCounts): { total: number; done: number; percent: number; isOver: boolean } {
-  const done = counts.succeeded + counts.not_completed;
-  const total = done + counts.waiting + counts.running;
-  return { total, done, percent: total ? Math.floor((done / total) * 100) : 0, isOver: done === total };
-}
-
 /** Same limits as the backend's `software_rules/contracts.py`. */
 export const RULE_LIMITS = { computers: 500 } as const;
 
 export type RuleComputerState = 'current' | 'updating' | 'waiting' | 'failed';
 
-export interface RuleCounts { current: number; updating: number; waiting: number; failed: number }
+export type RuleCounts = Record<RuleComputerState, number>;
 
 interface RuleState { is_paused: boolean; problem: Choice | null; computer_counts: RuleCounts }
 
@@ -327,6 +304,11 @@ export const RULE_STATES: { value: RuleComputerState; label: string; hint: strin
   { value: 'waiting', label: 'Waiting', hint: 'Off, in use, or not its turn yet' },
   { value: 'failed', label: 'Failed', hint: 'Needs a look' },
 ];
+
+/** The states with how many computers are in each, for bars and tiles. */
+export function ruleStateCounts(counts: RuleCounts) {
+  return RULE_STATES.map((state) => ({ ...state, count: counts[state.value] }));
+}
 
 export type RuleGroup = 'attention' | 'moving' | 'current' | 'paused';
 
