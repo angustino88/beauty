@@ -304,6 +304,18 @@ const admin: GuideTrack = {
         { id: 'upload', target: 'page-actions', title: 'Upload a policy', body: 'Add Word, PDF, Markdown or text files. Everyone who uses the assistant can ask about them, so leave out anything confidential.' },
       ],
     },
+    {
+      id: 'assistant-usage',
+      icon: 'chart',
+      title: 'Watch what the chat assistant costs',
+      summary: 'See the tokens, the estimated cost and who uses the assistant most.',
+      pageLabel: 'Assistant usage',
+      minutes: 1,
+      steps: [
+        { id: 'period', path: '/assistant-usage', target: 'page-actions', title: 'Pick a period', body: 'Everything on the page follows it. Days start at 00:00 UTC.' },
+        { id: 'totals', target: 'assistant-usage-totals', title: 'Tokens and cost', body: 'The model charges per token. The cost is an estimate; the provider\'s bill is the real one.' },
+      ],
+    },
   ],
 };
 

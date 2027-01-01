@@ -52,10 +52,11 @@ test('5S audit is listed for people who can conduct audits', () => {
   assert.equal(findNavigationPage('/five-s/fixes', sections)?.page.path, '/five-s');
 });
 
-test('only lab administrators see the assistant documents', () => {
-  const path = '/assistant-documents';
-  assert.ok(findNavigationPage(path, getNavigationSections(holding('workbook.import'))));
-  assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+test('only lab administrators see the assistant documents and usage', () => {
+  for (const path of ['/assistant-documents', '/assistant-usage']) {
+    assert.ok(findNavigationPage(path, getNavigationSections(holding('workbook.import'))));
+    assert.equal(findNavigationPage(path, getNavigationSections(holding('lab_operations.manage'))), undefined);
+  }
 });
 
 test('software needs the agent permission, not the inventory one', () => {
@@ -75,7 +76,7 @@ test('coordinator navigation retains all destinations and promotes frequent page
   const sections = getNavigationSections(everything);
   assert.equal(sections.length, 20);
   const paths = sections.flatMap(({ pages }) => pages.map(({ path }) => path));
-  assert.equal(paths.length, 46);
+  assert.equal(paths.length, 47);
   assert.equal(new Set(paths).size, paths.length);
   assert.deepEqual(sections.slice(0, 6).map(({ pages }) => pages[0].path), [
     '/dashboard', '/dashboard/3d', '/leaderboard', '/dashboard/map', '/booking-calendar', '/my-bookings',
