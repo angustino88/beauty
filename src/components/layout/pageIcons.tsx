@@ -31,7 +31,7 @@ export const pageIcons: Record<string, React.ReactNode> = {
   'software-computers': <DesktopOutlined />, 'software-deployments': <RocketOutlined />, 'software-updates': <ReloadOutlined />,
   requisitions: <FileTextOutlined />, receiving: <ContainerOutlined />, expenses: <WalletOutlined />, 'finance-report': <PieChartOutlined />,
   analytics: <BarChartOutlined />, monitoring: <SafetyOutlined />,
-  'service-desk': <CustomerServiceOutlined />, 'get-started': <ProfileOutlined />, 'assistant-documents': <FileTextOutlined />,
+  'service-desk': <CustomerServiceOutlined />, 'get-started': <ProfileOutlined />, 'assistant-documents': <FileTextOutlined />, 'assistant-usage': <BarChartOutlined />,
   'telemetry-devices': <WifiOutlined />, 'device-profiles': <ProfileOutlined />, 'telemetry-thresholds': <AlertOutlined />,
 };
 

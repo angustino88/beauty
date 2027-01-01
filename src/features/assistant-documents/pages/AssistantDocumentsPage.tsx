@@ -137,7 +137,7 @@ export default function AssistantDocumentsPage() {
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
       <PageHeader
-        title="Assistant documents"
+        title="AI documents"
         description="The policies, rules and procedures the chat assistant answers from. Everyone who uses the assistant can ask about them, so leave out anything confidential."
         controls={canUpload && uploadButton}
       />

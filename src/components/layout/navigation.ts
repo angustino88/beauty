@@ -125,9 +125,10 @@ export const navigationSections: NavigationSection[] = [
   { key: 'help', label: 'Help', group: 'support', pages: [
     { path: '/service-desk', label: 'Service desk', icon: 'service-desk' },
   ] },
-  // Lab administrators; the chatbot's document endpoints check the same permission.
-  { key: 'assistant-documents', label: 'Assistant documents', group: 'support', requires: 'workbook.import', pages: [
-    { path: '/assistant-documents', label: 'Assistant documents', icon: 'assistant-documents' },
+  // Lab administrators; the chatbot's document and usage endpoints check the same permission.
+  { key: 'assistant', label: 'AI assistant', group: 'support', requires: 'workbook.import', pages: [
+    { path: '/assistant-documents', label: 'AI documents', icon: 'assistant-documents' },
+    { path: '/assistant-usage', label: 'AI usage & cost', icon: 'assistant-usage' },
   ] },
 ];
 

@@ -11,6 +11,7 @@ import {
   Building2,
   Cable,
   CalendarDays,
+  ChartColumn,
   ClipboardCheck,
   ClipboardList,
   Compass,
@@ -115,5 +116,6 @@ export const navPageIcons: Record<string, React.ReactNode> = {
   monitoring: <ShieldCheck {...ICON_PROPS} />,
   'get-started': <Compass {...ICON_PROPS} />,
   'assistant-documents': <BookOpenText {...ICON_PROPS} />,
+  'assistant-usage': <ChartColumn {...ICON_PROPS} />,
   'service-desk': <LifeBuoy {...ICON_PROPS} />,
 };

@@ -83,6 +83,9 @@ const ServiceDeskTicketDetail = lazy(
 const AssistantDocumentsPage = lazy(
   () => import("@/features/assistant-documents/pages/AssistantDocumentsPage"),
 );
+const AssistantUsagePage = lazy(
+  () => import("@/features/assistant-usage/pages/AssistantUsagePage"),
+);
 const GetStarted = lazy(() => import("@/features/onboarding/pages/GetStarted"));
 const Leaderboard = lazy(
   () => import("@/features/leaderboard/pages/Leaderboard"),
@@ -578,6 +581,14 @@ export default function AppRoutes() {
           element={
             <PermissionRoute permission="workbook.import">
               <AssistantDocumentsPage />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/assistant-usage"
+          element={
+            <PermissionRoute permission="workbook.import">
+              <AssistantUsagePage />
             </PermissionRoute>
           }
         />

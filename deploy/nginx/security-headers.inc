@@ -1,7 +1,7 @@
 # Security headers of the responses served by this nginx. A location that adds any header loses the inherited
 # ones, so every such location includes this file. $hsts_header is empty in development.
 # $error_tracking_origin (ERROR_TRACKING_ORIGIN) adds the GlitchTip origin to connect-src; empty leaves it out.
-# $chatbot_origin (CHATBOT_ORIGIN) does the same for the chatbot, which the Assistant documents page calls.
+# $chatbot_origin (CHATBOT_ORIGIN) does the same for the chatbot, which the AI documents and AI usage & cost pages call.
 add_header X-Content-Type-Options nosniff always;
 add_header Referrer-Policy strict-origin-when-cross-origin always;
 add_header X-Frame-Options SAMEORIGIN always;
