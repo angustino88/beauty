@@ -297,7 +297,7 @@ const admin: GuideTrack = {
       icon: 'help',
       title: 'Teach the chat assistant the lab rules',
       summary: 'Upload the policies and procedures the assistant answers questions from.',
-      pageLabel: 'Assistant documents',
+      pageLabel: 'AI documents',
       minutes: 1,
       steps: [
         { id: 'list', path: '/assistant-documents', target: 'page-header', title: 'What the assistant has read', body: 'The assistant answers questions about lab rules only from these documents, and names the one it used.' },
@@ -309,7 +309,7 @@ const admin: GuideTrack = {
       icon: 'chart',
       title: 'Watch what the chat assistant costs',
       summary: 'See the tokens, the estimated cost and who uses the assistant most.',
-      pageLabel: 'Assistant usage',
+      pageLabel: 'AI usage & cost',
       minutes: 1,
       steps: [
         { id: 'period', path: '/assistant-usage', target: 'page-actions', title: 'Pick a period', body: 'Everything on the page follows it. Days start at 00:00 UTC.' },

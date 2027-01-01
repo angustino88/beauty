@@ -43,7 +43,7 @@ export default function AssistantUsagePage() {
   return (
     <div className="tw:flex tw:flex-col tw:gap-4">
       <PageHeader
-        title="Assistant usage"
+        title="AI usage & cost"
         description="Tokens, estimated cost and who uses the chat assistant. Days start at 00:00 UTC."
         controls={CHATBOT_URL && (
           <Segmented aria-label="Period" value={days} options={PERIODS} onChange={(value) => setDays(Number(value))} />

@@ -26,7 +26,7 @@ async function open(page: Page, permissions = ['dashboard.read', 'workbook.impor
 }
 
 async function skipWithoutChatbot(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Assistant usage' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI usage & cost' })).toBeVisible();
   test.skip(await page.getByText('not configured for this environment').isVisible(), 'built without VITE_WS_URL_CHATBOT');
 }
 
@@ -71,6 +71,6 @@ test('other people cannot open the page', async ({ page }) => {
   await page.route('**/usage/report**', (route) => { asked = true; return route.fulfill({ json: { data: report(7) } }); });
   await open(page, ['dashboard.read', 'lab_operations.manage']);
   await expect(page).toHaveTitle('Access denied · LabMango');
-  await expect(page.getByRole('link', { name: 'Assistant usage' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'AI usage & cost' })).toHaveCount(0);
   expect(asked).toBe(false);
 });

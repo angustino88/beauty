@@ -57,7 +57,7 @@ const file = (name: string) => ({ name, mimeType: 'application/octet-stream', bu
 test('an administrator uploads, replaces and deletes documents', async ({ page }) => {
   const writes = await mockChatbot(page, [doc('Policy.pdf', { source: 'folder' }), doc('Visitors.md')]);
   await open(page);
-  await expect(page.getByRole('heading', { name: 'Assistant documents' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AI documents' })).toBeVisible();
   test.skip(await page.getByText('not configured for this environment').isVisible(), 'built without VITE_WS_URL_CHATBOT');
   await expect(page.getByRole('button', { name: 'Delete Policy.pdf' })).toHaveCount(0);
 
@@ -81,8 +81,8 @@ test('other people cannot open the page', async ({ page }) => {
   await mockChatbot(page, []);
   await open(page, ['dashboard.read', 'lab_operations.manage']);
   await expect(page).toHaveTitle('Access denied · LabMango');
-  await expect(page.getByRole('heading', { name: 'Assistant documents' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Assistant documents' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'AI documents' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'AI documents' })).toHaveCount(0);
 });
 
 test('the guide walks through the page', async ({ page }) => {
