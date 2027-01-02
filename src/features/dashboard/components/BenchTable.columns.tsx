@@ -62,6 +62,7 @@ export interface BuildColumnsParams {
   filterHandlers: Record<string, (visible: boolean) => void>;
   handleFavoriteClick: (benchId: number, isFavorite: boolean, e: MouseEvent) => void;
   openModal: (id: number) => void;
+  downloadRdpFile: (computer: DashboardComputer) => void;
   pinActions: boolean;
   navigate: NavigateFunction;
   styles: { favoriteActiveBtn: string };
@@ -75,6 +76,7 @@ export function buildColumns({
   filterHandlers,
   handleFavoriteClick,
   openModal,
+  downloadRdpFile,
   pinActions,
   navigate,
   styles,
@@ -224,24 +226,17 @@ export function buildColumns({
       align: 'center' as const,
       width: 80,
       render: (_: unknown, record: DashboardBench) => perComputer(record, (computer) => {
-        const rdpFilePath = computer?.rdp_file_url;
-        const href = rdpFilePath
-          ? /^https?:\/\//i.test(rdpFilePath)
-            ? rdpFilePath
-            : `${import.meta.env.VITE_APP_URL || ''}${rdpFilePath.startsWith('/') ? rdpFilePath.slice(1) : rdpFilePath}`
-          : undefined;
-
         const computerName = computer?.name || computer?.sku;
         return (
           <TooltipButton
             tooltip={`Download the remote desktop (.rdp) file for ${computerName || benchLabel(record)}`}
             disabledReason={computerName ? `No remote desktop file for ${computerName}` : 'No computer is mapped to this bench'}
             icon={<LaptopOutlined />}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            disabled={!rdpFilePath}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (computer) downloadRdpFile(computer);
+            }}
+            disabled={!computer?.rdp_file_url}
           />
         );
       }),

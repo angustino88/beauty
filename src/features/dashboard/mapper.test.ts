@@ -50,7 +50,7 @@ test('mapDashboardBench maps backend bench data correctly with compatibility fie
       name: 'RigPC-01',
       ip_address: '192.168.1.100',
       os_name: 'Windows 11',
-      rdp_file_url: 'https://example.com/rdp/42.rdp',
+      rdp_file_url: '/api/labs/dashboard/computers/200/rdp-file',
       activity_status: 'active',
       remote_user: 'jdoe',
       remote_user_display_name: 'John Doe',
