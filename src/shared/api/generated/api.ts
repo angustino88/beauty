@@ -20280,7 +20280,6 @@ export type EquipmentComputingProfileRead = {
   os_name: string;
   disk_usage: any;
   system_info: any;
-  rdp_file: string | null;
   technical_user: TechnicalUserReferenceRead | null;
 };
 export type EquipmentItemRead = {

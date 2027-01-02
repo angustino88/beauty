@@ -144,7 +144,6 @@ test('buildAuditedResourceDetails adapts highlights for computing equipment with
       os_name: 'Ubuntu 24.04 LTS',
       disk_usage: null,
       system_info: null,
-      rdp_file: null,
       technical_user: null,
     },
     activity: null,

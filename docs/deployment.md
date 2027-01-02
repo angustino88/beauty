@@ -46,7 +46,7 @@ more than one workspace".
 | `VITE_API_MODE` | build and nginx | `direct` or `router` |
 | `VITE_API_URL`, `VITE_ROUTER_URL` | build | empty = same origin |
 | `VITE_COMPANY_NAME`, `VITE_COMPANY_EMAIL_DOMAIN` | build | company shown in the app and on printed labels (default Bosch), and the domain that completes usernames into email addresses |
-| `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI`, `VITE_APP_URL` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
+| `VITE_CLIENT_ID`, `VITE_TENANT_ID`, `VITE_REDIRECT_URI` | build | Microsoft Entra (MSAL); the redirect URI must be registered for the public URL |
 | `BACKEND_UPSTREAM` | nginx | backend URL for direct mode, e.g. `https://host.docker.internal:8443` |
 | `ROUTER_UPSTREAM` | nginx | Router nginx URL for router mode, e.g. `https://router.example.com`; on the same server `https://host.docker.internal:9443` (the Router's `ROUTER_HTTPS_PORT`; it cannot also use 443) |
 | `UPSTREAM_SSL_NAME` | nginx | host name expected in the upstream's certificate (always checked for an https upstream), e.g. `router.example.com`; required in production (development default: the host of the upstream URL) |
@@ -116,7 +116,6 @@ cp .env.example .env
 # VITE_API_MODE=direct, VITE_API_URL= (empty), VITE_ROUTER_URL= (empty)
 # VITE_CLIENT_ID / VITE_TENANT_ID     = the backend's AAD_AUDIENCE / AAD_TENANT_ID
 # VITE_REDIRECT_URI=https://labmango.example.com/about   (registered in Entra)
-# VITE_APP_URL=https://labmango.example.com/
 # BACKEND_UPSTREAM=https://host.docker.internal:8443     (backend nginx; same server)
 # UPSTREAM_SSL_NAME=<host name in the backend's certificate>, UPSTREAM_SSL_CA if it is self-signed (section 5)
 # SERVER_NAME=labmango.example.com, SSL_DIR / SSL_CERT_NAME = the public certificate

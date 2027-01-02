@@ -132,7 +132,6 @@ export interface EquipmentItem {
   os_name?: string | null;
   hostname?: string | null;
   mac_address?: string | null;
-  rdp_file?: string | null;
   technical_user?: { id: number; username?: string } | null;
   display_size?: string | null;
   display_resolution?: string | null;

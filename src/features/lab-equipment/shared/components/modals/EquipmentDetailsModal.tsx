@@ -145,7 +145,6 @@ const FIELD_LABELS: Record<string, string> = {
   ip_address: 'IP address',
   mac_address: 'MAC address',
   os_name: 'Operating system',
-  rdp_file: 'RDP file',
   system_info: 'System information',
   lab_equipment_list: 'Assigned labs',
   current_capacity: 'Capacity used',
@@ -554,7 +553,7 @@ export default function EquipmentDetailsModal({
       { title: 'Ownership & location', fields: ['owner', 'department', 'group', 'storage_room', 'technical_user'] },
       { title: 'Lifecycle & acquisition', fields: ['status', 'acquisition_price', 'warranty_end_date', 'replacement_date'] },
       { title: 'Licenses & audit', fields: ['licenses', 'lab_audit'] },
-      { title: 'Computing & telemetry', fields: ['hostname', 'ip_address', 'mac_address', 'os_name', 'rdp_file', 'disk_usage', 'system_info', 'activity'] },
+      { title: 'Computing & telemetry', fields: ['hostname', 'ip_address', 'mac_address', 'os_name', 'disk_usage', 'system_info', 'activity'] },
       { title: 'Notes & record history', fields: ['information', 'details', 'remark', 'created_at', 'updated_at'] },
     ];
     const usedKeys = new Set(groups.flatMap((group) => group.fields));
