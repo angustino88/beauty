@@ -122,7 +122,6 @@ Minimum variables:
 - `VITE_CLIENT_ID`
 - `VITE_TENANT_ID`
 - `VITE_REDIRECT_URI`
-- `VITE_APP_URL`
 - `VITE_WS_URL_CHATBOT`
 
 Production: `VITE_AGENT_URL`, the public Nginx or Router address lab computers enroll at (never the

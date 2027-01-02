@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { setupAuthenticatedSession } from './support/mocks';
@@ -8,7 +9,7 @@ const computer = (id: number, name: string, ip: string, status: string, user = '
   name,
   ip_address: ip,
   os_name: 'Windows 11',
-  rdp_file_url: `/media/${name}.rdp`,
+  rdp_file_url: `/api/labs/dashboard/computers/${id}/rdp-file` as string | null,
   activity_status: status,
   remote_user: user,
   remote_user_display_name: user,
@@ -16,6 +17,8 @@ const computer = (id: number, name: string, ip: string, status: string, user = '
   remote_ip: null,
   status_started_at: status === 'offline' ? new Date(Date.now() - 3 * 3_600_000).toISOString() : null,
 });
+
+const rdpButton = (name: string) => `Download the remote desktop (.rdp) file for ${name}`;
 
 const bench = (id: number, name: string, computers: ReturnType<typeof computer>[]) => ({
   id,
@@ -80,7 +83,7 @@ test.describe('Benches with several computers', () => {
     }
     // Each line has its own computer's remote file and user.
     for (const name of ['PC-LEFT', 'PC-RIGHT']) {
-      await expect(double.getByRole('group', { name }).locator('a')).toHaveAttribute('href', new RegExp(`/${name}\\.rdp$`));
+      await expect(double.getByRole('group', { name }).getByRole('button', { name: rdpButton(name) })).toBeEnabled();
     }
     await expect(double.getByRole('group', { name: 'PC-LEFT' }).nth(3)).not.toHaveText('–');
     await expect(double.getByRole('group', { name: 'PC-RIGHT' }).nth(3)).toHaveText('–');
@@ -94,7 +97,48 @@ test.describe('Benches with several computers', () => {
     await expect(single.getByRole('group')).toHaveCount(0);
     for (const text of ['Free', 'PC-ONE', '192.0.2.1']) await expect(single.getByText(text, { exact: true })).toBeVisible();
     await expect(single.getByRole('cell').nth(5)).not.toHaveText('–');
-    await expect(single.locator('a')).toHaveAttribute('href', /\/PC-ONE\.rdp$/);
+    await expect(single.getByRole('button', { name: rdpButton('PC-ONE') })).toBeEnabled();
+  });
+
+  test('download the remote desktop file of the chosen computer with the sign-in', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    // The file is named after the SKU, like the one the server sends; the name differs here to tell them apart.
+    await openDashboard(page, [bench(105, 'Own Sku', [{ ...computer(3, 'PC-RIGHT', '192.0.2.3', 'free'), sku: 'SKU-3' }])]);
+    let authorization: string | undefined;
+    await page.route('**/api/labs/dashboard/computers/3/rdp-file', (route) => {
+      authorization = route.request().headers().authorization;
+      return route.fulfill({ contentType: 'application/x-rdp', body: 'full address:s:pc-right.lab' });
+    });
+
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: rdpButton('PC-RIGHT') }).click();
+    const download = await saved;
+
+    expect(download.suggestedFilename()).toBe('SKU-3.rdp');
+    expect(await readFile(await download.path(), 'utf8')).toBe('full address:s:pc-right.lab');
+    expect(authorization).toMatch(/^Bearer .+/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('say why a remote desktop file cannot be downloaded', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await openDashboard(page);
+    await page.route('**/api/labs/dashboard/computers/1/rdp-file', (route) =>
+      route.fulfill({
+        status: 404,
+        json: { error: { code: 'not_found', message: 'Computer with ID 1 does not exist.', details: [], request_id: 'r1' } },
+      }));
+
+    await page.getByRole('button', { name: rdpButton('PC-ONE') }).click();
+
+    await expect(page.getByText('Unable to download the remote desktop file for PC-ONE')).toBeVisible();
+  });
+
+  test('have no remote desktop button to press without a file', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await openDashboard(page, [bench(104, 'No Host', [{ ...computer(6, 'PC-NOHOST', '192.0.2.6', 'free'), rdp_file_url: null }])]);
+
+    await expect(page.getByRole('button', { name: rdpButton('PC-NOHOST') })).toBeDisabled();
   });
 
   test('cut a long computer name off instead of printing it over the next column', async ({ page }) => {

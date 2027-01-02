@@ -17,12 +17,13 @@ import styles from "./BenchTable.module.css";
 import { buildColumns } from "./BenchTable.columns";
 import { useDashboardRealtime } from "../hooks/useDashboardRealtime";
 import { useFilterDropdownGuard } from "../hooks/useFilterDropdownGuard";
-import { useGetBenchFilterOptionsQuery } from "../api";
+import { useDownloadRdpFileMutation, useGetBenchFilterOptionsQuery } from "../api";
 import type { DashboardState } from "../hooks/useDashboardState";
-import type { DashboardBench } from "../types";
+import type { DashboardBench, DashboardComputer } from "../types";
 import type { MouseEvent } from "react";
 import { TableEmpty } from '@/shared/components/TableEmpty';
 import { TableSkeleton } from '@/shared/components/TableSkeleton';
+import { getApiErrorMessage, notify } from '@/shared/notifications';
 
 function breakpoint(minWidth: number) {
   const query = window.matchMedia(`(min-width: ${minWidth}px)`);
@@ -106,6 +107,21 @@ export const BenchTable = memo(function BenchTable({
     [openModal],
   );
 
+  const [requestRdpFile] = useDownloadRdpFileMutation();
+  const downloadRdpFile = useCallback(
+    async (computer: DashboardComputer) => {
+      const name = computer.name || computer.sku || `computer-${computer.id}`;
+      try {
+        await requestRdpFile({ computerId: computer.id, filename: `${computer.sku || name}.rdp` }).unwrap();
+      } catch (error: unknown) {
+        notify.error(`Unable to download the remote desktop file for ${name}`, {
+          description: getApiErrorMessage(error, 'Please try again.'),
+        });
+      }
+    },
+    [requestRdpFile],
+  );
+
   const desktopColumns = useMemo(
     () =>
       buildColumns({
@@ -116,6 +132,7 @@ export const BenchTable = memo(function BenchTable({
         filterHandlers,
         handleFavoriteClick,
         openModal,
+        downloadRdpFile,
         pinActions: Boolean(lg),
         navigate,
         styles: { favoriteActiveBtn: styles.favoriteActiveBtn },
@@ -128,6 +145,7 @@ export const BenchTable = memo(function BenchTable({
       filterHandlers,
       handleFavoriteClick,
       openModal,
+      downloadRdpFile,
       lg,
       navigate,
     ],

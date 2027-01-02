@@ -44,7 +44,6 @@ export function mapEquipmentRead(item: EquipmentItemRead | EquipmentDetailRead):
     hostname: computing?.hostname,
     ip_address: computing?.ip_address,
     os_name: computing?.os_name,
-    rdp_file: computing?.rdp_file,
     technical_user: computing?.technical_user,
     disk_usage: computing?.disk_usage,
     system_info: computing?.system_info,

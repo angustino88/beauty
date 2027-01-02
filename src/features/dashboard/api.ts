@@ -42,6 +42,17 @@ const patchDashboardPageCaches = (
   );
 };
 
+function saveBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const dashboardApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /**
@@ -105,6 +116,22 @@ export const dashboardApi = baseApi.injectEndpoints({
       transformResponse: (res: LabsDashboardBenchesRetrieveByBenchIdApiResponse) =>
         mapBenchDetailResponse(res),
       providesTags: ['LabDevice'],
+    }),
+
+    /**
+     * GET /api/labs/dashboard/computers/{equipment_id}/rdp-file
+     * Saves the .rdp file. A plain link cannot do this: the API needs the access token.
+     */
+    downloadRdpFile: build.mutation<null, { computerId: number; filename: string }>({
+      query: ({ computerId, filename }) => ({
+        url: `/api/labs/dashboard/computers/${computerId}/rdp-file`,
+        method: 'GET',
+        responseHandler: async (response: Response) => {
+          if (!response.ok) return response.json().catch(() => null);
+          saveBlob(await response.blob(), filename);
+          return null;
+        },
+      }),
     }),
 
     /**
@@ -173,6 +200,7 @@ export const {
   useGetDashboardSummaryQuery,
   useGetBenchFilterOptionsQuery,
   useGetBenchDetailQuery,
+  useDownloadRdpFileMutation,
   useAddFavoriteMutation,
   useRemoveFavoriteMutation,
 } = dashboardApi;

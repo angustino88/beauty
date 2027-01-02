@@ -46,7 +46,6 @@ jobs:
           VITE_CLIENT_ID: ci-placeholder-client-id
           VITE_TENANT_ID: ci-placeholder-tenant-id
           VITE_REDIRECT_URI: https://localhost:3000/about
-          VITE_APP_URL: https://localhost:3000/
         run: npm run build
 
   browser:
@@ -79,7 +78,6 @@ jobs:
           VITE_CLIENT_ID: ci-placeholder-client-id
           VITE_TENANT_ID: ci-placeholder-tenant-id
           VITE_REDIRECT_URI: https://localhost:3000/about
-          VITE_APP_URL: https://localhost:3000/
         run: npm run build
 
       # One worker: the 3D rooms render in software here and time out when they share the CPU.

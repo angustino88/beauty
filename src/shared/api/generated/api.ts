@@ -1949,6 +1949,14 @@ const injectedRtkApi = api.injectEndpoints({
         url: `/api/labs/dashboard/buildings/${queryArg.buildingId}`,
       }),
     }),
+    labsDashboardComputersRdpFileRetrieveByEquipmentId: build.query<
+      LabsDashboardComputersRdpFileRetrieveByEquipmentIdApiResponse,
+      LabsDashboardComputersRdpFileRetrieveByEquipmentIdApiArg
+    >({
+      query: (queryArg) => ({
+        url: `/api/labs/dashboard/computers/${queryArg.equipmentId}/rdp-file`,
+      }),
+    }),
     labsDashboardRoomsRetrieve: build.query<
       LabsDashboardRoomsRetrieveApiResponse,
       LabsDashboardRoomsRetrieveApiArg
@@ -10131,6 +10139,11 @@ export type LabsDashboardBuildingsRetrieveByBuildingIdApiResponse =
   /** status 200  */ DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponseRead;
 export type LabsDashboardBuildingsRetrieveByBuildingIdApiArg = {
   buildingId: number;
+};
+export type LabsDashboardComputersRdpFileRetrieveByEquipmentIdApiResponse =
+  /** status 200 The .rdp file, as an attachment */ Blob;
+export type LabsDashboardComputersRdpFileRetrieveByEquipmentIdApiArg = {
+  equipmentId: number;
 };
 export type LabsDashboardRoomsRetrieveApiResponse =
   /** status 200  */ DashboardRoomListSerializersDashboardRoomPaginatedResponseRead;
@@ -19358,6 +19371,7 @@ export type DashboardComputing = {
   name?: string;
   ip_address: string | null;
   os_name: string;
+  /** Authenticated download of the .rdp file (path on this API); null when it has neither host name nor SKU. */
   rdp_file_url: string | null;
   /** Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime. */
   activity_status: string;
@@ -20266,7 +20280,6 @@ export type EquipmentComputingProfileRead = {
   os_name: string;
   disk_usage: any;
   system_info: any;
-  rdp_file: string | null;
   technical_user: TechnicalUserReferenceRead | null;
 };
 export type EquipmentItemRead = {
@@ -33077,6 +33090,7 @@ export const {
   useLabsDashboardBenchesRetrieveByBenchIdQuery,
   useLabsDashboardBuildingsRetrieveQuery,
   useLabsDashboardBuildingsRetrieveByBuildingIdQuery,
+  useLabsDashboardComputersRdpFileRetrieveByEquipmentIdQuery,
   useLabsDashboardRoomsRetrieveQuery,
   useLabsDashboardRoomsLayoutRetrieveByResourceIdQuery,
   useLabsDashboardSummaryRetrieveQuery,
